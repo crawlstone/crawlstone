@@ -1,0 +1,98 @@
+using Flint.Infrastructure.Blobs;
+using Flint.Tests.Infrastructure.Blobs.Support;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Infrastructure.Blobs;
+
+[Collection(nameof(AppTestCollection))]
+public class GetFileEndpointTests(AppFixture fixture) : TestBase(fixture)
+{
+    private BlobTestData Blobs => Data.Of<BlobTestData>();
+
+    [Theory]
+    [InlineData("image/png", "inline")]
+    [InlineData("image/jpeg", "inline")]
+    [InlineData("image/svg+xml", "attachment")]
+    [InlineData("text/html", "attachment")]
+    [InlineData("application/pdf", "attachment")]
+    public async Task Given_A_Content_Type_Only_A_Raster_Image_Is_Shown_In_Place(string contentType, string shown)
+    {
+        // Arrange
+        var token = await SaveAsync(contentType);
+
+        // Act
+        var result = await Host.Scenario(scenario => scenario.Get.Url(GetFileEndpoint.PathOf(token)));
+
+        // Assert
+        result.Context.Response.Headers.ContentDisposition.ToString().Should().Be(shown);
+    }
+
+    [Fact]
+    public async Task Answers_The_Content_With_Headers_That_Keep_It_Harmless()
+    {
+        // Arrange
+        var token = await SaveAsync("text/html; charset=utf-8");
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(GetFileEndpoint.PathOf(token));
+            scenario.StatusCodeShouldBeOk();
+        });
+
+        // Assert
+        var response = result.Context.Response;
+        var content = await result.ReadAsTextAsync();
+
+        response.ContentType.Should().Be("text/html; charset=utf-8");
+        response.ContentLength.Should().Be(Blobs.Page.Length);
+        response.Headers.CacheControl.ToString().Should().Be("private");
+        response.Headers.XContentTypeOptions.ToString().Should().Be("nosniff");
+        response.Headers.ContentSecurityPolicy.ToString().Should().Be("default-src 'none'; sandbox");
+        content.Length.Should().Be(Blobs.Page.Length);
+    }
+
+    [Fact]
+    public async Task Given_A_Content_Type_That_Cannot_Be_Read_It_Is_Served_As_Bytes()
+    {
+        // Arrange
+        var token = await SaveAsync("not a type");
+
+        // Act
+        var result = await Host.Scenario(scenario => scenario.Get.Url(GetFileEndpoint.PathOf(token)));
+
+        // Assert
+        result.Context.Response.ContentType.Should().Be("application/octet-stream");
+    }
+
+    [Fact]
+    public async Task Given_An_Unknown_Token_Problem_Json_Says_Not_Found()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(GetFileEndpoint.PathOf("nothing"));
+            scenario.StatusCodeShouldBe(404);
+        });
+
+        // Assert
+        var problem = await result.ReadAsTextAsync();
+        result.Context.Response.ContentType.Should().StartWith("application/problem+json");
+        problem.Should().Contain("\"code\":\"not_found\"");
+    }
+
+    private async Task<string> SaveAsync(string contentType)
+    {
+        await using var session = NewSession();
+        using var content = new MemoryStream(Blobs.Page);
+        var expiresAt = Fixture.Clock.GetUtcNow().AddDays(1);
+
+        var token = await Host.Services
+            .GetRequiredService<IBlobStore>()
+            .SaveAsync(session, content, contentType, expiresAt, Ct);
+
+        await session.SaveChangesAsync(Ct);
+
+        return token;
+    }
+}
