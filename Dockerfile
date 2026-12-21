@@ -1,0 +1,75 @@
+# syntax=docker/dockerfile:1
+
+# Flint's production image: the published host beside a pinned Chrome, run without root. linux/amd64 only, since
+# Chrome for Testing has no arm64 build.
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+WORKDIR /source
+
+# The restore is a layer of its own, so a change of the code alone reuses it
+COPY global.json Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
+COPY src/Flint/Flint.csproj src/Flint/
+RUN dotnet restore src/Flint
+
+COPY src/Flint/ src/Flint/
+RUN dotnet publish src/Flint -c Release --no-restore -o /app
+
+
+# Chrome for Testing, whose versions stay available. Change the version and the checksum together.
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS chrome
+ARG CHROME_VERSION=158.0.8127.88
+ARG CHROME_SHA256=59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
+ADD --checksum=sha256:${CHROME_SHA256} \
+    https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip \
+    /tmp/chrome.zip
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && unzip -q /tmp/chrome.zip -d /opt \
+    && mv /opt/chrome-linux64 /opt/chrome
+
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
+
+# curl for the health check, the fonts for screenshots, the rest is what Chrome links against (its deb.deps)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        fonts-liberation \
+        fonts-noto-color-emoji \
+        libasound2t64 \
+        libatk-bridge2.0-0t64 \
+        libatk1.0-0t64 \
+        libatspi2.0-0t64 \
+        libcairo2 \
+        libcups2t64 \
+        libdbus-1-3 \
+        libexpat1 \
+        libgbm1 \
+        libglib2.0-0t64 \
+        libnspr4 \
+        libnss3 \
+        libpango-1.0-0 \
+        libudev1 \
+        libx11-6 \
+        libxcb1 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxext6 \
+        libxfixes3 \
+        libxkbcommon0 \
+        libxrandr2 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=chrome /opt/chrome /opt/chrome
+ENV CHROME_PATH=/opt/chrome/chrome
+
+WORKDIR /app
+COPY --from=build /app ./
+
+USER $APP_UID
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
+    CMD ["curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health/live"]
+
+ENTRYPOINT ["dotnet", "Flint.dll"]
