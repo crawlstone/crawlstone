@@ -82,3 +82,12 @@ All accepted, for F1, except the last.
   backend, change a setting, see it arrive (the reconnect has no test at all yet).
 - **R2-6.** `RuntimeSettings.cs:56,60`: dispose the session, and with it the lock, before the reload and its listeners run.
 - **R2-7 → S23.** `AuditLog.ListAsync` caps `count`; test a filter time with an offset other than UTC.
+
+## S04 hand-back (2026-12-21)
+
+- **D22 → F1.** The scheme `Bearer` is read in any casing, as RFC 9110 demands. This replaces 10 §6, first row, for casing;
+  spaces and foreign keys stay a 401.
+- **D23 → F1.** CLAUDE.md, House idioms, Endpoints: an API path needs `[Authorize(Policies.Api)]` or `[AllowAnonymous]`, other
+  routes default to a signed-in member.
+- **D24.** Limits count per instance (P1), no key cache, no scopes, only `Retry-After`: confirmed. S28 decides whether requests
+  without a valid key need a limit per address.
