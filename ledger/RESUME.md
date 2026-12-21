@@ -107,6 +107,6 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-21)
 
-- Landed: bootstrap, plan, S01 (review running).
+- Landed: bootstrap, plan, S01 (reviewed, rulings in `decisions.md`).
 - Running: S02 (slot 1), S03 (slot 2).
 - Next: S04 after S02; S05 and S07 after S03 (S05 may start as soon as a slot is free).

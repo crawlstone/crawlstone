@@ -37,3 +37,19 @@ it, or rejected with the reason.
 - **D14. No axe package** (MPL-2.0 for its script). The UX reviewer checks contrast, names and focus by hand.
 - **D15. Commit trailers:** a worker uses the attribution its own session's reminder prescribes, not the
   orchestrator's.
+
+## Review of S01 (2026-12-21)
+
+All six accepted. S05 takes R1-3 to R1-6 before its own work and owns `src/Flint/Infrastructure/{Live,Urls,Errors}/` with
+their tests for that.
+
+- **R1-1 → S06.** `ScrapeRequest` bound to `{"url": ...}` leaves the options null, and a misspelled member is ignored. Give it
+  the defaults of `ScrapeOptions` and refuse unknown members. Tests: only `url`; `"fromats"` answers 400.
+- **R1-2 → S08.** `/v2` errors that no endpoint wrote (401, 404, 405, 413, `FlintException`) must have the compat shape. S08
+  adds a path-aware error writer and owns `src/Flint/Infrastructure/{Errors,Http}/` for it. Test: one per status.
+- **R1-3.** `ILiveFeed.Subscribe` takes `Func<LiveUpdate, Task>`; the feed observes the task and logs a failure. An async lambda
+  is `async void` today, and a throw on a dead circuit can end the process. Tests: a handler that throws after an await.
+- **R1-4.** `SamePageKey` keeps user info and trims one slash only: `https://alice@h/x`, `https://h/x` and `/a//`, `/a`
+  are different pages. Tests in `Given_Another_Page_The_Key_Differs`.
+- **R1-5.** 403 of a signed-in non-member and 405 carry a `code`: `forbidden` and `method_not_allowed`, added to the catalog.
+- **R1-6.** The problem body carries `requestId` whatever the `Accept` header says. Test: `Accept: text/plain`.
