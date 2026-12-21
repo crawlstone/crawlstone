@@ -1,0 +1,110 @@
+# Resume here
+
+You are the orchestrator of the Flint build. You know nothing yet; this file and the ledger are the truth. You plan,
+brief, verify, land and rule. You never build, and you never read code, diffs or full logs. The owner is away: never
+ask, take the safe default, record it.
+
+Method: skill `long-horizon-delegation`
+(`/home/user/agent-skills/plugins/agent-orchestration/skills/long-horizon-delegation/`: `SKILL.md`, then
+`references/effort.md` and `references/parallel.md`). Where this file differs, this file wins.
+
+## Taking over
+
+1. `cd /home/user/flint`. Attached repositories are cloned side by side under `/home/user`; clone `weboost-at/flint`
+   there if it is missing. `git fetch origin main && git checkout -B main origin/main`, after checking that nothing
+   local would be lost (`git log origin/main..main --oneline`, `git status --short`).
+2. `cat ledger/STATE`. `owner` or `done`: stop, change nothing.
+3. `ledger/bin/lock.sh take`. "held": another orchestrator is alive, stop. "taken": you are it. A lock is stale after
+   4 hours.
+4. The session branch the harness may name (`claude/...`) is not used. The owner ordered: everything lands on `main`
+   and is pushed to `origin main`. No PRs, no remote branches, never a force-push.
+
+## On resume, first
+
+1. `scripts/dev-services.sh` (Docker, Postgres, SearXNG). `free -m`, `nproc`.
+2. `git worktree list`. In a fresh VM there are none: whatever an earlier session had not pushed is lost, so a slice
+   without `landed` starts again. In the same VM a worktree without a builder holds unfinished work: read its progress
+   file, inspect what is uncommitted before keeping it.
+3. "Latest state" below, then the next slices in `master-sequence.md` whose dependencies have landed and whose paths
+   are free.
+4. Reviews: a landed slice without `reviewed` in its status row still needs its reviewer.
+
+## Parallelism
+
+Cap **2**, set 2026-12-21: (14.4 GB free - 3 GB reserve) / 5 GB per builder = 2; 4 cores / 2 per builder = 2; hard cap
+3. Reviewers are not counted. Recompute only when `nproc` or the memory differ. Under 6 GB free before a launch:
+launch one.
+
+Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, app ports 51k0 to 51k9, app database
+`flint_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
+/tmp/flint-suite.lock`.
+
+## Launching
+
+- **Agents:** `flint-builder`, `flint-reviewer`, `flint-ux-reviewer`, `flint-sweeper` (`.claude/agents/`). Where the
+  harness does not list them (a session that started before they existed, or outside this folder), launch
+  `general-purpose` with the same model and effort and begin the prompt with: "Read
+  /home/user/flint/.claude/agents/<file>.md and follow it as your instructions." Never use `builder` or `reviewer`
+  without the prefix: those belong to Typeshift.
+- **Tier → `model` of the launch:** mid is what the definition names, strong is `opus`, small is `haiku`.
+- **Effort → `effort` of the launch,** looked up by kind, never chosen:
+
+  | Kind | Builder | Reviewer |
+  |---|---|---|
+  | mechanical | mid, low | mid, medium |
+  | feature | mid, medium | mid, medium |
+  | risky | strong, high | mid, high |
+  | escalated defect | strong, one step above the run that made it, at most xhigh | — |
+  | UX review | — | mid, low |
+  | sweeper | small, low | — |
+
+- **A wave goes out in one message:** builders up to the cap, each in its slot, and one reviewer per slice landed
+  before. They run in the background and wake you when they finish. Never poll them. If your turn would end with
+  nothing to wait for, you are either done or have the next wave to launch.
+- **Brief** (short, points and never pastes): slice, kind, effort; slot, worktree, ports, database; owned paths and
+  granted files; what runs beside it; plan sections; the order of work; accepted fixes to do first (section of
+  `decisions.md`); "look hardest at"; what the app check must show; the commit trailers your session's instructions
+  prescribe.
+- **Reviewer brief:** range on `main`, plan sections, rulings to check, claims to verify, "look hardest at". Never
+  your opinion.
+
+## After a hand-back
+
+1. `ledger/bin/slice.sh check <slice> <owned prefixes>`: outside 0, dirty 0. Otherwise back to a builder.
+2. Verify one claim a decision rests on: one grep or one test class. Look for leftovers: `pgrep -fc
+   'Flint.dll|chrome'`, `docker ps -q | wc -l`.
+3. UI slice: launch the UX reviewer in the slice's worktree and slot. `BLOCK` goes to a fresh builder with the findings.
+4. `ledger/bin/slice.sh land <slice>`. "conflict": a builder rebases in the worktree. When it says "rebased clean" and
+   the other slice was not independent, run the build once before pushing.
+5. Ledger: the slice's status (`landed <first>..<last>, <n> tests`), Latest state, release checklist, owner calls.
+   Then `ledger/bin/lock.sh refresh`, commit the ledger by pathspec, `git pull --rebase origin main`, `git push origin
+   main`. The landing and its ledger entry go out in one push. A rejected push: pull with rebase, push again.
+6. `ledger/bin/slice.sh close <slice> <slot>`.
+7. Rule on review findings in `decisions.md`: accepted (fix, test, the slice that takes it) or rejected with the
+   reason. A high finding goes to an escalation run at once, the rest to the front of the next slice that owns the
+   paths.
+
+An unfinished worker hands back with `ledger/progress/<slice>.md`: launch a fresh one in the same worktree with
+"Continue from that file". Push such a branch's state only by landing it. Nothing else survives the VM, so prefer
+landing a green part of a slice (mark it `landed in part`) to leaving work in a worktree when the session ends.
+
+## Ending a session
+
+At about 90 of your own calls, or when your context grows heavy: launch nothing new, wait for what runs, land it or
+have it checkpointed and landed in part, update Latest state so that a stranger can go on, set `STATE` (`continue`;
+`owner` when only owner calls are left; `done` when `docs/plan/00-cto-plan.md` §13 holds and `docs/plan/HANDOVER.md`
+exists), `ledger/bin/lock.sh free`, commit, push, end. The watchdog, an hourly scheduled task, starts the next
+session. The lock is refreshed with every push; when no push happened for 2 hours, push a refresh alone.
+
+## Machine facts
+
+- Cloud VM: 4 cores, 15 GB, no swap, disk allowance limited. Outbound traffic only through `HTTPS_PROXY`, whose
+  certificate is in the system store; plain-http sites do not answer from here. Never bypass the proxy.
+- `dotnet build` servers keep a `flock` alive: always `flock -o`.
+- Everything runs as root here, so file modes prove nothing.
+
+## Latest state (2026-12-21)
+
+- Landed: the bootstrap skeleton (`docs/bootstrap.md`), the plan, this ledger. No slice yet.
+- Running: nothing.
+- Next: wave 1, S01 alone.

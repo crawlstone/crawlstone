@@ -1,0 +1,13 @@
+# Owner calls
+
+What only Maxi can do or decide. Nothing here stops the build: the default holds until he says otherwise.
+
+| # | Call | Default taken | What follows a decision |
+|---|---|---|---|
+| 1 | proxy-cheap.com credentials | the proxy path is built and tested against a local proxy container; the pool is empty | enter the proxies in the dashboard (Proxies, Import) |
+| 2 | Search API keys (Brave, Serper) | SearXNG alone; both adapters tested on recorded answers | enter a key in Settings, Search |
+| 3 | Inference endpoint, key and model | `json` and `summary` answer that no model is configured; tests use a scripted client | enter them in Settings, LLM, then run the live check |
+| 4 | Authentik application and provider at auth.weboost.at | built against a stand-in; development uses a fake admin | redirect URIs and the group are listed in `docs/bootstrap.md` and `.env.example` |
+| 5 | Production deploy (Dokploy, Traefik, domain, Data Protection certificate) | agents never deploy | `docs/plan/HANDOVER.md`, release checklist |
+| 6 | Which `firecrawl-sdk` release does Outreach use? | contract tests run on 1.0.0 and the latest, which bracket it | add that release to `src/Flint.Tests.SdkFloor` |
+| 7 | robots.txt applies to single scrapes too, as the brief says. Firecrawl may scrape pages Flint then refuses. | respected | switch it off in Settings, Fetching, or per your taste for Outreach only through a second instance |

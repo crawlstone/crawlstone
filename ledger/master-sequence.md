@@ -1,0 +1,68 @@
+# Master sequence
+
+One row per slice, in priority order: a slice may start when every slice it depends on has landed and nobody running
+owns one of its paths. `F:X` is `src/Flint/Features/X/` and `src/Flint.Tests/Features/X/`. A slice may always write
+its own `ledger/reports/<slice>.md` and `ledger/progress/<slice>.md`.
+
+**Granted files.** Beyond its paths a slice may add lines, never restructure, in: `src/Flint/appsettings.json`,
+`.env.example`, `src/Flint/Components/Ui/Foundations/icons.txt` with its generated `IconGlyphs.cs` and `IconName.cs`,
+`CLAUDE.md` (Traps). Packages go through S01. A later need is named in the brief by the orchestrator, for one running
+slice at a time.
+
+**Tier and effort** follow the kind (`RESUME.md`, Launching): mechanical = mid, low; feature = mid, medium, reviewer
+mid, medium; risky = strong, high, reviewer mid, high.
+
+| Slice | Goal | Plan | Owns | Depends on | Kind | Status |
+|---|---|---|---|---|---|---|
+| S01 | Shared contracts: packages, an empty registration and page stub per feature, `FlintError` with catalog and problem details, `Caller`, `UrlNormalizer`, `IBlobStore` with `/files`, `ILiveFeed` | 10 §1, §3; 40 §5; 60 §3; 80 §4 | `src/`, `Directory.Packages.props`; runs alone | — | feature | |
+| S02 | Settings overlay, change and reset, secrets, catalog; audit entries | 80 §3; 00 §4, §8 | F:Settings, F:Audit, `src/Flint/Infrastructure/Settings/` + tests | S01 | risky | |
+| S03 | Test site; address guard, HTTP rung, page judge, host gate, robots | 20 §1, §3–§6, §9; 70 §3, §6 | F:Fetching, `src/Flint.Tests/Testing/` | S01 | risky | |
+| S04 | API keys, key scheme, rate limits, `/me` | 10 §4; 00 §7 | F:ApiKeys, `src/Flint/Infrastructure/Authentication/`, `Infrastructure/Authorization/` + tests | S02 | risky | |
+| S05 | Content from HTML: decode, clean, main content, markdown, metadata, links, corpus | 30 §1–§6, §10 | F:Content, `src/Flint.Tests/Testing/Corpus/` | S01 | feature | |
+| S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity | S03, S04, S05 | risky | |
+| S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | |
+| S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx` | S06 | risky | |
+| S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | |
+| S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | |
+| S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, S10 | feature | |
+| S12 | PDF and DOCX | 30 §7 | F:Content | S05 | feature | |
+| S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping | S06, S02 | feature | |
+| S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | |
+| S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/` | S14, S08 | feature | |
+| S16 | Job engine and batch, native | 40 §1–§3 | F:Jobs | S06 | risky | |
+| S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | |
+| S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
+| S19 | Webhooks | 40 §8 | F:Jobs | S17 | risky | |
+| S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
+| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/` | S06, S09 | feature, UI | |
+| S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
+| S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
+| S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, S09 | feature, UI | |
+| S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/` | S19, S21 | feature, UI | |
+| S26 | Proxies page | 60 §4.6 | `Features/Proxies/Pages/` + tests, `docs/qa/S26/` | S10, S21 | feature, UI | |
+| S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, tests of it, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
+| S28 | Hardening: every row of 70 §6 and §7, open rulings, three green suites | 70 §6–§9 | `src/`; runs alone | S11–S27 | risky | |
+| S29 | Live smoke: public sites, SearXNG, both facades, every page; fixes what it finds | 00 §13 | any path; runs alone | S28 | feature | |
+| S30 | Handover: `docs/plan/HANDOVER.md`, README, CLAUDE.md brought up to date | 00 §13; brief | `docs/`, `README.md`, `CLAUDE.md`; runs alone | S29 | mechanical | |
+
+## Waves (a proposal; the rule above decides)
+
+1. S01
+2. S02 + S03
+3. S04 + S05
+4. S06 + S07 (S07 may start as soon as S03 has landed)
+5. S08 + S09
+6. S10 + S14
+7. S12 + S16
+8. S11 + S17
+9. S13 + S15
+10. S18 + S19
+11. S20 + S21
+12. S22 + S24
+13. S23 + S25
+14. S26 + S27
+15. S28
+16. S29
+17. S30
+
+UI slices close with a `flint-ux-reviewer` in the slice's worktree **before** landing, then a code reviewer after it.
