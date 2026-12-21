@@ -23,6 +23,20 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Megabytes_Of_Unclosed_Tags_It_Is_Judged_At_Once()
+    {
+        // Arrange
+        var page = FetchedPages.Html("<noscript>" + new string('<', 5_000_000));
+
+        // Act
+        var judging = Task.Run(() => PageJudge.Judge(page), Ct);
+        var verdict = await judging.WaitAsync(Timeouts.LinearWork, TimeProvider.System, Ct);
+
+        // Assert
+        verdict.State.Should().Be(PageState.Empty);
+    }
+
+    [Fact]
     public void Given_An_Article_About_A_Vendor_Its_Markers_Do_Not_Count()
     {
         // Arrange

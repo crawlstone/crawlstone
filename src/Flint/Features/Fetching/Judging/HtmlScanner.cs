@@ -211,7 +211,8 @@ internal sealed partial class HtmlScanner(string html)
         return html[position] == '=';
     }
 
-    [GeneratedRegex(@"<[^>]*>")]
+    // Stops at the next `<`, or each of a million unclosed ones would read on to the end
+    [GeneratedRegex(@"<[^<>]*>")]
     private static partial Regex Tag();
 
     [GeneratedRegex(
