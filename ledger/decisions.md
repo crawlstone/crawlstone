@@ -164,3 +164,13 @@ read from the code, not measured.
 
 - **D33.** `forbidden` (403) and `method_not_allowed` (405) join the catalog of 10 §1.1.
 - **D34 → S08.** A compat problem writer is registered before `AddProblemDetails`, or it is not asked.
+
+## Review of F1 (2026-12-21)
+
+No defect in the product code; three tests that pass without what they protect. All accepted, F2 takes them last.
+
+- **RF1-1.** `StoredSettingsTests.cs:123`: pass a heartbeat of an hour, or the 30 s one delivers the second call.
+- **RF1-2.** The heartbeat of `SettingsWatcher.cs:15` is settable per host, and `SettingsFixture` sets it far off: today it hides a
+  lost `NOTIFY` and a removed poll. Then prove both tests fail without the poll and without the notification.
+- **RF1-3.** `ScrapeSlotsTests`, `Given_A_Lowered_Limit_...`: after `first.Dispose()` assert that another `EnterAsync` is refused with
+  `RateLimited`, which holds only while the waiter still waits.
