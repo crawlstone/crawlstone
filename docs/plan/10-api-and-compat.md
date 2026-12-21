@@ -19,6 +19,8 @@ SDK and Firecrawl's v2 come from `research/firecrawl.md` (R-fc); read its §1 (S
 |---|---|---|---|
 | `invalid_request` | validation, malformed JSON, bad regex, unsupported option | 400 | 400 |
 | `unauthorized` | no key, unknown, expired or revoked key | 401 | 401 |
+| `forbidden` | signed in, but not a member | 403 | 403 |
+| `method_not_allowed` | the route exists, the method does not | 405 | 405 |
 | `blocked_address` | the URL resolves to a refused address, or has a scheme other than http and https | 400 | 400 |
 | `robots_denied` | robots.txt disallows the URL and the toggle is on | 403 | 403 |
 | `not_found` | unknown job, page or file | 404 | 404 |
