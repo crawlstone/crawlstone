@@ -1,6 +1,9 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Addresses;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
+using Flint.Tests.Testing.Site;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,10 +20,14 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
     public IAlbaHost Host { get; private set; } = null!;
 
+    // The only site the host can reach
+    public TestSite Site { get; } = new();
+
     public FakeTimeProvider Clock { get; } = new(Start);
 
     public virtual async ValueTask InitializeAsync()
     {
+        await Site.StartAsync();
         var connectionString = await server.CreateDatabaseAsync(GetType().Name);
 
         JasperFxEnvironment.AutoStartHost = true;
@@ -45,6 +52,9 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         // An endpoint in the developer's environment never receives a test's telemetry
         builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
 
+        // Nor does its proxy carry a test's requests to the internet
+        builder.UseSetting(EgressOptions.EnvironmentVariable, "");
+
         builder.ConfigureServices(ConfigureServices);
         Configure(builder);
     }
@@ -53,9 +63,22 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
     {
         services.RunWolverineInSoloMode();
         services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<IHostResolver>(Site.Resolver);
+        services.Configure<FetchingOptions>(OpenTestSite);
         services.ConfigureWolverine(options => options.Discovery.IncludeAssembly(typeof(FixtureBase).Assembly));
     }
 
+    // The guard stays on for every other name, and no test waits for the gap between two requests
+    private static void OpenTestSite(FetchingOptions options)
+    {
+        options.HostDelayMs = 0;
+        options.AllowedPrivateHosts = [.. SiteHosts.All];
+    }
+
     // The database goes with the shared server at the end of the run
-    public virtual async ValueTask DisposeAsync() => await Host.DisposeAsync();
+    public virtual async ValueTask DisposeAsync()
+    {
+        await Host.DisposeAsync();
+        await Site.DisposeAsync();
+    }
 }

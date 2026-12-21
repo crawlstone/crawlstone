@@ -1,0 +1,154 @@
+using System.IO.Compression;
+using System.Text;
+using Microsoft.AspNetCore.Http;
+
+namespace Flint.Tests.Testing.Site;
+
+// What a page of the test site can do to its reader
+public static class SiteAnswers
+{
+    private const string HtmlType = "text/html; charset=utf-8";
+
+    public static RequestDelegate Html(string html, int status = 200) => Text(html, HtmlType, status);
+
+    public static RequestDelegate Text(string text, string contentType = "text/plain", int status = 200) =>
+        Bytes(Encoding.UTF8.GetBytes(text), contentType, status);
+
+    public static RequestDelegate Bytes(byte[] content, string? contentType, int status = 200) =>
+        async context =>
+        {
+            context.Response.StatusCode = status;
+            context.Response.ContentType = contentType;
+            context.Response.ContentLength = content.Length;
+            await context.Response.Body.WriteAsync(content, context.RequestAborted);
+        };
+
+    public static RequestDelegate Status(int status) =>
+        context =>
+        {
+            context.Response.StatusCode = status;
+            return Task.CompletedTask;
+        };
+
+    public static RequestDelegate Redirect(string location, int status = 302) =>
+        Status(status).With("Location", location);
+
+    public static RequestDelegate Redirect(Uri location, int status = 302) => Redirect(location.AbsoluteUri, status);
+
+    // Each request gets the next answer, the last one from then on
+    public static RequestDelegate InTurn(params RequestDelegate[] answers)
+    {
+        var next = -1;
+
+        return context => answers[Math.Min(Interlocked.Increment(ref next), answers.Length - 1)](context);
+    }
+
+    // gzip, br or zstd
+    public static RequestDelegate Compressed(byte[] content, string encoding, string contentType = HtmlType) =>
+        Bytes(Compress(content, encoding), contentType).With("Content-Encoding", encoding);
+
+    // Holds the whole answer back until the gate opens or the reader leaves
+    public static RequestDelegate Held(Task gate, RequestDelegate answer) =>
+        async context =>
+        {
+            await gate.WaitAsync(context.RequestAborted);
+            await answer(context);
+        };
+
+    // Sends the headers of a body that never comes
+    public static RequestDelegate HeadersOf(string contentType, Task gate) =>
+        async context =>
+        {
+            context.Response.ContentType = contentType;
+            await context.Response.Body.FlushAsync(context.RequestAborted);
+            await gate.WaitAsync(context.RequestAborted);
+        };
+
+    // Sends the headers and a beginning, then nothing until the gate opens or the reader leaves
+    public static RequestDelegate Stalled(Task gate) =>
+        async context =>
+        {
+            context.Response.ContentType = HtmlType;
+            await context.Response.WriteAsync("<p>And then", context.RequestAborted);
+            await context.Response.Body.FlushAsync(context.RequestAborted);
+            await gate.WaitAsync(context.RequestAborted);
+        };
+
+    // Never ends; the task completes once the reader has left
+    public static RequestDelegate Endless(TaskCompletionSource left) =>
+        async context =>
+        {
+            var part = Encoding.UTF8.GetBytes(new string('x', 32 * 1024));
+            context.Response.ContentType = HtmlType;
+
+            try
+            {
+                while (true)
+                {
+                    await context.Response.Body.WriteAsync(part, context.RequestAborted);
+                }
+            }
+            finally
+            {
+                left.TrySetResult();
+            }
+        };
+
+    // Promises more than it sends
+    public static RequestDelegate CutShort() =>
+        async context =>
+        {
+            context.Response.ContentType = HtmlType;
+            context.Response.ContentLength = 10_000;
+            await context.Response.WriteAsync("<p>The beginning", context.RequestAborted);
+            await context.Response.Body.FlushAsync(context.RequestAborted);
+            context.Abort();
+        };
+
+    public static RequestDelegate Reset() =>
+        context =>
+        {
+            context.Abort();
+            return Task.CompletedTask;
+        };
+
+    // Breaks off every HTTP/2 stream and serves HTTP/1.1
+    public static RequestDelegate BrokenHttp2(RequestDelegate answer) =>
+        context =>
+        {
+            if (context.Request.Protocol != "HTTP/2") return answer(context);
+
+            context.Abort();
+            return Task.CompletedTask;
+        };
+
+    extension(RequestDelegate answer)
+    {
+        public RequestDelegate With(string header, string value) =>
+            context =>
+            {
+                context.Response.Headers[header] = value;
+                return answer(context);
+            };
+    }
+
+    private static byte[] Compress(byte[] content, string encoding)
+    {
+        using var target = new MemoryStream();
+        using (var compressor = CreateCompressor(target, encoding))
+        {
+            compressor.Write(content);
+        }
+
+        return target.ToArray();
+    }
+
+    private static Stream CreateCompressor(Stream target, string encoding) =>
+        encoding switch
+        {
+            "gzip" => new GZipStream(target, CompressionLevel.Optimal, leaveOpen: true),
+            "br" => new BrotliStream(target, CompressionLevel.Optimal, leaveOpen: true),
+            "zstd" => new ZstandardStream(target, CompressionLevel.Optimal, leaveOpen: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, null)
+        };
+}
