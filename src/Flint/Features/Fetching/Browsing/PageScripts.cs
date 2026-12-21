@@ -1,0 +1,75 @@
+using System.Text.Json;
+using Microsoft.Playwright;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>
+/// Runs Flint's own scripts beside those of the page: they see its elements, but nothing of what its scripts
+/// changed in the language, which old libraries and hostile pages do.
+/// </summary>
+internal sealed class PageScripts(IPage page, ICDPSession session)
+{
+    private const string World = "flint";
+
+    // A page that keeps on navigating is taken where it is, or not at all
+    private const int Attempts = 5;
+
+    /// <summary>The function's result; one that a navigation interrupts runs again on the next page.</summary>
+    public async Task<T?> RunAsync<T>(string function, params object[] arguments)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await TryRunAsync<T>(function, arguments);
+            }
+            catch (PlaywrightException exception) when (attempt < Attempts && IsInterruption(exception))
+            {
+                await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+            }
+        }
+    }
+
+    private async Task<T?> TryRunAsync<T>(string function, object[] arguments)
+    {
+        var world = await CreateWorldAsync();
+        var answer = await session.SendAsync("Runtime.callFunctionOn", new Dictionary<string, object>
+        {
+            ["functionDeclaration"] = function,
+            ["executionContextId"] = world,
+            ["arguments"] = arguments.Select(argument => new { value = argument }).ToArray(),
+            ["returnByValue"] = true,
+            ["awaitPromise"] = true
+        });
+
+        if (answer!.Value.TryGetProperty("exceptionDetails", out _))
+            throw new PlaywrightException("A script of Flint failed on the page");
+
+        return answer.Value.GetProperty("result").TryGetProperty("value", out var value)
+            ? value.Deserialize<T>(JsonSerializerOptions.Web)
+            : default;
+    }
+
+    private async Task<int> CreateWorldAsync()
+    {
+        var tree = await session.SendAsync("Page.getFrameTree");
+        var frame = tree!.Value
+            .GetProperty("frameTree")
+            .GetProperty("frame")
+            .GetProperty("id")
+            .GetString()!;
+
+        var world = await session.SendAsync("Page.createIsolatedWorld", new Dictionary<string, object>
+        {
+            ["frameId"] = frame,
+            ["worldName"] = World
+        });
+
+        return world!.Value.GetProperty("executionContextId").GetInt32();
+    }
+
+    private static bool IsInterruption(PlaywrightException exception) =>
+        exception.Message.Contains("context", StringComparison.OrdinalIgnoreCase)
+        || exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
+        || exception.Message.Contains("No frame", StringComparison.OrdinalIgnoreCase);
+}

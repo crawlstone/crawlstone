@@ -1,0 +1,62 @@
+using System.Security.Authentication;
+using System.Text.RegularExpressions;
+using Flint.Features.Fetching.Http;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>Turns Chrome's `net::ERR_...` into the codes both APIs know.</summary>
+internal static partial class NavigationFailures
+{
+    private const string OtherError = "ERR_FAILED";
+
+    public static bool IsAborted(string message) => ErrorIn(message) is "ERR_ABORTED";
+
+    /// <summary>Whether the gateway made no connection, which knows better than Chrome why.</summary>
+    public static bool IsOfGateway(string message) =>
+        ErrorIn(message) is "ERR_TUNNEL_CONNECTION_FAILED" or "ERR_PROXY_CONNECTION_FAILED";
+
+    public static FlintException Translate(string message, Uri url, Exception? cause)
+    {
+        var error = ErrorIn(message);
+        var host = url.IdnHost;
+
+        return error switch
+        {
+            "ERR_NAME_NOT_RESOLVED" =>
+                Failure(ErrorCode.DnsFailed, $"The host {host} has no address", cause),
+
+            "ERR_TOO_MANY_REDIRECTS" =>
+                Failure(ErrorCode.ConnectionFailed, $"The host {host} redirects in a circle", cause),
+
+            _ when error.StartsWith("ERR_CERT_", StringComparison.Ordinal) =>
+                Untrusted(host),
+
+            _ when error.StartsWith("ERR_SSL_", StringComparison.Ordinal) =>
+                Failure(ErrorCode.TlsFailed, $"No secure connection to {host} came about", cause),
+
+            _ => Failure(ErrorCode.ConnectionFailed, $"The page of {host} did not load ({error})", cause)
+        };
+    }
+
+    private static string ErrorIn(string message)
+    {
+        var match = NetError().Match(message);
+
+        return match.Success
+            ? match.Value
+            : OtherError;
+    }
+
+    // As the HTTP rung's own check throws, which marks the failure as final
+    private static FlintException Untrusted(string host) =>
+        Failure(ErrorCode.TlsFailed, $"The certificate of {host} is not trusted", new AuthenticationException());
+
+    private static FlintException Failure(ErrorCode code, string message, Exception? cause) =>
+        cause is null
+            ? new FlintException(new FlintError(code, message))
+            : new FlintException(new FlintError(code, message), cause);
+
+    [GeneratedRegex("ERR_[A-Z0-9_]+")]
+    private static partial Regex NetError();
+}

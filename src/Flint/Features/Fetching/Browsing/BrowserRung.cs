@@ -1,0 +1,151 @@
+using Flint.Features.Fetching.Http;
+using Flint.Features.Fetching.Politeness;
+using Flint.Features.Fetching.Robots;
+using Flint.Infrastructure.Errors;
+using Microsoft.Extensions.Options;
+using Microsoft.Playwright;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>Fetches a page in Chrome: its scripts run, and a caller can wait for them or see a picture.</summary>
+internal sealed class BrowserRung(
+    BrowserPool pool, ContextProfile profile, EgressNetwork network, HostGate gate, RobotsPolicy robots,
+    RetryAfter retryAfter, NetworkClock clock, IOptionsMonitor<FetchingOptions> options,
+    IOptionsMonitor<BrowserSettings> settings)
+    : IFetchRung
+{
+    private const long Megabyte = 1024 * 1024;
+
+    // Playwright tells of a closed page a moment before it tells of the end of Chrome
+    private static readonly TimeSpan EndNotice = TimeSpan.FromSeconds(1);
+
+    public FetchRung Rung => FetchRung.Browser;
+
+    public async Task<FetchedPage> FetchAsync(
+        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        // For all hops: one that waited for a place while it holds a page could wait for itself
+        using var slot = await EnterHostAsync(request, egress, cancellationToken);
+        var page = await LoadAsync(request, egress, cancellationToken);
+        if (retryAfter.Read(page.Headers) is { } wait && page.StatusCode is 429 or 503)
+            gate.Close(page.FinalUrl.IdnHost, wait);
+
+        return page;
+    }
+
+    private async Task<HostSlot> EnterHostAsync(
+        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        var access = new RobotsAccess(egress, request.SkipTls);
+        var verdict = await robots.CheckAsync(request.Url, access, cancellationToken);
+        var chosen = request.Needs.HostDelay ?? TimeSpan.Zero;
+        var delay = verdict.CrawlDelay > chosen ? verdict.CrawlDelay : chosen;
+
+        return await gate.EnterAsync(request.Url.IdnHost, delay, cancellationToken);
+    }
+
+    // Most pages a crash takes along are not the one that caused it
+    private async Task<FetchedPage> LoadAsync(
+        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await LoadOnceAsync(request, egress, cancellationToken);
+        }
+        catch (BrowserLostException)
+        {
+            return await LoadAgainAsync(request, egress, cancellationToken);
+        }
+    }
+
+    private async Task<FetchedPage> LoadAgainAsync(
+        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await LoadOnceAsync(request, egress, cancellationToken);
+        }
+        catch (BrowserLostException exception)
+        {
+            throw new FlintException(
+                new FlintError(ErrorCode.Internal, "Chrome ended twice while it loaded the page"), exception);
+        }
+    }
+
+    private async Task<FetchedPage> LoadOnceAsync(
+        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        using var lease = await pool.LeaseAsync(egress, profile.Create(request), cancellationToken);
+        var loading = VisitAsync(lease, request, egress, cancellationToken);
+
+        try
+        {
+            // Leaving disposes the lease, whose end stops what still runs
+            return await loading.WaitAsync(cancellationToken);
+        }
+        catch (PlaywrightException exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw await ExplainAsync(lease, exception);
+        }
+        finally
+        {
+            _ = loading.ContinueWith(done => done.Exception, TaskScheduler.Default);
+        }
+    }
+
+    private async Task<FetchedPage> VisitAsync(
+        BrowserLease lease, FetchRequest request, Egress egress, CancellationToken cancellationToken)
+    {
+        var current = settings.CurrentValue;
+        await CallerCookies.AddAsync(lease.Context, request);
+        await new ResourceFilter(request.Needs, current).AttachAsync(lease.Context);
+
+        var limits = new PageLimits(
+            Bytes: options.CurrentValue.MaxBodyMegabytes * Megabyte,
+            Quiet: TimeSpan.FromMilliseconds(current.SettleMs),
+            LongestSettle: TimeSpan.FromMilliseconds(current.MaxSettleMs));
+
+        var plan = new VisitPlan(request, profile.LanguagesOf(request), CreateAdmission(), limits);
+        var visit = await PageVisit.CreateAsync(lease, plan, clock);
+        var loading = visit.LoadAsync(cancellationToken);
+        await Task.WhenAny(loading, visit.Crash);
+        if (!loading.IsCompleted) throw Crashed(request.Url);
+
+        return await loading;
+
+        // As the HTTP rung does; the gateway checks the address again when it dials
+        Func<Uri, Task> CreateAdmission()
+        {
+            var origin = Origins.Of(request.Url);
+
+            return async url =>
+            {
+                if (Origins.Of(url) == origin) return;
+
+                await network.EnsureAllowedAsync(url, egress, cancellationToken);
+                var access = new RobotsAccess(egress, request.SkipTls);
+                var verdict = await robots.CheckAsync(url, access, cancellationToken);
+                verdict.ThrowIfDenied();
+                origin = Origins.Of(url);
+            };
+        }
+    }
+
+    private async Task<Exception> ExplainAsync(BrowserLease lease, PlaywrightException exception)
+    {
+        try
+        {
+            if (!lease.IsLost) await lease.Chrome.Ended.WaitAsync(EndNotice, clock.Provider);
+            return new BrowserLostException(exception);
+        }
+        catch (TimeoutException)
+        {
+            return new FlintException(
+                new FlintError(ErrorCode.Unprocessable, "The page could not be read in the browser"), exception);
+        }
+    }
+
+    private static FlintException Crashed(Uri url) =>
+        new(new FlintError(ErrorCode.Unprocessable, $"The page of {url.IdnHost} crashed the browser's tab"));
+}

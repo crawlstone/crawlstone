@@ -1,0 +1,345 @@
+using System.Text;
+using Flint.Features.Fetching.Gateway;
+using Flint.Features.Fetching.Http;
+using Flint.Infrastructure.Errors;
+using Microsoft.Playwright;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>Loads one page in a context of its own and reads what it became.</summary>
+internal sealed class PageVisit
+{
+    // Chrome paints no higher picture reliably, and it takes 90 MB uncompressed
+    private const int HighestShot = 16_384;
+
+    private const int ScrollPauseMs = 100;
+
+    private const int MostFrames = 5;
+
+    private const int LongestFrame = 1024 * 1024;
+
+    // With less a page that stands still may just wait for its data
+    private const int EnoughText = 200;
+
+    private readonly TaskCompletionSource _crash = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly IPage _page;
+
+    private readonly PageLimits _limits;
+
+    private readonly NetworkClock _clock;
+
+    private readonly FetchRequest _request;
+
+    private readonly GatewaySession _gateway;
+
+    private readonly PageActivity _activity;
+
+    private readonly PageScripts _scripts;
+
+    private readonly RequestHook _hook;
+
+    private PageVisit(
+        IPage page, ICDPSession session, RequestHook hook, GatewaySession gateway, VisitPlan plan, NetworkClock clock)
+    {
+        _page = page;
+        _hook = hook;
+        _clock = clock;
+        _limits = plan.Limits;
+        _gateway = gateway;
+        _request = plan.Request;
+        _activity = new PageActivity(page);
+        _scripts = new PageScripts(page, session);
+        page.Crash += (_, _) => _crash.TrySetResult();
+    }
+
+    /// <summary>Completes when the page takes its tab down; what still runs then may never return.</summary>
+    public Task Crash => _crash.Task;
+
+    public static async Task<PageVisit> CreateAsync(BrowserLease lease, VisitPlan plan, NetworkClock clock)
+    {
+        var page = await lease.Context.NewPageAsync();
+        var session = await lease.Context.NewCDPSessionAsync(page);
+        var hook = await RequestHook.AttachAsync(session, plan);
+        lease.Context.Page += (_, popup) => _ = CloseAsync(popup);
+
+        return new PageVisit(page, session, hook, lease.Session, plan, clock);
+    }
+
+    private static async Task CloseAsync(IPage popup)
+    {
+        try
+        {
+            await popup.CloseAsync();
+        }
+        catch (PlaywrightException)
+        {
+            // It is gone already
+        }
+    }
+
+    public async Task<FetchedPage> LoadAsync(CancellationToken cancellationToken)
+    {
+        await NavigateAsync();
+        if (!IsHtml(Arrived())) return await ReadFileAsync(Arrived());
+
+        await SettleAsync(cancellationToken);
+        await WaitAsAskedAsync(cancellationToken);
+
+        // The page's own script may have moved on since
+        var response = Arrived();
+        if (!IsHtml(response)) return await ReadFileAsync(response);
+
+        var html = await ReadHtmlAsync();
+        var (screenshot, warnings) = await ShootAsync(cancellationToken);
+
+        var page = await CreatePageAsync(response, html, Encoding.UTF8, isRendered: true);
+
+        return page with
+        {
+            Screenshot = screenshot,
+            Warnings = warnings
+        };
+    }
+
+    private async Task NavigateAsync()
+    {
+        var options = new PageGotoOptions
+        {
+            // The caller's deadline closes the page
+            Timeout = 0,
+            WaitUntil = WaitUntilState.DOMContentLoaded
+        };
+
+        try
+        {
+            await _page.GotoAsync(_request.Url.AbsoluteUri, options);
+        }
+        catch (PlaywrightException exception) when (exception.Message.Contains("Download is starting"))
+        {
+            throw await FileAsync();
+        }
+        catch (PlaywrightException exception) when (IsBodiless(exception))
+        {
+            // A 204 leaves Chrome where it was
+        }
+        catch (PlaywrightException exception) when (exception.Message.Contains("net::"))
+        {
+            throw FailureOf(exception.Message, exception);
+        }
+    }
+
+    private bool IsBodiless(PlaywrightException exception) =>
+        NavigationFailures.IsAborted(exception.Message) && _activity.Response is { Status: 204 or 205 };
+
+    private async Task<Exception> FileAsync()
+    {
+        var url = PageAddress();
+        var cookies = await CallerCookies.ReadAsync(_page.Context, url);
+
+        return new DownloadStartedException(url, cookies);
+    }
+
+    private Uri PageAddress() =>
+        Uri.TryCreate(_activity.Request?.Url, UriKind.Absolute, out var url)
+            ? url
+            : _request.Url;
+
+    // What the page stands on, or the failure that stopped it
+    private IResponse Arrived()
+    {
+        if (_page.Url.StartsWith("chrome-error:", StringComparison.Ordinal))
+            throw FailureOf(_activity.Request?.Failure ?? "", null);
+
+        if (_activity.Response is not { } response) throw FailureOf("", null);
+        if (response.Headers.ContainsKey(GatewayConnection.Mark.ToLowerInvariant()))
+            throw FailureOf("ERR_TUNNEL_CONNECTION_FAILED", null);
+
+        return response;
+    }
+
+    private FlintException FailureOf(string message, Exception? cause)
+    {
+        if (_hook.Failure is { } refused) return refused;
+        if (_gateway.HasUsedUp) return BodyReader.TooLarge(new BodyLimit(GatewaySession.MostBytes));
+
+        var url = PageAddress();
+        var known = NavigationFailures.IsOfGateway(message) ? _gateway.FailureAt(url) : null;
+
+        return known ?? NavigationFailures.Translate(message, url, cause);
+    }
+
+    // Without a type Chrome looked at the content itself
+    private static bool IsHtml(IResponse response) =>
+        response.Status is not (204 or 205)
+        && (!response.Headers.TryGetValue("content-type", out var type)
+            || string.IsNullOrWhiteSpace(type)
+            || MediaTypes.IsHtml(type));
+
+    private async Task SettleAsync(CancellationToken cancellationToken)
+    {
+        var start = _clock.Now;
+        var length = -1;
+
+        while (_clock.Since(start) < _limits.LongestSettle)
+        {
+            var started = _activity.Started;
+            await Task.Delay(_limits.Quiet, _clock.Provider, cancellationToken);
+            if (_activity.Started == started && !_activity.IsLoading) return;
+
+            var before = length;
+            length = await _scripts.RunAsync<int>(PageSnapshot.TextLength);
+            if (length == before && length >= EnoughText) return;
+        }
+    }
+
+    private async Task WaitAsAskedAsync(CancellationToken cancellationToken)
+    {
+        if (_request.Needs.WaitSelector is { } selector) await WaitForAsync(selector);
+        if (_request.Needs.Wait > TimeSpan.Zero)
+            await Task.Delay(_request.Needs.Wait, _clock.Provider, cancellationToken);
+    }
+
+    private async Task WaitForAsync(string selector)
+    {
+        var options = new PageWaitForSelectorOptions
+        {
+            Timeout = 0
+        };
+
+        try
+        {
+            await _page.WaitForSelectorAsync($"css={selector}", options);
+        }
+        catch (PlaywrightException exception) when (IsBadSelector(exception))
+        {
+            throw new FlintException(
+                new FlintError(ErrorCode.InvalidRequest, $"The selector {selector} is not valid CSS"), exception);
+        }
+    }
+
+    private static bool IsBadSelector(PlaywrightException exception) =>
+        exception.Message.Contains("selector", StringComparison.OrdinalIgnoreCase)
+        && !exception.Message.Contains("closed", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<byte[]> ReadHtmlAsync()
+    {
+        var html = await _scripts.RunAsync<string>(PageSnapshot.Html, _limits.Bytes, MostFrames, LongestFrame);
+
+        return html is null
+            ? throw TooLarge()
+            : EnsureFits(Encoding.UTF8.GetBytes(html));
+    }
+
+    private async Task<FetchedPage> ReadFileAsync(IResponse response)
+    {
+        response.Headers.TryGetValue("content-type", out var type);
+        MediaTypes.EnsureReadable(type);
+        var body = await ReadBodyAsync(response);
+
+        return await CreatePageAsync(response, EnsureFits(body), MediaTypes.EncodingOf(type), isRendered: false);
+    }
+
+    private async Task<byte[]> ReadBodyAsync(IResponse response)
+    {
+        if (response.Status is 204 or 205) return [];
+
+        try
+        {
+            return await response.BodyAsync();
+        }
+        catch (PlaywrightException) when (!_page.IsClosed)
+        {
+            // Chrome keeps no long body, the HTTP rung reads it again
+            throw await FileAsync();
+        }
+    }
+
+    private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(
+        CancellationToken cancellationToken)
+    {
+        if (_request.Needs.Screenshot is not { } spec) return (null, []);
+
+        var height = spec.FullPage
+            ? await ScrollThroughAsync(cancellationToken)
+            : 0;
+
+        var content = await _page.ScreenshotAsync(OptionsFor(spec, height));
+        var image = new CapturedImage(EnsureFits(content), spec.Format);
+
+        return height > HighestShot
+            ? (image, [$"The screenshot shows the first {HighestShot} of the page's {height} pixels."])
+            : (image, []);
+    }
+
+    private async Task<int> ScrollThroughAsync(CancellationToken cancellationToken)
+    {
+        var height = await _scripts.RunAsync<int>(PageSnapshot.ScrollThrough, HighestShot, ScrollPauseMs);
+        await SettleAsync(cancellationToken);
+
+        return height;
+    }
+
+    private PageScreenshotOptions OptionsFor(ScreenshotSpec spec, int height)
+    {
+        var isJpeg = spec.Format is ImageFormat.Jpeg;
+        var options = new PageScreenshotOptions
+        {
+            Timeout = 0,
+            FullPage = spec.FullPage,
+            Scale = ScreenshotScale.Css,
+            Quality = isJpeg ? spec.Quality : null,
+            Animations = ScreenshotAnimations.Disabled,
+            Type = isJpeg ? ScreenshotType.Jpeg : ScreenshotType.Png
+        };
+
+        if (height > HighestShot) options.Clip = TopOfPage();
+        return options;
+    }
+
+    private Clip TopOfPage() =>
+        new()
+        {
+            X = 0,
+            Y = 0,
+            Height = HighestShot,
+            Width = _page.ViewportSize!.Width
+        };
+
+    private async Task<FetchedPage> CreatePageAsync(
+        IResponse response, byte[] body, Encoding? encoding, bool isRendered)
+    {
+        var headers = await response.AllHeadersAsync();
+
+        return new FetchedPage(
+            RequestedUrl: _request.Url,
+            FinalUrl: FinalUrl(response),
+            StatusCode: response.Status,
+            ContentType: headers.GetValueOrDefault("content-type"),
+            Headers: new Dictionary<string, string>(headers, StringComparer.OrdinalIgnoreCase),
+            Body: body,
+            DeclaredEncoding: encoding,
+            IsRendered: isRendered,
+            Screenshot: null,
+            Actions: null
+        );
+    }
+
+    // An app changes the address without a request, but `blob:` and `about:` are none a caller can use
+    private Uri FinalUrl(IResponse response)
+    {
+        var isWeb = Uri.TryCreate(_page.Url, UriKind.Absolute, out var url)
+            && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
+
+        return isWeb && response.Status is not (204 or 205)
+            ? url!
+            : new Uri(response.Url);
+    }
+
+    private byte[] EnsureFits(byte[] content) =>
+        content.Length <= _limits.Bytes
+            ? content
+            : throw TooLarge();
+
+    private FlintException TooLarge() => BodyReader.TooLarge(new BodyLimit(_limits.Bytes));
+}

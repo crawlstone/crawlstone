@@ -1,0 +1,7 @@
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>
+/// The page to load. `Admit` is asked before each address the page itself goes to, and throws the `FlintException`
+/// that keeps it from there. `Languages` is the header Accept-Language.
+/// </summary>
+internal sealed record VisitPlan(FetchRequest Request, string Languages, Func<Uri, Task> Admit, PageLimits Limits);

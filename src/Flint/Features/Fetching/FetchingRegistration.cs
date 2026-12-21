@@ -67,6 +67,8 @@ public static class FetchingRegistration
 
             // After the gateway, so a shutdown ends Chrome first
             services.AddSingleton<BrowserPool>();
+            services.AddSingleton<ContextProfile>();
+            services.AddSingleton<BrowserRung>();
             services.AddSingleton(provider => new ChromeRecords(
                 ChromeRecords.DefaultFolder, provider.GetRequiredService<ILogger<ChromeRecords>>()));
 

@@ -13,4 +13,8 @@ public sealed record FetchedPage(
     Encoding? DeclaredEncoding,
     bool IsRendered,
     CapturedImage? Screenshot,
-    ActionResults? Actions);
+    ActionResults? Actions)
+{
+    /// <summary>What the caller should know about the page, such as a screenshot that was cut off.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+}

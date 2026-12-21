@@ -14,6 +14,8 @@ internal sealed class ChromeProcess
 
     private readonly TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private readonly IPlaywright _playwright;
 
     private readonly NetworkClock _clock;
@@ -33,6 +35,7 @@ internal sealed class ChromeProcess
         _clock = clock;
         _playwright = playwright;
         _startedAt = clock.Now;
+        browser.Disconnected += (_, _) => _ended.TrySetResult();
     }
 
     public IBrowser Browser { get; }
@@ -41,6 +44,9 @@ internal sealed class ChromeProcess
 
     /// <summary>Completes when it is retired and its last page is gone.</summary>
     public Task Left => _left.Task;
+
+    /// <summary>Completes when Chrome is gone, whoever ended it.</summary>
+    public Task Ended => _ended.Task;
 
     public static async Task<ChromeProcess> StartAsync(string path, NetworkClock clock)
     {

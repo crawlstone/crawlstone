@@ -1,0 +1,94 @@
+using System.Net;
+using System.Net.Sockets;
+using Flint.Features.Fetching;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Security;
+using Flint.Tests.Testing.Site;
+using Microsoft.Playwright;
+
+namespace Flint.Tests.Features.Fetching.Browsing;
+
+// What a hostile page can try; the site listens on the loopback address, so whatever gets there is seen
+public class BrowserIsolationTests : BrowserPoolTestBase
+{
+    private const string Done = "() => document.title === 'done'";
+
+    [Fact]
+    public async Task Given_Addresses_Inside_The_Network_No_Part_Of_A_Page_Reaches_Them()
+    {
+        // Arrange
+        var targets = RefusedHosts.All.Select(row => $"{row.Data}:{Site.Port}").ToList();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(HostilePages.Reaching(targets)));
+
+        using var lease = await LeaseAsync();
+
+        // Act
+        await RunAsync(lease.Context, host.Url("/"));
+
+        // Assert
+        Site.Requests.Select(request => request.Host).Distinct().Should().Equal(host.Name);
+        lease.Session.FailureAt(HostilePages.AddressOf(targets[0]))!.Error.Code.Should().Be(ErrorCode.BlockedAddress);
+    }
+
+    [Fact]
+    public async Task Given_Protocols_Over_Udp_Nothing_Leaves_Chrome()
+    {
+        // Arrange
+        using var listener = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var target = $"127.0.0.1:{((IPEndPoint)listener.Client.LocalEndPoint!).Port}";
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(HostilePages.Whispering(target)));
+
+        var insecure = new BrowserNewContextOptions
+        {
+            IgnoreHTTPSErrors = true
+        };
+
+        using var lease = await Pool.LeaseAsync(Egress.Direct, insecure, Ct);
+
+        // Act
+        await RunAsync(lease.Context, host.SecureUrl("/"));
+
+        // Assert
+        listener.Available.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Stopped_Gateway_No_Page_Loads()
+    {
+        // Arrange
+        var host = Site.NewHost();
+        using var lease = await LeaseAsync();
+        await Gateway.StopAsync(Ct);
+        var load = () => OpenAsync(lease, host.Url("/"));
+
+        // Act
+        await load.Should().ThrowAsync<PlaywrightException>();
+
+        // Assert
+        Site.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Context_That_Has_No_Gateway_No_Page_Loads()
+    {
+        // Arrange
+        var host = Site.NewHost();
+        using var lease = await LeaseAsync();
+        var page = await lease.Chrome.Browser.NewPageAsync();
+        var load = () => page.GotoAsync($"http://127.0.0.1:{Site.Port}/");
+
+        // Act
+        await load.Should().ThrowAsync<PlaywrightException>();
+
+        // Assert
+        Site.Requests.Should().BeEmpty();
+    }
+
+    private static async Task RunAsync(IBrowserContext context, Uri url)
+    {
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(url.AbsoluteUri).WaitAsync(Ct);
+        await page.WaitForFunctionAsync(Done).WaitAsync(Ct);
+    }
+}

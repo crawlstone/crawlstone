@@ -9,6 +9,8 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
 {
     private const string UserAgent = "User-Agent";
 
+    private const string AcceptLanguage = "Accept-Language";
+
     private const string PageTypes =
         "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,"
         + "application/signed-exchange;v=b3;q=0.7";
@@ -18,7 +20,10 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
 
     // Any other header of the caller may hold a key meant for one site only
     private static readonly HashSet<string> Harmless =
-        new(["Accept", "Accept-Language", UserAgent], StringComparer.OrdinalIgnoreCase);
+        new(["Accept", AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> OfBrowser =
+        new(["Cookie", AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
 
     // They describe the connection and its body, which are Flint's
     private static readonly HashSet<string> Reserved =
@@ -34,6 +39,30 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
         headers
             .Where(header => Harmless.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// What of the caller's headers a hook adds to Chrome's requests. Chrome sends cookies from its own jar, and the
+    /// user agent and the languages with every request of the page.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ForBrowser(IReadOnlyDictionary<string, string> headers) =>
+        headers
+            .Where(IsSendable)
+            .Where(header => !OfBrowser.Contains(header.Key))
+            .ToDictionary(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The caller's user agent or that of the settings; null for Flint's own.</summary>
+    public string? UserAgentOf(IReadOnlyDictionary<string, string> headers)
+    {
+        var chosen = ValueOf(headers, UserAgent) ?? options.CurrentValue.UserAgent;
+
+        return chosen.Length > 0
+            ? chosen
+            : null;
+    }
+
+    /// <summary>The caller's languages, by header or by list, or those of the settings.</summary>
+    public string LanguagesOf(IReadOnlyDictionary<string, string> headers, IReadOnlyList<string> languages) =>
+        ValueOf(headers, AcceptLanguage) ?? LanguagesOf(languages);
 
     public void Apply(HttpRequestMessage message, HttpVisit visit)
     {
@@ -56,21 +85,21 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
     private List<KeyValuePair<string, string>> OwnHeaders(HttpVisit visit)
     {
         var isSecure = visit.Url.Scheme == Uri.UriSchemeHttps;
-        var isOwnAgent = options.CurrentValue.UserAgent.Length > 0 || visit.Headers.Keys.Any(IsUserAgent);
+        var chosenAgent = UserAgentOf(visit.Headers);
         var headers = new List<KeyValuePair<string, string>>();
 
         // Hints that name another browser than the user agent give a client away
-        if (isSecure && !isOwnAgent) headers.AddRange(ClientHints());
+        if (isSecure && chosenAgent is null) headers.AddRange(ClientHints());
 
         headers.Add(new("Upgrade-Insecure-Requests", "1"));
-        headers.Add(new(UserAgent, isOwnAgent ? options.CurrentValue.UserAgent : ChromeIdentity.UserAgent));
+        headers.Add(new(UserAgent, chosenAgent ?? ChromeIdentity.UserAgent));
         headers.Add(new("Accept", PageTypes));
 
         // Chrome sends these to secure origins only
         if (isSecure) headers.AddRange(NavigationHints());
 
         headers.Add(new("Accept-Encoding", Encodings));
-        headers.Add(new("Accept-Language", LanguagesOf(visit)));
+        headers.Add(new(AcceptLanguage, LanguagesOf(visit.Languages)));
 
         return headers;
     }
@@ -90,11 +119,11 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
         new("Sec-Fetch-Dest", "document")
     ];
 
-    private string LanguagesOf(HttpVisit visit)
+    private string LanguagesOf(IReadOnlyList<string> languages)
     {
-        if (visit.Languages.Count == 0) return options.CurrentValue.AcceptLanguage;
+        if (languages.Count == 0) return options.CurrentValue.AcceptLanguage;
 
-        var weighted = visit.Languages
+        var weighted = languages
             .Where(language => !HasControlCharacter(language))
             .Select(Weighted);
 
@@ -107,7 +136,11 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             ? language
             : string.Create(CultureInfo.InvariantCulture, $"{language};q=0.{Math.Max(10 - index, 1)}");
 
-    private static bool IsUserAgent(string name) => name.Equals(UserAgent, StringComparison.OrdinalIgnoreCase);
+    private static string? ValueOf(IReadOnlyDictionary<string, string> headers, string name) =>
+        headers
+            .Where(header => header.Key.Equals(name, StringComparison.OrdinalIgnoreCase))
+            .Select(header => header.Value)
+            .FirstOrDefault(value => !HasControlCharacter(value));
 
     private static bool IsSendable(KeyValuePair<string, string> header)
     {

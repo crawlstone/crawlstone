@@ -30,6 +30,9 @@ public static class ProcessTree
         }
     }
 
+    // One of Chrome's processes that hold a page
+    public static bool IsTab(int id) => File.ReadAllText($"/proc/{id}/cmdline").Contains("--type=renderer");
+
     public static async Task WaitForEndAsync(int id, CancellationToken cancellationToken)
     {
         try

@@ -14,4 +14,12 @@ public sealed class FailureAssertions(Func<Task> act)
 
         return error;
     }
+
+    public async Task<TException> ThrowsAsync<TException>() where TException : Exception
+    {
+        var exception = await Record.ExceptionAsync(act);
+        exception.Should().BeOfType<TException>();
+
+        return (TException)exception!;
+    }
 }

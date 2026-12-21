@@ -16,7 +16,7 @@ internal sealed class GatewaySession : IDisposable
     // More than Chrome opens to a proxy, web sockets aside
     private const int MostConnections = 64;
 
-    private const long MostBytes = 200L * 1024 * 1024;
+    public const long MostBytes = 200L * 1024 * 1024;
 
     // Never disposed: a connection that just starts still asks for its token
     private readonly CancellationTokenSource _ending = new();

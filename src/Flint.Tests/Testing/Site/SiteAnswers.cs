@@ -55,6 +55,14 @@ public static class SiteAnswers
             await answer(context);
         };
 
+    // Opens the gate another answer waits for
+    public static RequestDelegate Opens(TaskCompletionSource gate) =>
+        context =>
+        {
+            gate.TrySetResult();
+            return Status(StatusCodes.Status204NoContent)(context);
+        };
+
     // Sends the headers of a body that never comes
     public static RequestDelegate HeadersOf(string contentType, Task gate) =>
         async context =>
