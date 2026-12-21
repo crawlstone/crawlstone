@@ -2,6 +2,8 @@ using Flint.Features.Settings;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Flint.Tests.Features.Settings;
 
@@ -98,5 +100,39 @@ public class ConcurrentChangeTests(SettingsFixture fixture) : SettingsTestBase(f
 
         // Assert
         result.Outcome.Should().Be(SettingOutcome.Conflict);
+    }
+
+    [Theory]
+    [InlineData(1, SettingOutcome.Conflict)]
+    [InlineData(0, SettingOutcome.Unchanged)]
+    public async Task Given_A_Change_That_Saves_Nothing_Listeners_Run_Without_The_Lock(
+        int versionsAhead, SettingOutcome outcome)
+    {
+        // Arrange
+        await GivenStored(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        var storage = Host.Services.GetRequiredService<SettingsStorage>();
+        var stored = await storage.LoadAsync(Ct);
+        var version = stored.VersionOf(SampleOptions.DelayPath) + versionsAhead;
+        bool? free = null;
+        var monitor = Host.Services.GetRequiredService<IOptionsMonitor<SampleOptions>>();
+        using var listening = monitor.OnChange(_ => free ??= IsChangeLockFree());
+
+        // Act
+        var result = await Runtime.ChangeAsync(
+            SampleOptions.DelayPath, $"{Settings.Delay.Default}", version, Administrator, Ct);
+
+        // Assert
+        result.Outcome.Should().Be(outcome);
+        free.Should().BeTrue();
+    }
+
+    // Synchronous, since an options listener is
+    private bool IsChangeLockFree()
+    {
+        using var command = Host.Services
+            .GetRequiredService<NpgsqlDataSource>()
+            .CreateCommand("select pg_try_advisory_xact_lock(hashtextextended('flint_settings', 0))");
+
+        return (bool)command.ExecuteScalar()!;
     }
 }

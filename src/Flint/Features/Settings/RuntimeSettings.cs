@@ -45,23 +45,33 @@ public sealed class RuntimeSettings(
         SettingDecision Decide(SettingOverrides stored) => decisions.Reset(setting, stored);
     }
 
-    // Version, value and validity are checked against what is stored, while no other change can run
     private async Task<SettingResult> SaveAsync(
+        SettingDefinition setting, int expectedVersion, Caller by, Func<SettingOverrides, SettingDecision> decide,
+        CancellationToken cancellationToken)
+    {
+        var (outcome, problems) = await StoreAsync(setting, expectedVersion, by, decide, cancellationToken);
+
+        return outcome is SettingOutcome.Refused
+            ? Refused(setting, problems)
+            : await ResultAsync(outcome, setting);
+    }
+
+    // Checked and saved under the session's lock, which no listener may run under, so no reload belongs in here
+    private async Task<(SettingOutcome Outcome, IReadOnlyList<string> Problems)> StoreAsync(
         SettingDefinition setting, int expectedVersion, Caller by, Func<SettingOverrides, SettingDecision> decide,
         CancellationToken cancellationToken)
     {
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
         var stored = await storage.LoadAsync(session, cancellationToken);
-        if (stored.VersionOf(setting.Path) != expectedVersion)
-            return await ResultAsync(SettingOutcome.Conflict, setting);
+        if (stored.VersionOf(setting.Path) != expectedVersion) return (SettingOutcome.Conflict, []);
 
         var decision = decide(stored);
-        if (decision.Problems.Count > 0) return Refused(setting, decision.Problems);
-        if (decision.Change is null) return await ResultAsync(SettingOutcome.Unchanged, setting);
+        if (decision.Problems.Count > 0) return (SettingOutcome.Refused, decision.Problems);
+        if (decision.Change is null) return (SettingOutcome.Unchanged, []);
 
         await storage.SaveAsync(session, decision.Change, cancellationToken);
 
-        return await ResultAsync(SettingOutcome.Saved, setting);
+        return (SettingOutcome.Saved, []);
     }
 
     private SettingResult Refused(SettingDefinition setting, IReadOnlyList<string> problems) =>
