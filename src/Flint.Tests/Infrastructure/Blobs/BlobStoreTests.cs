@@ -1,5 +1,6 @@
 using Flint.Infrastructure.Blobs;
 using Flint.Tests.Infrastructure.Blobs.Support;
+using JasperFx;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -56,6 +57,42 @@ public class BlobStoreTests(AppFixture fixture) : TestBase(fixture)
         second.Should().NotBe(first);
         await AssertExistsAsync(first);
         await AssertExistsAsync(second);
+    }
+
+    [Fact]
+    public async Task Given_A_Versioned_Document_In_The_Same_Session_Both_Are_Saved()
+    {
+        // Arrange
+        var note = new VersionedNote { Id = AggregateId };
+        await using var session = NewSession();
+
+        // Act
+        var token = await SaveAsync(session, Blobs.Image, "image/png", Tomorrow);
+        session.Store(note);
+        await session.SaveChangesAsync(Ct);
+        var stored = await LoadAsync<VersionedNote>(AggregateId);
+
+        // Assert
+        stored!.Version.Should().Be(note.Version);
+        await AssertExistsAsync(token);
+    }
+
+    [Fact]
+    public async Task Given_A_Versioned_Document_Changed_Elsewhere_Saving_It_With_A_Blob_Is_A_Conflict()
+    {
+        // Arrange
+        await StoreAsync(new VersionedNote { Id = AggregateId });
+        await using var session = NewSession();
+        var stale = await session.LoadAsync<VersionedNote>(AggregateId, Ct);
+        await StoreAsync((await LoadAsync<VersionedNote>(AggregateId))!);
+
+        // Act
+        await SaveAsync(session, Blobs.Image, "image/png", Tomorrow);
+        session.Store(stale!);
+        var save = () => session.SaveChangesAsync(Ct);
+
+        // Assert
+        await save.Should().ThrowAsync<ConcurrencyException>();
     }
 
     [Fact]
@@ -116,6 +153,13 @@ public class BlobStoreTests(AppFixture fixture) : TestBase(fixture)
     {
         using var stream = new MemoryStream(content);
         return await Store.SaveAsync(session, stream, contentType, expiresAt, Ct);
+    }
+
+    private async Task StoreAsync(VersionedNote note)
+    {
+        await using var session = NewSession();
+        session.Store(note);
+        await session.SaveChangesAsync(Ct);
     }
 
     private async Task<byte[]> ReadAsync(string token)

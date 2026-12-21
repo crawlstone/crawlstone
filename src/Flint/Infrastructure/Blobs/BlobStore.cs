@@ -18,8 +18,8 @@ public sealed class BlobStore(NpgsqlDataSource database, Ids ids, TimeProvider t
 
     private const int BufferBytes = 81920;
 
-    // Marten commits only a session with work of its own, so a blob brings some along
-    private const string CommitMarker = "select 1";
+    // Marten commits only a session with work of its own; a row would be read as another operation's answer
+    private const string CommitMarker = "do $$ begin end $$";
 
     public async Task<string> SaveAsync(
         IDocumentSession session, Stream content, string contentType, DateTimeOffset expiresAt,
