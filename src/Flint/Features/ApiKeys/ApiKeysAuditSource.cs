@@ -25,8 +25,11 @@ public sealed class ApiKeysAuditSource : IAuditSource
         if (audited.Data is ApiKeyIssued issued) return IssuedNote(issued);
         if (audited.Data is ApiKeyRenamed renamed) return RenamedNote(renamed);
 
-        // The other events don't repeat the name
-        var key = await session.LoadAsync<ApiKey>(audited.StreamId, cancellationToken);
+        // The other events don't repeat the name: the key before this one has it, also in a rebuild years later
+        var key = await session.Events.AggregateStreamAsync<ApiKey>(
+                audited.StreamId, version: audited.Version - 1, token: cancellationToken)
+            ?? await session.LoadAsync<ApiKey>(audited.StreamId, cancellationToken);
+
         return NoteOf(audited.Data, key?.Name ?? "that is gone");
     }
 

@@ -64,6 +64,24 @@ public class ApiKeysAuditSourceTests(ApiKeysFixture fixture) : ApiKeysTestBase(f
         entries[0].Changes.Should().Equal(new AuditChange("Limit", "Default", $"{Key.Limit.Default} per minute"));
     }
 
+    // As a rebuild of the audit log reads an old event, when the key has moved on
+    [Fact]
+    public async Task Given_A_Key_Renamed_After_A_Rotation_The_Rotation_Names_It_As_It_Was()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct);
+        await Keys.RenameAsync(issued.Id, Key.Name.Updated, Member, Ct);
+        var stream = await FetchStreamAsync(issued.Id);
+        await using var session = NewSession();
+
+        // Act
+        var note = await new ApiKeysAuditSource().DescribeAsync(stream[1], session, Ct);
+
+        // Assert
+        note.Action.Should().Be($"rotated the key {Key.Name.Default}");
+    }
+
     private Task<IReadOnlyList<AuditEntry>> MineAsync()
     {
         var filter = new AuditFilter
