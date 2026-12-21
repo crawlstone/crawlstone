@@ -14,11 +14,12 @@ public class SchemeSeparationTests(ProductionFixture fixture) : TestBase(fixture
     private ApiKeyTestData Key => Data.Of<ApiKeyTestData>();
 
     [Theory]
+    [InlineData(GetMeEndpoint.Route)]
     [InlineData(CallerEndpoints.ApiWithoutPolicy)]
     [InlineData(CallerEndpoints.CompatWithoutPolicy)]
     [InlineData("/api/v1/no-such-route")]
     [InlineData("/v2/no-such-route")]
-    [InlineData("/API/v1/no-such-route")]
+    [InlineData("/API/v1/me")]
     public async Task Given_A_Members_Session_The_Api_Answers_401(string url)
     {
         // Act & Assert

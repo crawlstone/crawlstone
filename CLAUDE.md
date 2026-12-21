@@ -120,3 +120,4 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - The path decides who may call: on `/api`, `/v2`, `/files` and `/openapi` a key alone counts, a session is not even
   read; everywhere else a key counts for nothing. In Development the fake admin passes an API route without a policy,
   production answers it 401, so name `[Authorize(Policies.Api)]` on every API endpoint. `EndpointPolicyTests` checks it.
+- An endpoint a client polls for a job carries `[StatusRequest]`, or it uses up the key's own limit.

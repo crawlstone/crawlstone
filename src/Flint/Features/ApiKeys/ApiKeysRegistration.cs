@@ -4,6 +4,7 @@ using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Flint.Features.ApiKeys;
 
@@ -11,10 +12,11 @@ public static class ApiKeysRegistration
 {
     extension(IServiceCollection services)
     {
-        // The keys and the scheme that reads them
+        // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
         public IServiceCollection AddApiKeys()
         {
             services.AddSingleton<ApiKeyStorage>();
+            services.AddSingleton<RequestLimiter>();
             services.AddSingleton<ApiKeyAdministration>();
             services.AddAuditSource<ApiKeysAuditSource>();
             services.ConfigureMarten(Configure);
@@ -23,6 +25,11 @@ public static class ApiKeysRegistration
                 .AddAuthentication()
                 .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
                     AuthenticationSchemes.ApiKey, configureOptions: null);
+
+            services
+                .AddRateLimiter(_ => { })
+                .AddOptions<RateLimiterOptions>()
+                .Configure<RequestLimiter>(RequestLimiting.Configure);
 
             return services;
         }

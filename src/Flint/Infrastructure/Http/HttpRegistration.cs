@@ -37,6 +37,9 @@ public static class HttpRegistration
             app.UseRouting();
             app.UseAuthentication();
             app.UseAuthorization();
+
+            // Behind the authorization, so a request without a valid key costs nobody's limit and gets no bucket
+            app.UseRateLimiter();
             app.UseAntiforgery();
             app.MapWolverineEndpoints(Configure);
 
