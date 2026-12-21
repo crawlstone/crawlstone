@@ -1,0 +1,41 @@
+@inherits ModalBase
+
+<dialog @ref="Element"
+        @attributes="AdditionalAttributes"
+        id="@DialogId"
+        class="@ClassNames("dialog")"
+        data-size="@Size.DataValue"
+        data-state="@State"
+        aria-labelledby="@TitleId"
+        aria-describedby="@DescribedBy"
+        data-dismissible="@DismissibleValue"
+        @oncancel="DismissAsync"
+        @onclose="OnCloseEventAsync">
+    @if (IsRendered)
+    {
+        <div class="dialog-header">
+            <h2 id="@TitleId" class="dialog-title">@Title</h2>
+            @if (Description is not null)
+            {
+                <p id="@DescriptionId" class="dialog-description">@Description</p>
+            }
+        </div>
+        @if (ChildContent is not null)
+        {
+            <div class="dialog-body">@ChildContent</div>
+        }
+        @if (Footer is not null)
+        {
+            <div class="dialog-footer">@Footer</div>
+        }
+        <IconButton Class="dialog-close"
+                    Icon="IconName.X"
+                    Label="Close"
+                    Size="ButtonSize.Small"
+                    Disabled="!Dismissible"
+                    OnClick="DismissAsync"
+                    commandfor="@CloseCommandFor"
+                    command="@CloseCommand" />
+        @ToastHost
+    }
+</dialog>

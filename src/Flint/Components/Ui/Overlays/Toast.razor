@@ -1,0 +1,24 @@
+<div @attributes="AdditionalAttributes" class="@ClassNames("toast")" data-tone="@Tone.DataValue">
+    @if (ToneIcon is { } icon)
+    {
+        <Icon Class="toast-icon" Name="icon" Tone="Tone" />
+    }
+    <div class="toast-text">
+        <p class="toast-title">@Title</p>
+        @if (Description is not null)
+        {
+            <p class="toast-description">@Description</p>
+        }
+    </div>
+    @if (Action is { } action)
+    {
+        <Button Class="toast-action" Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="RunActionAsync">
+            @action.Text
+        </Button>
+    }
+    <IconButton Class="toast-dismiss"
+                Icon="IconName.X"
+                Label="Dismiss"
+                Size="ButtonSize.ExtraSmall"
+                OnClick="DismissAsync" />
+</div>

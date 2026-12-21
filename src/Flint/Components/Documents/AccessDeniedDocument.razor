@@ -1,0 +1,8 @@
+<Document Title="No access" Text="Your account isn't in the group that may use Flint. Ask an administrator to add you.">
+    <Action>
+        <form method="post" action="@AnonymousRoutes.SignOut">
+            <AntiforgeryToken />
+            <Button Type="ButtonType.Submit" Variant="ButtonVariant.Outline">Sign out</Button>
+        </form>
+    </Action>
+</Document>

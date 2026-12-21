@@ -1,0 +1,39 @@
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("form-field")"
+     data-invalid="@(IsInvalid ? "true" : null)"
+     data-disabled="@(Disabled ? "true" : null)">
+    <label class="form-field-label" id="@LabelId" for="@ControlId">
+        @Label
+        @if (Required)
+        {
+            <span class="form-field-required" aria-hidden="true">*</span>
+        }
+    </label>
+    <div class="form-field-control">
+        <CascadingValue Value="Context">
+            @ChildContent
+        </CascadingValue>
+    </div>
+    @if (Description is not null)
+    {
+        <p class="form-field-description" id="@DescriptionId">@Description</p>
+    }
+    @if (IsInvalid)
+    {
+        <div class="form-field-error" id="@ErrorId" role="alert">
+            @if (_errors.Length == 1)
+            {
+                @_errors[0]
+            }
+            else
+            {
+                <ul class="form-field-errors">
+                    @foreach (var error in _errors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>

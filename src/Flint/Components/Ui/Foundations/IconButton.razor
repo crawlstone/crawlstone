@@ -1,0 +1,17 @@
+<Button @attributes="AdditionalAttributes"
+        Class="@Class"
+        Variant="Variant"
+        Size="Size"
+        Type="Type"
+        Disabled="Disabled"
+        Loading="Loading"
+        Href="@Href"
+        OnClick="OnClick"
+        aria-label="@Label"
+        aria-pressed="@PressedValue"
+        data-icon-only="true">
+    @if (!Loading)
+    {
+        <Icon Name="Icon" />
+    }
+</Button>

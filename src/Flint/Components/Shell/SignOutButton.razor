@@ -1,0 +1,5 @@
+@* A plain form post, since signing out leaves the circuit; data-enhance is off so the browser follows the redirect *@
+<form method="post" action="@AnonymousRoutes.SignOut" data-enhance="false">
+    <AntiforgeryToken />
+    <IconButton Icon="IconName.LogOut" Label="Sign out" Size="ButtonSize.Small" Type="ButtonType.Submit" />
+</form>

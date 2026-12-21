@@ -1,0 +1,144 @@
+/* The shell fills the viewport and only its content scrolls, so that scrollbar follows the shell's own theme */
+.shell {
+    display: flex;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.shell-home {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+}
+
+.shell-app-name {
+    color: var(--muted-foreground);
+    font-weight: var(--font-medium);
+    white-space: nowrap;
+}
+
+/* Hidden until a keyboard user reaches it first on the page */
+.shell-skip-link:focus {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: var(--z-overlay);
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    overflow: visible;
+    clip-path: none;
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-md);
+}
+
+.shell-column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* As tall as the sidebar's header, a small control and its padding, so both lines meet */
+.shell-topbar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: calc(var(--control-sm) + var(--space-2) * 2);
+    padding: var(--space-2) var(--space-6);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+/* Shown on phones only, where it stands in for the sidebar */
+.shell-topbar ::deep .shell-menu {
+    display: none;
+}
+
+/* Room above the first entry for its focus ring, which the sheet's scrolling body would clip under the header */
+.shell-navigation-entries {
+    padding-block-start: calc(var(--ring-width) + var(--ring-offset));
+}
+
+/* As wide as the sidebar it stands in for, and never wider than the phone */
+.shell ::deep .shell-navigation {
+    width: calc(var(--sidebar-width) + var(--space-8));
+}
+
+/* Takes the bar's free width, so the controls after it stay at the end */
+.shell-user {
+    flex: 1;
+    min-width: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    text-align: end;
+}
+
+/* The one scroll container, below the top bar; positioned, so what is placed absolutely inside scrolls with it */
+.shell-content {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-8) var(--space-6);
+    overflow-y: auto;
+}
+
+/* The skip link focuses the content to start reading there; it is no control, so it shows no ring */
+.shell-content:focus-visible {
+    outline: none;
+}
+
+/* An open modal holds the content behind it still, as base.css holds the page */
+.shell:has(dialog:modal) .shell-content {
+    overflow: hidden;
+}
+
+/* Below 768 px, as Tailwind's md, a phone or a narrow tablet (ui-rules §6): the sidebar becomes the sheet the menu
+   button opens, and the bar and the content keep to the viewport's width; media queries read no custom property */
+@media (max-width: 767.98px) {
+    .shell ::deep .shell-sidebar {
+        display: none;
+    }
+
+    .shell-topbar {
+        gap: var(--space-2);
+        padding-inline: var(--space-4);
+    }
+
+    .shell-topbar ::deep .shell-menu {
+        display: inline-flex;
+    }
+
+    .shell-content {
+        padding: var(--space-6) var(--space-4);
+    }
+}
+
+/* Blazor's own inline display shows it */
+#blazor-error-ui {
+    position: fixed;
+    right: var(--space-4);
+    bottom: var(--space-4);
+    left: var(--space-4);
+    z-index: var(--z-overlay);
+    display: none;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+}
+
+.shell-reload {
+    margin-inline-start: var(--space-2);
+    font-weight: var(--font-medium);
+}

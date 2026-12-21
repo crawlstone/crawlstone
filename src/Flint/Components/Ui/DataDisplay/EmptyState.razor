@@ -1,0 +1,13 @@
+<div @attributes="AdditionalAttributes" class="@ClassNames("empty-state")">
+    @if (Icon is { } icon)
+    {
+        <span class="empty-state-icon">
+            <Icon Name="icon" />
+        </span>
+    }
+    <p class="empty-state-text">@Text</p>
+    @if (Action is not null)
+    {
+        <div class="empty-state-action">@Action</div>
+    }
+</div>

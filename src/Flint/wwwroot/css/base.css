@@ -1,0 +1,114 @@
+/* Reset and element defaults. Values come from tokens.css only */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    font-weight: var(--font-normal);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+    margin: 0;
+}
+
+h1 {
+    font-size: var(--text-2xl);
+    line-height: var(--leading-2xl);
+    font-weight: var(--font-semibold);
+    letter-spacing: var(--tracking-tight);
+}
+
+h2 {
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
+    font-weight: var(--font-semibold);
+    letter-spacing: var(--tracking-tight);
+}
+
+h3,
+h4 {
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    font-weight: var(--font-semibold);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+img,
+video {
+    max-width: 100%;
+    height: auto;
+}
+
+code,
+kbd,
+pre,
+samp {
+    font-family: var(--font-mono);
+}
+
+table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+a {
+    color: inherit;
+}
+
+:focus-visible {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}
+
+/* A heading takes focus after navigation so screen readers start there; it is no control, so it shows no ring */
+:is(h1, h2, h3)[tabindex="-1"]:focus-visible {
+    outline: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* A modal dialog or sheet holds the page behind it still; a component's scoped stylesheet cannot reach :root */
+:root:has(dialog:modal) {
+    overflow: hidden;
+}
+
+/* Infinite animations play once; each component that spins or pulses also stops itself */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}

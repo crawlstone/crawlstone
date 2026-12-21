@@ -1,0 +1,42 @@
+@if (Href is not null)
+{
+    <a @ref="_element"
+       @attributes="AdditionalAttributes"
+       class="@ClassNames("button")"
+       data-variant="@Variant.DataValue"
+       data-size="@Size.DataValue"
+       href="@(Disabled ? null : Href)"
+       aria-disabled="@(IsInert ? "true" : null)"
+       aria-busy="@(Loading ? "true" : null)"
+       @onclick="HandleClickAsync"
+       @onclick:preventDefault="IsInert">
+        @Content
+    </a>
+}
+else
+{
+    <button @ref="_element"
+            @attributes="AdditionalAttributes"
+            class="@ClassNames("button")"
+            data-variant="@Variant.DataValue"
+            data-size="@Size.DataValue"
+            type="@Type.DataValue"
+            disabled="@Disabled"
+            aria-disabled="@(Loading ? "true" : null)"
+            aria-busy="@(Loading ? "true" : null)"
+            @onclick="HandleClickAsync"
+            @onclick:preventDefault="IsInert">
+        @Content
+    </button>
+}
+
+@code {
+    private RenderFragment Content =>
+        @<text>
+            @if (Loading)
+            {
+                <Spinner Decorative="true" />
+            }
+            @ChildContent
+        </text>;
+}

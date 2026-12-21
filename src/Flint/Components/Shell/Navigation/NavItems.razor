@@ -1,0 +1,11 @@
+@* The pages, once in the sidebar and once in the phone's navigation sheet *@
+<SidebarGroup>
+    @foreach (var entry in NavEntries.All)
+    {
+        <SidebarItem @key="entry"
+                     Href="@entry.Href"
+                     Icon="entry.Icon"
+                     Label="@entry.Title"
+                     Active="entry.IsActiveAt(CurrentPath)" />
+    }
+</SidebarGroup>

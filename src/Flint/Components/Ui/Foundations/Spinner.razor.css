@@ -1,0 +1,20 @@
+.spinner {
+    display: inline-flex;
+    align-items: center;
+}
+
+.spinner ::deep .icon {
+    animation: spin var(--duration-spin) linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner ::deep .icon {
+        animation: none;
+    }
+}

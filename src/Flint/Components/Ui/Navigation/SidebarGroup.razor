@@ -1,0 +1,9 @@
+<div @attributes="AdditionalAttributes" class="@ClassNames("sidebar-group")">
+    @if (Heading is not null)
+    {
+        <div id="@_headingId" class="@HeadingClass">@Heading</div>
+    }
+    <ul class="sidebar-group-items" aria-labelledby="@(Heading is null ? null : _headingId)">
+        @ChildContent
+    </ul>
+</div>

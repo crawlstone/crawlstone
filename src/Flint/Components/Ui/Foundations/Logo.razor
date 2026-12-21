@@ -1,0 +1,47 @@
+@* The marks' geometry is the brand repository's SVGs (weboost-at/brand logo/, 5721ded), unchanged; the fills come
+   from --mark and --signal, so the dark theme draws the -white variant *@
+<svg @attributes="AdditionalAttributes"
+     class="@ClassNames("logo")"
+     data-kind="@Kind.DataValue"
+     data-size="@Size.DataValue"
+     viewBox="@ViewBox"
+     fill="none"
+     focusable="false"
+     role="@(Decorative ? null : "img")"
+     aria-label="@(Decorative ? null : "weboost")"
+     aria-hidden="@(Decorative ? "true" : null)">
+    @switch (Kind)
+    {
+        case LogoKind.Icon:
+            @IconMark
+            break;
+
+        case LogoKind.Stacked:
+            <g>
+                <g transform="translate(60,8) scale(3.75)">
+                    @IconMark
+                </g>
+                <text class="logo-text" x="180" y="341" font-size="84" letter-spacing="-0.84" text-anchor="middle">weboost</text>
+            </g>
+            break;
+
+        default:
+            <g>
+                <rect class="logo-signal" x="0" y="54" width="28" height="28" rx="7"></rect>
+                <text class="logo-text" x="41" y="77" font-size="100" letter-spacing="-1">weboost</text>
+            </g>
+            break;
+    }
+</svg>
+
+@code {
+    private static readonly RenderFragment IconMark =
+        @<text>
+            <path class="logo-stroke"
+                  d="M8 24 L17 46 L26 28 L35 46 L44 24"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"></path>
+            <rect class="logo-signal" x="49" y="39" width="11" height="11" rx="3"></rect>
+        </text>;
+}

@@ -1,0 +1,139 @@
+@typeparam TItem
+@attribute [CascadingTypeParameter(nameof(TItem))]
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+<CascadingValue Value="this" IsFixed="true">
+    @DeclaredColumns.Region(Columns)
+</CascadingValue>
+@Deferred.Of(Table)
+
+@code {
+    // Renders after this render declared the columns, see Deferred; the box takes focus so a keyboard scrolls the rows
+    private RenderFragment Table =>
+        @<div @attributes="AdditionalAttributes"
+              class="@ClassNames("data-table")"
+              data-density="@Density.DataValue"
+              role="region"
+              aria-label="@Label"
+              tabindex="0">
+            <table class="data-table-table"
+                   aria-label="@Label"
+                   aria-busy="@(IsLoading ? "true" : null)"
+                   aria-rowcount="@RowCount">
+                <colgroup>
+                    @foreach (var column in DeclaredColumns.All)
+                    {
+                        <col style="@WidthOf(column)" />
+                    }
+                </colgroup>
+                <thead>
+                    <tr aria-rowindex="1">
+                        @foreach (var column in DeclaredColumns.All)
+                        {
+                            <th @attributes="column.AdditionalAttributes"
+                                class="@column.HeaderClassNames"
+                                scope="col"
+                                data-align="@column.Align.DataValue"
+                                aria-sort="@AriaSortOf(column)">
+                                @if (column.Sortable)
+                                {
+                                    <Button Variant="ButtonVariant.Ghost"
+                                            Size="ButtonSize.Small"
+                                            Class="data-table-sort"
+                                            OnClick="() => SortByAsync(column)">
+                                        @column.Title
+                                        <Icon Name="SortIconOf(column)" />
+                                    </Button>
+                                }
+                                else
+                                {
+                                    @column.Title
+                                }
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (IsLoading)
+                    {
+                        @for (var skeleton = 0; skeleton < SkeletonRows; skeleton++)
+                        {
+                            @SkeletonRow
+                        }
+                    }
+                    else if (IsFailed)
+                    {
+                        @Message(ErrorContent ?? DefaultError)
+                    }
+                    else if (IsEmpty)
+                    {
+                        @Message(EmptyContent ?? DefaultEmpty)
+                    }
+                    else
+                    {
+                        @* Keyed by the cache: a new provider or sort starts a Virtualize without the old rows *@
+                        <Virtualize @ref="_virtualize"
+                                    @key="_pages"
+                                    TItem="Row"
+                                    Items="_memoryRows"
+                                    ItemsProvider="RowsProvider"
+                                    ItemComparer="SameIndex"
+                                    ItemSize="RowSize"
+                                    SpacerElement="tr">
+                            <ItemContent Context="row">
+                                @(row.IsPending ? SkeletonRow : ItemRow(row))
+                            </ItemContent>
+                            <Placeholder>
+                                @SkeletonRow
+                            </Placeholder>
+                        </Virtualize>
+                    }
+                </tbody>
+            </table>
+        </div>;
+
+    private RenderFragment ItemRow(Row row) =>
+        @<tr class="data-table-row" aria-rowindex="@(row.Index + 2)">
+            @foreach (var column in DeclaredColumns.All)
+            {
+                <td class="@column.CellClassNames" data-align="@column.Align.DataValue">
+                    @if (column.Template is { } template)
+                    {
+                        @template(row.Item)
+                    }
+                    else
+                    {
+                        @column.Text(row.Item)
+                    }
+                </td>
+            }
+        </tr>;
+
+    private RenderFragment SkeletonRow =>
+        @<tr class="data-table-row" aria-hidden="true">
+            @foreach (var column in DeclaredColumns.All)
+            {
+                <td class="@column.CellClassNames">
+                    <Skeleton />
+                </td>
+            }
+        </tr>;
+
+    private RenderFragment Message(RenderFragment content) =>
+        @<tr>
+            <td class="data-table-message" colspan="@DeclaredColumns.All.Count">@content</td>
+        </tr>;
+
+    private RenderFragment DefaultEmpty =>
+        @<EmptyState Text="No results." />;
+
+    private RenderFragment DefaultError =>
+        @<EmptyState Icon="IconName.CircleExclamationPoint" Text="The rows couldn't be loaded.">
+            <Action>
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="RetryAsync">
+                    <Icon Name="IconName.RefreshCw" />
+                    Try again
+                </Button>
+            </Action>
+        </EmptyState>;
+}

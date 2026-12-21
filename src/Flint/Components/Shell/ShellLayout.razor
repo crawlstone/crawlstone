@@ -1,0 +1,62 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+    @* Focuses the content itself, since the base address would turn #main into the home page's address *@
+    <a class="shell-skip-link sr-only" href="#main" @onclick="SkipToContentAsync" @onclick:preventDefault>
+        Skip to content
+    </a>
+    <Sidebar Class="shell-sidebar" Label="Main" @bind-Collapsed="_collapsed">
+        <Header>
+            <a class="shell-home" href="@NavEntries.Home">
+                <Logo Size="LogoSize.Small" Decorative="true" />
+                <span class="shell-app-name">Flint</span>
+            </a>
+        </Header>
+        <ChildContent>
+            <NavItems CurrentPath="@CurrentPath" />
+        </ChildContent>
+    </Sidebar>
+    @* The sidebar's place at phone width, opened from the top bar's menu button (ui-rules §6) *@
+    <Sheet Class="shell-navigation" Side="SheetSide.Left" Title="Flint" @bind-Open="_navigationOpen">
+        <nav class="shell-navigation-entries" aria-label="Main">
+            <NavItems CurrentPath="@CurrentPath" />
+        </nav>
+    </Sheet>
+    <div class="shell-column">
+        <header class="shell-topbar">
+            <IconButton Class="shell-menu"
+                        Icon="IconName.Menu"
+                        Label="Open navigation"
+                        Size="ButtonSize.Small"
+                        OnClick="OpenNavigation"
+                        aria-haspopup="dialog" />
+            <AuthorizeView Policy="@Policies.Dashboard">
+                <span class="shell-user truncate">@context.User.Identity?.Name</span>
+            </AuthorizeView>
+            <ThemeButton />
+            <SignOutButton />
+        </header>
+        <main @ref="_main" id="main" class="shell-content" tabindex="-1">
+            <ErrorBoundary @ref="_boundary">
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <EmptyState Icon="IconName.TriangleExclamationPoint"
+                                Text="Something went wrong while loading this page."
+                                role="alert">
+                        <Action>
+                            <Button Variant="ButtonVariant.Outline" OnClick="Recover">Try again</Button>
+                        </Action>
+                    </EmptyState>
+                </ErrorContent>
+            </ErrorBoundary>
+        </main>
+    </div>
+    <ToastRegion />
+    @* Blazor shows it when the circuit fails where no boundary catches it, and wires `.reload` to reload the page *@
+    <div id="blazor-error-ui" role="alert" data-nosnippet>
+        The page stopped after an error.
+        <a class="reload shell-reload" href="">Reload page</a>
+    </div>
+</div>

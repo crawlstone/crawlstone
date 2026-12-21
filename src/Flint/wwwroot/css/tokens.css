@@ -1,0 +1,224 @@
+/*
+ * The one file with raw colors, lengths and durations (ui-rules §3 and §8.7); a convention test keeps them out
+ * of every other stylesheet and style attribute.
+ *
+ * Layer 1: the brand tokens of weboost-at/brand tokens/colors.css (commit 5721ded, CC BY 4.0), then Tailwind's
+ * slate scale, which shadcn/ui's slate theme is built on, and the state hues the semantic layer picks from.
+ * Layer 2: semantic tokens with shadcn/ui's names. Each holds both themes through light-dark(); color-scheme picks
+ * one: the system preference by default, data-theme="light" or "dark" on <html> or any element for a fixed theme.
+ * Components read layer 2 only.
+ */
+
+:root {
+    color-scheme: light dark;
+
+    --wb-ink: #0F172A;
+    --wb-red: #EF3340;
+    --wb-paper: #FFFFFF;
+    --wb-slate: #64748B;
+
+    --slate-50: #F8FAFC;
+    --slate-100: #F1F5F9;
+    --slate-200: #E2E8F0;
+    --slate-300: #CBD5E1;
+    --slate-400: #94A3B8;
+    --slate-500: var(--wb-slate);
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --slate-800: #1E293B;
+    --slate-900: var(--wb-ink);
+    --slate-950: #020617;
+
+    /* Each light step keeps 4.5:1 on white and each dark step on slate-950, so state colors also work as text */
+    --red-600: #DC2626;
+    --red-400: #F87171;
+    --emerald-700: #047857;
+    --emerald-400: #34D399;
+    --amber-700: #B45309;
+    --amber-400: #FBBF24;
+    --blue-600: #2563EB;
+    --blue-400: #60A5FA;
+    --white-10: rgb(255 255 255 / 10%);
+    --ink-shadow: rgb(15 23 42 / 8%);
+    --black-shadow: rgb(0 0 0 / 40%);
+
+    /* Surfaces and text. Foreground is the brand's ink rather than shadcn's slate-950 */
+    --background: light-dark(var(--wb-paper), var(--slate-950));
+    --foreground: light-dark(var(--wb-ink), var(--slate-50));
+    --card: light-dark(var(--wb-paper), var(--slate-900));
+    --card-foreground: var(--foreground);
+    --popover: light-dark(var(--wb-paper), var(--slate-900));
+    --popover-foreground: var(--foreground);
+    --primary: light-dark(var(--wb-ink), var(--slate-200));
+    --primary-foreground: light-dark(var(--slate-50), var(--slate-900));
+    --primary-hover: color-mix(in oklab, var(--primary) 90%, var(--background));
+    --secondary: light-dark(var(--slate-100), var(--slate-800));
+    --secondary-foreground: var(--foreground);
+    --secondary-hover: color-mix(in oklab, var(--secondary) 80%, var(--background));
+    --accent: light-dark(var(--slate-100), var(--slate-800));
+    --accent-foreground: var(--foreground);
+    /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included: the brand's slate
+       alone reaches only 4.34:1 on slate-100, so it takes a fifth of slate-600 (4.75:1 there, 5.2:1 on white) */
+    --muted: light-dark(var(--slate-100), var(--slate-800));
+    --muted-foreground: light-dark(color-mix(in srgb, var(--wb-slate) 80%, var(--slate-600)), var(--slate-400));
+
+    /* States. Destructive is the small icon and the confirm border, never a fill (ui-rules §2) */
+    --destructive: light-dark(var(--red-600), var(--red-400));
+    --success: light-dark(var(--emerald-700), var(--emerald-400));
+    --warning: light-dark(var(--amber-700), var(--amber-400));
+    --info: light-dark(var(--blue-600), var(--blue-400));
+    /* The brand's red for small accents only: the logo square and signal dots */
+    --signal: var(--wb-red);
+    /* The logo's ink: the plain mark on light surfaces, the -white mark on dark ones */
+    --mark: light-dark(var(--wb-ink), var(--wb-paper));
+
+    /* Lines. Input borders keep 3:1 against their surface (WCAG 1.4.11), so they are darker than shadcn's */
+    --border: light-dark(var(--slate-200), var(--white-10));
+    --input: var(--slate-500);
+    --ring: light-dark(var(--wb-slate), var(--slate-400));
+    --overlay: light-dark(rgb(15 23 42 / 40%), rgb(0 0 0 / 60%));
+
+    --sidebar: light-dark(var(--slate-50), var(--slate-900));
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: light-dark(var(--slate-100), var(--slate-800));
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+
+    --diff-added: color-mix(in oklab, var(--success) 14%, var(--background));
+    --diff-removed: color-mix(in oklab, var(--destructive) 14%, var(--background));
+
+    --shadow-xs: 0 1px 2px 0 light-dark(var(--ink-shadow), var(--black-shadow));
+    --shadow-sm: 0 1px 3px 0 light-dark(var(--ink-shadow), var(--black-shadow)),
+        0 1px 2px -1px light-dark(var(--ink-shadow), var(--black-shadow));
+    --shadow-md: 0 4px 6px -1px light-dark(var(--ink-shadow), var(--black-shadow)),
+        0 2px 4px -2px light-dark(var(--ink-shadow), var(--black-shadow));
+    --shadow-lg: 0 10px 15px -3px light-dark(var(--ink-shadow), var(--black-shadow)),
+        0 4px 6px -4px light-dark(var(--ink-shadow), var(--black-shadow));
+
+    /* Type: 14 px base UI text, 13 px secondary (ui-rules §3) */
+    --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --text-xs: 12px;
+    --leading-xs: 16px;
+    --text-sm: 13px;
+    --leading-sm: 18px;
+    --text-base: 14px;
+    --leading-base: 20px;
+    --text-md: 16px;
+    --leading-md: 24px;
+    --text-lg: 18px;
+    --leading-lg: 28px;
+    --text-xl: 20px;
+    --leading-xl: 28px;
+    --text-2xl: 24px;
+    --leading-2xl: 32px;
+    --font-normal: 400;
+    --font-medium: 500;
+    --font-semibold: 600;
+    --font-bold: 700;
+    --tracking-tight: -0.01em;
+
+    /* Spacing on the 4 px grid */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    --border-width: 1px;
+    --ring-width: 2px;
+    --ring-offset: 2px;
+    --opacity-disabled: 0.5;
+
+    /* shadcn/ui's radius scale: sm 0.6, md 0.8, lg 1, xl 1.4 times the base; xs is its checkbox's 4 px */
+    --radius: 10px;
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: var(--radius);
+    --radius-xl: 14px;
+    --radius-full: 9999px;
+
+    /* Sizes of controls and marks */
+    --control-xs: 24px;
+    --control-sm: 32px;
+    --control-md: 36px;
+    --control-lg: 40px;
+    --icon-xs: 12px;
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+    --avatar-sm: 24px;
+    --avatar-md: 32px;
+    --avatar-lg: 40px;
+    --kbd-height: 20px;
+    --dot-size: 8px;
+    --progress-height: 8px;
+    --skeleton-line: var(--leading-base);
+
+    /* Logo heights, each at or above the brand's minimum: icon 16 px, wordmark 12 px, stacked 48 px */
+    --logo-icon-sm: 16px;
+    --logo-icon-md: 24px;
+    --logo-icon-lg: 32px;
+    --logo-wordmark-sm: 16px;
+    --logo-wordmark-md: 20px;
+    --logo-wordmark-lg: 28px;
+    --logo-stacked-sm: 48px;
+    --logo-stacked-md: 64px;
+    --logo-stacked-lg: 96px;
+
+    /* Layout sizes the later component groups use */
+    --sidebar-width: 256px;
+    --sidebar-width-collapsed: 48px;
+    --sheet-width: 480px;
+    --sheet-width-lg: 640px;
+    --dialog-width-sm: 400px;
+    --dialog-width: 512px;
+    --dialog-width-lg: 640px;
+    --popover-width: 288px;
+    --menu-min-width: 192px;
+    --menu-max-width: 320px;
+    --tooltip-max-width: 320px;
+    --palette-width: 640px;
+    --palette-list-height: 360px;
+    /* Eight 32 px options and the list's 4 px padding at each end; past that the list scrolls */
+    --combobox-list-height: 264px;
+    --toast-width: 360px;
+    --row-height: 40px;
+    --row-height-compact: 32px;
+    --tree-indent: 16px;
+    --separator-hit: 8px;
+    --timeline-marker: 24px;
+    --textarea-min-height: 64px;
+
+    --z-sticky: 10;
+    --z-overlay: 50;
+
+    /* Motion 150 to 200 ms; reduced motion shortens every transition to nothing */
+    --duration-fast: 150ms;
+    --duration-normal: 200ms;
+    --duration-spin: 1s;
+    --duration-pulse: 2s;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --tooltip-delay: 500ms;
+}
+
+[data-theme="light"] {
+    color-scheme: light;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-fast: 0.01ms;
+        --duration-normal: 0.01ms;
+    }
+}

@@ -1,0 +1,100 @@
+.sheet {
+    width: var(--sheet-width);
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: var(--shadow-lg);
+}
+
+.sheet[data-side="right"] {
+    right: 0;
+    left: auto;
+    border-left: var(--border-width) solid var(--border);
+}
+
+.sheet[data-side="left"] {
+    right: auto;
+    left: 0;
+    border-right: var(--border-width) solid var(--border);
+}
+
+.sheet[data-size="large"] {
+    width: var(--sheet-width-lg);
+}
+
+.sheet[open] {
+    display: flex;
+    flex-direction: column;
+    transition: translate var(--duration-normal) var(--ease-standard);
+}
+
+.sheet::backdrop {
+    background: var(--overlay);
+    transition: opacity var(--duration-normal) var(--ease-standard);
+}
+
+/* Slides in from its edge; a sheet leaves at once, since its content is gone when it closes */
+@starting-style {
+    .sheet[open][data-side="right"] {
+        translate: 100% 0;
+    }
+
+    .sheet[open][data-side="left"] {
+        translate: -100% 0;
+    }
+
+    .sheet[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-12) var(--space-4) var(--space-4);
+}
+
+.sheet-title {
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
+    overflow-wrap: anywhere;
+}
+
+.sheet-description {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
+/* The body takes the height the header and footer leave and scrolls on its own */
+.sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    overflow-y: auto;
+}
+
+.sheet-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-top: var(--border-width) solid var(--border);
+}
+
+/* Centered on the title's first line, its icon in line with the content's right edge */
+.sheet ::deep .sheet-close {
+    position: absolute;
+    top: calc(var(--space-4) + (var(--leading-md) - var(--control-sm)) / 2);
+    right: calc(var(--space-4) - (var(--control-sm) - var(--icon-sm)) / 2);
+    color: var(--muted-foreground);
+}

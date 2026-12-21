@@ -1,0 +1,10 @@
+<span @attributes="AdditionalAttributes"
+      class="@ClassNames("status-dot")"
+      data-tone="@Tone.DataValue"
+      data-pulse="@(Pulse ? "true" : null)"
+      role="@(IsLabelled ? "img" : null)"
+      aria-label="@(IsLabelled ? Label : null)"
+      aria-hidden="@(IsSilent ? "true" : null)">
+    <span class="status-dot-mark" aria-hidden="true"></span>
+    @ChildContent
+</span>

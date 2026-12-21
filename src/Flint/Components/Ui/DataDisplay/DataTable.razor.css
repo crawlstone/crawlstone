@@ -1,0 +1,90 @@
+/* The table scrolls inside this box, which the sticky header sticks to and Virtualize measures */
+.data-table {
+    --data-table-row-height: var(--row-height);
+    position: relative;
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--background);
+}
+
+.data-table[data-density="compact"] {
+    --data-table-row-height: var(--row-height-compact);
+}
+
+/* Fixed layout, so columns keep their widths while Virtualize swaps the rendered rows */
+.data-table-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+}
+
+.data-table-head {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    height: var(--data-table-row-height);
+    padding-inline: var(--space-3);
+    overflow: hidden;
+    background: var(--background);
+    box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-weight: var(--font-medium);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.data-table-head[aria-sort] {
+    color: var(--foreground);
+}
+
+/* The title sits where the cells' text starts, as in shadcn/ui's column header */
+.data-table-head ::deep .data-table-sort {
+    max-width: 100%;
+    margin-inline-start: calc(var(--space-3) * -1);
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: inherit;
+}
+
+.data-table-head[data-align="end"] ::deep .data-table-sort {
+    flex-direction: row-reverse;
+    margin-inline: 0 calc(var(--space-3) * -1);
+}
+
+.data-table-row {
+    height: var(--data-table-row-height);
+}
+
+.data-table-row:hover {
+    background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.data-table-cell {
+    padding-inline: var(--space-3);
+    overflow: hidden;
+    border-bottom: var(--border-width) solid var(--border);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.data-table-head[data-align="center"],
+.data-table-cell[data-align="center"] {
+    text-align: center;
+}
+
+.data-table-head[data-align="end"],
+.data-table-cell[data-align="end"] {
+    text-align: end;
+}
+
+.data-table-message {
+    padding: var(--space-6);
+}

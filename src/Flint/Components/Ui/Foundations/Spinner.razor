@@ -1,0 +1,10 @@
+<span @attributes="AdditionalAttributes"
+      class="@ClassNames("spinner")"
+      role="@(Decorative ? null : "status")"
+      aria-hidden="@(Decorative ? "true" : null)">
+    <Icon Name="IconName.LoaderCircle" Size="Size" />
+    @if (!Decorative)
+    {
+        <span class="sr-only">@(Label ?? "Loading")</span>
+    }
+</span>

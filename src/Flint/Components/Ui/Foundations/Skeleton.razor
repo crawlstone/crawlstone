@@ -1,0 +1,12 @@
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("skeleton")"
+     data-shape="@Shape.DataValue"
+     aria-hidden="true">
+    @if (Shape == SkeletonShape.Text)
+    {
+        @for (var line = 0; line < LineCount; line++)
+        {
+            <span class="skeleton-line"></span>
+        }
+    }
+</div>

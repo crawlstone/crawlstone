@@ -1,0 +1,24 @@
+<div @ref="_region"
+     @attributes="AdditionalAttributes"
+     class="@ClassNames("toast-region")"
+     popover="manual"
+     role="region"
+     aria-label="Notifications"
+     data-paused="@(IsPaused ? "true" : null)"
+     @onpointerenter="OnPointerEnter"
+     @onpointerleave="OnPointerLeave"
+     @onfocusin="OnFocusIn"
+     @onfocusout="OnFocusOut">
+    <ol class="toast-list" aria-live="polite" aria-relevant="additions text" aria-atomic="false">
+        @foreach (var toast in Visible)
+        {
+            <li @key="toast" class="toast-item">
+                <Toast Title="@toast.Title"
+                       Description="@toast.Description"
+                       Tone="toast.Tone"
+                       Action="toast.Action"
+                       OnDismiss="() => Dismiss(toast)" />
+            </li>
+        }
+    </ol>
+</div>

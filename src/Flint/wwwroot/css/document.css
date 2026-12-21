@@ -1,0 +1,15 @@
+/* The documents rendered without the shell: access denied, a failed sign-in, a page that threw */
+
+.document {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    max-width: calc(var(--space-16) * 8);
+    margin: var(--space-16) auto;
+    padding-inline: var(--space-6);
+}
+
+.document-text {
+    color: var(--muted-foreground);
+}

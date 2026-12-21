@@ -1,0 +1,49 @@
+.icon {
+    display: inline-block;
+    flex-shrink: 0;
+    width: var(--icon-size, var(--icon-sm));
+    height: var(--icon-size, var(--icon-sm));
+    color: var(--icon-color, currentColor);
+    vertical-align: middle;
+    pointer-events: none;
+}
+
+.icon[data-size="extra-small"] {
+    --icon-size: var(--icon-xs);
+}
+
+.icon[data-size="small"] {
+    --icon-size: var(--icon-sm);
+}
+
+.icon[data-size="medium"] {
+    --icon-size: var(--icon-md);
+}
+
+.icon[data-size="large"] {
+    --icon-size: var(--icon-lg);
+}
+
+.icon[data-tone="neutral"] {
+    color: var(--muted-foreground);
+}
+
+.icon[data-tone="info"] {
+    color: var(--info);
+}
+
+.icon[data-tone="success"] {
+    color: var(--success);
+}
+
+.icon[data-tone="warning"] {
+    color: var(--warning);
+}
+
+.icon[data-tone="danger"] {
+    color: var(--destructive);
+}
+
+.icon[data-tone="signal"] {
+    color: var(--signal);
+}

@@ -1,0 +1,62 @@
+.status-dot {
+    --dot-color: var(--muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.status-dot[data-tone="info"] {
+    --dot-color: var(--info);
+}
+
+.status-dot[data-tone="success"] {
+    --dot-color: var(--success);
+}
+
+.status-dot[data-tone="warning"] {
+    --dot-color: var(--warning);
+}
+
+.status-dot[data-tone="danger"] {
+    --dot-color: var(--destructive);
+}
+
+.status-dot[data-tone="signal"] {
+    --dot-color: var(--signal);
+}
+
+.status-dot-mark {
+    position: relative;
+    flex-shrink: 0;
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: var(--radius-full);
+    background: var(--dot-color);
+}
+
+.status-dot[data-pulse] .status-dot-mark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--dot-color);
+    animation: pulse var(--duration-pulse) var(--ease-standard) infinite;
+}
+
+@keyframes pulse {
+    from {
+        transform: scale(1);
+        opacity: 0.6;
+    }
+
+    to {
+        transform: scale(2.5);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-dot[data-pulse] .status-dot-mark::after {
+        display: none;
+    }
+}

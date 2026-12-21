@@ -1,0 +1,9 @@
+@attribute [Route(PageRoutes.NotFound)]
+@layout ShellLayout
+
+<PageHeader Title="Page not found" />
+<EmptyState Text="There is no page at this address.">
+    <Action>
+        <Button Variant="ButtonVariant.Outline" Href="@NavEntries.Home">Go to activity</Button>
+    </Action>
+</EmptyState>

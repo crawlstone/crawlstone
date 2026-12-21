@@ -1,0 +1,25 @@
+.sidebar-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-group-heading {
+    display: flex;
+    align-items: center;
+    height: var(--control-sm);
+    padding-inline: var(--space-2);
+    overflow: hidden;
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: var(--font-medium);
+    white-space: nowrap;
+}
+
+.sidebar-group-items {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

@@ -1,0 +1,16 @@
+@inherits FormValueControlBase<string?>
+
+<input @ref="_control"
+       @attributes="AdditionalAttributes"
+       class="@ClassNames("input")"
+       id="@ControlId"
+       type="@Type.DataValue"
+       value="@Value"
+       placeholder="@Placeholder"
+       disabled="@IsDisabled"
+       readonly="@ReadOnly"
+       required="@IsRequired"
+       aria-invalid="@InvalidValue"
+       aria-describedby="@DescribedBy"
+       @oninput="HandleInputAsync"
+       @onchange="NotifyValueCommitted" />

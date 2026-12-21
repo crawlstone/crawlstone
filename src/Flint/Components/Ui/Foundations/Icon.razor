@@ -1,0 +1,17 @@
+<svg @attributes="AdditionalAttributes"
+     class="@ClassNames("icon")"
+     data-icon="@IconGlyphs.SlugOf(Name)"
+     data-size="@Size?.DataValue"
+     data-tone="@Tone?.DataValue"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="2"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     focusable="false"
+     role="@(IsLabelled ? "img" : null)"
+     aria-label="@Label"
+     aria-hidden="@(IsLabelled ? null : "true")">
+    @((MarkupString)IconGlyphs.MarkupOf(Name))
+</svg>

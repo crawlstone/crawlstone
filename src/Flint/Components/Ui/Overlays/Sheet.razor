@@ -1,0 +1,35 @@
+@inherits ModalBase
+
+<dialog @ref="Element"
+        @attributes="AdditionalAttributes"
+        id="@DialogId"
+        class="@ClassNames("sheet")"
+        data-side="@Side.DataValue"
+        data-size="@Size.DataValue"
+        data-state="@State"
+        aria-labelledby="@TitleId"
+        aria-describedby="@DescribedBy"
+        @onclose="OnCloseEventAsync">
+    @if (IsRendered)
+    {
+        <div class="sheet-header">
+            <h2 id="@TitleId" class="sheet-title">@Title</h2>
+            @if (Description is not null)
+            {
+                <p id="@DescriptionId" class="sheet-description">@Description</p>
+            }
+        </div>
+        <div class="sheet-body">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <div class="sheet-footer">@Footer</div>
+        }
+        <IconButton Class="sheet-close"
+                    Icon="IconName.X"
+                    Label="Close"
+                    Size="ButtonSize.Small"
+                    commandfor="@DialogId"
+                    command="close" />
+        @ToastHost
+    }
+</dialog>

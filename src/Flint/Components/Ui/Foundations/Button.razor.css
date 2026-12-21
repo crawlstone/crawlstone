@@ -1,0 +1,120 @@
+.button {
+    --icon-size: var(--icon-sm);
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: var(--control-md);
+    padding-inline: var(--space-4);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    font-weight: var(--font-medium);
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition-property: background-color, border-color, color, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+}
+
+.button:has(> .icon, > .spinner) {
+    padding-inline: var(--space-3);
+}
+
+.button[data-size="extra-small"] {
+    --icon-size: var(--icon-xs);
+    height: var(--control-xs);
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+}
+
+.button[data-size="small"] {
+    height: var(--control-sm);
+    padding-inline: var(--space-3);
+}
+
+.button[data-size="large"] {
+    height: var(--control-lg);
+    padding-inline: var(--space-6);
+}
+
+.button[data-size="large"]:has(> .icon, > .spinner) {
+    padding-inline: var(--space-4);
+}
+
+.button[data-icon-only] {
+    aspect-ratio: 1;
+    padding-inline: 0;
+}
+
+.button[data-variant="default"] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.button[data-variant="default"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--primary-hover);
+}
+
+.button[data-variant="secondary"] {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+}
+
+.button[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--secondary-hover);
+}
+
+.button[data-variant="outline"],
+.button[data-variant="destructive"] {
+    border-color: var(--border);
+    background: var(--background);
+    box-shadow: var(--shadow-xs);
+}
+
+.button[data-variant="destructive"] {
+    --icon-color: var(--destructive);
+    border-color: var(--destructive);
+}
+
+.button[data-variant="outline"]:hover:not(:disabled, [aria-disabled="true"]),
+.button[data-variant="destructive"]:hover:not(:disabled, [aria-disabled="true"]),
+.button[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* A toggle that is on, as shadcn's Toggle shows it: the accent stays without the pointer, in both themes */
+.button[aria-pressed="true"] {
+    --icon-color: currentColor;
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+.button[data-variant="link"] {
+    color: var(--primary);
+    text-underline-offset: var(--space-1);
+}
+
+.button[data-variant="link"]:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration: underline;
+}
+
+.button:disabled,
+.button[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
+
+.button[aria-busy="true"] {
+    opacity: 1;
+    cursor: progress;
+}

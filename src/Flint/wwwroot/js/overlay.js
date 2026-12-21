@@ -1,0 +1,124 @@
+// The dialog and popover calls the browser offers to script only, imported lazily by
+// Overlays/OverlayModule.cs. Blazor itself delivers the close and toggle events (@onclose, @ontoggle), so this
+// module only opens, closes and reads, moves focus into what opened and back from a dismissed toast, holds Escape for
+// a dialog whose action runs or whose page asks first (data-dismissible "false" or "ask"), and lets Escape reach a
+// tooltip the pointer shows. Each call does nothing when the element is already in the asked state, or when it is
+// gone because its component was removed meanwhile.
+
+// What a person operates; a scroll container the browser makes focusable on its own is none of these
+const controls = "button, [href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])";
+
+let tooltipEscapeWatched = false;
+
+// Where focus came from as it entered a toast region, to return to once a toast that held it is gone
+const focusOrigins = new WeakMap();
+
+// The popovers that close as focus leaves them
+const closedOnFocusOut = new WeakSet();
+
+// The dialogs whose cancel event this module watches, so Escape leaves one that holds it open
+const escapeHeld = new WeakSet();
+
+// A modal dialog: top layer, inert page behind it, Escape closes it and focus returns to the opener. The browser
+// focuses an autofocus element or the first focusable one, which may be a scroll container: focus moves on to a control
+export function showModal(dialog) {
+    if (!dialog || dialog.open) return;
+
+    holdEscapeWhileNotDismissible(dialog);
+    dialog.showModal();
+    if (!isOnControl(dialog)) firstControlIn(dialog)?.focus();
+}
+
+// Moves focus into an element that just opened: to its first control, else to the element itself, unless an
+// autofocus control inside took focus already
+export function focusInside(element) {
+    if (!element || isOnControl(element)) return;
+
+    (firstControlIn(element) ?? element).focus({ preventScroll: true });
+}
+
+// An open popover closes once focus moves to an element outside it, as Radix's DismissableLayer does. Focus that
+// leaves the page names no element and keeps it open, and so does its trigger, whose click toggles it itself
+export function closeOnFocusOut(popover) {
+    if (!popover || closedOnFocusOut.has(popover)) return;
+
+    closedOnFocusOut.add(popover);
+    popover.addEventListener("focusout", event => {
+        const target = event.relatedTarget;
+        const outside = target && !popover.contains(target) && target.getAttribute("popovertarget") !== popover.id;
+
+        if (outside && isPopoverOpen(popover)) popover.hidePopover();
+    });
+}
+
+// Remembers where focus came from each time it enters the region from outside
+export function trackFocusOrigin(region) {
+    if (!region || focusOrigins.has(region)) return;
+
+    focusOrigins.set(region, null);
+    region.addEventListener("focusin", event => {
+        if (!region.contains(event.relatedTarget)) focusOrigins.set(region, event.relatedTarget);
+    });
+}
+
+// A toast's button held focus and left with the toast, which drops focus on the body: it goes back to where it was
+export function returnFocus(region) {
+    const origin = region && focusOrigins.get(region);
+    const lost = document.activeElement === document.body || region?.contains(document.activeElement);
+
+    if (origin?.isConnected && lost) origin.focus({ preventScroll: true });
+}
+
+export function close(dialog) {
+    if (dialog?.open) dialog.close();
+}
+
+// For a popover C# opens itself; its invoker's popovertarget opens it without script
+export function showPopover(popover) {
+    if (popover && !isPopoverOpen(popover)) popover.showPopover();
+}
+
+export function hidePopover(popover) {
+    if (isPopoverOpen(popover)) popover.hidePopover();
+}
+
+// The toggle event Blazor delivers carries no newState, so a component reads the state it toggled to
+export function isPopoverOpen(popover) {
+    return popover?.matches(":popover-open") ?? false;
+}
+
+function isOnControl(element) {
+    return element.contains(document.activeElement) && document.activeElement.matches(controls);
+}
+
+function firstControlIn(element) {
+    return [...element.querySelectorAll(controls)].find(control => !control.disabled && control.checkVisibility());
+}
+
+// Razor offers no preventDefault on the cancel event, so a dialog whose action runs, or whose page asks before it
+// closes, holds Escape here; the attribute is read at the event, as it changes while the dialog stays open
+function holdEscapeWhileNotDismissible(dialog) {
+    if (escapeHeld.has(dialog)) return;
+    escapeHeld.add(dialog);
+
+    dialog.addEventListener("cancel", event => {
+        if (dialog.dataset.dismissible === "false" || dialog.dataset.dismissible === "ask") event.preventDefault();
+    });
+}
+
+// Escape hides a tooltip the pointer shows, which keyboard focus elsewhere cannot reach (WCAG 1.4.13), and the hint
+// shows again once the pointer has left it. One listener for the page, in the capture phase, so no handler that stops
+// the key's propagation keeps it from the tooltip
+export function dismissTooltipsOnEscape() {
+    if (tooltipEscapeWatched) return;
+    tooltipEscapeWatched = true;
+
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+
+        for (const tooltip of document.querySelectorAll(".tooltip:hover")) {
+            tooltip.setAttribute("data-escaped", "true");
+            tooltip.addEventListener("pointerleave", () => tooltip.removeAttribute("data-escaped"), { once: true });
+        }
+    }, true);
+}

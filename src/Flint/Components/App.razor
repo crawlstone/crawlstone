@@ -1,0 +1,23 @@
+@* The host page, rendered once on the server; Routes and the head's outlet are the interactive roots *@
+<!DOCTYPE html>
+<html lang="en" data-theme="@Theme.DataTheme">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["css/flint.css"]" />
+    <link rel="stylesheet" href="@Assets["Flint.styles.css"]" />
+    <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" Theme="Theme" />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
