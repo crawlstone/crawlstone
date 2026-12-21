@@ -55,6 +55,18 @@ public sealed class SettingDefinition
 
     public IReadOnlyList<string> Choices { get; }
 
+    /// <summary>The nested options objects on the way to the property, the outermost first.</summary>
+    public IEnumerable<object> NestedOf(object options)
+    {
+        var owner = options;
+
+        foreach (var parent in _parents)
+        {
+            owner = parent.GetValue(owner)!;
+            yield return owner;
+        }
+    }
+
     public string Read(object options) => SettingText.Format(ValueOf(options));
 
     /// <summary>Sets the value the text holds, or returns false and leaves the options alone.</summary>

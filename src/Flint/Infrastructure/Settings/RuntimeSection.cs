@@ -143,7 +143,7 @@ public sealed class RuntimeSection<TOptions>(
             .SelectMany(setting => setting.ProblemsOf(options))
             .ToList();
 
-        if (problems.Count == 0) problems.AddRange(ObjectProblemsOf(options));
+        if (problems.Count == 0) problems.AddRange(PartsOf(options).SelectMany(ObjectProblemsOf));
 
         problems.AddRange(validators
             .Select(validator => validator.Validate(Name, options))
@@ -153,12 +153,19 @@ public sealed class RuntimeSection<TOptions>(
         return [.. problems.Select(problem => WithoutSecrets(problem, options))];
     }
 
-    private static IEnumerable<string> ObjectProblemsOf(TOptions options)
+    // The options and those nested in them, each of which may bring rules of its own
+    private IEnumerable<object> PartsOf(TOptions options) =>
+        Definition.Settings
+            .SelectMany(setting => setting.NestedOf(options))
+            .Prepend(options)
+            .Distinct(ReferenceEqualityComparer.Instance)!;
+
+    private static IEnumerable<string> ObjectProblemsOf(object part)
     {
         var results = new List<ValidationResult>();
-        Validator.TryValidateObject(options, new ValidationContext(options), results);
+        Validator.TryValidateObject(part, new ValidationContext(part), results);
 
-        return results.Select(result => result.ErrorMessage ?? $"{typeof(TOptions).Name} is not valid.");
+        return results.Select(result => result.ErrorMessage ?? $"{part.GetType().Name} is not valid.");
     }
 
     // A validator may quote the value it refuses, and its message reaches the log and the dashboard

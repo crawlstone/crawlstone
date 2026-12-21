@@ -231,6 +231,19 @@ public class SettingsOverlayTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Rule_Of_Nested_Options_An_Override_That_Breaks_It_Is_Refused()
+    {
+        // Arrange
+        using var sample = new SampleSection((SampleOptions.ApiKeyPath, Settings.Secret));
+
+        // Act
+        var refused = sample.Overlay.Apply([Override(SampleOptions.UrlPath, "http://provider.example")]);
+
+        // Assert
+        refused[SampleOptions.UrlPath].Should().Equal("An API key needs an https base URL.");
+    }
+
+    [Fact]
     public void Given_An_Override_Of_A_Setting_No_Longer_There_It_Is_Ignored()
     {
         // Arrange
