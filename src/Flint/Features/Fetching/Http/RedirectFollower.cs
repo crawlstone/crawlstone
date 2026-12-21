@@ -38,7 +38,7 @@ internal sealed class RedirectFollower(EgressNetwork network, HttpExchange excha
 
         var refresh = MetaRefresh.Read(PageText.Decode(answer.Body, answer.DeclaredEncoding));
         if (refresh is null || !TryResolve(answer.Url, refresh, out var target)) return answer;
-        if (RequestLine(target) == RequestLine(answer.Url)) return answer;
+        if (!IsWeb(target) || RequestLine(target) == RequestLine(answer.Url)) return answer;
 
         var next = visit.RedirectedTo(answer.Url).RedirectedTo(target);
 
@@ -74,6 +74,9 @@ internal sealed class RedirectFollower(EgressNetwork network, HttpExchange excha
 
         return isResolved;
     }
+
+    // A page may refresh to an app's own scheme, which a browser without the app ignores
+    private static bool IsWeb(Uri url) => url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps;
 
     // Credentials in a URL would show up in the result, and no request ever carries them
     private static Uri WithoutUserInfo(Uri url)

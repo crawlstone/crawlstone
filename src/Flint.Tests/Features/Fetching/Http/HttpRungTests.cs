@@ -117,6 +117,9 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
     [InlineData("0;url=")]
     [InlineData("0;url=/")]
     [InlineData("soon;url=/next")]
+    [InlineData("0;url=mailto:shop@shop.test")]
+    [InlineData("0;url=shop-app://open")]
+    [InlineData("0;url=javascript:void(0)")]
     public async Task Given_Another_Refresh_The_Page_Itself_Comes_Back(string content)
     {
         // Arrange
