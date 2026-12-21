@@ -170,8 +170,10 @@ public class SettingsOverlayTests : UnitTestBase
         sample.Monitor.CurrentValue.Mode.Should().Be(SampleMode.Never);
     }
 
-    [Fact]
-    public void Given_Overrides_Valid_Only_Together_Beside_A_Refused_One_They_Apply()
+    [Theory]
+    [InlineData(30, 40)]
+    [InlineData(-5, -2)]
+    public void Given_Overrides_Valid_Only_Together_Beside_A_Refused_One_They_Apply(int low, int high)
     {
         // Arrange
         using var sample = new SampleSection();
@@ -179,15 +181,53 @@ public class SettingsOverlayTests : UnitTestBase
         // Act
         var refused = sample.Overlay.Apply(
         [
-            Override(SampleOptions.LowPath, "30"),
+            Override(SampleOptions.LowPath, $"{low}"),
             Override(SampleOptions.DelayPath, "60001"),
-            Override(SampleOptions.HighPath, "40")
+            Override(SampleOptions.HighPath, $"{high}")
         ]);
 
         // Assert
         refused.Keys.Should().Equal(SampleOptions.DelayPath);
+        sample.Monitor.CurrentValue.Low.Should().Be(low);
+        sample.Monitor.CurrentValue.High.Should().Be(high);
+    }
+
+    [Fact]
+    public void Given_Several_Refused_Overrides_The_Others_Of_Their_Section_Apply()
+    {
+        // Arrange
+        using var sample = new SampleSection();
+
+        // Act
+        var refused = sample.Overlay.Apply(
+        [
+            Override(SampleOptions.DelayPath, "60001"),
+            Override(SampleOptions.LowPath, "30"),
+            Override(SampleOptions.UrlPath, "nowhere"),
+            Override(SampleOptions.HighPath, "40")
+        ]);
+
+        // Assert
+        refused.Keys.Should().BeEquivalentTo(SampleOptions.DelayPath, SampleOptions.UrlPath);
         sample.Monitor.CurrentValue.Low.Should().Be(30);
-        sample.Monitor.CurrentValue.High.Should().Be(40);
+    }
+
+    [Fact]
+    public void Given_Two_Overrides_That_Contradict_Each_Other_The_Newer_One_Applies()
+    {
+        // Arrange
+        using var sample = new SampleSection();
+
+        // Act
+        var refused = sample.Overlay.Apply(
+        [
+            Override(SampleOptions.HighPath, "10"),
+            Override(SampleOptions.LowPath, "15")
+        ]);
+
+        // Assert
+        refused.Keys.Should().Equal(SampleOptions.LowPath);
+        sample.Monitor.CurrentValue.High.Should().Be(10);
     }
 
     [Fact]

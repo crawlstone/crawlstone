@@ -51,5 +51,6 @@ public sealed class SampleOptions : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Low > High) yield return new ValidationResult("Low must not be above High.");
+        if (Low < 0 != High < 0) yield return new ValidationResult("Low and High must have the same sign.");
     }
 }

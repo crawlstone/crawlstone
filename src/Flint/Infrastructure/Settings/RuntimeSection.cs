@@ -62,8 +62,16 @@ public sealed class RuntimeSection<TOptions>(
         return new(rest, accepted, refused, remaining);
     }
 
+    // Mostly one value is to blame, the oldest that can be: without it the others stay as they were saved
+    private IReadOnlyList<SettingOverride> AcceptedOf(IReadOnlyList<SettingOverride> overrides) =>
+        overrides
+            .Reverse()
+            .Select(IReadOnlyList<SettingOverride> (culprit) => [.. overrides.Where(item => item != culprit)])
+            .FirstOrDefault(rest => Build(rest).Problems.Count == 0)
+        ?? OneByOne(overrides);
+
     // Again until none is added, since one override may be valid only beside another
-    private List<SettingOverride> AcceptedOf(IReadOnlyList<SettingOverride> overrides)
+    private List<SettingOverride> OneByOne(IReadOnlyList<SettingOverride> overrides)
     {
         var accepted = new List<SettingOverride>();
         int before;
