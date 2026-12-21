@@ -1,0 +1,151 @@
+using System.Net;
+using System.Text;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Features.Fetching.Http;
+
+/// <summary>One handler per way out, kept while used and closed after ten idle minutes.</summary>
+internal sealed class HttpEgressPool : IDisposable
+{
+    private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(10);
+
+    private static readonly TimeSpan SweepInterval = TimeSpan.FromMinutes(1);
+
+    // Short enough that a changed DNS answer applies
+    private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(2);
+
+    private readonly Lock _lock = new();
+
+    private readonly Dictionary<HttpEgressKey, PooledSender> _senders = [];
+
+    private readonly NetworkClock _clock;
+
+    private readonly EgressNetwork _network;
+
+    private readonly IOptionsMonitor<FetchingOptions> _options;
+
+    private readonly ITimer _sweep;
+
+    private bool _disposed;
+
+    public HttpEgressPool(EgressNetwork network, NetworkClock clock, IOptionsMonitor<FetchingOptions> options)
+    {
+        _clock = clock;
+        _network = network;
+        _options = options;
+        _sweep = clock.Provider.CreateTimer(_ => CloseIdle(), null, SweepInterval, SweepInterval);
+    }
+
+    public int Count
+    {
+        get
+        {
+            lock (_lock) return _senders.Count;
+        }
+    }
+
+    public HttpEgress Rent(Egress egress, bool skipTls)
+    {
+        var timeout = TimeSpan.FromSeconds(_options.CurrentValue.ConnectTimeoutSeconds);
+        var key = new HttpEgressKey(egress, skipTls, timeout);
+
+        lock (_lock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            if (!_senders.TryGetValue(key, out var pooled))
+            {
+                pooled = new PooledSender(new HttpMessageInvoker(CreateHandler(key)));
+                _senders[key] = pooled;
+            }
+
+            pooled.Users++;
+
+            return new HttpEgress(pooled.Sender, () => Return(pooled));
+        }
+    }
+
+    private SocketsHttpHandler CreateHandler(HttpEgressKey key)
+    {
+        var handler = new SocketsHttpHandler
+        {
+            UseCookies = false,
+            AllowAutoRedirect = false,
+            ConnectTimeout = key.ConnectTimeout,
+            PooledConnectionLifetime = ConnectionLifetime,
+            AutomaticDecompression = DecompressionMethods.All,
+
+            // A trace header would tell every site that Flint asks
+            ActivityHeadersPropagator = null,
+
+            // Sites write their redirects in UTF-8, whatever the standard says
+            ResponseHeaderEncodingSelector = (name, _) => name == "Location" ? Encoding.UTF8 : Encoding.Latin1
+        };
+
+        if (key.SkipTls) handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+
+        Route(handler, key.Egress);
+
+        return handler;
+    }
+
+    private void Route(SocketsHttpHandler handler, Egress egress)
+    {
+        // Without a proxy of its own the handler would take the environment's
+        handler.UseProxy = egress.Proxy is not null;
+
+        if (egress.Proxy is not { } proxy)
+        {
+            handler.ConnectCallback = async (context, ct) => await _network.DialSiteAsync(context.DnsEndPoint, ct);
+            return;
+        }
+
+        handler.Proxy = new WebProxy(proxy.Address)
+        {
+            Credentials = proxy.User is null ? null : new NetworkCredential(proxy.User, proxy.Password)
+        };
+
+        handler.ConnectCallback = async (context, ct) => await _network.DialProxyAsync(context.DnsEndPoint, ct);
+    }
+
+    private void Return(PooledSender pooled)
+    {
+        lock (_lock)
+        {
+            pooled.Users--;
+            pooled.LastUsed = _clock.Now;
+        }
+    }
+
+    private void CloseIdle()
+    {
+        lock (_lock)
+        {
+            var idle = _senders
+                .Where(entry => entry.Value.Users == 0 && _clock.Since(entry.Value.LastUsed) >= IdleLimit)
+                .ToList();
+
+            foreach (var (key, pooled) in idle)
+            {
+                _senders.Remove(key);
+                pooled.Sender.Dispose();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _sweep.Dispose();
+
+        lock (_lock)
+        {
+            _disposed = true;
+            foreach (var pooled in _senders.Values)
+            {
+                pooled.Sender.Dispose();
+            }
+
+            _senders.Clear();
+        }
+    }
+}

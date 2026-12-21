@@ -1,0 +1,111 @@
+using Flint.Features.Fetching;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Security;
+using Flint.Tests.Testing.Site;
+
+namespace Flint.Tests.Features.Fetching.Http;
+
+public class SystemProxyTests : NetworkTestBase
+{
+    public static TheoryData<string> Refused => RefusedHosts.All;
+
+    [Fact]
+    public async Task Given_A_System_Proxy_Both_Schemes_Go_Through_It_By_Connect()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var follower = FollowerBehind(proxy.Address);
+        var secure = VisitTo(host.SecureUrl("/")) with
+        {
+            SkipTls = true
+        };
+
+        // Act
+        var plain = await follower.FollowAsync(VisitTo(host.Url("/")), EnterFreely, Ct);
+        var encrypted = await follower.FollowAsync(secure, EnterFreely, Ct);
+
+        // Assert
+        plain.StatusCode.Should().Be(200);
+        encrypted.StatusCode.Should().Be(200);
+        host.Requests[^1].Protocol.Should().Be("HTTP/2");
+        proxy.Requests.Should().Equal(
+            $"CONNECT {host.Url("/").Authority} HTTP/1.1",
+            $"CONNECT {host.SecureUrl("/").Authority} HTTP/1.1");
+    }
+
+    [Fact]
+    public async Task Given_A_Name_Only_The_Proxy_Knows_It_Is_Fetched_Through_It()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.Host("known-to-the-proxy.example").Answer("/", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        var answer = await FollowerBehind(proxy.Address).FollowAsync(VisitTo(host.Url("/")), EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+    }
+
+    [Theory]
+    [MemberData(nameof(Refused))]
+    public async Task Given_A_Refused_Host_The_Proxy_Is_Not_Asked(string host)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var follower = FollowerBehind(proxy.Address);
+        var target = new Uri($"http://{host}:{Site.Port}/");
+        var start = Site.NewHost().Answer("/", SiteAnswers.Redirect(target));
+        var direct = () => follower.FollowAsync(VisitTo(target), EnterFreely, Ct) as Task;
+        var redirected = () => follower.FollowAsync(VisitTo(start.Url("/")), EnterFreely, Ct) as Task;
+
+        // Act
+        await direct.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+        await redirected.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+
+        // Assert
+        proxy.Requests.Should().Equal($"CONNECT {start.Url("/").Authority} HTTP/1.1");
+    }
+
+    [Fact]
+    public async Task Given_A_System_Proxy_With_A_Password_It_Is_Sent()
+    {
+        // Arrange
+        await using var proxy = new TestProxy("flint", Pages.Secret);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var address = new Uri($"http://flint:{Pages.Secret}@{proxy.Address.Authority}");
+
+        // Act
+        var answer = await FollowerBehind(address).FollowAsync(VisitTo(host.Url("/")), EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+    }
+
+    [Theory]
+    [InlineData(403)]
+    [InlineData(407)]
+    [InlineData(502)]
+    public async Task Given_A_System_Proxy_That_Refuses_The_Fetch_Fails(int status)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            RefuseWith = status
+        };
+
+        var host = Site.NewHost();
+        var follower = FollowerBehind(proxy.Address);
+        var fetch = () => follower.FollowAsync(VisitTo(host.Url("/")), EnterFreely, Ct) as Task;
+
+        // Act
+        var error = await fetch.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        host.Requests.Should().BeEmpty();
+        error.Message.Should().Be($"The egress proxy opened no connection to {host.Name} (status {status})");
+    }
+}
