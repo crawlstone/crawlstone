@@ -53,3 +53,18 @@ their tests for that.
   are different pages. Tests in `Given_Another_Page_The_Key_Differs`.
 - **R1-5.** 403 of a signed-in non-member and 405 carry a `code`: `forbidden` and `method_not_allowed`, added to the catalog.
 - **R1-6.** The problem body carries `requestId` whatever the `Accept` header says. Test: `Accept: text/plain`.
+
+## S02 hand-back (2026-12-21)
+
+- **D16. Runtime settings as S02 built them replace P9 and 80 §3.1:** `[RuntimeSettings("Section")]` on the options class,
+  `[Setting]` on the property, no registration, read through `IOptionsMonitor<T>`. The overlay is applied where options are
+  built, not as an `IConfiguration` source, whose debug view prints secrets. Changes go through the `RuntimeSettings`
+  service, never a Wolverine message, which would store a secret in clear. `ledger/reports/S02.md` says how to use it.
+- **D17. Every feature that owns a section of 80 §3.3 marks its options class so,** in its own slice: Fetching S07 (S03's
+  class), Proxies S10, Content S05, ApiKeys S04, Scraping S06, Search S14, LLM S13, Jobs S16, Webhooks S19.
+- **D18. S04, S10, S16 register an `IAuditSource`** for their events. A test fails otherwise.
+- **D19 → S05.** `BlobStore` queues `select 1`, whose row Marten can read as another operation's result: use a command
+  without rows. Test: a blob saved with a document that has a `Version` member, in one session.
+- **D20 → S28.** Event timestamps use the system clock, since `StoreOptions.Events.TimeProvider` is not set. S28 decides after
+  looking at what the async daemon does with it.
+- **D21.** Every commit has to build and pass alone; four of S02 miss the column check. Not rewritten; later briefs repeat it.

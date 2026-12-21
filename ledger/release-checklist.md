@@ -10,3 +10,5 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 ## Per slice
 
 - **S01:** table `flint_blobs`; route `/files/{token}` (anonymous, by capability); 12 packages, all MIT or Apache-2.0.
+- **S02:** events `SettingChanged`, `SettingReset`; tables of `SettingOverrides` and `AuditEntry`; Postgres channel `flint_settings`,
+  one connection per instance held for `LISTEN` (a pooler in transaction mode breaks it); `settings` check in `/health/ready`.
