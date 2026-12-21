@@ -1,5 +1,5 @@
 using System.Text;
-using Flint.Features.Content;
+using Flint.Features.Fetching;
 
 namespace Flint.Tests.Features.Content.Support;
 
@@ -8,15 +8,19 @@ public static class ContentSources
 {
     public const string Url = "https://docs.example.test/guide/page";
 
-    public static ContentSource Of(
+    public static FetchedPage Of(
         byte[] body, string? contentType = "text/html", bool rendered = false, string url = Url) =>
         new(
+            RequestedUrl: new Uri(url),
             FinalUrl: new Uri(url),
+            StatusCode: 200,
             ContentType: contentType,
             Headers: new Dictionary<string, string>(),
             Body: body,
             DeclaredEncoding: null,
-            IsRendered: rendered);
+            IsRendered: rendered,
+            Screenshot: null,
+            Actions: null);
 
-    public static ContentSource Html(string html, string url = Url) => Of(Encoding.UTF8.GetBytes(html), url: url);
+    public static FetchedPage Html(string html, string url = Url) => Of(Encoding.UTF8.GetBytes(html), url: url);
 }

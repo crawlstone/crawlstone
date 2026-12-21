@@ -1,5 +1,6 @@
 using Flint.Features.Content.Decoding;
 using Flint.Features.Content.Markdown;
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
@@ -16,7 +17,7 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, Environment.ProcessorCount).ConcurrentScheduler;
 
     public async Task<PageContent> ReadAsync(
-        ContentSource page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
+        FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
     {
         if (page.Body.Length > MaxBodyBytes) throw Failed(ErrorCode.TooLarge, "The page is larger than 20 MB.");
 
@@ -38,7 +39,7 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         }
     }
 
-    private PageContent Read(ContentSource page, ContentRequest request, CancellationToken cancellationToken)
+    private PageContent Read(FetchedPage page, ContentRequest request, CancellationToken cancellationToken)
     {
         var kind = ContentSniffer.KindOf(page);
         if (kind is DocumentKind.Pdf or DocumentKind.Docx or DocumentKind.Unsupported) throw Unreadable(page);
@@ -77,7 +78,7 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         };
     }
 
-    private static FlintException Unreadable(ContentSource page) =>
+    private static FlintException Unreadable(FetchedPage page) =>
         Failed(ErrorCode.Unprocessable, $"Flint can't read content of type '{page.ContentType ?? "unknown"}'.");
 
     private static FlintException Failed(ErrorCode code, string message) => new(new FlintError(code, message));

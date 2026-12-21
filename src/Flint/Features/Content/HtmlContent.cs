@@ -4,6 +4,7 @@ using Flint.Features.Content.Dom;
 using Flint.Features.Content.MainContent;
 using Flint.Features.Content.Markdown;
 using Flint.Features.Content.Reading;
+using Flint.Features.Fetching;
 
 namespace Flint.Features.Content;
 
@@ -14,7 +15,7 @@ public static class HtmlContent
         ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images;
 
     public static PageContent Read(
-        ContentSource page, string html, ContentRequest request, CancellationToken cancellationToken)
+        FetchedPage page, string html, ContentRequest request, CancellationToken cancellationToken)
     {
         var document = HtmlDom.Parse(html, cancellationToken);
         var baseUrl = UrlResolver.BaseOf(document, page.FinalUrl);

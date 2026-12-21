@@ -1,5 +1,6 @@
 using System.Text;
 using Flint.Features.Content;
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Content.Support;
 using Microsoft.Extensions.Time.Testing;
@@ -146,6 +147,6 @@ public class ContentReaderTests : UnitTestBase
     }
 
     private Task<PageContent> ReadAsync(
-        ContentSource source, ContentOptions options, ContentNeeds needs = ContentNeeds.Markdown) =>
+        FetchedPage source, ContentOptions options, ContentNeeds needs = ContentNeeds.Markdown) =>
         new ContentReader(_limits, _time).ReadAsync(source, options, needs, Ct);
 }

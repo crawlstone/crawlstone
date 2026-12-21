@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Unicode;
 using AngleSharp.Html.Parser;
+using Flint.Features.Fetching;
 
 namespace Flint.Features.Content.Decoding;
 
@@ -13,7 +14,7 @@ public static class TextDecoder
 
     static TextDecoder() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-    public static string Decode(ContentSource source)
+    public static string Decode(FetchedPage source)
     {
         var body = source.Body;
 
@@ -22,8 +23,9 @@ public static class TextDecoder
 
         if (EncodingOfMark(body) is { } marked) return marked.GetString(Unmarked(body, marked));
 
-        var encoding = source.DeclaredEncoding
-            ?? Named(CharsetOf(source.ContentType))
+        // The header's label is read here first: browsers take `iso-8859-1` for windows-1252
+        var encoding = Named(CharsetOf(source.ContentType))
+            ?? source.DeclaredEncoding
             ?? NamedByMeta(body)
             ?? Guessed(body);
         return encoding.GetString(body);

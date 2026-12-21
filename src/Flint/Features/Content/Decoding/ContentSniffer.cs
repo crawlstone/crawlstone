@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using Flint.Features.Fetching;
 
 namespace Flint.Features.Content.Decoding;
 
@@ -7,7 +8,7 @@ public static class ContentSniffer
 {
     private const int LookedAt = 1_024;
 
-    public static DocumentKind KindOf(ContentSource source)
+    public static DocumentKind KindOf(FetchedPage source)
     {
         var body = source.Body.AsSpan();
         if (body.StartsWith("%PDF-"u8)) return DocumentKind.Pdf;
@@ -50,7 +51,7 @@ public static class ContentSniffer
         };
 
     // A server that names no type, or only "bytes"
-    private static DocumentKind KindOfText(ContentSource source)
+    private static DocumentKind KindOfText(FetchedPage source)
     {
         var start = TextDecoder.Decode(source with { Body = source.Body[..Math.Min(source.Body.Length, LookedAt)] });
         if (start.Contains('\0')) return DocumentKind.Unsupported;
