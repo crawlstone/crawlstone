@@ -1,0 +1,106 @@
+using Flint.Features.Content.Cleaning;
+using Flint.Features.Content.Dom;
+
+namespace Flint.Tests.Features.Content.Cleaning;
+
+public class PageCleanerTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("<p>text</p><script>x()</script><style>p{}</style><template><p>t</p></template>", "<p>text</p>")]
+    [InlineData("<p>text</p><!-- note --><object></object><iframe src=\"https://ads.example.test/\"></iframe>",
+        "<p>text</p>")]
+    [InlineData("<p>a long visible text</p><div hidden>no</div><div style=\"color:red; Display : none\">no</div>",
+        "<p>a long visible text</p>")]
+    [InlineData("<p>a long visible text</p><i aria-hidden=\"true\">no</i>", "<p>a long visible text</p>")]
+    [InlineData("<p>a <svg><title>star</title><path/></svg></p>", "<p>a star</p>")]
+    [InlineData("<form><label>Name</label><input><button>Go</button><p>kept</p></form>",
+        "<form><p>kept</p></form>")]
+    [InlineData("<h3><button>Why?</button></h3>", "<h3>Why?</h3>")]
+    [InlineData("<h2>Title<a class=\"headerlink\" href=\"#t\">¶</a><span class=\"mw-editsection\">[edit]</span></h2>",
+        "<h2>Title</h2>")]
+    [InlineData("<p><math><mi>x</mi><annotation encoding=\"application/x-tex\">x^2</annotation></math></p>",
+        "<p>$x^2$</p>")]
+    public void Given_What_No_Reader_Sees_It_Is_Removed(string html, string expected)
+    {
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Hidden_Wrapper_Around_Most_Of_The_Page_It_Stays()
+    {
+        // Arrange
+        const string html = "<div aria-hidden=\"true\"><p>the whole page stands here</p></div><p>modal</p>";
+
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(html);
+    }
+
+    [Fact]
+    public void Given_A_Hidden_Tab_Panel_It_Stays()
+    {
+        // Arrange
+        const string html = "<p>a long visible text</p><div role=\"tabpanel\" hidden=\"\">pip</div>";
+
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(html);
+    }
+
+    [Theory]
+    [InlineData(false, "<p>x</p>the page behind noscript")]
+    [InlineData(true, "<p>x</p>")]
+    public void Given_A_Noscript_Longer_Than_The_Page_It_Is_Content_Without_Scripts(bool rendered, string expected)
+    {
+        // Act
+        var cleaned = Cleaned("<p>x</p><noscript>the page behind noscript</noscript>", rendered);
+
+        // Assert
+        cleaned.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<iframe src=\"https://www.youtube.com/embed/abc\" title=\"Tour\"></iframe>",
+        "<p><a href=\"https://www.youtube.com/embed/abc\">Tour</a></p>")]
+    [InlineData("<video><source src=\"https://example.test/v.mp4\"></video>",
+        "<p><a href=\"https://example.test/v.mp4\">https://example.test/v.mp4</a></p>")]
+    public void Given_A_Video_It_Stays_As_A_Link(string html, string expected)
+    {
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<img src=\"data:image/gif;base64,AA\" data-src=\"/real.png\">", "<img src=\"/real.png\" data-src=\"/real.png\">")]
+    [InlineData("<img srcset=\"/s.png 100w, /l.png 900w\">", "<img srcset=\"/s.png 100w, /l.png 900w\" src=\"/l.png\">")]
+    [InlineData("<img src=\"/spacer.gif\" data-lazy-src=\"/real.png\">", "<img src=\"/real.png\" data-lazy-src=\"/real.png\">")]
+    [InlineData("<img src=\"/t.gif\" width=\"1\">", "")]
+    [InlineData("<img src=\"data:image/png;base64,AA\" alt=\"Logo\">", "Logo")]
+    public void Given_An_Image_Its_Real_Source_Is_Taken(string html, string expected)
+    {
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(expected);
+    }
+
+    private string Cleaned(string html, bool rendered = false)
+    {
+        var document = HtmlDom.Parse("<body>" + html, Ct);
+        PageCleaner.Clean(document, new CleaningRules(IsRendered: rendered, RemoveBase64Images: true), Ct);
+
+        return document.Body!.InnerHtml;
+    }
+}
