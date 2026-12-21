@@ -60,6 +60,20 @@ public class HostGateTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_A_Host_Written_With_A_Trailing_Dot_It_Shares_The_Places()
+    {
+        // Arrange
+        using var first = await EnterAsync();
+        using var second = await EnterAsync();
+
+        // Act
+        var third = _gate.EnterAsync($"{Host}.", TimeSpan.Zero, Ct);
+
+        // Assert
+        third.IsCompleted.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_Another_Host_Its_Places_Are_Its_Own()
     {
         // Arrange

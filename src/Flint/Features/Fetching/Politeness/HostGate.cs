@@ -116,6 +116,8 @@ internal sealed class HostGate : IDisposable
 
     private HostLine LineOf(string host)
     {
+        // `shop.com.` is `shop.com`
+        host = host.TrimEnd('.');
         if (_lines.TryGetValue(host, out var known)) return known;
 
         var line = new HostLine(_clock, Wake);
