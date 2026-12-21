@@ -134,3 +134,28 @@ All accepted, for S07, before its own work. Paths under `Features/Fetching/`.
 - **D30.** Own linear selector matcher, `:has()` refused, panels of tabs and accordions kept: confirmed.
 - **D31 → S29.** Read the markdown of 15 real pages next to the page; until then quality on real pages is unproven.
 - **D32 → S28.** The hostile-input tests cost 40 s of CPU and read the real clock: bound them by counted work or smaller input.
+
+## Review of S05 (2026-12-21)
+
+All accepted, for fix slice F2 (escalated: strong, high). Paths under `Features/Content/`. Reproduce each one first: the costs were
+read from the code, not measured.
+
+- **Shape of the fix:** one budget per document, checked in one place, instead of a patch per loop: a cap on **all** nodes (text and
+  comments count, 250,000), on resolved URL length and their total, on table cells after padding, and on what is written. Over a cap
+  the part is left out with a warning, or the page answers `unprocessable`, never a crash. Every remaining loop is linear and
+  checks the token.
+- **R5-1, high.** `Dom/UrlResolver.cs:13`: a `<base>` of 60 KB times 300,000 links is 18 GB.
+- **R5-2, high; R5-7.** `Markdown/TableGrid.cs:45,56,71`: padding a ragged table, and cloning a cell with a large rowspan and much
+  markup, go past `MaxCells`.
+- **R5-3, high.** `Cleaning/Comments.cs:19`: a million comments, removed from the back with a search from the front.
+- **R5-4, high.** `Cleaning/PageCleaner.cs:30`, `Dom/DomExtensions.cs:40,53`, `Markdown/CellFlattening.cs:33`: siblings removed or moved
+  one by one.
+- **R5-5, high.** `Cleaning/CodeText.cs:56`, `Markdown/InlinePreparation.cs:49`, `CellFlattening.cs:18`: next or previous sibling per
+  element.
+- **R5-6.** `Cleaning/Images.cs:45`, `Cleaning/CodeLanguage.cs:34,58`: work repeated per image and per `<pre>`.
+- **R5-8.** `Cleaning/SelectorFilter.cs:29`: a match inside another match, at any depth, is not taken out again.
+- **R5-9.** `Decoding/TextDecoder.cs:74`: `charset=utf-7` counts as an unknown name.
+- **R5-10.** `MainContent/MainContentExtractor.cs:20`: `Html` holds a `<body>`; move the child nodes. Test on `Html`.
+- **R5-11.** `ContentReader.cs:25`: the limit starts when the work starts; waiting uses the caller's token.
+- **R5-12, with D32.** `HostileInputTests` assert how the work grows (n against 4n, counted), at the real limits, with the cases above.
+- **R5-13, new.** An image with an empty `alt` and no caption is decoration: left out of the markdown, kept in `Images`.
