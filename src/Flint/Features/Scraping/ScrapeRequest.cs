@@ -1,14 +1,10 @@
-using Flint.Features.Content;
-using Flint.Features.Fetching;
+using System.Text.Json.Serialization;
 
 namespace Flint.Features.Scraping;
 
-/// <summary>One page to scrape, as both APIs hand it to the scraper.</summary>
-public sealed record ScrapeRequest(
-    Uri Url,
-    IReadOnlyList<FormatRequest> Formats,
-    ContentOptions Content,
-    BrowserOptions Browser,
-    RequestOptions Request,
-    CacheOptions Cache,
-    DocumentOptions Documents);
+/// <summary>One page to scrape, as both APIs hand it to the scraper; only the URL has no default.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ScrapeRequest : ScrapeOptions
+{
+    public required Uri Url { get; init; }
+}

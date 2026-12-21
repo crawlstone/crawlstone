@@ -6,7 +6,7 @@ namespace Flint.Features.Scraping;
 
 /// <summary>A scrape request without its URL, for search, crawl and batch; a new one holds the defaults.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ScrapeOptions
+public record ScrapeOptions
 {
     public IReadOnlyList<FormatRequest> Formats { get; init; } = [new MarkdownFormat()];
 
@@ -20,5 +20,15 @@ public sealed record ScrapeOptions
 
     public DocumentOptions Documents { get; init; } = new();
 
-    public ScrapeRequest For(Uri url) => new(url, Formats, Content, Browser, Request, Cache, Documents);
+    public ScrapeRequest For(Uri url) =>
+        new()
+        {
+            Url = url,
+            Formats = Formats,
+            Content = Content,
+            Browser = Browser,
+            Request = Request,
+            Cache = Cache,
+            Documents = Documents
+        };
 }

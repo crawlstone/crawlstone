@@ -54,9 +54,34 @@ public class ScrapeRequestJsonTests : UnitTestBase
         options.Browser.BlockAds.Should().BeTrue();
         options.Request.TimeoutMs.Should().Be(60_000);
         options.Request.Proxy.Should().Be(ProxyUse.Auto);
-        options.Cache.MaxAgeMs.Should().Be(172_800_000);
+        options.Cache.MaxAgeMs.Should().BeNull();
         options.Cache.Store.Should().BeTrue();
         options.Documents.Parse.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_Only_A_Url_The_Request_Has_The_Defaults_Of_The_Options()
+    {
+        // Act
+        var request = JsonSerializer.Deserialize<ScrapeRequest>(
+            "{ \"url\": \"https://example.org/docs\" }", FlintJson.Options)!;
+
+        // Assert
+        request.Should().BeEquivalentTo(new ScrapeOptions().For(new Uri("https://example.org/docs")));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{ \"url\": null }")]
+    [InlineData("{ \"url\": \"https://example.org\", \"fromats\": [\"html\"] }")]
+    [InlineData("{ \"url\": \"https://example.org\", \"formats\": null }")]
+    public void Given_A_Request_Without_A_Url_Or_With_A_Typo_It_Is_Refused(string json)
+    {
+        // Act
+        var read = () => JsonSerializer.Deserialize<ScrapeRequest>(json, FlintJson.Options);
+
+        // Assert
+        read.Should().Throw<JsonException>();
     }
 
     [Theory]
