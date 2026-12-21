@@ -14,6 +14,10 @@ public sealed class ApiKeyAdministration(
     // How long the old secret works after a rotation, unless the member picks another time
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromHours(24);
 
+    /// <summary>Every key with its use, the newest first.</summary>
+    public Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken) =>
+        storage.ListAsync(cancellationToken);
+
     /// <summary>Makes a key. Its secret is in the result and nowhere else.</summary>
     public async Task<IssuedApiKey> IssueAsync(IssueApiKey request, Caller by, CancellationToken cancellationToken)
     {

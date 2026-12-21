@@ -13,7 +13,7 @@ namespace Flint.Features.ApiKeys;
 /// </summary>
 public sealed class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory loggers, UrlEncoder encoder,
-    ApiKeyStorage storage)
+    ApiKeyStorage storage, ApiKeyUsageLog usages)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, loggers, encoder)
 {
     // The same for every reason, and the framework logs it, so it names none
@@ -26,6 +26,8 @@ public sealed class ApiKeyAuthenticationHandler(
 
         var stored = await storage.FindAsync(secret, Context.RequestAborted);
         if (stored?.Open(secret, TimeProvider.GetUtcNow()) is not { } key) return Refused;
+
+        usages.Record(key.Id);
 
         var principal = new ClaimsPrincipal(new ApiKeyIdentity(key));
         return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));

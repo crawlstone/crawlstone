@@ -23,6 +23,8 @@ public abstract class ApiKeysTestBase(ApiKeysFixture fixture) : TestBase(fixture
 
     protected ApiKeyAdministration OtherKeys => Other.Services.GetRequiredService<ApiKeyAdministration>();
 
+    protected Task<IAlbaHost> StartInstanceAsync() => fixture.StartInstanceAsync();
+
     protected IssueApiKey IssueApiKey() => new(Key.Name);
 
     protected Task<IssuedApiKey> IssueAsync() => IssueAsync(IssueApiKey());

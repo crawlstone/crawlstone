@@ -18,7 +18,9 @@ public static class ApiKeysRegistration
             services.AddSingleton<ScrapeSlots>();
             services.AddSingleton<ApiKeyStorage>();
             services.AddSingleton<RequestLimiter>();
+            services.AddSingleton<ApiKeyUsageLog>();
             services.AddSingleton<ApiKeyAdministration>();
+            services.AddHostedService<ApiKeyUsageWriter>();
             services.AddAuditSource<ApiKeysAuditSource>();
             services.ConfigureMarten(Configure);
 
@@ -39,6 +41,7 @@ public static class ApiKeysRegistration
     private static void Configure(StoreOptions options)
     {
         options.Projections.Add(new ApiKeyProjection(), ProjectionLifecycle.Inline);
+        options.Schema.For<ApiKeyUsage>();
         options.Schema
             .For<ApiKey>()
             .UniqueIndex(UniqueIndexType.Computed, key => key.Hash)

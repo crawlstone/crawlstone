@@ -21,6 +21,22 @@ public sealed class ApiKeyStorage(IDocumentStore store)
             .FirstOrDefaultAsync(key => key.Hash == hash || key.PreviousHash == hash, cancellationToken);
     }
 
+    /// <summary>Every key with its use, the newest first.</summary>
+    public async Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var keys = await session
+            .Query<ApiKey>()
+            .OrderByDescending(key => key.Id)
+            .ToListAsync(cancellationToken);
+
+        var ids = keys.Select(key => key.Id);
+        var usages = await session.LoadManyAsync<ApiKeyUsage>(cancellationToken, ids);
+        var usageOf = usages.ToDictionary(usage => usage.Id);
+
+        return [.. keys.Select(key => OverviewOf(key, usageOf.GetValueOrDefault(key.Id)))];
+    }
+
     /// <summary>A session whose events and audit entries name `changedBy`.</summary>
     public IDocumentSession OpenChange(string changedBy)
     {
@@ -64,6 +80,9 @@ public sealed class ApiKeyStorage(IDocumentStore store)
 
         if (isTaken) throw ApiKeyRules.NameTaken();
     }
+
+    private static ApiKeyOverview OverviewOf(ApiKey key, ApiKeyUsage? usage) =>
+        new(key, usage?.LastUsedAt, usage?.Requests ?? 0);
 
     private static FlintException NotFound() => new(new FlintError(ErrorCode.NotFound, "There is no such key."));
 
