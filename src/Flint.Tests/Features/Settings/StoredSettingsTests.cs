@@ -109,6 +109,32 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
     }
 
     [Fact]
+    public async Task Given_A_Change_Right_After_The_First_Load_The_Listener_Hears_It()
+    {
+        // Arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var storage = Host.Services.GetRequiredService<SettingsStorage>();
+        var heard = new TaskCompletionSource();
+        var calls = 0;
+
+        // Act
+        var listening = storage.ListenAsync(ReloadAsync, stopping.Token);
+        await heard.Task.WaitAsync(Ct);
+        await stopping.CancelAsync();
+
+        // Assert
+        await listening.Awaiting(task => task).Should().ThrowAsync<OperationCanceledException>();
+
+        async Task ReloadAsync(CancellationToken cancellationToken)
+        {
+            if (++calls > 1)
+                heard.TrySetResult();
+            else
+                await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        }
+    }
+
+    [Fact]
     public async Task Given_A_Lost_Notification_The_Poll_Finds_The_Change()
     {
         // Arrange
