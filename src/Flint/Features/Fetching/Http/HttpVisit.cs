@@ -12,11 +12,11 @@ internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 
     public FetchPurpose Purpose { get; init; }
 
-    /// <summary>The same visit at the target of a redirect; the caller's credentials stay with their origin.</summary>
+    /// <summary>The same visit at the target of a redirect; the caller's own headers stay with their origin.</summary>
     public HttpVisit RedirectedTo(Uri target) =>
         this with
         {
             Url = target,
-            Headers = Origins.KeepsCredentials(Url, target) ? Headers : RequestHeaders.WithoutCredentials(Headers)
+            Headers = Origins.KeepsHeaders(Url, target) ? Headers : RequestHeaders.ForStrangers(Headers)
         };
 }

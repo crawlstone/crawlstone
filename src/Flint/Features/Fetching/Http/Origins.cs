@@ -12,8 +12,8 @@ internal static class Origins
         return $"{url.Scheme}://{host}:{url.Port}";
     }
 
-    /// <summary>Whether credentials may follow a redirect: to the same origin, or its upgrade to https.</summary>
-    public static bool KeepsCredentials(Uri from, Uri to) => Of(from) == Of(to) || IsUpgrade(from, to);
+    /// <summary>Whether the caller's headers follow a redirect: to the same origin, or its upgrade to https.</summary>
+    public static bool KeepsHeaders(Uri from, Uri to) => Of(from) == Of(to) || IsUpgrade(from, to);
 
     private static bool IsUpgrade(Uri from, Uri to) =>
         from is { Scheme: "http", IsDefaultPort: true }

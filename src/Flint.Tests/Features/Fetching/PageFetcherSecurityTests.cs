@@ -125,7 +125,8 @@ public class PageFetcherSecurityTests(FetchingFixture fixture) : FetchingTestBas
             {
                 ["authorization"] = $"Bearer {Pages.Secret}",
                 ["Cookie"] = $"session={Pages.Secret}",
-                ["X-Trace"] = "kept"
+                ["X-Api-Key"] = Pages.Secret,
+                ["Accept-Language"] = "de-AT"
             }
         };
 
@@ -135,12 +136,14 @@ public class PageFetcherSecurityTests(FetchingFixture fixture) : FetchingTestBas
         var other = end.Requests.Single(visit => visit.Path == "/end");
 
         // Assert
+        same.Header("X-Api-Key").Should().Be(Pages.Secret);
         same.Header("Authorization").Should().Be($"Bearer {Pages.Secret}");
         same.Header("Cookie").Should().Be($"session={Pages.Secret}");
 
         other.Header("Cookie").Should().BeNull();
-        other.Header("X-Trace").Should().Be("kept");
+        other.Header("X-Api-Key").Should().BeNull();
         other.Header("Authorization").Should().BeNull();
+        other.Header("Accept-Language").Should().Be("de-AT");
     }
 
     [Fact]

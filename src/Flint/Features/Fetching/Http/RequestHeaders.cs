@@ -16,8 +16,9 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
     // What the handler can decode; the caller's own list could name something it can't
     private const string Encodings = "gzip, deflate, br, zstd";
 
-    private static readonly HashSet<string> Credentials =
-        new(["Authorization", "Cookie"], StringComparer.OrdinalIgnoreCase);
+    // Any other header of the caller may hold a key meant for one site only
+    private static readonly HashSet<string> Harmless =
+        new(["Accept", "Accept-Language", UserAgent], StringComparer.OrdinalIgnoreCase);
 
     // They describe the connection and its body, which are Flint's
     private static readonly HashSet<string> Reserved =
@@ -28,9 +29,10 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             ],
             StringComparer.OrdinalIgnoreCase);
 
-    public static IReadOnlyDictionary<string, string> WithoutCredentials(IReadOnlyDictionary<string, string> headers) =>
+    /// <summary>What of the caller's headers another origin than the one they were meant for may see.</summary>
+    public static IReadOnlyDictionary<string, string> ForStrangers(IReadOnlyDictionary<string, string> headers) =>
         headers
-            .Where(header => !Credentials.Contains(header.Key))
+            .Where(header => Harmless.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
 
     public void Apply(HttpRequestMessage message, HttpVisit visit)
