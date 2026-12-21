@@ -47,7 +47,7 @@ dotnet format Flint.slnx --verify-no-changes
 ## Where things go
 
 ```
-src/Flint/Program.cs          one line per feature, at most 15 lines
+src/Flint/Program.cs          calls AddFeatures() (Features/FeatureRegistration.cs), at most 15 lines
 src/Flint/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
 src/Flint/Infrastructure/     what all features share, a folder per concern
 src/Flint/Components/Ui/      the design system, no app logic
@@ -58,7 +58,7 @@ deploy/, scripts/             container settings, scripts
 ```
 
 **A new feature** adds `Features/<Feature>/<Feature>Registration.cs` with `Add<Feature>()` in an `extension` block and
-one line in `Program.cs`. It registers its own Marten types, projections and Wolverine rules there
+one line in `Features/FeatureRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
 (`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
 
 **A new page** takes its `@page` route out of `Components/Shell/PlaceholderPage.razor`. Its sidebar entry stands in

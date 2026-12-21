@@ -1,0 +1,9 @@
+namespace Flint.Features.Playground;
+
+public static class PlaygroundRegistration
+{
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddPlayground() => services;
+    }
+}
