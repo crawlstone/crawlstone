@@ -111,3 +111,19 @@ All accepted, for F1.
 - **D27.** 6to4 refused whole, robots.txt outside the host gate, no trace header to sites, own scanner in the page judge:
   confirmed. `NO_PROXY` is ignored: S27 documents it.
 - **D28 → S27.** The retention sweep deletes expired `RobotsEntry` and host profiles.
+
+## Review of S03 (2026-12-21)
+
+All accepted, for S07, before its own work. Paths under `Features/Fetching/`.
+
+- **R3-1, high.** `Judging/HtmlScanner.cs`: `<[^>]*>` is quadratic on a `<noscript>` with megabytes of `<`, synchronous, so no
+  deadline stops it. Use `<[^<>]*>` and check every other pattern there for the same. Test: 5 MB of unclosed `<` judged in well
+  under a second. **For all slices:** work on page text is linear in its size, proven by such a test.
+- **R3-2.** `Robots/RobotsPolicy.cs`: the `#unverified` mark applies whenever `SkipTls` is on, http origins included.
+- **R3-3.** `Http/RedirectFollower.cs`: a meta refresh to something other than http or https is ignored, the page is the result.
+- **R3-4.** `Addresses/AddressGuard.cs`: a name DNS refuses to look up (`ArgumentException`, over 255 characters) counts as not found.
+- **R3-5.** `HostGate` trims a trailing dot, so `shop.com.` shares the slots of `shop.com`.
+- **R3-6.** The parsed robots file is cached in memory until it expires, bounded in number.
+- **R3-7.** The guard also refuses the addresses of the machine's own interfaces, and those in a new list setting
+  `Fetching:RefusedAddresses` (addresses or CIDR), where the operator enters the server's public address. Goes on the release checklist.
+- Also: a test that a robots.txt that redirects to a private address ends in a refusal.
