@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Cleaning;
 
@@ -32,8 +33,8 @@ public static class CodeLanguage
     private static string? NamedOn(IElement element) =>
         Valid(element.GetAttribute("data-lang"))
         ?? Valid(element.GetAttribute("data-language"))
-        ?? element.ClassList.Select(FromClass).FirstOrDefault(language => language is not null)
-        ?? FromBrush(element.GetAttribute("class"));
+        ?? element.WrapperClasses.Select(FromClass).FirstOrDefault(language => language is not null)
+        ?? FromBrush(string.Join(' ', element.WrapperClasses));
 
     private static string? FromClass(string name) =>
         Prefixes

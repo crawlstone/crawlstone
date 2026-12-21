@@ -29,7 +29,7 @@ public static class HiddenElements
     private static bool IsShownByAClick(IElement element) =>
         element.GetAttribute("role") == "tabpanel"
         || element.ClassList.Any(IsDisclosure)
-        || element.ParentElement?.ClassList.Any(IsDisclosure) is true;
+        || element.ParentElement?.WrapperClasses.Any(IsDisclosure) is true;
 
     private static bool IsDisclosure(string name) =>
         Disclosures.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));

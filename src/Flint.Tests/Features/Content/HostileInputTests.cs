@@ -40,4 +40,41 @@ public class HostileInputTests : UnitTestBase
         // Assert
         content.Markdown.Should().NotBeNull();
     }
+
+    [Theory]
+    [InlineData("<pre>a</pre>")]
+    [InlineData("<p hidden>a</p>")]
+    [InlineData("<a></a>")]
+    [InlineData("<img>")]
+    public async Task Given_A_Huge_Attribute_Above_Many_Elements_It_Is_Read_In_Time(string unit)
+    {
+        // Arrange
+        var classes = string.Concat(Enumerable.Repeat("x ", 500_000));
+        var html = $"<div class=\"{classes}\">" + string.Concat(Enumerable.Repeat(unit, 50_000));
+        var reader = new ContentReader(new ContentLimitsStub(), TimeProvider.System);
+
+        // Act
+        var content = await reader.ReadAsync(ContentSources.Html(html), new ContentOptions(), Everything, Ct);
+
+        // Assert
+        content.Markdown.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("<pre>a</pre>")]
+    [InlineData("<a></a>")]
+    [InlineData("<img>")]
+    [InlineData("<button>a</button>")]
+    public async Task Given_Many_Elements_At_The_Deepest_Level_They_Are_Read_In_Time(string unit)
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<div>", 500)) + string.Concat(Enumerable.Repeat(unit, 100_000));
+        var reader = new ContentReader(new ContentLimitsStub(), TimeProvider.System);
+
+        // Act
+        var content = await reader.ReadAsync(ContentSources.Html(html), new ContentOptions(), Everything, Ct);
+
+        // Assert
+        content.Markdown.Should().NotBeNull();
+    }
 }

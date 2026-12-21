@@ -58,5 +58,11 @@ public static class DomExtensions
         }
 
         public bool HasClass(string name) => element.ClassList.Contains(name);
+
+        // Read once per child, so a wrapper's megabyte of classes would be read a hundred thousand times
+        public IReadOnlyList<string> WrapperClasses =>
+            element.GetAttribute("class") is { Length: <= 1_000 } classes
+                ? classes.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                : [];
     }
 }
