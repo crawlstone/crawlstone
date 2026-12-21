@@ -101,10 +101,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Cloud VM: 4 cores, 15 GB, no swap, disk allowance limited. Outbound traffic only through `HTTPS_PROXY`, whose
   certificate is in the system store; plain-http sites do not answer from here. Never bypass the proxy.
 - `dotnet build` servers keep a `flock` alive: always `flock -o`.
+- Docker Hub rate-limits this address (429). Pull the official copy and tag it: `docker pull
+  public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`.
 - Everything runs as root here, so file modes prove nothing.
 
 ## Latest state (2026-12-21)
 
 - Landed: the bootstrap skeleton (`docs/bootstrap.md`), the plan, this ledger. No slice yet.
-- Running: nothing.
-- Next: wave 1, S01 alone.
+- Running: S01 (slot 1), started 2026-12-21.
+- Next: S02 + S03 once S01 has landed.
