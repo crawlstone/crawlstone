@@ -1,0 +1,10 @@
+{
+  "url": "https://www.example.test/include-exclude/page",
+  "contentType": "text/html",
+  "include": [
+    ".release"
+  ],
+  "exclude": [
+    "p.internal"
+  ]
+}

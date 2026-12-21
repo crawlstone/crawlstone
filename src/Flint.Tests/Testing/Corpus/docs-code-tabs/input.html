@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Install the client - Lumen docs</title>
+<base href="https://docs.example.test/en/latest/">
+</head>
+<body>
+
+<nav class="top"><a href="/">Lumen</a><a href="/docs">Docs</a></nav>
+<div class="container">
+<nav class="sidebar"><ul><li><a href="install">Install</a></li><li><a href="auth">Sign in</a></li></ul></nav>
+<main>
+<h1 id="install">Install the client<a class="headerlink" href="#install">¶</a></h1>
+<p>The client needs Python 3.10 or newer. Pick your package manager.</p>
+<div class="tabs"><div role="tablist"><button role="tab">pip</button><button role="tab">uv</button></div>
+<div role="tabpanel"><div class="highlight-shell"><pre><button class="copy">Copy</button><span class="gp">$ </span>pip install lumen-client
+</pre></div></div>
+<div role="tabpanel" hidden><div class="highlight-shell"><pre><span class="gp">$ </span>uv add lumen-client
+</pre></div></div></div>
+<h2 id="first">Your first request<a class="headerlink" href="#first">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span class="kn">from</span> lumen <span class="kn">import</span> Client
+
+<span class="k">with</span> Client(token=<span class="s">"example"</span>) <span class="k">as</span> client:
+    <span class="k">for</span> lamp <span class="k">in</span> client.lamps():
+        <span class="nb">print</span>(lamp.name,   lamp.watts)
+</pre></div></div>
+<p>Call <code>client.close()</code> yourself when you don't use <code>with</code>.</p>
+<pre data-lang="json"><code>{
+  "name": "desk",
+  "watts": 8
+}</code></pre>
+<div class="admonition warning"><p class="admonition-title">Warning</p><p>Keep the token out of your code. Read it from <kbd>LUMEN_TOKEN</kbd>.</p></div>
+<p><a href="../auth#tokens">Next: signing in →</a></p>
+</main>
+</div>
+<footer>Built with a docs generator.</footer>
+</body>
+</html>

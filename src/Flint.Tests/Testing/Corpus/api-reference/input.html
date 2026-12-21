@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lumen.Client - API reference</title>
+</head>
+<body>
+
+<div role="navigation"><a href="/">Home</a></div>
+<div role="main">
+<h1>lumen.Client</h1>
+<dl class="py class"><dt id="Client"><em class="property">class </em><code>Client</code>(<em>token</em>, <em>timeout=10</em>)<a class="headerlink" href="#Client">¶</a></dt>
+<dd><p>A connection to the lamp service.</p>
+<dl><dt>Parameters</dt><dd><ul><li><p><strong>token</strong> (<em>str</em>) – the access token</p></li><li><p><strong>timeout</strong> (<em>float</em>) – seconds to wait</p></li></ul></dd>
+<dt>Raises</dt><dd><p><code>LumenError</code> when the token is refused.</p></dd></dl>
+<table><thead><tr><th>Method</th><th>Returns</th></tr></thead><tbody><tr><td><a href="#lamps"><code>lamps()</code></a></td><td>an iterator of <code>Lamp</code></td></tr><tr><td><code>close()</code></td><td>nothing</td></tr></tbody></table>
+<div class="highlight-default"><pre>&gt;&gt;&gt; Client("t").lamps()
+&lt;generator object&gt;</pre></div>
+</dd></dl>
+<p>Values outside <math><semantics><mi>x</mi><annotation encoding="application/x-tex">0 \le x \le 1</annotation></semantics></math> are refused<sup><a href="#fn1">[1]</a></sup>.</p>
+<p id="fn1">[1] Since version 2.</p>
+</div>
+</body>
+</html>
