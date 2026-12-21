@@ -1,0 +1,151 @@
+using System.Text;
+using Flint.Features.Content;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Content.Support;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Flint.Tests.Features.Content;
+
+public class ContentReaderTests : UnitTestBase
+{
+    private const ContentNeeds Everything = ContentNeeds.Markdown
+        | ContentNeeds.Html
+        | ContentNeeds.RawHtml
+        | ContentNeeds.Links
+        | ContentNeeds.Images;
+
+    private const string Page = """
+        <title>Pumps</title><body><nav><a href="/">Home</a></nav>
+        <main><h1 style="x">Pumps</h1><p class="lead">A <a href="more">pump</a> lifts water from the well.</p>
+        <img src="/i.png" alt="pump"></main></body>
+        """;
+
+    private readonly ContentLimitsStub _limits = new();
+
+    private readonly FakeTimeProvider _time = new();
+
+    [Fact]
+    public async Task Given_All_Parts_Wanted_Each_Comes_From_The_Main_Content()
+    {
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), new ContentOptions(), Everything);
+
+        // Assert
+        content.Markdown.Should().Be(
+            "# Pumps\n\nA [pump](https://docs.example.test/guide/more) lifts water from the well.\n\n"
+            + "![pump](https://docs.example.test/i.png)\n");
+        content.Html.Should().StartWith("<main><h1>Pumps</h1><p>A <a href=");
+        content.RawHtml.Should().Be(Page);
+        content.Links.Should().ContainSingle();
+        content.Images.Should().ContainSingle();
+        content.DiscoveredLinks.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_Nothing_Wanted_Only_Metadata_And_Discovered_Links_Are_Made()
+    {
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), new ContentOptions(), ContentNeeds.Nothing);
+
+        // Assert
+        content.Markdown.Should().BeNull();
+        content.Html.Should().BeNull();
+        content.Links.Should().BeEmpty();
+        content.Metadata.Title.Should().Be("Pumps");
+        content.DiscoveredLinks.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_The_Whole_Page_Wanted_The_Menu_Stays()
+    {
+        // Arrange
+        var options = new ContentOptions { MainOnly = false };
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), options);
+
+        // Assert
+        content.Markdown.Should().StartWith("[Home](https://docs.example.test/)");
+    }
+
+    [Fact]
+    public async Task Given_An_Include_Without_A_Match_The_Content_Is_Empty_With_A_Warning()
+    {
+        // Arrange
+        var options = new ContentOptions { Include = [".absent"] };
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), options);
+
+        // Assert
+        content.Markdown.Should().BeEmpty();
+        content.Warnings.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("application/json", "{\"a\":\"```\"}", "````json\n{\"a\":\"```\"}\n````\n")]
+    [InlineData("application/xml", "<a/>", "```xml\n<a/>\n```\n")]
+    [InlineData("text/plain", "one\r\ntwo", "one\ntwo\n")]
+    public async Task Given_Text_That_Is_No_Html_It_Is_Fenced_Or_Passed_Through(
+        string contentType, string body, string expected)
+    {
+        // Act
+        var content = await ReadAsync(
+            ContentSources.Of(Encoding.UTF8.GetBytes(body), contentType), new ContentOptions());
+
+        // Assert
+        content.Markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("application/pdf", 8, ErrorCode.Unprocessable)]
+    [InlineData("image/png", 8, ErrorCode.Unprocessable)]
+    [InlineData("text/html", ContentReader.MaxBodyBytes + 1, ErrorCode.TooLarge)]
+    public async Task Given_A_Body_It_Cannot_Take_The_Read_Fails(string contentType, int bytes, ErrorCode code)
+    {
+        // Arrange
+        var source = ContentSources.Of(new byte[bytes], contentType);
+
+        // Act
+        var thrown = await Record.ExceptionAsync(() => ReadAsync(source, new ContentOptions()));
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(code);
+    }
+
+    [Fact]
+    public async Task Given_More_Markdown_Than_The_Limit_It_Is_Cut_With_A_Warning()
+    {
+        // Arrange
+        _limits.CurrentValue.MaxMarkdownMegabytes = 1;
+        var html = string.Concat(Enumerable.Repeat($"<p>{new string('a', 1_000)}</p>", 1_200));
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(html), new ContentOptions());
+
+        // Assert
+        content.Markdown!.Length.Should().BeLessThanOrEqualTo(1024 * 1024);
+        content.Warnings.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_The_Time_Runs_Out_While_A_Page_Is_Read_The_Work_Stops()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<div><p>some <b>words</b></p></div>", 60_000));
+        var reading = ReadAsync(ContentSources.Html(html), new ContentOptions());
+
+        // Act
+        _time.Advance(ContentReader.TimeLimit);
+        var thrown = await Record.ExceptionAsync(() => reading);
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.Timeout);
+    }
+
+    private Task<PageContent> ReadAsync(
+        ContentSource source, ContentOptions options, ContentNeeds needs = ContentNeeds.Markdown) =>
+        new ContentReader(_limits, _time).ReadAsync(source, options, needs, Ct);
+}

@@ -4,6 +4,7 @@ public static class ContentRegistration
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddContent() => services;
+        // Its limits are runtime settings, which AddSettings finds by itself
+        public IServiceCollection AddContent() => services.AddSingleton<IContentReader, ContentReader>();
     }
 }
