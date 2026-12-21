@@ -1,3 +1,4 @@
+using System.Text;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Net.Http.Headers;
@@ -35,7 +36,7 @@ public static class GetFileEndpoint
 
     // The type came from a fetched page, so one that cannot be read is served as bytes
     private static MediaTypeHeaderValue ContentTypeOf(Blob blob) =>
-        MediaTypeHeaderValue.TryParse(blob.ContentType, out var parsed)
+        Ascii.IsValid(blob.ContentType) && MediaTypeHeaderValue.TryParse(blob.ContentType, out var parsed)
             ? parsed
             : new(Binary);
 

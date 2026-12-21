@@ -56,18 +56,25 @@ public sealed class BlobStore(NpgsqlDataSource database, Ids ids, TimeProvider t
         command.Parameters.Add(new() { Value = token });
         command.Parameters.Add(new() { Value = time.GetUtcNow().ToUniversalTime() });
 
-        // Sequential access reads the content as it goes instead of buffering the row
-        var behavior = CommandBehavior.SequentialAccess | CommandBehavior.SingleRow;
-        var reader = await command.ExecuteReaderAsync(behavior, cancellationToken);
-
-        if (!await reader.ReadAsync(cancellationToken))
+        try
         {
+            // Sequential access reads the content as it goes instead of buffering the row
+            var behavior = CommandBehavior.SequentialAccess | CommandBehavior.SingleRow;
+            var reader = await command.ExecuteReaderAsync(behavior, cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+                return await ReadBlobAsync(reader, command, cancellationToken);
+
             await reader.DisposeAsync();
             await command.DisposeAsync();
+
             return null;
         }
-
-        return await ReadBlobAsync(reader, command, cancellationToken);
+        catch
+        {
+            // Disposing the command returns its connection, which a cancelled open would otherwise keep
+            await command.DisposeAsync();
+            throw;
+        }
     }
 
     public async Task DeleteAsync(IDocumentSession session, string token, CancellationToken cancellationToken)

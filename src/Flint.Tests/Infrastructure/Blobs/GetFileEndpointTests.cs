@@ -52,11 +52,14 @@ public class GetFileEndpointTests(AppFixture fixture) : TestBase(fixture)
         content.Length.Should().Be(Blobs.Page.Length);
     }
 
-    [Fact]
-    public async Task Given_A_Content_Type_That_Cannot_Be_Read_It_Is_Served_As_Bytes()
+    [Theory]
+    [InlineData("not a type")]
+    [InlineData("text/plain; name=\"é\"")]
+    [InlineData("text/plain\r\nSet-Cookie: a=b")]
+    public async Task Given_A_Content_Type_That_Cannot_Be_Sent_It_Is_Served_As_Bytes(string contentType)
     {
         // Arrange
-        var token = await SaveAsync("not a type");
+        var token = await SaveAsync(contentType);
 
         // Act
         var result = await Host.Scenario(scenario => scenario.Get.Url(GetFileEndpoint.PathOf(token)));
