@@ -20,7 +20,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | F1 | Fixes R1-3 to R1-6, D19, D22, D23, R2-1 to R2-6, review of S04 | `decisions.md` | F:Settings, F:Audit, F:ApiKeys, `src/Flint/Infrastructure/{Live,Urls,Errors,Blobs,Settings,Authentication}/` + tests, `CLAUDE.md` | S02, before S06 | feature | |
 | S03 | Test site; address guard, HTTP rung, page judge, host gate, robots | 20 §1, §3–§6, §9; 70 §3, §6 | F:Fetching, `src/Flint.Tests/Testing/` | S01 | risky | landed 2e4fe50..9fd532f, 1530 tests, reviewed |
 | S04 | API keys, key scheme, rate limits, `/me` | 10 §4; 00 §7 | F:ApiKeys, `src/Flint/Infrastructure/Authentication/`, `Infrastructure/Authorization/` + tests | S02 | risky | landed d2cdc7d..8f0e6ff, 932 tests, reviewed |
-| S05 | Content from HTML: decode, clean, main content, markdown, metadata, links, corpus | 30 §1–§6, §10 | F:Content, `src/Flint.Tests/Testing/Corpus/` | S01 | feature | |
+| S05 | Content from HTML: decode, clean, main content, markdown, metadata, links, corpus | 30 §1–§6, §10 | F:Content, `src/Flint.Tests/Testing/Corpus/` | S01 | feature | landed b8b56a0..0a66184, 1757 tests |
 | S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05 | risky | |
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests | S06 | risky | |

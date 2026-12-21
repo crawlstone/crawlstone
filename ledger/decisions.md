@@ -127,3 +127,10 @@ All accepted, for S07, before its own work. Paths under `Features/Fetching/`.
 - **R3-7.** The guard also refuses the addresses of the machine's own interfaces, and those in a new list setting
   `Fetching:RefusedAddresses` (addresses or CIDR), where the operator enters the server's public address. Goes on the release checklist.
 - Also: a test that a robots.txt that redirects to a private address ends in a refusal.
+
+## S05 hand-back (2026-12-21)
+
+- **D29.** `<br>` stays a plain newline: readers of this markdown are mostly language models, and a trailing backslash is noise.
+- **D30.** Own linear selector matcher, `:has()` refused, panels of tabs and accordions kept: confirmed.
+- **D31 → S29.** Read the markdown of 15 real pages next to the page; until then quality on real pages is unproven.
+- **D32 → S28.** The hostile-input tests cost 40 s of CPU and read the real clock: bound them by counted work or smaller input.
