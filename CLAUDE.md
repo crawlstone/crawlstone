@@ -69,8 +69,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - **Vertical slices.** Features talk through events, Wolverine messages and contracts, never through each other's
   internals.
 - **Endpoints** are Wolverine.HTTP methods in `<Name>Endpoint` classes, one per file. Everything is closed by default:
-  an endpoint without a policy needs a signed-in member of the Authentik group. Open one with `[AllowAnonymous]` and
-  say why. Errors are problem+json.
+  an endpoint on an API path names `[Authorize(Policies.Api)]` or `[AllowAnonymous]`, one on any other route without a
+  policy needs a signed-in member of the Authentik group. Open one with `[AllowAnonymous]` and say why. Errors are
+  problem+json.
 - **Event-source where history matters:** jobs, API keys, settings. Plain documents elsewhere. Work that must survive
   a restart is a Wolverine message; its queues are durable and the outbox is on.
 - **Time and ids.** Inject `TimeProvider`, never read the clock. New ids come from `Ids`. `BannedSymbols.txt` fails
