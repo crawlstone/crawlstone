@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
@@ -10,13 +9,20 @@ public sealed class ScrapeSlots : IDisposable
     // Nobody knows when a slot comes free; a direct scrape takes about this long
     private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(5);
 
+    private readonly Lock _changing = new();
+
+    // The longest waiting first; whoever is in it has neither a slot nor been cancelled
+    private readonly LinkedList<TaskCompletionSource<IDisposable>> _waiting = [];
+
     private readonly IDisposable? _listening;
 
-    private volatile Slots _slots;
+    private LimitsOptions _limits;
+
+    private int _running;
 
     public ScrapeSlots(IOptionsMonitor<LimitsOptions> limits)
     {
-        _slots = Slots.Of(limits.CurrentValue);
+        _limits = limits.CurrentValue;
         _listening = limits.OnChange(Apply);
     }
 
@@ -26,17 +32,77 @@ public sealed class ScrapeSlots : IDisposable
     /// </summary>
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {
-        var lease = await _slots.Limiter.AcquireAsync(permitCount: 1, cancellationToken);
-        if (lease.IsAcquired) return lease;
+        cancellationToken.ThrowIfCancellationRequested();
+        var turn = Join();
+        using var cancelling = cancellationToken.Register(() => Withdraw(turn, cancellationToken));
 
-        lease.Dispose();
-        throw QueueIsFull();
+        return await turn.Value.Task;
     }
 
-    // Who runs or waits stays with the old limiter, so for a moment more than the new limit can run
+    // A turn of its own, with a slot at once while one is free
+    private LinkedListNode<TaskCompletionSource<IDisposable>> Join()
+    {
+        // Continuations run elsewhere, so no caller's code runs under the lock
+        var turn = new LinkedListNode<TaskCompletionSource<IDisposable>>(
+            new(TaskCreationOptions.RunContinuationsAsynchronously));
+
+        lock (_changing)
+        {
+            _waiting.AddLast(turn);
+            Admit();
+
+            if (turn.List is not null && _waiting.Count > _limits.QueuedScrapes)
+            {
+                _waiting.Remove(turn);
+                throw QueueIsFull();
+            }
+        }
+
+        return turn;
+    }
+
+    // Who has a slot by now keeps it; who is still in the queue leaves it
+    private void Withdraw(
+        LinkedListNode<TaskCompletionSource<IDisposable>> turn, CancellationToken cancellationToken)
+    {
+        lock (_changing)
+        {
+            if (turn.List is null) return;
+
+            _waiting.Remove(turn);
+        }
+
+        turn.Value.TrySetCanceled(cancellationToken);
+    }
+
+    // The gate stays the same one, so who runs and who waits count against the new limits
     private void Apply(LimitsOptions limits)
     {
-        if (!_slots.IsFor(limits)) _slots = Slots.Of(limits);
+        lock (_changing)
+        {
+            _limits = limits;
+            Admit();
+        }
+    }
+
+    private void Release()
+    {
+        lock (_changing)
+        {
+            _running--;
+            Admit();
+        }
+    }
+
+    // Under the lock
+    private void Admit()
+    {
+        while (_running < _limits.ConcurrentScrapes && _waiting.First is { } next)
+        {
+            _waiting.RemoveFirst();
+            _running++;
+            next.Value.SetResult(new Slot(this));
+        }
     }
 
     private static FlintException QueueIsFull() =>
@@ -47,21 +113,13 @@ public sealed class ScrapeSlots : IDisposable
 
     public void Dispose() => _listening?.Dispose();
 
-    private sealed record Slots(int Running, int Waiting, ConcurrencyLimiter Limiter)
+    private sealed class Slot(ScrapeSlots slots) : IDisposable
     {
-        public static Slots Of(LimitsOptions limits)
+        private int _released;
+
+        public void Dispose()
         {
-            var options = new ConcurrencyLimiterOptions
-            {
-                PermitLimit = limits.ConcurrentScrapes,
-                QueueLimit = limits.QueuedScrapes,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
-            };
-
-            return new Slots(options.PermitLimit, options.QueueLimit, new ConcurrencyLimiter(options));
+            if (Interlocked.Exchange(ref _released, 1) == 0) slots.Release();
         }
-
-        public bool IsFor(LimitsOptions limits) =>
-            Running == limits.ConcurrentScrapes && Waiting == limits.QueuedScrapes;
     }
 }
