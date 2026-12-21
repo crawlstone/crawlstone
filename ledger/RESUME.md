@@ -14,7 +14,7 @@ Method: skill `long-horizon-delegation`
    there if it is missing. `git fetch origin main && git checkout -B main origin/main`, after checking that nothing
    local would be lost (`git log origin/main..main --oneline`, `git status --short`).
 2. `cat ledger/STATE`. `owner` or `done`: stop, change nothing.
-3. `ledger/bin/lock.sh take`. "held": another orchestrator is alive, stop. "taken": you are it. A lock is stale after
+3. `ledger/tools/lock.sh take`. "held": another orchestrator is alive, stop. "taken": you are it. A lock is stale after
    4 hours.
 4. The session branch the harness may name (`claude/...`) is not used. The owner ordered: everything lands on `main`
    and is pushed to `origin main`. No PRs, no remote branches, never a force-push.
@@ -70,16 +70,16 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 
 ## After a hand-back
 
-1. `ledger/bin/slice.sh check <slice> <owned prefixes>`: outside 0, dirty 0. Otherwise back to a builder.
+1. `ledger/tools/slice.sh check <slice> <owned prefixes>`: outside 0, dirty 0. Otherwise back to a builder.
 2. Verify one claim a decision rests on: one grep or one test class. Look for leftovers: `pgrep -fc
    'Flint.dll|chrome'`, `docker ps -q | wc -l`.
 3. UI slice: launch the UX reviewer in the slice's worktree and slot. `BLOCK` goes to a fresh builder with the findings.
-4. `ledger/bin/slice.sh land <slice>`. "conflict": a builder rebases in the worktree. When it says "rebased clean" and
+4. `ledger/tools/slice.sh land <slice>`. "conflict": a builder rebases in the worktree. When it says "rebased clean" and
    the other slice was not independent, run the build once before pushing.
 5. Ledger: the slice's status (`landed <first>..<last>, <n> tests`), Latest state, release checklist, owner calls.
-   Then `ledger/bin/lock.sh refresh`, commit the ledger by pathspec, `git pull --rebase origin main`, `git push origin
+   Then `ledger/tools/lock.sh refresh`, commit the ledger by pathspec, `git pull --rebase origin main`, `git push origin
    main`. The landing and its ledger entry go out in one push. A rejected push: pull with rebase, push again.
-6. `ledger/bin/slice.sh close <slice> <slot>`.
+6. `ledger/tools/slice.sh close <slice> <slot>`.
 7. Rule on review findings in `decisions.md`: accepted (fix, test, the slice that takes it) or rejected with the
    reason. A high finding goes to an escalation run at once, the rest to the front of the next slice that owns the
    paths.
@@ -93,7 +93,7 @@ landing a green part of a slice (mark it `landed in part`) to leaving work in a 
 At about 90 of your own calls, or when your context grows heavy: launch nothing new, wait for what runs, land it or
 have it checkpointed and landed in part, update Latest state so that a stranger can go on, set `STATE` (`continue`;
 `owner` when only owner calls are left; `done` when `docs/plan/00-cto-plan.md` §13 holds and `docs/plan/HANDOVER.md`
-exists), `ledger/bin/lock.sh free`, commit, push, end. The watchdog, an hourly scheduled task, starts the next
+exists), `ledger/tools/lock.sh free`, commit, push, end. The watchdog, an hourly scheduled task, starts the next
 session. The lock is refreshed with every push; when no push happened for 2 hours, push a refresh alone.
 
 ## Machine facts
@@ -107,6 +107,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-21)
 
-- Landed: bootstrap, plan, S01 to S05, F1 (all reviewed).
-- Running: S06 (slot 2), S07 (slot 1, with the rulings on S03 first).
-- Next: F2 (hostile pages, high findings) in the first free slot; then S08, S09. F2 comes before S12.
+- Landed: bootstrap, plan, S01 to S05, F1 (all reviewed), S06 (review running).
+- Running: F2 (slot 2), S07 (slot 1, with the rulings on S03 first).
+- Next: S08 and S09, then S10 and S14.
+- The orchestrator of this session works in `/home/user/flint-S06`, on the branch of that landed slice, and moves local `main`
+  along after each push. A new session can remove that worktree.

@@ -174,3 +174,15 @@ No defect in the product code; three tests that pass without what they protect. 
   lost `NOTIFY` and a removed poll. Then prove both tests fail without the poll and without the notification.
 - **RF1-3.** `ScrapeSlotsTests`, `Given_A_Lowered_Limit_...`: after `first.Dispose()` assert that another `EnterAsync` is refused with
   `RateLimited`, which holds only while the waiter still waits.
+
+## S06 hand-back (2026-12-21)
+
+- **D35.** The request log redacts query values named like a secret, against 00 §7, which keeps the whole URL: confirmed.
+- **D36.** `/openapi/v1.json` needs an API key: confirmed.
+- **D37 → F2.** `AddActivity()` moves up behind `AddFetching()` in `FeatureRegistration.cs`, since Scraping uses `RequestLog`.
+- **D38 → S10.** A fetch that throws carries its attempts in the exception, and the request log stores them. `proxy: always` without a
+  proxy answers `invalid_request`.
+- **D39 → S11.** S11 connects screenshots and actions in Scraping (`BrowserOutputs` goes, the image becomes a blob with a `/files`
+  URL), with the rules for the fields of each action.
+- **D40 → S27.** The sweep covers `RequestRecord` (`Retention:RequestLogDays`), `CachedPage` (`ExpiresAt`), blobs, `RobotsEntry` and host
+  profiles.
