@@ -1,0 +1,64 @@
+using System.Text;
+using Flint.Features.Fetching;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Assertions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Fetching;
+
+// The only tests that reach the internet; FLINT_LIVE=1 switches them on
+[Trait("Category", "Live")]
+public class LiveFetchTests(PostgresServer server) : UnitTestBase
+{
+    private const string Off = "Reaches the internet, set FLINT_LIVE=1 to run it";
+
+    public static bool IsLive => Environment.GetEnvironmentVariable("FLINT_LIVE") == "1";
+
+    [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
+    [InlineData("https://example.com/", "Example Domain")]
+    [InlineData("https://www.rfc-editor.org/rfc/rfc9309.html", "Robots Exclusion Protocol")]
+    [InlineData("http://example.com/", "Example Domain")]
+    public async Task Given_A_Public_Page_It_Is_Fetched(string url, string expected)
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+
+        // Act
+        var outcome = await FetcherOf(fixture).FetchAsync(FetchRequests.Page(new Uri(url)), Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        Encoding.UTF8.GetString(outcome.Page.Body).Should().Contain(expected);
+        TestContext.Current.SendDiagnosticMessage($"{url}: {outcome.Page.StatusCode}, {outcome.Page.Body.Length} bytes");
+    }
+
+    [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
+    [InlineData("http://169.254.169.254/")]
+    [InlineData("http://localhost:5432/")]
+    public async Task Given_An_Address_Inside_The_Network_It_Is_Refused(string url)
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+        var fetch = () => FetcherOf(fixture).FetchAsync(FetchRequests.Page(new Uri(url)), Ct) as Task;
+
+        // Act
+        var error = await fetch.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+
+        // Assert
+        error.Message.Should().NotBeEmpty();
+        TestContext.Current.SendDiagnosticMessage($"{url}: {error.Code}, {error.Message}");
+    }
+
+    // Started here, since a class fixture would start for skipped tests as well
+    private async Task<LiveFixture> StartAsync()
+    {
+        var fixture = new LiveFixture(server);
+        await fixture.InitializeAsync();
+
+        return fixture;
+    }
+
+    private static IPageFetcher FetcherOf(LiveFixture fixture) =>
+        fixture.Host.Services.GetRequiredService<IPageFetcher>();
+}
