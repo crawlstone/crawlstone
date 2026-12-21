@@ -1,6 +1,7 @@
 using Flint.Features.Settings;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Settings;
 
@@ -54,9 +55,15 @@ public class ConcurrentChangeTests(SettingsFixture fixture) : SettingsTestBase(f
         var results = await Task.WhenAll(
             Runtime.ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}", delay, Administrator, Ct),
             OtherRuntime.ChangeAsync(SampleOptions.ModePath, "Never", mode, OtherAdministrator, Ct));
+        await Host.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
+        await Other.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
 
         // Assert
         results.Should().OnlyContain(result => result.Outcome == SettingOutcome.Saved);
+        Runtime.Get(SampleOptions.DelayPath).Value.Should().Be($"{Settings.Delay.Default}");
+        Runtime.Get(SampleOptions.ModePath).Value.Should().Be("Never");
+        OtherRuntime.Get(SampleOptions.DelayPath).Value.Should().Be($"{Settings.Delay.Default}");
+        OtherRuntime.Get(SampleOptions.ModePath).Value.Should().Be("Never");
     }
 
     [Fact]
