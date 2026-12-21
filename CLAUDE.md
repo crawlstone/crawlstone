@@ -108,3 +108,12 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   after it.
 - In Claude Code's cloud VM a container reaches the internet only through the VM's proxy. `scripts/dev-services.sh`
   arranges that for SearXNG; a plain `docker compose up searxng` starts there but finds nothing.
+- A runtime setting is a `[Setting]` property of a `[RuntimeSettings]` class in its feature, found without a
+  registration, validated by its attributes and `IValidateOptions<T>`. Read it through `IOptionsMonitor<T>`: the
+  dashboard's value never reaches `IConfiguration`, and `IOptions<T>` keeps the one from the start.
+- An event the audit log tells belongs to its feature's `IAuditSource` (`AddAuditSource<T>()`). It is built while Marten
+  starts, so a source that takes `IDocumentStore` never resolves.
+- Marten writes the stream's version into an aggregate's member named `Version`, and an inline projection reads it as
+  0 for events of an existing stream (quick append). Count changes yourself, under another name (`SettingOverrides`).
+- `QueueSqlCommand` with a `select` in a session that also saves events or versioned documents shifts the results
+  Marten reads (`InvalidCastException`). Queue a command that returns no rows.
