@@ -107,6 +107,6 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-21)
 
-- Landed: bootstrap, plan, S01 (reviewed), S02 (review running).
+- Landed: bootstrap, plan, S01 (reviewed), S02 (reviewed).
 - Running: S03 (slot 2), S04 (slot 1).
-- Next: S05 and S07 after S03; S06 needs S03, S04 and S05.
+- Next: S05 in the first free slot, then F1 (fixes) and S07 (after S03); S06 needs S03, S04, S05 and F1.

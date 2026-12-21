@@ -40,8 +40,7 @@ it, or rejected with the reason.
 
 ## Review of S01 (2026-12-21)
 
-All six accepted. S05 takes R1-3 to R1-6 before its own work and owns `src/Flint/Infrastructure/{Live,Urls,Errors}/` with
-their tests for that.
+All six accepted. The fix slice F1 takes R1-3 to R1-6.
 
 - **R1-1 → S06.** `ScrapeRequest` bound to `{"url": ...}` leaves the options null, and a misspelled member is ignored. Give it
   the defaults of `ScrapeOptions` and refuse unknown members. Tests: only `url`; `"fromats"` answers 400.
@@ -63,8 +62,23 @@ their tests for that.
 - **D17. Every feature that owns a section of 80 §3.3 marks its options class so,** in its own slice: Fetching S07 (S03's
   class), Proxies S10, Content S05, ApiKeys S04, Scraping S06, Search S14, LLM S13, Jobs S16, Webhooks S19.
 - **D18. S04, S10, S16 register an `IAuditSource`** for their events. A test fails otherwise.
-- **D19 → S05.** `BlobStore` queues `select 1`, whose row Marten can read as another operation's result: use a command
+- **D19 → F1.** `BlobStore` queues `select 1`, whose row Marten can read as another operation's result: use a command
   without rows. Test: a blob saved with a document that has a `Version` member, in one session.
 - **D20 → S28.** Event timestamps use the system clock, since `StoreOptions.Events.TimeProvider` is not set. S28 decides after
   looking at what the async daemon does with it.
 - **D21.** Every commit has to build and pass alone; four of S02 miss the column check. Not rewritten; later briefs repeat it.
+
+## Review of S02 (2026-12-21)
+
+All accepted, for F1, except the last.
+
+- **R2-1.** Test that a change between `LISTEN` and the first load is not missed: commit a change in the first callback, await a
+  second one. The two tests at `StoredSettingsTests.cs:77,89` pass with the order reversed.
+- **R2-2.** `ConcurrentChangeTests.cs:47` also reloads and asserts both values on both instances.
+- **R2-3.** `RuntimeSection.cs:159`: rules of a nested options class (`IValidatableObject`, class-level) run too. Test with a
+  nested sample.
+- **R2-4.** A `[Setting]` without a setter fails at startup with a clear message (`SettingDefinition.cs:35`).
+- **R2-5.** The listening connection notices a silent death: a keepalive, or a wait with a timeout and a `select 1`. Test: kill the
+  backend, change a setting, see it arrive (the reconnect has no test at all yet).
+- **R2-6.** `RuntimeSettings.cs:56,60`: dispose the session, and with it the lock, before the reload and its listeners run.
+- **R2-7 → S23.** `AuditLog.ListAsync` caps `count`; test a filter time with an offset other than UTC.
