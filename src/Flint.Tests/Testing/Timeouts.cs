@@ -8,6 +8,12 @@ public static class Timeouts
 
     public static TimeSpan Projection { get; } = TimeSpan.FromSeconds(30);
 
+    // The limit of a fetch that is meant to succeed
+    public static TimeSpan Fetch { get; } = TimeSpan.FromSeconds(30);
+
+    // The limit of a fetch that is meant to run into it, which every such test waits for
+    public static TimeSpan ShortFetch { get; } = TimeSpan.FromMilliseconds(500);
+
     // bUnit's own one second is short on a loaded machine
     public static TimeSpan Render { get; } = TimeSpan.FromSeconds(10);
 }
