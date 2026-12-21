@@ -112,6 +112,28 @@ public static class SiteAnswers
             return Task.CompletedTask;
         };
 
+    // The body of the request, as it came
+    public static RequestDelegate Echo() =>
+        async context =>
+        {
+            context.Response.ContentType = "text/plain";
+            await context.Request.Body.CopyToAsync(context.Response.Body, context.RequestAborted);
+        };
+
+    // A web socket that sends back what it gets, until the other side closes it
+    public static RequestDelegate EchoSocket() =>
+        async context =>
+        {
+            using var socket = await context.WebSockets.AcceptWebSocketAsync();
+            var buffer = new byte[1024];
+
+            while (await socket.ReceiveAsync(buffer, context.RequestAborted) is { CloseStatus: null } message)
+            {
+                await socket.SendAsync(
+                    buffer.AsMemory(0, message.Count), message.MessageType, message.EndOfMessage, context.RequestAborted);
+            }
+        };
+
     // Breaks off every HTTP/2 stream and serves HTTP/1.1
     public static RequestDelegate BrokenHttp2(RequestDelegate answer) =>
         context =>

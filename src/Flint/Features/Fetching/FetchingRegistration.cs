@@ -1,5 +1,6 @@
 using System.Text;
 using Flint.Features.Fetching.Addresses;
+using Flint.Features.Fetching.Gateway;
 using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Politeness;
 using Flint.Features.Fetching.Robots;
@@ -49,6 +50,9 @@ public static class FetchingRegistration
             services.AddSingleton<HttpEgressPool>();
             services.AddSingleton<RequestHeaders>();
             services.AddSingleton<RedirectFollower>();
+
+            services.AddSingleton<EgressGateway>();
+            services.AddHostedService(provider => provider.GetRequiredService<EgressGateway>());
         }
     }
 

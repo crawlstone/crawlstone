@@ -22,7 +22,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
 
     protected FetchingTestData Pages => Data.Of<FetchingTestData>();
 
-    public async ValueTask InitializeAsync() => await Site.StartAsync();
+    public virtual async ValueTask InitializeAsync() => await Site.StartAsync();
 
     internal HttpEgressPool PoolBehind(Uri? systemProxy, NetworkClock clock)
     {
@@ -54,7 +54,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
     internal static Task<IDisposable?> EnterFreely(Uri url, bool isNewOrigin, CancellationToken cancellationToken) =>
         Task.FromResult<IDisposable?>(null);
 
-    private EgressNetwork NetworkBehind(Uri? systemProxy)
+    internal EgressNetwork NetworkBehind(Uri? systemProxy)
     {
         var egress = new FixedOptions<EgressOptions>(new EgressOptions
         {
@@ -66,7 +66,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
         return new EgressNetwork(guard, egress);
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         _opened.ForEach(opened => opened.Dispose());
         await Site.DisposeAsync();

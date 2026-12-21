@@ -43,6 +43,7 @@ public sealed class TestSite : IAsyncDisposable
         });
 
         _app = builder.Build();
+        _app.UseWebSockets();
         _app.Run(HandleAsync);
     }
 
