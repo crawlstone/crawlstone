@@ -41,7 +41,7 @@ worktree. The owner is away: never ask, take the safe default and report it.
 - **Processes.** One build or test process of your own at a time. No polling loops; bound every wait with `timeout`.
   Kill only by PID, and only what you started. Never `docker rm` a container you did not start.
 - **Commits.** Follow `git-commit`: one change each, by pathspec, on your slice branch, with the attribution trailers
-  the brief gives. Never `git add -A`, amend, push, merge or touch `main`. The orchestrator lands.
+  your own session prescribes. Never `git add -A`, amend, push, merge or touch `main`. The orchestrator lands.
 - **Ledger.** Write only `ledger/reports/<slice>.md` and `ledger/progress/<slice>.md` in your worktree, and commit
   them with the slice. Every other file in `ledger/` and `docs/plan/` belongs to the orchestrator.
 - **Secrets.** None in code, tests, logs or reports. Use obvious fakes. No real customer names or internal hosts
