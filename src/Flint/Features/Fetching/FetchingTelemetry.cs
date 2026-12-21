@@ -15,6 +15,12 @@ internal static class FetchingTelemetry
     private static readonly Counter<long> Refusals = Meter.CreateCounter<long>(
         "flint.gateway.refused", description: "Connections of a page the gateway did not make, by reason");
 
+    private static readonly UpDownCounter<long> OpenPages = Meter.CreateUpDownCounter<long>(
+        "flint.browser.pages", description: "Pages open in Chrome");
+
+    private static readonly Counter<long> Restarts = Meter.CreateCounter<long>(
+        "flint.browser.restarts", description: "Chromes taken out of use, by reason");
+
     // Host and path only: a query can hold a secret
     public static System.Diagnostics.Activity? StartAttempt(FetchRung rung, Uri url)
     {
@@ -27,6 +33,11 @@ internal static class FetchingTelemetry
 
     public static void RecordRefusal(ErrorCode reason) =>
         Refusals.Add(1, new KeyValuePair<string, object?>("reason", ErrorCatalog.Of(reason).Code));
+
+    public static void CountPage(int change) => OpenPages.Add(change);
+
+    public static void CountRestart(string reason) =>
+        Restarts.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
     public static void Record(System.Diagnostics.Activity? activity, FetchAttempt attempt)
     {

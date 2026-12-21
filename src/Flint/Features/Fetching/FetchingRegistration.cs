@@ -1,5 +1,6 @@
 using System.Text;
 using Flint.Features.Fetching.Addresses;
+using Flint.Features.Fetching.Browsing;
 using Flint.Features.Fetching.Gateway;
 using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Politeness;
@@ -19,6 +20,7 @@ public static class FetchingRegistration
 
             services.AddEgressOptions();
             services.AddFetchingNetwork();
+            services.AddBrowser();
 
             services.AddSingleton<RobotsPolicy>();
             services.AddSingleton<IFetchRung, HttpRung>();
@@ -54,7 +56,26 @@ public static class FetchingRegistration
             services.AddSingleton<EgressGateway>();
             services.AddHostedService(provider => provider.GetRequiredService<EgressGateway>());
         }
+
+        private void AddBrowser()
+        {
+            services
+                .AddOptions<ChromeOptions>()
+                .Configure<IConfiguration>(TakeChromePath)
+                .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
+                .ValidateOnStart();
+
+            // After the gateway, so a shutdown ends Chrome first
+            services.AddSingleton<BrowserPool>();
+            services.AddSingleton(provider => new ChromeRecords(
+                ChromeRecords.DefaultFolder, provider.GetRequiredService<ILogger<ChromeRecords>>()));
+
+            services.AddHostedService(provider => provider.GetRequiredService<BrowserPool>());
+        }
     }
+
+    private static void TakeChromePath(ChromeOptions options, IConfiguration configuration) =>
+        options.Path = configuration[ChromeOptions.EnvironmentVariable];
 
     // Many tools take the variable without a scheme, which then means http
     private static void TakeEnvironmentProxy(EgressOptions options, IConfiguration configuration)
