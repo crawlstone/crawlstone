@@ -5,9 +5,27 @@ namespace Flint.Tests.Features.ApiKeys;
 
 public class ApiKeyAuthenticationTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture)
 {
-    // {0} is a valid key: the scheme's name is case-sensitive here and nothing around the key is trimmed
+    // {0} is a valid key, and RFC 9110 reads the scheme's name in any casing
     [Theory]
     [InlineData("bearer {0}")]
+    [InlineData("BEARER {0}")]
+    public async Task Given_The_Scheme_In_Another_Casing_The_Key_Is_Read(string format)
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var header = string.Format(format, issued.Secret.Reveal());
+
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(CallerEndpoints.Api);
+            scenario.WithAuthorization(header);
+            scenario.StatusCodeShouldBe(200);
+        });
+    }
+
+    // {0} is a valid key, and nothing around it is trimmed
+    [Theory]
     [InlineData("Bearer  {0}")]
     [InlineData("Bearer {0} x")]
     [InlineData("Basic {0}")]

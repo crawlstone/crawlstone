@@ -13,7 +13,7 @@ public static class ApiKeyHeaders
     public static string? ReadFrom(HttpRequest request)
     {
         var bearer = SingleOf(request.Headers.Authorization);
-        if (bearer is not null && bearer.StartsWith(BearerPrefix, StringComparison.Ordinal))
+        if (bearer is not null && bearer.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
             return bearer[BearerPrefix.Length..];
 
         return request.Path.StartsWithSegments(ApiRoutes.Compat)
