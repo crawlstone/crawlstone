@@ -1,4 +1,6 @@
 using Flint.Infrastructure.Authorization;
+using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Json;
 using Flint.Infrastructure.Rendering;
 using Wolverine.Http;
 
@@ -12,7 +14,8 @@ public static class HttpRegistration
         public IServiceCollection AddFlintHttp(IConfiguration configuration)
         {
             services.AddWolverineHttp();
-            services.AddProblemDetails();
+            services.AddFlintErrors();
+            services.ConfigureHttpJsonOptions(options => FlintJson.Configure(options.SerializerOptions));
             services.AddFlintForwardedHeaders(configuration);
 
             return services;
@@ -25,6 +28,7 @@ public static class HttpRegistration
         {
             // Before all that reads the scheme or the caller's address: redirect URIs, Secure cookies, antiforgery
             app.UseForwardedHeaders();
+            app.UseRequestIds();
 
             app.UseWhen(context => PageRequests.IsPage(context.Request), UsePageErrors);
             app.UseWhen(context => !PageRequests.IsPage(context.Request), UseApiErrors);

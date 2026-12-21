@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Http;
 
 namespace Flint.Infrastructure.Http;
 
-// A browser asking for a page, a GET or HEAD outside the API: the shell answers it, or the provider when signed out
+// A browser asking for a page, a GET or HEAD outside the APIs: the shell answers it, or the provider when signed out
 public static class PageRequests
 {
-    private const string ApiPrefix = "/api";
+    // The native API, the compat facade and the files answer a program, not a browser
+    private static readonly PathString[] ApiPrefixes = ["/api", "/v2", "/files", "/openapi"];
 
     public static bool IsPage(HttpRequest request) =>
-        !request.Path.StartsWithSegments(ApiPrefix)
+        !ApiPrefixes.Any(prefix => request.Path.StartsWithSegments(prefix))
         && (HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method));
 }

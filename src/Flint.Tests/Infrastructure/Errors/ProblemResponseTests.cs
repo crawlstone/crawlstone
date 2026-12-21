@@ -1,0 +1,147 @@
+using System.Text.Json;
+using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Http;
+using Flint.Tests.Testing.Http;
+
+namespace Flint.Tests.Infrastructure.Errors;
+
+[Collection(nameof(AppTestCollection))]
+public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
+{
+    [Theory]
+    [InlineData(ErrorCode.InvalidRequest, 400, "invalid_request")]
+    [InlineData(ErrorCode.BlockedAddress, 400, "blocked_address")]
+    [InlineData(ErrorCode.RobotsDenied, 403, "robots_denied")]
+    [InlineData(ErrorCode.NotFound, 404, "not_found")]
+    [InlineData(ErrorCode.Timeout, 408, "timeout")]
+    [InlineData(ErrorCode.RateLimited, 429, "rate_limited")]
+    [InlineData(ErrorCode.DnsFailed, 502, "dns_failed")]
+    [InlineData(ErrorCode.LlmUnavailable, 503, "llm_unavailable")]
+    public async Task Given_A_FlintException_The_Catalog_Decides_The_Answer(ErrorCode code, int status, string wire)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url($"/api/test/problem/{code}");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        var requestId = result.Context.Response.Headers[RequestIds.Header].ToString();
+
+        result.Context.Response.ContentType.Should().StartWith("application/problem+json");
+        problem.GetProperty("type").GetString().Should().Be($"https://flint/errors/{wire}");
+        problem.GetProperty("code").GetString().Should().Be(wire);
+        problem.GetProperty("status").GetInt32().Should().Be(status);
+        problem.GetProperty("detail").GetString().Should().Be(ProblemEndpoints.Message);
+        problem.GetProperty("requestId").GetString().Should().Be(requestId);
+    }
+
+    [Fact]
+    public async Task Given_A_FlintException_With_A_Cause_The_Cause_Stays_Inside()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url($"/api/test/problem/{ErrorCode.Internal}");
+            scenario.StatusCodeShouldBe(500);
+        });
+
+        // Assert
+        var body = await result.ReadAsTextAsync();
+        body.Should().NotContain(ProblemEndpoints.Secret);
+    }
+
+    [Fact]
+    public async Task Given_Validation_Details_They_Are_Listed_By_Field()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url($"/api/test/problem/{ErrorCode.InvalidRequest}");
+            scenario.StatusCodeShouldBe(400);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("errors").GetProperty("url")[0].GetString().Should().Be("Required");
+    }
+
+    [Fact]
+    public async Task Given_A_Limit_The_Answer_Says_When_To_Come_Back()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url($"/api/test/problem/{ErrorCode.RateLimited}");
+            scenario.StatusCodeShouldBe(429);
+        });
+
+        // Assert
+        result.Context.Response.Headers.RetryAfter.ToString().Should().Be("2");
+    }
+
+    [Theory]
+    [InlineData("{ \"name\": ")]
+    [InlineData("{ \"name\": \"a\", \"count\": \"secret-inner-text\" }")]
+    [InlineData("[]")]
+    public async Task Given_A_Body_That_Cannot_Be_Read_The_Answer_Quotes_No_Exception(string body)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post
+                .Text(body)
+                .ToUrl(ProblemEndpoints.Body);
+
+            scenario.WithRequestHeader("content-type", "application/json");
+            scenario.StatusCodeShouldBe(400);
+        });
+
+        // Assert
+        var text = await result.ReadAsTextAsync();
+        text.Should().Contain("\"code\":\"invalid_request\"");
+        text.Should().NotContain("JsonException");
+        text.Should().NotContain("System.");
+        text.Should().NotContain(ProblemEndpoints.Secret);
+    }
+
+    [Fact]
+    public async Task Given_A_Route_Nothing_Serves_The_Problem_Has_A_Code()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url("/api/v1/nothing");
+            scenario.StatusCodeShouldBe(404);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("code").GetString().Should().Be("not_found");
+        problem.GetProperty("requestId").GetString().Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("/v2/nothing")]
+    [InlineData("/files/a/b")]
+    public async Task Given_A_Route_Of_A_Program_No_Page_Answers(string url)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(url);
+            scenario.StatusCodeShouldBe(404);
+        });
+
+        // Assert
+        result.Context.Response.ContentType.Should().StartWith("application/problem+json");
+    }
+
+    private static async Task<JsonElement> ProblemOfAsync(IScenarioResult result)
+    {
+        var text = await result.ReadAsTextAsync();
+        return JsonDocument.Parse(text).RootElement;
+    }
+}
