@@ -120,4 +120,18 @@ public class IssueApiKeyTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture)
             .Single(exception => exception is not null)
             .Assert.RefusedField("name");
     }
+
+    [Fact]
+    public async Task Given_A_New_Key_It_Says_When_It_Was_Made()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+
+        // Act
+        var key = await LoadAsync<ApiKey>(issued.Id);
+        var stream = await FetchStreamAsync(issued.Id);
+
+        // Assert
+        key!.CreatedAt.Should().BeCloseTo(stream[0].Timestamp, TimeSpan.FromSeconds(1));
+    }
 }
