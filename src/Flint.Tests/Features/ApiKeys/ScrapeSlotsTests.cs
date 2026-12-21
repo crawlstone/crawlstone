@@ -143,7 +143,7 @@ public sealed class ScrapeSlotsTests : UnitTestBase, IDisposable
         first.Dispose();
         var startedEarly = waiting.IsCompleted;
         second.Dispose();
-        using var started = await waiting.WaitAsync(Ct);
+        using var started = await waiting.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Assert
         startedEarly.Should().BeFalse();
@@ -159,7 +159,7 @@ public sealed class ScrapeSlotsTests : UnitTestBase, IDisposable
         // Act
         _limits.Change(LimitsOf(running: 2, waiting: 2));
         var newcomer = _slots.EnterAsync(Ct);
-        using var started = await waiting.WaitAsync(Ct);
+        using var started = await waiting.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Assert
         newcomer.IsCompleted.Should().BeFalse();
@@ -199,7 +199,9 @@ public sealed class ScrapeSlotsTests : UnitTestBase, IDisposable
             .Where((_, index) => index % 2 == 0)
             .Select(caller => Task.Run(caller.Cancel, Ct))
             .ToList();
-        await Task.WhenAll([.. scrapes, .. cancelling]).WaitAsync(Ct);
+        await Task
+            .WhenAll([.. scrapes, .. cancelling])
+            .WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         var free = Enumerable
             .Range(0, 3)
             .Select(_ => _slots.EnterAsync(Ct))

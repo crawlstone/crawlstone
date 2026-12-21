@@ -69,7 +69,7 @@ public class LiveFeedTests : UnitTestBase
         // Act
         feed.Publish(new(LiveTopics.Jobs));
         release.SetResult();
-        var failure = await logger.Warned.WaitAsync(Ct);
+        var failure = await logger.Warned.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Assert
         failure.Should().BeOfType<InvalidOperationException>();

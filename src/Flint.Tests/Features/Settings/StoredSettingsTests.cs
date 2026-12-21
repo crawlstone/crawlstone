@@ -121,7 +121,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
 
         // Act
         var listening = storage.ListenAsync(ReloadAsync, SettingsWatcher.Heartbeat, stopping.Token);
-        await heard.Task.WaitAsync(Ct);
+        await heard.Task.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         await stopping.CancelAsync();
 
         // Assert
@@ -147,7 +147,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
 
         // Act
         var listening = storage.ListenAsync(ReloadAsync, TimeSpan.FromMilliseconds(10), stopping.Token);
-        await again.Task.WaitAsync(Ct);
+        await again.Task.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         await stopping.CancelAsync();
 
         // Assert
@@ -173,7 +173,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
 
         // Act
         var killed = await TerminateListenerAsync(application);
-        await clock.Waiting.WaitAsync(Ct);
+        await clock.Waiting.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         clock.Advance(SettingsWatcher.ReconnectDelay);
         await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Updated}");
 
