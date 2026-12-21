@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+artifacts/
+TestResults/
+.context/
+__pycache__/
+.env
+**/.claude/settings.local.json
