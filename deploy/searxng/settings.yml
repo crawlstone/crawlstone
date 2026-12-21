@@ -1,0 +1,16 @@
+# SearXNG as Flint's default search provider: its defaults, plus the JSON format its API answers in
+use_default_settings: true
+
+general:
+  instance_name: flint-search
+
+search:
+  # Without json here, /search?format=json answers 403
+  formats:
+    - html
+    - json
+
+server:
+  # Flint is the only caller and has limits of its own; the limiter would also need a Valkey server
+  limiter: false
+  image_proxy: false
