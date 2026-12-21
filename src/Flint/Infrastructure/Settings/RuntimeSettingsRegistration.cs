@@ -8,8 +8,8 @@ public static class RuntimeSettingsRegistration
 {
     private const string Root = "Flint";
 
-    private static readonly MethodInfo Register =
-        typeof(RuntimeSettingsRegistration).GetMethod(nameof(AddSection), BindingFlags.NonPublic | BindingFlags.Static)!;
+    private static readonly MethodInfo Register = typeof(RuntimeSettingsRegistration)
+        .GetMethod(nameof(AddSection), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     // The configuration key of a setting or a section, such as Flint:Fetching:HostDelayMs
     public static string KeyOf(string path) => $"{Root}:{path}";

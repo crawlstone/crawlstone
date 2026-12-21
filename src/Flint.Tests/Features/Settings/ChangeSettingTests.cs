@@ -96,7 +96,7 @@ public class ChangeSettingTests(SettingsFixture fixture) : SettingsTestBase(fixt
     [InlineData(SampleOptions.UrlPath, "x", "The Base URL field is not a valid fully-qualified http, https, or ftp URL.")]
     [InlineData(SampleOptions.LowPath, "21", "Low must not be above High.")]
     [InlineData(SampleOptions.ApiKeyPath, " ", "API key needs a value. Reset it to remove the stored one.")]
-    public async Task Given_A_Value_The_Startup_Would_Refuse_Nothing_Is_Stored(string path, string value, string problem)
+    public async Task Given_A_Value_Not_Accepted_Nothing_Is_Stored(string path, string value, string problem)
     {
         // Arrange
         var before = await FetchStreamAsync(SettingOverrides.StreamId);

@@ -21,7 +21,8 @@ public sealed record SettingsSection(string Name, string Title, int Order, IRead
         Settings.FirstOrDefault(setting => setting.Path == path);
 
     // A property without [Setting] that holds options of its own adds its name to their paths
-    private static IEnumerable<SettingDefinition> SettingsOf(Type type, string path, IReadOnlyList<PropertyInfo> parents) =>
+    private static IEnumerable<SettingDefinition> SettingsOf(
+        Type type, string path, IReadOnlyList<PropertyInfo> parents) =>
         type
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .OrderBy(property => property.MetadataToken)
