@@ -77,4 +77,21 @@ public class HostileInputTests : UnitTestBase
         // Assert
         content.Markdown.Should().NotBeNull();
     }
+
+    [Theory]
+    [InlineData("<pre>a</pre>")]
+    [InlineData("<p hidden>a</p>")]
+    public async Task Given_An_Element_Of_Countless_Attributes_It_Is_Read_In_Time(string unit)
+    {
+        // Arrange
+        var attributes = string.Join(' ', Enumerable.Range(0, 200_000).Select(number => "a" + number));
+        var html = $"<div {attributes}>" + string.Concat(Enumerable.Repeat(unit, 50_000));
+        var reader = new ContentReader(new ContentLimitsStub(), TimeProvider.System);
+
+        // Act
+        var content = await reader.ReadAsync(ContentSources.Html(html), new ContentOptions(), Everything, Ct);
+
+        // Assert
+        content.Markdown.Should().NotBeNull();
+    }
 }
