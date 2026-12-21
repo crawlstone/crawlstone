@@ -102,7 +102,7 @@ public class SchemeSeparationTests(ProductionFixture fixture) : TestBase(fixture
 
     [Theory]
     [InlineData(NavEntries.Home)]
-    [InlineData("/keys")]
+    [InlineData("/api-keys")]
     [InlineData(CallerEndpoints.WithoutPolicy)]
     public async Task Given_A_Key_The_Dashboard_Answers_401(string url)
     {
