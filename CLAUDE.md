@@ -121,3 +121,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   read; everywhere else a key counts for nothing. In Development the fake admin passes an API route without a policy,
   production answers it 401, so name `[Authorize(Policies.Api)]` on every API endpoint. `EndpointPolicyTests` checks it.
 - An endpoint a client polls for a job carries `[StatusRequest]`, or it uses up the key's own limit.
+- Nothing sends a request to a user's URL with an `HttpClient` of its own: pages go through `IPageFetcher`, which checks
+  every address it dials. In a test the host resolves only the names of its test site: take `Site.NewHost()`.
+- The fetcher's timeouts and gaps run on `NetworkClock`, which is real time in host tests too. Only what is stored, such
+  as when a robots.txt expires, follows the fixture's `Clock`.
