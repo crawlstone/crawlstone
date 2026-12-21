@@ -186,3 +186,18 @@ No defect in the product code; three tests that pass without what they protect. 
   URL), with the rules for the fields of each action.
 - **D40 → S27.** The sweep covers `RequestRecord` (`Retention:RequestLogDays`), `CachedPage` (`ExpiresAt`), blobs, `RobotsEntry` and host
   profiles.
+
+## Review of S06 (2026-12-21)
+
+All accepted, for S08 before its own work; it owns F:Scraping and F:Activity for them.
+
+- **R6-1.** `Caching/PageSource.cs:43,63`: a slow cache write never turns a fetched page into a 408: cap the wait well under the time
+  left and go on without it. Test: a write that hangs.
+- **R6-2.** `Caching/PageQuery.cs:118`, `Requests/FetchMapping.cs:18`: a shared query fetches the URL **without** the tracking parameters
+  its key drops, so nobody is served a page that reflects another caller's. Test: `finalUrl` and body with `mc_eid`.
+- **R6-3.** `Requests/HeaderRules.cs:26`: header values outside ASCII are a 400.
+- **R6-4.** `Caching/PageCache.cs:30`: reads get about 2 s, then count as a miss.
+- **R6-5.** `Activity/ActivityRegistration.cs:16`: the log writer flushes after Wolverine has stopped (`StoppedAsync`).
+- **R6-6.** `Activity/RequestEntry.cs:35`: `Options` is redacted for file tokens before it is cut.
+- **R6-7.** `Caching/PageQuery.cs:61`: callers share a fetch whatever their timeout; a joiner whose time ends leaves alone, one that
+  outlives the fetch's owner still gets the page. `IsStored` is OR-ed.

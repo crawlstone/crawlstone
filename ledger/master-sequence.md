@@ -22,9 +22,9 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S04 | API keys, key scheme, rate limits, `/me` | 10 §4; 00 §7 | F:ApiKeys, `src/Flint/Infrastructure/Authentication/`, `Infrastructure/Authorization/` + tests | S02 | risky | landed d2cdc7d..8f0e6ff, 932 tests, reviewed |
 | S05 | Content from HTML: decode, clean, main content, markdown, metadata, links, corpus | 30 §1–§6, §10 | F:Content, `src/Flint.Tests/Testing/Corpus/` | S01 | feature | landed b8b56a0..0a66184, 1757 tests, reviewed |
 | F2 | Fixes R5-1 to R5-13: hostile pages; RF1-1 to RF1-3 | `decisions.md` | F:Content, F:Settings, `src/Flint.Tests/Features/ApiKeys/`, `src/Flint/Features/FeatureRegistration.cs` | S05 | escalated defect | |
-| S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05, F1 | risky | landed ace29f4..e978d20, 2007 tests |
+| S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05, F1 | risky | landed ace29f4..e978d20, 2007 tests, reviewed |
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | |
-| S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests | S06 | risky | |
+| S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests; for R6 F:Scraping, F:Activity | S06 | risky | |
 | S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | |
 | S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, S10 | feature | |
