@@ -79,7 +79,11 @@ public class ChangeSettingTests(SettingsFixture fixture) : SettingsTestBase(fixt
         var updates = new List<LiveUpdate>();
         using var subscription = Host.Services
             .GetRequiredService<ILiveFeed>()
-            .Subscribe(LiveTopics.Settings, updates.Add);
+            .Subscribe(LiveTopics.Settings, update =>
+            {
+                updates.Add(update);
+                return Task.CompletedTask;
+            });
 
         // Act
         await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");

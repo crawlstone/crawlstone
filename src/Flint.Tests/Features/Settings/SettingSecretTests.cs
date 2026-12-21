@@ -148,7 +148,11 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
 
         using var subscription = Host.Services
             .GetRequiredService<ILiveFeed>()
-            .Subscribe(LiveTopics.Settings, updates.Add);
+            .Subscribe(LiveTopics.Settings, update =>
+            {
+                updates.Add(update);
+                return Task.CompletedTask;
+            });
 
         // Act
         await settings.ReloadAsync(Ct);

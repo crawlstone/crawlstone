@@ -4,10 +4,10 @@ namespace Flint.Infrastructure.Live;
 public interface ILiveFeed
 {
     /// <summary>
-    /// Calls `handler` for every update of the topic until the result is disposed. It runs on the publisher's thread,
-    /// so it only notes the change and returns.
+    /// Calls `handler` for every update of the topic until the result is disposed. It starts on the publisher's thread,
+    /// which doesn't wait for it; a failure of its task is logged.
     /// </summary>
-    IDisposable Subscribe(string topic, Action<LiveUpdate> handler);
+    IDisposable Subscribe(string topic, Func<LiveUpdate, Task> handler);
 
     /// <summary>Hands the update to its topic's subscribers, never throwing for one of theirs.</summary>
     void Publish(LiveUpdate update);

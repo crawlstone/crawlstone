@@ -1,4 +1,5 @@
 using Flint.Infrastructure.Live;
+using Flint.Tests.Infrastructure.Live.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Flint.Tests.Infrastructure.Live;
@@ -13,7 +14,7 @@ public class LiveFeedTests : UnitTestBase
     public void Given_A_Subscriber_It_Hears_Its_Topic_Alone()
     {
         // Arrange
-        using var subscription = _feed.Subscribe(LiveTopics.Jobs, _seen.Add);
+        using var subscription = _feed.Subscribe(LiveTopics.Jobs, SeeAsync);
 
         // Act
         _feed.Publish(new(LiveTopics.Requests));
@@ -27,7 +28,7 @@ public class LiveFeedTests : UnitTestBase
     public void Given_A_Disposed_Subscription_Nothing_Arrives()
     {
         // Arrange
-        var subscription = _feed.Subscribe(LiveTopics.Jobs, _seen.Add);
+        var subscription = _feed.Subscribe(LiveTopics.Jobs, SeeAsync);
 
         // Act
         subscription.Dispose();
@@ -43,12 +44,40 @@ public class LiveFeedTests : UnitTestBase
     {
         // Arrange
         using var broken = _feed.Subscribe(LiveTopics.Settings, _ => throw new InvalidOperationException());
-        using var working = _feed.Subscribe(LiveTopics.Settings, _seen.Add);
+        using var working = _feed.Subscribe(LiveTopics.Settings, SeeAsync);
 
         // Act
         _feed.Publish(new(LiveTopics.Settings));
 
         // Assert
         _seen.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Handler_That_Throws_After_An_Await_The_Failure_Is_Logged()
+    {
+        // Arrange
+        var logger = new WarningRecorder<LiveFeed>();
+        var feed = new LiveFeed(logger);
+        var release = new TaskCompletionSource();
+        using var broken = feed.Subscribe(LiveTopics.Jobs, async _ =>
+        {
+            await release.Task;
+            throw new InvalidOperationException();
+        });
+
+        // Act
+        feed.Publish(new(LiveTopics.Jobs));
+        release.SetResult();
+        var failure = await logger.Warned.WaitAsync(Ct);
+
+        // Assert
+        failure.Should().BeOfType<InvalidOperationException>();
+    }
+
+    private Task SeeAsync(LiveUpdate update)
+    {
+        _seen.Add(update);
+        return Task.CompletedTask;
     }
 }

@@ -8,7 +8,7 @@ public sealed class LiveFeed(ILogger<LiveFeed> logger) : ILiveFeed
 
     private readonly Dictionary<string, ImmutableList<Subscription>> _topics = new(StringComparer.Ordinal);
 
-    public IDisposable Subscribe(string topic, Action<LiveUpdate> handler)
+    public IDisposable Subscribe(string topic, Func<LiveUpdate, Task> handler)
     {
         var subscription = new Subscription(this, topic, handler);
 
@@ -30,17 +30,18 @@ public sealed class LiveFeed(ILogger<LiveFeed> logger) : ILiveFeed
 
         foreach (var subscriber in subscribers)
         {
-            Notify(subscriber, update);
+            _ = NotifyAsync(subscriber, update);
         }
     }
 
     private ImmutableList<Subscription> SubscribersOf(string topic) => _topics.GetValueOrDefault(topic, []);
 
-    private void Notify(Subscription subscriber, LiveUpdate update)
+    // Takes the task's failure too: an `async void` handler's throw on a dead circuit would end the process
+    private async Task NotifyAsync(Subscription subscriber, LiveUpdate update)
     {
         try
         {
-            subscriber.Handler(update);
+            await subscriber.Handler(update);
         }
         catch (Exception exception)
         {
@@ -62,11 +63,11 @@ public sealed class LiveFeed(ILogger<LiveFeed> logger) : ILiveFeed
         }
     }
 
-    private sealed class Subscription(LiveFeed feed, string topic, Action<LiveUpdate> handler) : IDisposable
+    private sealed class Subscription(LiveFeed feed, string topic, Func<LiveUpdate, Task> handler) : IDisposable
     {
         public string Topic { get; } = topic;
 
-        public Action<LiveUpdate> Handler { get; } = handler;
+        public Func<LiveUpdate, Task> Handler { get; } = handler;
 
         public void Dispose() => feed.Remove(this);
     }
