@@ -14,6 +14,11 @@ public static class InlinePreparation
 
             switch (element.LocalName)
             {
+                // The converter sees a task box only when it stands in the item itself
+                case "label" when element.QuerySelector("input[type='checkbox']") is not null:
+                    element.Unwrap();
+                    break;
+
                 case "sup" or "sub" or "kbd" or "mark":
                     element.Unwrap();
                     break;

@@ -17,6 +17,10 @@ public static class Boilerplate
         "sharing", "social", "related", "comments", "advert", "advertisement", "ads", "modal"
     };
 
+    // Whole names only: `card-header` heads a card, not the page
+    private static readonly HashSet<string> Names =
+        new(["header", "footer", "navbar", "navigation"], StringComparer.OrdinalIgnoreCase);
+
     public static void Strip(IElement root, CancellationToken cancellationToken)
     {
         var sizes = TextSizes.Of(root, cancellationToken);
@@ -31,6 +35,8 @@ public static class Boilerplate
     private static bool IsBoilerplate(IElement element) =>
         Tags.Contains(element.LocalName)
         || Roles.Contains(element.GetAttribute("role"))
+        || element.ClassList.Any(Names.Contains)
+        || Names.Contains(element.Id ?? "")
         || element.ClassList.Any(HasToken)
         || HasToken(element.Id);
 

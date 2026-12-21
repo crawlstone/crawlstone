@@ -27,7 +27,7 @@ public static class TablePreparation
 
     private static bool IsLayout(IHtmlTableElement table) =>
         table.GetAttribute("role") is "presentation" or "none"
-        || table.QuerySelector("table") is not null
+        || table.QuerySelector("table,h1,h2,h3,h4,h5,h6") is not null
         || table.Rows.Sum(row => row.Cells.Length) <= 1;
 
     // Each cell becomes a block of its own, in reading order

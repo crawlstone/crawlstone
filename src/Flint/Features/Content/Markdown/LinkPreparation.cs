@@ -18,6 +18,8 @@ public static class LinkPreparation
                 MoveInside(link, href);
             else if (IsEmpty(link))
                 Label(link);
+            else
+                TextMarks.Strip(link, cancellationToken);
         }
     }
 

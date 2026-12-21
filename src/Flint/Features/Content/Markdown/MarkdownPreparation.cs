@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Markdown;
 
@@ -12,5 +13,15 @@ public static class MarkdownPreparation
         LinkPreparation.Prepare(body, cancellationToken);
         InlinePreparation.Prepare(body, cancellationToken);
         ListPreparation.Prepare(body, cancellationToken);
+        DropClasses(body, cancellationToken);
+    }
+
+    // The converter takes a fence's language from a wrapper's class too; `code` alone says it here
+    private static void DropClasses(IElement body, CancellationToken cancellationToken)
+    {
+        foreach (var element in body.Elements(cancellationToken).Where(element => element.LocalName != "code"))
+        {
+            element.RemoveAttribute("class");
+        }
     }
 }

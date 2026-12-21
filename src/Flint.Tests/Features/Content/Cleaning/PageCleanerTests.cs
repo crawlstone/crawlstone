@@ -56,6 +56,21 @@ public class PageCleanerTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("<div class=\"accordion-body\" hidden=\"\">answer</div>")]
+    [InlineData("<div class=\"faq-panel\" style=\"display:none\">answer</div>")]
+    public void Given_A_Closed_Accordion_Its_Answer_Stays(string answer)
+    {
+        // Arrange
+        var html = "<p>a long visible question stands here</p>" + answer;
+
+        // Act
+        var cleaned = Cleaned(html);
+
+        // Assert
+        cleaned.Should().Be(html);
+    }
+
+    [Theory]
     [InlineData(false, "<p>x</p>the page behind noscript")]
     [InlineData(true, "<p>x</p>")]
     public void Given_A_Noscript_Longer_Than_The_Page_It_Is_Content_Without_Scripts(bool rendered, string expected)

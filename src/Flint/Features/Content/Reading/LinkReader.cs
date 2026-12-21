@@ -8,10 +8,6 @@ public static class LinkReader
 {
     public const int MaxLinks = 100_000;
 
-    // Zero-width and direction marks belong to the text, never to a link's label
-    private static readonly char[] Marks =
-        ['\u200B', '\u200C', '\u200D', '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\uFEFF'];
-
     public static IReadOnlyList<PageLink> Links(INode root, CancellationToken cancellationToken) =>
     [
         .. root
@@ -61,7 +57,7 @@ public static class LinkReader
 
     private static string? LabelOf(IElement link)
     {
-        var text = string.Concat(link.TextContent.Where(character => !Marks.Contains(character)));
+        var text = TextMarks.Without(link.TextContent);
         var spaced = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
         return MetadataText.Clean(spaced)

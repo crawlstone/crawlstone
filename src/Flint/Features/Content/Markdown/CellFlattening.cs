@@ -10,9 +10,7 @@ public static class CellFlattening
     {
         foreach (var block in cell.QuerySelectorAll("pre").ToList())
         {
-            var code = cell.Owner!.CreateElement("code");
-            code.TextContent = block.TextContent.ReplaceLineEndings(" ");
-            block.Parent?.ReplaceChild(code, block);
+            InlineLines(block);
         }
 
         foreach (var block in cell.QuerySelectorAll("p,div,h1,h2,h3,h4,h5,h6,blockquote,section,article").ToList())
@@ -22,5 +20,23 @@ public static class CellFlattening
 
             block.Unwrap();
         }
+    }
+
+    // One inline code span for each line of the block
+    private static void InlineLines(IElement block)
+    {
+        var owner = block.Owner!;
+        var lines = block.TextContent.ReplaceLineEndings("\n").Split('\n');
+
+        for (var index = 0; index < lines.Length; index++)
+        {
+            if (index > 0) block.Parent!.InsertBefore(owner.CreateElement("br"), block);
+
+            var code = owner.CreateElement("code");
+            code.TextContent = lines[index];
+            block.Parent!.InsertBefore(code, block);
+        }
+
+        block.Remove();
     }
 }

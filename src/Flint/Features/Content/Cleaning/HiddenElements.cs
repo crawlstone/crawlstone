@@ -6,6 +6,8 @@ namespace Flint.Features.Content.Cleaning;
 // Hidden by attribute or inline style, unless it is most of the page: a modal or a script-shown page hides that
 public static class HiddenElements
 {
+    private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
+
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
         var sizes = TextSizes.Of(body, cancellationToken);
@@ -13,7 +15,8 @@ public static class HiddenElements
 
         foreach (var element in body.Elements(cancellationToken))
         {
-            if (IsHidden(element) && !IsTabPanel(element) && (sizes[element] <= half || half == 0)) element.Remove();
+            var isWholePage = half > 0 && sizes[element] > half;
+            if (IsHidden(element) && !IsShownByAClick(element) && !isWholePage) element.Remove();
         }
     }
 
@@ -22,11 +25,14 @@ public static class HiddenElements
         || (element.GetAttribute("aria-hidden") == "true" && element.GetAttribute("role") is not ("text" or "heading"))
         || HasNoDisplay(element.GetAttribute("style"));
 
-    // The other panes of tabbed code and text are content a click shows
-    private static bool IsTabPanel(IElement element) =>
+    // The other panes of tabbed code and the closed answers of an accordion are content
+    private static bool IsShownByAClick(IElement element) =>
         element.GetAttribute("role") == "tabpanel"
-        || element.ClassList.Any(name => name.StartsWith("tab-", StringComparison.OrdinalIgnoreCase)
-            || name.StartsWith("tabs", StringComparison.OrdinalIgnoreCase));
+        || element.ClassList.Any(IsDisclosure)
+        || element.ParentElement?.ClassList.Any(IsDisclosure) is true;
+
+    private static bool IsDisclosure(string name) =>
+        Disclosures.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     private static bool HasNoDisplay(string? style) =>
         style is not null

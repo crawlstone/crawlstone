@@ -11,6 +11,7 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p><a href=\"https://e.test/a\" title=\"T\">the [a]</a></p>",
         "[the \\[a\\]](https://e.test/a \"T\")\n")]
     [InlineData("<p><a href=\"https://e.test/a\" aria-label=\"Next\"></a></p>", "[Next](https://e.test/a)\n")]
+    [InlineData("<p>a\u200Bb <a href=\"https://e.test/a\">c\u200Fd</a></p>", "a\u200Bb [cd](https://e.test/a)\n")]
     [InlineData("<p>x<a href=\"https://e.test/a\"></a></p>", "x\n")]
     [InlineData("<a href=\"https://e.test/a\"><h3>Title</h3><p>Words</p></a>",
         "### [Title](https://e.test/a)\n\nWords\n")]
@@ -28,6 +29,7 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<pre><code class=\"language-py\">a\n\n\n\n  b  </code></pre>", "```py\na\n\n\n\n  b  \n```\n")]
     [InlineData("<pre><code>```</code></pre>", "````\n```\n````\n")]
     [InlineData("<p><code>a ` *b*</code></p>", "``a ` *b*``\n")]
+    [InlineData("<div class=\"highlight-default\"><pre><code>a</code></pre></div>", "```\na\n```\n")]
     public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
     {
         // Act
@@ -45,11 +47,13 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<table><tr><th colspan=2>head</th></tr><tr><td>1</td><td>2</td></tr></table>",
         "| head |  |\n| --- | --- |\n| 1 | 2 |\n")]
     [InlineData("<table><tr><th>A</th><th>B</th></tr><tr><td><p>one</p><p>two</p></td><td><pre>x\ny</pre></td></tr></table>",
-        "| A | B |\n| --- | --- |\n| one<br>two | `x y` |\n")]
+        "| A | B |\n| --- | --- |\n| one<br>two | `x`<br>`y` |\n")]
     [InlineData("<table role=presentation><tr><td><p>left</p></td><td><p>right</p></td></tr></table>",
         "left\n\nright\n")]
     [InlineData("<table><tr><td><table><tr><th>A</th></tr><tr><td>1</td></tr></table></td><td>side</td></tr></table>",
         "| A |\n| --- |\n| 1 |\n\nside\n")]
+    [InlineData("<table><tr><td><a href=\"https://e.test/\">menu</a></td><td><h1>T</h1><p>words</p></td></tr></table>",
+        "[menu](https://e.test/)\n\n# T\n\nwords\n")]
     public void Given_A_Table_It_Is_Written_With_Full_Rows(string html, string expected)
     {
         // Act
@@ -64,6 +68,7 @@ public class MarkdownWriterTests : UnitTestBase
         "4. one\n5. two\n   - in\n")]
     [InlineData("<ul><li><input type=checkbox checked> done</li><li><input type=checkbox> open</li></ul>",
         "- [x] done\n- [ ] open\n")]
+    [InlineData("<ul><li><label><input type=checkbox checked> done</label></li></ul>", "- [x] done\n")]
     [InlineData("<dl><dt>Term</dt><dd><p>First.</p><p>Second.</p></dd></dl>", "**Term**\n\nFirst.\n\nSecond.\n")]
     [InlineData("<details><summary>Why?</summary><p>Because.</p></details>", "**Why?**\n\nBecause.\n")]
     public void Given_Lists_And_Definitions_Their_Structure_Is_Kept(string html, string expected)
