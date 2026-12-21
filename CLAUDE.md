@@ -125,3 +125,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   every address it dials. In a test the host resolves only the names of its test site: take `Site.NewHost()`.
 - The fetcher's timeouts and gaps run on `NetworkClock`, which is real time in host tests too. Only what is stored, such
   as when a robots.txt expires, follows the fixture's `Clock`.
+- AngleSharp matches a selector with combinators in exponential time on a deep DOM. A caller's selector goes through
+  `SelectorMatcher`, never `QuerySelectorAll`.
+- ReverseMarkdown and SmartReader take no token: `MarkdownWriter` stops the first through its element filter, the
+  second is only given pages of up to 20,000 elements. Both read a wrapper's class: a fence's language is on `code`.
