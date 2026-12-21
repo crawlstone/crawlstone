@@ -8,3 +8,5 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 (`docs/bootstrap.md`, Settings).
 
 ## Per slice
+
+- **S01:** table `flint_blobs`; route `/files/{token}` (anonymous, by capability); 12 packages, all MIT or Apache-2.0.

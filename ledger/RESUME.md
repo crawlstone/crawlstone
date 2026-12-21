@@ -63,8 +63,8 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
   nothing to wait for, you are either done or have the next wave to launch.
 - **Brief** (short, points and never pastes): slice, kind, effort; slot, worktree, ports, database; owned paths and
   granted files; what runs beside it; plan sections; the order of work; accepted fixes to do first (section of
-  `decisions.md`); "look hardest at"; what the app check must show; the commit trailers your session's instructions
-  prescribe.
+  `decisions.md`); "look hardest at"; what the app check must show; that the worker uses the trailers its own
+  session's reminder prescribes.
 - **Reviewer brief:** range on `main`, plan sections, rulings to check, claims to verify, "look hardest at". Never
   your opinion.
 
@@ -107,6 +107,6 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-21)
 
-- Landed: the bootstrap skeleton (`docs/bootstrap.md`), the plan, this ledger. No slice yet.
-- Running: S01 (slot 1), started 2026-12-21.
-- Next: S02 + S03 once S01 has landed.
+- Landed: bootstrap, plan, S01 (review running).
+- Running: S02 (slot 1), S03 (slot 2).
+- Next: S04 after S02; S05 and S07 after S03 (S05 may start as soon as a slot is free).

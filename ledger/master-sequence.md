@@ -6,7 +6,8 @@ its own `ledger/reports/<slice>.md` and `ledger/progress/<slice>.md`.
 
 **Granted files.** Beyond its paths a slice may add lines, never restructure, in: `src/Flint/appsettings.json`,
 `.env.example`, `src/Flint/Components/Ui/Foundations/icons.txt` with its generated `IconGlyphs.cs` and `IconName.cs`,
-`CLAUDE.md` (Traps). Packages go through S01. A later need is named in the brief by the orchestrator, for one running
+`CLAUDE.md` (Traps). A slice with a page takes its `@page` line out of `src/Flint/Components/Shell/PlaceholderPage.razor`.
+S04 and S08 may add middleware lines in `src/Flint/Infrastructure/Http/HttpRegistration.cs`. Packages go through S01. A later need is named in the brief by the orchestrator, for one running
 slice at a time.
 
 **Tier and effort** follow the kind (`RESUME.md`, Launching): mechanical = mid, low; feature = mid, medium, reviewer
@@ -14,12 +15,12 @@ mid, medium; risky = strong, high, reviewer mid, high.
 
 | Slice | Goal | Plan | Owns | Depends on | Kind | Status |
 |---|---|---|---|---|---|---|
-| S01 | Shared contracts: packages, an empty registration and page stub per feature, `FlintError` with catalog and problem details, `Caller`, `UrlNormalizer`, `IBlobStore` with `/files`, `ILiveFeed` | 10 §1, §3; 40 §5; 60 §3; 80 §4 | `src/`, `Directory.Packages.props`; runs alone | — | feature | |
+| S01 | Shared contracts: packages, an empty registration and page stub per feature, `FlintError` with catalog and problem details, `Caller`, `UrlNormalizer`, `IBlobStore` with `/files`, `ILiveFeed` | 10 §1, §3; 40 §5; 60 §3; 80 §4 | `src/`, `Directory.Packages.props`; runs alone | — | feature | landed e8d9b8f.., 697 tests |
 | S02 | Settings overlay, change and reset, secrets, catalog; audit entries | 80 §3; 00 §4, §8 | F:Settings, F:Audit, `src/Flint/Infrastructure/Settings/` + tests | S01 | risky | |
 | S03 | Test site; address guard, HTTP rung, page judge, host gate, robots | 20 §1, §3–§6, §9; 70 §3, §6 | F:Fetching, `src/Flint.Tests/Testing/` | S01 | risky | |
 | S04 | API keys, key scheme, rate limits, `/me` | 10 §4; 00 §7 | F:ApiKeys, `src/Flint/Infrastructure/Authentication/`, `Infrastructure/Authorization/` + tests | S02 | risky | |
 | S05 | Content from HTML: decode, clean, main content, markdown, metadata, links, corpus | 30 §1–§6, §10 | F:Content, `src/Flint.Tests/Testing/Corpus/` | S01 | feature | |
-| S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity | S03, S04, S05 | risky | |
+| S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05 | risky | |
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx` | S06 | risky | |
 | S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | |

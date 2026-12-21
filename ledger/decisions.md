@@ -23,3 +23,17 @@ it, or rejected with the reason.
 - **D8. The required group stays `flint-admins`,** bootstrap's default.
 - **D9. The dashboard has no own sign-in page.** A page request goes straight to Authentik; the access documents get
   the UX QA.
+
+## S01 hand-back (2026-12-21)
+
+- **D10. The contracts S01 chose stand,** where they differ from the plan: `FlintError.RetryAfter` and
+  `.NotConfigured`; browser, request and action records in Fetching, content options in Content; `/v2`, `/files` and
+  `/openapi` are API paths. `ledger/reports/S01.md` lists them.
+- **D11. S06 maps OpenAPI** (`AddOpenApi`, `MapOpenApi`), S28 writes the layering convention test of 00 §3.
+- **D12. A file token is a capability,** so it must not reach logs or telemetry: S06 redacts `/files/{token}` and never
+  stores it in the request log; S27 checks the exported spans.
+- **D13. `/files` holds a database connection while a slow client reads.** S27 bounds it: read the blob in chunks with
+  a connection per chunk, or a deadline on the response.
+- **D14. No axe package** (MPL-2.0 for its script). The UX reviewer checks contrast, names and focus by hand.
+- **D15. Commit trailers:** a worker uses the attribution its own session's reminder prescribes, not the
+  orchestrator's.
