@@ -101,3 +101,13 @@ All accepted, for F1.
 - **R4-2.** `ApiKeysAuditSource.cs:29`: the note names the key as it was at the event's version. Test: rotate, then rename.
 - **R4-3.** `SchemeSeparationTests.cs:105`: use `/api-keys`, a real page.
 - **R4-4.** Assert that `ApiKey.CreatedAt` and `.RevokedAt` are filled by the inline projection; fix them if they are not.
+
+## S03 hand-back (2026-12-21)
+
+- **D25 → S07.** When the host itself cannot be reached (DNS, connect, TLS) while robots.txt is read, the answer is that error, not
+  `robots_denied`: the caller should learn that the site is down. An answer of 5xx or 429 stays `robots_denied` (D6).
+- **D26 → S07.** On a redirect to another origin every header the caller set is dropped, except `Accept`, `Accept-Language` and
+  `User-Agent`. A key in `X-Api-Key` would otherwise reach a stranger.
+- **D27.** 6to4 refused whole, robots.txt outside the host gate, no trace header to sites, own scanner in the page judge:
+  confirmed. `NO_PROXY` is ignored: S27 documents it.
+- **D28 → S27.** The retention sweep deletes expired `RobotsEntry` and host profiles.

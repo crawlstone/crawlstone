@@ -13,3 +13,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S02:** events `SettingChanged`, `SettingReset`; tables of `SettingOverrides` and `AuditEntry`; Postgres channel `flint_settings`,
   one connection per instance held for `LISTEN` (a pooler in transaction mode breaks it); `settings` check in `/health/ready`.
 - **S04:** tables of `ApiKey`, `ApiKeyUsage`; settings `Limits:*`; `GET /api/v1/me`; limits count per instance.
+- **S03:** table of `RobotsEntry`; settings `Flint:Fetching:*`, `Flint:Egress:SystemProxy`.
