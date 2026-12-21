@@ -39,6 +39,7 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
     [Theory]
     [InlineData("mt_events")]
     [InlineData("mt_doc_settingoverrides")]
+    [InlineData("mt_doc_auditentry")]
     public async Task No_Table_Holds_It_In_Clear(string table)
     {
         // Arrange
