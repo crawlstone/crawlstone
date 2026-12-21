@@ -3,6 +3,7 @@ using Flint.Infrastructure.Authorization;
 using Flint.Infrastructure.DataProtection;
 using Flint.Infrastructure.Health;
 using Flint.Infrastructure.Http;
+using Flint.Infrastructure.Live;
 using Flint.Infrastructure.Messaging;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Rendering;
@@ -29,6 +30,7 @@ public static class InfrastructureRegistration
             builder.AddFlintAuthentication();
             builder.Services.AddFlintAuthorization();
             builder.Services.AddFlintRendering();
+            builder.Services.AddFlintLiveFeed();
 
             return builder;
         }
