@@ -1,0 +1,139 @@
+using Flint.Features.Content.Dom;
+using Flint.Features.Content.Markdown;
+
+namespace Flint.Tests.Features.Content.Markdown;
+
+// One case per row of the table in docs/plan/30-content.md §5
+public class MarkdownWriterTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("<h2>A<br>b</h2><h3> </h3><p>x</p>", "## A b\n\nx\n")]
+    [InlineData("<p><a href=\"https://e.test/a\" title=\"T\">the [a]</a></p>",
+        "[the \\[a\\]](https://e.test/a \"T\")\n")]
+    [InlineData("<p><a href=\"https://e.test/a\" aria-label=\"Next\"></a></p>", "[Next](https://e.test/a)\n")]
+    [InlineData("<p>x<a href=\"https://e.test/a\"></a></p>", "x\n")]
+    [InlineData("<a href=\"https://e.test/a\"><h3>Title</h3><p>Words</p></a>",
+        "### [Title](https://e.test/a)\n\nWords\n")]
+    [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
+    public void Given_Headings_Links_And_Images_They_Are_Written(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<pre><code class=\"language-py\">a\n\n\n\n  b  </code></pre>", "```py\na\n\n\n\n  b  \n```\n")]
+    [InlineData("<pre><code>```</code></pre>", "````\n```\n````\n")]
+    [InlineData("<p><code>a ` *b*</code></p>", "``a ` *b*``\n")]
+    public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<table><thead><tr><th>A</th><th>B</th></tr></thead><tr><td>1|2</td><td>x<br>y</td></tr></table>",
+        "| A | B |\n| --- | --- |\n| 1\\|2 | x<br>y |\n")]
+    [InlineData("<table><tr><td rowspan=2>k</td><td>v</td></tr><tr><td>w</td></tr></table>",
+        "|  |  |\n| --- | --- |\n| k | v |\n| k | w |\n")]
+    [InlineData("<table><tr><th colspan=2>head</th></tr><tr><td>1</td><td>2</td></tr></table>",
+        "| head |  |\n| --- | --- |\n| 1 | 2 |\n")]
+    [InlineData("<table><tr><th>A</th><th>B</th></tr><tr><td><p>one</p><p>two</p></td><td><pre>x\ny</pre></td></tr></table>",
+        "| A | B |\n| --- | --- |\n| one<br>two | `x y` |\n")]
+    [InlineData("<table role=presentation><tr><td><p>left</p></td><td><p>right</p></td></tr></table>",
+        "left\n\nright\n")]
+    [InlineData("<table><tr><td><table><tr><th>A</th></tr><tr><td>1</td></tr></table></td><td>side</td></tr></table>",
+        "| A |\n| --- |\n| 1 |\n\nside\n")]
+    public void Given_A_Table_It_Is_Written_With_Full_Rows(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<ol start=4><li><p>one</p></li><li>two<ul><li>in</li></ul></li></ol>",
+        "4. one\n5. two\n   - in\n")]
+    [InlineData("<ul><li><input type=checkbox checked> done</li><li><input type=checkbox> open</li></ul>",
+        "- [x] done\n- [ ] open\n")]
+    [InlineData("<dl><dt>Term</dt><dd><p>First.</p><p>Second.</p></dd></dl>", "**Term**\n\nFirst.\n\nSecond.\n")]
+    [InlineData("<details><summary>Why?</summary><p>Because.</p></details>", "**Why?**\n\nBecause.\n")]
+    public void Given_Lists_And_Definitions_Their_Structure_Is_Kept(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<blockquote><p>q</p></blockquote>", "> q\n")]
+    [InlineData("<p>H<sub>2</sub>O, <kbd>Esc</kbd>, <mark>new</mark></p>", "H2O, Esc, new\n")]
+    [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
+    [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]
+    public void Given_Quotes_Emphasis_And_Text_They_Read_As_Written(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Table_Of_Huge_Spans_It_Stays_Small()
+    {
+        // Arrange
+        var rows = string.Concat(Enumerable.Repeat("<tr><td colspan=100000 rowspan=100000>x</td></tr>", 2_000));
+
+        // Act
+        var markdown = Written($"<table>{rows}</table>");
+
+        // Assert
+        markdown.Length.Should().BeLessThan(2_000_000);
+    }
+
+    [Fact]
+    public void Given_Lists_Nested_Hundreds_Deep_The_Indentation_Stays_Bounded()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<ul><li>x", 250));
+
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Split('\n').Max(line => line.Length).Should().BeLessThan(40);
+    }
+
+    [Fact]
+    public void Given_A_Cancelled_Token_The_Converter_Stops()
+    {
+        // Arrange
+        var document = HtmlDom.Parse("<p>x</p>", Ct);
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        // Act
+        var write = () => MarkdownWriter.Write(document.Body!, cancelled.Token);
+
+        // Assert
+        write.Should().Throw<OperationCanceledException>();
+    }
+
+    private string Written(string html)
+    {
+        var document = HtmlDom.Parse(html, Ct);
+
+        return MarkdownWriter.Write(document.Body!, Ct);
+    }
+}
