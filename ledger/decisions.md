@@ -91,3 +91,13 @@ All accepted, for F1, except the last.
   routes default to a signed-in member.
 - **D24.** Limits count per instance (P1), no key cache, no scopes, only `Retry-After`: confirmed. S28 decides whether requests
   without a valid key need a limit per address.
+
+## Review of S04 (2026-12-21)
+
+All accepted, for F1.
+
+- **R4-1.** `ScrapeSlots.cs:39`: one gate whose limits change in place. Today a changed setting makes a new, empty limiter, so old
+  scrapes plus the new limit run and newcomers overtake the queue. Test: lower and raise both settings with a full queue.
+- **R4-2.** `ApiKeysAuditSource.cs:29`: the note names the key as it was at the event's version. Test: rotate, then rename.
+- **R4-3.** `SchemeSeparationTests.cs:105`: use `/api-keys`, a real page.
+- **R4-4.** Assert that `ApiKey.CreatedAt` and `.RevokedAt` are filled by the inline projection; fix them if they are not.
