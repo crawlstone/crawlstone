@@ -1,0 +1,24 @@
+namespace Flint.Features.Fetching.Judging;
+
+/// <summary>What the judge needs to know of a page's markup.</summary>
+internal sealed record HtmlOutline
+{
+    // Runs of white space count once; counting stops at HtmlScanner.EnoughText
+    public int VisibleCharacters { get; init; }
+
+    public int Scripts { get; init; }
+
+    public bool HasImage { get; init; }
+
+    public bool HasParagraph { get; init; }
+
+    // An element a script fills, still empty
+    public bool HasEmptyRoot { get; init; }
+
+    public bool AsksForScript { get; init; }
+
+    // The content of the first `meta http-equiv=refresh`
+    public string? Refresh { get; init; }
+
+    public static HtmlOutline Read(string html) => new HtmlScanner(html).Read();
+}

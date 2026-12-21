@@ -1,0 +1,203 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Judging;
+using Flint.Tests.Features.Fetching.Support;
+
+namespace Flint.Tests.Features.Fetching.Judging;
+
+public class PageJudgeTests : UnitTestBase
+{
+    private const string Challenge = "<title>Just a moment...</title>";
+
+    private const string Shell = "<html><body><div id=\"root\"></div><script src=\"/app.js\"></script></body></html>";
+
+    private FetchingTestData Pages => Data.Of<FetchingTestData>();
+
+    [Fact]
+    public void Given_An_Article_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(Pages.Page));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
+    }
+
+    [Fact]
+    public void Given_An_Article_About_A_Vendor_Its_Markers_Do_Not_Count()
+    {
+        // Arrange
+        var page = FetchedPages.Html($"{Pages.Page}<code>_cf_chl_opt</code>", 503);
+
+        // Act
+        var verdict = PageJudge.Judge(page);
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(404)]
+    [InlineData(500)]
+    public void Given_A_Marker_With_A_Status_Its_Vendor_Never_Sends_It_Does_Not_Count(int status)
+    {
+        // Arrange
+        var page = FetchedPages.Html($"{Challenge}<p>{Pages.Notice}</p>", status);
+
+        // Act
+        var verdict = PageJudge.Judge(page);
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData(403, "text/html")]
+    [InlineData(429, "text/html")]
+    [InlineData(403, "application/json")]
+    [InlineData(429, "application/pdf")]
+    public void Given_A_Refusing_Status_Alone_The_Page_Is_Blocked(int status, string contentType)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Of(Pages.Article, contentType, status));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Blocked);
+        verdict.Reason.Should().Be($"The site answered {status}");
+    }
+
+    [Theory]
+    [InlineData(401)]
+    [InlineData(404)]
+    [InlineData(405)]
+    [InlineData(410)]
+    [InlineData(500)]
+    [InlineData(503)]
+    public void Given_Another_Failing_Status_The_Site_Answered(int status)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html("", status));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData("<div id=\"root\"></div>")]
+    [InlineData("<div class=x id=app>\n  </div>")]
+    [InlineData("<main id='__next'><!-- filled later --></main>")]
+    [InlineData("<div id=\"__nuxt\"></div>")]
+    [InlineData("<app-root></app-root>")]
+    [InlineData("<noscript>You need to enable <b>JavaScript</b> to run this app.</noscript><p>Loading</p>")]
+    [InlineData("<div>Loading</div><script></script><script></script><script></script><script></script>"
+        + "<script></script><script></script>")]
+    public void Given_A_Page_Its_Script_Fills_It_Needs_The_Script(string body)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<html><body>{body}</body></html>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.NeedsScript);
+    }
+
+    [Theory]
+    [InlineData("<div id=\"root\"><p>Served with its content</p></div>")]
+    [InlineData("<div data-id=\"root\"></div><p>Short</p>")]
+    [InlineData("<noscript><img src=\"/pixel?type=javascript\"></noscript><p>Short</p>")]
+    [InlineData("<script></script><script></script><script></script><script></script><script></script>"
+        + "<script></script><p>Short</p>")]
+    public void Given_A_Short_Page_With_Content_Of_Its_Own_It_Is_Ok(string body)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<html><body>{body}</body></html>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_A_Long_Page_Beside_An_Empty_Root_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<div id=\"app\"></div>{Pages.Article}"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_A_Rendered_Shell_The_Browser_Found_Nothing()
+    {
+        // Arrange
+        var page = FetchedPages.Html(Shell) with
+        {
+            IsRendered = true
+        };
+
+        // Act
+        var verdict = PageJudge.Judge(page);
+
+        // Assert
+        verdict.State.Should().Be(PageState.Empty);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("<html><head><title>Only a title</title></head><body> \n&nbsp;</body></html>")]
+    [InlineData("<style>p { color: red }</style><!-- nothing -->")]
+    public void Given_Nothing_To_See_It_Is_Empty(string html)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(html));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Empty);
+    }
+
+    [Fact]
+    public void Given_An_Image_Alone_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html("<body><img src=\"/poster.png\"></body>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData("{}", "application/json")]
+    [InlineData("%PDF-1.7", "application/pdf")]
+    [InlineData("<div id=\"root\"></div>", "text/plain")]
+    [InlineData("%PDF-1.7", null)]
+    public void Given_Something_Else_Than_Html_It_Is_Ok_As_It_Is(string body, string? contentType)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Of(body, contentType));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_Markup_Without_A_Type_It_Is_Judged_As_Html()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Of(Shell, contentType: null));
+
+        // Assert
+        verdict.State.Should().Be(PageState.NeedsScript);
+    }
+
+    [Fact]
+    public void Given_A_Page_Of_A_Million_Nested_Tags_It_Is_Judged_All_The_Same()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<div><p a='", 400_000));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(html));
+
+        // Assert
+        verdict.Outcome.Should().Be(AttemptOutcome.Empty);
+    }
+}

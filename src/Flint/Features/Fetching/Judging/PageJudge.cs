@@ -1,0 +1,74 @@
+using Flint.Features.Fetching.Http;
+
+namespace Flint.Features.Fetching.Judging;
+
+/// <summary>Tells a page from a refusal, a shell and nothing at all (docs/plan/20-fetch-engine.md §3).</summary>
+internal static class PageJudge
+{
+    // Below it an app's shell is more likely than a short page
+    private const int ShellText = 200;
+
+    private const int ShellScripts = 5;
+
+    public static PageVerdict Judge(FetchedPage page)
+    {
+        var isHtml = IsHtml(page);
+        var text = isHtml || MediaTypes.IsText(page.ContentType)
+            ? PageText.Decode(page.Body, page.DeclaredEncoding)
+            : "";
+
+        var outline = HtmlOutline.Read(text);
+
+        if (ReasonOfBlock(page, text, outline) is { } reason) return new PageVerdict(PageState.Blocked, reason);
+        if (page.StatusCode is < 200 or >= 300) return PageVerdict.Ok;
+        if (page.Body.Length == 0) return new PageVerdict(PageState.Empty, "The site answered without a page");
+        if (!isHtml) return PageVerdict.Ok;
+
+        if (!page.IsRendered && NeedsScript(outline))
+            return new PageVerdict(PageState.NeedsScript, "The page is filled by its script");
+
+        return outline is { VisibleCharacters: 0, HasImage: false }
+            ? new PageVerdict(PageState.Empty, "The page shows no text and no image")
+            : PageVerdict.Ok;
+    }
+
+    // Without a type a browser looks at the content, and markup starts with a tag
+    private static bool IsHtml(FetchedPage page) =>
+        MediaTypes.Of(page.ContentType) is null
+            ? PageText.Decode(page.Body[..Math.Min(page.Body.Length, 512)], page.DeclaredEncoding)
+                .TrimStart()
+                .StartsWith('<')
+            : MediaTypes.IsHtml(page.ContentType);
+
+    private static string? ReasonOfBlock(FetchedPage page, string text, HtmlOutline outline)
+    {
+        var signatures = BlockSignatures.All;
+
+        var challenger = signatures.FirstOrDefault(signature => signature.HasChallengeHeader(page.Headers));
+        if (challenger is not null) return $"Challenge by {challenger.Vendor}";
+
+        // An article about a vendor quotes its markers too, but has more to say than a challenge
+        var marked = outline.VisibleCharacters < HtmlScanner.EnoughText
+            ? signatures.FirstOrDefault(signature => CanSend(signature, page.StatusCode) && signature.HasFragment(text))
+            : null;
+
+        if (marked is not null) return $"Refused by {marked.Vendor}";
+        if (page.StatusCode is not (403 or 429)) return null;
+
+        var hinted = signatures.FirstOrDefault(signature => signature.IsHinted(page.Headers));
+
+        return hinted is null
+            ? $"The site answered {page.StatusCode}"
+            : $"The site answered {page.StatusCode} through {hinted.Vendor}";
+    }
+
+    private static bool CanSend(BlockSignature signature, int status) =>
+        status is 202 or 401 or 403 or 405 or 429 or 503
+        || (status == 200 && signature.AnswersOk);
+
+    private static bool NeedsScript(HtmlOutline outline) =>
+        outline.VisibleCharacters < ShellText
+        && (outline.HasEmptyRoot
+            || outline.AsksForScript
+            || outline is { Scripts: > ShellScripts, HasParagraph: false });
+}
