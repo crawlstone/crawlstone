@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
@@ -9,6 +10,7 @@ namespace Flint.Features.Fetching.Robots;
 
 /// <summary>Whether a site lets Flint fetch a page (docs/plan/20-fetch-engine.md §6).</summary>
 internal sealed class RobotsPolicy(
+    EgressNetwork network,
     RedirectFollower redirects,
     IDocumentStore store,
     TimeProvider time,
@@ -16,6 +18,9 @@ internal sealed class RobotsPolicy(
     IOptionsMonitor<FetchingOptions> options)
 {
     private const string Unverified = "#unverified";
+
+    // As many sites as run at the same time by far, and small next to what the pages take
+    private const int KnownFiles = 500;
 
     // RFC 9309 asks for at least 500 KiB
     private static readonly BodyLimit Limit = new(500 * 1024, CutsOff: true);
@@ -26,68 +31,102 @@ internal sealed class RobotsPolicy(
 
     private static readonly TimeSpan FailureLifetime = TimeSpan.FromMinutes(10);
 
-    // One request per file, however many pages of a site start together
-    private readonly ConcurrentDictionary<string, Lazy<Task<RobotsEntry>>> _pending = new();
+    // How long a site may take to accept a connection once it left robots.txt unanswered
+    private static readonly TimeSpan DialLimit = TimeSpan.FromSeconds(2);
 
-    /// <summary>Allows everything while robots.txt is switched off, without asking for it.</summary>
+    // Parsed, since a crawl asks for each of its pages
+    private readonly ExpiringCache<KnownRobots> _known = new(KnownFiles, time);
+
+    // One request per file, however many pages of a site start together
+    private readonly ConcurrentDictionary<string, Lazy<Task<KnownRobots>>> _pending = new();
+
+    /// <summary>
+    /// Allows everything while robots.txt is switched off, without asking for it. Throws what keeps the site itself
+    /// from being reached.
+    /// </summary>
     public async Task<RobotsVerdict> CheckAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
         if (!options.CurrentValue.RespectRobots) return RobotsVerdict.Allowed;
 
-        var agent = options.CurrentValue.RobotsAgent;
-        var entry = await LoadOrFetchAsync(url, access, cancellationToken);
-        if (entry.Failure is not null) return new RobotsVerdict(entry.Failure, TimeSpan.Zero);
+        var robots = await FindAsync(url, access, cancellationToken);
+        if (robots.Failure is not null) return new RobotsVerdict(robots.Failure, TimeSpan.Zero);
 
-        var file = RobotsFile.Parse(entry.Content, agent);
-        var denial = file.Allows(url)
+        var denial = robots.File.Allows(url)
             ? null
-            : $"The robots.txt of {url.IdnHost} asks {agent} not to fetch this page";
+            : $"The robots.txt of {url.IdnHost} asks {robots.Agent} not to fetch this page";
 
-        return new RobotsVerdict(denial, file.CrawlDelay);
+        return new RobotsVerdict(denial, robots.File.CrawlDelay);
     }
 
     /// <summary>The file itself, for the sitemaps it names; one that can't be read names none.</summary>
     public async Task<RobotsFile> ReadAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
-        var entry = await LoadOrFetchAsync(url, access, cancellationToken);
-
-        return RobotsFile.Parse(entry.Content, options.CurrentValue.RobotsAgent);
+        try
+        {
+            var robots = await FindAsync(url, access, cancellationToken);
+            return robots.File;
+        }
+        catch (FlintException)
+        {
+            return RobotsFile.Empty;
+        }
     }
 
-    private async Task<RobotsEntry> LoadOrFetchAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
+    private async Task<KnownRobots> FindAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
+        // Over http too, which may redirect to an https that nobody checked
         var origin = Origins.Of(url);
-        var id = access.SkipTls && url.Scheme == Uri.UriSchemeHttps
+        var id = access.SkipTls
             ? origin + Unverified
             : origin;
+
+        if (Remembered(id) is { } known) return known;
 
         // Shared, so it runs on its own limit and a caller that gives up leaves the others their answer
         var file = new Uri($"{origin}/robots.txt");
         var pending = _pending.GetOrAdd(
-            id, key => new Lazy<Task<RobotsEntry>>(() => LoadOrFetchAsync(key, file, access)));
+            id, key => new Lazy<Task<KnownRobots>>(() => LoadOrFetchAsync(key, file, access)));
 
         return await pending.Value.WaitAsync(cancellationToken);
     }
 
-    // Looks into the store itself: a caller that looked before it might have missed what the last fetch just stored
-    private async Task<RobotsEntry> LoadOrFetchAsync(string id, Uri url, RobotsAccess access)
+    // Rules read for the agent of a changed setting are of no use
+    private KnownRobots? Remembered(string id) =>
+        _known.Find(id) is { } known && known.Agent == options.CurrentValue.RobotsAgent
+            ? known
+            : null;
+
+    // Looks again itself: a caller that looked before it might have missed what the last fetch just stored
+    private async Task<KnownRobots> LoadOrFetchAsync(string id, Uri url, RobotsAccess access)
     {
         try
         {
-            await using var session = store.LightweightSession();
-            var known = await session.LoadAsync<RobotsEntry>(id);
-            if (known is not null && known.ExpiresAt > time.GetUtcNow()) return known;
+            if (Remembered(id) is { } known) return known;
 
-            var entry = await FetchAsync(id, url, access);
-            session.Store(entry);
-            await session.SaveChangesAsync();
+            var agent = options.CurrentValue.RobotsAgent;
+            var entry = await LoadOrFetchEntryAsync(id, url, access);
+            var robots = new KnownRobots(agent, entry.Failure, RobotsFile.Parse(entry.Content, agent));
+            _known.Store(id, robots, entry.ExpiresAt);
 
-            return entry;
+            return robots;
         }
         finally
         {
             _pending.TryRemove(id, out _);
         }
+    }
+
+    private async Task<RobotsEntry> LoadOrFetchEntryAsync(string id, Uri url, RobotsAccess access)
+    {
+        await using var session = store.LightweightSession();
+        var known = await session.LoadAsync<RobotsEntry>(id);
+        if (known is not null && known.ExpiresAt > time.GetUtcNow()) return known;
+
+        var entry = await FetchAsync(id, url, access);
+        session.Store(entry);
+        await session.SaveChangesAsync();
+
+        return entry;
     }
 
     private async Task<RobotsEntry> FetchAsync(string id, Uri url, RobotsAccess access)
@@ -98,6 +137,7 @@ internal sealed class RobotsPolicy(
             Purpose = FetchPurpose.Robots
         };
 
+        var asked = url;
         using var timeout = new CancellationTokenSource(FetchLimit, clock.Provider);
 
         try
@@ -105,19 +145,44 @@ internal sealed class RobotsPolicy(
             var answer = await redirects.FollowAsync(visit, EnterFreely, timeout.Token);
             return EntryOf(id, answer);
         }
-        catch (FlintException exception)
+        catch (FlintException exception) when (asked.IdnHost != url.IdnHost || !IsUnreachable(exception))
         {
             return Failed(id, $"could not be read: {exception.Message}");
         }
         catch (OperationCanceledException)
         {
+            await EnsureReachableAsync(asked);
             return Failed(id, $"did not answer within {FetchLimit.TotalSeconds:0} seconds");
+        }
+
+        // Outside the gate: a page that waits for this answer would otherwise wait behind the pages that wait for it
+        Task<IDisposable?> EnterFreely(Uri hop, bool isNewOrigin, CancellationToken cancellationToken)
+        {
+            asked = hop;
+            return Task.FromResult<IDisposable?>(null);
         }
     }
 
-    // Outside the gate: a page that waits for this answer would otherwise wait behind the pages that wait for it
-    private static Task<IDisposable?> EnterFreely(Uri url, bool isNewOrigin, CancellationToken cancellationToken) =>
-        Task.FromResult<IDisposable?>(null);
+    // The page would end the same, so its caller learns that the site is down and nothing about robots.txt
+    private static bool IsUnreachable(FlintException exception) =>
+        exception.Error.Code is ErrorCode.TlsFailed or ErrorCode.DnsFailed
+        || NetworkFailures.StageOf(exception) is FailureStage.Unreachable;
+
+    private async Task EnsureReachableAsync(Uri url)
+    {
+        using var timeout = new CancellationTokenSource(DialLimit, clock.Provider);
+
+        try
+        {
+            var site = new DnsEndPoint(url.IdnHost, url.Port);
+            await using var connection = await network.DialSiteAsync(site, timeout.Token);
+        }
+        catch (Exception exception)
+        {
+            var failure = new HttpRequestException(HttpRequestError.ConnectionError, exception.Message, exception);
+            throw NetworkFailures.Translate(failure, url);
+        }
+    }
 
     private RobotsEntry EntryOf(string id, HttpAnswer answer)
     {

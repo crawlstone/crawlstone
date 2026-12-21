@@ -8,6 +8,8 @@ internal sealed record RobotsFile(
 {
     private const string OwnPath = "/robots.txt";
 
+    public static RobotsFile Empty { get; } = new([], [], TimeSpan.Zero);
+
     public static RobotsFile Parse(string content, string agent) => new RobotsParser(agent).Parse(content);
 
     /// <summary>The longest matching rule wins, and allow wins a tie.</summary>

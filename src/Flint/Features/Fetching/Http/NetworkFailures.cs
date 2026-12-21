@@ -20,6 +20,28 @@ internal static class NetworkFailures
         return new FlintException(new FlintError(code, message), exception);
     }
 
+    public static FailureStage StageOf(FlintException failure) =>
+        failure.Error.Code switch
+        {
+            ErrorCode.Timeout => FailureStage.Broken,
+            ErrorCode.TlsFailed => IsUntrusted(failure) ? FailureStage.Final : FailureStage.Broken,
+            ErrorCode.ConnectionFailed => HasConnected(failure) ? FailureStage.Broken : FailureStage.Unreachable,
+            _ => FailureStage.Final
+        };
+
+    // The check of a certificate throws by itself, an alert of the other side arrives as the cause
+    private static bool IsUntrusted(FlintException failure) =>
+        Chain(failure).OfType<AuthenticationException>().Any(exception => exception.InnerException is null);
+
+    private static bool HasConnected(FlintException failure)
+    {
+        var chain = Chain(failure).ToList();
+
+        return !HasError(chain, HttpRequestError.ConnectionError)
+            && !HasError(chain, HttpRequestError.ProxyTunnelError)
+            && !chain.OfType<TimeoutException>().Any();
+    }
+
     private static (ErrorCode Code, string Message) Describe(IReadOnlyList<Exception> chain, string host)
     {
         if (chain.Any(IsTlsFailure))

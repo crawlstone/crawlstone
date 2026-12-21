@@ -4,6 +4,7 @@ using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Options;
+using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +13,8 @@ namespace Flint.Tests.Features.Fetching.Robots;
 public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 {
     private const string Everything = "User-agent: *\nDisallow: /";
+
+    public static TheoryData<string> Refused => RefusedHosts.All;
 
     [Fact]
     public async Task Given_A_Disallowed_Page_It_Is_Not_Asked_For()
@@ -251,7 +254,7 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
     {
         // Arrange
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
-        await Fetching(PageAt(host.SecureUrl("/"))).Assert.FailsWithAsync(ErrorCode.RobotsDenied);
+        await Fetching(PageAt(host.SecureUrl("/"))).Assert.FailsWithAsync(ErrorCode.TlsFailed);
         var request = PageAt(host.SecureUrl("/")) with
         {
             SkipTls = true
@@ -262,6 +265,102 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
 
         // Assert
         outcome.Page.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Is_Down_The_Caller_Learns_That_And_Nothing_Of_Robots_Txt()
+    {
+        // Arrange
+        var url = new Uri($"http://{Site.NewHost().Name}:{DeadPorts.Next()}/");
+
+        // Act
+        var error = await Fetching(PageAt(url)).Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        error.Message.Should().StartWith("The host ");
+        error.Message.Should().NotContain("robots");
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Accepts_No_Connection_The_Caller_Learns_That_Too()
+    {
+        // Arrange
+        using var full = new FullListener();
+        var url = new Uri($"http://{Site.NewHost().Name}:{full.Port}/");
+
+        // Act
+        var error = await Fetching(PageAt(url)).Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        error.Message.Should().NotContain("robots");
+    }
+
+    [Fact]
+    public async Task Given_A_Robots_Txt_On_A_Host_That_Is_Down_Nothing_Is_Allowed()
+    {
+        // Arrange
+        var other = $"http://{Site.NewHost().Name}:{DeadPorts.Next()}/robots.txt";
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Redirect(other));
+
+        // Act & Assert
+        await Fetching(PageAt(host.Url("/"))).Assert.FailsWithAsync(ErrorCode.RobotsDenied);
+    }
+
+    [Theory]
+    [MemberData(nameof(Refused))]
+    public async Task Given_A_Robots_Txt_That_Redirects_To_A_Refused_Host_Nothing_Is_Allowed(string refused)
+    {
+        // Arrange
+        var target = new Uri($"http://{refused}:{Site.Port}/rules");
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Redirect(target));
+
+        // Act
+        await Fetching(PageAt(host.Url("/"))).Assert.FailsWithAsync(ErrorCode.RobotsDenied);
+
+        // Assert
+        host.Paths.Should().Equal("/robots.txt");
+        Site.Requests.Should().NotContain(request => request.Path == "/rules");
+    }
+
+    [Fact]
+    public async Task Given_An_Unverified_Answer_Over_Http_It_Does_Not_Bind_A_Caller_That_Checks()
+    {
+        // Arrange
+        var rules = Site.NewHost().Robots(Everything);
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(Pages.Page))
+            .Answer("/robots.txt", SiteAnswers.InTurn(
+                SiteAnswers.Redirect(rules.SecureUrl("/robots.txt")),
+                SiteAnswers.Status(404)));
+
+        var trusting = PageAt(host.Url("/")) with
+        {
+            SkipTls = true
+        };
+
+        await Fetching(trusting).Assert.FailsWithAsync(ErrorCode.RobotsDenied);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_A_File_Read_Before_The_Next_Page_Needs_No_Store()
+    {
+        // Arrange
+        var host = Site.NewHost().Robots(Everything);
+        await CheckAsync(host.Url("/a"));
+        await WipeAsync<RobotsEntry>();
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/b"));
+
+        // Assert
+        host.Paths.Should().Equal("/robots.txt");
+        verdict.IsAllowed.Should().BeFalse();
     }
 
     private Task<RobotsVerdict> CheckAsync(Uri url) =>

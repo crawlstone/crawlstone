@@ -19,8 +19,11 @@ internal static class HttpTunnel
         var status = await ReadStatusAsync(proxy, cancellationToken);
         if (status is >= 200 and < 300) return;
 
-        throw new FlintException(new FlintError(
-            ErrorCode.ConnectionFailed, $"The egress proxy opened no connection to {target.Host} (status {status})"));
+        var message = $"The egress proxy opened no connection to {target.Host} (status {status})";
+
+        throw new FlintException(
+            new FlintError(ErrorCode.ConnectionFailed, message),
+            new HttpRequestException(HttpRequestError.ProxyTunnelError, message));
     }
 
     private static byte[] CreateRequest(DnsEndPoint target, NetworkCredential? credentials)
