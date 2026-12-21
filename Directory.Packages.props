@@ -2,18 +2,28 @@
 
   <ItemGroup>
     <PackageVersion Include="Alba" Version="8.5.3" />
+    <PackageVersion Include="AngleSharp" Version="1.11.3" />
     <!-- Pinned: the seeded test data for a seed changes with the version -->
     <PackageVersion Include="Bogus" Version="[35.6.5]" />
     <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <!-- The contract tests drive the compat facade with it; src/Flint.Tests.SdkFloor overrides it with 1.0.0 -->
+    <PackageVersion Include="firecrawl-sdk" Version="[1.17.0]" />
     <!-- Pinned: version 8 changed its license -->
     <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />
     <PackageVersion Include="Marten" Version="9.64.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <!-- Transitive of the OpenIdConnect package, whose own 10.0.2 has a known vulnerability (GHSA-jhxf-6qff-p2jg) -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!-- Build-time only (RS0030) -->
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    <!-- The 10.x line Typeshift builds against (docs/plan/research/stack.md) -->
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
+    <PackageVersion Include="NJsonSchema" Version="11.6.2" />
     <!-- The 9.x line Marten 9 depends on -->
     <PackageVersion Include="Npgsql" Version="9.0.5" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="9.0.5" />
@@ -21,6 +31,10 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
+    <PackageVersion Include="ReverseMarkdown" Version="6.5.1" />
+    <PackageVersion Include="SmartReader" Version="0.13.0" />
+    <PackageVersion Include="Tabula" Version="1.0.1" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="WolverineFx" Version="6.68.4" />
     <PackageVersion Include="WolverineFx.Http" Version="6.68.4" />

@@ -34,6 +34,7 @@
     <PackageReference Include="Alba" />
     <PackageReference Include="Bogus" />
     <PackageReference Include="bunit" />
+    <PackageReference Include="firecrawl-sdk" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="Npgsql" />
