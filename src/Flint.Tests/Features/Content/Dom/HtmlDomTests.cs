@@ -1,0 +1,74 @@
+using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Tests.Features.Content.Dom;
+
+public class HtmlDomTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("<div>")]
+    [InlineData("<span>")]
+    [InlineData("<ul><li>")]
+    [InlineData("<blockquote>")]
+    [InlineData("<table><tr><td>")]
+    public void Given_Megabytes_Of_Nesting_The_Dom_Stays_Shallow_And_Keeps_The_Text(string tag)
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat(tag, 50_000)) + "needle";
+
+        // Act
+        var document = HtmlDom.Parse(html, Ct);
+
+        // Assert
+        DepthOf(document.Body!).Should().BeLessThan(512);
+        document.Body!.TextContent.Should().Be("needle");
+    }
+
+    [Fact]
+    public void Given_Too_Many_Elements_It_Is_Too_Large()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<br>", HtmlDom.MaxElements));
+
+        // Act
+        var thrown = Record.Exception(() => HtmlDom.Parse(html, Ct));
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
+    }
+
+    [Fact]
+    public void Given_A_Cancelled_Token_The_Parser_Stops()
+    {
+        // Arrange
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        // Act
+        var parse = () => HtmlDom.Parse("<p>x</p>", cancelled.Token);
+
+        // Assert
+        parse.Should().Throw<OperationCanceledException>();
+    }
+
+    private static int DepthOf(INode root)
+    {
+        var deepest = 0;
+        var pending = new Stack<(INode Node, int Depth)>();
+        pending.Push((root, 0));
+
+        while (pending.TryPop(out var next))
+        {
+            deepest = Math.Max(deepest, next.Depth);
+
+            foreach (var child in next.Node.ChildNodes)
+            {
+                pending.Push((child, next.Depth + 1));
+            }
+        }
+
+        return deepest;
+    }
+}
