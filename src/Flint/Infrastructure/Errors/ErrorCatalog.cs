@@ -10,6 +10,8 @@ public static class ErrorCatalog
         {
             ErrorCode.InvalidRequest => Row("invalid_request", 400, "Invalid request"),
             ErrorCode.Unauthorized => Row("unauthorized", 401, "Unauthorized"),
+            ErrorCode.Forbidden => Row("forbidden", 403, "Forbidden"),
+            ErrorCode.MethodNotAllowed => Row("method_not_allowed", 405, "Method not allowed"),
             ErrorCode.BlockedAddress => Row("blocked_address", 400, "Address refused"),
             ErrorCode.RobotsDenied => Row("robots_denied", 403, "Disallowed by robots.txt"),
             ErrorCode.NotFound => Row("not_found", 404, "Not found"),
@@ -64,7 +66,9 @@ public static class ErrorCatalog
         {
             400 or 415 => ErrorCode.InvalidRequest,
             401 => ErrorCode.Unauthorized,
+            403 => ErrorCode.Forbidden,
             404 => ErrorCode.NotFound,
+            405 => ErrorCode.MethodNotAllowed,
             408 => ErrorCode.Timeout,
             413 => ErrorCode.TooLarge,
             422 => ErrorCode.Unprocessable,

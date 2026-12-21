@@ -164,6 +164,22 @@ public class SchemeSeparationTests(ProductionFixture fixture) : TestBase(fixture
         });
     }
 
+    [Fact]
+    public async Task Given_A_Session_Without_The_Group_A_Refused_Request_Names_Its_Code()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Url("/_blazor/negotiate?negotiateVersion=1");
+            scenario.SignedInWith(Fixture, "staff");
+            scenario.StatusCodeShouldBe(403);
+        });
+
+        // Assert
+        var problem = await result.ReadAsTextAsync();
+        problem.Should().Contain("\"code\":\"forbidden\"");
+    }
+
     private Task<IssuedApiKey> IssueAsync()
     {
         var member = new Caller(CallerKind.User, null, Key.Member);

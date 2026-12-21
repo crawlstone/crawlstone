@@ -123,6 +123,22 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
         problem.GetProperty("requestId").GetString().Should().NotBeEmpty();
     }
 
+    [Fact]
+    public async Task Given_A_Method_The_Route_Does_Not_Take_The_Problem_Has_A_Code()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Delete.Url("/api/v1/status");
+            scenario.StatusCodeShouldBe(405);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("code").GetString().Should().Be("method_not_allowed");
+        problem.GetProperty("type").GetString().Should().Be("https://flint/errors/method_not_allowed");
+    }
+
     [Theory]
     [InlineData("/v2/nothing")]
     [InlineData("/files/a/b")]

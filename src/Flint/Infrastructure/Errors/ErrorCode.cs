@@ -5,6 +5,8 @@ public enum ErrorCode
 {
     InvalidRequest,
     Unauthorized,
+    Forbidden,
+    MethodNotAllowed,
     BlockedAddress,
     RobotsDenied,
     NotFound,

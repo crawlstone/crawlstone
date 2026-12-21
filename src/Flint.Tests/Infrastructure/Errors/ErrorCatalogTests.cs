@@ -8,6 +8,8 @@ public class ErrorCatalogTests : UnitTestBase
     [Theory]
     [InlineData(ErrorCode.InvalidRequest, "invalid_request", 400, 400)]
     [InlineData(ErrorCode.Unauthorized, "unauthorized", 401, 401)]
+    [InlineData(ErrorCode.Forbidden, "forbidden", 403, 403)]
+    [InlineData(ErrorCode.MethodNotAllowed, "method_not_allowed", 405, 405)]
     [InlineData(ErrorCode.BlockedAddress, "blocked_address", 400, 400)]
     [InlineData(ErrorCode.RobotsDenied, "robots_denied", 403, 403)]
     [InlineData(ErrorCode.NotFound, "not_found", 404, 404)]
