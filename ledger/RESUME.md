@@ -107,6 +107,6 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-21)
 
-- Landed: bootstrap, plan, S01 to S05 (reviewed).
-- Running: F1 (slot 2), S07 (slot 1, with the rulings on S03 first).
-- Next: S06 as soon as F1 has landed, F2 (hostile pages, high findings) in the slot after; then S08, S09. F2 comes before S12.
+- Landed: bootstrap, plan, S01 to S05 (reviewed), F1 (review running).
+- Running: S06 (slot 2), S07 (slot 1, with the rulings on S03 first).
+- Next: F2 (hostile pages, high findings) in the first free slot; then S08, S09. F2 comes before S12.

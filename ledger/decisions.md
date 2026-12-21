@@ -159,3 +159,8 @@ read from the code, not measured.
 - **R5-11.** `ContentReader.cs:25`: the limit starts when the work starts; waiting uses the caller's token.
 - **R5-12, with D32.** `HostileInputTests` assert how the work grows (n against 4n, counted), at the real limits, with the cases above.
 - **R5-13, new.** An image with an empty `alt` and no caption is decoration: left out of the markdown, kept in `Images`.
+
+## F1 hand-back (2026-12-21)
+
+- **D33.** `forbidden` (403) and `method_not_allowed` (405) join the catalog of 10 §1.1.
+- **D34 → S08.** A compat problem writer is registered before `AddProblemDetails`, or it is not asked.
