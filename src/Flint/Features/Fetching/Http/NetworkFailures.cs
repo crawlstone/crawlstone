@@ -20,6 +20,10 @@ internal static class NetworkFailures
         return new FlintException(new FlintError(code, message), exception);
     }
 
+    /// <summary>For a connection that never came about, whatever the socket threw.</summary>
+    public static FlintException TranslateDial(Exception exception, Uri url) =>
+        Translate(new HttpRequestException(HttpRequestError.ConnectionError, exception.Message, exception), url);
+
     public static FailureStage StageOf(FlintException failure) =>
         failure.Error.Code switch
         {

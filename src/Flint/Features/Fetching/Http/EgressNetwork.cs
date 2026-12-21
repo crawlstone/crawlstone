@@ -10,6 +10,8 @@ namespace Flint.Features.Fetching.Http;
 /// <summary>Opens every connection of a fetch, and only to what the guard let through.</summary>
 internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> options)
 {
+    private const string Socks5 = "socks5";
+
     private readonly Uri? _systemProxy = options.Value.SystemProxyAddress;
 
     /// <summary>Refuses a URL before anything is asked of its host.</summary>
@@ -22,6 +24,18 @@ internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> 
             await guard.ResolveAsync(url.IdnHost, url.Port, cancellationToken);
         else
             await guard.EnsureProxiedAsync(url.IdnHost, url.Port, cancellationToken);
+    }
+
+    /// <summary>A connection to a site as its egress says: the ways of `DialSiteAsync`, or through a proxy.</summary>
+    public async Task<Stream> DialAsync(DnsEndPoint site, Egress egress, CancellationToken cancellationToken)
+    {
+        if (egress.Proxy is not { } proxy) return await DialSiteAsync(site, cancellationToken);
+
+        await guard.EnsureProxiedAsync(site.Host, site.Port, cancellationToken);
+        var address = new DnsEndPoint(proxy.Address.IdnHost, proxy.Address.Port);
+        var stream = await DialProxyAsync(address, cancellationToken);
+
+        return await OpenTunnelAsync(stream, proxy.Address, proxy.Credentials, site, cancellationToken);
     }
 
     /// <summary>A connection to a site: to an address just checked, or through the system proxy.</summary>
@@ -67,12 +81,25 @@ internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> 
         Uri systemProxy, DnsEndPoint target, CancellationToken cancellationToken)
     {
         var stream = await ConnectAsync(systemProxy.IdnHost, systemProxy.Port, cancellationToken);
+
+        return await OpenTunnelAsync(stream, systemProxy, CredentialsOf(systemProxy), target, cancellationToken);
+    }
+
+    // Takes the connection over and closes it when the proxy opens no tunnel
+    private static async Task<Stream> OpenTunnelAsync(
+        Stream stream, Uri proxy, NetworkCredential? credentials, DnsEndPoint target,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            if (systemProxy.Scheme == Uri.UriSchemeHttps)
-                stream = await SecureAsync(stream, systemProxy.IdnHost, cancellationToken);
+            if (proxy.Scheme == Uri.UriSchemeHttps)
+                stream = await SecureAsync(stream, proxy.IdnHost, cancellationToken);
 
-            await HttpTunnel.OpenAsync(stream, target, CredentialsOf(systemProxy), cancellationToken);
+            if (proxy.Scheme == Socks5)
+                await SocksTunnel.OpenAsync(stream, target, credentials, cancellationToken);
+            else
+                await HttpTunnel.OpenAsync(stream, target, credentials, cancellationToken);
+
             return stream;
         }
         catch

@@ -102,7 +102,7 @@ internal sealed class HttpEgressPool : IDisposable
 
         handler.Proxy = new WebProxy(proxy.Address)
         {
-            Credentials = proxy.User is null ? null : new NetworkCredential(proxy.User, proxy.Password)
+            Credentials = proxy.Credentials
         };
 
         handler.ConnectCallback = async (context, ct) => await _network.DialProxyAsync(context.DnsEndPoint, ct);

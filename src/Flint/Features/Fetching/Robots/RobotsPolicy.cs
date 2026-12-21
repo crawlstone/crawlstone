@@ -179,8 +179,7 @@ internal sealed class RobotsPolicy(
         }
         catch (Exception exception)
         {
-            var failure = new HttpRequestException(HttpRequestError.ConnectionError, exception.Message, exception);
-            throw NetworkFailures.Translate(failure, url);
+            throw NetworkFailures.TranslateDial(exception, url);
         }
     }
 
