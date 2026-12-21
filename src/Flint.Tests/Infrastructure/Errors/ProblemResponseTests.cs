@@ -140,6 +140,27 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
     }
 
     [Theory]
+    [InlineData("/api/v1/nothing", 404)]
+    [InlineData("/api/test/problem/RateLimited", 429)]
+    public async Task Given_A_Caller_That_Accepts_No_Json_The_Problem_Still_Has_The_Request_Id(string url, int status)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(url);
+            scenario.WithRequestHeader("accept", "text/plain");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        var requestId = result.Context.Response.Headers[RequestIds.Header].ToString();
+
+        result.Context.Response.ContentType.Should().StartWith("application/problem+json");
+        problem.GetProperty("requestId").GetString().Should().Be(requestId);
+    }
+
+    [Theory]
     [InlineData("/v2/nothing")]
     [InlineData("/files/a/b")]
     public async Task Given_A_Route_Of_A_Program_No_Page_Answers(string url)
