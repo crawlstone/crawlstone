@@ -15,6 +15,7 @@ public static class ApiKeysRegistration
         // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
         public IServiceCollection AddApiKeys()
         {
+            services.AddSingleton<ScrapeSlots>();
             services.AddSingleton<ApiKeyStorage>();
             services.AddSingleton<RequestLimiter>();
             services.AddSingleton<ApiKeyAdministration>();
