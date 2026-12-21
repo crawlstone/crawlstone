@@ -1,0 +1,25 @@
+using Bogus;
+
+namespace Flint.Tests.Features.Scraping.Support;
+
+public class ScrapingTestData(Faker faker) : ITestData<ScrapingTestData>
+{
+    private static readonly string[] Titles = ["Zirbenholz im Winter", "Wanderwege am Dachstein", "Käse aus dem Pinzgau"];
+
+    public string Title { get; } = faker.PickRandom(Titles);
+
+    public string Text { get; } = $"Preisliste {faker.Random.AlphaNumeric(8)}";
+
+    public string Changed { get; } = $"Neue Preise {faker.Random.AlphaNumeric(8)}";
+
+    public string Secret { get; } = $"geheim-{faker.Random.AlphaNumeric(12)}";
+
+    public string Page =>
+        $"""
+        <html><head><title>{Title}</title><script>secretScript()</script></head>
+        <body><main><h1>{Title}</h1><p>{Text}</p><a href="/next">Weiter</a><img src="/a.png" alt="Bild"></main></body>
+        </html>
+        """;
+
+    public static ScrapingTestData Create(Faker faker) => new(faker);
+}

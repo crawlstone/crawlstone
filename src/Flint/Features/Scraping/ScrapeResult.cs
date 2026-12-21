@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Flint.Features.Content;
 
 namespace Flint.Features.Scraping;
@@ -35,6 +36,10 @@ public sealed record ScrapeResult
     public ActionOutputs? Actions { get; init; }
 
     public PageMetadata Metadata { get; init; } = new();
+
+    // Every link of the whole page, for the crawler; no caller asked for them
+    [JsonIgnore]
+    public IReadOnlyList<Uri> DiscoveredLinks { get; init; } = [];
 
     public required FetchInfo Fetch { get; init; }
 

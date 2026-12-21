@@ -12,6 +12,7 @@ public static class ScrapingRegistration
             services.AddSingleton<PageCache>();
             services.AddSingleton<PageSource>();
             services.AddSingleton<PageFlights>();
+            services.AddSingleton<IScraper, Scraper>();
 
             // The sweep finds what has expired by it
             services.ConfigureMarten(options =>

@@ -1,0 +1,108 @@
+using Flint.Features.Activity;
+using Flint.Features.ApiKeys;
+using Flint.Features.Content;
+using Flint.Features.Fetching;
+using Flint.Features.Scraping.Caching;
+using Flint.Features.Scraping.Requests;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Scraping;
+
+/// <summary>From a request to its result: a slot, the page, its content, all within the request's timeout.</summary>
+internal sealed class Scraper(
+    RequestLog log, ScrapeSlots slots, PageSource pages, IContentReader reader, NetworkClock clock)
+    : IScraper
+{
+    public Task<ScrapeResult> ScrapeAsync(ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
+    {
+        var kind = caller.Kind is CallerKind.Job
+            ? RequestKind.JobPage
+            : RequestKind.Scrape;
+
+        var target = request with
+        {
+            Url = TargetUrl.Complete(request.Url)
+        };
+
+        return log.RecordAsync(
+            kind, caller, entry => ScrapeAsync(new ScrapeRun(target, caller, entry), cancellationToken));
+    }
+
+    private async Task<ScrapeResult> ScrapeAsync(ScrapeRun run, CancellationToken cancellationToken)
+    {
+        var start = clock.Now;
+        using var span = ScrapingTelemetry.Start(run.Request.Url);
+
+        try
+        {
+            var result = await PerformAsync(run, cancellationToken);
+            ScrapingTelemetry.Succeeded(span, result.Fetch, clock.Since(start));
+
+            return result;
+        }
+        catch (Exception exception)
+        {
+            ScrapingTelemetry.Failed(span, exception, clock.Since(start));
+            throw;
+        }
+    }
+
+    private async Task<ScrapeResult> PerformAsync(ScrapeRun run, CancellationToken cancellationToken)
+    {
+        run.Entry.Describe(run.Request.Url, LoggedOptions.Of(run.Request));
+        ScrapeRequestRules.Check(run.Request);
+        BrowserOutputs.EnsureNone(run.Request);
+        ModelFormats.EnsureOthers(run.Request.Formats);
+
+        using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
+
+        try
+        {
+            using var slot = await EnterAsync(run.Caller, deadline.Token);
+            return await ReadAsync(run, deadline);
+        }
+        catch (OperationCanceledException exception) when (deadline.HasPassed)
+        {
+            throw new FlintException(TimedOut(run), exception);
+        }
+    }
+
+    // A job has a limit of its own, and nobody waits for its answer
+    private async Task<IDisposable?> EnterAsync(Caller caller, CancellationToken cancellationToken) =>
+        caller.Kind is CallerKind.Job
+            ? null
+            : await slots.EnterAsync(cancellationToken);
+
+    private async Task<ScrapeResult> ReadAsync(ScrapeRun run, Deadline deadline)
+    {
+        var start = clock.Now;
+        var obtained = await GetPageAsync(run, deadline);
+        var duration = clock.Since(start);
+        run.Entry.Fetched(ScrapeResults.LoggedFetchOf(obtained));
+
+        var needs = ScrapeResults.NeedsOf(run.Request.Formats);
+        var page = obtained.Outcome.Page;
+        var content = await reader.ReadAsync(page, run.Request.Content, needs, deadline.Token);
+        var result = ScrapeResults.Of(run, obtained, content, duration);
+        run.Entry.Succeed(result.Warnings);
+
+        return result;
+    }
+
+    // The fetch had only what the slot left over, but the caller knows the limit of the whole request
+    private async Task<ObtainedPage> GetPageAsync(ScrapeRun run, Deadline deadline)
+    {
+        try
+        {
+            return await pages.GetAsync(run.Request, deadline);
+        }
+        catch (FlintException exception) when (exception.Error.Code is ErrorCode.Timeout)
+        {
+            throw new FlintException(TimedOut(run), exception);
+        }
+    }
+
+    private static FlintError TimedOut(ScrapeRun run) =>
+        new(ErrorCode.Timeout, $"The page was not ready within {run.Timeout.TotalSeconds:0.#} seconds.");
+}
