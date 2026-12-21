@@ -95,6 +95,8 @@ public class UrlNormalizerTests : UnitTestBase
     [InlineData("https://example.org:8443/a")]
     [InlineData("https://example.org/a?x=1")]
     [InlineData("https://example.org/a#/b")]
+    [InlineData("https://alice@example.org/a")]
+    [InlineData("https://example.org/a//")]
     public void Given_Another_Page_The_Key_Differs(string url)
     {
         // Act

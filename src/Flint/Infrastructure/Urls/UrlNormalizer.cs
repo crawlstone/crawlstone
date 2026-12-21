@@ -30,18 +30,12 @@ public static class UrlNormalizer
 
         return normalized;
     }
-    private static string Write(Uri url)
-    {
-        var userInfo = url.UserInfo.Length == 0
-            ? ""
-            : NormalizeEscapes(url.GetComponents(UriComponents.UserInfo, UriFormat.UriEscaped)) + "@";
-
-        return $"{url.Scheme}://{userInfo}{AuthorityOf(url)}{PathOf(url)}{QueryOf(url)}{FragmentOf(url)}";
-    }
+    private static string Write(Uri url) =>
+        $"{url.Scheme}://{UserInfoOf(url)}{AuthorityOf(url)}{PathOf(url)}{QueryOf(url)}{FragmentOf(url)}";
 
     /// <summary>
     /// What counts as the same page within one job and in map results: `http` and `https`, `www.` and the bare host,
-    /// and a trailing slash don't tell two URLs apart.
+    /// and one trailing slash don't tell two URLs apart.
     /// </summary>
     public static string SamePageKey(Uri url)
     {
@@ -51,9 +45,12 @@ public static class UrlNormalizer
             ? authority[4..]
             : authority;
 
-        var path = PathOf(url).TrimEnd('/');
+        var path = PathOf(url);
+        var trimmed = path.EndsWith('/')
+            ? path[..^1]
+            : path;
 
-        return $"{host}{path}{QueryOf(url)}{FragmentOf(url)}";
+        return $"{UserInfoOf(url)}{host}{trimmed}{QueryOf(url)}{FragmentOf(url)}";
     }
 
     private static void ThrowUnlessWeb(Uri url)
@@ -61,6 +58,11 @@ public static class UrlNormalizer
         if (!url.IsAbsoluteUri || (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps))
             throw new ArgumentException("Only absolute http and https URLs have a normal form", nameof(url));
     }
+
+    private static string UserInfoOf(Uri url) =>
+        url.UserInfo.Length == 0
+            ? ""
+            : NormalizeEscapes(url.GetComponents(UriComponents.UserInfo, UriFormat.UriEscaped)) + "@";
 
     // IdnHost is the punycode form, without the brackets of an IPv6 address
     private static string AuthorityOf(Uri url)
