@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -46,6 +47,8 @@ public class FetchingSettingsTests : UnitTestBase
     [Theory]
     [InlineData("RobotsAgent", "Flint Bot")]
     [InlineData("RobotsAgent", "")]
+    [InlineData("UserAgent", "Flint\r\nX-Smuggled: 1")]
+    [InlineData("AcceptLanguage", "de\nX-Smuggled: 1")]
     [InlineData("HostConcurrency", "0")]
     [InlineData("HostDelayMs", "-1")]
     [InlineData("ConnectTimeoutSeconds", "0")]
@@ -77,6 +80,7 @@ public class FetchingSettingsTests : UnitTestBase
         using var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
             .AddFetching()
+            .AddRuntimeSettings(typeof(FetchingOptions).Assembly)
             .BuildServiceProvider();
 
         return services.GetRequiredService<IOptions<T>>().Value;

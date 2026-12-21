@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Flint.Tests.Features.Fetching.Support;
@@ -10,5 +11,6 @@ public sealed class FetchingFixture(PostgresServer server) : FixtureBase(server)
 
     protected override void Configure(IWebHostBuilder builder) =>
         builder.UseSetting(
-            $"{FetchingOptions.Section}:{nameof(FetchingOptions.MaxBodyMegabytes)}", $"{MaxBodyMegabytes}");
+            RuntimeSettingsRegistration.KeyOf($"Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}"),
+            $"{MaxBodyMegabytes}");
 }

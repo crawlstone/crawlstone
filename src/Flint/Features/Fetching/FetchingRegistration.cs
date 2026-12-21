@@ -16,7 +16,7 @@ public static class FetchingRegistration
             // The legacy charsets pages still declare
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-            services.AddFetchingOptions();
+            services.AddEgressOptions();
             services.AddFetchingNetwork();
 
             services.AddSingleton<RobotsPolicy>();
@@ -27,23 +27,13 @@ public static class FetchingRegistration
             return services;
         }
 
-        private void AddFetchingOptions()
-        {
-            services
-                .AddOptions<FetchingOptions>()
-                .BindConfiguration(FetchingOptions.Section)
-                .ValidateDataAnnotations()
-                .Validate(HasReadableHosts, "Flint:Fetching:AllowedPrivateHosts takes host names or host:port")
-                .Validate(HasReadableAddresses, "Flint:Fetching:RefusedAddresses takes IP addresses or CIDR networks")
-                .ValidateOnStart();
-
+        private void AddEgressOptions() =>
             services
                 .AddOptions<EgressOptions>()
                 .BindConfiguration(EgressOptions.Section)
                 .Configure<IConfiguration>(TakeEnvironmentProxy)
                 .Validate(options => options.IsValid, "Flint:Egress:SystemProxy takes the http or https URL of a proxy")
                 .ValidateOnStart();
-        }
 
         private void AddFetchingNetwork()
         {
@@ -61,12 +51,6 @@ public static class FetchingRegistration
             services.AddSingleton<RedirectFollower>();
         }
     }
-
-    private static bool HasReadableHosts(FetchingOptions options) =>
-        options.AllowedPrivateHosts.All(entry => AllowedHost.Parse(entry) is not null);
-
-    private static bool HasReadableAddresses(FetchingOptions options) =>
-        options.RefusedAddresses.All(entry => RefusedNetwork.Parse(entry) is not null);
 
     // Many tools take the variable without a scheme, which then means http
     private static void TakeEnvironmentProxy(EgressOptions options, IConfiguration configuration)

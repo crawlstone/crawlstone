@@ -1,42 +1,67 @@
 using System.ComponentModel.DataAnnotations;
+using Flint.Features.Fetching.Addresses;
+using Flint.Infrastructure.Settings;
 
 namespace Flint.Features.Fetching;
 
-public sealed class FetchingOptions
+[RuntimeSettings("Fetching", Order = 10)]
+public sealed class FetchingOptions : IValidatableObject
 {
-    public const string Section = "Flint:Fetching";
+    // A line break would start a header of its own
+    private const string HeaderText = "^[ -~]*$";
 
+    [Setting("Respect robots.txt", "Leaves alone what a site's robots.txt asks Flint not to fetch.")]
     public bool RespectRobots { get; set; } = true;
 
-    // The product token looked up in robots.txt
-    [Required]
-    [RegularExpression("^[A-Za-z_-]+$")]
+    [Setting("Name in robots.txt", "The name whose rules Flint follows; without any, those for everyone hold.")]
+    [Required, RegularExpression("^[A-Za-z_-]+$")]
     public string RobotsAgent { get; set; } = "FlintBot";
 
-    // Empty for that of the shipped Chrome
+    [Setting("User agent", "What Flint calls itself to a site. Empty for that of its Chrome.")]
+    [RegularExpression(HeaderText)]
     public string UserAgent { get; set; } = "";
 
-    [Required]
+    [Setting("Languages", "The Accept-Language header of a request that names no languages.")]
+    [Required, RegularExpression(HeaderText)]
     public string AcceptLanguage { get; set; } = "en-US,en;q=0.9";
 
-    [Range(1, 64)]
+    [Setting("Fetches per host", "How many fetches run at one host at the same time."), Range(1, 64)]
     public int HostConcurrency { get; set; } = 4;
 
-    [Range(0, 60_000)]
+    [Setting("Gap per host", "How far apart two fetches at one host start at least.", Unit = "ms"), Range(0, 60_000)]
     public int HostDelayMs { get; set; } = 250;
 
-    [Range(1, 60)]
+    [Setting("Connect timeout", "How long a site may take to accept a connection.", Unit = "seconds"), Range(1, 60)]
     public int ConnectTimeoutSeconds { get; set; } = 10;
 
+    [Setting("Page size", "The most a page, a document or a screenshot may have, unpacked.", Unit = "MB")]
     [Range(1, 500)]
     public int MaxBodyMegabytes { get; set; } = 50;
 
-    // Host names or host:port that may have a private address
+    [Setting(
+        "Allowed private hosts",
+        "Host names, or host:port, that may have a private address. Every other private address is refused. Behind a "
+        + "proxy Flint can't see the address a name has there, so it refuses only what is private seen from here.")]
     public string[] AllowedPrivateHosts { get; set; } = [];
 
-    // Addresses or networks of the internet that are off limits as well, such as the server's own behind a NAT
+    [Setting(
+        "Refused addresses",
+        "Addresses or CIDR networks of the internet that are off limits too. Enter the public address of this server "
+        + "when it stands behind a NAT; the addresses of its own network interfaces are refused anyway.")]
     public string[] RefusedAddresses { get; set; } = [];
 
+    [Setting("Remember what works", "How long a host that needed a browser starts there. 0 forgets.", Unit = "hours")]
     [Range(0, 720)]
     public int RememberRungHours { get; set; } = 24;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (AllowedPrivateHosts.Any(entry => AllowedHost.Parse(entry) is null))
+            yield return new ValidationResult(
+                "The field Allowed private hosts takes host names or host:port.", [nameof(AllowedPrivateHosts)]);
+
+        if (RefusedAddresses.Any(entry => RefusedNetwork.Parse(entry) is null))
+            yield return new ValidationResult(
+                "The field Refused addresses takes IP addresses or CIDR networks.", [nameof(RefusedAddresses)]);
+    }
 }
