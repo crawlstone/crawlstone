@@ -1,0 +1,110 @@
+# Working on Flint
+
+Flint is weboost's self-hosted replacement for Firecrawl: one ASP.NET Core host on Marten, Wolverine and Blazor
+(interactive server). This file is the map. Find your task, read what it points at, follow the rules. If you had to
+dig for something, add it here.
+
+## Start here
+
+| Task | Read first |
+|---|---|
+| Know what to build | `docs/request.md`, the brief; it wins over assumptions |
+| Know what exists and how to run it | `docs/bootstrap.md` |
+| Find the next slice | `docs/plan/` and `ledger/` |
+| Write production C# | skill `csharp-code-structure` |
+| Write or change tests | skills `event-sourced-dotnet-integration-tests`, `csharp-test-formatting`, `test-data-catalog` |
+| Test a page or component | skill `blazor-bunit-page-tests` |
+| Build anything a person sees | `docs/ui-rules.md`, then `src/Flint/Components/Ui/` |
+| Commit | skill `git-commit` |
+
+The skills come from the `maxi10022` marketplace in `.claude/settings.json`. Where a session didn't install them, read
+them from a checkout of Maxi10022/agent-skills (`plugins/<plugin>/skills/<name>/SKILL.md`). They are mandatory where
+they apply. This file wins on conflict; name the conflict in your report.
+
+## Rules
+
+- **Verify, then say so.** A report names the commands you ran and their results. Unrun code is never called working.
+- **Nobody reviews their own work.** A fresh agent reviews code, and another one the UI (`docs/ui-rules.md` §8).
+- **Firecrawl is AGPL.** Learn its behavior from its public docs and API reference. Never copy or read its code.
+- **No secrets** in code, tests, logs or commits. `.env` stays local; `.env.example` lists every variable.
+- **Agents never deploy**, and there are no GitHub Actions workflows.
+
+## Build and test
+
+```bash
+dotnet build -v q -clp:ErrorsOnly
+dotnet test --solution Flint.slnx
+dotnet format Flint.slnx --verify-no-changes
+```
+
+- Warnings are errors. All three pass before a commit.
+- One class: `src/Flint.Tests/bin/Debug/net11.0/Flint.Tests -class 'Flint.Tests.Features.Status.*'` after a build
+  (xUnit's own filters, `-method` for a method).
+- Host tests need the Docker daemon. `scripts/dev-services.sh` starts it, with Postgres and SearXNG for the app. A
+  session started in this folder runs it in the background (log: `.context/dev-services.log`); in any other session
+  run it yourself.
+
+## Where things go
+
+```
+src/Flint/Program.cs          one line per feature, at most 15 lines
+src/Flint/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
+src/Flint/Infrastructure/     what all features share, a folder per concern
+src/Flint/Components/Ui/      the design system, no app logic
+src/Flint/Components/Shell/   the dashboard's frame: layout, navigation, theme
+src/Flint/wwwroot/css/        tokens.css holds the only raw colors and sizes
+src/Flint.Tests/              mirrors src/Flint; Testing/ and Support/ folders hold what tests share
+deploy/, scripts/             container settings, scripts
+```
+
+**A new feature** adds `Features/<Feature>/<Feature>Registration.cs` with `Add<Feature>()` in an `extension` block and
+one line in `Program.cs`. It registers its own Marten types, projections and Wolverine rules there
+(`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
+
+**A new page** takes its `@page` route out of `Components/Shell/PlaceholderPage.razor`. Its sidebar entry stands in
+`Components/Shell/Navigation/NavEntries.cs` already.
+
+## House idioms
+
+- **Vertical slices.** Features talk through events, Wolverine messages and contracts, never through each other's
+  internals.
+- **Endpoints** are Wolverine.HTTP methods in `<Name>Endpoint` classes, one per file. Everything is closed by default:
+  an endpoint without a policy needs a signed-in member of the Authentik group. Open one with `[AllowAnonymous]` and
+  say why. Errors are problem+json.
+- **Event-source where history matters:** jobs, API keys, settings. Plain documents elsewhere. Work that must survive
+  a restart is a Wolverine message; its queues are durable and the outbox is on.
+- **Time and ids.** Inject `TimeProvider`, never read the clock. New ids come from `Ids`. `BannedSymbols.txt` fails
+  the build otherwise.
+- **C#.** File-scoped namespaces that equal the folder, one top-level type per file, records for values, guards first,
+  `extension` blocks instead of `this` parameters, `is null`, 120 columns. A comment is one line that says why.
+- **Telemetry.** A feature's `ActivitySource` and `Meter` are named `Flint.<Feature>`; the exporter picks them up.
+  Never log a secret, a key or a connection string.
+- **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant, validated
+  on start. A new one also gets its line in `.env.example`.
+- **UI.** Semantic tokens only, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
+  `Components/Ui/Foundations/icons.txt` and run `scripts/generate_icons.py` (`--help` says how). Look in Maxi10022/outreach before you
+  write a base component: `docs/bootstrap.md` lists those not ported yet.
+- **Tests.** Names read `Given_<state>_<outcome>`. Data comes from the catalog (`Data`), waits from `Timeouts`, the
+  token from `Ct`. Every endpoint has an Alba test and every page state a bUnit test. Never skip or weaken a test.
+
+`Conventions/` and `Testing/Conventions/` in the test project check most of this. A failure says what to do.
+
+## Commits
+
+- `<Past-tense verb> <file or feature>, <what changed>`, at most 72 characters, no prefix; a body only for the reason.
+- One logical change per commit that builds and passes. Stage by pathspec, never `git add -A`. Never `--no-verify`.
+- Everything lands on `main` and is pushed after each landed slice: `git pull --rebase origin main`, then push. No
+  pull requests, no feature branches on origin, never a force-push.
+
+## Traps
+
+- `UseRouting()` stays after the error handling in `HttpRegistration`. Before it, a re-executed error page keeps the
+  failed request's endpoint and answers 404.
+- Outside Development the cookies are `Secure`, so a plain-http request that needs an antiforgery token fails. Behind
+  Traefik, `Flint:ForwardedHeaders` must name its network. `ProductionFixture` sends https.
+- A component that serves several routes without parameters isn't rendered again when a navigation stays on it:
+  subscribe to `LocationChanged`, as `PlaceholderPage` does.
+- bUnit refuses registrations after the first resolved service: register in `InitializeComponentServices` and resolve
+  after it.
+- In Claude Code's cloud VM a container reaches the internet only through the VM's proxy. `scripts/dev-services.sh`
+  arranges that for SearXNG; a plain `docker compose up searxng` starts there but finds nothing.
