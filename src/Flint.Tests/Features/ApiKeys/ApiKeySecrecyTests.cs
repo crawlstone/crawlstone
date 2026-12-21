@@ -24,7 +24,7 @@ public class ApiKeySecrecyTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixtur
     public async Task Given_A_Key_Issued_Used_Rotated_And_Refused_No_Span_Holds_It()
     {
         // Arrange
-        var spans = new ConcurrentQueue<Activity>();
+        var spans = new ConcurrentQueue<System.Diagnostics.Activity>();
         using var listener = new ActivityListener
         {
             ShouldListenTo = _ => true,
@@ -64,7 +64,7 @@ public class ApiKeySecrecyTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixtur
         return [issued.Secret.Reveal(), rotated.Secret.Reveal()];
     }
 
-    private static IEnumerable<string> TextsOf(Activity span) =>
+    private static IEnumerable<string> TextsOf(System.Diagnostics.Activity span) =>
     [
         span.DisplayName,
         .. span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"),
