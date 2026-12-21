@@ -34,6 +34,10 @@ public sealed class SettingDefinition
 
         if (IsSecret && Kind != SettingKind.Text)
             throw new InvalidOperationException($"The secret setting {path} must be a string");
+
+        // Neither the configuration nor the dashboard could ever change it
+        if (property.GetSetMethod() is null)
+            throw new InvalidOperationException($"The setting {path} needs a public setter");
     }
 
     // The configuration key below `Flint:`, such as Fetching:HostDelayMs

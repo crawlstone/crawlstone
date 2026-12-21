@@ -118,6 +118,20 @@ public class SettingsCatalogTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Setting_Without_A_Setter_It_Is_Refused_By_Name()
+    {
+        // Arrange
+        var property = typeof(ReadOnlySetting).GetProperty(nameof(ReadOnlySetting.Fixed))!;
+
+        // Act
+        var define = () => new SettingDefinition("Sample:Fixed", [], property);
+
+        // Assert
+        define.Should().Throw<InvalidOperationException>()
+            .WithMessage("The setting Sample:Fixed needs a public setter");
+    }
+
+    [Fact]
     public void The_Retention_Settings_Are_Registered_By_Their_Attribute()
     {
         // Act
