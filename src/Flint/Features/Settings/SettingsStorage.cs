@@ -70,8 +70,13 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Calls `changed` once it listens and after every change since, until the connection breaks.</summary>
-    public async Task ListenAsync(Func<CancellationToken, Task> changed, CancellationToken cancellationToken)
+    /// <summary>
+    /// Calls `changed` once it listens and after every change since, until the connection breaks. After a `heartbeat`
+    /// without one it asks the database for a sign of life, since a connection can die without a word, and calls
+    /// `changed` then too.
+    /// </summary>
+    public async Task ListenAsync(
+        Func<CancellationToken, Task> changed, TimeSpan heartbeat, CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var command = new NpgsqlCommand($"listen {Channel}", connection);
@@ -80,7 +85,16 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
         while (true)
         {
             await changed(cancellationToken);
-            await connection.WaitAsync(cancellationToken);
+
+            if (!await connection.WaitAsync(heartbeat, cancellationToken))
+                await CheckAsync(connection, cancellationToken);
         }
+    }
+
+    // A dead connection fails it, at the latest after the command's timeout
+    private static async Task CheckAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand("select 1", connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 }

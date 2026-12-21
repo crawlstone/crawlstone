@@ -11,7 +11,10 @@ public sealed class SettingsWatcher(
     // How late a change can be when its notification was lost
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
-    private static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
+    // How long the listening connection may stay silent before it is checked, in real time
+    public static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
 
     // One while the database can't be read, so an outage is one warning and not one per attempt
     private int _failing;
@@ -37,7 +40,7 @@ public sealed class SettingsWatcher(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await TryAsync(() => storage.ListenAsync(ReloadAsync, stoppingToken), stoppingToken);
+            await TryAsync(() => storage.ListenAsync(ReloadAsync, Heartbeat, stoppingToken), stoppingToken);
             await WaitAsync(ReconnectDelay, stoppingToken);
         }
     }

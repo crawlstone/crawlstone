@@ -1,7 +1,9 @@
 using Flint.Features.Settings;
+using Flint.Infrastructure.Persistence;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -94,7 +96,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         var reloaded = new TaskCompletionSource();
 
         // Act
-        var listening = storage.ListenAsync(ReloadAsync, stopping.Token);
+        var listening = storage.ListenAsync(ReloadAsync, SettingsWatcher.Heartbeat, stopping.Token);
         await reloaded.Task.WaitAsync(Ct);
         await stopping.CancelAsync();
 
@@ -118,7 +120,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         var calls = 0;
 
         // Act
-        var listening = storage.ListenAsync(ReloadAsync, stopping.Token);
+        var listening = storage.ListenAsync(ReloadAsync, SettingsWatcher.Heartbeat, stopping.Token);
         await heard.Task.WaitAsync(Ct);
         await stopping.CancelAsync();
 
@@ -132,6 +134,52 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
             else
                 await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
         }
+    }
+
+    [Fact]
+    public async Task Given_A_Quiet_Connection_The_Listener_Checks_It_And_Reloads_Again()
+    {
+        // Arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var storage = Host.Services.GetRequiredService<SettingsStorage>();
+        var again = new TaskCompletionSource();
+        var calls = 0;
+
+        // Act
+        var listening = storage.ListenAsync(ReloadAsync, TimeSpan.FromMilliseconds(10), stopping.Token);
+        await again.Task.WaitAsync(Ct);
+        await stopping.CancelAsync();
+
+        // Assert
+        await listening.Awaiting(task => task).Should().ThrowAsync<OperationCanceledException>();
+
+        Task ReloadAsync(CancellationToken cancellationToken)
+        {
+            if (++calls > 2) again.TrySetResult();
+
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Given_A_Broken_Listening_Connection_The_Instance_Listens_Again()
+    {
+        // Arrange
+        var clock = new ReconnectClock();
+        var application = $"listener-{AggregateId:N}";
+        await using var instance = await StartInstanceAsync(clock, application);
+        await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay, Ct);
+
+        // Act
+        var killed = await TerminateListenerAsync(application);
+        await clock.Waiting.WaitAsync(Ct);
+        clock.Advance(SettingsWatcher.ReconnectDelay);
+        await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Updated}");
+
+        // Assert
+        killed.Should().Be(1);
+        await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay.Updated, Ct);
     }
 
     [Fact]
@@ -182,5 +230,34 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await start.Should()
             .ThrowAsync<NpgsqlException>()
             .Where(exception => !exception.ToString().Contains("fake-password"));
+    }
+
+    private Task<IAlbaHost> StartInstanceAsync(TimeProvider clock, string application)
+    {
+        var connectionString = Host.Services
+            .GetRequiredService<IConfiguration>()
+            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+
+        return _fixture.StartInstanceAsync(builder =>
+        {
+            builder.UseSetting(
+                $"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}",
+                $"{connectionString};Application Name={application}");
+            builder.ConfigureServices(services => services.AddSingleton(clock));
+        });
+    }
+
+    // Waits until the backend is gone, as an administrator or a restart of Postgres would end it
+    private async Task<long> TerminateListenerAsync(string application)
+    {
+        await using var command = Host.Services
+            .GetRequiredService<NpgsqlDataSource>()
+            .CreateCommand(
+                "select count(pg_terminate_backend(pid, 5000)) from pg_stat_activity "
+                + "where application_name = $1 and query = 'listen flint_settings'");
+
+        command.Parameters.Add(new() { Value = application });
+
+        return (long)(await command.ExecuteScalarAsync(Ct))!;
     }
 }
