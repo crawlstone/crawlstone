@@ -1,0 +1,158 @@
+using System.Text.RegularExpressions;
+
+namespace Flint.Tests.Conventions.Support;
+
+// The rules of csharp-code-structure a pattern can see, each violation as "<file>:<line>: <what to do>"
+public static partial class SourceRules
+{
+    private const int Columns = 120;
+
+    private const int CompositionRootLines = 15;
+
+    private const int Parameters = 4;
+
+    public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
+    [
+        .. LongLines(file, lines),
+        .. Regions(file, lines),
+        .. NullComparisons(file, lines),
+        .. CommentBlocks(file, lines),
+        .. MisplacedTypes(file, lines),
+        .. MisplacedNamespaces(file, lines),
+        .. LongCompositionRoots(file, lines),
+        .. StaticServices(file, lines),
+        .. LongParameterLists(file, lines)
+    ];
+
+    private static IEnumerable<string> LongLines(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => line.Text.Length > Columns)
+            .Select(line => $"{file}:{line.Number}: break the line within {Columns} columns");
+
+    private static IEnumerable<string> Regions(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => Region().IsMatch(line.Text))
+            .Select(line => $"{file}:{line.Number}: order the members instead of folding them");
+
+    private static IEnumerable<string> NullComparisons(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => NullComparison().IsMatch(CodeOf(line.Text)))
+            .Select(line => $"{file}:{line.Number}: compare with `is null` or `is not null`");
+
+    private static IEnumerable<string> CommentBlocks(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Skip(1)
+            .Where(line => Comment().IsMatch(line.Text) && Comment().IsMatch(lines[line.Number - 2]))
+            .Select(line => $"{file}:{line.Number}: say it in one comment line");
+
+    // A type in the first column is top level, a nested one is indented; a partial's file may add .<Part>
+    private static IEnumerable<string> MisplacedTypes(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Select(line => (line.Number, Type: TopLevelType().Match(line.Text).Groups["name"].Value))
+            .Where(line => line.Type.Length > 0 && line.Type != Path.GetFileName(file).Split('.')[0])
+            .Select(line => $"{file}:{line.Number}: move {line.Type} to a file named after it");
+
+    private static IEnumerable<string> MisplacedNamespaces(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Select(line => (line.Number, Name: Namespace().Match(line.Text).Groups["name"].Value))
+            .Where(line => line.Name.Length > 0 && line.Name != SourceFiles.NamespaceOf(file))
+            .Select(line => $"{file}:{line.Number}: declare {SourceFiles.NamespaceOf(file)}, the file's folder");
+
+    private static IEnumerable<string> LongCompositionRoots(string file, IReadOnlyList<string> lines)
+    {
+        if (!file.EndsWith("/Program.cs") || lines.Count <= CompositionRootLines) return [];
+
+        return [$"{file}:{CompositionRootLines + 1}: move the registration into its feature's Add<Feature>()"];
+    }
+
+    // Wolverine passes services to static endpoints and handlers, and generated log methods take their logger
+    private static IEnumerable<string> StaticServices(string file, IReadOnlyList<string> lines)
+    {
+        if (HandlerFile().IsMatch(file)) return [];
+
+        return Signatures(lines)
+            .Where(signature => signature is { IsStatic: true, IsPartial: false } && signature.Parameters.Any(Service().IsMatch))
+            .Select(signature => $"{file}:{signature.Number}: give {signature.Name} a class that has its service");
+    }
+
+    private static IEnumerable<string> LongParameterLists(string file, IReadOnlyList<string> lines) =>
+        Signatures(lines)
+            .Where(signature => signature.Parameters.Count(IsCounted) > Parameters)
+            .Select(signature => $"{file}:{signature.Number}: give {signature.Name} a record for its parameters");
+
+    private static bool IsCounted(string parameter) => !parameter.Contains(nameof(CancellationToken));
+
+    private static IEnumerable<SourceSignature> Signatures(IReadOnlyList<string> lines)
+    {
+        var text = string.Join('\n', lines);
+
+        return Method()
+            .Matches(text)
+            .Select(match => new SourceSignature(
+                Number: text[..match.Index].Count(character => character == '\n') + 1,
+                Name: match.Groups["name"].Value,
+                IsStatic: match.Groups["modifiers"].Value.Contains("static"),
+                IsPartial: match.Groups["modifiers"].Value.Contains("partial"),
+                Parameters: ParametersOf(match.Groups["parameters"].Value)
+            ));
+    }
+
+    // A comma inside a type argument list, a tuple or a default value separates no parameters
+    private static IReadOnlyList<string> ParametersOf(string list) =>
+        string.IsNullOrWhiteSpace(list)
+            ? []
+            : ParameterSeparator().Split(list);
+
+    private static IEnumerable<(int Number, string Text)> Numbered(IReadOnlyList<string> lines) =>
+        lines.Select((line, index) => (index + 1, line));
+
+    // What a string or a comment holds is no code
+    private static string CodeOf(string line)
+    {
+        var code = Literal().Replace(line, "\"\"");
+        var comment = code.IndexOf("//", StringComparison.Ordinal);
+
+        return comment < 0
+            ? code
+            : code[..comment];
+    }
+
+    [GeneratedRegex(@"^\s*#(end)?region\b")]
+    private static partial Regex Region();
+
+    [GeneratedRegex(@"[!=]=\s*null\b|\bnull\s*[!=]=")]
+    private static partial Regex NullComparison();
+
+    // `//` alone, since a documentation comment starts with `///`
+    [GeneratedRegex(@"^\s*//(?!/)")]
+    private static partial Regex Comment();
+
+    [GeneratedRegex(
+        @"^(public |internal )?((sealed|static|abstract|partial|readonly) )*"
+        + @"(record struct|record|class|struct|interface|enum) (?<name>\w+)")]
+    private static partial Regex TopLevelType();
+
+    [GeneratedRegex(@"^namespace (?<name>[\w.]+);")]
+    private static partial Regex Namespace();
+
+    [GeneratedRegex(@"(Endpoint|Handler)s?\.cs$")]
+    private static partial Regex HandlerFile();
+
+    [GeneratedRegex(@"^\s*(this )?(IDocumentSession|IQuerySession|IDocumentStore|HttpClient|TimeProvider|ILogger)\b")]
+    private static partial Regex Service();
+
+    // A return type before the name tells a method from a constructor
+    [GeneratedRegex(
+        @"^[ ]{4,}(?<modifiers>(?>((public|internal|protected|private|static|async|override|virtual|abstract|sealed"
+        + @"|partial|new|extern)[ ])+))(?!record\b|class\b|struct\b)[^\s=;{][^=;{(\n]*[ ](?<name>\w+)(<[^>()\n]*>)?"
+        + @"\((?<parameters>(?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)",
+        RegexOptions.Multiline)]
+    private static partial Regex Method();
+
+    [GeneratedRegex(@",(?![^<]*>)(?![^(]*\))(?![^\[]*\])")]
+    private static partial Regex ParameterSeparator();
+
+    // A character or a string, whose text is no code
+    [GeneratedRegex(@"'(?:[^'\\]|\\.)+'|""(?:[^""\\]|\\.)*""")]
+    private static partial Regex Literal();
+}

@@ -1,0 +1,20 @@
+using Flint.Components.Ui.Primitives;
+using Flint.Tests.Components.Ui.Foundations.Support;
+using Microsoft.AspNetCore.Components;
+
+namespace Flint.Tests.Components.Ui.Primitives.Support;
+
+// The primitives have no components of their own; their tests render foundation components and owners of parts
+public abstract class PrimitivesTestBase : ComponentTestBase
+{
+    protected FoundationsTestData Foundations => Data.Foundations;
+
+    protected PrimitivesTestData Primitives => Data.Primitives;
+
+    // A page that writes the owner around the parts on every render, named by the catalog
+    protected IRenderedComponent<PartsPage> RenderParts(PartsOwner owner, RenderFragment<PartsPage> parts) =>
+        Render<PartsPage>(page => page
+            .Add(parameter => parameter.Owner, owner)
+            .Add(parameter => parameter.Label, Primitives.OwnerLabel)
+            .Add(parameter => parameter.Parts, parts));
+}
