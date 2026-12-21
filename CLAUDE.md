@@ -130,3 +130,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   `SelectorMatcher`, never `QuerySelectorAll`.
 - ReverseMarkdown and SmartReader take no token: `MarkdownWriter` stops the first through its element filter, the
   second is only given pages of up to 20,000 elements. Both read a wrapper's class: a fence's language is on `code`.
+- A changed `/api/v1` contract fails `OpenApiTests`: run it with `ACCEPT_SNAPSHOTS=1`, read the diff of
+  `src/Flint.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
+- The tests have the namespace `Flint.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity` there.

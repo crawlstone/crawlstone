@@ -17,5 +17,7 @@ public sealed class FormatRequestConverter() : TaggedConverter<FormatRequest>(Ty
             ["summary"] = typeof(SummaryFormat)
         };
 
+    internal static IEnumerable<string> Names => Types.Keys;
+
     protected override bool AcceptsName => true;
 }

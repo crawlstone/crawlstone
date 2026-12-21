@@ -17,6 +17,7 @@ public static class HttpRegistration
             services.AddFlintErrors();
             services.ConfigureHttpJsonOptions(options => FlintJson.Configure(options.SerializerOptions));
             services.AddFlintForwardedHeaders(configuration);
+            services.AddFlintOpenApi();
 
             return services;
         }
@@ -42,6 +43,7 @@ public static class HttpRegistration
             app.UseRateLimiter();
             app.UseAntiforgery();
             app.MapWolverineEndpoints(Configure);
+            app.MapFlintOpenApi();
 
             return app;
         }

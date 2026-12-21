@@ -1,0 +1,829 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Flint",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "operationId": "GET_api_v1_status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/scrape": {
+      "post": {
+        "tags": [
+          "Scraping"
+        ],
+        "operationId": "scrape",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScrapeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrapeResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "ApiKeys"
+        ],
+        "operationId": "GET_api_v1_me",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActionOutputs": {
+        "type": "object",
+        "properties": {
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlobLink"
+            }
+          },
+          "scrapes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageScrape"
+            }
+          },
+          "scripts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScriptResult"
+            }
+          },
+          "pdfs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BlobLink"
+            }
+          }
+        }
+      },
+      "AttemptOutcome": {
+        "enum": [
+          "ok",
+          "blocked",
+          "empty",
+          "failed"
+        ]
+      },
+      "BlobLink": {
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BrowserMode": {
+        "enum": [
+          "auto",
+          "always",
+          "never"
+        ]
+      },
+      "BrowserOptions": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/BrowserMode"
+          },
+          "waitForMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "waitForSelector": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mobile": {
+            "type": "boolean"
+          },
+          "blockAds": {
+            "type": "boolean"
+          },
+          "actions": {
+            "type": "array"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CacheOptions": {
+        "type": "object",
+        "properties": {
+          "maxAgeMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "minAgeMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "store": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CacheStatus": {
+        "enum": [
+          "hit",
+          "miss",
+          "bypass"
+        ]
+      },
+      "ContentOptions": {
+        "type": "object",
+        "properties": {
+          "mainOnly": {
+            "type": "boolean"
+          },
+          "include": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeBase64Images": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DocumentOptions": {
+        "type": "object",
+        "properties": {
+          "parse": {
+            "type": "boolean"
+          },
+          "maxPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FetchAttempt": {
+        "required": [
+          "rung",
+          "outcome",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "rung": {
+            "$ref": "#/components/schemas/FetchRung"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AttemptOutcome"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "durationMs": {
+            "type": "integer"
+          }
+        }
+      },
+      "FetchInfo": {
+        "required": [
+          "rung",
+          "cache",
+          "durationMs",
+          "attempts"
+        ],
+        "type": "object",
+        "properties": {
+          "rung": {
+            "$ref": "#/components/schemas/FetchRung"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/CacheStatus"
+          },
+          "cachedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FetchAttempt"
+            }
+          }
+        }
+      },
+      "FetchRung": {
+        "enum": [
+          "http",
+          "browser",
+          "proxyHttp",
+          "proxyBrowser"
+        ]
+      },
+      "JsonElement": {},
+      "MeResponse": {
+        "required": [
+          "name",
+          "lastFour",
+          "requests",
+          "statusRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lastFour": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestAllowance"
+          },
+          "statusRequests": {
+            "$ref": "#/components/schemas/RequestAllowance"
+          }
+        }
+      },
+      "PageImage": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PageLink": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "keywords": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "robots": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canonicalUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "siteName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "favicon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "openGraph": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "twitter": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "jsonLd": {
+            "type": "array"
+          },
+          "pageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PageScrape": {
+        "required": [
+          "url",
+          "html"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "html": {
+            "type": "string"
+          }
+        }
+      },
+      "ProxyUse": {
+        "enum": [
+          "auto",
+          "never",
+          "always"
+        ]
+      },
+      "RequestAllowance": {
+        "required": [
+          "perMinute",
+          "used",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "perMinute": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "used": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "remaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RequestOptions": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "timeoutMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipTlsVerification": {
+            "type": "boolean"
+          },
+          "proxy": {
+            "$ref": "#/components/schemas/ProxyUse"
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScrapeRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+            }
+          },
+          "content": {
+            "$ref": "#/components/schemas/ContentOptions"
+          },
+          "browser": {
+            "$ref": "#/components/schemas/BrowserOptions"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestOptions"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/CacheOptions"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/DocumentOptions"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScrapeResult": {
+        "required": [
+          "id",
+          "url",
+          "finalUrl",
+          "statusCode",
+          "fetch"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "finalUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "statusCode": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "markdown": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "html": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rawHtml": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "links": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PageLink"
+            }
+          },
+          "images": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PageImage"
+            }
+          },
+          "screenshot": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BlobLink"
+              }
+            ]
+          },
+          "json": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actions": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ActionOutputs"
+              }
+            ]
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata"
+          },
+          "fetch": {
+            "$ref": "#/components/schemas/FetchInfo"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ScriptResult": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          }
+        }
+      },
+      "StatusResponse": {
+        "required": [
+          "status",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "name": "X-Api-Key",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "apiKey": []
+    }
+  ]
+}

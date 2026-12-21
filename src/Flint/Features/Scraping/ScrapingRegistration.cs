@@ -1,5 +1,7 @@
 using Flint.Features.Scraping.Caching;
+using Flint.Infrastructure.Http;
 using Marten;
+using Microsoft.AspNetCore.OpenApi;
 
 namespace Flint.Features.Scraping;
 
@@ -13,6 +15,9 @@ public static class ScrapingRegistration
             services.AddSingleton<PageSource>();
             services.AddSingleton<PageFlights>();
             services.AddSingleton<IScraper, Scraper>();
+
+            services.Configure<OpenApiOptions>(OpenApiRegistration.Document, options =>
+                options.AddSchemaTransformer(FormatRequestSchema.DescribeAsync));
 
             // The sweep finds what has expired by it
             services.ConfigureMarten(options =>
