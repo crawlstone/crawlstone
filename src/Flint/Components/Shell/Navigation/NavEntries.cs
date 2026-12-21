@@ -14,6 +14,7 @@ public static class NavEntries
         new("Jobs", "/jobs", IconName.Layers),
         new("Request log", "/request-log", IconName.ScrollText),
         new("API keys", "/api-keys", IconName.KeyRound),
+        new("Proxies", "/proxies", IconName.Globe),
         new("Settings", "/settings", IconName.Settings),
         new("Audit log", "/audit-log", IconName.ShieldCheck)
     ];
