@@ -2,6 +2,7 @@ using System.Net;
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Addresses;
 using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Security;
@@ -17,13 +18,16 @@ public class AddressGuardTests : UnitTestBase
 
     private static readonly IPAddress PublicV6 = IPAddress.Parse("2606:4700:4700::1111");
 
+    // On the internet, and the one of the server Flint runs on
+    private static readonly IPAddress Own = IPAddress.Parse("93.184.215.99");
+
     private static readonly IPAddress Private = IPAddress.Parse("10.0.0.7");
 
     private readonly SiteResolver _resolver = new();
 
     private readonly FixedOptions<FetchingOptions> _options = new(new FetchingOptions());
 
-    private AddressGuard Guard => new(_resolver, _options);
+    private AddressGuard Guard => new(_resolver, new FixedMachine(Own), _options);
 
     public static TheoryData<string> RefusedLiterals => RefusedHosts.All;
 
@@ -187,5 +191,49 @@ public class AddressGuardTests : UnitTestBase
 
         // Assert
         addresses.Should().Equal(IPAddress.Parse("fd00::1"));
+    }
+
+    [Theory]
+    [InlineData("93.184.215.99")]
+    [InlineData("[64:ff9b::93.184.215.99]")]
+    public async Task Given_The_Servers_Own_Public_Address_It_Is_Refused(string host)
+    {
+        // Arrange
+        var guard = Guard;
+        var direct = () => guard.ResolveAsync(host, 80, Ct) as Task;
+        var proxied = () => guard.EnsureProxiedAsync(host, 80, Ct);
+
+        // Act & Assert
+        await direct.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+        await proxied.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+    }
+
+    [Theory]
+    [InlineData("93.184.215.14")]
+    [InlineData("93.184.215.7/24")]
+    [InlineData(" 93.184.0.0/16 ")]
+    public async Task Given_An_Address_The_Owner_Refuses_It_Is_Not_Dialed(string entry)
+    {
+        // Arrange
+        _resolver.Answer(Host, [Public, PublicV6]);
+        _options.Value.RefusedAddresses = [entry];
+
+        // Act
+        var addresses = await Guard.ResolveAsync(Host, 443, Ct);
+
+        // Assert
+        addresses.Should().Equal(PublicV6);
+    }
+
+    [Fact]
+    public async Task Given_A_Name_Longer_Than_DNS_Allows_It_Is_Not_Found()
+    {
+        // Arrange
+        var name = string.Join('.', Enumerable.Repeat(new string('a', 62), 4)) + ".aaa";
+        var guard = new AddressGuard(new DnsHostResolver(), new FixedMachine(), _options);
+        var resolve = () => guard.ResolveAsync(name, 80, Ct) as Task;
+
+        // Act & Assert
+        await resolve.Assert.FailsWithAsync(ErrorCode.DnsFailed);
     }
 }

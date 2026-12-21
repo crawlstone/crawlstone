@@ -61,7 +61,9 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
             SystemProxy = systemProxy?.AbsoluteUri
         });
 
-        return new EgressNetwork(new AddressGuard(Site.Resolver, Options), egress);
+        var guard = new AddressGuard(Site.Resolver, new FixedMachine(), Options);
+
+        return new EgressNetwork(guard, egress);
     }
 
     public async ValueTask DisposeAsync()

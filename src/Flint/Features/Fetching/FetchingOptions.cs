@@ -34,6 +34,9 @@ public sealed class FetchingOptions
     // Host names or host:port that may have a private address
     public string[] AllowedPrivateHosts { get; set; } = [];
 
+    // Addresses or networks of the internet that are off limits as well, such as the server's own behind a NAT
+    public string[] RefusedAddresses { get; set; } = [];
+
     [Range(0, 720)]
     public int RememberRungHours { get; set; } = 24;
 }

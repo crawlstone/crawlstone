@@ -54,6 +54,8 @@ public class FetchingSettingsTests : UnitTestBase
     [InlineData("AllowedPrivateHosts:0", "a.example:0")]
     [InlineData("AllowedPrivateHosts:0", "a.example:65536")]
     [InlineData("AllowedPrivateHosts:0", " ")]
+    [InlineData("RefusedAddresses:0", "shop.example")]
+    [InlineData("RefusedAddresses:0", "203.0.113.0/33")]
     public void Given_A_Value_That_Can_Not_Work_The_Setting_Is_Refused(string name, string value)
     {
         // Arrange

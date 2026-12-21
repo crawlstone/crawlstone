@@ -6,7 +6,8 @@ using Microsoft.Extensions.Options;
 namespace Flint.Features.Fetching.Addresses;
 
 /// <summary>Keeps every server-side request on the public internet (docs/plan/20-fetch-engine.md §4.1).</summary>
-internal sealed class AddressGuard(IHostResolver resolver, IOptionsMonitor<FetchingOptions> options)
+internal sealed class AddressGuard(
+    IHostResolver resolver, IMachineAddresses machine, IOptionsMonitor<FetchingOptions> options)
 {
     private const int FirstUnprivilegedPort = 1024;
 
@@ -26,7 +27,7 @@ internal sealed class AddressGuard(IHostResolver resolver, IOptionsMonitor<Fetch
         var addresses = await LookUpAsync(name, cancellationToken);
 
         var allowed = addresses
-            .Where(AddressRanges.IsPublic)
+            .Where(IsOpen)
             .ToList();
 
         return allowed.Count > 0
@@ -45,7 +46,19 @@ internal sealed class AddressGuard(IHostResolver resolver, IOptionsMonitor<Fetch
 
         EnsurePort(name, port);
         var addresses = await LookUpOrNoneAsync(name, cancellationToken);
-        if (addresses.Any(address => !AddressRanges.IsPublic(address))) throw NotPublic(name);
+        if (addresses.Any(address => !IsOpen(address))) throw NotPublic(name);
+    }
+
+    // Flint's own server is on the internet too, and what listens there takes a call from inside for a trusted one
+    private bool IsOpen(IPAddress address)
+    {
+        var dialed = AddressRanges.Unwrap(address);
+
+        return AddressRanges.IsPublic(dialed)
+            && !machine.Contains(dialed)
+            && !options.CurrentValue.RefusedAddresses
+                .Select(RefusedNetwork.Parse)
+                .Any(network => network?.Contains(dialed) is true);
     }
 
     private static HostName ParseHost(string host) =>
@@ -84,14 +97,15 @@ internal sealed class AddressGuard(IHostResolver resolver, IOptionsMonitor<Fetch
         {
             return await resolver.ResolveAsync(host.Name, cancellationToken);
         }
-        catch (SocketException)
+        catch (Exception exception) when (exception is SocketException or ArgumentException)
         {
+            // The second for a name longer than DNS can ask for
             return [];
         }
     }
 
     private static FlintException NotPublic(HostName host) =>
-        Refused($"The address of {host.Name} is not on the public internet");
+        Refused($"The address of {host.Name} is off limits: it is private or belongs to Flint's own server");
 
     private static FlintException Refused(string message) =>
         new(new FlintError(ErrorCode.BlockedAddress, message));

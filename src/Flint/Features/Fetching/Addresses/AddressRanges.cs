@@ -52,7 +52,7 @@ internal static class AddressRanges
     }
 
     // The IPv4 address an IPv6 form stands for, which is where the connection ends up
-    private static IPAddress Unwrap(IPAddress address)
+    public static IPAddress Unwrap(IPAddress address)
     {
         if (address.AddressFamily is not AddressFamily.InterNetworkV6) return address;
         if (address.IsIPv4MappedToIPv6) return address.MapToIPv4();

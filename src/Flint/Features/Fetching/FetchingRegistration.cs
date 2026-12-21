@@ -34,6 +34,7 @@ public static class FetchingRegistration
                 .BindConfiguration(FetchingOptions.Section)
                 .ValidateDataAnnotations()
                 .Validate(HasReadableHosts, "Flint:Fetching:AllowedPrivateHosts takes host names or host:port")
+                .Validate(HasReadableAddresses, "Flint:Fetching:RefusedAddresses takes IP addresses or CIDR networks")
                 .ValidateOnStart();
 
             services
@@ -48,6 +49,7 @@ public static class FetchingRegistration
         {
             services.AddSingleton(new NetworkClock(TimeProvider.System));
             services.AddSingleton<IHostResolver, DnsHostResolver>();
+            services.AddSingleton<IMachineAddresses, MachineAddresses>();
             services.AddSingleton<HostGate>();
             services.AddSingleton<BodyReader>();
             services.AddSingleton<RetryAfter>();
@@ -62,6 +64,9 @@ public static class FetchingRegistration
 
     private static bool HasReadableHosts(FetchingOptions options) =>
         options.AllowedPrivateHosts.All(entry => AllowedHost.Parse(entry) is not null);
+
+    private static bool HasReadableAddresses(FetchingOptions options) =>
+        options.RefusedAddresses.All(entry => RefusedNetwork.Parse(entry) is not null);
 
     // Many tools take the variable without a scheme, which then means http
     private static void TakeEnvironmentProxy(EgressOptions options, IConfiguration configuration)
