@@ -1,7 +1,9 @@
 using Flint.Features.Audit;
+using Flint.Infrastructure.Authentication;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
+using Microsoft.AspNetCore.Authentication;
 
 namespace Flint.Features.ApiKeys;
 
@@ -9,13 +11,18 @@ public static class ApiKeysRegistration
 {
     extension(IServiceCollection services)
     {
-        // The keys and what the audit log tells of them
+        // The keys and the scheme that reads them
         public IServiceCollection AddApiKeys()
         {
             services.AddSingleton<ApiKeyStorage>();
             services.AddSingleton<ApiKeyAdministration>();
             services.AddAuditSource<ApiKeysAuditSource>();
             services.ConfigureMarten(Configure);
+
+            services
+                .AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+                    AuthenticationSchemes.ApiKey, configureOptions: null);
 
             return services;
         }

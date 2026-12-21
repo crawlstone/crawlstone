@@ -48,7 +48,8 @@ public static class AuthenticationRegistration
     {
         private void AddDevelopmentSignIn() =>
             services
-                .AddAuthentication(AuthenticationSchemes.Development)
+                .AddAuthentication(AuthenticationSchemes.Caller)
+                .AddPolicyScheme(AuthenticationSchemes.Caller, displayName: null, ConfigureDevelopmentCaller)
                 .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(
                     AuthenticationSchemes.Development, configureOptions: null);
 
@@ -56,6 +57,7 @@ public static class AuthenticationRegistration
         {
             services
                 .AddAuthentication(ConfigureDefaults)
+                .AddPolicyScheme(AuthenticationSchemes.Caller, displayName: null, ConfigureCaller)
                 .AddCookie(AuthenticationSchemes.Session, options => ConfigureSession(options, cookies))
                 .AddOpenIdConnect(AuthenticationSchemes.IdentityProvider, ConfigureProtocol)
                 .AddPolicyScheme(AuthenticationSchemes.Challenge, displayName: null, ConfigureChallenge);
@@ -84,7 +86,7 @@ public static class AuthenticationRegistration
 
     private static void ConfigureDefaults(AuthenticationOptions options)
     {
-        options.DefaultScheme = AuthenticationSchemes.Session;
+        options.DefaultScheme = AuthenticationSchemes.Caller;
         options.DefaultChallengeScheme = AuthenticationSchemes.Challenge;
     }
 
@@ -131,12 +133,35 @@ public static class AuthenticationRegistration
         }
     }
 
+    private static void ConfigureCaller(PolicySchemeOptions options) => options.ForwardDefaultSelector = CallerSchemeOf;
+
+    private static void ConfigureDevelopmentCaller(PolicySchemeOptions options) =>
+        options.ForwardDefaultSelector = DevelopmentCallerSchemeOf;
+
     private static void ConfigureChallenge(PolicySchemeOptions options) =>
         options.ForwardDefaultSelector = ChallengeSchemeOf;
 
-    // A browser asking for a page goes to Authentik, an API call gets the session's 401
-    private static string ChallengeSchemeOf(HttpContext context) =>
-        PageRequests.IsPage(context.Request)
+    // By path, so a cookie is never read for the API, where no antiforgery token would protect it
+    private static string CallerSchemeOf(HttpContext context) =>
+        ApiRoutes.IsApi(context.Request)
+            ? AuthenticationSchemes.ApiKey
+            : AuthenticationSchemes.Session;
+
+    // The fake admin signs every request in but one that shows a key; Policies.Api still asks for the key
+    private static string DevelopmentCallerSchemeOf(HttpContext context) =>
+        ApiRoutes.IsApi(context.Request) && HasKey(context.Request)
+            ? AuthenticationSchemes.ApiKey
+            : AuthenticationSchemes.Development;
+
+    // A browser asking for a page goes to Authentik, a program that shows a key there gets its 401
+    private static string ChallengeSchemeOf(HttpContext context)
+    {
+        if (ApiRoutes.IsApi(context.Request) || HasKey(context.Request)) return AuthenticationSchemes.ApiKey;
+
+        return PageRequests.IsPage(context.Request)
             ? AuthenticationSchemes.IdentityProvider
             : AuthenticationSchemes.Session;
+    }
+
+    private static bool HasKey(HttpRequest request) => ApiKeyHeaders.ReadFrom(request) is not null;
 }

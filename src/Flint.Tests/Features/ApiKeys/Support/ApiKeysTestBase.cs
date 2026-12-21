@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Callers;
+using Flint.Tests.Features.Settings.Support;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.ApiKeys.Support;
@@ -13,6 +15,8 @@ public abstract class ApiKeysTestBase(ApiKeysFixture fixture) : TestBase(fixture
 
     protected IAlbaHost Other => fixture.Other;
 
+    protected LogRecorder Logs => fixture.Logs;
+
     protected DateTimeOffset Now => Fixture.Clock.GetUtcNow();
 
     protected ApiKeyAdministration Keys => Host.Services.GetRequiredService<ApiKeyAdministration>();
@@ -24,4 +28,24 @@ public abstract class ApiKeysTestBase(ApiKeysFixture fixture) : TestBase(fixture
     protected Task<IssuedApiKey> IssueAsync() => IssueAsync(IssueApiKey());
 
     protected Task<IssuedApiKey> IssueAsync(IssueApiKey request) => Keys.IssueAsync(request, Member, Ct);
+
+    protected static async Task<int> StatusOfAsync(IAlbaHost host, ApiKeySecret secret, string url = CallerEndpoints.Api)
+    {
+        var result = await host.Scenario(scenario =>
+        {
+            scenario.Get.Url(url);
+            scenario.WithBearer(secret);
+            scenario.IgnoreStatusCode();
+        });
+
+        return result.Context.Response.StatusCode;
+    }
+
+    protected Task<int> StatusOfAsync(ApiKeySecret secret) => StatusOfAsync(Host, secret);
+
+    protected static async Task<JsonElement> JsonOfAsync(IScenarioResult result)
+    {
+        var text = await result.ReadAsTextAsync();
+        return JsonDocument.Parse(text).RootElement;
+    }
 }

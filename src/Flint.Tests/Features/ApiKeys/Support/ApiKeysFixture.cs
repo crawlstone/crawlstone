@@ -41,7 +41,7 @@ public sealed class ApiKeysFixture(PostgresServer server) : FixtureBase(server)
                 services.RunWolverineInSoloMode();
                 services.AddSingleton<TimeProvider>(Clock);
                 services.ConfigureWolverine(options =>
-                    options.Discovery.IncludeAssembly(typeof(ApiKeysFixture).Assembly));
+                    options.Discovery.IncludeAssembly(typeof(CallerEndpoints).Assembly));
             });
         });
     }

@@ -117,3 +117,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   0 for events of an existing stream (quick append). Count changes yourself, under another name (`SettingOverrides`).
 - `QueueSqlCommand` with a `select` in a session that also saves events or versioned documents shifts the results
   Marten reads (`InvalidCastException`). Queue a command that returns no rows.
+- The path decides who may call: on `/api`, `/v2`, `/files` and `/openapi` a key alone counts, a session is not even
+  read; everywhere else a key counts for nothing. In Development the fake admin passes an API route without a policy,
+  production answers it 401, so name `[Authorize(Policies.Api)]` on every API endpoint. `EndpointPolicyTests` checks it.
