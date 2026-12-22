@@ -1,6 +1,3 @@
-@using Flint.Infrastructure.Json
-@using System.Text.Json
-
 @* What the actions of a scrape produced, by kind *@
 @if (IsEmpty)
 {
@@ -14,7 +11,7 @@ else
             var name = $"Screenshot {index + 1}";
             <section>
                 <h3>@name</h3>
-                <Screenshot File="Outputs.Screenshots[index]" Alt="@name" FileName="@($"{Host}.{name}")" />
+                <Screenshot File="Outputs.Screenshots[index]" Alt="@name" FileName="@FileNameOf(name)" />
             </section>
         }
         @for (var index = 0; index < Outputs.Pdfs.Count; index++)
@@ -22,7 +19,7 @@ else
             var name = $"PDF {index + 1}";
             <section>
                 <h3>@name</h3>
-                <p><a href="@Outputs.Pdfs[index].Url" download="@($"{Host}.{name}.pdf")">Download the PDF</a></p>
+                <p><a href="@Outputs.Pdfs[index].Url" download="@($"{FileNameOf(name)}.pdf")">Download the PDF</a></p>
             </section>
         }
         @for (var index = 0; index < Outputs.Scripts.Count; index++)
@@ -30,7 +27,7 @@ else
             var name = $"Result of script {index + 1}";
             <section>
                 <h3>@name</h3>
-                <ResultText Text="@Written(Outputs.Scripts[index].Value)" Label="@name" FileName="@($"{Host}.{name}.json")" />
+                <ResultText Text="@ReadableJson.Of(Outputs.Scripts[index].Value)" Label="@name" FileName="@($"{FileNameOf(name)}.json")" />
             </section>
         }
         @for (var index = 0; index < Outputs.Scrapes.Count; index++)
@@ -39,7 +36,7 @@ else
             <section>
                 <h3>@name</h3>
                 <p class="text-secondary"><OutsideLink Address="@Outputs.Scrapes[index].Url.AbsoluteUri" /></p>
-                <ResultText Text="@Outputs.Scrapes[index].Html" Label="@name" FileName="@($"{Host}.{name}.html")" />
+                <ResultText Text="@Outputs.Scrapes[index].Html" Label="@name" FileName="@($"{FileNameOf(name)}.html")" />
             </section>
         }
     </div>
@@ -56,8 +53,5 @@ else
     private bool IsEmpty =>
         Outputs is { Screenshots.Count: 0, Pdfs.Count: 0, Scripts.Count: 0, Scrapes.Count: 0 };
 
-    private static string Written(JsonElement? value) =>
-        value is null
-            ? "undefined"
-            : JsonSerializer.Serialize(value, FlintJson.Options);
+    private string FileNameOf(string name) => $"{Host}-{name.Replace(' ', '-').ToLowerInvariant()}";
 }

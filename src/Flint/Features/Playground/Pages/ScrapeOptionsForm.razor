@@ -9,6 +9,30 @@
         </Checkbox>
     }
 
+    @if (Draft.Formats.Contains(ResultFormat.Json))
+    {
+        <FormField Label="What to read out" Description="In words, such as: name and price of each product."
+                   Error="@ErrorOf(ScrapeDraft.PromptField)">
+            <Textarea Value="@Draft.JsonPrompt" ValueChanged="text => SetAsync(() => Draft.JsonPrompt = text!)" Rows="2"
+                      maxlength="@FieldLimits.LongText" />
+        </FormField>
+        <FormField Label="JSON Schema" Description="The form of the answer, if it matters."
+                   Error="@ErrorOf(ScrapeDraft.SchemaField)">
+            <Textarea Value="@Draft.JsonSchema" ValueChanged="text => SetAsync(() => Draft.JsonSchema = text!)" Rows="3"
+                      Class="mono" maxlength="@FieldLimits.LongText" spellcheck="false" />
+        </FormField>
+    }
+    @if (LacksModel)
+    {
+        <p class="options-note text-secondary">
+            <Icon Name="IconName.Info" />
+            <span>
+                JSON and Summary need a language model, and none is set up.
+                <a href="@PlaygroundWords.ModelSettings">Set one up</a>
+            </span>
+        </p>
+    }
+
     <div class="options-switches">
         <Checkbox Checked="Draft.MainOnly" CheckedChanged="on => SetAsync(() => Draft.MainOnly = on is true)">
             Main content only
@@ -106,6 +130,12 @@
 
     [Parameter]
     public EventCallback OnChanged { get; set; }
+
+    [Inject]
+    private IPageExtractor Extractor { get; set; } = null!;
+
+    private bool LacksModel =>
+        !Extractor.IsConfigured && Draft.Formats.Overlaps([ResultFormat.Json, ResultFormat.Summary]);
 
     private bool IsMoreWrong => MoreFields.Any(Errors.ContainsKey);
 

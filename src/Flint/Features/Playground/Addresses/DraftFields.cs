@@ -15,6 +15,8 @@ internal static partial class DraftFields
         new("url", draft => AddressOf(draft.Url), (draft, text) => draft.Url = text),
         Choices<ScrapeDraft, ResultFormat>("formats", draft => draft.Formats, new ScrapeDraft().Formats),
         Switch<ScrapeDraft>("fullPage", draft => draft.FullPage, (draft, on) => draft.FullPage = on),
+        Text<ScrapeDraft>("prompt", draft => draft.JsonPrompt, (draft, text) => draft.JsonPrompt = text),
+        Text<ScrapeDraft>("schema", draft => draft.JsonSchema, (draft, text) => draft.JsonSchema = text),
         Switch<ScrapeDraft>("mainOnly", draft => draft.MainOnly, (draft, on) => draft.MainOnly = on, isOn: true),
         Text<ScrapeDraft>("wait", draft => draft.WaitMs, (draft, text) => draft.WaitMs = text),
         Switch<ScrapeDraft>("mobile", draft => draft.Mobile, (draft, on) => draft.Mobile = on),

@@ -31,6 +31,8 @@ public class PlaygroundAddressTests : UnitTestBase
         {
             Url = Playground.Address,
             FullPage = true,
+            JsonPrompt = "Name & Preis",
+            JsonSchema = "{ \"type\": \"object\" }",
             MainOnly = false,
             WaitMs = "250",
             Mobile = true,
@@ -50,7 +52,7 @@ public class PlaygroundAddressTests : UnitTestBase
             Store = false
         };
 
-        draft.Formats.UnionWith([ResultFormat.RawHtml, ResultFormat.Screenshot]);
+        draft.Formats.UnionWith([ResultFormat.RawHtml, ResultFormat.Screenshot, ResultFormat.Json]);
         draft.Actions.Add(new ActionDraft(ActionKind.Click) { Selector = "button", Whole = true });
         draft.Actions.Add(new ActionDraft(ActionKind.Scroll) { Direction = ScrollDirection.Up, Whole = true });
         draft.Actions.Add(new ActionDraft(ActionKind.WaitFor) { Selector = "#da" });

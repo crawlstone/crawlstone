@@ -1,4 +1,5 @@
 using Flint.Components.Ui.Overlays;
+using Flint.Features.Extraction;
 using Flint.Features.Playground;
 using Flint.Features.Playground.Pages;
 using Flint.Features.Scraping;
@@ -18,6 +19,8 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
 
     protected StubSearcher Searcher { get; } = new();
 
+    internal StubExtractor Extractor { get; } = new();
+
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
 
     protected PlaygroundTestData Playground => Data.Of<PlaygroundTestData>();
@@ -32,6 +35,7 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
         AddAuthorization().SetAuthorized(Person);
         Services.AddSingleton<IScraper>(Scraper);
         Services.AddSingleton<ISearcher>(Searcher);
+        Services.AddSingleton<IPageExtractor>(Extractor);
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<ToastService>();
         Services.AddPlayground();

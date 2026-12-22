@@ -71,7 +71,7 @@ public class SearchPaneTests : PlaygroundPageTestBase
 
         // Assert
         cut.Find(".problem p").TextContent.Should().Be($"{Playground.Text}.");
-        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings");
+        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings/search");
     }
 
     [Fact]

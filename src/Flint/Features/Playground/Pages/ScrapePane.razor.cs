@@ -53,7 +53,7 @@ public sealed partial class ScrapePane : IAsyncDisposable
     {
         if (Read() is not { } request) return;
 
-        await Run.StartAsync((onRung, token) => Runner.ScrapeAsync(request, Caller, onRung, token));
+        await Run.StartAsync((onStep, token) => Runner.ScrapeAsync(request, Caller, onStep, token));
         ShowErrors(PlaygroundErrors.Of(Run.Failure));
     }
 

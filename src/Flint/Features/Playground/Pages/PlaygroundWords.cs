@@ -1,6 +1,7 @@
 using System.Globalization;
 using Flint.Features.Fetching;
 using Flint.Features.Playground.Drafts;
+using Flint.Features.Playground.Runs;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Errors;
 
@@ -9,11 +10,14 @@ namespace Flint.Features.Playground.Pages;
 // How the playground words what it offers, does and got
 internal static class PlaygroundWords
 {
+    public const string ModelSettings = "/settings/llm";
+
     public static string Of(ResultFormat format) =>
         format switch
         {
             ResultFormat.Html => "HTML",
             ResultFormat.RawHtml => "Raw HTML",
+            ResultFormat.Json => "JSON",
             _ => format.ToString()
         };
 
@@ -62,13 +66,14 @@ internal static class PlaygroundWords
             _ => "Between two days"
         };
 
-    public static string Doing(FetchRung? rung) =>
-        rung switch
+    public static string Doing(RunStep? step) =>
+        step switch
         {
-            FetchRung.Http => "Fetching directly",
-            FetchRung.Browser => "Rendering in the browser",
-            FetchRung.ProxyHttp => "Fetching through a proxy",
-            FetchRung.ProxyBrowser => "Rendering in the browser through a proxy",
+            RunStep.Http => "Fetching directly",
+            RunStep.Browser => "Rendering in the browser",
+            RunStep.ProxyHttp => "Fetching through a proxy",
+            RunStep.ProxyBrowser => "Rendering in the browser through a proxy",
+            RunStep.Model => "The language model reads the page",
             _ => "Getting the page"
         };
 
@@ -117,8 +122,13 @@ internal static class PlaygroundWords
             _ => null
         };
 
-    /// <summary>Whether the settings are where the failure ends.</summary>
-    public static bool IsFixedInSettings(ErrorCode code) =>
-        code is ErrorCode.RobotsDenied or ErrorCode.TooLarge or ErrorCode.LlmUnavailable
-            or ErrorCode.SearchUnavailable;
+    /// <summary>The section of the settings where the failure ends, or null.</summary>
+    public static string? SettingsFor(ErrorCode code) =>
+        code switch
+        {
+            ErrorCode.RobotsDenied or ErrorCode.TooLarge => "/settings/fetching",
+            ErrorCode.LlmUnavailable => ModelSettings,
+            ErrorCode.SearchUnavailable => "/settings/search",
+            _ => null
+        };
 }

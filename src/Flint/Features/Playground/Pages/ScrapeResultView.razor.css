@@ -47,3 +47,8 @@
 .scraped-table ::deep .data-table {
     max-height: var(--data-table-page-height);
 }
+
+.scraped-summary {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}

@@ -113,7 +113,7 @@ public class CopyAndDownloadTests : PlaygroundPageTestBase
 
         // Assert
         saved.Should().Be(html);
-        module.Invocations["save"].First().Arguments[0].Should().Be($"{new Uri(Playground.Address).Host}.html");
+        module.Invocations["save"].First().Arguments[0].Should().Be($"{new Uri(Playground.Address).Host.Replace('.', '-')}.html");
 
         bool Read(JSRuntimeInvocation invocation)
         {

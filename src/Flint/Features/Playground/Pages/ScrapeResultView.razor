@@ -81,6 +81,18 @@
                 }
             </TabItem>
         }
+        @if (Result.Json is { } json)
+        {
+            <TabItem Value="json" Title="JSON">
+                <ResultText Text="@ReadableJson.Of(json)" Label="JSON" FileName="@FileNameOf("json")" />
+            </TabItem>
+        }
+        @if (Result.Summary is { } summary)
+        {
+            <TabItem Value="summary" Title="Summary">
+                <p class="scraped-summary" dir="auto">@summary</p>
+            </TabItem>
+        }
         @if (Result.Html is { } html)
         {
             <TabItem Value="html" Title="HTML">
@@ -90,7 +102,7 @@
         @if (Result.RawHtml is { } rawHtml)
         {
             <TabItem Value="rawHtml" Title="Raw HTML">
-                <ResultText Text="@rawHtml" Label="Raw HTML" FileName="@FileNameOf("raw.html")" />
+                <ResultText Text="@rawHtml" Label="Raw HTML" FileName="@($"{FileHost}-raw.html")" />
             </TabItem>
         }
         @if (Result.Links is { } links)
@@ -133,7 +145,7 @@
         {
             <TabItem Value="screenshot" Title="Screenshot">
                 <Screenshot File="screenshot" Alt="@($"Screenshot of {Result.FinalUrl.Host}")"
-                            FileName="@($"{FileHost}.screenshot")" />
+                            FileName="@($"{FileHost}-screenshot")" />
             </TabItem>
         }
         @if (Result.Actions is { } actions)

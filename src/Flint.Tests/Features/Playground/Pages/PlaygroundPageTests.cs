@@ -157,7 +157,7 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
                 Screenshots = [file]
             }
         };
-        var host = new Uri(Playground.Address).Host;
+        var host = new Uri(Playground.Address).Host.Replace('.', '-');
 
         // Act
         var cut = await ScrapeAsync(result);
@@ -165,7 +165,7 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
         var names = cut.FindAll("a[download]").Select(link => link.GetAttribute("download"));
 
         // Assert
-        names.Should().Equal($"{host.Replace('.', '-')}-Screenshot 1", $"{host}.PDF 1.pdf");
+        names.Should().Equal($"{host}-screenshot-1", $"{host}-pdf-1.pdf");
     }
 
     [Fact]

@@ -6,7 +6,7 @@
     <ScrapeOptionsForm Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
 
     <RunOutcome TResult="ScrapeResult" Run="Run" OnRetry="RetryAsync"
-                Doing="@PlaygroundWords.Doing(Run.Rung)" AfterCancel="@AfterCancel"
+                Doing="@PlaygroundWords.Doing(Run.Step)" AfterCancel="@AfterCancel"
                 RetryNote="@RetryNote">
         <ChildContent Context="result">
             <ScrapeResultView Result="result" />

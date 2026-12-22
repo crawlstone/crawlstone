@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Flint.Features.Activity;
-using Flint.Features.Fetching;
 using Flint.Features.Playground;
+using Flint.Features.Playground.Runs;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Flint.Tests.Features.Activity.Support;
@@ -14,7 +14,7 @@ namespace Flint.Tests.Features.Playground;
 
 public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture), IClassFixture<PlaygroundFixture>
 {
-    private readonly ConcurrentQueue<FetchRung> _rungs = [];
+    private readonly ConcurrentQueue<RunStep> _steps = [];
 
     private static Caller Member => new(CallerKind.User, null, "Anna Gruber");
 
@@ -30,12 +30,12 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
         var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
 
         // Act
-        var result = await Runner.ScrapeAsync(RequestOf(site), Member, _rungs.Enqueue, Ct);
+        var result = await Runner.ScrapeAsync(RequestOf(site), Member, _steps.Enqueue, Ct);
         var record = await Host.WaitForRecordAsync(result.Id, Ct);
 
         // Assert
         result.Markdown.Should().Contain(Playground.Text);
-        _rungs.Should().Equal(FetchRung.Http);
+        _steps.Should().Equal(RunStep.Http);
 
         record.Kind.Should().Be(RequestKind.Scrape);
         record.CallerKind.Should().Be(CallerKind.User);
@@ -50,17 +50,17 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
         var held = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
         var other = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<p>Anderswo</p>"));
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var run = Runner.ScrapeAsync(RequestOf(held), Member, _rungs.Enqueue, cancelling.Token);
+        var run = Runner.ScrapeAsync(RequestOf(held), Member, _steps.Enqueue, cancelling.Token);
         await visit.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act
         await Host.Services.GetRequiredService<IScraper>().ScrapeAsync(RequestOf(other), Member, Ct);
-        var heard = _rungs.ToList();
+        var heard = _steps.ToList();
         await cancelling.CancelAsync();
         await run.ContinueWith(_ => { }, Ct, TaskContinuationOptions.None, TaskScheduler.Default);
 
         // Assert
-        heard.Should().Equal(FetchRung.Http);
+        heard.Should().Equal(RunStep.Http);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
         var visit = new HeldVisit();
         var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var run = Runner.ScrapeAsync(RequestOf(site), Member, _rungs.Enqueue, cancelling.Token);
+        var run = Runner.ScrapeAsync(RequestOf(site), Member, _steps.Enqueue, cancelling.Token);
         await visit.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act

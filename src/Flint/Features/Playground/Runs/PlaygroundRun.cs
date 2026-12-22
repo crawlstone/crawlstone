@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Playground.Runs;
@@ -29,8 +28,8 @@ public sealed partial class PlaygroundRun<TResult>(
     [MemberNotNullWhen(true, nameof(_current))]
     public bool IsRunning => _current is not null;
 
-    /// <summary>How the page is being fetched, as long as that is known.</summary>
-    public FetchRung? Rung => _current?.Rung;
+    /// <summary>What is being done, as long as that is known.</summary>
+    public RunStep? Step => _current?.Step;
 
     public TimeSpan Elapsed =>
         _current is { } current
@@ -38,7 +37,7 @@ public sealed partial class PlaygroundRun<TResult>(
             : Duration;
 
     /// <summary>Starts the work and returns when it ended; while another run is under way it does nothing.</summary>
-    public async Task StartAsync(Func<Action<FetchRung>, CancellationToken, Task<TResult>> work)
+    public async Task StartAsync(Func<Action<RunStep>, CancellationToken, Task<TResult>> work)
     {
         if (IsRunning || _disposed) return;
 
@@ -48,7 +47,7 @@ public sealed partial class PlaygroundRun<TResult>(
         try
         {
             var result = await work(
-                rung => Post(attempt, () => Follow(attempt, rung)), attempt.Cancelling.Token);
+                step => Post(attempt, () => Follow(attempt, step)), attempt.Cancelling.Token);
 
             if (End(attempt)) Result = result;
         }
@@ -107,9 +106,9 @@ public sealed partial class PlaygroundRun<TResult>(
         if (exception is not FlintException) LogUnexpected(exception);
     }
 
-    private void Follow(Attempt attempt, FetchRung rung)
+    private void Follow(Attempt attempt, RunStep step)
     {
-        attempt.Rung = rung;
+        attempt.Step = step;
         changed();
     }
 
@@ -139,6 +138,6 @@ public sealed partial class PlaygroundRun<TResult>(
 
         public CancellationTokenSource Cancelling { get; } = new();
 
-        public FetchRung? Rung { get; set; }
+        public RunStep? Step { get; set; }
     }
 }

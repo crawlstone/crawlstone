@@ -8,5 +8,7 @@ public enum ResultFormat
     RawHtml,
     Links,
     Images,
-    Screenshot
+    Screenshot,
+    Json,
+    Summary
 }

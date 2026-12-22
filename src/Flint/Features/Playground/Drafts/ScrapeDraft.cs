@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Flint.Features.Content;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
@@ -7,6 +8,11 @@ namespace Flint.Features.Playground.Drafts;
 /// <summary>A scrape as its fields stand on the page; a new one asks for what the API does by default.</summary>
 public sealed class ScrapeDraft
 {
+    // No fields of the API, which knows them as parts of a format
+    public const string PromptField = "json.prompt";
+
+    public const string SchemaField = "json.schema";
+
     private const string AnyAddress = "https://example.com";
 
     public string Url { get; set; } = "";
@@ -14,6 +20,11 @@ public sealed class ScrapeDraft
     public SortedSet<ResultFormat> Formats { get; } = [ResultFormat.Markdown];
 
     public bool FullPage { get; set; }
+
+    // What a model shall read out of the page, in words, as a JSON Schema or both
+    public string JsonPrompt { get; set; } = "";
+
+    public string JsonSchema { get; set; } = "";
 
     public bool MainOnly { get; set; } = true;
 
@@ -80,10 +91,10 @@ public sealed class ScrapeDraft
     {
         if (Formats.Count == 0) problems.Add("formats", "Choose at least one format.");
 
-        return [.. Formats.Select(FormatOf)];
+        return [.. Formats.Select(format => FormatOf(format, problems))];
     }
 
-    private FormatRequest FormatOf(ResultFormat format) =>
+    private FormatRequest FormatOf(ResultFormat format, DraftProblems problems) =>
         format switch
         {
             ResultFormat.Html => new HtmlFormat(),
@@ -94,8 +105,42 @@ public sealed class ScrapeDraft
             {
                 FullPage = FullPage
             },
+            ResultFormat.Json => ReadJson(problems),
+            ResultFormat.Summary => new SummaryFormat(),
             _ => new MarkdownFormat()
         };
+
+    private JsonFormat ReadJson(DraftProblems problems)
+    {
+        var prompt = DraftText.OrNull(JsonPrompt);
+        var schema = DraftText.OrNull(JsonSchema) is { } text ? ReadSchema(text, problems) : null;
+        if (prompt is null && string.IsNullOrWhiteSpace(JsonSchema))
+            problems.Add(PromptField, "Say what to read out of the page, here or as a schema.");
+
+        return new JsonFormat
+        {
+            Prompt = prompt,
+            Schema = schema
+        };
+    }
+
+    private static JsonElement? ReadSchema(string text, DraftProblems problems)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind is JsonValueKind.Object) return document.RootElement.Clone();
+
+            problems.Add(SchemaField, "A schema is a JSON object, in curly braces.");
+        }
+        catch (JsonException exception)
+        {
+            var line = DraftProblems.Written((int)(exception.LineNumber ?? 0) + 1);
+            problems.Add(SchemaField, $"This is not valid JSON. Look at line {line}.");
+        }
+
+        return null;
+    }
 
     private ContentOptions ReadContent() =>
         new()

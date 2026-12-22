@@ -1,21 +1,26 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Flint.Features.Fetching;
+using Flint.Features.Playground.Runs;
 
 namespace Flint.Features.Playground;
 
 /// <summary>
-/// Tells a run how its page is being fetched right now, read off the spans the fetching leaves in the run's own
-/// trace. A run that joins a fetch somebody else started hears nothing.
+/// Tells a run what is being done for it right now, read off the spans that fetching and the model leave in the run's
+/// own trace. A run that joins a fetch somebody else started hears nothing.
 /// </summary>
 internal sealed class FetchWatch : IDisposable
 {
     public const string FetchingSource = "Flint.Fetching";
 
+    public const string ModelSource = "Flint.Extraction";
+
     // As FetchingTelemetry names the span of an attempt
     private const string AttemptPrefix = "fetch.";
 
-    private readonly ConcurrentDictionary<ActivityTraceId, Action<FetchRung>> _runs = [];
+    // As ExtractionTelemetry names the span of a talk with the model
+    private const string ModelSpan = "extract.llm";
+
+    private readonly ConcurrentDictionary<ActivityTraceId, Action<RunStep>> _runs = [];
 
     private readonly ActivityListener _listener;
 
@@ -23,7 +28,7 @@ internal sealed class FetchWatch : IDisposable
     {
         _listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name is FetchingSource or PlaygroundTelemetry.Name,
+            ShouldListenTo = source => source.Name is FetchingSource or ModelSource or PlaygroundTelemetry.Name,
             Sample = Sample,
             ActivityStarted = Tell
         };
@@ -31,13 +36,13 @@ internal sealed class FetchWatch : IDisposable
         ActivitySource.AddActivityListener(_listener);
     }
 
-    /// <summary>Runs the work in a trace of its own; `onRung` is called on any thread.</summary>
-    public async Task<T> RunAsync<T>(string name, Action<FetchRung> onRung, Func<Task<T>> work)
+    /// <summary>Runs the work in a trace of its own; `onStep` is called on any thread.</summary>
+    public async Task<T> RunAsync<T>(string name, Action<RunStep> onStep, Func<Task<T>> work)
     {
         // The circuit's own span would be the parent of every run in it
         System.Diagnostics.Activity.Current = null;
         using var run = PlaygroundTelemetry.Source.StartActivity(name)!;
-        _runs[run.TraceId] = onRung;
+        _runs[run.TraceId] = onStep;
 
         try
         {
@@ -57,11 +62,17 @@ internal sealed class FetchWatch : IDisposable
 
     private void Tell(System.Diagnostics.Activity span)
     {
-        if (!span.OperationName.StartsWith(AttemptPrefix, StringComparison.Ordinal)) return;
-        if (!_runs.TryGetValue(span.TraceId, out var onRung)) return;
+        if (StepOf(span.OperationName) is { } step && _runs.TryGetValue(span.TraceId, out var onStep)) onStep(step);
+    }
 
-        if (Enum.TryParse<FetchRung>(span.OperationName[AttemptPrefix.Length..], ignoreCase: true, out var rung))
-            onRung(rung);
+    private static RunStep? StepOf(string span)
+    {
+        if (span == ModelSpan) return RunStep.Model;
+        if (!span.StartsWith(AttemptPrefix, StringComparison.Ordinal)) return null;
+
+        return Enum.TryParse<RunStep>(span[AttemptPrefix.Length..], ignoreCase: true, out var step)
+            ? step
+            : null;
     }
 
     public void Dispose() => _listener.Dispose();

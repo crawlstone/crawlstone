@@ -22,9 +22,9 @@
         {
             <p>@advice</p>
         }
-        @if (PlaygroundWords.IsFixedInSettings(Error.Code))
+        @if (PlaygroundWords.SettingsFor(Error.Code) is { } settings)
         {
-            <p><a href="/settings">Open settings</a></p>
+            <p><a href="@settings">Open settings</a></p>
         }
         @if (Error.Code is not ErrorCode.InvalidRequest)
         {

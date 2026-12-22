@@ -1,4 +1,4 @@
-using Flint.Features.Fetching;
+using Flint.Features.Playground.Runs;
 using Flint.Features.Scraping;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
@@ -12,12 +12,12 @@ namespace Flint.Features.Playground;
 internal sealed class PlaygroundRunner(IScraper scraper, ISearcher searcher, FetchWatch watch)
 {
     public Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, Action<FetchRung> onRung, CancellationToken cancellationToken) =>
+        ScrapeRequest request, Caller caller, Action<RunStep> onStep, CancellationToken cancellationToken) =>
         Task.Run(
-            () => watch.RunAsync("scrape", onRung, () => scraper.ScrapeAsync(request, caller, cancellationToken)),
+            () => watch.RunAsync("scrape", onStep, () => scraper.ScrapeAsync(request, caller, cancellationToken)),
             cancellationToken);
 
-    // The pages of the hits are fetched at the same time, so none of their rungs is the search's
+    // The pages of the hits are fetched at the same time, so none of their steps is the search's
     public Task<SearchResult> SearchAsync(
         SearchRequest request, Caller caller, CancellationToken cancellationToken) =>
         Task.Run(() => searcher.SearchAsync(request, caller, cancellationToken), cancellationToken);
