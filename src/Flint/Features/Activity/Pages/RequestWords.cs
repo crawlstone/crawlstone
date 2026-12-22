@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using Flint.Components.Words;
 using Flint.Infrastructure.Errors;
 
@@ -11,10 +9,6 @@ internal static class RequestWords
 {
     private static readonly IReadOnlyDictionary<string, ErrorCode> Codes =
         Enum.GetValues<ErrorCode>().ToDictionary(code => ErrorCatalog.Of(code).Code);
-
-    // Shown as text alone, so nothing in it needs an escape
-    private static readonly JsonSerializerOptions Indented =
-        new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public static string ReasonOf(string? errorCode) =>
         errorCode is not null && Codes.TryGetValue(errorCode, out var code)
@@ -48,20 +42,6 @@ internal static class RequestWords
             { Rung: { } rung } => rung.Label,
             _ => ""
         };
-
-    /// <summary>The options in lines and with their own letters; those the log cut stay as they are.</summary>
-    public static string LinesOf(string options)
-    {
-        try
-        {
-            using var json = JsonDocument.Parse(options);
-            return JsonSerializer.Serialize(json, Indented);
-        }
-        catch (JsonException)
-        {
-            return options;
-        }
-    }
 
     public static Uri? PlaygroundOf(RequestRecord record)
     {

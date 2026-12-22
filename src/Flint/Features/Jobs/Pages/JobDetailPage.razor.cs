@@ -1,5 +1,3 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Components.Words;
@@ -18,9 +16,6 @@ namespace Flint.Features.Jobs.Pages;
 public sealed partial class JobDetailPage : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
-
-    private static readonly JsonSerializerOptions Indented =
-        new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private CancellationTokenSource _shown = new();
 
@@ -326,8 +321,6 @@ public sealed partial class JobDetailPage : IDisposable
         job.StartedBy is { } by
             ? $"Started {(job.StartedWithKey ? "with the API key" : "by")} {by}"
             : "Started";
-
-    private static string Pretty(JsonElement request) => JsonSerializer.Serialize(request, Indented);
 
     public void Dispose()
     {
