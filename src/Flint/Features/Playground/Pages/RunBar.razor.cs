@@ -69,7 +69,7 @@ public sealed partial class RunBar
             OnSelect: EventCallback.Factory.Create(this, () => CopyAsync(CSharp, snippet => snippet.CSharp)))
     ];
 
-    // The button shows it is busy, but Enter in the field submits all the same
+    // A run outlives a change of tab, and "Try again" starts one too: neither passes this form
     private Task StartAsync() =>
         IsRunning
             ? Task.CompletedTask
