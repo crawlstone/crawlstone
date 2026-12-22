@@ -122,7 +122,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
         if (country is null || CountryLanguages.Of(country) is not var (language, isOneOfSeveral)) return null;
 
         if (isOneOfSeveral)
-            warnings.Add($"Flint searches `{country}` in `{language}`, though it has other languages too.");
+            warnings.Add($"Flint asks for pages of `{country}` in `{language}`, though it has other languages too.");
 
         return language;
     }
