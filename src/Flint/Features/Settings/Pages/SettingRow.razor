@@ -110,12 +110,14 @@
     </div>
 </div>
 
-<Dialog Title="@($"Remove the stored {Definition.Label}?")" Open="_confirmingReset"
+<Dialog Title="@($"Reset {Definition.Label} to default?")" Open="_confirmingReset"
         OpenChanged="open => _confirmingReset = open"
         Description="Flint forgets the stored value and can't show it again. The default applies.">
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
-        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">Remove</Button>
+        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">
+            Reset to default
+        </Button>
     </Footer>
 </Dialog>
 
@@ -137,7 +139,8 @@
         <ChildContent>
             @if (_newSecret is { } secret)
             {
-                <CodeBlock Code="@secret" />
+                @* A language gives a header, so the copy button stands above the secret instead of over it *@
+                <CodeBlock Code="@secret" Language="Signing secret" LineNumbers="false" />
             }
         </ChildContent>
         <Footer>

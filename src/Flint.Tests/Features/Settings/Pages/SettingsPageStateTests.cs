@@ -2,6 +2,7 @@ using Flint.Components.Ui.Overlays;
 using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -40,6 +41,7 @@ public class SettingsPageStateTests : ComponentTestBase
         // Arrange
         _editor.Failure = new TimeoutException();
         var cut = Render<SettingsPage>();
+        var content = cut.Find(".settings-page").ReferenceId;
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("The settings couldn't be read."));
         _editor.Failure = null;
 
@@ -48,5 +50,6 @@ public class SettingsPageStateTests : ComponentTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().NotContain("couldn't be read"));
+        JSInterop.FocusedReferenceId.Should().Be(content);
     }
 }

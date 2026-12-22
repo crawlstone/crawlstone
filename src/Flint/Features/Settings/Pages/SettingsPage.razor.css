@@ -1,3 +1,8 @@
+/* Focused by a script, it is no control, so it shows no ring */
+.settings-page:focus-visible {
+    outline: none;
+}
+
 .settings {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

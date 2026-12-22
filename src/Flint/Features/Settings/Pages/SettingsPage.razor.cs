@@ -22,6 +22,8 @@ public sealed partial class SettingsPage : IDisposable
 
     private bool _failed;
 
+    private ElementReference _content;
+
     [Inject]
     private ISettingsEditor Editor { get; set; } = null!;
 
@@ -81,6 +83,13 @@ public sealed partial class SettingsPage : IDisposable
             // What is on screen stays, drafts included; only a page without anything says it failed
             _failed = _states is null;
         }
+    }
+
+    // The button goes away with the answer, so the focus moves to what holds the content before that
+    private async Task RetryAsync()
+    {
+        await _content.FocusAsync();
+        await LoadAsync();
     }
 
     private async Task RefreshAsync()
