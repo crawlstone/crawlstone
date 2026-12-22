@@ -9,6 +9,9 @@ public sealed record RequestFilter
 
     public string? Host { get; init; }
 
+    // Only those without a host, as searches are
+    public bool WithoutHost { get; init; }
+
     public Guid? KeyId { get; init; }
 
     public string? ErrorCode { get; init; }

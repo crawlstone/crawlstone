@@ -21,9 +21,21 @@
                      aria-label="Host" />
         <FilterInput Value="@Search" ValueChanged='value => ShowAsync("q", value)' Placeholder="URL or host starts with"
                      aria-label="URL or host starts with" />
-        @if (ErrorReason is not null)
+        @if (ErrorReason is { } reason)
         {
-            <span class="request-reason">@ErrorReason</span>
+            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("error", null)'>
+                Reason: @reason
+                <Icon Name="IconName.X" />
+                <span class="sr-only">Remove this filter</span>
+            </Button>
+        }
+        @if (_filter.WithoutHost)
+        {
+            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("nohost", null)'>
+                No host
+                <Icon Name="IconName.X" />
+                <span class="sr-only">Remove this filter</span>
+            </Button>
         }
         @if (_filter.IsNarrowed)
         {
@@ -112,7 +124,9 @@
         {
             @if (RequestWords.PlaygroundOf(selected) is { } link)
             {
-                <a class="request-playground" href="@link.OriginalString">Open in playground</a>
+                <Button Class="request-playground" Variant="ButtonVariant.Outline" Href="@link.OriginalString">
+                    Open in playground
+                </Button>
             }
             <DropdownMenu Items="Overflow">
                 <Trigger>

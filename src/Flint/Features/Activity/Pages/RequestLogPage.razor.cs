@@ -60,6 +60,9 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     private NavigationManager Navigation { get; set; } = null!;
 
     [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
     [SupplyParameterFromQuery]
@@ -70,6 +73,9 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     [SupplyParameterFromQuery]
     private string? Host { get; set; }
+
+    [SupplyParameterFromQuery]
+    private bool? NoHost { get; set; }
 
     [SupplyParameterFromQuery]
     private string? Key { get; set; }
@@ -147,6 +153,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
             Kind = ParseOf<RequestKind>(Kind),
             Outcome = ParseOf<RequestOutcome>(Outcome),
             Host = Host,
+            WithoutHost = NoHost is true && string.IsNullOrEmpty(Host),
             KeyId = Guid.TryParse(Key, out var key) ? key : null,
             ErrorCode = Error,
             Search = Search,
@@ -202,7 +209,8 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         if (_selected is not { } record) return;
 
         await using var clipboard = new ClipboardModule(JS);
-        await clipboard.WriteTextAsync(record.Id.ToString());
+        var copied = await clipboard.WriteTextAsync(record.Id.ToString());
+        Toasts.Show(copied ? "Request ID copied" : "The request ID couldn't be copied");
     }
 
     private Task ShowAsync(string name, string? value)
@@ -222,6 +230,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
             ["kind"] = null,
             ["outcome"] = null,
             ["host"] = null,
+            ["nohost"] = null,
             ["key"] = null,
             ["error"] = null,
             ["q"] = null

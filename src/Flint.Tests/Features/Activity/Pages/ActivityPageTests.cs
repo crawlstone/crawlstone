@@ -53,17 +53,20 @@ public class ActivityPageTests : ActivityPageTestBase
     }
 
     [Fact]
-    public async Task Given_A_Summary_That_Cannot_Be_Read_Retry_Reads_It_Again()
+    public async Task Given_A_Summary_That_Cannot_Be_Read_Try_Again_Reads_It()
     {
         // Arrange
         Stubbed.Failure = new InvalidOperationException("The database is away.");
         var cut = Render<ActivityPage>();
         Stubbed.Failure = null;
 
+        var offered = cut.Find("button").TextContent.Trim();
+
         // Act
         await cut.Find("button").ClickAsync();
 
         // Assert
+        offered.Should().Be("Try again");
         cut.Find(".empty-state-text").TextContent.Should().Be("No requests in the last 24 hours.");
     }
 
@@ -79,6 +82,20 @@ public class ActivityPageTests : ActivityPageTestBase
         // Assert
         cut.Find(".activity-list a").GetAttribute("href")
             .Should().Be("/request-log?range=24h&outcome=failed&error=timeout&host=shop.example");
+    }
+
+    [Fact]
+    public void Given_Failures_Without_A_Host_Their_Link_Asks_For_Those_Alone()
+    {
+        // Arrange
+        Stubbed.Summary = new ActivitySummary([], null, [new FailureGroup("timeout", null, 4)]);
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".activity-list a").GetAttribute("href")
+            .Should().Be("/request-log?range=24h&outcome=failed&error=timeout&nohost=true");
     }
 
     [Fact]

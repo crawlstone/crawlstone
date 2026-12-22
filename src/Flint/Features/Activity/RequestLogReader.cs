@@ -74,6 +74,8 @@ internal sealed class RequestLogReader(IDocumentStore store, ApiKeyAdministratio
             records = records.Where(record => record.Host == exact);
         }
 
+        if (filter.WithoutHost) records = records.Where(record => string.IsNullOrEmpty(record.Host));
+
         return filter.Search?.Trim() is { Length: > 0 } search
             ? Matching(records, search)
             : records;

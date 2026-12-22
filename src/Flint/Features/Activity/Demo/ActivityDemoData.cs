@@ -125,7 +125,10 @@ internal sealed class ActivityDemoData(
             ErrorCode = error is { } code ? ErrorCatalog.Of(code).Code : null,
             ErrorMessage = error is null ? null : "The site gave no answer the request could use.",
             Fetch = fetch,
-            Warnings = number % 17 == 0 ? ["The page was cut at its size limit."] : []
+            // Only a page that was read can have been cut
+            Warnings = number % 17 == 0 && fetch is not null && outcome is RequestOutcome.Succeeded
+                ? ["The page was cut at its size limit."]
+                : []
         };
     }
 

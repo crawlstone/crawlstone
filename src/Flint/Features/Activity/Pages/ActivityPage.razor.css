@@ -41,3 +41,12 @@
     border-block-end: var(--border-width) solid var(--border);
     overflow-wrap: anywhere;
 }
+
+/* The sentence and the chart stand where they will, so the page doesn't jump once it is read */
+.activity-skeleton-sentence {
+    width: 60%;
+}
+
+.activity-skeleton-chart {
+    height: calc(var(--space-12) * 3);
+}

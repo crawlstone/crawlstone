@@ -95,7 +95,9 @@ public sealed partial class ActivityPage : IDisposable
     {
         var link = "/request-log?range=24h&outcome=failed";
         if (group.ErrorCode is { } code) link += $"&error={Uri.EscapeDataString(code)}";
-        if (group.Host is { } host) link += $"&host={Uri.EscapeDataString(host)}";
+        link += group.Host is { } host
+            ? $"&host={Uri.EscapeDataString(host)}"
+            : "&nohost=true";
 
         return link;
     }

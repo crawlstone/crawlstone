@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Overlays;
 using Flint.Features.Activity;
 using Flint.Infrastructure.Live;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,5 +25,6 @@ public abstract class ActivityPageTestBase : ComponentTestBase
         Services.AddSingleton<IActivityReader>(Stubbed);
         Services.AddSingleton<ILiveFeed>(Feed);
         Services.AddSingleton<TimeProvider>(Clock);
+        Services.AddSingleton<ToastService>();
     }
 }

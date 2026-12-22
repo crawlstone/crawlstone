@@ -70,6 +70,38 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         newer.Should().Be(2);
     }
 
+    [Fact]
+    public async Task Given_A_Filter_Without_A_Host_Only_Those_Requests_Show()
+    {
+        // Arrange
+        var keyId = NewId();
+        var hosted = RequestRecords.WithId(NewId()) with
+        {
+            KeyId = keyId,
+            Host = "shop.example"
+        };
+        var hostless = RequestRecords.WithId(NewId()) with
+        {
+            KeyId = keyId,
+            Host = null
+        };
+
+        await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Store(hosted, hostless);
+        await session.SaveChangesAsync(Ct);
+        var filter = new RequestFilter
+        {
+            KeyId = keyId,
+            WithoutHost = true
+        };
+
+        // Act
+        var found = await Reader.ListAsync(filter, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.Id).Should().Equal(hostless.Id);
+    }
+
     private RequestFilter SearchFor(string search) =>
         new()
         {

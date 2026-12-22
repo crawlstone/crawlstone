@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Overlays;
 using Flint.Features.Activity;
 using Flint.Features.Activity.Pages;
 using Flint.Infrastructure.Live;
@@ -93,6 +94,60 @@ public class RequestLogPageTests : ActivityPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Reason_And_No_Host_Each_Filter_Is_Named_And_Removable()
+    {
+        // Arrange
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/request-log?error=timeout&nohost=true");
+        var cut = Render<RequestLogPage>();
+        var chips = cut.FindAll(".request-filters button.button");
+        var names = chips.Select(chip => chip.TextContent.Trim()).Take(2).ToList();
+
+        // Act
+        await chips[1].ClickAsync();
+
+        // Assert
+        names[0].Should().StartWith("Reason: Timed out");
+        names[1].Should().StartWith("No host");
+        navigation.Uri.Should().EndWith("/request-log?error=timeout");
+    }
+
+    [Fact]
+    public void Given_A_Link_Without_A_Host_The_Log_Is_Asked_For_Those_Alone()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/request-log?nohost=true");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => Log.Asked.Should().NotBeEmpty());
+        Log.Asked[^1].WithoutHost.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Request_Its_Copied_Id_Is_Said()
+    {
+        // Arrange
+        Log.Records.Add(Record);
+        JSInterop.SetupModule("./js/clipboard.js").Setup<bool>("writeText", _ => true).SetResult(true);
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+        await cut.Find(".request-open").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => cut.FindComponent<DropdownMenu>().Instance.Items
+            .OfType<DropdownMenuItem>()
+            .Single()
+            .OnSelect.InvokeAsync());
+
+        // Assert
+        Services.GetRequiredService<ToastService>().Toasts.Select(toast => toast.Title)
+            .Should().Equal("Request ID copied");
+    }
+
+    [Fact]
     public void Given_A_Log_That_Loads_It_Shows_Skeletons()
     {
         // Arrange
@@ -139,6 +194,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         // Assert
         cut.Find(".sheet-title").TextContent.Should().Be(Address);
         cut.Find(".sheet-body").TextContent.Should().Contain("No answer in time.");
+        cut.Find(".request-target").TextContent.Should().Be(Address);
         cut.Find(".request-playground").GetAttribute("href").Should().StartWith("/playground?url=https%3A");
     }
 

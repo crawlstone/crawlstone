@@ -65,6 +65,11 @@
     font-size: var(--text-md);
     line-height: var(--leading-md);
     overflow-wrap: anywhere;
+    /* A long title, as an address makes one, never pushes the body out of view */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
 }
 
 .sheet-description {

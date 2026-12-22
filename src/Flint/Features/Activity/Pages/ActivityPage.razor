@@ -7,15 +7,15 @@
 @if (_failed)
 {
     <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The activity couldn't be read. Try again in a moment.">
-        <Action><Button Variant="ButtonVariant.Outline" OnClick="LoadAsync">Retry</Button></Action>
+        <Action><Button Variant="ButtonVariant.Outline" OnClick="LoadAsync">Try again</Button></Action>
     </EmptyState>
 }
 else if (_summary is null)
 {
     <div class="activity" aria-busy="true">
-        <Skeleton />
-        <Skeleton />
-        <Skeleton />
+        <div class="activity-skeleton-sentence"><Skeleton /></div>
+        <div class="activity-skeleton-chart"><Skeleton Shape="SkeletonShape.Block" /></div>
+        <Skeleton Lines="6" />
     </div>
 }
 else

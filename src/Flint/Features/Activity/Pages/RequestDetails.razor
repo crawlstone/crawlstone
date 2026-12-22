@@ -22,6 +22,11 @@
         <dt>Cache</dt>
         <dd>@cache</dd>
     }
+    @if (Record.Target is { } target)
+    {
+        <dt>@(Record.Kind is RequestKind.Search ? "Query" : "Address")</dt>
+        <dd class="request-target">@target</dd>
+    }
 </dl>
 
 @if (Record.ErrorCode is not null)
