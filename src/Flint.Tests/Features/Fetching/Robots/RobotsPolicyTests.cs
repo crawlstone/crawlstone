@@ -528,6 +528,26 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         NetworkFailures.FaultOf((FlintException)failure!).Should().Be(ProxyFault.Suspect);
     }
 
+    [Fact]
+    public async Task Given_A_Proxy_That_Never_Answers_The_Caller_Learns_It_Was_The_Proxy()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            LeavesQuestionsWith = TestProxy.Silence
+        };
+
+        var never = new TaskCompletionSource().Task;
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Held(never, SiteAnswers.Status(404)));
+        var check = () => CheckAsync(host.Url("/"), Through(proxy.Address)) as Task;
+
+        // Act
+        var error = await check.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        error.Message.Should().Be($"The proxy opened no connection to {host.Name}");
+    }
+
     private static Egress Through(Uri proxy) => Egress.Through(EgressProxies.At(proxy));
 
     private Task<RobotsVerdict> CheckAsync(Uri url, Egress? egress = null) =>
