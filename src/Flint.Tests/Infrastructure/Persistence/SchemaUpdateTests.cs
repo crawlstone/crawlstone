@@ -28,7 +28,9 @@ public class SchemaUpdateTests(AppFixture fixture) : TestBase(fixture)
 
         // Act
         var update = UpdateWithin(seconds: 1).StartAsync(Ct);
-        await Task.WhenAny(update, WaitForIndexingAsync(seconds: 3));
+        await Task
+            .WhenAny(update, WaitForIndexingAsync(seconds: 3))
+            .WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         await writing.CommitAsync(Ct);
         await update;
 

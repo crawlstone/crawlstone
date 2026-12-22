@@ -18,6 +18,8 @@ public sealed partial class SchemaUpdate(
         await using var connection = new NpgsqlConnection(UnlimitedConnectionString());
         await connection.OpenAsync(cancellationToken);
 
+        LogChecking();
+
         // Marten's own lock, which goes with the connection: another instance waits here until this one is through
         await using var command = new NpgsqlCommand("select pg_advisory_lock(@id)", connection);
         command.Parameters.AddWithValue("id", (long)options.ApplyChangesLockId);
@@ -29,7 +31,7 @@ public sealed partial class SchemaUpdate(
 
         LogUpdating();
         await database.Migrator.ApplyAllAsync(
-            connection, migration, AutoCreate.CreateOrUpdate, ct: cancellationToken);
+            connection, migration, AutoCreate.CreateOrUpdate, options, cancellationToken);
         LogUpdated();
     }
 
@@ -43,6 +45,11 @@ public sealed partial class SchemaUpdate(
             CommandTimeout = 0,
             Pooling = false
         }.ConnectionString;
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Checking the database, once no other instance brings it up to date")]
+    private partial void LogChecking();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bringing the database up to date, which can take minutes")]
     private partial void LogUpdating();
