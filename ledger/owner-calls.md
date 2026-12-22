@@ -16,3 +16,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 10 | A native crawl ignores query parameters unless told otherwise, so a site that tells its pages apart by `?id=` gives one page | as planned: true on `/api/v1`, false on `/v2` like Firecrawl | set the default to false in `CrawlRequest` |
 | 11 | Proxies that take only Digest passwords don't work for plain-http pages | Basic only, as tunnels always were | say so if a proxy seller needs Digest |
 | 12 | What a webhook tells | a cancelled job sends nothing, a native page event has no content, a new signing secret counts at once without an overlap | say which of the three should differ |
+| 13 | The 32 senders of webhooks are shared per job, not per key, so one key with hundreds of jobs and a slow receiver delays the others by minutes | left so | ask for a limit per key |

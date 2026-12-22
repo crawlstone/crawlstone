@@ -712,3 +712,21 @@ RF11-1 to RF11-3 go to escalation F12 (strong, xhigh), a small run beside S19. P
 - **D105 → S25, S23.** The jobs pages show deliveries from `WebhookDelivery`; the signing secret is rotated through `WebhookSecret.RotateAsync`, on the
   settings page.
 - D95 is closed: the test's second instance went through the VM's proxy, whose 502 counted as a page.
+
+## Review of S19 (2026-12-22)
+
+For escalation F13 (strong, xhigh), the first launch of the next session, after F12 has landed. Paths under `Features/Jobs/`.
+
+- **RS19-1, high.** `Requests/JobRequests.cs:97`: a crawl drops a caller's headers for other sites and from https to http, but not the actions, so a login
+  action can type its password into another site. Actions run only where the headers may go. After a redirect the address that was reached is
+  checked before the first action, in the browser rung; a page off the named site is read without them. Later navigations by the actions
+  themselves are the caller's own. Tests: an external link, a redirect to another site, http on the same host, each with a page that records
+  what was typed.
+- **RS19-2.** `Webhooks/WebhookClient.cs:55,66,110`: Flint's own failures (secret unreadable, `AllowHttp` off) aren't the receiver's silence.
+- **RS19-3.** `JobStarter.cs:88`: `job.started` tells the real `total`.
+- **RS19-4.** `Webhooks/WebhookLaneChange.cs:90`: every event given up is counted, and the number is logged.
+- **RS19-5.** `Webhooks/WebhookSender.cs:179`: the settle of an answered batch is tried again after a failed commit; the report's claim is corrected.
+- **RS19-6.** `Running/PageRunner.cs:99`: the mark of a page goes right after a scrape in which no action began.
+- **RS19-7.** `PageActionsTests.cs:93`: two instances run the same page through `IPageRunner`, and the site sees one visit.
+- **RS19-8.** `Running/JobChange.cs:116`: a cancel also drops the events that still wait, so that cancelling stops calls to a wrong receiver.
+- **RS19-9.** Fairness between keys: owner call 13.
