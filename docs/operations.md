@@ -32,7 +32,8 @@ Run one `flint` only: limits per key count per instance.
   base64 -w0 flint.p12
   ```
 
-  Keep `flint.p12` and its password somewhere safe, apart from the database backups. Without them every session ends,
+  Keep `flint.p12` and its password somewhere safe, apart from the database backups, and delete the key that has no
+  password: `shred -u key.pem cert.pem`. Without `flint.p12` every session ends,
   and the secrets entered in the dashboard must be entered again.
 
 ## First deployment on Dokploy
@@ -51,21 +52,21 @@ Run one `flint` only: limits per key count per instance.
    Flint__Authentik__ClientSecret=<client secret>
    Flint__DataProtection__Certificate__Pkcs12=<the base64 text>
    Flint__DataProtection__Certificate__Password=<password>
-   Flint__ForwardedHeaders__KnownNetworks__0=<network of Traefik, step 5>
    ```
 
    Take a hex password for Postgres: it stands in a connection string, where `;` and quotes have a meaning. It counts
    when the volume is first created. To change it later, change it in Postgres as well (`alter user flint password …`).
 4. **Add the domain** in the Domains tab: service `flint`, container port `8080`, https with a certificate.
 5. **Name Traefik's network.** Flint believes the headers that say "this came over https" only from there. Without it
-   the sign-in fails. The network exists after the first deployment, and Traefik must be in it:
+   the sign-in fails. The network is there after the first deployment, so deploy now, then look:
 
    ```bash
    docker inspect <flint container> -f '{{range $name, $n := .NetworkSettings.Networks}}{{$name}} {{end}}'
    docker network inspect <the one that Traefik is in too> -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
    ```
 
-   Enter that range, such as `10.0.1.0/24`, and deploy again. Never enter `0.0.0.0/0`: anyone could then claim any
+   Add that range to the environment, `Flint__ForwardedHeaders__KnownNetworks__0=10.0.1.0/24` for example, and deploy
+   again. Never enter `0.0.0.0/0`: anyone could then claim any
    address.
 6. **Ports.** The compose file also opens 8080, 5432 and 8888 on the server's loopback interface alone. When one is
    taken, set `FLINT_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
@@ -75,8 +76,7 @@ A missing or wrong setting stops the start, and the last lines of the log name i
 ### Check it
 
 ```bash
-curl https://<domain>/health/ready                      # Healthy
-docker logs <flint container> 2>&1 | grep -i sandbox    # nothing: Chrome has its sandbox
+curl https://<domain>/health/ready    # Healthy
 ```
 
 Then sign in, make a key on the page API keys, and try one of each:
@@ -89,7 +89,8 @@ api scrape '{"url":"https://example.com","formats":["markdown",{"type":"screensh
 api search '{"query":"postgres documentation","limit":3}'
 ```
 
-The second answer says `"rung":"browser"`, and its screenshot link opens. When the search says that SearXNG found
+The second answer says `"rung":"browser"`, and its screenshot link opens. Now ask `/health/ready` again: `Degraded`
+means that Chrome runs without [its sandbox](#chromes-sandbox). When the search says that SearXNG found
 nothing, its engines refuse the server's address: see [Troubleshooting](#troubleshooting).
 
 ## Settings: where they are
@@ -120,11 +121,13 @@ namespaces are allowed, every other kind stays refused.
 
 | Value | Chrome |
 |---|---|
-| `auto` (default) | has its sandbox. Where the system refuses one, it runs without, and the log warns |
+| `auto` (default) | has its sandbox. Where the system refuses one, it runs without: the log warns and `/health/ready` says `Degraded` |
 | `on` | has its sandbox, or pages that need a browser fail |
 | `off` | never has one |
 
-**When the log warns,** look for the cause in this order:
+Flint learns it when it starts Chrome, which the first page that needs a browser makes it do.
+
+**When the sandbox is refused,** look for the cause in this order:
 
 1. The profile is not in use: `docker inspect <flint container> -f '{{.HostConfig.SecurityOpt}}'` must show
    `seccomp=`. A stack or a custom command may have dropped it.
@@ -164,7 +167,8 @@ Flint, Docker starts it anew and jobs go on. `docker inspect <flint container> -
 
 - **`/health/live`** answers while the process runs. Docker asks it every 10 seconds. Docker alone doesn't restart an
   unhealthy container, only one that ended.
-- **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here. SearXNG, Chrome and
+- **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here, by the status code:
+  `Degraded` comes with 200 too and only says that Chrome has no sandbox. SearXNG, Chrome and
   proxies are not part of it: without them the rest of Flint works.
 - **Logs** go to the console, never with keys or secrets. As JSON in production **(S27B)**.
 - **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. Spans and metrics of Flint's own
@@ -195,15 +199,18 @@ are made whole or not at all. Seven indexes on 3 million entries took about 40 s
 `/health/ready` answers, remove it and deploy again, or a stuck query would wait forever.
 
 **Without the wait: build them first,** while the old version still runs. In a checkout of the new version on the
-server, with the service's `.env` beside the compose file, and `<project>` as `docker compose ls` names it:
+server, build its image and ask it, with the environment and the network of the Flint that runs:
 
 ```bash
-docker compose -p <project> build flint
-docker compose -p <project> run --rm --no-deps -T --entrypoint sh flint -c \
+docker build -t flint-next .
+(umask 077; docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' <flint container> > flint.env)
+docker run --rm --env-file flint.env --network container:<flint container> --entrypoint sh flint-next -c \
   'dotnet Flint.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql
+rm flint.env    # it holds the secrets
 ```
 
-`patch.sql` holds what the new version would change, and nothing has changed yet. Take its `CREATE INDEX` lines alone,
+`patch.sql` holds what the new version would change, and nothing has changed yet. When the command says that there is no
+such file, there is nothing to change. Take its `CREATE INDEX` lines alone,
 make each a `CREATE INDEX CONCURRENTLY`, which doesn't block the log, and run them one by one:
 
 ```bash
@@ -252,7 +259,8 @@ Dokploy's volume backups work for `postgres-data` too. Let them stop the contain
 | Cached pages | 7 days | `Flint:Cache:RetentionDays` |
 | Audit log | forever | Retention, Audit log |
 
-A sweep deletes what is older, hourly and at each start **(S27B)**. Until then the database only grows. Postgres reuses
+Jobs are swept every minute. For all else a sweep runs hourly and at each start **(S27B)**; until then those rows stay.
+Postgres reuses
 the space of deleted rows and doesn't give it back to the disk.
 
 ## Troubleshooting
