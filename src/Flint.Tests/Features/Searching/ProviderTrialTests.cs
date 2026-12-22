@@ -132,5 +132,23 @@ public sealed class ProviderTrialTests : UnitTestBase, IDisposable
         (_cooldowns.FindRest(SearchProviderKind.Brave) is null).Should().Be(answers);
     }
 
+    [Fact]
+    public async Task Given_A_Rest_That_Began_While_It_Ran_An_Answer_Does_Not_End_It()
+    {
+        // Arrange
+        var failure = new SearchProviderException(SearchFailureReason.RateLimited, "has no quota left");
+        _provider.Answer = (_, _) =>
+        {
+            _cooldowns.Note(SearchProviderKind.Brave, failure, _cooldowns.Settings);
+            return Task.FromResult(FakeProvider.ResultOf("https://a.example/"));
+        };
+
+        // Act
+        await NewTrial().RunAsync(Ct);
+
+        // Assert
+        _cooldowns.FindRest(SearchProviderKind.Brave).Should().Be("has no quota left");
+    }
+
     public void Dispose() => _cooldowns.Dispose();
 }

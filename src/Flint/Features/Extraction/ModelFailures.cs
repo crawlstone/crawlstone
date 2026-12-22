@@ -8,6 +8,8 @@ namespace Flint.Features.Extraction;
 /// </summary>
 internal static class ModelFailures
 {
+    private const string DoesNotFit = "The language model's answer does not fit what was asked for:";
+
     public static FlintException NotConfigured() =>
         new(new FlintError(
             ErrorCode.LlmUnavailable,
@@ -49,7 +51,11 @@ internal static class ModelFailures
         Unprocessable("The schema and the prompt leave no room for the page within the model's page size.");
 
     public static FlintException Unfitting(IReadOnlyList<string> problems) =>
-        Unprocessable($"The language model's answer does not fit what was asked for: {string.Join(" ", problems)}");
+        Unprocessable($"{DoesNotFit} {string.Join(" ", problems)}");
+
+    /// <summary>Whether the model answered, but not in the form of the schema.</summary>
+    public static bool IsUnfitting(FlintError error) =>
+        error.Message.StartsWith(DoesNotFit, StringComparison.Ordinal);
 
     public static FlintException TooMuchToCheck() =>
         Unprocessable("The language model's answer takes too long to check against this schema.");

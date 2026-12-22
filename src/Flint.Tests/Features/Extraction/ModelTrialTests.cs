@@ -56,4 +56,26 @@ public class ModelTrialTests : UnitTestBase
         result.Works.Should().BeFalse();
         result.Message.Should().Contain("not in the form it was asked for");
     }
+
+    [Fact]
+    public async Task Given_An_Answer_That_Was_Cut_Off_It_Names_The_Settings_That_Did_It()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        var cut = new
+        {
+            id = "chat-1",
+            created = 1,
+            model = "any",
+            @object = "chat.completion",
+            choices = new[] { new { index = 0, finish_reason = "length", message = new { role = "assistant", content = "{" } } }
+        };
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.Json(cut));
+
+        // Act
+        var result = await site.Trial.RunAsync(Ct);
+
+        // Assert
+        result.Message.Should().Contain("longer than the settings allow");
+    }
 }

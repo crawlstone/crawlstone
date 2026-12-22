@@ -37,12 +37,18 @@ internal sealed partial class ProviderTrial(
 
         using var deadline = new Deadline(Limit, clock, cancellationToken);
         var start = clock.Now;
+        var rest = cooldowns.RestOf(provider.Kind);
 
         try
         {
             var result = await provider.SearchAsync(Query, deadline.Token);
 
-            return Judge(result, clock.Since(start));
+            if (result.Hits.Count == 0 && result.HasFailedEngines)
+                return Failed("found nothing, since engines it asked did not answer");
+
+            cooldowns.End(provider.Kind, rest);
+
+            return Answered(clock.Since(start));
         }
         catch (SearchProviderException failure)
         {
@@ -59,12 +65,8 @@ internal sealed partial class ProviderTrial(
         }
     }
 
-    private SettingsTestResult Judge(ProviderResult result, TimeSpan duration)
+    private SettingsTestResult Answered(TimeSpan duration)
     {
-        if (result.Hits.Count == 0 && result.HasFailedEngines)
-            return Failed("found nothing, since engines it asked did not answer");
-
-        cooldowns.End(provider.Kind);
         var seconds = duration.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture);
 
         return new SettingsTestResult(true, $"{Name} answered in {seconds} s.");

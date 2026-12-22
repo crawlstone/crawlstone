@@ -62,7 +62,7 @@ internal sealed partial class ModelTrial(
 
     // What didn't fit is about a page and a schema nobody here has seen
     private static string SentenceOf(FlintError error) =>
-        error.Code is ErrorCode.Unprocessable
+        ModelFailures.IsUnfitting(error)
             ? "The model answered, but not in the form it was asked for. Try another structured output or model."
             : error.Message;
 
