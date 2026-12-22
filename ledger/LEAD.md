@@ -49,7 +49,8 @@ You land it yourself (D115). `main` moves often, so keep the last part short:
 
 1. Write `ledger/reports/<slice>.md`: what was built, checks with results, findings and rulings, deviations, owner calls
    with their default, new settings, routes, tables and packages, what is left open. Commit it last.
-2. `ledger/tools/land.sh rebase <slice>`. In shared lists (traps of `CLAUDE.md`, `FeatureRegistration.cs`, `PlaceholderPage.razor`,
+2. `ledger/tools/land.sh rebase <slice>`. A trap goes into the `CLAUDE.md` beside its
+   feature (table under Traps in the root one), never into the root list again. In shared lists (those files, `FeatureRegistration.cs`, `PlaceholderPage.razor`,
    `icons.txt`) keep both sides; generate `openapi.v1.json`, `IconGlyphs.cs` and `IconName.cs` anew instead of merging them.
 3. `dotnet build -v q -clp:ErrorsOnly`, `dotnet format Flint.slnx --verify-no-changes`, the full suite once, in at most two parts at a time.
    Red tests that are not yours: D107 and D108. Never weaken, skip or delete a test.
