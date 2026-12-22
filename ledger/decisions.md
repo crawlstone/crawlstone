@@ -820,3 +820,12 @@ BLOCK, one finding. A fresh builder in the same worktree fixes UX22-1 to 6, then
 - **D116 → S28.** `Features/ApiKeys` publishes on the live feed when a key changes, whoever changes it, and seeds its own demo keys: one rotated, one
   revoked, one expired (D89).
 - **D117.** Confirmed: a plain table for keys, cards on narrow screens, no end date in the dialog (owner call 16).
+
+## First live findings (2026-12-22)
+
+From `ledger/reports/S29A-1.md`: two ways a full page comes back empty as a success. Both accepted, both high.
+
+- **L1 → F14,** a lead of its own: the browser reads a page before its script has written it. F14 also builds the net for both: a success without
+  text, though its HTML has some, is never cached and carries a warning.
+- **L2 → S28B:** the parts React streams (`S:n` into `B:n`) go back to their place before cleaning. Whether the judge should go on to the browser
+  for such a page is F14's.
