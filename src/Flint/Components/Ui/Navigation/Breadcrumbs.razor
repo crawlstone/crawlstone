@@ -1,0 +1,37 @@
+<nav @attributes="AdditionalAttributes"
+     class="@ClassNames("breadcrumbs")"
+     aria-label="@(Label ?? "Breadcrumb")">
+    <CascadingValue Value="this" IsFixed="true">
+        @Items.Region(ChildContent)
+    </CascadingValue>
+    @Deferred.Of(Trail)
+</nav>
+
+@code {
+    // Renders after this render declared the items, see Deferred
+    private RenderFragment Trail =>
+        @<ol class="breadcrumbs-list">
+            @for (var index = 0; index < Items.All.Count; index++)
+            {
+                var item = Items.All[index];
+                <li @attributes="item.AdditionalAttributes" class="@item.ItemClassNames">
+                    @if (index > 0)
+                    {
+                        <Icon Class="breadcrumbs-separator" Name="IconName.ChevronRight" Size="IconSize.ExtraSmall" />
+                    }
+                    @if (IsCurrent(index))
+                    {
+                        <span class="breadcrumbs-page" aria-current="page">@item.ChildContent</span>
+                    }
+                    else if (item.Href is not null)
+                    {
+                        <a class="breadcrumbs-link" href="@item.Href">@item.ChildContent</a>
+                    }
+                    else
+                    {
+                        <span class="breadcrumbs-text">@item.ChildContent</span>
+                    }
+                </li>
+            }
+        </ol>;
+}

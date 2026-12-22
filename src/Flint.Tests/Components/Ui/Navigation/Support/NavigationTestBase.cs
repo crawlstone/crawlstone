@@ -20,4 +20,18 @@ public abstract class NavigationTestBase : ComponentTestBase
                 .Add(part => part.Heading, Navigation.GroupHeading)
                 .Holding(Navigation.GroupLinks));
         });
+
+    protected IRenderedComponent<Tabs> RenderTabs() => RenderTabs(_ => { });
+
+    // The catalog's tabs, after whatever the test sets on the tabs themselves
+    protected IRenderedComponent<Tabs> RenderTabs(Action<ComponentParameterCollectionBuilder<Tabs>> parameters) =>
+        Render<Tabs>(builder =>
+        {
+            parameters(builder);
+
+            foreach (var tab in Navigation.Tabs)
+            {
+                builder.AddChildContent<TabItem>(item => item.Showing(tab));
+            }
+        });
 }

@@ -1,0 +1,109 @@
+.tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.tabs[data-orientation="vertical"] {
+    flex-direction: row;
+}
+
+/* The list scrolls when its tabs outgrow it; its padding leaves room for a tab's focus ring */
+.tabs-list {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tabs[data-orientation="vertical"] .tabs-list {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.tabs[data-variant="default"] .tabs-list {
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+}
+
+.tabs[data-variant="line"] .tabs-list {
+    gap: var(--space-1);
+    box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--border);
+}
+
+.tabs[data-variant="line"][data-orientation="vertical"] .tabs-list {
+    box-shadow: inset calc(var(--border-width) * -1) 0 0 var(--border);
+}
+
+.tabs-trigger {
+    --icon-size: var(--icon-sm);
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: calc(var(--control-md) - var(--space-2));
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground);
+    font-weight: var(--font-medium);
+    white-space: nowrap;
+    cursor: pointer;
+    transition-property: background-color, border-color, color, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+}
+
+.tabs[data-orientation="vertical"] .tabs-trigger {
+    justify-content: flex-start;
+}
+
+/* The selected tab is a raised card whose edge keeps 3:1 against the track */
+.tabs[data-variant="default"] .tabs-trigger[aria-selected="true"] {
+    border-color: var(--input);
+    background: var(--background);
+    box-shadow: var(--shadow-sm);
+}
+
+.tabs-trigger[aria-selected="false"] {
+    color: var(--muted-foreground);
+}
+
+.tabs-trigger[aria-selected="false"]:hover:not(:disabled) {
+    color: var(--foreground);
+}
+
+/* The underline sits on the list's own line, in the padding below the tab */
+.tabs[data-variant="line"] .tabs-trigger[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--space-1) * -1);
+    height: calc(var(--border-width) * 2);
+    background: var(--foreground);
+}
+
+.tabs[data-variant="line"][data-orientation="vertical"] .tabs-trigger[aria-selected="true"]::after {
+    inset-block: 0;
+    inset-inline: auto calc(var(--space-1) * -1);
+    width: calc(var(--border-width) * 2);
+    height: auto;
+}
+
+.tabs-trigger:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
+
+.tabs-panel {
+    flex: 1;
+    min-width: 0;
+}

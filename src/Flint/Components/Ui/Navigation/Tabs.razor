@@ -1,0 +1,64 @@
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("tabs")"
+     data-orientation="@Orientation.DataValue"
+     data-variant="@Variant.DataValue">
+    <CascadingValue Value="this" IsFixed="true">
+        @Items.Region(ChildContent)
+    </CascadingValue>
+    @Deferred.Of(Layout)
+</div>
+
+@code {
+    // Renders after this render declared the items, see Deferred
+    private RenderFragment Layout =>
+        @<text>
+            @{ var selected = Selected; }
+            <div @ref="_tablist"
+                 class="tabs-list"
+                 role="tablist"
+                 aria-label="@Label"
+                 aria-orientation="@(IsVertical ? "vertical" : null)"
+                 @onkeydown="HandleKeyDownAsync">
+                @foreach (var item in Items.All)
+                {
+                    var isSelected = item == selected;
+                    <button @attributes="item.AdditionalAttributes"
+                            @ref="item.TabElement"
+                            id="@item.TabId"
+                            class="@item.TabClassNames"
+                            type="button"
+                            role="tab"
+                            aria-selected="@(isSelected ? "true" : "false")"
+                            aria-controls="@item.PanelId"
+                            tabindex="@(isSelected ? 0 : -1)"
+                            data-state="@(isSelected ? "active" : "inactive")"
+                            disabled="@item.Disabled"
+                            @onclick="() => SelectAsync(item)">
+                        @if (item.Icon is { } icon)
+                        {
+                            <Icon Name="icon" />
+                        }
+                        @item.Title
+                    </button>
+                }
+            </div>
+            @foreach (var item in Items.All)
+            {
+                var isSelected = item == selected;
+                @* Keyed by value, so a panel's content keeps its state when a tab shows up before it *@
+                <div @key="item.Value"
+                     id="@item.PanelId"
+                     class="tabs-panel"
+                     role="tabpanel"
+                     aria-labelledby="@item.TabId"
+                     tabindex="0"
+                     data-state="@(isSelected ? "active" : "inactive")"
+                     hidden="@(!isSelected)">
+                    @if (isSelected)
+                    {
+                        @item.ChildContent
+                    }
+                </div>
+            }
+        </text>;
+}
