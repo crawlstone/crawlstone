@@ -13,6 +13,9 @@ public static class PdfFurniture
     // Lines this far apart, in points, are at the same height
     private const double Tolerance = 4;
 
+    // So many pages in a row have the title of their chapter at the top; it stays where the chapter starts
+    private const int MinRun = 3;
+
     public static IReadOnlyList<PdfPage> Without(IReadOnlyList<PdfPage> pages)
     {
         // The left and the right pages of a book differ
@@ -21,32 +24,73 @@ public static class PdfFurniture
             .Append(pages)
             .SelectMany(RepeatedIn)
             .ToHashSet();
+        var chapters = ChaptersOf(pages);
 
-        return [.. pages.Select(page => Without(page, repeated))];
+        return [.. pages.Select(page => Without(page, line => IsRepeated(line, page)))];
+
+        bool IsRepeated(PdfLine line, PdfPage page) =>
+            KeysOf(line, page).Any(key => repeated.Contains(key) || chapters.Contains((page.Number, key)));
+    }
+
+    // Only the first and the last line of a page are asked, others may be the head of a table that goes on
+    private static HashSet<(int Page, (string, int) Key)> ChaptersOf(IReadOnlyList<PdfPage> pages)
+    {
+        var found = new HashSet<(int, (string, int))>();
+        var places = pages
+            .SelectMany(OuterKeysOf)
+            .GroupBy(place => place.Key, place => place.Page);
+
+        foreach (var place in places)
+        {
+            var run = new List<int>();
+
+            foreach (var page in place)
+            {
+                // Left and right pages may differ here as well
+                if (run.Count > 0 && page - run[^1] > 2) EndRun();
+                run.Add(page);
+            }
+
+            EndRun();
+
+            void EndRun()
+            {
+                if (run.Count >= MinRun) found.UnionWith(run.Skip(1).Select(page => (page, place.Key)));
+                run.Clear();
+            }
+        }
+
+        return found;
+    }
+
+    private static IEnumerable<(int Page, (string, int) Key)> OuterKeysOf(PdfPage page)
+    {
+        var lines = page.Lines
+            .Where(line => IsInMargin(line, page))
+            .OrderBy(line => line.Baseline)
+            .ToList();
+        if (lines.Count == 0) return [];
+
+        return KeysOf(lines[0], page)
+            .Concat(KeysOf(lines[^1], page))
+            .Distinct()
+            .Select(key => (page.Number, key));
     }
 
     // A page that holds nothing else is no frame around another text
-    private static PdfPage Without(PdfPage page, HashSet<(string, int)> repeated)
+    private static PdfPage Without(PdfPage page, Func<PdfLine, bool> isRepeated)
     {
         var regions = page.Regions
-            .Select(region => Without(region, page, repeated))
+            .Select(region => region with { Lines = [.. region.Lines.Where(line => !IsFurniture(line))] })
             .ToList();
         var isEmpty = regions.All(region => region.Table is null && region.Lines.Count == 0);
 
         return isEmpty
             ? page
             : page with { Regions = regions };
-    }
 
-    private static PdfRegion Without(PdfRegion region, PdfPage page, HashSet<(string, int)> repeated) =>
-        region with
-        {
-            Lines =
-            [
-                .. region.Lines.Where(line =>
-                    !IsInMargin(line, page) || !KeysOf(line, page).Any(repeated.Contains))
-            ]
-        };
+        bool IsFurniture(PdfLine line) => IsInMargin(line, page) && isRepeated(line);
+    }
 
     private static IEnumerable<(string, int)> RepeatedIn(IReadOnlyList<PdfPage> pages)
     {
