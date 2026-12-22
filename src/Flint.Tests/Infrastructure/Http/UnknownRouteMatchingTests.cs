@@ -1,11 +1,11 @@
-using Flint.Features.Compat;
+using Flint.Infrastructure.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 
-namespace Flint.Tests.Features.Compat;
+namespace Flint.Tests.Infrastructure.Http;
 
-public class UnsupportedRouteMatchingTests
+public class UnknownRouteMatchingTests
 {
     // As a crawl's routes would stand beside one that names the same path by its id
     private static readonly RouteEndpoint[] Routes =
@@ -17,7 +17,7 @@ public class UnsupportedRouteMatchingTests
     public void Given_A_Matching_Route_That_Takes_The_Method_It_Is_Not_Another_Method(string path, string method)
     {
         // Act
-        var isOtherMethod = UnsupportedRoutes.IsOtherMethod(Routes, path, method);
+        var isOtherMethod = UnknownRoutes.IsOtherMethod(Routes, "v2", path, method);
 
         // Assert
         isOtherMethod.Should().BeFalse();
@@ -29,7 +29,7 @@ public class UnsupportedRouteMatchingTests
     public void Given_No_Matching_Route_That_Takes_The_Method_It_Is_Another_Method(string path, string method)
     {
         // Act
-        var isOtherMethod = UnsupportedRoutes.IsOtherMethod(Routes, path, method);
+        var isOtherMethod = UnknownRoutes.IsOtherMethod(Routes, "v2", path, method);
 
         // Assert
         isOtherMethod.Should().BeTrue();

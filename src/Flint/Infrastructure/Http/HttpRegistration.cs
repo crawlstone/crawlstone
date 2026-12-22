@@ -44,6 +44,8 @@ public static class HttpRegistration
             app.UseAntiforgery();
             app.MapWolverineEndpoints(Configure);
             app.MapFlintOpenApi();
+            // Without a policy, so who has no business on the API is told what it says on any route that is not there
+            app.MapUnknownRoutes("api");
 
             return app;
         }
