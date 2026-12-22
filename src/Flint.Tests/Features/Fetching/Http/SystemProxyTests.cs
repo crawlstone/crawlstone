@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
@@ -35,6 +36,52 @@ public class SystemProxyTests : NetworkTestBase
         proxy.Requests.Should().Equal(
             $"CONNECT {host.Url("/").Authority} HTTP/1.1",
             $"CONNECT {host.SecureUrl("/").Authority} HTTP/1.1");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_System_Proxy_Over_Tls_No_Proxy_On_The_Way_Reads_An_Https_Request(bool withPoolProxy)
+    {
+        // Arrange
+        await using var system = SecureProxy();
+        await using var pool = new TestProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var visit = VisitTo(host.SecureUrl("/"), withPoolProxy ? Through(pool) : null) with
+        {
+            SkipTls = true,
+            Headers = new Dictionary<string, string> { ["Authorization"] = Pages.Secret }
+        };
+
+        // Act
+        var answer = await FollowerBehind(system.Address).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+        host.Requests[0].Header("Authorization").Should().Be(Pages.Secret);
+        pool.Requests.Should().HaveCount(withPoolProxy ? 1 : 0);
+        system.Heard.Should().Contain("CONNECT ");
+        $"{system.Heard}{pool.Heard}".Should().NotContainAny(Pages.Secret, "Authorization:", "GET ");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Proxy_Over_Tls_The_Certificate_Of_The_Site_Still_Counts(bool isOfThePool)
+    {
+        // Arrange
+        await using var proxy = SecureProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var egress = isOfThePool ? Egress.Through(EgressProxies.At(proxy.Address)) : Egress.Direct;
+        var follower = FollowerBehind(isOfThePool ? null : proxy.Address);
+        var fetch = () => follower.FollowAsync(VisitTo(host.SecureUrl("/"), egress), EnterFreely, Ct) as Task;
+
+        // Act
+        await fetch.Assert.FailsWithAsync(ErrorCode.TlsFailed);
+
+        // Assert
+        proxy.Requests.Should().NotBeEmpty();
+        host.Requests.Should().BeEmpty();
     }
 
     [Fact]
@@ -108,5 +155,20 @@ public class SystemProxyTests : NetworkTestBase
         // Assert
         host.Requests.Should().BeEmpty();
         error.Message.Should().Be(string.Format(CultureInfo.InvariantCulture, message, host.Name));
+    }
+
+    private static TestProxy SecureProxy() =>
+        new()
+        {
+            Certificate = TrustedCertificate.Value
+        };
+
+    // One on the internet, which is reached through the system proxy
+    private Egress Through(TestProxy proxy)
+    {
+        const string name = "pool.example";
+        Site.Resolver.Answer(name, [IPAddress.Parse("93.184.215.14")]);
+
+        return Egress.Through(EgressProxies.At(new Uri($"http://{name}:{proxy.Address.Port}")));
     }
 }
