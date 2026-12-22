@@ -1,0 +1,73 @@
+using Flint.Infrastructure.Live;
+using Marten;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Wolverine.Marten;
+using Wolverine.Runtime;
+
+namespace Flint.Features.Jobs.Running;
+
+/// <summary>Opens the changes of jobs: each a transaction no other change of the same job runs beside.</summary>
+public sealed class JobChanges(
+    IDocumentStore store, IWolverineRuntime wolverine, IOptionsMonitor<JobsOptions> options, ILiveFeed live,
+    TimeProvider time)
+{
+    private const string TakeLock = "select pg_advisory_xact_lock(hashtextextended($1, 0))";
+
+    /// <summary>A session whose events name `by`, or nobody when Flint itself is at work.</summary>
+    public IDocumentSession Open(string? by = null)
+    {
+        var session = store.LightweightSession();
+        session.LastModifiedBy = by;
+
+        return session;
+    }
+
+    /// <summary>The change of a job that doesn't exist yet; its first event starts it.</summary>
+    public JobChange Start(IDocumentSession session, Guid jobId)
+    {
+        var progress = new JobProgress
+        {
+            Id = jobId,
+            LastProgressAt = time.GetUtcNow()
+        };
+
+        return New(session, progress);
+    }
+
+    /// <summary>The job, which nobody else changes until the session ends; null when it doesn't run anymore.</summary>
+    public async Task<JobChange?> LockAsync(
+        IDocumentSession session, Guid jobId, CancellationToken cancellationToken)
+    {
+        await LockAsync(session, $"flint_job:{jobId}", cancellationToken);
+
+        var progress = await session.LoadAsync<JobProgress>(jobId, cancellationToken);
+
+        return progress is { Status: JobStatus.Running }
+            ? New(session, progress)
+            : null;
+    }
+
+    public async Task LockAsync(IDocumentSession session, string name, CancellationToken cancellationToken)
+    {
+        await session.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(TakeLock, session.Connection);
+        command.Parameters.Add(new() { Value = name });
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task SaveAsync(JobChange change, CancellationToken cancellationToken)
+    {
+        await change.SaveAsync(cancellationToken);
+
+        JobsTelemetry.Changed(change);
+        live.Publish(new LiveUpdate(LiveTopics.Jobs, change.JobId));
+        live.Publish(new LiveUpdate(LiveTopics.Job(change.JobId), change.JobId));
+    }
+
+    private JobChange New(IDocumentSession session, JobProgress progress) =>
+        new(session, new MartenOutbox(wolverine, session), progress, options.CurrentValue)
+        {
+            Now = time.GetUtcNow()
+        };
+}

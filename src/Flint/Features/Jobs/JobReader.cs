@@ -1,0 +1,185 @@
+using System.Text.Json;
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Blobs;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Json;
+using Marten;
+
+namespace Flint.Features.Jobs;
+
+/// <summary>Reads jobs for whoever may see them: a key its own, a member of the dashboard all.</summary>
+public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvider time)
+{
+    // Of results in one answer, before compression
+    private const long MaxContentBytes = 10_000_000;
+
+    /// <summary>The caller's job; another one's is `not_found` too, so nobody learns that it exists.</summary>
+    public async Task<JobSummary> GetAsync(Guid id, Caller caller, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var stored = await session.LoadAsync<Job>(id, cancellationToken);
+        var job = EnsureVisible(stored, caller);
+        var progress = await session.LoadAsync<JobProgress>(id, cancellationToken);
+
+        return SummaryOf(job, progress);
+    }
+
+    /// <summary>The caller's jobs, the newest first.</summary>
+    public async Task<ItemPage<JobSummary>> ListAsync(
+        JobFilter filter, Caller caller, CancellationToken cancellationToken)
+    {
+        var limit = ListRules.LimitOf(filter.Limit);
+
+        await using var session = store.QuerySession();
+        var jobs = await Filtered(session.Query<Job>(), filter, caller)
+            .OrderByDescending(job => job.Id)
+            .Take(limit + 1)
+            .ToListAsync(cancellationToken);
+
+        var ids = jobs.Select(job => job.Id);
+        var progresses = await session.LoadManyAsync<JobProgress>(cancellationToken, ids);
+        var progressOf = progresses.ToDictionary(progress => progress.Id);
+
+        var items = jobs
+            .Take(limit)
+            .Select(job => SummaryOf(job, progressOf.GetValueOrDefault(job.Id)))
+            .ToList();
+        var next = jobs.Count > limit
+            ? ListRules.CursorOf(items[^1].Id)
+            : null;
+
+        return new ItemPage<JobSummary>(items, next);
+    }
+
+    /// <summary>
+    /// The pages of the caller's job in order of discovery. `not_found` once they have expired: an empty list would say
+    /// that there were none.
+    /// </summary>
+    public async Task<ItemPage<JobPageResult>> ListPagesAsync(
+        Guid id, JobPageFilter filter, Caller caller, CancellationToken cancellationToken)
+    {
+        var limit = ListRules.LimitOf(filter.Limit);
+
+        await using var session = store.QuerySession();
+        var stored = await session.LoadAsync<Job>(id, cancellationToken);
+        var job = EnsureVisible(stored, caller);
+        if (job.ExpiresAt <= time.GetUtcNow()) throw NotFound("The pages of this job have expired.");
+
+        var pages = await Filtered(session.Query<JobPage>(), id, filter)
+            .OrderBy(page => page.Ordinal)
+            .Take(limit + 1)
+            .ToListAsync(cancellationToken);
+
+        var asked = pages
+            .Take(limit)
+            .ToList();
+        var items = filter.Include is JobPageExtra.Content
+            ? await WithContentAsync(asked, cancellationToken)
+            : [.. asked.Select(page => ResultOf(page, content: null))];
+        var next = pages.Count > items.Count
+            ? ListRules.CursorOf(pages[items.Count - 1].Ordinal)
+            : null;
+
+        return new ItemPage<JobPageResult>(items, next);
+    }
+
+    private static Job EnsureVisible(Job? job, Caller caller) =>
+        job is null || !IsVisible(job, caller)
+            ? throw NotFound("There is no such job.")
+            : job;
+
+    private static bool IsVisible(Job job, Caller caller) =>
+        caller.Kind is CallerKind.User || (caller.KeyId is { } key && job.KeyId == key);
+
+    private static IQueryable<Job> Filtered(IQueryable<Job> jobs, JobFilter filter, Caller caller)
+    {
+        if (caller.Kind is not CallerKind.User)
+        {
+            var key = caller.KeyId ?? Guid.Empty;
+            jobs = jobs.Where(job => job.KeyId == key);
+        }
+
+        if (filter.Kind is { } kind) jobs = jobs.Where(job => job.Kind == kind);
+        if (filter.Status is { } status) jobs = jobs.Where(job => job.Status == status);
+        if (ListRules.IdOf(filter.After) is { } after) jobs = jobs.Where(job => job.Id.CompareTo(after) < 0);
+
+        return jobs;
+    }
+
+    private static IQueryable<JobPage> Filtered(IQueryable<JobPage> pages, Guid jobId, JobPageFilter filter)
+    {
+        pages = pages.Where(page => page.JobId == jobId);
+        if (filter.State is { } state) pages = pages.Where(page => page.State == state);
+        if (ListRules.OrdinalOf(filter.After) is { } after) pages = pages.Where(page => page.Ordinal > after);
+
+        return pages;
+    }
+
+    // At least one, however large it is, or the caller would never get past it
+    private async Task<List<JobPageResult>> WithContentAsync(
+        List<JobPage> pages, CancellationToken cancellationToken)
+    {
+        var results = new List<JobPageResult>();
+        var size = 0L;
+
+        foreach (var page in pages)
+        {
+            await using var blob = page.ResultBlob is { } token
+                ? await blobs.OpenAsync(token, cancellationToken)
+                : null;
+
+            size += blob?.Size ?? 0;
+            if (size > MaxContentBytes && results.Count > 0) break;
+
+            var content = blob is null
+                ? null
+                : await ReadAsync(blob, cancellationToken);
+            results.Add(ResultOf(page, content));
+        }
+
+        return results;
+    }
+
+    private static async Task<ScrapeResult?> ReadAsync(Blob blob, CancellationToken cancellationToken) =>
+        await JsonSerializer.DeserializeAsync<ScrapeResult>(blob.Content, FlintJson.Options, cancellationToken);
+
+    private static JobPageResult ResultOf(JobPage page, ScrapeResult? content) =>
+        new()
+        {
+            Id = page.Id,
+            Url = page.Url,
+            State = page.State,
+            StatusCode = page.StatusCode,
+            Title = page.Title,
+            Rung = page.Rung,
+            DurationMs = page.DurationMs,
+            FetchedAt = page.FetchedAt,
+            Error = page.Error,
+            ErrorCode = page.ErrorCode,
+            Content = content
+        };
+
+    private static JobSummary SummaryOf(Job job, JobProgress? progress)
+    {
+        // Two reads: a job that ends in between has its last counts in both
+        var (total, completed, failed) = job.Status is JobStatus.Running && progress is not null
+            ? (progress.Total, progress.Completed, progress.Failed)
+            : (job.Total, job.Completed, job.Failed);
+
+        return new JobSummary(
+            Id: job.Id,
+            Kind: job.Kind,
+            Status: job.Status,
+            Url: job.Url,
+            Total: total,
+            Completed: completed,
+            Failed: failed,
+            StartedAt: job.StartedAt,
+            FinishedAt: job.FinishedAt,
+            ExpiresAt: job.ExpiresAt,
+            Error: job.Error);
+    }
+
+    private static FlintException NotFound(string message) => new(new FlintError(ErrorCode.NotFound, message));
+}

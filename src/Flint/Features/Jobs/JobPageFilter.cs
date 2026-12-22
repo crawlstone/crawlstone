@@ -1,0 +1,14 @@
+using Microsoft.AspNetCore.Mvc;
+
+namespace Flint.Features.Jobs;
+
+/// <summary>
+/// Which pages of a job to list, in order of discovery. `After` is the `Next` of the part before; one with content ends
+/// early when it gets too large.
+/// </summary>
+public sealed record JobPageFilter(
+    [FromQuery(Name = "state")] JobPageState? State = null,
+    [FromQuery(Name = "after")] string? After = null,
+    [FromQuery(Name = "limit")] int? Limit = null,
+    [FromQuery(Name = "include")] JobPageExtra? Include = null
+);

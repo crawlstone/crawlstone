@@ -1,0 +1,208 @@
+using Flint.Features.Jobs;
+using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Running;
+using Flint.Infrastructure.Blobs;
+using Flint.Infrastructure.Persistence;
+using Flint.Tests.Features.Jobs.Support;
+using Marten;
+
+namespace Flint.Tests.Features.Jobs.Running;
+
+public class JobSweepTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    [Fact]
+    public async Task Given_A_Page_Whose_Message_Got_Lost_The_Job_Goes_On_To_Its_End()
+    {
+        // Arrange
+        var site = NewSite();
+        var id = await GivenStrandedJobAsync(site);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var job = await WaitForEndAsync(id);
+
+        // Assert
+        job.Total.Should().Be(3);
+        job.Completed.Should().Be(3);
+        site.Paths.Should().BeEquivalentTo("/1", "/2", "/3");
+    }
+
+    [Fact]
+    public async Task Given_Two_Sweeps_At_Once_Every_Page_Counts_Once()
+    {
+        // Arrange
+        var id = await GivenStrandedJobAsync(NewSite());
+
+        // Act
+        await Task.WhenAll(Sweep.SweepAsync(Ct), Sweep.SweepAsync(Ct));
+        var job = await WaitForEndAsync(id);
+        var ends = await EndsOfAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(3);
+        ends.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Without_An_Open_Page_That_Never_Ended_It_Ends_Now()
+    {
+        // Arrange
+        var id = await GivenStrandedJobAsync(NewSite());
+        await using var session = NewSession();
+        session.DeleteWhere<JobPage>(page => page.JobId == id);
+        session.Store(new JobProgress { Id = id, LastProgressAt = Fixture.Clock.GetUtcNow() - JobSweep.Silence });
+        await session.SaveChangesAsync(Ct);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var job = await Reader.GetAsync(id, Member, Ct);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Completed);
+    }
+
+    [Fact]
+    public async Task Given_A_Slow_Page_That_Is_Under_Way_It_Is_Left_Alone()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartAsync(Batch(site.Url("/a")));
+        await held.Arrived.WaitAsync(Ct);
+        await SilenceAsync(id);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        await using var session = NewSession();
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+
+        held.Open();
+        await WaitForEndAsync(id);
+
+        // Assert
+        site.Visits.Should().ContainSingle();
+        progress!.LastProgressAt.Should().BeOnOrBefore(Fixture.Clock.GetUtcNow() - JobSweep.Silence);
+    }
+
+    [Fact]
+    public async Task Given_An_Expired_Job_Its_Pages_And_Results_Go_And_The_Job_Stays()
+    {
+        // Arrange
+        var id = await StartAsync(Batch(NewSite().Urls(3)));
+        await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+        await GivenExpiredAsync(id);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var left = await PagesOfAsync(id);
+        await using var blob = await Service<IBlobStore>().OpenAsync(pages[0].ResultBlob!, Ct);
+        await using var session = NewSession();
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+        var job = await Reader.GetAsync(id, Member, Ct);
+
+        // Assert
+        blob.Should().BeNull();
+        left.Should().BeEmpty();
+        job.Completed.Should().Be(3);
+        progress!.PagesExpireAt.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Job_That_Has_Not_Expired_Its_Pages_Stay()
+    {
+        // Arrange
+        var id = await StartAsync(Batch(NewSite().Urls(3)));
+        await WaitForEndAsync(id);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        pages.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Given_An_Expired_Fingerprint_It_Goes()
+    {
+        // Arrange
+        var key = new JobStartKey(Job.IdempotencyKey, TimeSpan.Zero);
+        await Starter.StartBatchAsync(Batch(NewSite().Url("/a")), Member, key, Ct);
+        var id = key.IdFor(Member, JobKind.Batch);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        await using var session = NewSession();
+        var fingerprint = await session.LoadAsync<JobStartFingerprint>(id, Ct);
+
+        // Assert
+        fingerprint.Should().BeNull();
+    }
+
+    // As a killed instance leaves it: two pages were sent and nobody has their messages, one waits
+    private async Task<Guid> GivenStrandedJobAsync(ScriptedSite site)
+    {
+        var request = Batch(site.Urls(3));
+        await Given(Service<JobRequests>().Seal(request, BatchUrls.Of(request.Urls), keyId: null));
+        await using var session = NewSession();
+
+        JobPageState[] states = [JobPageState.Dispatched, JobPageState.Dispatched, JobPageState.Pending];
+
+        foreach (var (index, state) in states.Index())
+        {
+            var url = new Uri(site.Url($"/{index + 1}"));
+
+            session.Store(new JobPage
+            {
+                Id = Service<Ids>().New(),
+                JobId = AggregateId,
+                Ordinal = index + 1,
+                Url = url,
+                UrlKey = PageKey.Of(url),
+                State = state
+            });
+        }
+
+        session.Store(new JobProgress
+        {
+            Id = AggregateId,
+            Discovered = 3,
+            Dispatched = 2,
+            Pending = 1,
+            LastProgressAt = Fixture.Clock.GetUtcNow() - JobSweep.Silence
+        });
+
+        await session.SaveChangesAsync(Ct);
+        return AggregateId;
+    }
+
+    private async Task SilenceAsync(Guid id)
+    {
+        await using var session = NewSession();
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+
+        var silent = progress! with
+        {
+            LastProgressAt = Fixture.Clock.GetUtcNow() - JobSweep.Silence
+        };
+
+        session.Store(silent);
+        await session.SaveChangesAsync(Ct);
+    }
+
+    private async Task GivenExpiredAsync(Guid id)
+    {
+        await using var session = NewSession();
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+
+        var expired = progress! with
+        {
+            PagesExpireAt = Fixture.Clock.GetUtcNow()
+        };
+
+        session.Store(expired);
+        await session.SaveChangesAsync(Ct);
+    }
+}

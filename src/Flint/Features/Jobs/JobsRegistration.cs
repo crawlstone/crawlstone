@@ -1,20 +1,35 @@
 using Flint.Features.Audit;
 using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Running;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
+using Wolverine;
 
 namespace Flint.Features.Jobs;
 
 public static class JobsRegistration
 {
+    private const string PageQueue = "job-pages";
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddJobs()
         {
+            services.AddSingleton<JobSweep>();
+            services.AddSingleton<JobReader>();
+            services.AddSingleton<PageSlots>();
+            services.AddSingleton<JobChanges>();
+            services.AddSingleton<JobStarter>();
             services.AddSingleton<JobRequests>();
+            services.AddSingleton<JobCanceller>();
+            services.AddSingleton<RunningPages>();
+            services.AddSingleton<PageFinisher>();
+            services.AddSingleton<IPageRunner, PageRunner>();
+            services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
             services.AddAuditSource<JobsAuditSource>();
             services.ConfigureMarten(Configure);
+            services.ConfigureWolverine(Configure);
             return services;
         }
     }
@@ -41,5 +56,14 @@ public static class JobsRegistration
             .Index(page => new { page.JobId, page.Ordinal });
 
         options.Schema.For<JobStartFingerprint>();
+    }
+
+    // More messages than workers wait at `PageSlots`, whose number can change while the app runs
+    private static void Configure(WolverineOptions options)
+    {
+        options
+            .PublishMessage<ScrapeJobPage>()
+            .ToLocalQueue(PageQueue)
+            .MaximumParallelMessages(JobsOptions.MostWorkers);
     }
 }
