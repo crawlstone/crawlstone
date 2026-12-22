@@ -22,6 +22,12 @@ public sealed record WebhookLane
 
     public DateTimeOffset? RestsUntil { get; init; }
 
+    /// <summary>
+    /// What everyone takes who writes or deletes the lane or its deliveries, or one of them saves what the other took
+    /// away. Whoever needs the job's lock too takes that one first.
+    /// </summary>
+    public static string LockOf(Guid jobId) => $"flint_webhook:{jobId}";
+
     public bool IsFree(DateTimeOffset now) => !(HeldUntil > now) && !(RestsUntil > now);
 
     public WebhookLane Taken(Guid hold, DateTimeOffset until) =>

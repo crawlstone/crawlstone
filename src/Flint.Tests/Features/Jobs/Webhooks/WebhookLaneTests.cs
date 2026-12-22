@@ -1,4 +1,5 @@
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Testing.Site;
@@ -204,10 +205,38 @@ public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Delivery_Recorded_While_Its_Job_Expires_Nothing_Of_It_Comes_Back()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        await WaitForEndAsync(id);
+        await GivenHeldLaneAsync(id, Guid.Empty, TimeSpan.FromDays(3));
+        await using var recording = NewSession();
+        await Service<JobChanges>().LockAsync(recording, WebhookLane.LockOf(id), Ct);
+        recording.Store((await recording.LoadAsync<WebhookLane>(id, Ct))!);
+        recording.Store((await DeliveriesOfAsync(id)).ToArray());
+        Fixture.Clock.Advance(TimeSpan.FromDays(2));
+
+        // Act
+        var sweep = Sweep.SweepAsync(Ct);
+        await Task.WhenAny(sweep, WaitForWaiterAsync(WebhookLane.LockOf(id)));
+        await recording.SaveChangesAsync(Ct);
+        await sweep;
+        var lane = await LoadAsync<WebhookLane>(id);
+        var deliveries = await DeliveriesOfAsync(id);
+
+        // Assert
+        lane.Should().BeNull();
+        deliveries.Should().BeEmpty();
+    }
+
+    // Only once the job has ended: its end writes the job anew, and with it the request the test took away
+    [Fact]
     public async Task Given_A_Job_Whose_Request_Can_Not_Be_Read_Its_Events_Are_Given_Up()
     {
         // Arrange
         var id = await GivenAFailedStartAsync();
+        await WaitForEndAsync(id);
         await using var session = NewSession();
         session.Patch<Flint.Features.Jobs.Job>(id).Set(job => job.ProtectedRequest, "lost");
         await session.SaveChangesAsync(Ct);

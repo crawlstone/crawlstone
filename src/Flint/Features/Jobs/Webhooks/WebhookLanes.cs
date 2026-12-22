@@ -78,7 +78,7 @@ internal sealed class WebhookLanes(
     private async Task<WebhookLaneChange?> OpenAsync(
         IDocumentSession session, Guid jobId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await changes.LockAsync(session, $"flint_webhook:{jobId}", cancellationToken);
+        await changes.LockAsync(session, WebhookLane.LockOf(jobId), cancellationToken);
         var lane = await session.LoadAsync<WebhookLane>(jobId, cancellationToken);
 
         return lane is null

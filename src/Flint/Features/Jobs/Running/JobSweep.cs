@@ -156,6 +156,9 @@ public sealed class JobSweep(
 
         if (isLast)
         {
+            // Or a delivery that is recorded right now brings its rows back, and nobody deletes them again
+            await changes.LockAsync(session, WebhookLane.LockOf(jobId), cancellationToken);
+
             // An event that still waits would tell of pages that are gone
             session.Delete<WebhookLane>(jobId);
             session.DeleteWhere<WebhookDelivery>(delivery => delivery.JobId == jobId);

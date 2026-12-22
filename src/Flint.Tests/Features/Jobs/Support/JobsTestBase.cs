@@ -133,6 +133,23 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
             .ToListAsync(Ct);
     }
 
+    // Until somebody waits for the lock of that name, which the test holds
+    protected async Task WaitForWaiterAsync(string name)
+    {
+        await using var session = NewSession();
+        session.QueueSqlCommand(
+            """
+            do $$ begin
+                while not exists (select from pg_locks
+                    where locktype = 'advisory' and not granted
+                    and (classid::bigint << 32) | objid::bigint = hashtextextended('NAME', 0))
+                loop perform pg_sleep(0.01); end loop;
+            end $$
+            """.Replace("NAME", name, StringComparison.Ordinal));
+
+        await session.SaveChangesAsync(Ct);
+    }
+
     protected Task<IssuedApiKey> IssueKeyAsync(string name) =>
         Service<ApiKeyAdministration>().IssueAsync(new IssueApiKey(name), Member, Ct);
 
