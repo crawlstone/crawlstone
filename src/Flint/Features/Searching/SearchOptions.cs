@@ -14,7 +14,7 @@ public sealed class SearchOptions : IValidatableObject
     [Setting("Scrapes per search", "How many hits of one search are scraped at the same time."), Range(1, 50)]
     public int ScrapeConcurrency { get; set; } = 5;
 
-    [Setting("Provider rest", "How long a provider is skipped after a spent quota or a refused key; a 429 names its own time.", Unit = "seconds")]
+    [Setting("Provider rest", "How long a provider is skipped after a spent quota or a refused key.", Unit = "seconds")]
     [Range(0, 86_400)]
     public int CooldownSeconds { get; set; } = 300;
 
