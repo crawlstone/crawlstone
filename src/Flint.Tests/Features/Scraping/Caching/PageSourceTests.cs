@@ -8,6 +8,7 @@ using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Scraping.Caching;
 
@@ -130,6 +131,49 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         attempts.Should().ContainSingle();
         attempts[0].Outcome.Should().Be(AttemptOutcome.Failed);
         attempts[0].Rung.Should().Be(FetchRung.Http);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Comes_Right_After_The_Time_It_Tells_What_Was_Tried()
+    {
+        // Arrange
+        using var deadline = DeadlineOf(Timeouts.ShortFetch);
+        var fetcher = new LateFetcher(Host.Services.GetRequiredService<IPageFetcher>(), deadline.Token);
+        var cache = ActivatorUtilities.CreateInstance<PageCache>(Host.Services, new HangingBlobs());
+        var pages = ActivatorUtilities.CreateInstance<PageSource>(
+            Host.Services, fetcher, cache, new PageFlights(cache));
+
+        // Act
+        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline, Ct);
+
+        // Assert
+        deadline.HasPassed.Should().BeTrue();
+        page.Outcome.Attempts.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_Less_Time_Than_The_Fetch_It_Joined_A_Request_Ends_With_Its_Own()
+    {
+        // Arrange
+        var visit = new HeldVisit();
+        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        var time = new FakeTimeProvider();
+        var pages = ActivatorUtilities.CreateInstance<PageSource>(Host.Services, new NetworkClock(time));
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var ample = DeadlineOf(Timeouts.Fetch);
+        using var brief = new Deadline(Timeouts.ShortFetch, new NetworkClock(time), Ct);
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), ample, leaving.Token);
+        await visit.Arrived.WaitAsync(Ct);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), brief, Ct);
+
+        // Act
+        time.Advance(Timeouts.ShortFetch);
+        var ended = await Xunit.Record.ExceptionAsync(() => second.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct));
+        await leaving.CancelAsync();
+
+        // Assert
+        ended.Should().BeAssignableTo<OperationCanceledException>();
+        first.IsCompletedSuccessfully.Should().BeFalse();
     }
 
     [Theory]

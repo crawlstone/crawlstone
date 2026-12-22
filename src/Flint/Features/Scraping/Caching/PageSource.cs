@@ -38,18 +38,10 @@ internal sealed class PageSource(
     {
         if (request.Cache.MinAgeMs is not null) throw NotCached();
 
-        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // Awaited to its very end, so that no action begins once the request has its answer
+        using var ending = new Deadline(deadline.Remaining + LongestLastWord, clock, cancellationToken);
 
-        try
-        {
-            var page = FetchAsync(request, progress, CacheStatus.Bypass, deadline, leaving.Token);
-
-            return await HearOutAsync(page, deadline, cancellationToken);
-        }
-        finally
-        {
-            await leaving.CancelAsync();
-        }
+        return await FetchAsync(request, progress, CacheStatus.Bypass, deadline, ending.Token);
     }
 
     private async Task<ObtainedPage> GetSharedAsync(
@@ -68,7 +60,9 @@ internal sealed class PageSource(
 
             try
             {
-                var page = await HearOutAsync(flight.Page, deadline, cancellationToken);
+                var page = isOwn
+                    ? await HearOutAsync(flight.Page, deadline, cancellationToken)
+                    : await flight.Page.WaitAsync(deadline.Token);
                 if (page.IsCutShort && !isOwn && !IsShortOfTime(deadline)) continue;
 
                 await WaitUntilStoredAsync(flight.Settled, deadline);
@@ -91,7 +85,7 @@ internal sealed class PageSource(
         }
     }
 
-    // Or a request that ran out of time would be recorded without what was tried for it
+    // Or a request out of time is recorded without its attempts; one that only joined can't wait for another's end
     private async Task<ObtainedPage> HearOutAsync(
         Task<ObtainedPage> page, Deadline deadline, CancellationToken cancellationToken)
     {
@@ -135,7 +129,7 @@ internal sealed class PageSource(
         {
             await storing.WaitAsync(wait, clock.Provider, deadline.Token);
         }
-        catch (TimeoutException)
+        catch (Exception exception) when (exception is TimeoutException || deadline.HasPassed)
         {
             // The page is here, and storing goes on without its callers
         }
