@@ -50,8 +50,13 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     // A proxy that does not reach the site opens no tunnel to it either
     private async Task EnsureSiteIsReachedAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
-        if (await FindFailureAsync(visit, visit.Url.Port, cancellationToken) is { } failure) throw failure;
+        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
+        if (failure is not null && !HasRuleAgainstTunnels(failure)) throw failure;
     }
+
+    // It took the password with the request, so one it refuses for a tunnel is a rule as well
+    private static bool HasRuleAgainstTunnels(FlintException failure) =>
+        NetworkFailures.IsForbidden(failure) || NetworkFailures.FaultBehind(failure) is ProxyFault.WrongPassword;
 
     private async Task<FlintException?> FindFailureAsync(HttpVisit visit, int port, CancellationToken cancellationToken)
     {
