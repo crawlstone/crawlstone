@@ -59,7 +59,7 @@ internal sealed partial class Scraper(
         }
         catch (Exception exception) when (run.Progress.HasBegun && !cancellationToken.IsCancellationRequested)
         {
-            if (exception is not FlintException) LogUnexpected(exception);
+            if (exception is not FlintException) LogUnexpected(exception.GetType().Name);
 
             throw run.Progress.EndWith(exception);
         }
@@ -135,6 +135,6 @@ internal sealed partial class Scraper(
     private static FlintError TimedOut(ScrapeRun run) =>
         new(ErrorCode.Timeout, $"The page was not ready within {run.Timeout.TotalSeconds:0.#} seconds.");
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "A scrape failed after its actions had begun")]
-    private partial void LogUnexpected(Exception exception);
+    [LoggerMessage(Level = LogLevel.Error, Message = "A scrape failed with {Exception} after its actions had begun")]
+    private partial void LogUnexpected(string exception);
 }

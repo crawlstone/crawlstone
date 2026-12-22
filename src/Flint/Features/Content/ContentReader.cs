@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Flint.Features.Content.Decoding;
 using Flint.Features.Content.Documents;
 using Flint.Features.Content.Markdown;
@@ -39,9 +40,17 @@ public sealed class ContentReader(
         var request = new ContentRequest(options, needs);
         using var span = ContentTelemetry.Start(isDocument);
 
-        return isDocument
-            ? await _places.RunAsync(ReadDocumentAsync, DocumentTimeLimit, cancellationToken)
-            : await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
+        try
+        {
+            return isDocument
+                ? await _places.RunAsync(ReadDocumentAsync, DocumentTimeLimit, cancellationToken)
+                : await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            span?.SetStatus(ActivityStatusCode.Error);
+            throw;
+        }
 
         Task<PageContent> ReadPageAsync(CancellationToken token) =>
             Task.FromResult(ReadPage(page, ContentSniffer.KindOf(page), request, new PageBudget(token)));
