@@ -28,3 +28,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S21, F10:** pages `/` and `/request-log`; six indexes on the request log, built at start. Demo data exists in Development only.
 - **S19:** tables of `WebhookDelivery`, `WebhookLane`; settings `Webhooks:SigningSecret` (made at the first start) and `Webhooks:AllowHttp`; the server must reach
   the receivers.
+- **S15:** `POST /v2/search`; an unknown path under `/api` answers a problem with 404 for every method.
