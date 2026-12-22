@@ -5,7 +5,7 @@
 <Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()"
         OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>
-        <form id="limit-key" class="key-form" @onsubmit="ChangeAsync" novalidate>
+        <Form id="limit-key" Class="key-form" OnSubmit="ChangeAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
             <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
                        Description="@($"Leave empty for the default of {KeyWords.PerMinute(Default)}.")">
@@ -15,7 +15,7 @@
             {
                 <p class="key-failure" role="alert">@Failure</p>
             }
-        </form>
+        </Form>
     </ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>

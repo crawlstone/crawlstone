@@ -1,12 +1,9 @@
-#pragma warning disable BL0006 // The render tree is the only place that has a form's handler
 using AngleSharp.Dom;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys.Pages;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.RenderTree;
 
 namespace Flint.Tests.Features.ApiKeys.Pages.Support;
 
@@ -48,19 +45,8 @@ public static class ApiKeysPageExtensions
         // The same for the open dialog's form
         public Func<Task> LateSubmit()
         {
-            var dialog = cut.FindComponent<Dialog>().Instance;
-            using var builder = new RenderTreeBuilder();
-            builder.AddContent(0, dialog.ChildContent);
-
-            var frames = builder.GetFrames();
-            var submit = frames.Array
-                .Take(frames.Count)
-                .First(frame => frame.FrameType is RenderTreeFrameType.Attribute && frame.AttributeName == "onsubmit")
-                .AttributeValue;
-
-            var handler = (MulticastDelegate)submit;
-            var callback = new EventCallback((IHandleEvent?)handler.Target, handler);
-            return () => callback.InvokeAsync();
+            var submit = cut.FindComponent<Form>().Instance.OnSubmit;
+            return () => submit.InvokeAsync();
         }
 
         // Chooses from a key's menu, which opens the dialog

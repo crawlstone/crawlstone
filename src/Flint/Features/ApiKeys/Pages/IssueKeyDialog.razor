@@ -12,7 +12,7 @@
         }
         else
         {
-            <form id="issue-key" class="key-form" @onsubmit="IssueAsync" novalidate>
+            <Form id="issue-key" Class="key-form" OnSubmit="IssueAsync" novalidate>
                 <FormField Label="Name" Required="true" Error="@ProblemOf("name")"
                            Description="What uses the key, such as the service's name.">
                     <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
@@ -25,7 +25,7 @@
                 {
                     <p class="key-failure" role="alert">@Failure</p>
                 }
-            </form>
+            </Form>
         }
     </ChildContent>
     <Footer>

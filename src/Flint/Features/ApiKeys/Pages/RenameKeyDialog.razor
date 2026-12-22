@@ -3,7 +3,7 @@
 <Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync"
         Dismissible="!IsBusy">
     <ChildContent>
-        <form id="rename-key" class="key-form" @onsubmit="RenameAsync" novalidate>
+        <Form id="rename-key" Class="key-form" OnSubmit="RenameAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
             <FormField Label="Name" Required="true" Error="@ProblemOf("name")">
                 <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
@@ -12,7 +12,7 @@
             {
                 <p class="key-failure" role="alert">@Failure</p>
             }
-        </form>
+        </Form>
     </ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>

@@ -1,5 +1,6 @@
 @* The line that starts, stops and copies a request; Enter in its field starts it *@
-<form class="bar" @onsubmit="StartAsync" aria-label="@Verb">
+<div class="bar-box">
+<Form Class="bar" OnSubmit="StartAsync" aria-label="@Verb">
     <FormField Class="bar-field" Label="@Label" Error="@Error">
         <Input Value="@Value" ValueChanged="text => ValueChanged.InvokeAsync(text ?? string.Empty)"
                Placeholder="@Placeholder" maxlength="@MaxLength" autocomplete="off" spellcheck="false" />
@@ -21,7 +22,8 @@
             <Button Class="bar-cancel" Variant="ButtonVariant.Outline" OnClick="CancelAsync">Cancel</Button>
         }
     </div>
-</form>
+</Form>
+</div>
 
 <Dialog Title="@($"The browser refused to copy the {_uncopied.Name}")" Description="Select the code and copy it yourself."
         Size="DialogSize.Large" Open="_uncopied.Code is not null" OpenChanged="OnDialogChanged">
