@@ -43,12 +43,12 @@
 
 @if (Content.IsContentGone)
 {
-    <p class="text-secondary">What this page brought was deleted.</p>
+    <p class="job-facts-note text-secondary">What this page brought was deleted.</p>
 }
 
 @foreach (var warning in Content.Warnings)
 {
-    <p class="text-secondary">@warning</p>
+    <p class="job-facts-note text-secondary">@warning</p>
 }
 
 @foreach (var (index, screenshot) in Content.Screenshots.Index())

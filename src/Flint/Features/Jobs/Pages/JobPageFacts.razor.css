@@ -14,7 +14,8 @@
     overflow-wrap: anywhere;
 }
 
-.job-facts-problem {
+.job-facts-problem,
+.job-facts-note {
     margin-block: var(--space-4) 0;
     overflow-wrap: anywhere;
 }

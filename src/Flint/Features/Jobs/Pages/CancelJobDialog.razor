@@ -8,7 +8,7 @@
     <Footer>
         @if (IsOver)
         {
-            <Button Variant="ButtonVariant.Outline" OnClick="() => ChangeAsync(false)">Close</Button>
+            <Button @ref="_close" Variant="ButtonVariant.Outline" OnClick="() => ChangeAsync(false)">Close</Button>
         }
         else
         {
@@ -24,6 +24,10 @@
     private bool _pending;
 
     private bool _failed;
+
+    private Button? _close;
+
+    private bool _saidOver;
 
     [Parameter, EditorRequired]
     public JobDetails Job { get; set; } = null!;
@@ -79,6 +83,15 @@
     protected override void OnParametersSet()
     {
         if (!Open) _failed = false;
+    }
+
+    // The button that had the focus left with the question, and Enter would do nothing
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var saysOver = Open && IsOver;
+        var isNew = saysOver && !_saidOver;
+        _saidOver = saysOver;
+        if (isNew && _close is { } close) await close.FocusAsync();
     }
 
     private async Task CancelAsync()

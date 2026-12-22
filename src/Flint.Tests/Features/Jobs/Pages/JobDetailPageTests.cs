@@ -662,6 +662,7 @@ public class JobDetailPageTests : ComponentTestBase
         cut.WaitForAssertion(
             () => cut.Find(".dialog-title").TextContent.Should().Be("The job has already ended"), Timeouts.Render);
         cut.FindAll(".dialog-footer button").Should().ContainSingle();
+        cut.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke(), Timeouts.Render);
     }
 
     [Fact]
