@@ -2,6 +2,7 @@ using System.Security.Authentication;
 using System.Text.RegularExpressions;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
+using Microsoft.Playwright;
 
 namespace Flint.Features.Fetching.Browsing;
 
@@ -39,7 +40,12 @@ internal static partial class NavigationFailures
             _ when error.StartsWith("ERR_SSL_", StringComparison.Ordinal) =>
                 Failure(ErrorCode.TlsFailed, $"No secure connection to {host} came about", cause),
 
-            _ => Failure(ErrorCode.ConnectionFailed, $"The page of {host} did not load ({error})", cause)
+            "ERR_EMPTY_RESPONSE" or "ERR_CONNECTION_CLOSED" or "ERR_CONNECTION_RESET" =>
+                Failure(ErrorCode.ConnectionFailed, $"The host {host} closed the connection without a page", cause),
+
+            // People read the message, and the log has the cause
+            _ => Failure(
+                ErrorCode.ConnectionFailed, $"The page of {host} did not load", cause ?? new PlaywrightException(error))
         };
     }
 
