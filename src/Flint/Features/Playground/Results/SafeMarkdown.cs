@@ -21,6 +21,9 @@ internal static class SafeMarkdown
     // A table pads each row to its widest, before anything is written
     private const int MaxTableCells = 20_000;
 
+    // Markdig may copy the address and title of a reference for each link that uses it, already as it parses
+    private const int MaxCopiedLength = 20_000_000;
+
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UsePipeTables()
         .DisableHtml()
@@ -29,7 +32,7 @@ internal static class SafeMarkdown
     /// <summary>The HTML, or null for markdown that is nested too deep or would grow too large.</summary>
     public static string? Render(string markdown)
     {
-        if (CellsOf(markdown) > MaxTableCells) return null;
+        if (CellsOf(markdown) > MaxTableCells || CopiesOf(markdown) > MaxCopiedLength) return null;
 
         try
         {
@@ -61,6 +64,24 @@ internal static class SafeMarkdown
         }
 
         return rows * widest;
+    }
+
+    // The longest definition, which ends at an empty line at the latest, as often as anything could use it
+    private static long CopiesOf(string markdown)
+    {
+        long uses = markdown.AsSpan().Count('[');
+        long longest = 0;
+        long current = 0;
+
+        foreach (var line in markdown.AsSpan().EnumerateLines())
+        {
+            if (line.IsWhiteSpace()) current = 0;
+            else if (current > 0 || line.Contains("]:", StringComparison.Ordinal)) current += line.Length;
+
+            longest = Math.Max(longest, current);
+        }
+
+        return uses * longest;
     }
 
     private static void Lower(MarkdownDocument document)

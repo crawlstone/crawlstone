@@ -129,14 +129,21 @@ public class SafeMarkdownTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData(100_000)]
-    [InlineData(4_000)]
-    [InlineData(150_000)]
-    public void Given_One_Long_Address_Used_Many_Times_It_Ends_Soon_And_Small(int length)
+    [InlineData(4_000, "", "", "[x] ")]
+    [InlineData(100_000, "", "", "[x] ")]
+    [InlineData(150_000, "", "", "[x] ")]
+    [InlineData(100_000, "&amp;", "", "[x] ")]
+    [InlineData(20_000, "&amp;", "", "[x].")]
+    [InlineData(400, "&amp;", "", "[x].")]
+    [InlineData(100_000, "&amp;", "", "![x] ")]
+    [InlineData(1, "", " \"&amp;", "[x] ")]
+    public void Given_One_Long_Reference_Used_Often_It_Ends_Small(
+        int length, string mark, string title, string use)
     {
         // Arrange
-        var address = $"[x]: http://a.example/{new string('a', length)}\n\n";
-        var uses = string.Concat(Enumerable.Repeat("[x] ", (ShownText.MaxLength - address.Length) / 4));
+        var rest = title.Length == 0 ? "" : $"{title}{new string('a', 100_000)}\"";
+        var address = $"> [x]: http://a.example/{mark}{new string('a', length)}{rest}\n\n";
+        var uses = string.Concat(Enumerable.Repeat(use, (ShownText.MaxLength - address.Length) / use.Length));
         var before = GC.GetAllocatedBytesForCurrentThread();
 
         // Act
@@ -145,6 +152,19 @@ public class SafeMarkdownTests : UnitTestBase
 
         // Assert
         allocated.Should().BeLessThan(200_000_000);
+    }
+
+    [Fact]
+    public void Given_References_As_People_Write_Them_They_Are_Links()
+    {
+        // Arrange
+        var uses = string.Concat(Enumerable.Repeat("[Preise][p] ", 1_000));
+
+        // Act
+        var html = SafeMarkdown.Render($"{uses}\n\n[p]: https://a.example/preise \"Alle\"");
+
+        // Assert
+        html.Should().Contain("<a href=\"https://a.example/preise\"");
     }
 
     [Fact]
