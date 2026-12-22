@@ -25,6 +25,21 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
         "net.peer.name"
     ];
 
+    private readonly ActivityListener _exceptions = new()
+    {
+        ShouldListenTo = source => source.Name == "System.Net.Http",
+        ExceptionRecorder = HideText
+    };
+
+    public SpanRedaction() => ActivitySource.AddActivityListener(_exceptions);
+
+    // What a listener has set is not set again; the type of the exception stays
+    private static void HideText(Activity activity, Exception exception, ref TagList tags)
+    {
+        tags.Add("exception.message", "");
+        tags.Add("exception.stacktrace", "");
+    }
+
     // Runs before the exporters' processors; setting a tag to null removes it
     public override void OnEnd(Activity data)
     {
@@ -35,5 +50,11 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
 
         // Free text, which names a host as often as not
         if (data.StatusDescription is not null) data.SetStatus(data.Status);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _exceptions.Dispose();
+        base.Dispose(disposing);
     }
 }

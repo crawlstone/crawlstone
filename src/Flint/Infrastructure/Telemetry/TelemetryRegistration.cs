@@ -85,10 +85,13 @@ public static class TelemetryRegistration
     private static void AddSources(TracerProviderBuilder tracing) =>
         tracing
             .AddProcessor(new SpanRedaction())
-            .AddAspNetCoreInstrumentation()
+            .AddAspNetCoreInstrumentation(options => options.Filter = IsNoProbe)
             .AddHttpClientInstrumentation()
             .AddNpgsql()
             .AddSource(WolverineTracing.ActivitySource.Name, MartenInstruments, FlintInstruments);
+
+    // An orchestrator asks every few seconds, and nobody looks at the answers
+    private static bool IsNoProbe(HttpContext context) => !context.Request.Path.StartsWithSegments("/health");
 
     private static void AddMeters(MeterProviderBuilder metrics) =>
         metrics

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Flint.Infrastructure.Telemetry;
+using Flint.Tests.Features.Proxies.Support;
 
 namespace Flint.Tests.Infrastructure.Telemetry;
 
@@ -23,6 +24,25 @@ public class SpanRedactionTests : UnitTestBase
         // Assert
         span.TagObjects.Should().ContainSingle();
         span.GetTagItem("http.request.method").Should().Be("GET");
+    }
+
+    [Fact]
+    public async Task Given_A_Request_That_Fails_Its_Exception_Names_No_Host()
+    {
+        // Arrange
+        using var redaction = new SpanRedaction();
+        using var spans = new SpanRecorder();
+        using var client = new HttpClient(new SocketsHttpHandler { ConnectCallback = Refuse });
+
+        // Act
+        await Record.ExceptionAsync(() => client.GetAsync("http://intranet.example/", Ct));
+
+        // Assert
+        spans.Text.Should().Contain("exception.type=");
+        spans.Text.Should().NotContain("(intranet.example");
+
+        static ValueTask<Stream> Refuse(SocketsHttpConnectionContext context, CancellationToken cancellationToken) =>
+            throw new IOException("No way to (intranet.example:80)");
     }
 
     [Fact]
