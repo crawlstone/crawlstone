@@ -389,16 +389,42 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         // Arrange
         SetTestPage();
         await ImportAsync(count: 100, ProxiesOf(CreateChecks()));
-        var soon = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(2.5));
-        var later = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(3));
+        var clock = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(2).AddSeconds(-1));
 
         // Act
-        var early = await HealthAt(soon).TakeOwedAsync(100, Ct);
-        var taken = await HealthAt(later).TakeOwedAsync(100, Ct);
+        var early = await HealthAt(clock).TakeOwedAsync(100, Ct);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var first = await HealthAt(clock).TakeOwedAsync(100, Ct);
+        clock.Advance(TimeSpan.FromSeconds(30));
+        var second = await HealthAt(clock).TakeOwedAsync(100, Ct);
 
         // Assert
         early.Should().BeEmpty();
-        taken.Should().HaveCount(100);
+        first.Should().HaveCount(50);
+        second.Should().HaveCount(50);
+        first.Concat(second).Should().OnlyHaveUniqueItems();
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Given_An_Import_That_Waits_Only_A_Change_Has_It_Tested_In_Any_Case(bool changes, bool isOwed)
+    {
+        // Arrange
+        SetTestPage();
+        Checks.EnqueueImported([_first]);
+
+        // Act
+        if (changes) Checks.Enqueue(_first);
+        else Checks.Suspect(_first);
+
+        // Assert
+        var check = await Checks
+            .WaitingAsync(Ct)
+            .FirstAsync(Ct)
+            .AsTask()
+            .WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+        check.IsOwed.Should().Be(isOwed);
     }
 
     [Fact]

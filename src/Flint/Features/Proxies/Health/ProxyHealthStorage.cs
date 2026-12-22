@@ -55,12 +55,11 @@ public sealed class ProxyHealthStorage(
         var stored = await session.LoadManyAsync<ProxyHealth>(cancellationToken, ids);
         var healthOf = stored.ToDictionary(health => health.Id);
         var now = time.GetUtcNow();
-        var due = now + TimeOfClaim + TimeOfTest * (ids.Count / ProxyChecks.MostAtOnce);
 
-        session.StoreObjects(ids.Select(id => (healthOf.GetValueOrDefault(id) ?? new ProxyHealth(id)) with
+        session.StoreObjects(ids.Select((id, place) => (healthOf.GetValueOrDefault(id) ?? new ProxyHealth(id)) with
         {
             TestOwedSince = now,
-            TestDueAt = due
+            TestDueAt = now + TimeOfClaim + TimeOfTest * (place / ProxyChecks.MostAtOnce)
         }));
     }
 
