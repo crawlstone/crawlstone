@@ -26,12 +26,19 @@ export function watch(box) {
         if (held && !held.isConnected && lost()) restore();
     };
 
+    // A press elsewhere leaves the table on purpose, also where nothing takes the focus
+    const onPress = event => {
+        if (!box.contains(event.target) && !event.target.closest("dialog, [popover]")) held = null;
+    };
+
     box.addEventListener("focusin", onFocus);
+    document.addEventListener("pointerdown", onPress, true);
     rows.observe(box, { childList: true, subtree: true });
     document.addEventListener("close", onClose, true);
     watches.set(box, () => {
         rows.disconnect();
         box.removeEventListener("focusin", onFocus);
+        document.removeEventListener("pointerdown", onPress, true);
         document.removeEventListener("close", onClose, true);
     });
 }

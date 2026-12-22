@@ -33,7 +33,7 @@ const scrollTo = (page, top) => page.locator("main .data-table").first().evaluat
 // A row is virtualized away under its focus. Blazor may hand the row's element to another row, which keeps focus on it
 async function row(page, name, path, control) {
     await open(page, path);
-    const first = page.locator(`main .data-table tbody tr.data-table-row ${control}`).first();
+    const first = page.locator(`main .data-table tbody tr.data-table-row :is(${control})`).first();
     await first.focus();
     await scrollTo(page, 1e7);
     await wait(1500);
