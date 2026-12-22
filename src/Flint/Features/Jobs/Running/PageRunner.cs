@@ -9,7 +9,7 @@ using Marten;
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
-    RunningPages running, PageSlots slots, PageStarts starts, JobRequests requests, IScraper scraper,
+    RunningPages running, HostPace pace, PageSlots slots, PageStarts starts, JobRequests requests, IScraper scraper,
     PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
@@ -65,6 +65,7 @@ internal sealed class PageRunner(
             return;
         }
 
+        await pace.WaitAsync(request, cancellationToken);
         using var slot = await slots.EnterAsync(cancellationToken);
         await starts.CountAsync(work.Page.Id, cancellationToken);
 

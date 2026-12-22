@@ -12,14 +12,18 @@ public static class JobsRegistration
 {
     private const string PageQueue = "job-pages";
 
+    private const int MostWaiting = 512;
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddJobs()
         {
+            services.AddSingleton<HostPace>();
             services.AddSingleton<JobSweep>();
             services.AddSingleton<JobReader>();
             services.AddSingleton<PageSlots>();
             services.AddSingleton<PageStarts>();
+            services.AddSingleton<SiteRobots>();
             services.AddSingleton<JobChanges>();
             services.AddSingleton<JobStarter>();
             services.AddSingleton<JobRequests>();
@@ -60,12 +64,12 @@ public static class JobsRegistration
         options.Schema.For<JobStartFingerprint>();
     }
 
-    // More messages than workers wait at `PageSlots`, whose number can change while the app runs
+    // Only `PageSlots` limits the work: a page that waits for its turn at a slow site must not keep others out
     private static void Configure(WolverineOptions options)
     {
         options
             .PublishMessage<ScrapeJobPage>()
             .ToLocalQueue(PageQueue)
-            .MaximumParallelMessages(JobsOptions.MostWorkers);
+            .MaximumParallelMessages(MostWaiting);
     }
 }
