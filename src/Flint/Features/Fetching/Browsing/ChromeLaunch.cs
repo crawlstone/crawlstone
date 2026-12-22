@@ -10,6 +10,10 @@ internal static class ChromeLaunch
     // Nothing listens there, so a context without the gateway reaches nothing
     private const string DeadProxy = "http://127.0.0.1:9";
 
+    // Chrome shows such a page without a request `RequestHook` could see: none is kept, nor waited for
+    private const string NothingFetchedAhead =
+        "PrefetchUseContentRefactor:cacheable_duration/0/prefetch_timeout_ms/1";
+
     // Chrome takes the argument once, and Playwright's own stands in front of this one
     private const string FeaturesOfPlaywright = "CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies";
 
@@ -22,8 +26,7 @@ internal static class ChromeLaunch
         "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
         "--disable-quic",
 
-        // A page fetched ahead is shown without a request `RequestHook` could see, so none is kept
-        $"--enable-features=PrefetchUseContentRefactor:cacheable_duration/0,{FeaturesOfPlaywright}"
+        $"--enable-features={NothingFetchedAhead},{FeaturesOfPlaywright}"
     ];
 
     // Chrome runs what strangers wrote, and Flint's environment holds its secrets
