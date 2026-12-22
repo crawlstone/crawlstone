@@ -1,6 +1,4 @@
 using System.Globalization;
-using Flint.Components.Words;
-using Flint.Features.Searching;
 
 namespace Flint.Features.Audit.Pages;
 
@@ -37,7 +35,7 @@ public static class AuditWords
     {
         var lines = value
             .Split('\n')
-            .Select(line => line == nameof(SearchProviderKind.SearXng) ? SearchProviderKind.SearXng.Label : line);
+            .Select(line => line == "SearXng" ? "SearXNG" : line);
 
         return string.Join('\n', lines);
     }
