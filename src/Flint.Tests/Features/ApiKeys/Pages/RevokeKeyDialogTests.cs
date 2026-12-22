@@ -17,6 +17,7 @@ public class RevokeKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         cut.Dialog().Should().Contain("Requests with this key are refused from then on.");
         cut.Dialog().Should().Contain("It has never been used.");
+        cut.Dialog().Should().Contain("Jobs it started go on.");
     }
 
     [Fact]
