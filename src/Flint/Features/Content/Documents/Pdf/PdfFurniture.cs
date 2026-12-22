@@ -26,10 +26,10 @@ public static class PdfFurniture
             .ToHashSet();
         var chapters = ChaptersOf(pages);
 
-        return [.. pages.Select(page => Without(page, line => IsRepeated(line, page)))];
+        return [.. pages.Select(page => Without(page, (line, region) => IsRepeated(line, region, page.Number)))];
 
-        bool IsRepeated(PdfLine line, PdfPage page) =>
-            KeysOf(line, page).Any(key => repeated.Contains(key) || chapters.Contains((page.Number, key)));
+        bool IsRepeated(PdfLine line, PdfRegion region, int page) =>
+            KeysOf(line, region).Any(key => repeated.Contains(key) || chapters.Contains((page, key)));
     }
 
     // Only the first and the last line of a page are asked, others may be the head of a table that goes on
@@ -65,23 +65,24 @@ public static class PdfFurniture
 
     private static IEnumerable<(int Page, (string, int) Key)> OuterKeysOf(PdfPage page)
     {
-        var lines = page.Lines
-            .Where(line => IsInMargin(line, page))
-            .OrderBy(line => line.Baseline)
+        var lines = page.Regions
+            .Where(region => !region.IsAside)
+            .SelectMany(InMarginOf)
+            .OrderBy(found => found.Line.Baseline)
             .ToList();
         if (lines.Count == 0) return [];
 
-        return KeysOf(lines[0], page)
-            .Concat(KeysOf(lines[^1], page))
+        return KeysOf(lines[0].Line, lines[0].Region)
+            .Concat(KeysOf(lines[^1].Line, lines[^1].Region))
             .Distinct()
             .Select(key => (page.Number, key));
     }
 
     // A page that holds nothing else is no frame around another text
-    private static PdfPage Without(PdfPage page, Func<PdfLine, bool> isRepeated)
+    private static PdfPage Without(PdfPage page, Func<PdfLine, PdfRegion, bool> isRepeated)
     {
         var regions = page.Regions
-            .Select(region => region with { Lines = [.. region.Lines.Where(line => !IsFurniture(line))] })
+            .Select(region => region with { Lines = [.. region.Lines.Where(line => !IsFurniture(line, region))] })
             .ToList();
         var isEmpty = regions.All(region => region.Table is null && region.Lines.Count == 0);
 
@@ -89,7 +90,7 @@ public static class PdfFurniture
             ? page
             : page with { Regions = regions };
 
-        bool IsFurniture(PdfLine line) => IsInMargin(line, page) && isRepeated(line);
+        bool IsFurniture(PdfLine line, PdfRegion region) => IsInMargin(line, region) && isRepeated(line, region);
     }
 
     private static IEnumerable<(string, int)> RepeatedIn(IReadOnlyList<PdfPage> pages)
@@ -97,23 +98,28 @@ public static class PdfFurniture
         if (pages.Count < 2) return [];
 
         return pages
-            .SelectMany(page => page.Lines
-                .Where(line => IsInMargin(line, page))
-                .SelectMany(line => KeysOf(line, page))
+            .SelectMany(page => page.Regions
+                .SelectMany(InMarginOf)
+                .SelectMany(found => KeysOf(found.Line, found.Region))
                 .Distinct())
             .CountBy(key => key)
             .Where(counted => counted.Value >= 2 && counted.Value >= MinShare * pages.Count)
             .Select(counted => counted.Key);
     }
 
-    private static bool IsInMargin(PdfLine line, PdfPage page) =>
-        line.Baseline < Margin * page.Height || line.Baseline > (1 - Margin) * page.Height;
+    private static IEnumerable<(PdfLine Line, PdfRegion Region)> InMarginOf(PdfRegion region) =>
+        region.Lines
+            .Where(line => IsInMargin(line, region))
+            .Select(line => (line, region));
+
+    private static bool IsInMargin(PdfLine line, PdfRegion region) =>
+        line.Baseline < Margin * region.Height || line.Baseline > (1 - Margin) * region.Height;
 
     // Two bands that overlap, so a small shift never falls between them
-    private static IEnumerable<(string Text, int Height)> KeysOf(PdfLine line, PdfPage page)
+    private static IEnumerable<(string Text, int Height)> KeysOf(PdfLine line, PdfRegion region)
     {
         var text = WithoutNumbers(line.Text);
-        var band = (page.Height - line.Baseline) / Tolerance;
+        var band = (region.Height - line.Baseline) / Tolerance;
 
         return
         [

@@ -15,15 +15,22 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
 
     private readonly PdfLists _lists = new(html);
 
+    // Turned text of the last page, which waits until the sentence there has ended
+    private IReadOnlyList<PdfRegion> _asides = [];
+
     public void Write(PdfPage page)
     {
-        foreach (var region in page.Regions)
+        foreach (var region in page.Regions.Where(region => !region.IsAside))
         {
             if (region.Table is { } table)
                 WriteTable(table);
             else
                 WriteText(region.Lines);
         }
+
+        // Those of the page before have waited for as long as a page
+        if (_asides.Count > 0) EndText();
+        _asides = [.. page.Regions.Where(region => region.IsAside)];
     }
 
     /// <summary>Ends what the last page left open.</summary>
@@ -99,6 +106,16 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     {
         EndParagraph();
         _lists.Close();
+
+        var asides = _asides;
+        _asides = [];
+
+        foreach (var line in asides.SelectMany(region => region.Lines))
+        {
+            _paragraph.Add(line.Words);
+        }
+
+        EndParagraph();
     }
 
     private void EndParagraph()

@@ -18,33 +18,53 @@ public static class PdfPageReader
     // A justified line may shrink its spaces to less than the fifth of the font size PdfPig asks for
     private const double MinSpace = 0.15;
 
+    // Level text of this share is what a page says; less is the head of one that is turned as a whole
+    private const double MinLevel = 0.2;
+
     private static readonly NearestNeighbourWordExtractor Words = new(WordOptions());
 
     public static PdfPage Read(PdfDocument document, int number)
     {
         var page = document.GetPage(number);
-        var written = page.Letters
-            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
-            .ToList();
-        if (written.Count == 0)
+        var words = WordsOf(page);
+        if (words.Count == 0)
         {
-            return new PdfPage(number, page.Height, [])
+            return new PdfPage(number, [])
             {
                 IsScanned = page.NumberOfImages > 0
             };
         }
 
-        // The rest is a stamp in the margin or the names of an axis
-        var orientation = written
-            .CountBy(letter => letter.TextOrientation)
-            .MaxBy(counted => counted.Value)
-            .Key;
-        var axes = new PdfAxes(orientation, page);
-        var words = WordsOf(page, axes);
-        var tables = orientation == TextOrientation.Horizontal ? PdfTables.Of(page, words) : [];
+        var main = MainAngleOf(words);
+        var tables = main == 0 ? PdfTables.Of(page, words) : [];
+        var turned = words
+            .Where(word => word.Angle != main)
+            .GroupBy(word => word.Angle)
+            .OrderBy(others => others.Key);
 
-        return new PdfPage(number, axes.Height, RegionsOf(words, tables, axes.Width));
+        return new PdfPage(
+            number,
+            [
+                .. RegionsOf(words.Where(word => word.Angle == main), tables, new PdfAxes(main, page)),
+                .. turned.SelectMany(others => AsidesOf(others, page))
+            ]);
     }
+
+    // The names of what a figure shows can have more letters than the text below it
+    private static double MainAngleOf(List<PdfWord> words)
+    {
+        var letters = words
+            .GroupBy(word => word.Angle)
+            .ToDictionary(turned => turned.Key, turned => turned.Sum(word => word.Text.Length));
+
+        return letters.GetValueOrDefault(0) >= MinLevel * letters.Values.Sum()
+            ? 0
+            : letters.MaxBy(counted => counted.Value).Key;
+    }
+
+    private static IEnumerable<PdfRegion> AsidesOf(IGrouping<double, PdfWord> turned, Page page) =>
+        RegionsOf(turned, [], new PdfAxes(turned.Key, page))
+            .Select(region => region with { IsAside = true });
 
     // On one thread, the others are for the documents beside it
     private static NearestNeighbourWordExtractor.NearestNeighbourWordExtractorOptions WordOptions() =>
@@ -54,14 +74,12 @@ public static class PdfPageReader
             MaximumDistance = (left, right) => MinSpace * Math.Max(left.PointSize, right.PointSize)
         };
 
-    private static List<PdfWord> WordsOf(Page page, PdfAxes axes)
+    private static List<PdfWord> WordsOf(Page page)
     {
-        var letters = page.Letters
-            .Where(letter => letter.TextOrientation == axes.Orientation)
-            .ToList();
+        if (page.Letters.All(letter => string.IsNullOrWhiteSpace(letter.Value))) return [];
 
         // Bold is often the same text printed twice
-        var once = DuplicateOverlappingTextProcessor.Get(letters);
+        var once = DuplicateOverlappingTextProcessor.Get(page.Letters);
         var links = page.GetHyperlinks();
 
         return
@@ -69,9 +87,14 @@ public static class PdfPageReader
             .. Words
                 .GetWords(once)
                 .Where(word => !string.IsNullOrWhiteSpace(word.Text))
-                .Select(word => WordOf(word, links, axes))
+                .GroupBy(PdfAxes.AngleOf)
+                .SelectMany(turned => WordsAt(turned, links, new PdfAxes(turned.Key, page)))
         ];
     }
+
+    private static IEnumerable<PdfWord> WordsAt(
+        IGrouping<double, PigWord> turned, IReadOnlyList<Link> links, PdfAxes axes) =>
+        turned.Select(word => WordOf(word, links, axes) with { Angle = turned.Key });
 
     private static PdfWord WordOf(PigWord word, IReadOnlyList<Link> links, PdfAxes axes)
     {
@@ -79,12 +102,14 @@ public static class PdfPageReader
         var font = letter.FontName ?? "";
         var text = PdfText.Of(word.Letters, axes);
         var baseline = axes.Turned(letter.StartBaseLine).Y;
+        var place = word.BoundingBox.Centroid;
 
         return new PdfWord(text, axes.Turned(word.BoundingBox), baseline, letter.PointSize)
         {
+            Place = place,
             IsBold = letter.FontDetails.IsBold || BoldFonts.Any(name => Names(font, name)),
             IsFixed = FixedFonts.Any(name => Names(font, name)),
-            Link = links.FirstOrDefault(link => IsOn(link, word.BoundingBox.Centroid))?.Uri
+            Link = links.FirstOrDefault(link => IsOn(link, place))?.Uri
         };
     }
 
@@ -98,10 +123,10 @@ public static class PdfPageReader
 
     // The text above a table is read, then the table, then the text below it
     private static IReadOnlyList<PdfRegion> RegionsOf(
-        List<PdfWord> words, IReadOnlyList<PdfTable> tables, double pageWidth)
+        IEnumerable<PdfWord> words, IReadOnlyList<PdfTable> tables, PdfAxes axes)
     {
         var regions = new List<PdfRegion>();
-        var rest = words;
+        var rest = words.ToList();
 
         foreach (var table in tables.OrderByDescending(table => table.Top))
         {
@@ -116,7 +141,7 @@ public static class PdfPageReader
         void AddText(IEnumerable<PdfWord> text) =>
             regions.AddRange(
                 PdfColumns
-                    .Of(PdfLines.Of(text), pageWidth)
-                    .Select(lines => new PdfRegion(PdfLines.Joined(lines))));
+                    .Of(PdfLines.Of(text), axes.Width)
+                    .Select(lines => new PdfRegion(PdfLines.Joined(lines)) { Height = axes.Height }));
     }
 }

@@ -47,8 +47,8 @@ public static class PdfTables
         if (PdfGrid.Of(cells) is not { } grid) return null;
 
         var held = words
-            .Where(word => grid.PlaceOf(word.Center) is not null)
-            .ToLookup(word => grid.PlaceOf(word.Center)!);
+            .Where(word => grid.PlaceOf(word.Place) is not null)
+            .ToLookup(word => grid.PlaceOf(word.Place)!);
         var rows = held
             .Select(cell => cell.Key.Row)
             .ToHashSet();
@@ -71,6 +71,15 @@ public static class PdfTables
     private static IReadOnlyList<IReadOnlyList<PdfLine>> LinesOf(
         int row, IEnumerable<int> columns, ILookup<PdfPlace, PdfWord> held) =>
     [
-        .. columns.Select(column => PdfLines.Joined(PdfLines.Of(held[new PdfPlace(row, column)])))
+        .. columns.Select(column => TextOf(held[new PdfPlace(row, column)]))
+    ];
+
+    // The heads of narrow columns are often turned
+    private static IReadOnlyList<PdfLine> TextOf(IEnumerable<PdfWord> words) =>
+    [
+        .. words
+            .GroupBy(word => word.Angle)
+            .OrderBy(turned => turned.Key)
+            .SelectMany(turned => PdfLines.Joined(PdfLines.Of(turned)))
     ];
 }
