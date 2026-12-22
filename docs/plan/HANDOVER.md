@@ -352,7 +352,7 @@ report.
 | 30 | Traces, metrics and logs name no site | the request log does | code, if traces should |
 | 31 | An update of the tables waits for an old Flint that still runs | without a limit | code; compose stops the old one first |
 | 32 | Revoking a key that somebody has just rotated | takes a second click | code |
-| 33 | A page of one sentence with a script takes 5 seconds | it waits for more text | Settings, Browser, the longest wait |
+| 33 | A page of one sentence with a script takes 5 seconds | it waits for more text | Settings, Browser, **Longest wait for quiet** |
 | 34 | Look-alike domains in search hits are shown in readable letters | yes | code: show the raw name |
 | — | Proxy lines whose login could be an address | refused at the import | write them as `http://user:password@host:port` |
 | — | Callers without a key | have no limit, each wrong key costs a query | Traefik's rate limit |
