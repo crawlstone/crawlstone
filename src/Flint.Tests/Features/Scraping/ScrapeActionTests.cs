@@ -231,9 +231,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var actions = """{ "type": "click", "selector": "#greet" }, { "type": "screenshot" }, { "type": "pdf" }""";
         var url = ActionSite().Url("/");
         var sent = $$"""{ "url": "{{url}}", {{body.Replace("ACTIONS", actions)}} }""";
-        var key = await Host.Services
-            .GetRequiredService<ApiKeyAdministration>()
-            .IssueAsync(new IssueApiKey($"Actions {AggregateId}"), Member, Ct);
+        var key = await IssueKeyAsync();
 
         // Act
         var posted = await Host.Scenario(scenario =>
@@ -259,6 +257,36 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
             address.Should().StartWith("http://localhost/files/");
             await Host.Scenario(scenario => scenario.Get.Url(new Uri(address).AbsolutePath));
         }
+    }
+
+    [Theory]
+    [InlineData(PostScrapeEndpoint.Route, 50, 200)]
+    [InlineData(PostScrapeEndpoint.Route, 51, 422)]
+    [InlineData(PostCompatScrapeEndpoint.Route, 50, 200)]
+    [InlineData(PostCompatScrapeEndpoint.Route, 51, 422)]
+    public async Task Given_A_Nested_Script_Result_It_Is_Answered_Or_Refused(string route, int levels, int status)
+    {
+        // Arrange
+        var url = ActionSite().Url("/");
+        var source = $"let all = 1; for (let level = 0; level < {levels}; level++) all = [all]; all";
+        var actions = $$"""[{ "type": "script", "source": "{{source}}" }]""";
+        var body = route == PostScrapeEndpoint.Route
+            ? $$"""{ "url": "{{url}}", "browser": { "actions": {{actions}} } }"""
+            : $$"""{ "url": "{{url}}", "actions": {{actions.Replace("\"script\"", "\"executeJavascript\"")}} }""";
+
+        var key = await IssueKeyAsync();
+
+        // Act
+        var answer = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Text(body).ToUrl(route);
+            scenario.WithBearer(key.Secret);
+            scenario.WithRequestHeader("content-type", "application/json");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        answer.ReadAsText().Contains($"nested more than {levels - 1} levels deep").Should().Be(status == 422);
     }
 
     [Theory]
@@ -294,6 +322,11 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         {
             Url = site.Url("/")
         };
+
+    private Task<IssuedApiKey> IssueKeyAsync() =>
+        Host.Services
+            .GetRequiredService<ApiKeyAdministration>()
+            .IssueAsync(new IssueApiKey($"Actions {AggregateId}"), Member, Ct);
 
     private Task<ScrapeResult> ScrapeAsync(ScrapeRequest request) =>
         Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);

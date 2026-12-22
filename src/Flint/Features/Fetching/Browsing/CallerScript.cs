@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace Flint.Features.Fetching.Browsing;
@@ -7,11 +8,14 @@ namespace Flint.Features.Fetching.Browsing;
 /// Runs a caller's scripts in a world of their own: they see the page's elements, not its variables. A script can
 /// change everything in that world, so what brings its result to Flint was made there before the first one ran.
 /// </summary>
-internal sealed class CallerScript(IPage page, ICDPSession session, NetworkClock clock)
+internal sealed partial class CallerScript(IPage page, ICDPSession session, NetworkClock clock)
 {
     private const string World = "caller";
 
     private const int MostCharacters = 1_000_000;
+
+    // Answers put a few levels around it, and both Flint and most clients stop at 64
+    private const int MostLevels = 50;
 
     // A page that keeps on navigating never has a world to run in
     private const int Attempts = 5;
@@ -168,19 +172,26 @@ internal sealed class CallerScript(IPage page, ICDPSession session, NetworkClock
 
     private static JsonElement Parse(string json)
     {
+        // The parser takes it, and whoever reads that string later fails
+        if (HalfCharacter().IsMatch(json)) throw new ScriptFailedException("returned text that is not valid Unicode");
+
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = MostLevels });
 
             return document.RootElement.Clone();
         }
         catch (JsonException)
         {
-            throw Unreadable();
+            throw new ScriptFailedException($"returned a value nested more than {MostLevels} levels deep");
         }
     }
 
     private static ScriptFailedException Unreadable() => new("returned something Flint cannot pass on");
+
+    // Chrome writes half of a surrogate pair as an escape, and a whole one as it is
+    [GeneratedRegex(@"(?<!\\)(\\\\)*\\ud[89a-f]")]
+    private static partial Regex HalfCharacter();
 
     private static bool IsOfNavigation(PlaywrightException exception) =>
         exception.Message.Contains("context was destroyed", StringComparison.OrdinalIgnoreCase)
