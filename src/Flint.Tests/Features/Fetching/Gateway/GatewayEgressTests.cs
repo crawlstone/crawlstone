@@ -1,5 +1,6 @@
 using System.Net;
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Security;
@@ -87,6 +88,27 @@ public class GatewayEgressTests : GatewayTestBase
         // Assert
         session.FailureAt(host.Url("/"))!.Message.Should()
             .Be($"The proxy opened no connection to {host.Name} (SOCKS5 answer 5)");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Uses_Up_The_Connections_Of_A_Proxy_The_Proxy_Is_Not_Blamed()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            TakesOneConnection = true
+        };
+
+        using var session = Gateway.Open(Through(proxy.Address, null));
+        var host = Site.NewHost();
+
+        // Act
+        await ClientOf(session).GetAsync(host.Url("/"), Ct);
+        await ClientOf(session).GetAsync(host.Url("/"), Ct);
+
+        // Assert
+        proxy.Requests.Should().ContainSingle();
+        NetworkFailures.FaultOf(session.FailureAt(host.Url("/"))!).Should().Be(ProxyFault.RefusedSite);
     }
 
     [Theory]

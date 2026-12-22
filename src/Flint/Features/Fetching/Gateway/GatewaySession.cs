@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching.Gateway;
@@ -25,6 +26,8 @@ internal sealed class GatewaySession : IDisposable
     private readonly ConcurrentDictionary<string, FlintException> _failures = new();
 
     private readonly Action<GatewaySession> _onDisposed;
+
+    private volatile bool _hasConnected;
 
     private int _connections;
 
@@ -72,9 +75,16 @@ internal sealed class GatewaySession : IDisposable
     public void Record(Uri target, FlintException? failure)
     {
         if (failure is null)
+        {
+            _hasConnected = true;
             _failures.TryRemove(target.Authority, out _);
-        else
-            _failures[target.Authority] = failure;
+            return;
+        }
+
+        // A page can open as many connections as a proxy takes, so one refused after others is no fault of the proxy
+        _failures[target.Authority] = _hasConnected && NetworkFailures.IsOfProxy(failure)
+            ? HttpTunnel.Refused("The proxy opened no further connection for the page", failure)
+            : failure;
     }
 
     /// <summary>Why the last connection to the URL's host did not come about, or null.</summary>
