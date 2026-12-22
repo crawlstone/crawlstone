@@ -46,6 +46,9 @@ public sealed partial class SettingRow
 
     private string? _newSecret;
 
+    // The new secret can't be put away before a copy of it was tried
+    private bool _copyTried;
+
     // The Save button's click was the second or later of a double click
     private bool _repeatedSave;
 
@@ -217,17 +220,19 @@ public sealed partial class SettingRow
     private async Task RotateAsync()
     {
         // A second rotation would replace the secret on its way, which nobody could read again
-        if (!_confirmingRotate) return;
+        if (!_confirmingRotate || _pending) return;
 
-        _confirmingRotate = false;
         _pending = true;
         _error = null;
         _elsewhere = false;
 
         try
         {
-            _newSecret = await Editor.RotateAsync(State.Version, By, CancellationToken.None);
-            _elsewhere = _newSecret is null;
+            var secret = await Editor.RotateAsync(State.Version, By, CancellationToken.None);
+            _confirmingRotate = false;
+            _copyTried = false;
+            _newSecret = secret;
+            _elsewhere = secret is null;
             await Changed.InvokeAsync();
         }
         catch (Exception exception)
@@ -237,19 +242,21 @@ public sealed partial class SettingRow
         }
         finally
         {
+            _confirmingRotate = false;
             _pending = false;
         }
     }
 
-    private void CloseSecret(MouseEventArgs args)
+    private void CancelRotate()
     {
-        // The second click of the confirmation's double click must not close what nobody has read
-        if (args.Detail > 1) return;
-
-        _newSecret = null;
+        if (!_pending) _confirmingRotate = false;
     }
 
-    private Task FocusRotateAsync() => _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask;
+    // A second Escape closes a dialog the page holds open: a secret still to be stored opens it again
+    private Task OnSecretClosedAsync() =>
+        _newSecret is null
+            ? _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask
+            : Task.CompletedTask;
 
     private void Discard()
     {

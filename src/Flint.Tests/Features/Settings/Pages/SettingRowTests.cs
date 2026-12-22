@@ -75,24 +75,69 @@ public class SettingRowTests : ComponentTestBase
 
         // Assert
         _editor.Rotations.Should().ContainSingle();
-        cut.Find("dialog pre").TextContent.Should().Contain("fake-new-secret");
+        cut.Find(".new-secret-value").TextContent.Should().Contain("fake-new-secret");
     }
 
     [Fact]
-    public async Task Given_A_Shown_Secret_The_Second_Click_Of_A_Double_Click_Does_Not_Close_It()
+    public async Task Given_A_New_Secret_It_Cannot_Be_Put_Away_Before_A_Copy()
+    {
+        // Act
+        var cut = await RotateSecretRowAsync();
+
+        // Assert
+        Button(cut, "I have stored it").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Tried_Copy_The_Secret_Can_Be_Put_Away(bool worked)
+    {
+        // Arrange
+        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        clipboard.Setup<bool>("writeText", _ => true).SetResult(worked);
+        var cut = await RotateSecretRowAsync();
+
+        // Act
+        await ClickAsync(cut, "Copy");
+
+        // Assert
+        Button(cut, "I have stored it").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Rotation_Under_Way_Its_Dialog_Stays_And_The_Secret_Shows()
     {
         // Arrange
         var cut = RenderSecretRow();
         await ClickAsync(cut, "Rotate secret");
-        var rotation = cut.InvokeAsync(() => ConfirmOf(cut).InvokeAsync(new MouseEventArgs()));
+        var confirm = ConfirmOf(cut);
+        var rotation = cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+
+        // Act
+        await ClickAsync(cut, "Cancel");
+        await cut.FindAll("dialog")[^2].TriggerEventAsync("onclose", EventArgs.Empty);
+        var held = cut.FindAll("dialog[data-state=open]").Count;
         _editor.Rotations[0].SetResult("fake-new-secret");
         await rotation;
 
+        // Assert
+        held.Should().Be(1);
+        cut.Find(".new-secret-value").TextContent.Should().Be("fake-new-secret");
+    }
+
+    [Fact]
+    public async Task Given_A_Shown_Secret_A_Closed_Dialog_Opens_Again()
+    {
+        // Arrange
+        var cut = await RotateSecretRowAsync();
+
         // Act
-        await ClickAsync(cut, "I have stored it", detail: 2);
+        await cut.FindAll("dialog")[^1].TriggerEventAsync("onclose", EventArgs.Empty);
 
         // Assert
-        cut.Find("dialog pre").TextContent.Should().Contain("fake-new-secret");
+        cut.FindAll("dialog")[^1].GetAttribute("data-state").Should().Be("open");
+        cut.Find(".new-secret-value").TextContent.Should().Be("fake-new-secret");
     }
 
     [Fact]
@@ -105,6 +150,7 @@ public class SettingRowTests : ComponentTestBase
         var rotation = cut.InvokeAsync(() => ConfirmOf(cut).InvokeAsync(new MouseEventArgs()));
         _editor.Rotations[0].SetResult("fake-new-secret");
         await rotation;
+        await ClickAsync(cut, "Copy");
 
         // Act
         await ClickAsync(cut, "I have stored it");
@@ -166,6 +212,17 @@ public class SettingRowTests : ComponentTestBase
 
         // Assert
         _editor.Changes.Should().Be(1);
+    }
+
+    private async Task<IRenderedComponent<SettingRow>> RotateSecretRowAsync()
+    {
+        var cut = RenderSecretRow();
+        await ClickAsync(cut, "Rotate secret");
+        var rotation = cut.InvokeAsync(() => ConfirmOf(cut).InvokeAsync(new MouseEventArgs()));
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await rotation;
+
+        return cut;
     }
 
     private static SettingResult ResultOf(SettingOutcome outcome) =>

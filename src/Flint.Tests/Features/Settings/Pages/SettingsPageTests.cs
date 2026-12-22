@@ -213,6 +213,10 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         await cut.InvokeAsync(() => cut.Find("dialog[data-state=open] .setting-confirm").Click());
         cut.WaitForAssertion(() => cut.Find("dialog[data-state=open] code"));
         var shown = cut.Find("dialog[data-state=open] code").TextContent.Trim();
+        await cut.InvokeAsync(() => cut.FindAll("dialog[data-state=open] button")
+            .First(button => button.TextContent.Trim() == "Copy")
+            .Click());
+        cut.WaitForAssertion(() => cut.Find(".new-secret-status").TextContent.Should().NotBeEmpty());
         await cut.InvokeAsync(() => cut.FindAll("button")
             .First(button => button.TextContent.Trim() == "I have stored it")
             .Click());
