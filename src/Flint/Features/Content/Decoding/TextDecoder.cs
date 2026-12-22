@@ -74,7 +74,8 @@ public static class TextDecoder
                 _ => Encoding.GetEncoding(name)
             };
         }
-        catch (ArgumentException)
+        // .NET knows some names it refuses to decode, such as `utf-7`
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
         {
             return null;
         }

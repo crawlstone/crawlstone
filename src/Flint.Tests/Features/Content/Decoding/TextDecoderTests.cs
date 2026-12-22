@@ -69,6 +69,7 @@ public class TextDecoderTests : UnitTestBase
     [Theory]
     [InlineData("text/html")]
     [InlineData("text/html; charset=no-such-charset")]
+    [InlineData("text/html; charset=utf-7")]
     public void Given_No_Known_Charset_Valid_Utf8_Is_Read_As_Utf8(string contentType)
     {
         // Act
