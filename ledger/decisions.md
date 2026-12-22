@@ -951,3 +951,16 @@ bUnit tests hold, S26 lands without a third look.
 
 D121 and UX23-13 are done, without an exemption in `FeatureLayerTests`. The note that holds a person on the page had no UX look: S28 looks at it when it
 builds D126.
+
+## Review of F13 (2026-12-22)
+
+RS19-1 is not closed: a usual login can still type its password into another site. RS13-1 to 3 go to escalation F18 (strong, xhigh), the first launch after
+21:00 UTC, since the owner wants no new slice before. Paths under `Features/Fetching/Browsing/`. This replaces the second sentence of D124.
+
+- **RS13-1, high.** `ActionRunner.cs:247,295`: any click lifts the bounds for good, also one that only puts the cursor into a field. They are lifted only
+  when the click or key itself began to load a page. Test: click a field, the page leaves by itself, the next typing and click record nothing there.
+- **RS13-2.** `ActionRunner.cs:282`: a text with a line break is typed under the hold up to its first break, then checked, and only then goes on. Test: 100
+  letters and a line break on a page that leaves at a key.
+- **RS13-3.** `ActionRunner.cs:358,137`: a script that began to load another page and is cut off at its deadline ends as a failure, not as a success
+  that says it didn't run. Test: a script that leaves for a held address and never ends.
+- Also in F18: a frame of another origin and a pop-up while text is typed, with a test for each, whatever comes out.
