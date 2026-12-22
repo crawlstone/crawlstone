@@ -131,7 +131,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
-- Handed back: S23, opened in slot 3, in UX review.
+- Running in slot 3: the UX fixes of S23 (UX23-1 to 8), then a second UX look, then land.
 - Running: S26 in a cloud session of its own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
 - Next: S13, S18, S25, S20.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.

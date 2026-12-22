@@ -781,3 +781,21 @@ No high finding. All accepted, for S20 before its own work.
 - **RS15-8.** A search refuses `scrapeOptions.headers` that carry credentials (`Authorization`, `Cookie`, `Proxy-Authorization`) with a 400, on both
   facades: they would go to whatever sites the search finds. Actions are refused for the same reason. Owner call 15.
 - Zero data retention in a search stores no page; the query and the addresses stay in the request log (D46), and the docs say so (S30).
+
+## S23 hand-back and its UX review (2026-12-22)
+
+BLOCK, two findings. A fresh builder in the same worktree fixes UX23-1 to 7 (D55: not counted against the cap), then a second UX look at what changed.
+
+- **UX23-1, blocks.** A setting never changed before (version 0) shows the conflict with a change from elsewhere at once, not only on Save. bUnit test.
+- **UX23-2, blocks.** People read "SearXNG", never `SearXng`: value, default, help and messages. What is stored and configured keeps working.
+  Granted for it: `src/Flint/Features/Searching/SearchOptions.cs`, `src/Flint/Components/Words/EnumLabels.cs` and their tests.
+- **UX23-3.** No row shows above the audit log's sticky heading.
+- **UX23-4.** After "Try again" the focus stays on the page's content, whether it helped or not.
+- **UX23-5.** At 390 px the copy button doesn't cover the new signing secret. If the cause is the shared `CodeBlock`: S25.
+- **UX23-6.** Button and dialog for a secret use one verb. Other resets stay without a question: the audit log keeps the old value.
+- **UX23-7.** An audit entry of something new shows its value alone, no "Before empty".
+- **UX23-8.** `references.md` rests on real pages, or says which could not be opened.
+- **D112 → S24.** The Test buttons for SearXNG, Brave, Serper and the LLM (60 §4.7): a test contract in Searching and in Extraction, the buttons in
+  Settings. S24 runs after S13 and S14 and owns those paths for it.
+- **D113 → S25.** The breadcrumb says the section's name, not "Details" (`Components/Shell/ShellLayout.razor`); jobs need the same.
+- **D114.** Confirmed for S23: "Show older" instead of a virtualized list, no live updates of the audit log, `Settings/Pages` names `WebhookSecret`.
