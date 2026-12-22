@@ -5,8 +5,8 @@ replacement for Firecrawl: one ASP.NET Core application on .NET 11 with Postgres
 
 It can:
 
-- **scrape** a page to markdown, HTML, links, images, a screenshot, a summary or JSON of a shape you name, PDF and Word
-  files included, and click, type and scroll before it reads
+- **scrape** a page to markdown, HTML, links, images, a screenshot, a summary or JSON of a shape you name, PDF and
+  Word files included, and click, type and scroll before it reads
 - **search** the web, and scrape what it finds
 - **crawl** a site, **map** its addresses, and scrape a **batch** of them, as jobs with webhooks
 - answer the `firecrawl-sdk` for .NET, so an application changes the address and the key alone
@@ -60,8 +60,8 @@ Flint contains or changes these works of others:
 
 The NuGet packages it runs with, those they bring along included:
 
-- **MIT:** AngleSharp, Marten, Weasel, JasperFx, Wolverine, DocumentFormat.OpenXml, NJsonSchema, ReverseMarkdown, Tabula,
-  OpenAI, Newtonsoft.Json, Cronos, Humanizer, FastExpressionCompiler, Spectre.Console, Namotion.Reflection,
+- **MIT:** AngleSharp, Marten, Weasel, JasperFx, Wolverine, DocumentFormat.OpenXml, NJsonSchema, ReverseMarkdown,
+  Tabula, OpenAI, Newtonsoft.Json, Cronos, Humanizer, FastExpressionCompiler, Spectre.Console, Namotion.Reflection,
   Asp.Versioning, and those of Microsoft, Playwright for .NET among them
 - **Apache 2.0:** PdfPig, OpenTelemetry, NewId, System.Linq.Dynamic.Core
 - **BSD 2-Clause:** Markdig. **BSD 3-Clause:** Polly, NetTopologySuite
@@ -70,8 +70,8 @@ The NuGet packages it runs with, those they bring along included:
 Playwright brings Node.js along (MIT, with the notices of its parts in `.playwright/` of the published app). The tests
 use FluentAssertions 7, which must stay on 7: from 8 on it is no longer free.
 
-The image also holds .NET's and Ubuntu's own packages and Chrome for Testing, under Google's terms. Postgres and SearXNG
-(AGPL 3.0, unchanged) run as containers of their own. Flint is used inside weboost only. Whoever gives the image to
-others has to pass on the license texts of all of these with it.
+The image also holds .NET's and Ubuntu's own packages and Chrome for Testing, under Google's terms. Postgres and
+SearXNG (AGPL 3.0, unchanged) run as containers of their own. Flint is used inside weboost only. Whoever gives the
+image to others has to pass on the license texts of all of these with it.
 
 Flint has none of Firecrawl's code. Its behavior was learned from Firecrawl's public documentation.

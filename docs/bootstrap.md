@@ -1,8 +1,8 @@
 # For builders: running Flint on your machine
 
 The commands, the ports and the decisions that hold for the whole code. What Flint can do stands in
-[plan/HANDOVER.md](plan/HANDOVER.md), how it runs on a server in [operations.md](operations.md), how code is written in the
-root `CLAUDE.md`.
+[plan/HANDOVER.md](plan/HANDOVER.md), how it runs on a server in [operations.md](operations.md), how code is written
+in the root `CLAUDE.md`.
 
 ## Commands
 
@@ -24,8 +24,9 @@ Tests that ask real sites are off; `FLINT_LIVE=1` switches them on.
 
 ## Chrome
 
-`CHROME_PATH` names the Chrome for the app and the tests: Chrome for Testing in the version of the `Dockerfile`. In Claude
-Code's cloud VM that is `/opt/pw-browsers/chromium`. Without it the app fetches over HTTP alone and the browser tests fail.
+`CHROME_PATH` names the Chrome for the app and the tests: Chrome for Testing in the version of the `Dockerfile`. In
+Claude Code's cloud VM that is `/opt/pw-browsers/chromium`. Without it the app fetches over HTTP alone and the browser
+tests fail.
 
 ## Ports
 
@@ -47,20 +48,21 @@ Defaults stand in `src/Flint/appsettings.json` and in the options classes; `.env
 compose reads `.env`, `dotnet run` reads environment variables only.
 
 Outside Development Flint starts only with a connection string, the Authentik authority, client id and secret, and a
-**certificate for Data Protection**. The commands that make one stand in [operations.md](operations.md#before-you-start).
+**certificate for Data Protection**. The commands that make one stand in
+[operations.md](operations.md#before-you-start).
 
 ## Demo data
 
 Each feature writes its own (`Features/*/Demo`), in Development only and only when asked with `--seed-demo=true`.
-Another switch has to follow it: as the last one Flint ends at once with code 1. What is there already is not added twice.
-`tools/qa/serve.sh <port> <database>` runs a second Flint on a database of its own.
+Another switch has to follow it: as the last one Flint ends at once with code 1. What is there already is not added
+twice. `tools/qa/serve.sh <port> <database>` runs a second Flint on a database of its own.
 
 ## Components
 
-`src/Flint/Components/Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests; `/dev/ui`
-shows them in Development. Not ported, since no page needs them: Stepper, TaskList, SplitPane, Timeline, DiffView,
-FileTree, Avatar. Their sources stand in Outreach's `src/Outreach.Ui/`. A port drops Outreach's `.resx` strings for
-literals.
+`src/Flint/Components/Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests;
+`/dev/ui` shows them in Development. Not ported, since no page needs them: Stepper, TaskList, SplitPane, Timeline,
+DiffView, FileTree, Avatar. Their sources stand in Outreach's `src/Outreach.Ui/`. A port drops Outreach's `.resx`
+strings for literals.
 
 ## Decisions
 
@@ -72,10 +74,10 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 3. **One project.** The design system is the folder `Components/Ui`, not a project of its own as in Outreach.
 4. **Schema changes are applied on startup** in every environment.
 5. **Closed by default.** Every endpoint needs a key or the required group unless it is opened by name.
-6. **A session lasts 12 hours and doesn't slide.** The groups are read at sign-in alone, so someone removed from the group
-   keeps access until then.
-7. **The fake admin** signs in only in Development, with `Flint:DevelopmentSignIn` on and no Authentik setting filled in.
-   With the switch on anywhere else, Flint refuses to start. `appsettings.Development.json` switches it on.
+6. **A session lasts 12 hours and doesn't slide.** The groups are read at sign-in alone, so someone removed from the
+   group keeps access until then.
+7. **The fake admin** signs in only in Development, with `Flint:DevelopmentSignIn` on and no Authentik setting filled
+   in. With the switch on anywhere else, Flint refuses to start. `appsettings.Development.json` switches it on.
 8. **An API request without a key answers 401** as problem+json, a page request without a session goes to Authentik.
 9. **Chrome for Testing is pinned** by version and checksum. It has no arm64 build, so the image is linux/amd64 only.
 10. **SearXNG is pinned** to a dated tag. Its limiter is off, since only Flint calls it.
@@ -83,8 +85,8 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 
 ## Agents in the cloud
 
-- `.claude/settings.json` registers the marketplace of the skills, but a headless session ignores it. `CLAUDE.md` therefore
-  names their paths in a checkout of Maxi10022/agent-skills too.
+- `.claude/settings.json` registers the marketplace of the skills, but a headless session ignores it. `CLAUDE.md`
+  therefore names their paths in a checkout of Maxi10022/agent-skills too.
 - A session rooted outside this folder doesn't run the SessionStart hook. Run `scripts/dev-services.sh` there.
-- `docker build` in the cloud VM needs its certificate, `--network host` and an https mirror of Ubuntu's archive, in a copy of
-  the `Dockerfile` that is never committed.
+- `docker build` in the cloud VM needs its certificate, `--network host` and an https mirror of Ubuntu's archive, in a
+  copy of the `Dockerfile` that is never committed.
