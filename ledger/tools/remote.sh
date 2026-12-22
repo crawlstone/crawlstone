@@ -8,11 +8,12 @@
 #                                                 here on slice.sh check, land and close work as for a local slice
 #
 # The git proxy refuses to delete a branch of origin (403): leave it, owner-calls.md lists them.
+# A slice named in ledger/PAUSED has a lead that waits, whatever files its branch holds.
 # Handed back means: the branch holds ledger/reports/<slice>.md or ledger/progress/<slice>.md.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 command=${1:-}
-[[ $command && ${2:-} ]] || { sed -n '2,11p' "$0"; exit 64; }
+[[ $command && ${2:-} ]] || { sed -n '2,12p' "$0"; exit 64; }
 shift
 
 state() {
@@ -20,6 +21,7 @@ state() {
   git fetch -q origin main
   if git cat-file -e "origin/main:ledger/reports/$slice.md" 2>/dev/null; then echo "$slice: landed"; return; fi
   git fetch -q origin "+refs/heads/slice/$slice:$ref" 2>/dev/null || { echo "$slice: no branch"; return; }
+  if grep -qw "$slice" ledger/PAUSED 2>/dev/null; then echo "$slice: paused, $(git log -1 --format='%h %cI' "$ref")"; return; fi
   for kind in reports progress; do
     if git cat-file -e "$ref:ledger/$kind/$slice.md" 2>/dev/null; then
       echo "$slice: handed back ($kind), $(git log -1 --format='%h %cI' "$ref")"; return
@@ -46,5 +48,5 @@ case $command in
     docker compose -p flint exec -T postgres psql -q -U flint -d postgres \
       -c "drop database if exists flint_s$slot with (force)" -c "create database flint_s$slot"
     echo "../flint-$slice on slice/$slice, database flint_s$slot, ports 51${slot}0-51${slot}9" ;;
-  *) sed -n '2,11p' "$0"; exit 64 ;;
+  *) sed -n '2,12p' "$0"; exit 64 ;;
 esac
