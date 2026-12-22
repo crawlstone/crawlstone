@@ -8,48 +8,41 @@ namespace Flint.Features.Mapping.Discovery;
 /// </summary>
 internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startPages, CachedAddresses cache)
 {
-    public async Task<MapFindings> ExploreAsync(MapRun run)
+    public async Task<MapFindings> ExploreAsync(MapRun run, CancellationToken cancellationToken)
     {
         var (request, scope) = (run.Request, new MapScope(run.Request));
         var readsPage = request.Sitemap is not SitemapMode.Only;
 
         var reading = ReadSitemapsAsync(run, request.Url, scope);
+        var asking = FindCachedAsync(run, request.Url);
         var visit = readsPage
             ? startPages.ReadAsync(run)
             : Task.FromResult(StartPage.None);
 
-        await Task.WhenAll(reading, visit);
+        await Task.WhenAll(reading, asking, visit);
         var listed = await reading;
+        var known = await asking;
         var start = await visit;
 
         // The address may have moved to a site whose sitemaps nobody has asked for
         if (!readsPage && listed.Pages.Count == 0) start = await startPages.ReadAsync(run);
 
         var site = start.Result?.FinalUrl;
-        var hasMoved = site is not null && !scope.Covers(scope.AddressOf(site));
 
-        if (hasMoved)
+        if (site is not null && !scope.Covers(scope.AddressOf(site)))
         {
-            scope.Add(site!);
-            var others = await ReadSitemapsAsync(run, site!, scope);
+            scope.Add(site);
+            var others = await ReadSitemapsAsync(run, site, scope);
+            var knownThere = await FindCachedAsync(run, site);
             listed = listed.With(others);
+            known = [.. known, .. knownThere];
         }
 
-        var links = new LinkCollection();
-        AddAll(links, listed.Pages);
+        var links = Collect(run, scope, new Sources(listed, start, known), cancellationToken);
 
-        if (readsPage)
-        {
-            if (start.HasLinks) AddAll(links, StartPageReader.LinksOf(start.Result!, scope));
+        if (links.Count == 0 && FailureOf(run, start) is { } failure) throw new FlintException(failure);
 
-            IReadOnlyList<Uri> sites = hasMoved ? [request.Url, site!] : [request.Url];
-            var known = await FindCachedAsync(run, sites);
-            AddAll(links, scope.Admit(known));
-        }
-
-        if (links.Links.Count == 0 && FailureOf(run, start) is { } failure) throw new FlintException(failure);
-
-        return new MapFindings(links.Links, WarningsOf(run, start, listed));
+        return new MapFindings(links, WarningsOf(run, start, listed));
     }
 
     private async Task<SitemapPages> ReadSitemapsAsync(MapRun run, Uri site, MapScope scope) =>
@@ -57,20 +50,36 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
             ? SitemapPages.None
             : await sitemaps.ReadAsync(run, site, scope);
 
-    private async Task<IReadOnlyList<Uri>> FindCachedAsync(MapRun run, IReadOnlyList<Uri> sites) =>
-        run.Request.UseCache
-            ? await cache.FindAsync(run, sites)
+    private async Task<IReadOnlyList<Uri>> FindCachedAsync(MapRun run, Uri site) =>
+        run.Request is { UseCache: true, Sitemap: not SitemapMode.Only }
+            ? await cache.FindAsync(run, site)
             : [];
 
-    private static void AddAll(LinkCollection links, IEnumerable<Uri> urls) =>
-        AddAll(links, urls.Select(url => new MapLink(url, null, null, null)));
-
-    private static void AddAll(LinkCollection links, IEnumerable<MapLink> others)
+    // The caller's token, not the deadline's: what came in time still counts
+    private static IReadOnlyList<MapLink> Collect(
+        MapRun run, MapScope scope, Sources sources, CancellationToken cancellationToken)
     {
-        foreach (var link in others)
+        var (listed, start, known) = sources;
+        var isLinked = run.Request.Sitemap is not SitemapMode.Only && start.HasLinks;
+        var linked = isLinked
+            ? StartPageReader.LinksOf(start.Result!, scope)
+            : [];
+
+        // A sitemap has taken its room as it was read
+        var others = linked
+            .Concat(scope.Admit(known).Select(url => new MapLink(url, null, null, null)))
+            .Where(link => run.Share.TryTake(link.Url))
+            .Select(link => new FoundLink(link));
+
+        var links = new LinkCollection();
+
+        foreach (var link in listed.Pages.Concat(others))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             links.Add(link);
         }
+
+        return links.Links;
     }
 
     private static FlintError? FailureOf(MapRun run, StartPage start) =>
@@ -87,7 +96,10 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         if (run.Deadline.HasPassed)
             return [$"The time of {SecondsOf(run)} seconds was over before everything was read."];
 
-        if (!listed.IsComplete) warnings.Add("The site has more sitemaps than could be read, so pages may be missing.");
+        if (run.Share.IsUsed)
+            warnings.Add("The addresses of the site take too much room, so pages may be missing.");
+        else if (!listed.IsComplete)
+            warnings.Add("The site has more sitemaps than could be read, so pages may be missing.");
         if (isOnlySitemap && listed.Pages.Count == 0) warnings.Add("No sitemap that lists a page was found.");
         if (start.Warning is { } warning) warnings.Add(warning);
 
@@ -95,4 +107,6 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
     }
 
     private static string SecondsOf(MapRun run) => $"{run.Request.TimeoutMs / 1_000.0:0.#}";
+
+    private sealed record Sources(SitemapPages Listed, StartPage Start, IReadOnlyList<Uri> Known);
 }

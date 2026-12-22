@@ -19,17 +19,19 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
             Enter = (_, _) => Task.FromResult<IAsyncDisposable>(new FreeEntry())
         };
 
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(run.Deadline.Token, run.Share.Used);
+
         try
         {
-            await sitemaps.ReadAsync(site, reading, run.Deadline.Token);
+            await sitemaps.ReadAsync(site, reading, ending.Token);
         }
-        catch (OperationCanceledException) when (run.Deadline.HasPassed)
+        catch (OperationCanceledException) when (run.Deadline.HasPassed || run.Share.IsUsed)
         {
             // What came until then counts
         }
 
         var pages = reading.Pages
-            .Select(page => page.Url)
+            .Select(page => new FoundLink(page.Key, new MapLink(page.Url, null, null, null)))
             .ToList();
         var isComplete = reading.WaitingFiles == 0 || pages.Count >= run.MostPages;
 
@@ -38,6 +40,7 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
         IEnumerable<FoundPage> Admitted(IEnumerable<Uri> urls) =>
             scope
                 .Admit(urls)
+                .Where(run.Share.TryTake)
                 .Select(url => new FoundPage(url, MapAddress.KeyOf(url), 0));
     }
 

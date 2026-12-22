@@ -9,9 +9,9 @@ internal sealed class LinkCollection
 
     public IReadOnlyList<MapLink> Links => _links;
 
-    public void Add(MapLink link)
+    public void Add(FoundLink found)
     {
-        var key = MapAddress.KeyOf(link.Url);
+        var (key, link) = found;
 
         if (_places.TryAdd(key, _links.Count))
         {

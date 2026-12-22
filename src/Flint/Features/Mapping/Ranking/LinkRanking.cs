@@ -1,6 +1,6 @@
 namespace Flint.Features.Mapping.Ranking;
 
-/// <summary>Puts the links that fit a search first. It leaves none out, and those that fit alike keep their order.</summary>
+/// <summary>Puts the links that fit a search first. None is left out, and equals keep their order.</summary>
 internal static class LinkRanking
 {
     // A search of single letters would look through every link hundreds of times

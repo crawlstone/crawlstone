@@ -11,27 +11,19 @@ internal sealed class CachedAddresses(
     IDocumentStore store, TimeProvider time, NetworkClock clock, ILogger<CachedAddresses> logger)
 {
     // Backwards, so that all hosts of a domain begin the same
-    public const string Host = "reverse(split_part(split_part(data ->> 'FinalUrl', '/', 3), ':', 1))";
+    public const string Host = "reverse(lower(split_part(split_part(data ->> 'FinalUrl', '/', 3), ':', 1)))";
 
     private const int Most = 10_000;
 
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(2);
 
-    public async Task<IReadOnlyList<Uri>> FindAsync(MapRun run, IReadOnlyList<Uri> sites)
+    public async Task<IReadOnlyList<Uri>> FindAsync(MapRun run, Uri site)
     {
         using var limit = new Deadline(Limit, clock, run.Deadline.Token);
 
         try
         {
-            var pages = new List<Uri>();
-
-            foreach (var site in sites)
-            {
-                var found = await FindAsync(site, run.Request.IncludeSubdomains, limit.Token);
-                pages.AddRange(found);
-            }
-
-            return pages;
+            return await FindAsync(site, run.Request.IncludeSubdomains, limit.Token);
         }
         catch (Exception exception) when (run.Deadline.HasPassed || !run.Deadline.Token.IsCancellationRequested)
         {

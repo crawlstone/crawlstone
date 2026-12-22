@@ -1,7 +1,7 @@
 namespace Flint.Features.Mapping.Discovery;
 
 /// <summary>What the sitemaps of a site list; not complete when more files were named than could be read.</summary>
-internal sealed record SitemapPages(IReadOnlyList<Uri> Pages, bool IsComplete)
+internal sealed record SitemapPages(IReadOnlyList<FoundLink> Pages, bool IsComplete)
 {
     public static SitemapPages None { get; } = new([], IsComplete: true);
 

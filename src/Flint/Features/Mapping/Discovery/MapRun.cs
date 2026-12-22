@@ -7,7 +7,8 @@ namespace Flint.Features.Mapping.Discovery;
 internal sealed record MapRun(
     MapRequest Request,
     Caller Caller,
-    Deadline Deadline
+    Deadline Deadline,
+    AddressShare Share
 )
 {
     // One more than asked for tells that there are more. A search has to see them all before it can put them in order

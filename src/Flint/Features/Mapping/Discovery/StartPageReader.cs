@@ -5,7 +5,7 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Mapping.Discovery;
 
-/// <summary>Reads the page at the address of a map as any scrape would, with its robots.txt, limits and cache.</summary>
+/// <summary>Reads the start page of a map as any scrape would, with its robots.txt, limits and cache.</summary>
 internal sealed class StartPageReader(IScraper scraper)
 {
     // A menu is what a map is after

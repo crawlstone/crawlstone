@@ -237,3 +237,5 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A hand-written index definition stands in the words Postgres writes back, or Marten builds the index anew on every
   start: `substr(...)`, not `left(...)`. `RequestIndexesTests` checks. An index on a text without a limit loses the rows
   whose text is longer than about 2,700 bytes.
+- Every address a map keeps takes its length from `AddressShare`, and all maps together share one `AddressRoom`: a site
+  with addresses of 2,000 characters fills the memory otherwise. Whatever finds more pages for a map asks it first.

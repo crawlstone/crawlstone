@@ -8,7 +8,8 @@ using Flint.Infrastructure.Callers;
 namespace Flint.Features.Mapping;
 
 /// <summary>From an address to the pages of its site, the best ones for a search first, within the timeout.</summary>
-internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, NetworkClock clock) : ISiteMapper
+internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, AddressRoom room, NetworkClock clock)
+    : ISiteMapper
 {
     public Task<MapResult> MapAsync(MapRequest request, Caller caller, CancellationToken cancellationToken)
     {
@@ -49,7 +50,8 @@ internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, NetworkC
         MapRequest request, Caller caller, CancellationToken cancellationToken)
     {
         using var deadline = new Deadline(TimeSpan.FromMilliseconds(request.TimeoutMs), clock, cancellationToken);
-        var findings = await explorer.ExploreAsync(new MapRun(request, caller, deadline));
+        using var share = new AddressShare(room);
+        var findings = await explorer.ExploreAsync(new MapRun(request, caller, deadline, share), cancellationToken);
 
         // Not the deadline's: what was found in time is still to be put in order
         var ranked = request.Search is { } search

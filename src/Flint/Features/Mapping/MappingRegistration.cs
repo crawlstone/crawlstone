@@ -9,6 +9,7 @@ public static class MappingRegistration
     {
         public IServiceCollection AddMapping()
         {
+            services.AddSingleton<AddressRoom>();
             services.AddSingleton<SiteExplorer>();
             services.AddSingleton<SiteSitemaps>();
             services.AddSingleton<StartPageReader>();

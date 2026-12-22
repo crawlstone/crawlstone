@@ -158,12 +158,13 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         var never = new TaskCompletionSource();
         host.Answer("/", SiteAnswers.Html("<a href=/a>Zirbe</a>"));
         host.Answer("/sitemap.xml", SiteAnswers.Held(never.Task, SitemapAnswers.Of("/b")));
+        await StoreAsync(host.Url("/cached"));
 
         // Act
         var result = await MapAsync(RequestOf(host) with { TimeoutMs = 2_000 });
 
         // Assert
-        PathsOf(result).Should().Equal("/", "/a");
+        PathsOf(result).Should().Equal("/", "/a", "/cached");
         result.Warnings.Should().Equal("The time of 2 seconds was over before everything was read.");
     }
 
@@ -308,6 +309,29 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         result.Links[0].Url.AbsolutePath.Should().Be("/second/7");
         result.Links[^1].Url.AbsolutePath.Should().Be("/first/50000");
         result.Warnings.Should().Contain("The site has more pages than the limit of 100000.");
+    }
+
+    [Fact]
+    public async Task Given_Addresses_That_Would_Fill_The_Memory_The_Map_Stops_With_A_Warning()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost();
+        var padding = new string('x', 1_900);
+        host.Answer("/sitemap.xml", SitemapAnswers.Index(SitemapAnswers.Numbered("/maps/", 6)));
+
+        foreach (var number in Enumerable.Range(1, 6))
+        {
+            var addresses = SitemapAnswers.Numbered($"/{number}/{padding}/", 5_000);
+            host.Answer($"/maps/{number}", SitemapAnswers.Of(addresses));
+        }
+
+        // Act
+        var result = await MapAsync(RequestOf(host) with { Search = "zirbe", Limit = 100_000 });
+
+        // Assert
+        result.Links.Sum(link => link.Url.AbsoluteUri.Length).Should().BeInRange(20_000_000, 25_100_000);
+        result.Warnings.Should().Contain("The addresses of the site take too much room, so pages may be missing.");
+        host.Paths.Should().NotContain("/maps/6");
     }
 
     private async Task StoreAsync(Uri url)
