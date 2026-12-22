@@ -48,10 +48,10 @@ internal sealed class PageCache(
         }
     }
 
-    /// <summary>Keeps the page when the request allows it and the page is worth it, never throwing.</summary>
+    /// <summary>Keeps the page when it is worth it, never throwing.</summary>
     public async Task StoreAsync(PageQuery query, FetchOutcome outcome)
     {
-        if (!query.IsStored || !IsWorthKeeping(outcome)) return;
+        if (!IsWorthKeeping(outcome)) return;
 
         using var limit = new CancellationTokenSource(WriteLimit, clock.Provider);
 

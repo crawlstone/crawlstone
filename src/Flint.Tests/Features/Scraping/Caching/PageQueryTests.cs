@@ -45,6 +45,17 @@ public class PageQueryTests : UnitTestBase
         query.Should().NotBe(QueryOf(ScrapeRequests.Plain));
     }
 
+    [Theory]
+    [MemberData(nameof(ScrapeRequests.FetchedTheSameWay), MemberType = typeof(ScrapeRequests))]
+    public void Given_What_Does_Not_Change_The_Fetch_Two_Requests_Share_One(ScrapeRequest request)
+    {
+        // Act
+        var query = QueryOf(request);
+
+        // Assert
+        query.Should().Be(QueryOf(ScrapeRequests.Plain));
+    }
+
     [Fact]
     public void Given_Two_Languages_Joined_Differently_The_Keys_Differ()
     {
@@ -238,7 +249,7 @@ public class PageQueryTests : UnitTestBase
 
         // Assert
         query.ReadsCache.Should().BeFalse();
-        query.IsStored.Should().BeFalse();
+        _options.Stores(ScrapeRequests.Plain).Should().BeFalse();
     }
 
     private PageQuery QueryOf(ScrapeRequest request) => PageQuery.Of(request, _options)!;

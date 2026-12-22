@@ -12,14 +12,14 @@ internal sealed class PageFlights(PageCache cache)
     /// The caller leaves the flight in any case.
     /// </summary>
     public PageFlight Join(
-        PageQuery query, Func<CancellationToken, Task<ObtainedPage>> obtain, out bool isStarted)
+        PageQuery query, bool isStored, Func<CancellationToken, Task<ObtainedPage>> obtain, out bool isStarted)
     {
         lock (_changing)
         {
             isStarted = !_flights.TryGetValue(query, out var flight) || !flight.CanBeJoined;
             if (isStarted) flight = _flights[query] = new PageFlight();
 
-            flight!.Join();
+            flight!.Join(isStored);
             if (isStarted) Start(query, flight, obtain);
 
             return flight;
@@ -52,7 +52,8 @@ internal sealed class PageFlights(PageCache cache)
         try
         {
             var obtained = await page;
-            if (obtained.Cache is not CacheStatus.Hit) await cache.StoreAsync(query, obtained.Outcome);
+            var isStored = obtained.Cache is not CacheStatus.Hit && IsStored(query, flight);
+            if (isStored) await cache.StoreAsync(query, obtained.Outcome);
         }
         catch (Exception)
         {
@@ -61,6 +62,17 @@ internal sealed class PageFlights(PageCache cache)
         finally
         {
             lock (_changing) Remove(query, flight);
+        }
+    }
+
+    // One that isn't stored takes nobody else from here on, who might have wanted it stored
+    private bool IsStored(PageQuery query, PageFlight flight)
+    {
+        lock (_changing)
+        {
+            if (!flight.IsStored) Remove(query, flight);
+
+            return flight.IsStored;
         }
     }
 

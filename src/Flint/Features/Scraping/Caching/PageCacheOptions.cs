@@ -19,4 +19,7 @@ public sealed class PageCacheOptions
 
     [Setting("Kept for", "How long a fetched page is kept.", Unit = "days"), Range(1, 365)]
     public int RetentionDays { get; set; } = 7;
+
+    /// <summary>Whether a fetched page is kept for whoever asks next.</summary>
+    public bool Stores(ScrapeRequest request) => Enabled && request.Cache.Store;
 }

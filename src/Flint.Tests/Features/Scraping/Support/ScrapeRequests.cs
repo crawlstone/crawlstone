@@ -37,11 +37,17 @@ public static class ScrapeRequests
         Plain with { Browser = new BrowserOptions { WaitForSelector = "#a" } },
         Plain with { Browser = new BrowserOptions { BlockAds = !new BrowserOptions().BlockAds } },
         Plain with { Request = new RequestOptions { Proxy = ProxyUse.Never } },
-        Plain with { Request = new RequestOptions { TimeoutMs = 5_000 } },
         Plain with { Cache = new CacheOptions { MaxAgeMs = 0 } },
         Plain with { Cache = new CacheOptions { MinAgeMs = 1 } },
-        Plain with { Cache = new CacheOptions { Store = false } },
         Plain with { Formats = [new ScreenshotFormat()] }
+    ];
+
+    public static TheoryData<ScrapeRequest> FetchedTheSameWay =>
+    [
+        Plain with { Request = new RequestOptions { TimeoutMs = 5_000 } },
+        Plain with { Cache = new CacheOptions { Store = false } },
+        Plain with { Formats = [new HtmlFormat()] },
+        Plain with { Url = new Uri("https://shop.example/a?utm_source=x&b=c&mc_eid=1") }
     ];
 
     public static TheoryData<ScrapeRequest> OfTheirCallerAlone =>

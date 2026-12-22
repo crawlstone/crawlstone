@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Ladder;
 using Flint.Features.Scraping.Requests;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
@@ -36,13 +37,18 @@ internal sealed class PageSource(
 
     private async Task<ObtainedPage> GetSharedAsync(ScrapeRequest request, PageQuery query, Deadline deadline)
     {
+        var isStored = options.CurrentValue.Stores(request);
+
         while (true)
         {
-            var flight = flights.Join(query, token => ObtainAsync(request, query, deadline, token), out var isOwn);
+            var flight = flights.Join(
+                query, isStored, token => ObtainAsync(request, query, deadline, token), out var isOwn);
 
             try
             {
                 var page = await flight.Page.WaitAsync(deadline.Token);
+                if (page.IsCutShort && !isOwn && !IsShortOfTime(deadline)) continue;
+
                 await WaitUntilStoredAsync(flight, deadline);
 
                 return page;
@@ -97,8 +103,14 @@ internal sealed class PageSource(
 
         var outcome = await fetcher.FetchAsync(request.FetchWithin(remaining), cancellationToken);
 
-        return new ObtainedPage(outcome, status);
+        return new ObtainedPage(outcome, status)
+        {
+            IsCutShort = IsShortOfTime(deadline) && outcome.Attempts is [.., { Outcome: not AttemptOutcome.Ok }]
+        };
     }
+
+    // Less is no time for another rung
+    private static bool IsShortOfTime(Deadline deadline) => deadline.Remaining < LadderPlanner.LeastTime;
 
     private static FlintException NotCached() =>
         new(new FlintError(ErrorCode.NotCached, "No cached page has the age this request asks for."));

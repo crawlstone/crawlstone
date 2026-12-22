@@ -26,15 +26,11 @@ internal sealed record PageQuery
 
     public required ProxyUse Proxy { get; init; }
 
-    public required TimeSpan Timeout { get; init; }
-
     // Zero reads nothing from the cache
     public required TimeSpan MaxAge { get; init; }
 
     // Set, the cache alone may answer
     public TimeSpan? MinAge { get; init; }
-
-    public required bool IsStored { get; init; }
 
     public bool ReadsCache => MaxAge > TimeSpan.Zero || MinAge is not null;
 
@@ -58,10 +54,8 @@ internal sealed record PageQuery
             BlockAds = browser.BlockAds,
             Screenshot = screenshot,
             Proxy = transport.Proxy,
-            Timeout = TimeSpan.FromMilliseconds(transport.TimeoutMs),
             MaxAge = options.Enabled && screenshot is null ? MaxAgeOf(request.Cache, options) : TimeSpan.Zero,
-            MinAge = AgeOf(request.Cache.MinAgeMs),
-            IsStored = options.Enabled && request.Cache.Store
+            MinAge = AgeOf(request.Cache.MinAgeMs)
         };
     }
 

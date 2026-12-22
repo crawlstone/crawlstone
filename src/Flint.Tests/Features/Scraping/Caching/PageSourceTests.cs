@@ -1,9 +1,10 @@
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Features.Scraping.Caching;
-using Flint.Infrastructure.Blobs;
+using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Infrastructure.Live.Support;
+using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -101,6 +102,86 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         // Assert
         page.Outcome.Page.StatusCode.Should().Be(200);
         site.Paths.Count(path => path == "/").Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Shared_Fetch_Cut_Short_Whoever_Has_Time_Left_Gets_The_Whole_Page()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var visit = new HeldVisit(gate.Task, SiteAnswers.Html(""));
+        var answers = SiteAnswers.InTurn(visit.AnswerAsync, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", answers);
+        var pages = Host.Services.GetRequiredService<PageSource>();
+        using var brief = DeadlineOf(Timeouts.ShortFetch * 4);
+        using var ample = DeadlineOf(Timeouts.Fetch);
+
+        // Act
+        var first = pages.GetAsync(PageOf(site), brief);
+        await visit.Arrived.WaitAsync(Ct);
+        var second = pages.GetAsync(PageOf(site), ample);
+        gate.SetResult();
+        var cut = await first;
+        var whole = await second;
+
+        // Assert
+        cut.Outcome.Page.Body.Should().BeEmpty();
+        whole.Outcome.Page.Body.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Caller_With_Less_Time_It_Leaves_The_Shared_Fetch_Alone()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var visit = new HeldVisit(gate.Task, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        var hurried = PageOf(site) with
+        {
+            Request = new RequestOptions
+            {
+                TimeoutMs = 1_000
+            }
+        };
+
+        // Act
+        var first = ScrapeAsync(PageOf(site));
+        await visit.Arrived.WaitAsync(Ct);
+        await ((Func<Task>)(() => ScrapeAsync(hurried))).Assert.FailsWithAsync(ErrorCode.Timeout);
+        gate.SetResult();
+        var result = await first;
+
+        // Assert
+        result.Markdown.Should().Contain(Scraping.Text);
+        site.Paths.Should().ContainSingle(path => path == "/");
+    }
+
+    [Fact]
+    public async Task Given_One_Of_Two_Callers_That_Lets_The_Page_Be_Stored_It_Is_Stored()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var visit = new HeldVisit(gate.Task, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        var unstored = PageOf(site) with
+        {
+            Cache = new CacheOptions
+            {
+                Store = false
+            }
+        };
+
+        // Act
+        var first = ScrapeAsync(unstored);
+        await visit.Arrived.WaitAsync(Ct);
+        var second = ScrapeAsync(PageOf(site));
+        gate.SetResult();
+        await Task.WhenAll(first, second);
+        var next = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        next.Fetch.Cache.Should().Be(CacheStatus.Hit);
+        site.Paths.Should().ContainSingle(path => path == "/");
     }
 
     [Fact]
