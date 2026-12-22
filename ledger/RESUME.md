@@ -110,10 +110,10 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S10, S12, S14, S16, F1 to F6, all reviewed.
-- Running: S17 (slot 3, with D76, R16), the fixes of UX21-1 to 6 in slot 2 (S21's commits are only in `/home/user/flint-S21`; in a fresh
+- Landed: bootstrap, plan, S01 to S10, S12, S14, S16, S17, F1 to F6. All reviewed but S17.
+- Running: F7 (slot 1), the review of S17, the fixes of UX21-1 to 6 in slot 2 (S21's commits are only in `/home/user/flint-S21`; in a fresh
   VM the slice starts again).
-- Next: F7 (one high finding) in the first free slot, S11 (after it, with RF3-4, RF3-7), UX review again and land S21, then S13, S15, S18.
+- Next: S11 (after F7, with RF3-4, RF3-7), UX review again and land S21, then S13, S15, S18.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
 - A leftover worktree `/home/user/flint-S06` can be removed. In a fresh VM neither it nor any database exists.

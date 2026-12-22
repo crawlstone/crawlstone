@@ -516,3 +516,14 @@ All accepted, for escalation F7 (strong, xhigh), launched before anything else i
 - **RF6-2.** `Fetching/Http/ProxyContacts.cs:38`, `Proxies/Checking/ProxyChecks.cs:116`, narrowing RF5-1: when the test of a suspicion can't tell,
   because the test page doesn't answer directly either, break-offs count again as without a test page.
 - **RF6-3.** Tests: a probe that hangs, that closes, that gets a 429; what is remembered ends; a suspicion whose test can't tell.
+
+## S17 hand-back (2026-12-22)
+
+- **D84.** A caller's headers go only to the site a crawl names, never to external links or from https to http; a start that redirects to
+  another domain takes the crawl there; `/docs` without a slash covers the host, as plan 40 §4 says; skipped pages use up `limit`; a page
+  with a pattern over 5 s fails the crawl: all confirmed.
+- **D85 → S30.** The public suffix list (MPL 2.0, unchanged, `Features/Jobs/Crawling/Suffixes/`) gets its line in the README's notices, and how
+  to refresh it in the docs.
+- **D86 → S18.** `SitemapReader` and `PublicSuffixes` are ready for the map; what both need moves to `Infrastructure` or a contract, so that
+  F:Mapping doesn't reach into F:Jobs. S18 gets the paths for it.
+- **D87 → S20.** Pages that robots.txt closes are `Skipped` in a crawl and `Failed` in a batch; the facade tells both the way Firecrawl does.
