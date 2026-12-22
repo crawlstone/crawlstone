@@ -1,5 +1,7 @@
+using Flint.Features.ApiKeys.Demo;
 using Flint.Features.Audit;
 using Flint.Infrastructure.Authentication;
+using Flint.Infrastructure.DemoData;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -22,6 +24,7 @@ public static class ApiKeysRegistration
             services.AddSingleton<ApiKeyAdministration>();
             services.AddHostedService<ApiKeyUsageWriter>();
             services.AddAuditSource<ApiKeysAuditSource>();
+            services.AddDemoData<ApiKeysDemoData>();
             services.ConfigureMarten(Configure);
 
             services
