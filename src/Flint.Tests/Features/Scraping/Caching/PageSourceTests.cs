@@ -185,6 +185,28 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
     }
 
     [Fact]
+    public async Task Given_A_Parameter_That_Tracks_The_Caller_The_Shared_Page_Does_Not_Know_It()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", context =>
+            SiteAnswers.Html($"<p>{Scraping.Text} {context.Request.QueryString}</p>")(context));
+
+        var request = new ScrapeRequest
+        {
+            Url = site.Url($"/?a=1&mc_eid={Scraping.Secret}")
+        };
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Url.Should().Be(request.Url);
+        result.FinalUrl.Should().Be(site.Url("/?a=1"));
+        result.Markdown.Should().Contain("?a=1");
+        result.Markdown.Should().NotContain(Scraping.Secret);
+    }
+
+    [Fact]
     public async Task Given_A_Site_That_Fails_The_Next_Request_Tries_Again()
     {
         // Arrange

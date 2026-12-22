@@ -14,6 +14,9 @@ internal sealed record PageQuery
 
     public required string CacheId { get; init; }
 
+    // Without what the key leaves out, or one caller's tracking parameter would show in the page of another
+    public required Uri Url { get; init; }
+
     public required BrowserMode Mode { get; init; }
 
     public required TimeSpan Wait { get; init; }
@@ -44,10 +47,12 @@ internal sealed record PageQuery
         if (isOfItsCaller) return null;
 
         var screenshot = request.ScreenshotSpec;
+        var url = UrlNormalizer.Normalize(request.Url);
 
         return new PageQuery
         {
-            CacheId = CacheIdOf(request),
+            CacheId = CacheIdOf(request, url),
+            Url = new Uri(url),
             Mode = browser.Mode,
             Wait = TimeSpan.FromMilliseconds(browser.WaitForMs),
             WaitSelector = browser.WaitForSelector,
@@ -107,9 +112,8 @@ internal sealed record PageQuery
             : null;
 
     // As JSON, whose quotes keep one part from running into the next
-    private static string CacheIdOf(ScrapeRequest request)
+    private static string CacheIdOf(ScrapeRequest request, string url)
     {
-        var url = UrlNormalizer.Normalize(request.Url);
         var country = request.Request.Country?.ToLowerInvariant();
         var languages = request.Request.Languages.Select(language => language.ToLowerInvariant());
         var parts = JsonSerializer.SerializeToUtf8Bytes(new { url, request.Browser.Mobile, country, languages });

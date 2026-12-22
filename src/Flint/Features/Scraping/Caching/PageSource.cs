@@ -38,11 +38,15 @@ internal sealed class PageSource(
     private async Task<ObtainedPage> GetSharedAsync(ScrapeRequest request, PageQuery query, Deadline deadline)
     {
         var isStored = options.CurrentValue.Stores(request);
+        var shared = request with
+        {
+            Url = query.Url
+        };
 
         while (true)
         {
             var flight = flights.Join(
-                query, isStored, token => ObtainAsync(request, query, deadline, token), out var isOwn);
+                query, isStored, token => ObtainAsync(shared, query, deadline, token), out var isOwn);
 
             try
             {
