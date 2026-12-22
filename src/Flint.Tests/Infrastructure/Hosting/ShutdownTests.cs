@@ -167,8 +167,8 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
     public async Task Given_A_Page_That_Waits_For_Its_Turn_It_Is_Left_For_The_Next_Start()
     {
         // Arrange
-        var site = HeldSite();
-        await StartJobAsync(site.Url("/"), site.Url("/next"));
+        var site = HeldSite("/a", "/b");
+        await StartJobAsync(site.Url("/a"), site.Url("/b"));
         await _arrived.Task.WaitAsync(Ct);
 
         // Act
@@ -181,7 +181,7 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
 
         // Assert
         left.Should().Be(1);
-        site.Paths.Should().NotContain("/next");
+        site.Paths.Where(path => path is "/a" or "/b").Should().ContainSingle();
     }
 
     [Fact]
@@ -271,10 +271,19 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
             .StartCrawlAsync(request, Member, key: null, Ct);
     }
 
-    private SiteHost HeldSite() =>
-        _fixture.Site
-            .NewHost()
-            .Answer("/", SiteAnswers.Tells(_arrived, SiteAnswers.Held(_gate.Task, SiteAnswers.Html(Page))));
+    // The page at `/`, or those named, whichever comes first
+    private SiteHost HeldSite(params string[] paths)
+    {
+        var site = _fixture.Site.NewHost();
+        var answer = SiteAnswers.Tells(_arrived, SiteAnswers.Held(_gate.Task, SiteAnswers.Html(Page)));
+
+        foreach (var path in paths is [] ? ["/"] : paths)
+        {
+            site.Answer(path, answer);
+        }
+
+        return site;
+    }
 
     // Ends once the page is asked for
     private async Task<Task<IScenarioResult>> StartScrapeAsync(string route)
