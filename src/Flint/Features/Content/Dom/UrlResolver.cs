@@ -58,7 +58,10 @@ public static class UrlResolver
         var value = element.GetAttribute(name);
         if (value is null || value.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return;
 
-        if (budget.Address(value, reference => Resolve(baseUrl, reference)) is { } address)
+        // An empty link is the page itself, an empty image is none
+        var isNone = name != "href" && string.IsNullOrWhiteSpace(value);
+
+        if (!isNone && budget.Address(value, reference => Resolve(baseUrl, reference)) is { } address)
             element.SetAttribute(name, address);
         else
             element.RemoveAttribute(name);

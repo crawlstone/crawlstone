@@ -24,6 +24,7 @@ public class CodeBlocksTests : UnitTestBase
 
     [Theory]
     [InlineData("<pre>a\n\n    b  c\n\td</pre>", "a\n\n    b  c\n\td")]
+    [InlineData("<pre><code class=dark><i>a</i>\nb</code><code class=light>a\nb</code></pre>", "a\nb")]
     [InlineData("<pre>a<br>  b</pre>", "a\n  b")]
     [InlineData("<pre><div>a</div><div></div><div>  b</div></pre>", "a\n\n  b")]
     [InlineData("<pre><span class=\"line\">a</span>\n<span class=\"line\">b</span></pre>", "a\nb")]

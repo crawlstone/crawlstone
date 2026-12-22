@@ -28,8 +28,9 @@ public static class Permalinks
         bool IsPermalink(IElement element) =>
             element.LocalName == "a"
             && sizes[element] <= LongestMark
-            && Marks.Contains(element.TextContent.Trim())
+            && element.TextContent.Trim() is var mark
+            && Marks.Contains(mark)
             && !images.AnyIn(element)
-            && (AnchorClasses.Any(element.HasClass) || inHeadings.Contains(element));
+            && (mark == "¶" || AnchorClasses.Any(element.HasClass) || inHeadings.Contains(element));
     }
 }

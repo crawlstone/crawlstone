@@ -3,13 +3,17 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Cleaning;
 
-// Controls and their labels say nothing to a reader; a button that is a heading does
+// Controls and their labels say nothing to a reader; a button that is a heading or a question does
 public static class FormControls
 {
+    // "Help?" is a button
+    private const int ShortestQuestion = 12;
+
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
         var elements = body.Elements(cancellationToken);
         var inHeadings = elements.Within("h1", "h2", "h3", "h4", "h5", "h6", "summary", "dt");
+        var headings = Descendants.Of(elements.Where(IsHeading));
         var inForms = elements.Within("form");
         var boxes = Descendants.Of(elements.Where(IsCheckbox));
 
@@ -17,8 +21,12 @@ public static class FormControls
         {
             switch (element.LocalName)
             {
-                case "button" when inHeadings.Contains(element):
+                case "button" when inHeadings.Contains(element) || IsHeadingOf(element) || headings.AnyIn(element):
                     element.Unwrap();
+                    break;
+
+                case "button" when IsQuestion(element):
+                    element.Rename("p");
                     break;
 
                 case "button" or "select" or "textarea":
@@ -35,6 +43,19 @@ public static class FormControls
             }
         }
     }
+
+    private static bool IsHeading(IElement element) =>
+        element.LocalName is "h1" or "h2" or "h3" or "h4" or "h5" or "h6";
+
+    // `<div role="heading"><button>`, the head of an accordion
+    private static bool IsHeadingOf(IElement button) =>
+        button.ParentElement?.GetAttribute("role") == "heading"
+        || button.ParentElement?.ParentElement?.GetAttribute("role") == "heading";
+
+    // Asked by a click, answered below: an answer alone says little
+    private static bool IsQuestion(IElement button) =>
+        TextSizes.Visible(button.TextContent) >= ShortestQuestion
+        && button.TextContent.AsSpan().TrimEnd() is [.., '?' or '？' or '؟'];
 
     private static bool IsCheckbox(IElement element) =>
         element.LocalName == "input" && element.GetAttribute("type") == "checkbox";

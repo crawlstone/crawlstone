@@ -16,7 +16,10 @@ public sealed class Embeds(PageElements elements)
 
     private readonly Descendants _sources = Descendants.Of(elements.Where(IsSource));
 
-    public string TitleOf(IElement drawing) => _titles.FirstIn(drawing)?.TextContent.Trim() ?? "";
+    public string TitleOf(IElement drawing) =>
+        _titles.FirstIn(drawing)?.TextContent.Trim()
+        ?? (drawing.GetAttribute("aria-hidden") == "true" ? null : drawing.GetAttribute("aria-label"))
+        ?? "";
 
     /// <summary>The address a frame or a video is a link to, null when it shows nothing to link.</summary>
     public string? AddressOf(IElement element) =>

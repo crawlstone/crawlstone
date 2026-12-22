@@ -68,7 +68,7 @@ public sealed class ReadingCopy
         if (_streamed.PartFor(element) is { } part)
             AddChildren(part, parent, level);
         else if (_formulas.TextOf(element) is { } formula)
-            parent.AppendChild(_copy.CreateTextNode(formula));
+            parent.AppendChild(SpanOf(formula));
         else if (element.LocalName == "svg")
             parent.AppendChild(_copy.CreateTextNode(_embeds.TitleOf(element)));
         else if (_embeds.AddressOf(element) is { } address)
@@ -100,6 +100,15 @@ public sealed class ReadingCopy
         {
             _pending.Push((element.ChildNodes[index], parent, level));
         }
+    }
+
+    // Its name keeps Markdown's signs in it as they are
+    private IElement SpanOf(string formula)
+    {
+        var span = _copy.CreateElement("span");
+        span.ClassName = Formulas.ClassName;
+        span.TextContent = formula;
+        return span;
     }
 
     private IElement LinkTo(string address, string? title)

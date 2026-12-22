@@ -21,9 +21,11 @@ public static class Images
         {
             if (SourceOf(image) is { } source) image.SetAttribute("src", source);
 
+            var shown = image.GetAttribute("src");
+
             if (IsPixel(image))
                 image.Remove();
-            else if (removeBase64 && IsData(image.GetAttribute("src")))
+            else if (string.IsNullOrEmpty(shown) || (removeBase64 && IsData(shown)))
                 ReplaceWithAlt(image);
         }
 
@@ -35,11 +37,14 @@ public static class Images
         // A picture shows one image, the others in it have no source from it
         string? PictureSourceOf(IElement image) =>
             image.Closest("picture") is { } picture && pictures.Add(picture)
-                ? LargestOf(sources.FirstIn(picture)?.GetAttribute("srcset"))
+                ? SetOf(sources.FirstIn(picture))
                 : null;
     }
 
-    private static bool IsSource(IElement element) => element.LocalName == "source" && element.HasAttribute("srcset");
+    private static bool IsSource(IElement element) => element.LocalName == "source" && SetOf(element) is not null;
+
+    private static string? SetOf(IElement? source) =>
+        LargestOf(source?.GetAttribute("data-srcset")) ?? LargestOf(source?.GetAttribute("srcset"));
 
     private static bool IsPlaceholder(string? source) =>
         string.IsNullOrEmpty(source)

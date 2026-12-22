@@ -23,6 +23,22 @@ public static class CodeBlocks
         }
     }
 
+    // The same code once for each color theme of the page, of which one shows
+    private static void DropRepeated(IElement block)
+    {
+        var codes = block.Children
+            .Where(child => child.LocalName == "code")
+            .ToList();
+        if (codes.Count < 2) return;
+
+        var texts = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var code in codes.Where(code => code.TextContent.Contains('\n') && !texts.Add(code.TextContent)))
+        {
+            code.Remove();
+        }
+    }
+
     private static void Normalize(IElement block, string? language, CancellationToken cancellationToken)
     {
         foreach (var element in block.Elements(cancellationToken))
@@ -30,6 +46,7 @@ public static class CodeBlocks
             if (element.LocalName == "button" || Gutters.Any(element.HasClass)) element.Remove();
         }
 
+        DropRepeated(block);
         var code = block.Owner!.CreateElement("code");
         if (language is not null) code.ClassName = "language-" + language;
 

@@ -8,18 +8,59 @@ public static class HiddenElements
 {
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
+    // Read out in the place of what stands beside it
+    private static readonly string[] Spoken =
+        ["sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screen-reader-only"];
+
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
+        SilenceSpoken(body, cancellationToken);
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
+        var links = Descendants.Of(body.Elements(cancellationToken).Where(element => element.LocalName == "a"));
         var panels = new Dictionary<IElement, bool>();
 
         foreach (var element in body.Elements(cancellationToken))
         {
             var isWholePage = half > 0 && sizes[element] > half;
-            if (IsHidden(element) && !IsShownByAClick(element, panels) && !isWholePage) element.Remove();
+            if (isWholePage || IsShownByAClick(element, panels)) continue;
+            if (IsHidden(element) || IsTooltip(element)) element.Remove();
         }
+
+        // One with a link in it is a badge or a card, not a hint
+        bool IsTooltip(IElement element) => element.GetAttribute("role") == "tooltip" && !links.AnyIn(element);
     }
+
+    // "Section one" is what a screen reader says for a visible "§ 1", and only one of them is the text of the page
+    private static void SilenceSpoken(IElement body, CancellationToken cancellationToken)
+    {
+        var elements = body.Elements(cancellationToken);
+        var holders = Descendants.Of(elements);
+        var previous = new Dictionary<IElement, IElement>();
+
+        foreach (var element in elements)
+        {
+            if (element.ParentElement is not { } parent) continue;
+
+            if (previous.TryGetValue(parent, out var shown) && IsSpoken(element) && IsShownText(shown))
+            {
+                shown.RemoveAttribute("aria-hidden");
+                element.Remove();
+                previous.Remove(parent);
+                continue;
+            }
+
+            previous[parent] = element;
+        }
+
+        // An icon, a row of stars or a price in pieces reads better the way it is spoken
+        bool IsShownText(IElement element) =>
+            element.GetAttribute("aria-hidden") == "true"
+            && !holders.AnyIn(element)
+            && element.TextContent.Any(char.IsLetterOrDigit);
+    }
+
+    private static bool IsSpoken(IElement element) => element.WrapperClasses.Any(Spoken.Contains);
 
     private static bool IsHidden(IElement element) =>
         element.HasAttribute("hidden")

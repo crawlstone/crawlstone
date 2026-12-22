@@ -20,7 +20,22 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<h2>Title<a class=\"headerlink\" href=\"#t\">¶</a><span class=\"mw-editsection\">[edit]</span></h2>",
         "<h2>Title</h2>")]
     [InlineData("<p><math><mi>x</mi><annotation encoding=\"application/x-tex\">x^2</annotation></math></p>",
-        "<p>$x^2$</p>")]
+        "<p><span class=\"math\">$x^2$</span></p>")]
+    [InlineData("<p><math data-mw='{\"body\":{\"extsrc\":\"x^3\"}}'><mi>x</mi></math></p>",
+        "<p><span class=\"math\">$x^3$</span></p>")]
+    [InlineData("<p><math data-mw='[1' alttext=\"x^4\"><mi>x</mi></math></p>",
+        "<p><span class=\"math\">$x^4$</span></p>")]
+    [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
+    [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
+    [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",
+        "<p><span>§ 1</span> The law</p>")]
+    [InlineData("<p>a long visible text <i aria-hidden=\"true\">★★</i><i class=\"sr-only\">2 of 5</i></p>",
+        "<p>a long visible text <i class=\"sr-only\">2 of 5</i></p>")]
+    [InlineData("<button><h3>Pumps</h3></button><div role=\"heading\"><button>Care</button></div><button>More</button>",
+        "<h3>Pumps</h3><div role=\"heading\">Care</div>")]
+    [InlineData("<div><button><b>Does it freeze?</b></button><p>No.</p></div>",
+        "<div><p><b>Does it freeze?</b></p><p>No.</p></div>")]
+    [InlineData("<p>Text.<a class=\"pilcrow\" href=\"#p1\">¶</a></p>", "<p>Text.</p>")]
     public void Given_What_No_Reader_Sees_It_Is_Removed(string html, string expected)
     {
         // Act
@@ -106,7 +121,10 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<img srcset=\"/s.png 100w, /l.png 900w\">", "<img srcset=\"/s.png 100w, /l.png 900w\" src=\"/l.png\">")]
     [InlineData("<img src=\"/spacer.gif\" data-lazy-src=\"/real.png\">", "<img src=\"/real.png\" data-lazy-src=\"/real.png\">")]
     [InlineData("<picture><source srcset=\"/a.png\"><img><img></picture>",
-        "<picture><source srcset=\"/a.png\"><img src=\"/a.png\"><img></picture>")]
+        "<picture><source srcset=\"/a.png\"><img src=\"/a.png\"></picture>")]
+    [InlineData("<picture><source data-srcset=\"/a.webp\" srcset=\"\"><img src=\"/placeholder.svg\" data-src=\"\"></picture>",
+        "<picture><source data-srcset=\"/a.webp\" srcset=\"\"><img src=\"/a.webp\" data-src=\"\"></picture>")]
+    [InlineData("<img alt=\"Pump\">", "Pump")]
     [InlineData("<img src=\"/t.gif\" width=\"1\">", "")]
     [InlineData("<img src=\"data:image/png;base64,AA\" alt=\"Logo\">", "Logo")]
     public void Given_An_Image_Its_Real_Source_Is_Taken(string html, string expected)
