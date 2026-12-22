@@ -195,6 +195,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         cut.Find(".sheet-title").TextContent.Should().Be(Address);
         cut.Find(".sheet-body").TextContent.Should().Contain("No answer in time.");
         cut.Find(".request-target").TextContent.Should().Be(Address);
+        cut.Find(".sheet-close").HasAttribute("autofocus").Should().BeTrue();
         cut.Find(".request-playground").GetAttribute("href").Should().StartWith("/playground?url=https%3A");
     }
 

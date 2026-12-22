@@ -115,7 +115,7 @@
     </div>
 </div>
 
-<Sheet Title="@(_selected?.Target ?? "Request")" Size="SheetSize.Large" Open="_selected is not null"
+<Sheet Title="@(_selected?.Target ?? "Request")" Size="SheetSize.Large" FocusClose="true" Open="_selected is not null"
        OpenChanged="OnSheetChanged">
     <ChildContent>
         @if (_selected is { } record)

@@ -10,4 +10,11 @@ public partial class Sheet() : ModalBase("sheet")
 
     [Parameter]
     public SheetSize Size { get; set; } = SheetSize.Default;
+
+    /// <summary>
+    /// Opens with focus on the close button, for a sheet that is read: the body's first control may stand far down,
+    /// and focusing it would scroll the top out of view.
+    /// </summary>
+    [Parameter]
+    public bool FocusClose { get; set; }
 }
