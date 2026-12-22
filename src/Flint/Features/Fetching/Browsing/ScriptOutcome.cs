@@ -17,11 +17,6 @@ internal static class ScriptOutcome
     // Answers put a few levels around it, and both Flint and most clients stop at 64
     private const int MostLevels = 50;
 
-    // JavaScript's own numbers stay far below. `JSON.rawJSON` writes any, and Postgres refuses the longest
-    private const int LongestNumber = 1_000;
-
-    private const int LongestExponent = 3;
-
     // What `typeof` says, and `null`
     private static readonly HashSet<string> Types =
         ["undefined", "null", "boolean", "number", "bigint", "string", "symbol", "function", "object"];
@@ -87,19 +82,7 @@ internal static class ScriptOutcome
         while (reader.Read())
         {
             if (reader.ValueIsEscaped) reader.GetString();
-            if (reader.TokenType is JsonTokenType.Number && IsTooLong(reader.ValueSpan))
-                throw new ActionFailedException("returned a number that is too large or too long");
         }
-    }
-
-    private static bool IsTooLong(ReadOnlySpan<byte> number)
-    {
-        var exponentAt = number.IndexOfAny("eE"u8);
-        if (exponentAt < 0) return number.Length > LongestNumber;
-
-        var exponent = number[(exponentAt + 1)..].TrimStart("+-0"u8);
-
-        return exponentAt > LongestNumber || exponent.Length > LongestExponent;
     }
 
     private static ActionFailedException Unreadable() => new("returned something Flint cannot pass on");

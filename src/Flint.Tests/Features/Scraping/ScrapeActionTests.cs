@@ -489,7 +489,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     [Theory]
     [InlineData(PostScrapeEndpoint.Route, @"JSON.rawJSON('""\\uD83D""')", 422, "is not valid Unicode")]
     [InlineData(PostScrapeEndpoint.Route, @"'a\0b'", 200, @"""a\u0000b""")]
-    [InlineData(PostScrapeEndpoint.Route, "JSON.rawJSON('1e200000')", 422, "a number that is too large or too long")]
+    [InlineData(PostScrapeEndpoint.Route, "JSON.rawJSON('1e200000')", 200, "1e200000")]
     [InlineData(PostCompatScrapeEndpoint.Route, @"JSON.rawJSON('""\\uD83D""')", 422, "is not valid Unicode")]
     [InlineData(PostCompatScrapeEndpoint.Route, @"'a\0b'", 200, @"""a\u0000b""")]
     public async Task Given_An_Unusual_Script_Result_It_Is_Answered_Or_Refused(
