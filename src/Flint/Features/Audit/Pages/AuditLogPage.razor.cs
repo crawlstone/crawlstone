@@ -186,7 +186,7 @@ public sealed partial class AuditLogPage : IDisposable
 
     private async Task LoadOlderAsync()
     {
-        if (_loadingOlder || _entries is not [.., var last]) return;
+        if (_entries is not [.., var last]) return;
 
         var token = _loading.Token;
         _loadingOlder = true;

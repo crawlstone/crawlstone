@@ -80,8 +80,6 @@ public sealed partial class RunAgainDialog : IDisposable
 
     private async Task StartAsync()
     {
-        if (_pending) return;
-
         _pending = true;
         _problem = null;
         try

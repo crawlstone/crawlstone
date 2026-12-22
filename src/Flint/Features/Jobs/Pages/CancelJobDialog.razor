@@ -96,8 +96,6 @@
 
     private async Task CancelAsync()
     {
-        if (_pending) return;
-
         _pending = true;
         _failed = false;
         try
