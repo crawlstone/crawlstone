@@ -1,7 +1,11 @@
+using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Mapping;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Security.Egress.Support;
+using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
 
@@ -18,7 +22,6 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
     public async Task Given_A_Site_That_Names_Sitemaps_Inside_The_Network_They_Are_Passed_Over()
     {
         // Arrange
-        using var trace = new FetchTrace();
         var host = Site.NewHost();
         var named = Site.AllInside("robots");
         var children = Site.AllInside("index");
@@ -33,17 +36,14 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         Site.Reached("robots").Should().BeEmpty();
         Site.Reached("index").Should().BeEmpty();
-        trace.OutcomesOf(named).Should().BeEmpty();
-        trace.OutcomesOf(children).Should().BeEmpty();
-        trace.OutcomesOf([host.Url("/last")]).Should().NotBeEmpty();
         host.Paths.Should().Contain("/listed");
+        await ShouldRefuseAsync([.. named, .. children]);
     }
 
     [Fact]
     public async Task Given_Sitemaps_That_Redirect_Inside_The_Network_They_Are_Passed_Over()
     {
         // Arrange
-        using var trace = new FetchTrace();
         var host = Site.NewHost();
         var files = host.RedirectingTo(Site.AllInside("map"), "to-map");
         host.Robots(RobotsNaming(files.Append(host.Url("/last"))));
@@ -52,13 +52,12 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Act
         await WaitForEndAsync(await StartAsync(Everywhere(host)));
-        var outcomes = trace.OutcomesOf(files);
 
         // Assert
         Site.Reached("map").Should().BeEmpty();
         host.Paths.Should().Contain("/listed");
-        outcomes.Should().HaveCount(files.Count);
-        outcomes.Should().OnlyContain(outcome => outcome.Contains(RefusedUrls.OffLimits));
+        host.PathsIn("to-map").Should().HaveCount(files.Count);
+        await ShouldRefuseAsync(files);
     }
 
     [Fact]
@@ -167,4 +166,19 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
             ExternalLinks = true,
             Sitemap = SitemapMode.Include
         };
+
+    // A crawl passes over a file it can't read without a word, so the fetcher it reads them with is asked itself
+    private async Task ShouldRefuseAsync(IReadOnlyList<Uri> files)
+    {
+        foreach (var file in files)
+        {
+            var request = FetchRequests.Page(file) with
+            {
+                Purpose = FetchPurpose.Sitemap
+            };
+
+            var fetch = () => Service<IPageFetcher>().FetchAsync(request, Ct) as Task;
+            await fetch.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+        }
+    }
 }

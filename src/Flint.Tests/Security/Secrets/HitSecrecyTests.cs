@@ -45,6 +45,7 @@ public class HitSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture)
         good.Paths.Should().Contain($"/{Secrets.Query}");
         record.Warnings.Should().HaveCount(3);
         TextOf(record).Should().NotContainAny(Hidden);
-        Fixture.Trace.Lines.Should().Contain(line => line.Contains(broken.Name));
+        broken.Paths.Should().Contain($"/{Secrets.Query}");
+        Spans.Should().Contain(line => line.StartsWith("fetch.http"));
     }
 }

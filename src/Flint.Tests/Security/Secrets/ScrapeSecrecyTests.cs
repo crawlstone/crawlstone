@@ -26,7 +26,8 @@ public class ScrapeSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixtur
         Leaks.Should().BeEmpty();
         TextOf(record).Should().NotContainAny(HiddenInTheRequestLog);
         site.Requests[^1].Header("X-Kunde").Should().Be(Secrets.Header);
-        Fixture.Trace.Lines.Should().Contain(line => line.StartsWith(SpanOf(browser)) && line.Contains(site.Name));
+        Spans.Should().Contain(line => line.StartsWith(SpanOf(browser)));
+        Spans.Should().Contain(line => line.Contains(PostScrapeEndpoint.Route));
         Fixture.Log.Lines.Should().Contain(line => line.Contains(PostScrapeEndpoint.Route));
     }
 
@@ -55,7 +56,7 @@ public class ScrapeSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixtur
 
         // Assert
         site.Paths.Should().Contain($"/{Secrets.Query}");
-        Fixture.Trace.Lines.Should().Contain(line => line.StartsWith(SpanOf(browser)) && line.Contains(site.Name));
+        Spans.Should().Contain(line => line.StartsWith(SpanOf(browser)));
         Leaks.Should().BeEmpty();
         error.Should().NotContainAny(Hidden);
         TextOf(record).Should().NotContainAny(HiddenInTheRequestLog);

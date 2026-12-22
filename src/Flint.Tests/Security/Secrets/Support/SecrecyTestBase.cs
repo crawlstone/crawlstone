@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Flint.Features.Activity;
 using Flint.Features.ApiKeys;
@@ -16,6 +17,8 @@ public abstract class SecrecyTestBase(SecrecyFixture fixture) : TestBase(fixture
     private readonly List<string> _keys = [];
 
     protected new SecrecyFixture Fixture { get; } = fixture;
+
+    private readonly ActivityTraceId _trace = ActivityTraceId.CreateRandom();
 
     protected TestSite Site => Fixture.Site;
 
@@ -42,6 +45,9 @@ public abstract class SecrecyTestBase(SecrecyFixture fixture) : TestBase(fixture
     protected IReadOnlyList<string> Leaks =>
         [.. Fixture.Log.Lines.Concat(Fixture.Trace.Lines).Where(line => Hidden.Any(line.Contains))];
 
+    // The spans of this test's requests
+    protected IReadOnlyList<string> Spans => Fixture.Trace.LinesOf(_trace);
+
     protected T Service<T>() where T : notnull => Host.Services.GetRequiredService<T>();
 
     protected Task<(string Answer, RequestRecord Record)> PostAsync(string route, object request, int status) =>
@@ -57,6 +63,7 @@ public abstract class SecrecyTestBase(SecrecyFixture fixture) : TestBase(fixture
             scenario.Post.Text(body).ToUrl(route);
             scenario.WithBearer(key.Secret);
             scenario.WithRequestHeader("content-type", "application/json");
+            scenario.WithRequestHeader("traceparent", $"00-{_trace}-{ActivitySpanId.CreateRandom()}-01");
             scenario.StatusCodeShouldBe(status);
         });
 

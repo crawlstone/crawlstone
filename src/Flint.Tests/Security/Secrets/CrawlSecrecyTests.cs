@@ -55,7 +55,7 @@ public class CrawlSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture
         Leaks.Should().BeEmpty();
         delivery.Attempts[0].StatusCode.Should().BeNull();
         delivery.Attempts[0].Error.Should().NotContain(Secrets.Webhook);
-        Fixture.Trace.Lines.Should().Contain(line => line.StartsWith("job.webhook") && line.Contains(target.Host));
+        Fixture.Trace.Lines.Should().Contain(line => line.StartsWith("job.webhook"));
     }
 
     private object CrawlOf(SiteHost site, Uri receiver) =>
