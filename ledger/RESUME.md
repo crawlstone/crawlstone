@@ -141,12 +141,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21 to S23, S26, S28A, S29A, F1 to F12. All reviewed. F13 has landed
   too (`77719f5^..2ca2706`, risky, high) and is reviewed: one high finding, F18.
-- S23 has landed (`ce2589e^..d43df89`); its code reviewer (feature, medium) goes after the one of S26.
-- S26 has landed (`2b9b0fd^..fb36b99`); its code reviewer (risky, high) goes after the one of F13.
-- Running: eleven slices with leads. Locally: the reviewers of S26 and S23, one at a time.
+- S23 has landed (`ce2589e^..d43df89`); its code reviewer (feature, medium) runs.
+- S26 has landed (`2b9b0fd^..fb36b99`) and is reviewed: F19.
+- Running: eleven slices with leads. Locally: the reviewer of S23.
 - S22's four high findings are closed by F17. S28A is done.
 - S13 has **not** given up, whatever `remote.sh` says of a progress file: its lead waits for F13 with part 2. Leave it alone.
-- Next, locally: **F18 first, at 21:00 UTC** (strong, xhigh; RS13-1 types a password into another site). F15 after F14 and F18. F14, F16, F17 and the rest have leads ("Slice leads"). S29A is done.
+- Next, locally: **F18 first, at 21:00 UTC** (strong, xhigh; RS13-1 types a password into another site). F19 (mid, medium) beside it. F15 after F14 and F18. F14, F16, F17 and the rest have leads ("Slice leads"). S29A is done.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.

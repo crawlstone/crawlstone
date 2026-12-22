@@ -964,3 +964,16 @@ RS19-1 is not closed: a usual login can still type its password into another sit
 - **RS13-3.** `ActionRunner.cs:358,137`: a script that began to load another page and is cut off at its deadline ends as a failure, not as a success
   that says it didn't run. Test: a script that leaves for a held address and never ends.
 - Also in F18: a frame of another origin and a pop-up while text is typed, with a test for each, whatever comes out.
+
+## Review of S26 (2026-12-22)
+
+No high finding. All accepted, for F19 after 21:00 UTC. Paths under `Features/Proxies/`.
+
+- **RS26-1.** `Pages/ProxyImporter.razor.cs:127`: a preview of a closed import never reaches the next one, and what was pasted, passwords included, is let go
+  when the sheet closes. Test: the preview held back, closed, opened again.
+- **RS26-2.** `Pages/ProxyEditor.razor.cs:195`: a proxy changed by somebody else while the sheet is open says so and keeps the input; saving over it takes a
+  second, deliberate press, as settings do. Test: the host changes under the sheet, a submit asks for nothing yet.
+- **RS26-3.** `ProxyEditor.razor.cs:234`, `ProxiesPage.razor.cs:251,304`: an unexpected failure is logged by its type, and told in a toast when the sheet is gone.
+- **RS26-4.** `ProxiesPage.razor.cs:288`: the end of one removal doesn't close another proxy's question.
+- **RS26-5.** `Importing/ProxyList.cs:33`: a line over 2,000 characters is refused before any pattern reads it. Test: 2 MB of `:[` ends at once.
+- **RS26-6.** A script in `tools/qa` for the focus of a moved and a removed row, and End in a row's menu; with D125.
