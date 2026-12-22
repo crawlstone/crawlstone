@@ -13,7 +13,7 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
     private SearchRequest Request => new() { Query = Searching.Query };
 
-    private SearchRequest RequestAt(string location) =>
+    private SearchRequest RequestAt(string? location) =>
         Request with
         {
             Country = "AT",
@@ -133,6 +133,44 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
         // Assert
         _searches.Serper.Queries.Should().HaveCount(3);
         _searches.Serper.Queries.Should().OnlyContain(query => query.Location == "Vienna,Austria");
+    }
+
+    [Theory]
+    [InlineData(null, "Brave knows no `AT`, so `country` had no effect.")]
+    [InlineData("Vienna,Austria", "Brave knows no `AT`, so neither `location` nor `country` had an effect.")]
+    public async Task Given_A_Country_That_Did_Not_Count_One_Sentence_Tells(string? location, string warning)
+    {
+        // Arrange
+        _searches.Options.Change(new() { Order = ["Brave"] });
+        _searches.Brave.Answer = (query, _) =>
+        {
+            var found = FakeProvider.ResultOf($"https://a.test/{query.Page}");
+            var problem = query.Page == 1 ? "Brave knows no `AT`" : null;
+            return Task.FromResult(found with { CountryProblem = problem });
+        };
+
+        // Act
+        var outcome = await _searches.SearchAsync(RequestAt(location) with { Limit = 3 }, Ct);
+
+        // Assert
+        outcome.Warnings.Should().Equal(warning);
+    }
+
+    [Fact]
+    public async Task Given_A_Location_That_Did_Not_Count_Further_Pages_Are_Asked_Without_It()
+    {
+        // Arrange
+        _searches.Options.Change(new() { Order = ["Serper"] });
+        _searches.Serper.Answer = (query, _) =>
+            Task.FromResult(FakeProvider.ResultOf($"https://a.test/{query.Page}"));
+
+        // Act
+        var outcome = await _searches.SearchAsync(RequestAt("Atlantis") with { Limit = 3 }, Ct);
+
+        // Assert
+        _searches.Serper.Queries.Select(query => query.Location).Should().Equal("Atlantis", null, null);
+        outcome.Warnings.Should().Equal(
+            "Serper searched by country alone, so of `location` and `country` just `AT` counted.");
     }
 
     [Fact]

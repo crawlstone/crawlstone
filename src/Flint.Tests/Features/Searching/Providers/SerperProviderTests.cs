@@ -86,6 +86,21 @@ public class SerperProviderTests : UnitTestBase
         result.SearchedAtLocation.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Given_A_Further_Page_Serper_Refuses_It_Is_Not_Asked_Again()
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/serper/search", ProviderAnswers.Json(new { }, 400));
+
+        // Act
+        var search = () => site.Serper.SearchAsync(QueryAtLocation() with { Page = 2 }, Ct);
+
+        // Assert
+        await search.Should().ThrowAsync<SearchProviderException>();
+        site.Loopback.Requests.Should().ContainSingle();
+    }
+
     [Theory]
     [InlineData("nb", "no")]
     [InlineData("zh", "zh-cn")]

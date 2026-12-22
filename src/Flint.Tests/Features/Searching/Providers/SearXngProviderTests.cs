@@ -125,9 +125,9 @@ public class SearXngProviderTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("at", null, "SearXNG searches a country only together with a language, so `country` had no effect.")]
-    [InlineData("at", "en-GB", "SearXNG took the country of `language`, so `country` had no effect.")]
-    public async Task Given_A_Country_It_Can_Not_Ask_For_It_Says_So(string country, string? language, string warning)
+    [InlineData("at", null, "SearXNG searches a country only together with a language")]
+    [InlineData("at", "en-GB", "SearXNG took the country of `language`")]
+    public async Task Given_A_Country_It_Can_Not_Ask_For_It_Says_So(string country, string? language, string problem)
     {
         // Arrange
         await using var site = await ProviderSite.StartAsync(Searching.Key);
@@ -142,7 +142,7 @@ public class SearXngProviderTests : UnitTestBase
         var result = await site.SearXng.SearchAsync(query, Ct);
 
         // Assert
-        result.Warnings.Should().Equal(warning);
+        result.CountryProblem.Should().Be(problem);
     }
 
     [Theory]
@@ -150,7 +150,7 @@ public class SearXngProviderTests : UnitTestBase
     [InlineData(null, "de-AT")]
     [InlineData("at", "de")]
     [InlineData("AT", "de-at")]
-    public async Task Given_A_Country_It_Asks_For_There_Is_No_Warning(string? country, string? language)
+    public async Task Given_A_Country_It_Asks_For_There_Is_No_Problem(string? country, string? language)
     {
         // Arrange
         await using var site = await ProviderSite.StartAsync(Searching.Key);
@@ -166,6 +166,7 @@ public class SearXngProviderTests : UnitTestBase
 
         // Assert
         result.Warnings.Should().BeEmpty();
+        result.CountryProblem.Should().BeNull();
     }
 
     [Fact]

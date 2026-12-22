@@ -28,9 +28,10 @@ internal sealed class SerperProvider(
         {
             return await AskAsync(query, cancellationToken);
         }
-        catch (SearchProviderException failure) when (failure.IsRefusedQuery && query.Location is not null)
+        catch (SearchProviderException failure)
+            when (failure.IsRefusedQuery && query is { Location: not null, Page: 1 })
         {
-            // Its reference names no answer to a place it doesn't know. Without the place the country still counts
+            // Its reference names no answer to an unknown place. Further pages are asked only of a known one
             var withoutLocation = query with
             {
                 Location = null

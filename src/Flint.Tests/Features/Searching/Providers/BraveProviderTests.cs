@@ -57,6 +57,30 @@ public class BraveProviderTests : UnitTestBase
         site.Loopback.Paths[0].Should().Contain(expected);
     }
 
+    [Theory]
+    [InlineData("CZ", "cs", "Brave does not search by the country `CZ`", 0)]
+    [InlineData("AT", "mk", null, 1)]
+    [InlineData("AT", "de", null, 0)]
+    public async Task Given_A_Country_Or_A_Language_Brave_Does_Not_List_It_Says_So(
+        string country, string language, string? problem, int warnings)
+    {
+        // Arrange
+        var query = ProviderQueries.Of(Searching.Query) with
+        {
+            Country = country,
+            Language = language
+        };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/brave/web/search", ProviderAnswers.Json(new { type = "search" }));
+
+        // Act
+        var result = await site.Brave.SearchAsync(query, Ct);
+
+        // Assert
+        result.CountryProblem.Should().Be(problem);
+        result.Warnings.Should().HaveCount(warnings);
+    }
+
     [Fact]
     public async Task Given_Markup_In_A_Hit_Its_Text_Is_Plain()
     {

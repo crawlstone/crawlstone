@@ -54,8 +54,23 @@ internal sealed class BraveProvider(
         if (results is null && answer.Type is null)
             throw new SearchProviderException(SearchFailureReason.BadResponse, "answered without results");
 
-        return new([.. (results ?? []).OfType<BraveResult>().Select(result => HitOf(result, query.Source))]);
+        return new([.. (results ?? []).OfType<BraveResult>().Select(result => HitOf(result, query.Source))])
+        {
+            CountryProblem = CountryProblemOf(query.Country),
+            Warnings = WarningsOf(query.Language)
+        };
     }
+
+    private static string? CountryProblemOf(string? country) =>
+        country is not null && BraveLocales.CountryOf(country) is null
+            ? $"Brave does not search by the country `{country}`"
+            : null;
+
+    // Without the name of a parameter: a caller of `/v2` sent a country alone
+    private static IReadOnlyList<string> WarningsOf(string? language) =>
+        language is not null && BraveLocales.LanguageOf(language) is null
+            ? [$"Brave does not search in the language `{language}`, so it had no effect."]
+            : [];
 
     private Uri AddressOf(ProviderQuery query)
     {

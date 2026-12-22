@@ -76,10 +76,16 @@ internal sealed class SourceSearch(
     {
         var collector = new HitCollector(request, source);
         var warnings = new List<string>();
+        var location = request.Location;
 
         for (var page = 1; page <= MaxPages; page++)
         {
-            var query = QueryOf(request, source, page);
+            var query = QueryOf(request, source, page) with
+            {
+                Location = location
+            };
+
+
             var settings = cooldowns.Settings;
             ProviderResult result;
 
@@ -101,8 +107,13 @@ internal sealed class SourceSearch(
             }
 
             warnings.AddRange(result.Warnings);
-            if (query.Location is not null && !result.SearchedAtLocation)
-                warnings.Add(WarningOfLocation(provider.Kind, query.Country));
+
+            // The first page tells what counts; a place it was not searched at is not tried again on the others
+            if (page == 1)
+            {
+                if (PlaceWarning.Of(provider.Kind, query, result) is { } warning) warnings.Add(warning);
+                if (!result.SearchedAtLocation) location = null;
+            }
 
             var added = collector.Add(result.Hits);
             if (collector.IsFull) break;
@@ -150,12 +161,6 @@ internal sealed class SourceSearch(
             throw new SearchProviderException(
                 SearchFailureReason.Unavailable, "found nothing, since engines it asked did not answer");
     }
-
-    private static string WarningOfLocation(SearchProviderKind provider, string? country) =>
-        country is null
-            ? $"{ProviderNames.Of(provider)} searched without this `location`, and Flint knows no country for it."
-            : $"{ProviderNames.Of(provider)} searched by country alone, "
-                + $"so of `location` and `country` just `{country}` counted.";
 
     private static ProviderQuery QueryOf(SearchRequest request, SearchSource source, int page) =>
         new(
