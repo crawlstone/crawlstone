@@ -574,3 +574,9 @@ For fix slice F9 (risky; strong, high), which also takes RF3-4 and RF3-7 from S1
   `ledger/reports/F7.md` gets the row. Too rare for more code here.
 - **RF7-4.** `Fetching/Http/ProxyLogins.cs:20`: the shared question runs on the connect timeout, a caller waits 2 s for it, and a late yes counts.
 - **RF7-5.** `Proxies/Checking/ProxyTestability.cs:22`: "can't tell" ends after 10 minutes.
+
+## S21 lands (2026-12-22)
+
+- **D89 → S22 to S26.** Text filters kept in the address use `FilterInput`; new rows are counted against the ids shown, never by time; demo data is
+  added with `services.AddDemoData<T>()`.
+- **D90 → S28.** Keyset paging compares a cursor of 100 ns with the database's microseconds; one row of the same microsecond could be skipped.
