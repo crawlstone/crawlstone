@@ -1,0 +1,147 @@
+using System.Text.RegularExpressions;
+using Flint.Features.Fetching;
+using Flint.Features.Jobs.Crawling.Sitemaps;
+using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Running;
+using Flint.Features.Mapping;
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Errors;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Features.Jobs.Crawling;
+
+/// <summary>Finds out where a crawl goes on from a page. It changes nothing: the finisher adds what it found.</summary>
+internal sealed class CrawlExplorer(
+    JobRequests requests, SitemapReader sitemaps, IOptionsMonitor<JobsOptions> options, NetworkClock clock)
+{
+    private const string SlowPatterns = "The path patterns take too long to match.";
+
+    /// <summary>The outcome with its findings; a page that is none of the crawl after all is left out.</summary>
+    public async Task<PageOutcome> ExploreAsync(
+        PageWork work, PageOutcome outcome, CancellationToken cancellationToken)
+    {
+        var request = requests.Open<CrawlRequest>(work.Job);
+        var limit = Math.Min(request.Limit, options.CurrentValue.MaxPagesPerCrawl);
+
+        var findings = new CrawlFindings
+        {
+            Limit = limit,
+            IsDepthLimited = request.MaxDepth is not null
+        };
+
+        if (outcome.Error is { Code: ErrorCode.RobotsDenied } denial)
+            return outcome with
+            {
+                Error = null,
+                Omission = new PageOmission("robots_denied", denial.Message),
+                Findings = findings with
+                {
+                    Failure = work.IsStart ? denial.Message : null
+                }
+            };
+
+        try
+        {
+            return await ExploreAsync(work, request, outcome, findings, cancellationToken);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return outcome with
+            {
+                Findings = findings with
+                {
+                    Failure = SlowPatterns
+                }
+            };
+        }
+    }
+
+    private async Task<PageOutcome> ExploreAsync(
+        PageWork work, CrawlRequest request, PageOutcome outcome, CrawlFindings findings,
+        CancellationToken cancellationToken)
+    {
+        var finalUrl = outcome.Result?.FinalUrl;
+        var landedAt = work.IsStart
+            ? finalUrl
+            : work.Progress.LandedAt;
+        var scope = new CrawlScope(request, landedAt, clock);
+        var finalKey = finalUrl is null
+            ? null
+            : CrawlAddress.KeyOf(finalUrl, request);
+        var isElsewhere = finalKey is not null && finalKey != work.Page.UrlKey;
+
+        // The start is the page the caller named, wherever it leads
+        if (isElsewhere && !work.IsStart && !scope.Takes(CrawlAddress.Of(finalUrl!)))
+            return outcome with
+            {
+                Result = null,
+                Omission = new PageOmission("out_of_scope", $"It led to {finalUrl}, which is not part of this crawl."),
+                Findings = findings
+            };
+
+        var pages = new List<FoundPage>();
+
+        // The count only grows, so nothing is lost by not looking
+        if (work.Progress.Discovered < findings.Limit)
+        {
+            pages.AddRange(LinksOf(work, request, outcome.Result, scope));
+            pages.AddRange(await ReadSitemapsAsync(work, request, scope, findings.Limit, cancellationToken));
+        }
+
+        return outcome with
+        {
+            Findings = findings with
+            {
+                Pages = OnceEach(pages),
+                LandedAt = work.IsStart ? finalUrl : null,
+                FinalKey = isElsewhere ? finalKey : null
+            }
+        };
+    }
+
+    // An error page may link anywhere, and what is outside the site is a visit of one hop
+    private static IEnumerable<FoundPage> LinksOf(
+        PageWork work, CrawlRequest request, ScrapeResult? result, CrawlScope scope)
+    {
+        var isFollowed = request.Sitemap is not SitemapMode.Only
+            && result is { StatusCode: < 400 }
+            && (request.MaxDepth is not { } most || work.Page.Depth < most)
+            && scope.Covers(work.Page.Url)
+            && scope.Covers(result.FinalUrl);
+
+        return isFollowed
+            ? Admitted(result!.DiscoveredLinks, request, scope, work.Page.Depth + 1)
+            : [];
+    }
+
+    // Only while the start stands alone: its second try has them from the first one, unless that found none
+    private async Task<IEnumerable<FoundPage>> ReadSitemapsAsync(
+        PageWork work, CrawlRequest request, CrawlScope scope, int limit, CancellationToken cancellationToken)
+    {
+        if (!work.IsStart || work.Progress.Discovered > 1 || request.Sitemap is SitemapMode.Skip) return [];
+
+        var reading = new SitemapReading(request, urls => Admitted(urls, request, scope, depth: 0), limit);
+        await sitemaps.ReadAsync(scope.Site, reading, cancellationToken);
+
+        return reading.Pages;
+    }
+
+    private static IEnumerable<FoundPage> Admitted(
+        IEnumerable<Uri> urls, CrawlRequest request, CrawlScope scope, int depth) =>
+        urls
+            .Where(LinkRules.IsPage)
+            .Select(CrawlAddress.Of)
+            .Where(scope.Takes)
+            .Select(url => new FoundPage(url, PageKey.Of(url, request.IgnoreQueryParameters), depth));
+
+    // A page that is in the sitemap too has no depth
+    private static List<FoundPage> OnceEach(List<FoundPage> pages) =>
+    [
+        .. pages
+            .GroupBy(page => page.Key, StringComparer.Ordinal)
+            .Select(same => same.First() with
+            {
+                Depth = same.Min(page => page.Depth)
+            })
+    ];
+}

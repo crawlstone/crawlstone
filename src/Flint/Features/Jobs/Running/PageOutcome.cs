@@ -1,3 +1,4 @@
+using Flint.Features.Jobs.Crawling;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
 
@@ -6,6 +7,12 @@ namespace Flint.Features.Jobs.Running;
 /// <summary>What became of a page: its result, or why there is none.</summary>
 public sealed record PageOutcome(ScrapeResult? Result, FlintError? Error, TimeSpan Duration)
 {
+    // Set for a page that is none of the crawl after all, which then has neither a result nor an error
+    public PageOmission? Omission { get; init; }
+
+    // Of a crawl only
+    public CrawlFindings? Findings { get; init; }
+
     // Its cause is in the log
     public static PageOutcome Unexpected { get; } =
         new(null, new FlintError(ErrorCode.Internal, "Flint failed on this page."), TimeSpan.Zero);

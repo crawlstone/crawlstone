@@ -1,4 +1,6 @@
 using Flint.Features.Audit;
+using Flint.Features.Jobs.Crawling;
+using Flint.Features.Jobs.Crawling.Sitemaps;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using JasperFx.Events.Projections;
@@ -24,6 +26,8 @@ public static class JobsRegistration
             services.AddSingleton<PageSlots>();
             services.AddSingleton<PageStarts>();
             services.AddSingleton<SiteRobots>();
+            services.AddSingleton<CrawlExplorer>();
+            services.AddSingleton<SitemapReader>();
             services.AddSingleton<JobChanges>();
             services.AddSingleton<JobStarter>();
             services.AddSingleton<JobRequests>();
@@ -54,10 +58,11 @@ public static class JobsRegistration
             .Index(progress => progress.Status)
             .Index(progress => progress.PagesExpireAt!);
 
-        // The second one finds the next pages of a job without sorting all that wait
+        // The last but one finds the next pages of a job without sorting all that wait
         options.Schema
             .For<JobPage>()
             .UniqueIndex(UniqueIndexType.Computed, page => page.JobId, page => page.UrlKey)
+            .Index(page => new { page.JobId, page.FinalKey })
             .Index(page => new { page.JobId, page.State, page.Attempts, page.Ordinal })
             .Index(page => new { page.JobId, page.Ordinal });
 

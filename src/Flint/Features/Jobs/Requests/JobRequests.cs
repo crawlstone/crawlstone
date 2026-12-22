@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Scraping;
 using Flint.Features.Scraping.Requests;
@@ -20,6 +21,14 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
 
     private readonly IDataProtector _protector = dataProtection.CreateProtector("Flint.Jobs");
 
+    /// <summary>The start of a crawl. Refuses what Postgres can't store.</summary>
+    public JobStarted Seal(CrawlRequest request, Guid? keyId) =>
+        Seal(JobKind.Crawl, request, request.Scrape, keyId) with
+        {
+            Url = request.Url,
+            Host = request.Url.IdnHost
+        };
+
     /// <summary>The start of a batch, without its addresses. Refuses what Postgres can't store.</summary>
     public JobStarted Seal(BatchRequest request, BatchUrls urls, Guid? keyId)
     {
@@ -28,23 +37,18 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
             Urls = []
         };
 
-        var json = JsonSerializer.Serialize(withoutUrls, FlintJson.Options);
-        BatchRules.EnsureStorable(json);
-
-        return new JobStarted(
-            Kind: JobKind.Batch,
-            Url: null,
-            Host: urls.Pages.FirstOrDefault()?.Url.IdnHost,
-            Request: Redacted(json, request.Scrape),
-            ProtectedRequest: _protector.Protect(json),
-            KeyId: keyId);
+        return Seal(JobKind.Batch, withoutUrls, request.Scrape, keyId) with
+        {
+            Host = urls.Pages.FirstOrDefault()?.Url.IdnHost
+        };
     }
 
-    /// <summary>What every page of the job is scraped with. Fails with `internal` when the key to it is lost.</summary>
-    public ScrapeOptions OptionsOf(Job job) =>
+    /// <summary>How a page of the job is scraped. Fails with `internal` when the key to its request is lost.</summary>
+    public ScrapeRequest RequestOf(Job job, Uri page) =>
         job.Kind switch
         {
-            JobKind.Batch => Open<BatchRequest>(job).Scrape,
+            JobKind.Batch => Open<BatchRequest>(job).Scrape.For(page),
+            JobKind.Crawl => RequestOf(Open<CrawlRequest>(job), page),
             _ => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, null)
         };
 
@@ -63,11 +67,51 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
         }
     }
 
-    /// <summary>From the readable form, so a job comes to its end even when the key is lost.</summary>
-    public static int? ConcurrencyOf(Job job) =>
-        job.Request.TryGetProperty("concurrency", out var concurrency)
-            ? concurrency.GetInt32()
+    // From the readable form, like the delay, so a job comes to its end even when the key is lost
+    public static int? ConcurrencyOf(JsonElement request) =>
+        DelayOf(request) > TimeSpan.Zero
+            ? 1
+            : NumberOf(request, "concurrency");
+
+    /// <summary>How long the job rests between two pages.</summary>
+    public static TimeSpan DelayOf(JsonElement request) => TimeSpan.FromMilliseconds(NumberOf(request, "delayMs") ?? 0);
+
+    private static int? NumberOf(JsonElement request, string name) =>
+        request.TryGetProperty(name, out var number)
+            ? number.GetInt32()
             : null;
+
+    // What the caller sends to the site, a password maybe, is not for the others a crawl passes
+    private static ScrapeRequest RequestOf(CrawlRequest crawl, Uri page)
+    {
+        var request = crawl.Scrape.For(page);
+        var isSafe = page.Scheme == Uri.UriSchemeHttps || crawl.Url.Scheme == Uri.UriSchemeHttp;
+        if (isSafe && new CrawlRoot(crawl.Url).Covers(page, crawl.Subdomains)) return request;
+
+        var options = request.Request with
+        {
+            Headers = new Dictionary<string, string>()
+        };
+
+        return request with
+        {
+            Request = options
+        };
+    }
+
+    private JobStarted Seal<TRequest>(JobKind kind, TRequest request, ScrapeOptions options, Guid? keyId)
+    {
+        var json = JsonSerializer.Serialize(request, FlintJson.Options);
+        JobRules.EnsureStorable(json);
+
+        return new JobStarted(
+            Kind: kind,
+            Url: null,
+            Host: null,
+            Request: Redacted(json, options),
+            ProtectedRequest: _protector.Protect(json),
+            KeyId: keyId);
+    }
 
     // The options as the request log keeps them. A webhook's address and headers are secrets too
     private static JsonElement Redacted(string json, ScrapeOptions options)

@@ -17,6 +17,9 @@ public sealed record JobPage
     // What makes two addresses of a job the same page, see `PageKey`
     public required string UrlKey { get; init; }
 
+    // The key of the address it led to, where that is another one
+    public string? FinalKey { get; init; }
+
     // Links from the start of a crawl
     public int Depth { get; init; }
 
@@ -45,4 +48,7 @@ public sealed record JobPage
     public string? ResultBlob { get; init; }
 
     public DateTimeOffset? FetchedAt { get; init; }
+
+    /// <summary>Whether the crawl starts here.</summary>
+    public bool IsStartOf(Job job) => job.Kind is JobKind.Crawl && Ordinal == 1;
 }

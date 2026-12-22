@@ -366,6 +366,50 @@
         }
       }
     },
+    "/api/v1/crawls": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "operationId": "startCrawl",
+        "parameters": [
+          {
+            "name": "X-Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrawlRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobReference"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "tags": [
@@ -581,6 +625,97 @@
           },
           "removeBase64Images": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CrawlRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "maxDepth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "includePaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludePaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "matchFullUrl": {
+            "type": "boolean"
+          },
+          "sitemap": {
+            "$ref": "#/components/schemas/SitemapMode"
+          },
+          "entireDomain": {
+            "type": "boolean"
+          },
+          "subdomains": {
+            "type": "boolean"
+          },
+          "externalLinks": {
+            "type": "boolean"
+          },
+          "ignoreQueryParameters": {
+            "type": "boolean"
+          },
+          "delayMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "concurrency": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "scrape": {
+            "$ref": "#/components/schemas/ScrapeOptions"
+          },
+          "webhook": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JobWebhook"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -1684,6 +1819,13 @@
           "web",
           "news",
           "images"
+        ]
+      },
+      "SitemapMode": {
+        "enum": [
+          "include",
+          "skip",
+          "only"
         ]
       },
       "StatusResponse": {

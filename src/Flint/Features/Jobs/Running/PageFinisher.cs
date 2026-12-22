@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Blobs;
@@ -31,11 +32,36 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         var page = await session.LoadAsync<JobPage>(pageId, cancellationToken);
         if (page is not { State: JobPageState.Dispatched }) return;
 
+        var frontier = new CrawlFrontier(session, change);
         var job = await session.LoadAsync<Job>(jobId, cancellationToken);
 
+        if (outcome.Omission is null && await frontier.HasAnotherAsync(page, outcome.Findings, cancellationToken))
+        {
+            outcome = outcome with
+            {
+                Omission = PageOmission.Duplicate
+            };
+
+            if (blob is not null) await blobs.DeleteAsync(session, blob, cancellationToken);
+        }
+
         Record(change, page, outcome, blob);
-        await change.AdvanceAsync(JobRequests.ConcurrencyOf(job!), cancellationToken);
+        if (outcome.Findings is { } findings) await frontier.AddAsync(page, findings, cancellationToken);
+        await GoOnAsync(change, job!, page, outcome, cancellationToken);
         await changes.SaveAsync(change, cancellationToken);
+    }
+
+    private static async Task GoOnAsync(
+        JobChange change, Job job, JobPage page, PageOutcome outcome, CancellationToken cancellationToken)
+    {
+        // Without its start a crawl has nowhere to go, unless a sitemap showed the way
+        var isLost = page.IsStartOf(job) && change.Progress is { IsDone: true, Discovered: 1 };
+        var failure = outcome.Findings?.Failure ?? (isLost ? outcome.Error?.Message : null);
+
+        if (failure is not null)
+            change.Fail(failure);
+        else
+            await change.AdvanceAsync(JobRequests.ConcurrencyOf(job.Request), cancellationToken);
     }
 
     private void Record(JobChange change, JobPage page, PageOutcome outcome, string? blob)
@@ -44,10 +70,13 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         {
             DurationMs = (long)outcome.Duration.TotalMilliseconds,
             FetchedAt = time.GetUtcNow(),
+            FinalKey = outcome.Findings?.FinalKey,
             Starts = 0
         };
 
-        if (outcome.Error is { } error)
+        if (outcome.Omission is { } omission)
+            change.Move(WithOmission(tried, omission), JobPageState.Skipped);
+        else if (outcome.Error is { } error)
             Record(change, WithError(tried, error), outcome.IsWorthAnotherTry);
         else
             change.Move(WithResult(tried, outcome.Result!, blob), JobPageState.Completed);
@@ -59,6 +88,13 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
             isWorthAnotherTry && failed.Attempts < MostAttempts
                 ? JobPageState.Pending
                 : JobPageState.Failed);
+
+    private static JobPage WithOmission(JobPage page, PageOmission omission) =>
+        page with
+        {
+            Error = WithoutNull(omission.Message),
+            ErrorCode = omission.Code
+        };
 
     private static JobPage WithError(JobPage page, FlintError error) =>
         page with

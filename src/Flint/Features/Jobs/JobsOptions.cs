@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Flint.Features.Jobs.Requests;
 using Flint.Infrastructure.Settings;
 
 namespace Flint.Features.Jobs;
@@ -18,6 +19,10 @@ public sealed class JobsOptions
 
     [Setting("Most pages per job", "What a request may ask for; more counts as this many."), Range(1, MostWorkers)]
     public int MaxConcurrency { get; set; } = 20;
+
+    [Setting("Pages of a crawl", "The most pages a crawl may have; a request for more gets this many.")]
+    [Range(1, CrawlRules.MaxPages)]
+    public int MaxPagesPerCrawl { get; set; } = CrawlRules.MaxPages;
 
     [Setting("Results", "How long the pages of a job are kept after its end.", Unit = "hours"), Range(1, 8_760)]
     public int RetentionHours { get; set; } = 24;

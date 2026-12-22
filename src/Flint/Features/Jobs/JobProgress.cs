@@ -23,6 +23,9 @@ public sealed record JobProgress
 
     public int Skipped { get; init; }
 
+    // Where the start of a crawl led to, once it was fetched
+    public Uri? LandedAt { get; init; }
+
     public required DateTimeOffset LastProgressAt { get; init; }
 
     // Until the pages and their results are deleted, null while the job runs and once they are

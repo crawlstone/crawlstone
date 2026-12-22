@@ -15,7 +15,7 @@ internal static class PublicSuffixes
 
     private static readonly Lazy<HashSet<string>> Rules = new(Read);
 
-    /// <summary>`example.co.uk` for `www.example.co.uk`; null for a suffix itself, an IP address and a single name.</summary>
+    /// <summary>`example.co.uk` for `www.example.co.uk`; null for a suffix, an address and a lone name.</summary>
     public static string? RegistrableDomainOf(Uri url)
     {
         if (url.HostNameType is not UriHostNameType.Dns) return null;

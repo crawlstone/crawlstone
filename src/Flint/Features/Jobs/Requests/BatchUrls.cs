@@ -6,14 +6,14 @@ using Flint.Infrastructure.Errors;
 namespace Flint.Features.Jobs.Requests;
 
 /// <summary>The addresses of a batch: each page once, in the order sent, and those that are none.</summary>
-public sealed record BatchUrls(IReadOnlyList<BatchPage> Pages, IReadOnlyList<InvalidUrl> Invalid)
+public sealed record BatchUrls(IReadOnlyList<JobAddress> Pages, IReadOnlyList<InvalidUrl> Invalid)
 {
     // Enough to see what is wrong, and an answer nobody has to scroll through
     private const int MostReported = 50;
 
     public static BatchUrls Of(IReadOnlyList<string> texts)
     {
-        var pages = new List<BatchPage>();
+        var pages = new List<JobAddress>();
         var invalid = new List<InvalidUrl>();
         var known = new HashSet<string>(StringComparer.Ordinal);
 
@@ -28,7 +28,7 @@ public sealed record BatchUrls(IReadOnlyList<BatchPage> Pages, IReadOnlyList<Inv
                 continue;
             }
 
-            var page = new BatchPage(url, PageKey.Of(url));
+            var page = new JobAddress(url, PageKey.Of(url));
             if (known.Add(page.Key)) pages.Add(page);
         }
 

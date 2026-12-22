@@ -3,6 +3,7 @@ using Flint.Features.ApiKeys;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Running;
+using Flint.Features.Mapping;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
 using Marten;
@@ -38,6 +39,20 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
         {
             Urls = urls
         };
+
+    // Without a look for sitemaps, which only the real test site has
+    protected static CrawlRequest Crawl(string url) =>
+        new()
+        {
+            Url = new Uri(url),
+            Sitemap = SitemapMode.Skip
+        };
+
+    protected async Task<Guid> StartAsync(CrawlRequest request)
+    {
+        var job = await Starter.StartCrawlAsync(request, Member, key: null, Ct);
+        return job.Id;
+    }
 
     protected async Task<Guid> StartAsync(BatchRequest request)
     {

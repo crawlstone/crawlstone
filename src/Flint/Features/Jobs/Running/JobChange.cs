@@ -41,6 +41,16 @@ public sealed class JobChange(
         };
     }
 
+    /// <summary>The page as it is now, where it is.</summary>
+    public void Replace(JobPage page) => _pages[page.Id] = page;
+
+    /// <summary>Where the start of a crawl led to.</summary>
+    public void Land(Uri url) =>
+        Progress = Progress with
+        {
+            LandedAt = url
+        };
+
     /// <summary>Sends pages on their way while the window has room, and ends the job once none is left.</summary>
     public async Task AdvanceAsync(int? concurrency, CancellationToken cancellationToken)
     {
@@ -61,24 +71,22 @@ public sealed class JobChange(
     /// <summary>Sends a page that is `Dispatched`, also when it was sent before.</summary>
     public ValueTask SendAsync(JobPage page) => outbox.PublishAsync(new ScrapeJobPage(JobId, page.Id));
 
-    public void Fail(string reason) =>
+    /// <summary>Gives up the job for a reason that holds for all of its pages.</summary>
+    public void Fail(string reason)
+    {
+        CancelOpenPages();
+
         End(JobStatus.Failed, new JobFailed(
             Reason: reason,
             Total: Progress.Total,
             Completed: Progress.Completed,
             Failed: Progress.Failed,
             ExpiresAt: ExpiresAt));
+    }
 
-    /// <summary>Gives up every open page.</summary>
     public void Cancel(string by)
     {
-        session
-            .Patch<JobPage>(page =>
-                page.JobId == JobId
-                && (page.State == JobPageState.Pending || page.State == JobPageState.Dispatched))
-            .Set(page => page.State, JobPageState.Cancelled);
-
-        Progress = Progress.WithoutOpenPages();
+        CancelOpenPages();
 
         End(JobStatus.Cancelled, new JobCancelled(
             By: by,
@@ -122,6 +130,18 @@ public sealed class JobChange(
                 .ThenBy(page => page.Ordinal)
                 .Take(count)
         ];
+    }
+
+    // The pages of this change are saved after it, as they are here
+    private void CancelOpenPages()
+    {
+        session
+            .Patch<JobPage>(page =>
+                page.JobId == JobId
+                && (page.State == JobPageState.Pending || page.State == JobPageState.Dispatched))
+            .Set(page => page.State, JobPageState.Cancelled);
+
+        Progress = Progress.WithoutOpenPages();
     }
 
     private void Complete() =>

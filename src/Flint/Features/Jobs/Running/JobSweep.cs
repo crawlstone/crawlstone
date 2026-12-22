@@ -110,7 +110,7 @@ public sealed class JobSweep(
             await change.SendAsync(page);
         }
 
-        await change.AdvanceAsync(JobRequests.ConcurrencyOf(job!), cancellationToken);
+        await change.AdvanceAsync(JobRequests.ConcurrencyOf(job!.Request), cancellationToken);
         await changes.SaveAsync(change, cancellationToken);
     }
 

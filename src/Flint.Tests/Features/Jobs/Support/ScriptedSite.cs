@@ -31,6 +31,22 @@ public sealed class ScriptedSite(string host)
 
     public IReadOnlyList<string> Paths => [.. _visits.Select(visit => visit.Url.AbsolutePath)];
 
+    // Pages that link to others by path or whole address; one that isn't named has no links
+    public ScriptedSite Links(params (string Path, string[] Targets)[] pages)
+    {
+        var targetsOf = pages.ToDictionary(page => page.Path, page => page.Targets);
+        Answer = (request, _) => Task.FromResult(
+            LinkingPage(request.Url, targetsOf.GetValueOrDefault(request.Url.PathAndQuery, [])));
+
+        return this;
+    }
+
+    public static ScrapeResult LinkingPage(Uri url, params IEnumerable<string> targets) =>
+        PageOf(url) with
+        {
+            DiscoveredLinks = [.. targets.Select(target => new Uri(url, target))]
+        };
+
     public string Url(string path) => $"https://{Host}{path}";
 
     public string[] Urls(int count) => [.. Enumerable.Range(1, count).Select(number => Url($"/{number}"))];

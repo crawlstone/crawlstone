@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Flint.Features.Fetching;
+using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
@@ -10,7 +11,7 @@ namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
     RunningPages running, HostPace pace, PageSlots slots, PageStarts starts, JobRequests requests, IScraper scraper,
-    PageFinisher finisher, IDocumentStore store, NetworkClock clock)
+    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
     // On top of the request's own timeout, for a scrape that doesn't keep to it
@@ -39,7 +40,9 @@ internal sealed class PageRunner(
         var job = await session.LoadAsync<Job>(message.JobId, cancellationToken);
         if (page is not { State: JobPageState.Dispatched } || job is not { Status: JobStatus.Running }) return null;
 
-        return new PageWork(job, page);
+        var progress = await session.LoadAsync<JobProgress>(message.JobId, cancellationToken);
+
+        return new PageWork(job, page, progress!);
     }
 
     private async Task RunAsync(PageWork work, CancellationToken cancellationToken)
@@ -54,9 +57,7 @@ internal sealed class PageRunner(
 
         try
         {
-            request = requests
-                .OptionsOf(work.Job)
-                .For(work.Page.Url);
+            request = requests.RequestOf(work.Job, work.Page.Url);
         }
         catch (FlintException exception)
         {
@@ -65,6 +66,7 @@ internal sealed class PageRunner(
             return;
         }
 
+        await RestAsync(work, cancellationToken);
         await pace.WaitAsync(request, cancellationToken);
         using var slot = await slots.EnterAsync(cancellationToken);
         await starts.CountAsync(work.Page.Id, cancellationToken);
@@ -72,6 +74,8 @@ internal sealed class PageRunner(
         try
         {
             var outcome = await ScrapeAsync(work, request, cancellationToken);
+            if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
+
             await FinishAsync(work, outcome, cancellationToken);
         }
         catch
@@ -79,6 +83,13 @@ internal sealed class PageRunner(
             await starts.UndoAsync(work.Page.Id);
             throw;
         }
+    }
+
+    // The page before this one has just ended, as a job with a delay works on one at a time
+    private async Task RestAsync(PageWork work, CancellationToken cancellationToken)
+    {
+        var delay = JobRequests.DelayOf(work.Job.Request);
+        if (delay > TimeSpan.Zero && !work.IsStart) await Task.Delay(delay, clock.Provider, cancellationToken);
     }
 
     private Task FinishAsync(PageWork work, PageOutcome outcome, CancellationToken cancellationToken) =>
