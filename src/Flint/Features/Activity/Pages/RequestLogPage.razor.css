@@ -81,7 +81,12 @@
 }
 
 .request-table ::deep .request-caller {
-    width: calc(var(--space-12) * 3);
+    width: calc(var(--space-12) * 3 + var(--space-8));
+}
+
+/* A message spans the hidden columns too, which in a fixed layout would take their share of the header */
+.request-table ::deep table:has(.data-table-message) {
+    table-layout: auto;
 }
 
 /* The colgroup keeps a column for every hidden cell, which would take a share of the address's width */
