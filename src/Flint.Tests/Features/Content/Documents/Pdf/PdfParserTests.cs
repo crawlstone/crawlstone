@@ -200,6 +200,16 @@ public class PdfParserTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_Pages_That_Are_All_Alike_Their_Text_Stays()
+    {
+        // Act
+        var markdown = PdfParser.Parse(RawPdf.ManyPages(3), 10).Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n\nHello pump world\n\nHello pump world\n");
+    }
+
+    [Fact]
     public void Given_A_Sentence_That_Goes_On_On_The_Next_Page_It_Is_One_Paragraph()
     {
         // Arrange

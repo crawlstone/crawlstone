@@ -22,13 +22,20 @@ public static class PdfFurniture
             .SelectMany(RepeatedIn)
             .ToHashSet();
 
-        return
-        [
-            .. pages.Select(page => page with
-            {
-                Regions = [.. page.Regions.Select(region => Without(region, page, repeated))]
-            })
-        ];
+        return [.. pages.Select(page => Without(page, repeated))];
+    }
+
+    // A page that holds nothing else is no frame around another text
+    private static PdfPage Without(PdfPage page, HashSet<(string, int)> repeated)
+    {
+        var regions = page.Regions
+            .Select(region => Without(region, page, repeated))
+            .ToList();
+        var isEmpty = regions.All(region => region.Table is null && region.Lines.Count == 0);
+
+        return isEmpty
+            ? page
+            : page with { Regions = regions };
     }
 
     private static PdfRegion Without(PdfRegion region, PdfPage page, HashSet<(string, int)> repeated) =>
