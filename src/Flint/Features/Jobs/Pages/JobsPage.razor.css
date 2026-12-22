@@ -1,0 +1,138 @@
+.jobs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.job-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.job-filters ::deep .select {
+    width: auto;
+}
+
+.job-table ::deep .data-table {
+    height: var(--data-table-page-height);
+}
+
+.job-table ::deep .job-name {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.job-table ::deep .job-link {
+    min-width: 0;
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.job-table ::deep .job-link:hover {
+    text-decoration: underline;
+}
+
+.job-table ::deep .job-start,
+.job-table ::deep .job-expired,
+.job-table ::deep .job-words {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
+.job-table ::deep .job-start {
+    flex: none;
+}
+
+.job-table ::deep .job-expired {
+    margin-inline-start: var(--space-2);
+}
+
+.job-table ::deep .job-counts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.job-table ::deep .job-counts .progress {
+    flex: none;
+    width: var(--space-12);
+}
+
+.job-table ::deep .job-words {
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.job-table ::deep .job-failed {
+    margin-inline-start: var(--space-2);
+    color: var(--foreground);
+}
+
+/* The columns with words of a known length fit them; the job takes the rest */
+.job-table ::deep .job-type {
+    width: calc(var(--space-12) * 2 + var(--space-6));
+}
+
+.job-table ::deep .job-status {
+    width: calc(var(--space-12) * 3 + var(--space-4));
+}
+
+.job-table ::deep .job-progress {
+    width: calc(var(--space-12) * 5);
+}
+
+.job-table ::deep .job-started {
+    width: calc(var(--space-12) * 2);
+}
+
+.job-table ::deep .job-by {
+    width: calc(var(--space-12) * 3 + var(--space-4));
+}
+
+/* A message spans the hidden columns too, which in a fixed layout would take their share of the header */
+.job-table ::deep table:has(.data-table-message) {
+    table-layout: auto;
+}
+
+/* The colgroup keeps a column for every hidden cell, which would take a share of the job's width */
+@media (max-width: 80rem) {
+    .job-table ::deep .job-wide {
+        display: none;
+    }
+
+    .job-table ::deep col:nth-child(6) {
+        display: none;
+    }
+}
+
+@media (max-width: 64rem) {
+    .job-table ::deep .job-most {
+        display: none;
+    }
+
+    .job-table ::deep col:nth-child(2),
+    .job-table ::deep col:nth-child(5) {
+        display: none;
+    }
+}
+
+@media (max-width: 40rem) {
+    .job-table ::deep .job-progress,
+    .job-table ::deep .job-progress-cell,
+    .job-table ::deep .job-start {
+        display: none;
+    }
+
+    .job-table ::deep col:nth-child(4) {
+        display: none;
+    }
+}
