@@ -52,7 +52,7 @@
         </div>
 
         <div class="proxy-table" @ref="_tableBox">
-            <DataTable TItem="ProxyState" Items="_shown" Loading="_states is null" Label="Proxies"
+            <DataTable TItem="ProxyState" Items="_shown" ItemKey="state => state.Proxy.Id" Loading="_states is null" Label="Proxies"
                        Density="DataTableDensity.Compact">
                 <Columns>
                     <DataTableColumn TItem="ProxyState" Title="Name">

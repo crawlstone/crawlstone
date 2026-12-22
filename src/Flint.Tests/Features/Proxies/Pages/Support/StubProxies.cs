@@ -14,6 +14,9 @@ public sealed class StubProxies : IProxyAdministration
 
     public List<ProxyDetails> Saved { get; } = [];
 
+    // Which proxy each switch and removal was for
+    public List<Guid> Targets { get; } = [];
+
     public ProxyList? Imported { get; private set; }
 
     public Exception? Failure { get; set; }
@@ -58,13 +61,14 @@ public sealed class StubProxies : IProxyAdministration
         return Task.CompletedTask;
     }
 
-    public Task EnableAsync(Guid id, Caller by, CancellationToken cancellationToken) => Done("enable", by);
+    public Task EnableAsync(Guid id, Caller by, CancellationToken cancellationToken) => Done("enable", id, by);
 
-    public Task DisableAsync(Guid id, Caller by, CancellationToken cancellationToken) => Done("disable", by);
+    public Task DisableAsync(Guid id, Caller by, CancellationToken cancellationToken) => Done("disable", id, by);
 
     public Task RemoveAsync(Guid id, Caller by, CancellationToken cancellationToken)
     {
         Note("remove", by);
+        Targets.Add(id);
         States.RemoveAll(state => state.Proxy.Id == id);
 
         return Task.CompletedTask;
@@ -77,9 +81,10 @@ public sealed class StubProxies : IProxyAdministration
         return Task.FromResult(Outcome);
     }
 
-    private Task Done(string what, Caller by)
+    private Task Done(string what, Guid id, Caller by)
     {
         Note(what, by);
+        Targets.Add(id);
         return Task.CompletedTask;
     }
 

@@ -81,7 +81,29 @@
                                     ItemSize="RowSize"
                                     SpacerElement="tr">
                             <ItemContent Context="row">
-                                @(row.IsPending ? SkeletonRow : ItemRow(row))
+                                @* The row stands here, not in a fragment: a key only counts among its siblings *@
+                                <tr @key="row.Key" class="data-table-row"
+                                    aria-hidden="@(row.IsPending ? "true" : null)"
+                                    aria-rowindex="@(row.IsPending ? null : row.Index + 2)">
+                                    @foreach (var column in DeclaredColumns.All)
+                                    {
+                                        <td class="@column.CellClassNames"
+                                            data-align="@(row.IsPending ? null : column.Align.DataValue)">
+                                            @if (row.IsPending)
+                                            {
+                                                <Skeleton />
+                                            }
+                                            else if (column.Template is { } template)
+                                            {
+                                                @template(row.Item)
+                                            }
+                                            else
+                                            {
+                                                @column.Text(row.Item)
+                                            }
+                                        </td>
+                                    }
+                                </tr>
                             </ItemContent>
                             <Placeholder>
                                 @SkeletonRow
@@ -91,23 +113,6 @@
                 </tbody>
             </table>
         </div>;
-
-    private RenderFragment ItemRow(Row row) =>
-        @<tr class="data-table-row" aria-rowindex="@(row.Index + 2)">
-            @foreach (var column in DeclaredColumns.All)
-            {
-                <td class="@column.CellClassNames" data-align="@column.Align.DataValue">
-                    @if (column.Template is { } template)
-                    {
-                        @template(row.Item)
-                    }
-                    else
-                    {
-                        @column.Text(row.Item)
-                    }
-                </td>
-            }
-        </tr>;
 
     private RenderFragment SkeletonRow =>
         @<tr class="data-table-row" aria-hidden="true">

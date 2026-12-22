@@ -545,6 +545,62 @@ public class DataTableTests : DataDisplayTestBase
             .Equal(DataDisplay.HostTitle, DataDisplay.PagesTitle);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Given_A_Row_Sorted_In_Above_Every_Cell_Stays_With_Its_Item(bool byKey)
+    {
+        // Arrange
+        var jobs = DataDisplay.Jobs;
+        var cut = RenderProbed([jobs[1], jobs[2]], byKey);
+
+        // Act
+        cut.Render(table => table.Add(rows => rows.Items, [jobs[0], jobs[1], jobs[2]]));
+
+        // Assert
+        cut.FindComponents<CellProbe>().Should().HaveCount(3);
+        cut.FindComponents<CellProbe>().Should().OnlyContain(probe => probe.Instance.KeptItsItem);
+    }
+
+    [Fact]
+    public void Given_A_Key_A_Changed_Item_Keeps_Its_Cells()
+    {
+        // Arrange
+        var jobs = DataDisplay.Jobs;
+        var cut = RenderProbed([jobs[0], jobs[1]], byKey: true);
+        var cells = cut.FindComponents<CellProbe>().Select(probe => probe.Instance).ToList();
+
+        // Act
+        cut.Render(table => table.Add(rows => rows.Items, [jobs[0] with { Pages = 7 }, jobs[1]]));
+
+        // Assert
+        cut.FindComponents<CellProbe>().Select(probe => probe.Instance).Should().Equal(cells);
+    }
+
+    [Fact]
+    public void Given_Equal_Items_Each_Has_A_Row()
+    {
+        // Act
+        var cut = RenderJobs([DataDisplay.Jobs[0], DataDisplay.Jobs[0]]);
+
+        // Assert
+        cut.Rows().Should().HaveCount(2);
+    }
+
+    private IRenderedComponent<DataTable<JobRow>> RenderProbed(IReadOnlyList<JobRow> jobs, bool byKey) =>
+        Render<DataTable<JobRow>>(parameters => parameters
+            .Add(table => table.Label, DataDisplay.TableLabel)
+            .Add(table => table.Items, jobs)
+            .Add(table => table.ItemKey, byKey ? job => job.Number : null)
+            .Add<DataTableColumn<JobRow>>(table => table.Columns, column => column
+                .Add(host => host.Title, DataDisplay.HostTitle)
+                .Add(host => host.Template, job => builder =>
+                {
+                    builder.OpenComponent<CellProbe>(0);
+                    builder.AddComponentParameter(1, nameof(CellProbe.Host), job.Host);
+                    builder.CloseComponent();
+                })));
+
     private IRenderedComponent<DataTable<JobRow>> RenderJobs(
         IReadOnlyList<JobRow> jobs, bool loading = false) =>
         Render<DataTable<JobRow>>(parameters => parameters

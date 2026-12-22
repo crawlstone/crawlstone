@@ -24,6 +24,9 @@ public partial class DataTable<TItem> : IDisposable
     private static readonly IEqualityComparer<Row> SameIndex =
         EqualityComparer<Row>.Create((first, second) => first?.Index == second?.Index, row => row.Index);
 
+    // Stands in a skeleton row's key, so it matches no item's
+    private static readonly object PendingKey = new();
+
     private IReadOnlyList<TItem>? _rowsFrom;
 
     private List<Row>? _memoryRows;
@@ -56,6 +59,13 @@ public partial class DataTable<TItem> : IDisposable
     /// <summary>Loads the rows page by page as the person scrolls, in the order of <see cref="Sort"/>.</summary>
     [Parameter]
     public DataTableItemsProvider<TItem>? ItemsProvider { get; set; }
+
+    /// <summary>
+    /// What a row is known by, such as an id: its cells, an open menu and the focus among them stay with it when rows
+    /// move, and while its data changes. Without it the item itself is, so a changed item gets new cells.
+    /// </summary>
+    [Parameter]
+    public Func<TItem, object>? ItemKey { get; set; }
 
     /// <summary>How many rows the provider is asked for at once.</summary>
     [Parameter]
@@ -283,15 +293,30 @@ public partial class DataTable<TItem> : IDisposable
             ? $"width: {width.ToString(CultureInfo.InvariantCulture)}%"
             : null;
 
-    private static List<Row> RowsOf(IEnumerable<TItem> items, int start) =>
-    [
-        .. items.Select((item, offset) => new Row(start + offset, item))
-    ];
+    // Equal keys are told apart by their order, as a key has to be the only one of its kind among the rows
+    private List<Row> RowsOf(IEnumerable<TItem> items, int start)
+    {
+        var seen = new Dictionary<ValueTuple<object?>, int>();
+
+        return
+        [
+            .. items.Select((item, offset) => new Row(start + offset, item, KeyOf(item, seen)))
+        ];
+    }
+
+    private object KeyOf(TItem item, Dictionary<ValueTuple<object?>, int> seen)
+    {
+        var key = new ValueTuple<object?>(ItemKey is null ? item : ItemKey(item));
+        var before = seen.GetValueOrDefault(key);
+        seen[key] = before + 1;
+
+        return (key.Item1, before);
+    }
 
     private static IEnumerable<Row> PendingRows(int start, int end) =>
         Enumerable
             .Range(start, Math.Max(0, end - start))
-            .Select(index => new Row(index, default!, IsPending: true));
+            .Select(index => new Row(index, default!, (PendingKey, index), IsPending: true));
 
     // A page still loading finds no cache to refresh afterwards
     public void Dispose()
@@ -301,5 +326,5 @@ public partial class DataTable<TItem> : IDisposable
     }
 
     // A row and its place in the whole list, which aria-rowindex needs; a pending row still waits for its page
-    private sealed record Row(int Index, TItem Item, bool IsPending = false);
+    private sealed record Row(int Index, TItem Item, object Key, bool IsPending = false);
 }

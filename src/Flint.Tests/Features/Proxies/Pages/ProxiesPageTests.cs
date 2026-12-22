@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Overlays;
 using Flint.Features.Proxies;
 using Flint.Features.Proxies.Checking;
 using Flint.Features.Proxies.Health;
@@ -256,6 +257,59 @@ public class ProxiesPageTests : ProxyPageTestBase
         asked.Should().Contain("You can't undo this.");
         Proxies.Asked.Should().Equal($"remove by {Member}");
     }
+
+    [Theory]
+    [InlineData("Disable")]
+    [InlineData("Remove")]
+    public async Task Given_A_Row_Sorted_In_Above_An_Open_Menu_It_Still_Acts_On_Its_Proxy(string action)
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(2));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        await cut.Find("tbody button[aria-label='Actions for Proxy 2']").ClickAsync();
+        var open = cut.FindComponent<DropdownMenu>();
+
+        Proxies.States.Add(Proxy(1));
+        Feed.Publish(new LiveUpdate(ProxyTopics.Proxies));
+        Clock.Advance(TimeSpan.FromSeconds(1));
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().HaveCount(2), Timeouts.Render);
+
+        // Act
+        var chosen = open.Instance.Items.OfType<DropdownMenuItem>().Single(item => item.Text == action);
+        await cut.InvokeAsync(() => chosen.OnSelect.InvokeAsync());
+
+        if (action == "Remove") await ConfirmRemovalAsync(cut);
+
+        // Assert
+        Proxies.Targets.Should().Equal(Proxy(2).Proxy.Id);
+    }
+
+    [Fact]
+    public async Task Given_A_Test_Result_While_A_Menu_Is_Open_The_Menu_Stays()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        await cut.Find("tbody button[aria-label^='Actions']").ClickAsync();
+        var open = cut.FindComponent<DropdownMenu>().Instance;
+
+        // Act
+        Proxies.States[0] = Proxy(1, Working);
+        Feed.Publish(new LiveUpdate(ProxyTopics.Proxies));
+        Clock.Advance(TimeSpan.FromSeconds(1));
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("4 of 5 worked"), Timeouts.Render);
+
+        // Assert
+        cut.FindComponent<DropdownMenu>().Instance.Should().BeSameAs(open);
+    }
+
+    private static Task ConfirmRemovalAsync(IRenderedComponent<ProxiesPage> cut) =>
+        cut
+            .FindAll("dialog[data-state=open] button")
+            .Single(button => button.TextContent.Trim() == "Remove proxy")
+            .ClickAsync();
 
     private static async Task ChooseAsync(IRenderedComponent<ProxiesPage> cut, string action)
     {
