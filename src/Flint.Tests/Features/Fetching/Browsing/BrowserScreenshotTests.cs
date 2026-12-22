@@ -194,6 +194,28 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Leaves_While_Its_Font_Is_Awaited_There_Is_A_Pdf()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var host = Site.NewHost()
+            .Answer(FontPath, SiteAnswers.HeadersOf("font/woff2", never.Task))
+            .Answer("/next", SiteAnswers.Html(Pages.Page))
+            .Answer("/", SiteAnswers.Html(
+                $$"""
+                <style>@font-face { font-family: own; src: url({{FontPath}}) } body { font-family: own, serif }</style>
+                {{Pages.Article}}<script>setTimeout(() => location = '/next', {{LateFont.TotalMilliseconds}})</script>
+                """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Actions = [new PdfAction()] }));
+
+        // Assert
+        host.Paths.Should().Contain("/next");
+        page.Actions!.Pdfs.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Given_A_Font_Inside_The_Network_Nothing_Asks_For_It()
     {
         // Arrange

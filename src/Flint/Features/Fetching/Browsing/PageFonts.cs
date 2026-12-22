@@ -1,3 +1,5 @@
+using Microsoft.Playwright;
+
 namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>Waits for a page's letters before it is shown, but not for a font that a site holds back.</summary>
@@ -16,5 +18,15 @@ internal static class PageFonts
         }
         """;
 
-    public static Task WaitAsync(PageScripts scripts) => scripts.RunAsync<object>(Loaded, LongestMs);
+    public static async Task WaitAsync(PageScripts scripts)
+    {
+        try
+        {
+            await scripts.RunAsync<object>(Loaded, LongestMs);
+        }
+        catch (PlaywrightException)
+        {
+            // The page left meanwhile, and what it became can be shown too
+        }
+    }
 }
