@@ -57,6 +57,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
         // Act
         await PublishAsync();
+        await ReadAsync(source);
 
         // Assert
         shown.Should().BeLessThan(PageSize);
@@ -174,6 +175,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
+        await _logger.Warned.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
         await ShowsAsync("running", "running", "running");
         _logger.All.Should().ContainSingle();
     }
@@ -304,6 +306,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         source.Finish(0);
         var gate = source.ReadGate = new TaskCompletionSource();
         await PublishAsync();
+        await ReadAsync(source);
 
         // Act
         Rows.Dispose();
@@ -326,6 +329,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
         Show(source);
         await PublishAsync();
+        await ReadAsync(source);
 
         // Act
         Rows.Dispose();
@@ -417,6 +421,9 @@ public sealed class LiveTableTests : DataDisplayTestBase
             builder.AddComponentParameter(2, nameof(RowProbe.Made), () => { _made++; });
             builder.CloseComponent();
         };
+
+    private static Task ReadAsync(LiveJobSource source) =>
+        source.FirstRead.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
 
     // Waits for the rows: a refresh goes on in steps, which queue on the dispatcher of the page while that is busy
     private Task ShowsAsync(params string[] states) =>

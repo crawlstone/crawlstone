@@ -12,6 +12,11 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
 
     private readonly List<LiveJob> _jobs = [.. jobs];
 
+    private readonly TaskCompletionSource _firstRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // Set once rows were asked for by id
+    public Task FirstRead => _firstRead.Task;
+
     // The ids of every read by id, one list per call
     public List<IReadOnlyList<Guid>> Reads { get; } = [];
 
@@ -70,6 +75,7 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
     {
         Reads.Add(ids);
         ReadTokens.Add(ct);
+        _firstRead.TrySetResult();
         IReadOnlyList<LiveJob> found = [.. _jobs.Where(job => ids.Contains(job.Id))];
 
         if (ReadGate is { } gate) await gate.Task;
