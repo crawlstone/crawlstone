@@ -27,4 +27,7 @@ public abstract class DataDisplayTestBase : ComponentTestBase
             .Add(pages => pages.Title, DataDisplay.PagesTitle)
             .Add(pages => pages.Value, job => job.Pages)
             .Add(pages => pages.Align, DataTableAlign.End);
+
+    // Set up on first use, so a test can plan its clipboard calls in Arrange, before the services hook runs
+    protected BunitJSModuleInterop Clipboard => field ??= JSInterop.SetupModule(ClipboardModule.ModulePath);
 }

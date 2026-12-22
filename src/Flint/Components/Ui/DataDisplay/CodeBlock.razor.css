@@ -1,0 +1,79 @@
+.code-block {
+    position: relative;
+    overflow: hidden;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--card-foreground);
+}
+
+.code-block-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-lg);
+    padding-inline: var(--space-4) var(--space-1);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.code-block-language {
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-weight: var(--font-medium);
+}
+
+.code-block-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+}
+
+/* Without a header the actions sit over the code's top corner, on the card's color so no line shows through them */
+.code-block > .code-block-actions {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--card);
+}
+
+/* The first lines keep clear of the floating copy button */
+.code-block > .code-block-actions + .code-block-pre {
+    padding-inline-end: var(--space-12);
+}
+
+.code-block-feedback {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
+.code-block[data-feedback="failed"] .code-block-feedback {
+    color: var(--destructive);
+}
+
+.code-block-pre {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    overflow-x: auto;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    white-space: pre;
+}
+
+.code-block-line {
+    display: block;
+    min-height: var(--leading-sm);
+}
+
+/* Drawn rather than written, so a selection copies the code alone */
+.code-block-line[data-line-number]::before {
+    content: attr(data-line-number);
+    display: inline-block;
+    min-width: var(--space-6);
+    margin-inline-end: var(--space-4);
+    color: var(--muted-foreground);
+    text-align: end;
+    user-select: none;
+}

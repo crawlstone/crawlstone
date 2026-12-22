@@ -1,0 +1,30 @@
+<div @attributes="AdditionalAttributes" class="@ClassNames("code-block")" data-feedback="@_feedback.DataValue">
+    @if (Language is not null)
+    {
+        <div class="code-block-header">
+            <span class="code-block-language">@Language</span>
+            @Actions
+        </div>
+    }
+    else
+    {
+        @* Without a language there is no header: the copy button sits over the code's corner *@
+        @Actions
+    }
+    @* Focusable, so a keyboard scrolls a line wider than the block *@
+    <pre class="code-block-pre" tabindex="0"><code>@foreach (var line in NumberedLines)
+    {
+        <span class="code-block-line" data-line-number="@(LineNumbers ? line.Number : null)">@line.Text</span>
+    }</code></pre>
+</div>
+
+@code {
+    private RenderFragment Actions =>
+        @<div class="code-block-actions">
+            <span class="code-block-feedback" role="status">@FeedbackText</span>
+            <IconButton Icon="CopyIcon"
+                        Label="Copy code"
+                        Size="ButtonSize.Small"
+                        OnClick="CopyAsync" />
+        </div>;
+}

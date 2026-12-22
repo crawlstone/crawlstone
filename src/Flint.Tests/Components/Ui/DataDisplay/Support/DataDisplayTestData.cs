@@ -87,4 +87,31 @@ public class DataDisplayTestData(Faker faker)
             .Range(1, count)
             .Select(number => new JobRow(Hosts[number % Hosts.Length], number % 4 + 1, number))
     ];
+
+    private static readonly string[] Languages = ["C#", "HTML", "JSON", "letter.html"];
+
+    // How long a code block says "Copied", as the brief fixes it
+    public TimeSpan CopiedFor { get; } = TimeSpan.FromSeconds(2);
+
+    // How often a relative time rereads the clock
+    public TimeSpan RefreshEvery { get; } = TimeSpan.FromMinutes(1);
+
+    public string Language { get; } = faker.PickRandom(Languages);
+
+    // What a browser without the clipboard API reports
+    public string ScriptError { get; } = "Cannot read properties of undefined (reading 'writeText')";
+
+    public IReadOnlyList<string> CodeLinesInOrder { get; } = [.. faker.PickRandom(CodeLines, 3)];
+
+    private static readonly string[] CodeLines =
+    [
+        "curl https://flint.example.com/api/v1/scrape \\",
+        "  -H \"Authorization: Bearer $FLINT_KEY\" \\",
+        "  -d '{\"url\": \"https://example.com\"}'",
+        "var page = await client.ScrapeAsync(url);",
+        "Console.WriteLine(page.Markdown);"
+    ];
+
+    public string Code => string.Join("\n", CodeLinesInOrder);
+
 }
