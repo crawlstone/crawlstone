@@ -128,8 +128,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed but F12, whose reviewer (`bf317d9^..2234a40`, risky,
-  high) runs.
+- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
+  running F13.
 - Running: S15, S23, S26 in cloud sessions of their own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
 - Next: S13, S18, S25, S20.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.

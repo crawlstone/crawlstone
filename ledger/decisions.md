@@ -746,3 +746,15 @@ For escalation F13 (strong, xhigh), the first launch of the next session, after 
 - **D109.** Owner's decision, asked and answered in the bootstrap session: three more builders run as cloud sessions of their own and may push
   temporary `slice/...` branches to origin, against §11 of the brief. S15, because S20 and all after it wait for it, S23 and S26, because
   their paths touch neither F13 nor S22. S18 was the owner's first idea but waits for F13. How it works: `RESUME.md`, Remote builders.
+
+## Review of F12 (2026-12-22)
+
+No high finding. All three go to F13, which owns the paths and is running, as its last items; what it leaves goes to S28. Paths under
+`Features/Fetching/Browsing/`.
+
+- **RF12-1.** `CallerScript.cs:41,93,162`: a script can perhaps reach the binding through a child frame and claim that the next script began. Not seen
+  in Chrome yet: the test decides first. The word becomes a token nobody can guess, and only a match counts. Test: `typeof` of the binding in an
+  appended frame; a forged word before a script that is cut off ends in the 422. A flood through the binding: S28, with D102.
+- **RF12-2.** Tests: the binding is gone on the first page and after a click; a page that leaves at every start ends in the 422 after five starts.
+- **RF12-3.** `CallerScript.cs:120`: the action's token is checked before each attempt and before the start, so that no script begins after its
+  action was answered as failed. Test: cancelled during `Prepare`, no start.

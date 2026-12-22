@@ -35,7 +35,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | F9 | Fixes RF7-1, 2, 4, 5; RF3-4, RF3-7; RF5-2 to RF5-4 | `decisions.md` | `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests, F:Proxies | F7 | risky | landed 5eb19be..9e4b0bb, 4072 tests, reviewed |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching without `Http/`, `Robots/`, `Judging/` while F9 runs, F:Compat, F:Scraping | S08, F7 | feature | landed 3f1667d..de65031, 4012 tests, reviewed |
 | F11 | Fixes D93, RS11-1 to RS11-9: actions run once, hostile scripts, large PDFs, search | `decisions.md` | F:Fetching without `Http/`, `Robots/`, `Judging/` (F9 had them), F:Scraping, F:Compat, F:Searching, `src/Flint.Tests/Contract/` | S11, before S13, S15, S24 | escalated defect | landed 536cd2e..c9d4c04, 4201 tests, reviewed |
-| F12 | Fixes RF11-1 to RF11-3: a script that never ran, a half character, tunnels of ordinary pages | `decisions.md` | `src/Flint/Features/Fetching/Browsing/` + tests | F11 | escalated defect | landed bf317d9..2234a40, 4333 tests, 1 red (D107, not its own) |
+| F12 | Fixes RF11-1 to RF11-3: a script that never ran, a half character, tunnels of ordinary pages | `decisions.md` | `src/Flint/Features/Fetching/Browsing/` + tests | F11 | escalated defect | landed bf317d9..2234a40, 4333 tests, 1 red (D107, not its own), reviewed |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping; for R12 F:Content | S06, S02 | feature | |
 | S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
