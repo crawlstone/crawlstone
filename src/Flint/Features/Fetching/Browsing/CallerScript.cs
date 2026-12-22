@@ -26,20 +26,20 @@ internal sealed class CallerScript(IPage page, ICDPSession session, NetworkClock
     private static readonly HashSet<string> Types =
         ["undefined", "null", "boolean", "number", "bigint", "string", "symbol", "function", "object"];
 
-    // Measured in the page, so that a flood never crosses to Flint: only `outcome` does, one string that no longer
-    // changes. Strict, since a script could reach a sloppy function through the call stack.
+    // Measured in the page, so no flood crosses to Flint; strict, or a script finds it through the call stack
     private const string Prepare =
         """
         () => {
             'use strict';
             const evaluate = eval;
             const { stringify } = JSON;
+            const { is } = Object;
             let outcome = null;
 
             const perform = async (source, most) => {
                 try {
                     const value = await evaluate(source);
-                    const type = value === null ? 'null' : typeof value;
+                    const type = is(value, null) ? 'null' : typeof value;
                     const json = stringify(value);
                     outcome = json === undefined ? type : json.length > most ? 'tooLong' : `${type}:${json}`;
                 } catch {
