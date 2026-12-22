@@ -14,8 +14,11 @@ public sealed class StubActivity : IActivityReader
 
     public Task? Held { get; set; }
 
+    public int SummaryReads { get; private set; }
+
     public async Task<ActivitySummary> GetSummaryAsync(CancellationToken cancellationToken)
     {
+        SummaryReads++;
         if (Held is not null) await Held;
         if (Failure is not null) throw Failure;
 

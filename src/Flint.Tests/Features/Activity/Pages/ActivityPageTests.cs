@@ -127,4 +127,36 @@ public class ActivityPageTests : ActivityPageTestBase
         // Assert
         cut.WaitForAssertion(() => cut.Find(".activity-list").TextContent.Should().Contain("1 of 2 pages"));
     }
+
+    [Fact]
+    public async Task Given_A_Job_Update_The_Requests_Of_The_Day_Are_Not_Counted_Again()
+    {
+        // Arrange
+        var cut = Render<ActivityPage>();
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Batch, null, 1, 2)];
+
+        // Act
+        Feed.Publish(new LiveUpdate(LiveTopics.Jobs));
+        await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(500)));
+        await cut.WaitForElementAsync("#activity-jobs", Timeouts.Render);
+
+        // Assert
+        Stubbed.SummaryReads.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Request_The_Summary_Is_Read_Again_After_A_While()
+    {
+        // Arrange
+        var cut = Render<ActivityPage>();
+        Stubbed.Summary = new ActivitySummary([new HourCount(Hour, 1, 0, 0)], null, []);
+
+        // Act
+        Feed.Publish(new LiveUpdate(LiveTopics.Requests));
+        await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromSeconds(15)));
+
+        // Assert
+        await cut.WaitForElementAsync(".activity-sentence", Timeouts.Render);
+        Stubbed.SummaryReads.Should().Be(2);
+    }
 }

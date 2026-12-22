@@ -1,11 +1,16 @@
 namespace Flint.Infrastructure.Live;
 
 /// <summary>
-/// Calls `refresh` after updates of the topics, at most once per interval however many come: a busy instance sends a
-/// page no more than a quiet one.
+/// Calls `refresh` after updates of the topics, one call at a time with the interval before each, however many updates
+/// come: a busy instance asks a page for no more than a quiet one, and a slow answer is never joined by a second
+/// question. Updates that come during a call are answered together by the next one. The call's token ends it after
+/// <see cref="Limit"/> and when the page is gone.
 /// </summary>
 public sealed class LiveRefresh : IDisposable
 {
+    /// <summary>How long one refresh may take, so no open page keeps the database busy.</summary>
+    public static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
+
     private readonly TimeProvider _time;
 
     private readonly TimeSpan _interval;
@@ -16,7 +21,8 @@ public sealed class LiveRefresh : IDisposable
 
     private readonly List<IDisposable> _subscriptions;
 
-    private int _isDue;
+    // The updates no finished refresh has answered; whoever makes it more than none runs them all
+    private int _unanswered;
 
     public LiveRefresh(
         ILiveFeed feed, TimeProvider time, TimeSpan interval, Func<CancellationToken, Task> refresh,
@@ -31,19 +37,52 @@ public sealed class LiveRefresh : IDisposable
     /// <summary>Asks for a refresh as an update does, for one the page couldn't make use of when it came.</summary>
     public async Task RequestAsync()
     {
-        if (Interlocked.Exchange(ref _isDue, 1) != 0) return;
+        if (Interlocked.Increment(ref _unanswered) > 1) return;
 
         try
         {
-            await Task.Delay(_interval, _time, _stopped.Token);
-
-            // Before the work, so an update that comes during it gets a turn of its own
-            Interlocked.Exchange(ref _isDue, 0);
-            await _refresh(_stopped.Token);
+            while (await AnswerAsync())
+            {
+            }
         }
         catch (Exception) when (_stopped.IsCancellationRequested)
         {
             // The page is gone, and nobody waits for its refresh
+        }
+    }
+
+    // True while updates came that this refresh may have missed
+    private async Task<bool> AnswerAsync()
+    {
+        await Task.Delay(_interval, _time, _stopped.Token);
+        var answered = Volatile.Read(ref _unanswered);
+
+        try
+        {
+            await RefreshAsync();
+        }
+        catch
+        {
+            // Whatever came during the failure still gets its turn, whose own failure needs no second report
+            if (Interlocked.Exchange(ref _unanswered, 0) > answered) _ = RequestAsync();
+            throw;
+        }
+
+        return Interlocked.Add(ref _unanswered, -answered) > 0;
+    }
+
+    private async Task RefreshAsync()
+    {
+        using var limit = new CancellationTokenSource(Limit, _time);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, _stopped.Token);
+
+        try
+        {
+            await _refresh(either.Token);
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested)
+        {
+            throw new TimeoutException($"A live refresh took longer than {Limit.TotalSeconds} seconds.");
         }
     }
 

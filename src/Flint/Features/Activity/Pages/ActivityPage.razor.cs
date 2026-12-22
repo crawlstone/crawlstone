@@ -52,28 +52,28 @@ public sealed partial class ActivityPage : IDisposable
     protected override async Task OnInitializedAsync()
     {
         _live.Add(new LiveRefresh(
-            Feed, Time, SummaryInterval, _ => InvokeAsync(LoadAndRenderAsync), LiveTopics.Requests));
+            Feed, Time, SummaryInterval, ct => InvokeAsync(() => RefreshAsync(ReadSummaryAsync, ct)),
+            LiveTopics.Requests));
         _live.Add(new LiveRefresh(
-            Feed, Time, JobsInterval, _ => InvokeAsync(LoadAndRenderAsync), LiveTopics.Jobs));
+            Feed, Time, JobsInterval, ct => InvokeAsync(() => RefreshAsync(ReadJobsAsync, ct)), LiveTopics.Jobs));
 
         await LoadAsync();
     }
 
-    private async Task LoadAndRenderAsync()
+    private Task LoadAsync() => TryAsync(ReadAllAsync, _left.Token);
+
+    // Each topic reads only what it changes, so a busy job doesn't count the requests of a day twice a second
+    private async Task RefreshAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
     {
-        await LoadAsync();
+        await TryAsync(read, cancellationToken);
         StateHasChanged();
     }
 
-    private async Task LoadAsync()
+    private async Task TryAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
     {
         try
         {
-            var summary = await Reader.GetSummaryAsync(_left.Token);
-            _jobs = await Reader.ListRunningJobsAsync(_left.Token);
-            _notices = await Reader.ListNoticesAsync(_left.Token);
-            _summary = summary;
-            _failed = false;
+            await read(cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -81,6 +81,23 @@ public sealed partial class ActivityPage : IDisposable
             _failed = _summary is null;
         }
     }
+
+    private async Task ReadAllAsync(CancellationToken cancellationToken)
+    {
+        await ReadJobsAsync(cancellationToken);
+        await ReadSummaryAsync(cancellationToken);
+    }
+
+    private async Task ReadSummaryAsync(CancellationToken cancellationToken)
+    {
+        var summary = await Reader.GetSummaryAsync(cancellationToken);
+        _notices = await Reader.ListNoticesAsync(cancellationToken);
+        _summary = summary;
+        _failed = false;
+    }
+
+    private async Task ReadJobsAsync(CancellationToken cancellationToken) =>
+        _jobs = await Reader.ListRunningJobsAsync(cancellationToken);
 
     private static string ProgressOf(RunningJob job) =>
         $"{job.Done.ToString("N0", CultureInfo.CurrentCulture)} of "
