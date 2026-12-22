@@ -3,10 +3,14 @@ using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing.Support;
 
-// Does something to the page just before it gets a call that holds the text, and again once the call is on its way
+// Does something to the page just before it gets a call that holds the text, and again once the call is on its way;
+// only for the first of them, unless told otherwise
 public sealed class InterruptedSession(ICDPSession session, string text, Func<Task> before, Action after)
     : ICDPSession
 {
+    // Of how many such calls it does so
+    public int Times { get; init; } = 1;
+
     // How often such a call went out
     public int Starts { get; private set; }
 
@@ -25,7 +29,7 @@ public sealed class InterruptedSession(ICDPSession session, string text, Func<Ta
     public async Task<JsonElement?> SendAsync(
         string method, Dictionary<string, object>? args = null, CDPSessionSendOptions? options = null)
     {
-        if (!IsMeant(args) || ++Starts > 1) return await session.SendAsync(method, args, options);
+        if (!IsMeant(args) || ++Starts > Times) return await session.SendAsync(method, args, options);
 
         await before();
         var sending = session.SendAsync(method, args, options);

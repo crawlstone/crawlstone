@@ -138,6 +138,72 @@ public class CallerScriptNavigationTests(BrowserFixture fixture) : BrowserTestBa
         host.Paths.Should().ContainSingle(path => path == "/ran");
     }
 
+    // A frame of the page shares the script's world, and who has the word could claim that the next script began
+    [Theory]
+    [InlineData("typeof flintBegins")]
+    [InlineData("typeof document.querySelector('iframe').contentWindow.flintBegins")]
+    [InlineData("typeof document.body.appendChild(document.createElement('iframe')).contentWindow.flintBegins")]
+    public async Task Given_A_First_Page_And_The_Next_One_No_Script_Finds_The_Word_That_Says_It_Began(string source)
+    {
+        // Arrange
+        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var other = Other("<iframe srcdoc='frame'></iframe>", frames: 1);
+        var page = await OpenAsync(lease, First(other));
+        var script = ScriptOn(page, await lease.Context.NewCDPSessionAsync(page));
+        await page.EvaluateAsync("document.body.append(document.createElement('iframe'))");
+
+        // Act
+        var first = await script.RunAsync(source, Ct);
+        await page.ClickAsync("#next");
+        await page.WaitForURLAsync(other.AbsoluteUri);
+        var next = await script.RunAsync(source, Ct);
+
+        // Assert
+        first.Value!.Value.GetString().Should().Be("undefined");
+        next.Value!.Value.GetString().Should().Be("undefined");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Leaves_At_Every_Start_The_Script_Fails_After_Five()
+    {
+        // Arrange
+        const string source = "document.title = 'Ran'";
+        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var other = Other();
+        var page = await OpenAsync(lease, First(other));
+        var session = await InterruptAsync(
+            lease, page, source, () => page.GotoAsync(other.AbsoluteUri), times: int.MaxValue);
+
+        // Act
+        var run = () => ScriptOn(page, session).RunAsync(source, Ct);
+
+        // Assert
+        await run.Should()
+            .ThrowAsync<ActionFailedException>()
+            .WithMessage("found no page that stayed long enough to run it");
+
+        session.Starts.Should().Be(5);
+        (await page.TitleAsync()).Should().Be("Other");
+    }
+
+    // The caller has its answer by then, that the action failed
+    [Fact]
+    public async Task Given_An_Action_That_Was_Given_Up_Before_Its_Script_Began_It_Does_Not_Begin()
+    {
+        // Arrange
+        using var stopping = new CancellationTokenSource();
+        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var page = await OpenAsync(lease, First(Other()));
+        var session = await InterruptAsync(lease, page, Preparing, stopping.CancelAsync);
+
+        // Act
+        var run = () => ScriptOn(page, session).RunAsync("document.title = 'Ran'", stopping.Token);
+
+        // Assert
+        await run.Should().ThrowAsync<OperationCanceledException>();
+        (await page.TitleAsync()).Should().Be("First");
+    }
+
     // Leads to the other site by a click, or as soon as the test lets it
     private SiteHost First(Uri other)
     {
@@ -165,11 +231,14 @@ public class CallerScriptNavigationTests(BrowserFixture fixture) : BrowserTestBa
     }
 
     private async Task<InterruptedSession> InterruptAsync(
-        BrowserLease lease, IPage page, string call, Func<Task> before)
+        BrowserLease lease, IPage page, string call, Func<Task> before, int times = 1)
     {
         var session = await lease.Context.NewCDPSessionAsync(page);
 
-        return new InterruptedSession(session, call, before, () => _mayLeave.TrySetResult());
+        return new InterruptedSession(session, call, before, () => _mayLeave.TrySetResult())
+        {
+            Times = times
+        };
     }
 
     private static async Task<IPage> OpenAsync(BrowserLease lease, SiteHost host)

@@ -124,6 +124,7 @@ internal sealed class CallerScript
     {
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (await TryStartAsync(source, cancellationToken) is { } world) return world;
 
             // Nothing of the script has run, and the next page has a world too
