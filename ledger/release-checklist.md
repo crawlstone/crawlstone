@@ -50,3 +50,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F26:** nothing to do.
 - **S28E-2:** index on `JobPage (JobId, Place)`, built at start. **F24:** nothing to do.
 - **F25, F22-1:** nothing to do.
+- **F21:** nothing to do.

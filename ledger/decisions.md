@@ -1078,3 +1078,10 @@ open and nobody owned:
 - **→ S28, small, from F25's UX look:** without a secret the rotate dialog says "The old secret stops at once."; "Next try: Shortly" and "Not tried yet" beside
   an event that waits for a secret; "changed it after you" beside "Changed just now by"; a refused save by Enter that loses the focus, if it is proven.
   The warning that moves the buttons by 48 px: left so.
+
+## F21 landed (2026-12-22, 23:22 UTC)
+
+- M1 to M3 are closed. `LivePageTests.Given_A_Homepage_Its_Own_Text_Is_Not_Left_Out` with `FLINT_LIVE=1` on `72eff21b`: 2 of 2 green on wienerberger.at and
+  meta.discourse.org, so S29 finds no known red live test any more.
+- Left so: sliders whose headlines stand in `li > a > figure`, doubled numbers of paragraphs on ris.bka.gv.at, a shop's menu on a page with little text.
+- **→ S30.** 30 §4 describes the old rule for the main content; the new one stands in `reports/F21.md`, "The class".

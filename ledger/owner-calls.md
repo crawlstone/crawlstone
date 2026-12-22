@@ -52,3 +52,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 46 | A page with a heading or a link beside "Loading..." | reads as finished, or every short page with a heading takes 5 s longer | say so if safety counts more than speed |
 | 47 | A finished page with a menu and one sentence, such as "No results" | waits 5 s, carries a warning and is not cached | lower `MaxSettleMs` |
 | 48 | Webhook events while no signing secret is set | wait twelve hours, then are given up | set the secret; say so if they should wait longer |
+| 49 | What the main content leaves out | readers' comments below an article, newsletter boxes, consent texts, and cards of a homepage that are mostly links | ask with `mainOnly` false for a page, or say which should stay |
