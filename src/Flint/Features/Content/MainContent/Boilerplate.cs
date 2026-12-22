@@ -57,7 +57,8 @@ public sealed class Boilerplate
     // These speak in sentences themselves
     private static readonly HashSet<string> Notices = new(StringComparer.OrdinalIgnoreCase)
     {
-        "cookie", "cookies", "consent", "newsletter", "comments", "commentlist", "respond"
+        "cookie", "cookies", "consent", "newsletter", "comments", "commentlist", "respond", "accept", "gdpr",
+        "onetrust", "paywall", "cookiebanner", "cookiebar", "cookieconsent"
     };
 
     private static readonly HashSet<string> Dialogs = new(["modal"], StringComparer.OrdinalIgnoreCase);
@@ -76,6 +77,10 @@ public sealed class Boilerplate
     // Whole names only: `card-header` heads a card, not the page
     private static readonly HashSet<string> Frames =
         new(["footer", "navbar", "navigation"], StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> Skips = new(["skip", "skiplink"], StringComparer.OrdinalIgnoreCase);
+
+    private static readonly string[] Panes = ["tab-pane", "tab-content"];
 
     private static readonly HashSet<string> Sidebars = new(["sidebar"], StringComparer.OrdinalIgnoreCase);
 
@@ -102,6 +107,10 @@ public sealed class Boilerplate
     private readonly Descendants _lastHeadlines;
 
     private readonly Descendants _titles;
+
+    private readonly Descendants _menus;
+
+    private readonly Descendants _tables;
 
     private readonly IReadOnlySet<IElement> _inHeadings;
 
@@ -133,6 +142,10 @@ public sealed class Boilerplate
             .ToList();
         _headlines = Descendants.Of(headlines);
         _lastHeadlines = Descendants.Of(headlines.AsEnumerable().Reverse());
+        var headed = Descendants.Of(elements.Where(element => element.LocalName == "th"));
+        _tables = Descendants.Of(elements
+            .Where(element => element.LocalName == "table" && headed.AnyIn(element) && IsTableOfFacts(element)));
+        _menus = Descendants.Of(elements.Where(IsFrame));
         _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
         _inContent = InContent(root, elements);
@@ -152,7 +165,7 @@ public sealed class Boilerplate
         var sizes = TextSizes.Of(root, cancellationToken);
         var boilerplate = In(root, sizes, cancellationToken);
 
-        foreach (var element in elements.Where(element => boilerplate.Goes(element, sizes[root])))
+        foreach (var element in elements.Where(element => boilerplate.Goes(element, root)))
         {
             element.Remove();
         }
@@ -164,19 +177,22 @@ public sealed class Boilerplate
     /// <summary>The text of an element that is no link.</summary>
     public int BesideLinksIn(IElement element) => _links.BesideLinksIn(element);
 
+    public bool IsHeadline(IElement element) => Headings.Contains(element.LocalName);
+
     /// <summary>The prose of an element, that in its frame aside.</summary>
     public int ProseOf(IElement element) => _prose[element];
 
-    /// <summary>Whether the element is left out of a part with this much text.</summary>
-    public bool Goes(IElement element, int whole) =>
+    /// <summary>Whether the element is left out of the part it stands in.</summary>
+    public bool Goes(IElement element, IElement part) =>
         _found.Contains(element)
-        && (_sizes[element] <= whole / 2 || IsLongMenu(element, whole)
-            || IsLongTalk(element, whole)
+        && (_sizes[element] <= _sizes[part] / 2
+            || IsLongMenu(element, _sizes[part])
+            || IsLongTalk(element, part)
             || IsBesideMain(element));
 
     // Hundreds of comments below an article, where a forum has little beside them
-    private bool IsLongTalk(IElement element, int whole) =>
-        whole - _sizes[element] >= LongArticle && IsNamed(element, Notices);
+    private bool IsLongTalk(IElement element, IElement part) =>
+        _prose[part] - _prose[element] >= LongArticle && IsNamed(element, Notices);
 
     // The menus of a shop can hold more sentences than the page they lead to
     private bool IsBesideMain(IElement element) =>
@@ -190,8 +206,10 @@ public sealed class Boilerplate
 
     private bool IsBoilerplate(IElement element)
     {
+        if (IsSkipLink(element)) return true;
         if (Texts.Contains(element.LocalName) || _inHeadings.Contains(element) || IsInText(element)) return false;
         if (IsFrame(element) || IsNotice(element)) return true;
+        if (IsHeadOfModule(element)) return false;
         if (element.ClassList.Any(HasToken)) return !Speaks(element, SomeProse);
 
         // What heads or accompanies an article belongs to it: its title and date, its ingredients, a quote
@@ -206,7 +224,7 @@ public sealed class Boilerplate
         if (IsAside(element)) return IsBeside(element) || IsListOfLinks(element, OnlyLinks);
 
         return _links.ShareOf(element) >= MostlyLinks
-            ? HasToken(element.Id) || WordsOf(element.Id).Any(LinkTokens.Contains) || HasLinkToken(element)
+            ? HasToken(element.Id) || (!IsPane(element) && element.ClassList.Append(element.Id).Any(HasLinkToken))
             : HasToken(element.Id)
                 && !IsAnchor(element.Id!)
                 && !IsNamedAfterItsHeading(element)
@@ -220,7 +238,12 @@ public sealed class Boilerplate
     // Sentences of its own, more than the lines below the links of a list; or so much that it is no row of buttons
     private bool Speaks(IElement element, int prose) =>
         _prose[element] >= Math.Max(prose, ProsePerLink * _linkCounts[element])
-        || (_links.BesideLinksIn(element) >= LongestList && _links.ShareOf(element) < OnlyLinks);
+        || (_links.BesideLinksIn(element) >= LongestList && _links.ShareOf(element) < OnlyLinks)
+        || _tables.AnyIn(element);
+
+    // Prices or measures, no calendar and no table that only lays out a menu
+    private bool IsTableOfFacts(IElement table) =>
+        _links.BesideLinksIn(table) >= SomeProse && _links.ShareOf(table) < MostlyLinks;
 
     private bool IsBeside(IElement element) => !_inContent.Contains(element) && !Speaks(element, MuchProse);
 
@@ -230,15 +253,30 @@ public sealed class Boilerplate
             ? _prose[header] >= SomeProse || (_prose[header] > 0 && _links.ShareOf(header) < MostlyLinks)
             : _prose[header] >= MuchProse && !_hasMain;
 
+    // WordPress names an article after its categories: `category-cookies`
     private bool IsNotice(IElement element) =>
-        IsNamed(element, Notices) || (IsNamed(element, Dialogs) && _prose[element] <= LongestDialog);
+        element.LocalName != "article"
+        && !IsMain(element)
+        && (IsNamed(element, Notices) || (IsNamed(element, Dialogs) && _prose[element] <= LongestDialog));
 
     private bool IsNamed(IElement element, HashSet<string> kinds) =>
         element.ClassList.Any(name => Names(name, kinds))
         || (Names(element.Id, kinds) && !IsAnchor(element.Id!) && !IsNamedAfterItsHeading(element));
 
+    // "Skip to content"
+    private static bool IsSkipLink(IElement element) =>
+        element.LocalName == "a" && element.ClassList.Any(name => Names(name, Skips));
+
     private static bool IsNamedLikeAList(IElement element) =>
         IsFrame(element) || IsSidebar(element) || element.ClassList.Any(HasToken) || HasToken(element.Id);
+
+    // `<header><h2>Science</h2></header>` heads a part of a front page, which has no menu in it
+    private bool IsHeadOfModule(IElement element) =>
+        element.LocalName == "header"
+        && _sizes[element] <= LongestHeading
+        && _headings.AnyIn(element)
+        && !_titles.AnyIn(element)
+        && !_menus.AnyIn(element);
 
     private bool IsHeadOfNothing(IElement header) =>
         !_headings.AnyIn(header) && _links.ShareOf(header) >= MostlyLinks;
@@ -311,8 +349,16 @@ public sealed class Boilerplate
         return inHead;
     }
 
-    private static bool HasLinkToken(IElement element) =>
-        element.ClassList.Any(name => WordsOf(name).Any(LinkTokens.Contains));
+    private static bool HasLinkToken(string? name)
+    {
+        var words = WordsOf(name);
+
+        return words.Any(LinkTokens.Contains) && !words.Any(Layouts.Contains);
+    }
+
+    // Bootstrap calls the panes below its tabs `nav-home` and what holds them `nav-tabContent`
+    private static bool IsPane(IElement element) =>
+        element.GetAttribute("role") == "tabpanel" || element.ClassList.Any(Panes.Contains);
 
     // `id="how-do-i-share-a-variable"` and `id="FOR-SHARE"` are anchors of a chapter
     private static bool IsAnchor(string id) => WordsOf(id).Count > LongestName || !id.Any(char.IsLower);

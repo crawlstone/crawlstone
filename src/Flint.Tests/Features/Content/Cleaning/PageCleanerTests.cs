@@ -46,6 +46,14 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<p>a long visible text, longer than the copy that a slider makes of its first slide, to go round</p>"
         + "<div class=\"slick-cloned\" aria-hidden=\"true\">In winter the pump is drained through a small tap at the foot of it.</div>",
         "<p>a long visible text, longer than the copy that a slider makes of its first slide, to go round</p>")]
+    [InlineData("<p>The well is deep, and the pump that stands on it lifts all of its water up to the house.</p><div aria-hidden=\"true\"><p>Slack</p><p>Connecting</p><p>Inbox</p><p>All issues</p><p>My issues</p>"
+        + "<p>Projects of the team</p><p>Favourites</p></div>", "<p>The well is deep, and the pump that stands on it lifts all of its water up to the house.</p>")]
+    [InlineData("<p><b aria-hidden=\"true\">The first part of the law, with all of its sections and what they say about wells.</b>"
+        + "<i class=\"sr-only\">1</i> and so on, for ever and ever</p>",
+        "<p><b>The first part of the law, with all of its sections and what they say about wells.</b> and so on, for ever and ever</p>")]
+    [InlineData("<p>The well is deep, and the pump that stands on it lifts all of its water.</p><p aria-hidden=\"true\">The well is deep, "
+        + "and the pump that stands on it lifts all of its water.</p>",
+        "<p>The well is deep, and the pump that stands on it lifts all of its water.</p>")]
     [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
     [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
     [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",

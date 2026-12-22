@@ -7,13 +7,13 @@ namespace Flint.Features.Content.Cleaning;
 // Hidden by attribute or inline style, unless it is most of the page: a modal or a script-shown page hides that
 public static class HiddenElements
 {
+    private const int ComparedStart = 500;
+
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
     // Read out in the place of what stands beside it
     private static readonly string[] Spoken =
         ["sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screen-reader-only"];
-
-    private const int Sentence = 60;
 
     // What a sentence may hold and still be one
     private static readonly string[] Marked = ["a", "abbr", "b", "strong", "i", "em"];
@@ -24,17 +24,33 @@ public static class HiddenElements
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
         var elements = body.Elements(cancellationToken);
-        var linked = new LinkedText(elements, sizes);
+        var prose = new Prose(body, elements, _ => false);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
         var formulas = FormulasIn(elements, sizes);
         var panels = new Dictionary<IElement, bool>();
+        var previous = new Dictionary<IElement, IElement>();
 
         foreach (var element in elements)
         {
+            var before = previous.GetValueOrDefault(element.ParentElement!);
             var isWholePage = half > 0 && sizes[element] > half;
-            if (isWholePage || IsShownByAClick(element, panels)) continue;
-            if (IsUnseen(element) || IsTooltip(element)) element.Remove();
+            var isKept = isWholePage || IsShownByAClick(element, panels);
+
+            if (isKept || !(IsUnseen(element) || IsTooltip(element) || IsSaidAgain(element, before)))
+                previous[element.ParentElement!] = element;
+            else
+                element.Remove();
         }
+
+        // A row that runs on without an end stands in the page twice
+        bool IsSaidAgain(IElement element, IElement? before) =>
+            before is not null
+            && element.GetAttribute("aria-hidden") == "true"
+            && sizes[element] > 0
+            && sizes[element] == sizes[before]
+            && StartOf(element) == StartOf(before);
+
+        string StartOf(IElement element) => SpacedText.StartOf(element, ComparedStart, cancellationToken);
 
         // Wikipedia hides a formula and shows its picture
         bool IsUnseen(IElement element) =>
@@ -47,7 +63,7 @@ public static class HiddenElements
         bool IsUnspoken(IElement element) =>
             element.GetAttribute("aria-hidden") == "true"
             && element.GetAttribute("role") is not ("text" or "heading")
-            && (linked.BesideLinksIn(element) < Sentence
+            && (prose[element] == 0
                 || element.WrapperClasses.Any(IsCopy)
                 || formulas.ContainsKey(element.ParentElement!));
 
@@ -69,10 +85,19 @@ public static class HiddenElements
 
             var shown = previous.GetValueOrDefault(parent);
 
-            if (shown is not null && IsSpoken(element) && IsShownText(shown) && IsSame(shown, element))
+            if (shown is not null && IsSpoken(element) && IsShownText(shown))
             {
-                shown.RemoveAttribute("aria-hidden");
-                element.Remove();
+                // One of the two goes, or the page says it twice
+                if (IsSame(shown, element))
+                {
+                    shown.RemoveAttribute("aria-hidden");
+                    element.Remove();
+                }
+                else
+                {
+                    shown.Remove();
+                }
+
                 previous.Remove(parent);
                 continue;
             }

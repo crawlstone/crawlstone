@@ -7,5 +7,6 @@ public sealed record MarkedPart(
     IReadOnlyList<IElement> Elements,
     int Text,
     int Prose,
-    int Unlinked
+    int Unlinked,
+    int Headlines
 );

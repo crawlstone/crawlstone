@@ -26,8 +26,8 @@ public class MainContentRuleTests : UnitTestBase
         int text, int prose, int unlinked, bool taken)
     {
         // Arrange
-        var page = new MarkedPart([], Text: 1000, Prose: 1000, Unlinked: 1000);
-        var marked = new MarkedPart([], text, prose, unlinked);
+        var page = new MarkedPart([], Text: 1000, Prose: 1000, Unlinked: 1000, Headlines: 2);
+        var marked = new MarkedPart([], text, prose, unlinked, Headlines: 1);
 
         // Act
         var takes = MainContentRule.Takes(marked, page, MainContentRule.Main);
@@ -40,13 +40,30 @@ public class MainContentRuleTests : UnitTestBase
     public void Given_A_Sentence_Beside_A_Short_Page_It_Counts_For_Little()
     {
         // Arrange
-        var page = new MarkedPart([], Text: 400, Prose: 300, Unlinked: 400);
-        var marked = new MarkedPart([], Text: 300, Prose: 200, Unlinked: 300);
+        var page = new MarkedPart([], Text: 400, Prose: 300, Unlinked: 400, Headlines: 1);
+        var marked = new MarkedPart([], Text: 300, Prose: 200, Unlinked: 300, Headlines: 1);
 
         // Act
         var takes = MainContentRule.Takes(marked, page, MainContentRule.Articles);
 
         // Assert
         takes.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(1_000, 12, true)]
+    [InlineData(1_000, 11, false)]
+    [InlineData(1_650, 11, true)]
+    public void Given_Headlines_Beside_It_A_Marked_Front_Page_Is_Not_Taken(int prose, int headlines, bool taken)
+    {
+        // Arrange
+        var page = new MarkedPart([], Text: 3000, Prose: prose, Unlinked: 1000, Headlines: 16);
+        var marked = new MarkedPart([], Text: 2000, Prose: prose, Unlinked: 1000, Headlines: headlines);
+
+        // Act
+        var takes = MainContentRule.Takes(marked, page, MainContentRule.Main);
+
+        // Assert
+        takes.Should().Be(taken);
     }
 }

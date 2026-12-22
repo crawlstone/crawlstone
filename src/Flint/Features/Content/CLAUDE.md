@@ -8,6 +8,8 @@
   A class or an id names chapters as well (`#related-objects`, `a.header`): try a new word on many real pages first.
 - `Boilerplate` is certain of markup alone (`nav`, `footer`, a role). A name is a suspicion: sentences in the box (`Prose`)
   outweigh it. A marked part (`MarkedContent`) stands for the page only when hardly any prose is left beside it.
+- What a rule leaves out is lost without a word, so measure it: the prose and the headlines of real pages before and
+  after. A front page is headlines and has hardly any prose; `MainContentRule` counts both.
 - `LiteralText` sends signs past ReverseMarkdown as noncharacters (U+FDD0 to U+FDD7). Text put into the DOM after it is
   escaped as usual; a formula stands in `span.flint-formula`.
 - AngleSharp goes through every script, frame, embed and base of a document whenever a node leaves it, copies open

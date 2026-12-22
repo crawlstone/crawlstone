@@ -151,6 +151,15 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<nav><h1>The only title</h1><a href=/>Home</a></nav><main><p>{prose}</p></main>", "The only title")]
     [InlineData("<main><p>{prose}</p><section class=socialPlatformsSection>{cards}</section></main>", "Card 7")]
     [InlineData("<main><p>{prose}</p><div class=sidebar><h3><a href=/a>First</a></h3><a href=/b><h3>Second</h3></a></div></main>", "Second")]
+    [InlineData("<p>{prose}</p><div class=module><header><h2>Science</h2></header><p>{other}</p></div>", "Science")]
+    [InlineData("<main>{news}</main><section>{news}<h2><a href=/z>The last headline</a></h2></section>", "The last headline")]
+    [InlineData("<article class='post category-cookies'><p>{prose}{prose}</p><p>{prose}{prose}</p></article><div>{short}{short}{short}{short}</div>", "lifts water")]
+    [InlineData("<div class=cookie-policy><p>{prose}{prose}</p><p>{prose}{prose}</p></div><div>{short}{short}{short}{short}</div>", "lifts water")]
+    [InlineData("<h1>Pumps</h1><p>{prose}</p><div class='product-grid with-nav'>{links}{links}</div>", "A range of pumps")]
+    [InlineData("<p>{prose}</p><div class=tab-content id=nav-tabContent>{links}</div>", "A range of pumps")]
+    [InlineData("<main><p>Short.</p><div class=newsletter><p>{other}</p></div></main><div><p>{prose}</p></div>", "lifts water")]
+    [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=content-sidebar>{table}</div>", "Weight 20 kg")]
+    [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=product-related-info>{table}</div>", "Weight 20 kg")]
     [InlineData("<section id=mwAds><p>{prose}</p></section><p>{other}</p><p>{other}</p>", "lifts water")]
     public void Given_Text_Of_The_Page_Beside_What_Is_Marked_It_Is_Kept(string html, string expected)
     {
@@ -167,6 +176,9 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<div><p>{prose}</p><p>{prose}</p><p>{prose}</p><p>{prose}</p></div><ol class=commentlist><li>{talk}</li></ol>")]
     [InlineData("<main><p>{prose}</p></main><section id=consentBanner><p>Another page: we use cookies here.</p></section>")]
     [InlineData("<main><p>{prose}</p><div class=sidebar><h3>Pages</h3><a href=/x>Another page</a><h3>More</h3><a href=/y>More</a></div></main>")]
+    [InlineData("<a class=skip-link href=#x>Another page</a><div><p>{prose}</p></div>")]
+    [InlineData("<div class=prompt-to-accept><p>Another page: {lead}</p></div><div><p>{prose}</p><p>{prose}</p></div>")]
+    [InlineData("<main><p>{prose}</p></main><section><h2><a href=/x>Another page</a></h2><h2><a href=/y>One more</a></h2></section>")]
     [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div id=mobile-nav><a href=/x>Another page</a></div>")]
     public void Given_What_Belongs_To_No_Page_It_Is_Left_Out(string html)
     {
@@ -182,12 +194,14 @@ public class MainContentExtractorTests : UnitTestBase
             .Replace("{prose}", Prose)
             .Replace("{other}", Other)
             .Replace("{lead}", "A pump for each depth, and a word on what it costs, comes with every one of our wells in the valley, and with those outside of it as well.")
+            .Replace("{table}", "<table><tr><th>What</th></tr><tr><td>{facts}</td></tr></table>")
             .Replace("{facts}", string.Concat(Enumerable.Repeat("Weight 20 kg<br>", 60)))
             .Replace("{short}", string.Concat(Enumerable.Repeat("<p>Short but ours, and it counts.</p>", 20)))
             .Replace("{links}", string.Concat(Enumerable.Repeat("<a href=/x>A range of pumps</a> ", 40)))
             .Replace("{cards}", string.Concat(Enumerable.Range(0, 20).Select(number =>
                 $"<h3><a href=/x>Card {number}</a></h3><p>What this card says about pumps, in the first of its sentences, and in full.</p>"
                 + "<p>By Ada of the wells, eight minutes to read</p>")))
+            .Replace("{news}", string.Concat(Enumerable.Repeat("<h2><a href=/n>News of the valley</a></h2><p>A line.</p>", 8)))
             .Replace("{talk}", string.Concat(Enumerable.Repeat("<p>Another page of talk about it.</p>", 200)))
             .Replace("{excerpts}", string.Concat(Enumerable.Repeat(
                 "<h3><a href=/x>Another page</a></h3><p>What that one says about pumps, in the first of its sentences, cut short.</p>", 4)));

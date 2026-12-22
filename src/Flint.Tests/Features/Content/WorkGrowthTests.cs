@@ -36,6 +36,8 @@ public class WorkGrowthTests : UnitTestBase
     [InlineData("", "<a href=/a> w </a>", 4_000)]
     [InlineData("<p>", "<span class=a>w</span><span class=b>W</span>", 4_000)]
     [InlineData("", "<i aria-hidden=true>1</i><i class=sr-only>one</i>", 4_000)]
+    [InlineData("", "<font><p>w</p></font>", 4_000)]
+    [InlineData("<p>w</p>", "<p aria-hidden=true>w</p>", 4_000)]
     [InlineData("<div hidden id=S:0>", "<template id=B:0></template><!--$-->w", 4_000)]
     public void Given_Eight_Times_The_Page_The_Work_Grows_With_It(string start, string unit, int count)
     {
@@ -138,6 +140,8 @@ public class WorkGrowthTests : UnitTestBase
         var collected = GC.GetTotalPauseDuration();
         var work = ThreadWork.Of(() => Read(html));
 
-        return work - (GC.GetTotalPauseDuration() - collected);
+        // A pause is longer than its work on a busy machine, and no work at all would pass any test
+        var own = work - (GC.GetTotalPauseDuration() - collected);
+        return own > work / 2 ? own : work / 2;
     }
 }

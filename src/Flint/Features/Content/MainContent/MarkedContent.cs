@@ -13,7 +13,7 @@ public static class MarkedContent
         var elements = body.Elements(cancellationToken);
         var sizes = TextSizes.Of(body, cancellationToken);
         var boilerplate = Boilerplate.In(body, sizes, cancellationToken);
-        var inFrame = InFrame(elements, element => boilerplate.Goes(element, sizes[body]));
+        var inFrame = InFrame(elements, element => boilerplate.Goes(element, body));
         var free = elements
             .Where(element => !inFrame.Contains(element) && !boilerplate.IsInHead(element))
             .ToList();
@@ -63,14 +63,15 @@ public static class MarkedContent
         MarkedPart Measured(IReadOnlyList<IElement> parts)
         {
             var kept = parts
-                .Select(part => KeptOf(boilerplate, part, sizes, cancellationToken))
+                .Select(part => KeptOf(boilerplate, part, body, sizes, cancellationToken))
                 .ToList();
 
             return new MarkedPart(
                 parts,
                 kept.Sum(part => part.Text),
                 kept.Sum(part => part.Prose),
-                kept.Sum(part => part.Unlinked));
+                kept.Sum(part => part.Unlinked),
+                kept.Sum(part => part.Headlines));
         }
     }
 
@@ -92,18 +93,19 @@ public static class MarkedContent
         return inFrame;
     }
 
-    // Counted as Boilerplate.Strip would leave it, without a copy of the page for each candidate
-    private static (int Text, int Prose, int Unlinked) KeptOf(
-        Boilerplate boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
+    // Without what goes from the page, so that a part and the page differ only in what stands beside the part
+    private static (int Text, int Prose, int Unlinked, int Headlines) KeptOf(
+        Boilerplate boilerplate, IElement part, IElement body, TextSizes sizes, CancellationToken cancellationToken)
     {
         var (text, prose, unlinked) = (sizes[part], boilerplate.ProseOf(part), boilerplate.BesideLinksIn(part));
+        var headlines = 0;
         var pending = new Stack<IElement>(part.Children);
 
         while (pending.TryPop(out var next))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (boilerplate.Goes(next, sizes[part]))
+            if (boilerplate.Goes(next, body))
             {
                 text -= sizes[next];
                 prose -= boilerplate.ProseOf(next);
@@ -111,12 +113,14 @@ public static class MarkedContent
                 continue;
             }
 
+            if (boilerplate.IsHeadline(next)) headlines++;
+
             foreach (var child in next.Children)
             {
                 pending.Push(child);
             }
         }
 
-        return (text, prose, unlinked);
+        return (text, prose, unlinked, headlines);
     }
 }
