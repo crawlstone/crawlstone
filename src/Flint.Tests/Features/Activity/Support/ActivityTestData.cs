@@ -11,5 +11,7 @@ public class ActivityTestData(Faker faker) : ITestData<ActivityTestData>
 
     public string Warning { get; } = faker.PickRandom("The Markdown was cut.", "No element matches.");
 
+    public string LongPath { get; } = faker.Random.AlphaNumeric(4_000);
+
     public static ActivityTestData Create(Faker faker) => new(faker);
 }

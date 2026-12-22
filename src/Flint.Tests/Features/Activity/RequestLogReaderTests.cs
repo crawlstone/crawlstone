@@ -53,6 +53,39 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         byPath.Records.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("100%25_off", "100%25_off-shoes", "100%25-off-shoes")]
+    [InlineData("a\\b", "a\\b-c", "a-b-c")]
+    public async Task Given_A_Start_With_Wildcards_They_Mean_Themselves(string search, string match, string other)
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment, target: match);
+        await StoreAtAsync(Moment, target: other);
+
+        // Act
+        var found = await Reader.ListAsync(filter with { Search = search }, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.Target).Should().Equal(match);
+    }
+
+    [Fact]
+    public async Task Given_A_Start_Longer_Than_The_Index_Holds_All_Of_It_Counts()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        var start = $"https://{_host}/{new string('a', 150)}";
+        await StoreAtAsync(Moment, target: $"{start}-first");
+        await StoreAtAsync(Moment, target: $"{start}-second");
+
+        // Act
+        var found = await Reader.ListAsync(filter with { Search = $"{start}-f" }, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.Target).Should().Equal($"{start}-first");
+    }
+
     [Fact]
     public async Task Counts_The_Requests_Not_Shown_Up_To_The_Most_Asked_For()
     {
@@ -203,12 +236,13 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         };
     }
 
-    private async Task StoreAtAsync(DateTimeOffset at)
+    private async Task StoreAtAsync(DateTimeOffset at, string? target = null)
     {
         var record = RequestRecords.WithId(NewId()) with
         {
             At = at,
-            Host = _host
+            Host = _host,
+            Target = target
         };
 
         await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();

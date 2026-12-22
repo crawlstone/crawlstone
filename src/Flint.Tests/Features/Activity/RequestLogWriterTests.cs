@@ -37,6 +37,27 @@ public class RequestLogWriterTests(ActivityFixture fixture) : ActivityTestBase(f
         (await Host.FindRecordAsync(good.Id, Ct)).Should().BeEquivalentTo(good);
     }
 
+    // An index entry holds about 2,700 bytes, and text that doesn't compress fills them
+    [Fact]
+    public async Task Given_An_Address_Longer_Than_An_Index_Entry_It_Is_Written()
+    {
+        // Arrange
+        var record = RequestRecords.WithId(AggregateId) with
+        {
+            Target = $"https://shop.example/{Requests.LongPath}"
+        };
+
+        using var writer = WriterOn(Host.DocumentStore());
+        _queue.Add(record);
+
+        // Act
+        await writer.StopAsync(Ct);
+        await writer.StoppedAsync(Ct);
+
+        // Assert
+        (await Host.FindRecordAsync(record.Id, Ct)).Should().BeEquivalentTo(record);
+    }
+
     [Fact]
     public async Task Given_A_Database_That_Was_Away_Its_Records_Are_Written_As_The_Host_Stops()
     {

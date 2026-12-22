@@ -20,18 +20,10 @@ public static class ActivityRegistration
             services.AddSingleton<IActivityReader, ActivityReader>();
             services.AddDemoData<ActivityDemoData>();
             services.AddTransient<IStartupFilter, RequestRecording>();
-            services.ConfigureMarten(Configure);
+            services.ConfigureMarten(options => options.IndexRequests());
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new FileTokenRedaction()));
 
             return services;
         }
     }
-
-    // By time for paging, the chart and the retention; by host and key for the filters
-    private static void Configure(StoreOptions options) =>
-        options.Schema
-            .For<RequestRecord>()
-            .Index(record => record.At)
-            .Index(record => record.Host!)
-            .Index(record => record.KeyId!);
 }
