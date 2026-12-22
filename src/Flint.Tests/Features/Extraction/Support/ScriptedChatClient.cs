@@ -15,6 +15,8 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
 
     private readonly ConcurrentQueue<ModelAddress> _addresses = new();
 
+    private readonly TaskCompletionSource _gathered = new();
+
     public IReadOnlyList<ScriptedCall> Calls => [.. _calls];
 
     // Every client that was built
@@ -28,6 +30,16 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
     }
 
     public ScriptedChatClient Says(string text, ChatFinishReason? reason = null) => Says(_ => ReplyOf(text, reason));
+
+    // Answers only once this many calls are under way
+    public ScriptedChatClient SaysAmong(int calls, string text) =>
+        Says(async ct =>
+        {
+            if (_calls.Count >= calls) _gathered.TrySetResult();
+            await _gathered.Task.WaitAsync(ct);
+
+            return await ReplyOf(text, reason: null);
+        });
 
     public ScriptedChatClient Fails(Exception exception) => Says(_ => throw exception);
 

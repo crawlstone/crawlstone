@@ -38,7 +38,10 @@ internal static class EcmaPattern
             ('d', true) => "0-9",
             ('d', false) => "[0-9]",
             ('D', false) => "[^0-9]",
-            ('w', true) => "a-zA-Z0-9_",
+
+            // Ends in a range, so that a `-` behind it still means itself
+            ('w', true) => "_a-zA-Z0-9",
+
             ('w', false) => "[a-zA-Z0-9_]",
             ('W', false) => "[^a-zA-Z0-9_]",
             _ => $@"\{letter}"

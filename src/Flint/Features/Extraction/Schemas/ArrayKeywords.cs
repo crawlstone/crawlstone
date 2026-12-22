@@ -65,19 +65,16 @@ internal static class ArrayKeywords
     {
         if (Find(schema, "uniqueItems") is not { ValueKind: JsonValueKind.True }) return true;
 
-        var items = value.Json.EnumerateArray().ToList();
+        var known = new HashSet<JsonElement>(JsonEquality.Comparer);
+        var isUnique = value.Json.EnumerateArray().All(IsNew);
 
-        return check.Expect(!items.Index().Any(HasTwin), value, "has the same item twice");
+        return check.Expect(isUnique, value, "has the same item twice");
 
-        bool HasTwin((int Index, JsonElement Item) entry)
+        bool IsNew(JsonElement item)
         {
-            foreach (var other in items.Skip(entry.Index + 1))
-            {
-                check.Work(SchemaCheck.StepsFor(entry.Item));
-                if (JsonElement.DeepEquals(entry.Item, other)) return true;
-            }
+            check.Work(SchemaCheck.StepsFor(item));
 
-            return false;
+            return known.Add(item);
         }
     }
 }

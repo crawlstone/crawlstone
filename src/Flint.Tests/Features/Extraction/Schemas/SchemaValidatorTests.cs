@@ -22,6 +22,8 @@ public class SchemaValidatorTests : UnitTestBase
     [InlineData("""{"pattern":"^\\d{3}$"}""", "\"123\"", "\"123\\n\"")]
     [InlineData("""{"pattern":"^[\\d$]+$"}""", "\"1$\"", "\"１\"")]
     [InlineData("""{"pattern":"^\\w\\$$"}""", "\"a$\"", "\"ä$\"")]
+    [InlineData("""{"pattern":"^[\\w-.]+@[\\d-.]+$"}""", "\"a.b-c@1.2\"", "\"a+b@1\"")]
+    [InlineData("""{"pattern":"^[\\w-~]$"}""", "\"~\"", "\"{\"")]
     [InlineData("""{"required":["a"]}""", """{"a":null}""", "{}")]
     [InlineData("""{"properties":{"a":{"type":"string"}}}""", """{"b":1}""", """{"a":1}""")]
     [InlineData("""{"properties":{"a":true},"additionalProperties":false}""", """{"a":1}""", """{"b":1}""")]
@@ -36,6 +38,7 @@ public class SchemaValidatorTests : UnitTestBase
     [InlineData("""{"items":[{"type":"string"}],"additionalItems":false}""", """["a"]""", """["a",1]""")]
     [InlineData("""{"contains":{"type":"string"},"maxContains":1}""", """["a",1]""", """["a","b"]""")]
     [InlineData("""{"uniqueItems":true}""", "[1,2]", "[1,1.0]")]
+    [InlineData("""{"uniqueItems":true}""", """[{"a":1,"b":[2]},{"a":1},null,"1"]""", """[{"a":1,"b":[2]},{"b":[2.0],"a":1}]""")]
     [InlineData("""{"allOf":[{"minimum":1},{"maximum":2}]}""", "2", "3")]
     [InlineData("""{"anyOf":[{"type":"string"},{"type":"null"}]}""", "null", "3")]
     [InlineData("""{"oneOf":[{"minimum":1},{"maximum":2}]}""", "3", "2")]
@@ -78,6 +81,17 @@ public class SchemaValidatorTests : UnitTestBase
 
         // Assert
         problems.Should().HaveCount(10);
+    }
+
+    [Fact]
+    public void Given_Thousands_Of_Different_Items_They_Are_Unique()
+    {
+        // Act
+        var items = string.Join(",", Enumerable.Range(0, 5_000).Select(item => $"\"item {item}\""));
+        var problems = ProblemsOf("""{"uniqueItems":true}""", $"[{items}]");
+
+        // Assert
+        problems.Should().BeEmpty();
     }
 
     [Fact]
