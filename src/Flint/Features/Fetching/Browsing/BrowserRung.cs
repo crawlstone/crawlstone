@@ -19,8 +19,6 @@ internal sealed class BrowserRung(
     // Playwright tells of a closed page a moment before it tells of the end of Chrome
     private static readonly TimeSpan EndNotice = TimeSpan.FromSeconds(1);
 
-    public FetchRung Rung => FetchRung.Browser;
-
     public async Task<FetchedPage> FetchAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)
     {

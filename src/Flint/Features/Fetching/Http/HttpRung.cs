@@ -11,8 +11,6 @@ internal sealed class HttpRung(
 {
     private const long Megabyte = 1024 * 1024;
 
-    public FetchRung Rung => FetchRung.Http;
-
     public async Task<FetchedPage> FetchAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)
     {

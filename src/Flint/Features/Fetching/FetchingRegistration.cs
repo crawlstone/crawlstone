@@ -3,6 +3,7 @@ using Flint.Features.Fetching.Addresses;
 using Flint.Features.Fetching.Browsing;
 using Flint.Features.Fetching.Gateway;
 using Flint.Features.Fetching.Http;
+using Flint.Features.Fetching.Ladder;
 using Flint.Features.Fetching.Politeness;
 using Flint.Features.Fetching.Robots;
 using Marten;
@@ -23,8 +24,12 @@ public static class FetchingRegistration
             services.AddBrowser();
 
             services.AddSingleton<RobotsPolicy>();
-            services.AddSingleton<IFetchRung, HttpRung>();
+            services.AddSingleton<HttpRung>();
+            services.AddSingleton<LadderRungs>();
+            services.AddSingleton<HostProfiles>();
+            services.AddSingleton<IEgressProxies, NoProxies>();
             services.AddSingleton<IPageFetcher, PageFetcher>();
+            services.ConfigureMarten(options => options.Schema.For<HostProfile>().Index(profile => profile.Until));
             services.ConfigureMarten(options => options.Schema.For<RobotsEntry>().Index(entry => entry.ExpiresAt));
 
             return services;

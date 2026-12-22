@@ -11,6 +11,8 @@ public abstract class BrowserTestBase(BrowserFixture fixture) : TestBase(fixture
 {
     protected FetchingTestData Pages => Data.Of<FetchingTestData>();
 
+    internal TestProxies Proxies => ((BrowserFixture)Fixture).Proxies;
+
     protected TestSite Site => Fixture.Site;
 
     internal BrowserRung Rung => Host.Services.GetRequiredService<BrowserRung>();

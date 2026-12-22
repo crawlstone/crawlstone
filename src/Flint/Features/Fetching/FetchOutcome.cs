@@ -4,4 +4,8 @@ namespace Flint.Features.Fetching;
 public sealed record FetchOutcome(
     FetchedPage Page,
     FetchRung Rung,
-    IReadOnlyList<FetchAttempt> Attempts);
+    IReadOnlyList<FetchAttempt> Attempts)
+{
+    /// <summary>What the caller should know although the fetch succeeded.</summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+}

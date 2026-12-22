@@ -1,0 +1,360 @@
+using System.Text;
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Ladder;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Site;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Fetching.Ladder;
+
+public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
+{
+    private const string Challenge = "<html><head><title>Just a moment...</title></head><body></body></html>";
+
+    // The gateway sends one request of Chrome per connection
+    private const string ThroughGateway = "close";
+
+    private IPageFetcher Fetcher => Host.Services.GetRequiredService<IPageFetcher>();
+
+    [Fact]
+    public async Task Given_A_Page_Its_Script_Fills_The_Browser_Gets_It()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(App()));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Warnings.Should().BeEmpty();
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http, FetchRung.Browser);
+        outcome.Attempts.Select(attempt => attempt.Outcome).Should().Equal(AttemptOutcome.Empty, AttemptOutcome.Ok);
+        TextOf(outcome.Page).Should().Contain(Pages.Notice);
+    }
+
+    [Fact]
+    public async Task Given_A_Host_That_Needed_The_Browser_Its_Next_Page_Starts_There()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(App())).Answer("/next", SiteAnswers.Html(App()));
+
+        // Act
+        await FetchAsync(host.Url("/"));
+        var next = await FetchAsync(host.Url("/next"));
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        profile!.Rung.Should().Be(FetchRung.Browser);
+        profile.Until.Should().Be(Fixture.Clock.GetUtcNow().AddHours(24));
+        next.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Browser);
+    }
+
+    [Fact]
+    public async Task Given_A_Remembered_Host_Every_Twentieth_Page_Starts_Over_And_Forgets_What_Is_Not_Needed()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(App()));
+        var profiles = Host.Services.GetRequiredService<HostProfiles>();
+        await FetchAsync(host.Url("/"));
+
+        for (var page = 1; page < 20; page++)
+        {
+            await profiles.FindAsync(host.Url("/"), Ct);
+        }
+
+        host.Answer("/", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        profile.Should().BeNull();
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Refuses_Plain_Requests_The_Browser_Gets_Its_Page()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer(
+            "/", SiteAnswers.InTurn(SiteAnswers.Html(Challenge, 403), SiteAnswers.Html(Pages.Page)));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Attempts[0].Outcome.Should().Be(AttemptOutcome.Blocked);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Refuses_Both_The_Refusal_Comes_With_A_Warning()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Challenge, 403));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(403);
+        outcome.Warnings.Should().Equal("The site refused automated access.");
+        outcome.Attempts.Select(attempt => attempt.Outcome).Should().Equal(AttemptOutcome.Blocked, AttemptOutcome.Blocked);
+    }
+
+    [Theory]
+    [InlineData(404, "text/html", "<p>Gone</p>")]
+    [InlineData(403, "application/json", "{}")]
+    [InlineData(200, "application/json", "")]
+    [InlineData(204, null, "")]
+    public async Task Given_An_Answer_A_Browser_Can_Not_Change_It_Is_Not_Asked(int status, string? type, string body)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer(
+            "/", status == 204 ? SiteAnswers.Status(204) : SiteAnswers.Bytes(Encoding.UTF8.GetBytes(body), type, status));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(status);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Is_Down_No_Browser_Is_Asked()
+    {
+        // Arrange
+        var host = Site.NewHost();
+        var url = new Uri($"http://{host.Name}:{DeadPorts.Next()}/");
+        var fetch = () => FetchAsync(url) as Task;
+
+        // Act & Assert
+        await fetch.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Breaks_Off_Plain_Requests_The_Browser_Is_Tried()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer(
+            "/", context => context.Request.Headers.Connection == ThroughGateway
+                ? SiteAnswers.Html(Pages.Page)(context)
+                : SiteAnswers.Reset()(context));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Attempts[0].Outcome.Should().Be(AttemptOutcome.Failed);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Only_Answers_Browsers_Plain_Requests_Leave_Them_Time()
+    {
+        // Arrange
+        var never = new TaskCompletionSource().Task;
+        var host = Site.NewHost().Answer("/", SiteAnswers.InTurn(
+            SiteAnswers.Held(never, SiteAnswers.Status(200)), SiteAnswers.Html(Pages.Page)));
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = TimeSpan.FromSeconds(8)
+        };
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Attempts[0].Reason.Should().Be("The page did not arrive within 3.2 seconds");
+    }
+
+    [Fact]
+    public async Task Given_No_Time_For_The_Browser_The_Better_Page_So_Far_Comes_Back()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.InTurn(
+            SiteAnswers.Html(App()), SiteAnswers.Held(new TaskCompletionSource().Task, SiteAnswers.Status(200))));
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = TimeSpan.FromSeconds(4)
+        };
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Rung.Should().Be(FetchRung.Http);
+        outcome.Page.IsRendered.Should().BeFalse();
+        outcome.Attempts[1].Reason.Should().Be("The page did not arrive within 4 seconds");
+    }
+
+    [Fact]
+    public async Task Given_A_File_Behind_A_Page_It_Is_Read_With_The_Cookies_Of_The_Page()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(
+                "<div id=app></div><script>document.cookie = 'pass=1'; location = '/file'</script>"))
+            .Answer("/file", context => context.Request.Cookies.ContainsKey("pass")
+                ? SiteAnswers.Bytes(Encoding.UTF8.GetBytes(Pages.Secret), "application/octet-stream")(context)
+                : SiteAnswers.Status(401)(context));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        TextOf(outcome.Page).Should().Be(Pages.Secret);
+        outcome.Page.FinalUrl.Should().Be(host.Url("/file"));
+        outcome.Page.RequestedUrl.Should().Be(host.Url("/"));
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http, FetchRung.Browser, FetchRung.Http);
+    }
+
+    [Fact]
+    public async Task Given_A_Screenshot_The_Browser_Is_The_First_And_Only_Rung()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var request = PageAt(host.Url("/"), needs => needs with
+        {
+            Screenshot = new ScreenshotSpec(false, null, ImageFormat.Png, null)
+        });
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        profile.Should().BeNull();
+        outcome.Page.Screenshot.Should().NotBeNull();
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Browser);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Refuses_This_Machine_A_Proxy_Gets_Its_Page_And_Is_Remembered()
+    {
+        // Arrange
+        await using var proxy = new TestSocksProxy();
+        var refusal = SiteAnswers.Html(Challenge, 403);
+        var host = Site.NewHost().Answer("/", SiteAnswers.InTurn(refusal, refusal, SiteAnswers.Html(Pages.Page)));
+        Proxies.Add(host.Name, proxy.Address);
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        proxy.Targets.Should().Contain($"{host.Name}:{host.Url("/").Port}");
+        profile!.Rung.Should().Be(FetchRung.ProxyBrowser);
+        outcome.Attempts.Select(attempt => attempt.Rung)
+            .Should().Equal(FetchRung.Http, FetchRung.Browser, FetchRung.ProxyBrowser);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_That_Does_Not_Connect_The_Next_One_Is_Taken()
+    {
+        // Arrange
+        const byte refused = 2;
+        await using var good = new TestSocksProxy();
+        await using var bad = new TestSocksProxy();
+        bad.Answer = refused;
+        var refusal = SiteAnswers.Html(Challenge, 403);
+        var host = Site.NewHost().Answer("/", SiteAnswers.InTurn(refusal, refusal, SiteAnswers.Html(Pages.Page)));
+        Proxies.Add(host.Name, bad.Address, good.Address);
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        bad.Targets.Should().NotBeEmpty();
+        good.Targets.Should().NotBeEmpty();
+        outcome.Attempts.Select(attempt => attempt.Rung)
+            .Should().Equal(FetchRung.Http, FetchRung.Browser, FetchRung.ProxyBrowser, FetchRung.ProxyBrowser);
+    }
+
+    [Fact]
+    public async Task Given_A_Request_That_Wants_A_Proxy_Nothing_Reaches_The_Site_Without_One()
+    {
+        // Arrange
+        await using var proxy = new TestSocksProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, proxy.Address);
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Proxy = ProxyUse.Always
+        };
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Rung.Should().Be(FetchRung.ProxyHttp);
+        host.Paths.Should().Equal("/robots.txt", "/");
+        proxy.Targets.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Request_That_Wants_A_Proxy_And_A_Dead_One_Robots_Txt_Is_Read_Through_The_Next()
+    {
+        // Arrange
+        await using var good = new TestSocksProxy();
+        var dead = new Uri($"socks5://127.0.0.1:{DeadPorts.Next()}");
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, dead, good.Address);
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Proxy = ProxyUse.Always
+        };
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        good.Targets.Should().NotBeEmpty();
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+    }
+
+    [Fact]
+    public async Task Given_A_File_Among_The_Pages_Of_A_Host_The_Host_Stays_Remembered()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(App()))
+            .Answer("/file", SiteAnswers.Bytes(Encoding.UTF8.GetBytes(Pages.Secret), "application/octet-stream"));
+
+        await FetchAsync(host.Url("/"));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/file"));
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        profile!.Rung.Should().Be(FetchRung.Browser);
+        TextOf(outcome.Page).Should().Be(Pages.Secret);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Browser, FetchRung.Http);
+    }
+
+    private Task<FetchOutcome> FetchAsync(Uri url) => Fetcher.FetchAsync(PageAt(url), Ct);
+
+    private string App() => Scripted($"document.querySelector('#app').textContent = '{Pages.Notice}';");
+
+    private async Task<HostProfile?> FindProfileAsync(SiteHost host)
+    {
+        await using var session = NewSession();
+
+        return await session.LoadAsync<HostProfile>(host.Name, Ct);
+    }
+}

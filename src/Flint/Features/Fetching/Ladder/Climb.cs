@@ -1,0 +1,96 @@
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Fetching.Ladder;
+
+/// <summary>One fetch on its way up: what was tried, what came of it and what is asked for next.</summary>
+internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline deadline)
+{
+    private const string Refused = "The site refused automated access.";
+
+    private const string NoPicture = "The address holds a file, so there is no screenshot.";
+
+    private readonly List<LadderStep> _steps = [];
+
+    private readonly List<FetchAttempt> _attempts = [];
+
+    private readonly List<EgressProxy> _triedProxies = [];
+
+    private (FetchedPage Page, LadderStep Step)? _best;
+
+    private FlintException? _failure;
+
+    private FetchRequest? _next;
+
+    /// <summary>The page to ask for; another address once the first one led to a file.</summary>
+    public FetchRequest Request => _next ?? original;
+
+    public Uri OriginalUrl => original.Url;
+
+    public HostMemory Memory => memory;
+
+    public Deadline Deadline => deadline;
+
+    public IReadOnlyList<LadderStep> Steps => _steps;
+
+    public IReadOnlyList<EgressProxy> TriedProxies => _triedProxies;
+
+    /// <summary>The proxy the next proxied attempt takes.</summary>
+    public EgressProxy? Proxy { get; set; }
+
+    public Egress EgressOf(FetchRung rung) =>
+        rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser
+            ? Egress.Through(Proxy!)
+            : Egress.Direct;
+
+    public LadderSituation Situation(bool hasBrowser) =>
+        new(Request, hasBrowser, Proxy is not null)
+        {
+            Steps = _steps,
+            Remembered = memory.Start,
+            Remaining = deadline.Remaining
+        };
+
+    public void Add(AttemptReport report)
+    {
+        _steps.Add(report.Step);
+        _attempts.Add(report.Attempt);
+
+        // A browser that isn't there says nothing about the site
+        if (_failure is null || report.Step.Result is not StepResult.NoBrowser) _failure = report.Failure ?? _failure;
+        if (report.Step.Rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser) SkipProxy();
+        if (report.Page is { } page && Rank(report.Step) >= Rank(_best?.Step)) _best = (page, report.Step);
+    }
+
+    /// <summary>Keeps this page from the proxy of the last attempt.</summary>
+    public void SkipProxy() => _triedProxies.Add(Proxy!);
+
+    public void ContinueWith(FetchRequest next) => _next = next;
+
+    /// <summary>The best page there is, or the last failure.</summary>
+    public FetchOutcome Finish()
+    {
+        if (_best is not var (page, step)) throw _failure!;
+
+        return new FetchOutcome(page with { RequestedUrl = original.Url }, step.Rung, _attempts)
+        {
+            Warnings = [.. page.Warnings, .. WarningsAbout(page, step)]
+        };
+    }
+
+    // The shell of an app says more than nothing, and that more than a refusal
+    private static int Rank(LadderStep? step) =>
+        step?.Result switch
+        {
+            StepResult.Ok => 4,
+            StepResult.NeedsScript => 3,
+            StepResult.Empty or StepResult.EmptyFile => 2,
+            StepResult.Blocked or StepResult.BlockedFile => 1,
+            _ => 0
+        };
+
+    private IEnumerable<string> WarningsAbout(FetchedPage page, LadderStep step)
+    {
+        if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
+        if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
+    }
+}

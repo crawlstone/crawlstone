@@ -9,6 +9,8 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
 {
     private const string UserAgent = "User-Agent";
 
+    private const string Cookie = "Cookie";
+
     private const string AcceptLanguage = "Accept-Language";
 
     private const string PageTypes =
@@ -23,7 +25,7 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
         new(["Accept", AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> OfBrowser =
-        new(["Cookie", AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
+        new([Cookie, AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
 
     // They describe the connection and its body, which are Flint's
     private static readonly HashSet<string> Reserved =
@@ -49,6 +51,21 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             .Where(IsSendable)
             .Where(header => !OfBrowser.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The caller's headers for a file a page led to, with the cookies the page had for it.</summary>
+    public static IReadOnlyDictionary<string, string> ForDownload(FetchRequest request, Uri file, string? cookies)
+    {
+        var kept = Origins.KeepsHeaders(request.Url, file)
+            ? request.Headers
+            : ForStrangers(request.Headers);
+
+        var headers = kept
+            .Where(header => !header.Key.Equals(Cookie, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(StringComparer.OrdinalIgnoreCase);
+
+        if (cookies is not null) headers[Cookie] = cookies;
+        return headers;
+    }
 
     /// <summary>The caller's user agent or that of the settings; null for Flint's own.</summary>
     public string? UserAgentOf(IReadOnlyDictionary<string, string> headers)
