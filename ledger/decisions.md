@@ -967,7 +967,7 @@ RS19-1 is not closed: a usual login can still type its password into another sit
 
 ## Review of S26 (2026-12-22)
 
-No high finding. All accepted, for F19 after 21:00 UTC. Paths under `Features/Proxies/`.
+No high finding. All accepted, for F20 after 21:00 UTC. Paths under `Features/Proxies/`.
 
 - **RS26-1.** `Pages/ProxyImporter.razor.cs:127`: a preview of a closed import never reaches the next one, and what was pasted, passwords included, is let go
   when the sheet closes. Test: the preview held back, closed, opened again.
@@ -977,3 +977,15 @@ No high finding. All accepted, for F19 after 21:00 UTC. Paths under `Features/Pr
 - **RS26-4.** `ProxiesPage.razor.cs:288`: the end of one removal doesn't close another proxy's question.
 - **RS26-5.** `Importing/ProxyList.cs:33`: a line over 2,000 characters is refused before any pattern reads it. Test: 2 MB of `:[` ends at once.
 - **RS26-6.** A script in `tools/qa` for the focus of a moved and a removed row, and End in a row's menu; with D125.
+
+## Review of S23 (2026-12-22)
+
+RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26-1 to 6. Both after 21:00 UTC. Paths under `Features/`.
+
+- **RS23-1, high.** `Settings/Pages/SettingRow.razor.cs:237,177`: a rotation or a secret's reset is sent with the version of the moment it is confirmed, so it
+  silently kills what somebody else rotated while the question was open. The version of the opened question counts. Test for both: a newer version
+  arrives under the question, the confirmation is a conflict. `StubSettingsEditor` records the version it is given.
+- **RS23-2.** `SettingRow.razor.cs:88`: whoever has a new secret on screen is told there when somebody replaced it meanwhile.
+- **RS23-5.** `SettingRow.razor.cs:186`: after a refused or failed "Save over it" the conflict stays on screen, and the button keeps its name.
+- **RS23-3 → F20.** `Audit/AuditLog.cs`: "Who: Flint" also finds the entries without an actor.
+- **RS23-4 → F20.** `Audit/Pages/AuditLogPage.razor.cs:122`: a failing list of names neither holds back nor marks the entries as failed.
