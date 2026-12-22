@@ -1,0 +1,77 @@
+using AngleSharp.Dom;
+using Flint.Components.Ui.Overlays;
+using Flint.Features.Searching;
+using Flint.Features.Settings;
+using Flint.Features.Settings.Pages;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Settings;
+using Flint.Tests.Features.Settings.Support;
+using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Flint.Tests.Features.Settings.Pages;
+
+// What the row does with the dialog that keeps a new secret; its own rules are tested in Components/Secrets
+public class NewSecretTests : ComponentTestBase
+{
+    private const int Old = 1;
+
+    private static readonly SettingDefinition Secret = new(
+        "Brave:ApiKey", [], typeof(BraveOptions).GetProperty(nameof(BraveOptions.ApiKey))!);
+
+    private readonly StubSettingsEditor _editor = new() { Rotates = true };
+
+    public NewSecretTests()
+    {
+        Services.AddSingleton<ISettingsEditor>(_editor);
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        Services.AddSingleton<ToastService>();
+    }
+
+    [Fact]
+    public async Task Given_An_Open_Question_A_Reload_Asks()
+    {
+        // Arrange
+        var cut = RenderRow();
+        var before = AsksBeforeAReload(cut);
+
+        // Act
+        await ClickAsync(cut, "Rotate secret");
+
+        // Assert
+        before.Should().BeFalse();
+        AsksBeforeAReload(cut).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_On_Screen_A_Dismissal_Asks_For_The_Copy()
+    {
+        // Arrange
+        var cut = RenderRow();
+        await ClickAsync(cut, "Rotate secret");
+        var confirming = cut.Find(".setting-confirm").ClickAsync(new MouseEventArgs { Detail = 1 });
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await confirming;
+
+        // Act
+        await cut.Find("dialog:has(.new-secret)").TriggerEventAsync("oncancel", EventArgs.Empty);
+
+        // Assert
+        cut.Find(".new-secret-held[role=alert]").TextContent.Should().Contain("Copy the secret, then choose");
+    }
+
+    private IRenderedComponent<SettingRow> RenderRow() =>
+        Render<SettingRow>(parameters => parameters
+            .Add(row => row.State, new SettingState(Secret, Old) { IsSet = true, IsOverridden = true })
+            .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber")));
+
+    private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>
+        cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;
+
+    private static Task ClickAsync(IRenderedComponent<SettingRow> cut, string text) =>
+        cut.FindAll("button")
+            .First(button => button.TextContent.Trim().StartsWith(text, StringComparison.Ordinal))
+            .ClickAsync(new MouseEventArgs { Detail = 1 });
+}
