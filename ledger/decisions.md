@@ -840,6 +840,9 @@ From `ledger/reports/S29A-1.md`: two ways a full page comes back empty as a succ
   - **L2, high.** `Fetching/Judging/`: a page with parts streamed by React (`<div hidden id="S:n">`) needs the browser. F:Content stays with S28B.
   - **The net.** In F:Scraping a 200 whose markdown is empty although its HTML isn't gets a warning and is not cached. S13 works in F:Scraping too:
     F14 changes only what this needs.
+- **F14 runs already,** with a lead (`slice/F14`): one F14, not two. The two rulings above agree: S28B puts React's parts back in place for the
+  markdown, F14 has the judge see such a page.
+- **L3 → F14, high** (`reports/S29A-2.md`): every PDF that meets the browser comes back empty as a success, on any host that once needed it.
 
 ## UX review of S26 (2026-12-22)
 
