@@ -666,3 +666,9 @@ RF10-1, 3 and 5 go to S22 before its own work, RF10-2 to S25, RF10-4 to S27.
   millions of entries. S27 checks what the start does when that takes longer than the command timeout.
 - **RF10-5.** `LiveRowsTests`: a count held across a retry of the same filter ends in `NewCount` 0.
 - **RF10-6, left so.** The reload of an empty table has Npgsql's 30 s limit; it is bounded in rows.
+
+## F9 hand-back (2026-12-22)
+
+- **D99.** A 4xx a proxy carried for a robots.txt, other than 404, 410 and 429, counts for that proxy alone for one minute; an IP address beside a
+  dotted name stays ambiguous on import; a script's text counts minus a hundredth of its length, so that an inlined jQuery sends no short page
+  to the browser: confirmed.
