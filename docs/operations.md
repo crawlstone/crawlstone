@@ -32,9 +32,10 @@ Run one `flint` only: limits per key count per instance.
   base64 -w0 flint.p12
   ```
 
-  Keep `flint.p12` and its password somewhere safe, apart from the database backups, and delete the key that has no
-  password: `shred -u key.pem cert.pem`. Without `flint.p12` every session ends,
-  and the secrets entered in the dashboard must be entered again.
+  Take a password of digits and letters, `openssl rand -hex 32` for example. Keep `flint.p12` and its password somewhere
+  safe, apart from the database backups, and delete the key that has no password: `shred -u key.pem cert.pem`. Without
+  `flint.p12` every session ends, and every secret in the database is lost: the keys and passwords entered in the
+  dashboard, and the one that signs the webhooks.
 
 ## First deployment on Dokploy
 
@@ -55,8 +56,10 @@ Run one `flint` only: limits per key count per instance.
    Flint__PublicUrl=https://<domain>
    ```
 
-   Take a hex password for Postgres: it stands in a connection string, where `;` and quotes have a meaning. It counts
-   when the volume is first created. To change it later, change it in Postgres as well (`alter user flint password …`).
+   Passwords of digits and letters alone, as above, save trouble: docker compose reads a `$` as the start of a variable
+   and cuts a value at a space and `#`. A client secret with such characters stands in single quotes. The password of
+   Postgres has to be a plain one, since it is a part of a connection string. It counts when the volume is first
+   created. To change it later, change it in Postgres as well (`alter user flint password …`).
 4. **Add the domain** in the Domains tab: service `flint`, container port `8080`, https with a certificate.
 5. **Name Traefik's network.** Flint believes the headers that say "this came over https" only from there. Without it
    the sign-in fails. The network is there after the first deployment, so deploy now, then look:
@@ -67,12 +70,25 @@ Run one `flint` only: limits per key count per instance.
    ```
 
    Add that range to the environment, `Flint__ForwardedHeaders__KnownNetworks__0=10.0.1.0/24` for example, and deploy
-   again. Never enter `0.0.0.0/0`: anyone could then claim any
-   address.
+   again. Until then the log warns at each start. Flint refuses `0.0.0.0/0`, with which anyone could claim any address.
 6. **Ports.** The compose file also opens 8080, 5432 and 8888 on the server's loopback interface alone. When one is
    taken, set `FLINT_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
 
-A missing or wrong setting stops the start, and the last lines of the log name it.
+A missing or wrong setting stops the start. The last line of the log then begins with `Flint did not start.`, names the
+setting and says what to write (`docker logs --tail 1 <flint container>`). It writes the name as `Flint:Section:Setting`,
+in the environment that is `Flint__Section__Setting`.
+
+### Without Dokploy
+
+On a plain server, copy `.env.example` to `.env`, fill it in, and start all three containers from the checkout:
+
+```bash
+docker compose up -d --build
+```
+
+The proxy in front of Flint is yours then: https, forwarded to `127.0.0.1:8080` with `X-Forwarded-For` and
+`X-Forwarded-Proto`, and WebSockets for the dashboard. A proxy on the server itself reaches the container from the gateway
+of its network, so that network is the one to name in step 5.
 
 ### Check it
 
@@ -179,15 +195,17 @@ Flint, Docker starts it anew and jobs go on. `docker inspect <flint container> -
 - **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here, by the status code:
   `Degraded` comes with 200 too and only says that Chrome has no sandbox. Each such call also logs a warning. SearXNG
   and proxies are not part of it: without them the rest of Flint works.
-- **Logs** go to the console, never with keys or secrets. In production each line is JSON.
+- **Logs** go to the console, never with keys or secrets. In production each line is JSON, but for the commands of
+  this guide that start a second Flint, such as `db-patch`. Docker keeps the last 100 MB of each container.
 - **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. None of them
-  names a site or an address: the request log in the dashboard has those, by the request's id.
+  names a site or an address: the request log in the dashboard has those, by the request's id. When the
+  collector doesn't answer, Flint works on and warns once an hour.
 
 ## Stop, restart, start
 
-A stop gives running work 30 seconds (`Flint__Shutdown__GracePeriod`), and Docker kills after 45 (`stop_grace_period` in
-`docker-compose.yml`). Whoever raises the first raises the second too and keeps it at least 15 seconds longer: Flint
-needs up to 12 of them to end Chrome and to write what is left.
+A stop gives running work 30 seconds (`Flint__Shutdown__GracePeriod=00:00:30`: hours, minutes, seconds, up to 10
+minutes), and Docker kills after 45 (`FLINT_STOP_SECONDS=45`). Whoever raises the first raises the second too: it has to
+be 15 seconds longer, or Flint doesn't start. Flint needs up to 12 of them to end Chrome and to write what is left.
 
 While it stops, `/health/ready` and new requests that start work are answered with 503, and reading goes on. What
 outlasts the 30 seconds is cut off. Jobs are stored, and go on after the start where they were.
@@ -221,8 +239,7 @@ rm flint.env    # it holds the secrets
 ```
 
 `patch.sql` holds what the new version would change, and nothing has changed yet. When the command says that there is no
-such file, there is nothing to change. Take its `CREATE INDEX` lines alone,
-make each a `CREATE INDEX CONCURRENTLY`, which doesn't block the log, and run them one by one:
+such file, there is nothing to change. Take its `CREATE INDEX` lines alone, make each a `CREATE INDEX CONCURRENTLY`, which doesn't block the log, and run them one by one:
 
 ```bash
 grep '^CREATE INDEX' patch.sql | sed 's/^CREATE INDEX/CREATE INDEX CONCURRENTLY/' > indexes.sql
@@ -240,6 +257,29 @@ and starts as usual. An index on a column or table that is itself new can't be b
   version and the brands of `sec-ch-ua`, and tests compare both. Move it every few weeks: old versions have known holes.
 - **SearXNG** is pinned in `docker-compose.yml`. Move it when engines stop answering.
 - **Postgres** takes its minor versions with each pull of the image. A new major version needs a dump and a restore.
+
+## New certificate
+
+The certificate of the key ring needs no change as long as nobody else has it: Flint doesn't look at its end date. To
+replace it all the same:
+
+1. Make a new one with the commands [above](#before-you-start), and back up the database.
+2. Move the two values of today into `Flint__DataProtection__PreviousCertificates__0__Pkcs12` and
+   `Flint__DataProtection__PreviousCertificates__0__Password`, and enter the new ones as `…__Certificate__Pkcs12` and
+   `…__Certificate__Password`. Deploy.
+3. Flint encrypts its keys with the new certificate at this start, and the log says so: `… keys are encrypted with the
+   current certificate now`. Everybody stays signed in, and every secret stays.
+4. Take the two `PreviousCertificates` out again and deploy. Keep the old certificate for as long as you keep backups from
+   before step 2.
+
+Whoever forgets step 2 gets no damage: Flint doesn't start, and the log names the certificate it misses by its SHA-1
+number (`openssl pkcs12 -in flint.p12 -nokeys -passin pass:<password> | openssl x509 -noout -fingerprint -sha1` prints
+that of a file, with colons).
+
+**The old certificate is gone for good.** Set `Flint__DataProtection__LostCertificates__0` to that number, without
+colons, and deploy. Flint starts, everybody has to sign in again, and these are lost: the keys of search providers and
+the language model, the passwords of proxies, running jobs with a webhook or headers of their own, and the secret that
+signs webhooks. No webhook leaves before a new one stands in Settings, Webhooks.
 
 ## Backup and restore
 
@@ -277,10 +317,11 @@ their pages. Postgres reuses the space of deleted rows and doesn't give it back 
 
 | You see | Do |
 |---|---|
-| The container starts again and again | read the last lines of its log: a missing setting, or an [index](#an-upgrade-that-builds-an-index) |
+| The container starts again and again | read the last line of its log, `docker logs --tail 1 <flint container>`: mostly a setting |
 | Sign-in ends in an error, or Authentik says the redirect URI is wrong and shows `http://` | `Flint__ForwardedHeaders__KnownNetworks__0` doesn't name Traefik's network |
 | Signed in, but "no access" | the person is not in `flint-admins`, or the provider leaves out the groups; sign in again after a change |
-| "Must be entered again" at a secret in the settings | the certificate changed; enter the secret again, or put the old one in `PreviousCertificates` |
+| "Sign-in failed" after Authentik asked for the password | the log says why. `invalid_client`: the client secret is wrong. Something about the issuer: the authority isn't the one the provider shows |
+| "Must be entered again" at a secret in the settings | its [certificate](#new-certificate) was given up as lost; enter the secret again |
 | Search answers 503, "engines it asked did not answer" | engines block addresses of data centers now and then. Wait, move SearXNG, or enter a key for Brave or Serper |
 | A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container; it reads the file at its start |
 | "The browser did not start" | the log has Chrome's reason; with `Flint__Browser__Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |
