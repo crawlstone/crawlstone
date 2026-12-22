@@ -176,13 +176,16 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - The failed test of a suspicion counts like one failed page, every other failed test rests the proxy at once
   (`ProxyHealthChange.IsCertain`). Whoever takes a proxy from `ProxyCheckQueue` releases it, or it is never tested again.
 - A proxy that breaks connections off counts as failed only if nothing came through it for two minutes and no test can
-  tell (`ProxyTestability`): some do so for every site that is down.
+  tell (`ProxyTestability`): some do so for every site that is down. That a test page was away is forgotten after ten
+  minutes.
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
 - `SocketsHttpHandler` answers every 407 to a plain-http page with the password of an `http` proxy, also one the site
   sent. So no handler has it: `HttpExchange` adds it once the proxy asked itself, and uses each connection once, since
   some proxies read a connection's first request only. Open: one that asks and passes every header on.
 - Such a 407 is the site's only once a tunnel to it opened with the same login (`ProxyLogins`). A proxy that hangs,
   hangs up or answers 429 or 5xx when Flint asks it said nothing: never read that as a no.
+- What an `http` proxy carried as robots.txt is stored for everybody only when it is a 2xx, 404 or 410 (`RobotsPolicy`):
+  any other refusal may be the proxy's own, so it holds for that proxy alone, for a minute.
 - Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
 - A Blazor pointer, wheel or scroll handler sends every move over the circuit. Report changes from a script, as
