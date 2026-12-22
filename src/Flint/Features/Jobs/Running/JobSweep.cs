@@ -16,7 +16,6 @@ public sealed class JobSweep(
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
-    // Longer than any page takes, or a page that is under way elsewhere would be fetched twice
     public static readonly TimeSpan Silence = TimeSpan.FromMinutes(10);
 
     private const int PagesAtOnce = 500;
@@ -94,6 +93,9 @@ public sealed class JobSweep(
         await using var session = changes.Open();
         var change = await changes.LockAsync(session, jobId, cancellationToken);
         if (change is null || !IsSilent(change.Progress)) return;
+
+        // Its pages wait behind those of other jobs, or another instance is at work on them
+        if (await JobMessages.AreOpenAsync(session.Connection!, jobId, cancellationToken)) return;
 
         var job = await session.LoadAsync<Job>(jobId, cancellationToken);
         var lost = await session

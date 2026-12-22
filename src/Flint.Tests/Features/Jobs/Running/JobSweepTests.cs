@@ -5,6 +5,8 @@ using Flint.Infrastructure.Blobs;
 using Flint.Infrastructure.Persistence;
 using Flint.Tests.Features.Jobs.Support;
 using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -86,15 +88,36 @@ public class JobSweepTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_Whose_Message_Still_Waits_Behind_Others_The_Job_Is_Left_Alone()
+    {
+        // Arrange
+        var site = NewSite();
+        var id = await GivenStrandedJobAsync(site);
+        var pages = await PagesOfAsync(id);
+        await using var scope = Host.Services.CreateAsyncScope();
+        var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
+        await bus.ScheduleAsync(new ScrapeJobPage(id, pages[0].Id), TimeSpan.FromHours(1));
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        await using var session = NewSession();
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+
+        // Assert
+        site.Visits.Should().BeEmpty();
+        progress!.LastProgressAt.Should().BeOnOrBefore(Fixture.Clock.GetUtcNow() - JobSweep.Silence);
+    }
+
+    [Fact]
     public async Task Given_An_Expired_Job_Its_Pages_And_Results_Go_And_The_Job_Stays()
     {
         // Arrange
         var id = await StartAsync(Batch(NewSite().Urls(3)));
         await WaitForEndAsync(id);
         var pages = await PagesOfAsync(id);
-        await GivenExpiredAsync(id);
 
         // Act
+        Fixture.Clock.Advance(TimeSpan.FromHours(new JobsOptions().RetentionHours));
         await Sweep.SweepAsync(Ct);
         var left = await PagesOfAsync(id);
         await using var blob = await Service<IBlobStore>().OpenAsync(pages[0].ResultBlob!, Ct);
@@ -189,20 +212,6 @@ public class JobSweepTests(JobsFixture fixture) : JobsTestBase(fixture)
         };
 
         session.Store(silent);
-        await session.SaveChangesAsync(Ct);
-    }
-
-    private async Task GivenExpiredAsync(Guid id)
-    {
-        await using var session = NewSession();
-        var progress = await session.LoadAsync<JobProgress>(id, Ct);
-
-        var expired = progress! with
-        {
-            PagesExpireAt = Fixture.Clock.GetUtcNow()
-        };
-
-        session.Store(expired);
         await session.SaveChangesAsync(Ct);
     }
 }
