@@ -107,7 +107,7 @@ public static partial class SourceRules
         lines.Select((line, index) => (index + 1, line));
 
     // What a string or a comment holds is no code
-    private static string CodeOf(string line)
+    public static string CodeOf(string line)
     {
         var code = Literal().Replace(line, "\"\"");
         var comment = code.IndexOf("//", StringComparison.Ordinal);
