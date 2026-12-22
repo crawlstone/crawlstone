@@ -1,5 +1,8 @@
+using Flint.Features.Settings;
+using Flint.Infrastructure.Retention;
 using JasperFx.Events.Projections;
 using Marten;
+using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Audit;
 
@@ -12,6 +15,7 @@ public static class AuditRegistration
             services.AddSingleton<AuditLog>();
             services.AddAuditSource<SettingsAuditSource>();
             services.ConfigureMarten(Configure);
+            services.AddRetention<AuditEntry>(entry => entry.At, RetentionOf);
 
             return services;
         }
@@ -19,6 +23,15 @@ public static class AuditRegistration
         // For a feature above this one: its events, whose changes the audit log tells
         public IServiceCollection AddAuditSource<TSource>() where TSource : class, IAuditSource =>
             services.AddSingleton<IAuditSource, TSource>();
+    }
+
+    private static TimeSpan? RetentionOf(IServiceProvider services)
+    {
+        var options = services.GetRequiredService<IOptionsMonitor<RetentionOptions>>();
+
+        return options.CurrentValue.AuditDays is > 0 and var days
+            ? TimeSpan.FromDays(days)
+            : null;
     }
 
     private static void Configure(IServiceProvider services, StoreOptions options)

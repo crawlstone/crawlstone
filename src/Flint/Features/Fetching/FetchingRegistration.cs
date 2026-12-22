@@ -7,6 +7,7 @@ using Flint.Features.Fetching.Ladder;
 using Flint.Features.Fetching.Politeness;
 using Flint.Features.Fetching.Robots;
 using Flint.Features.Proxies.Checking;
+using Flint.Infrastructure.Retention;
 using Marten;
 
 namespace Flint.Features.Fetching;
@@ -34,6 +35,8 @@ public static class FetchingRegistration
             services.AddSingleton<IPageFetcher, PageFetcher>();
             services.ConfigureMarten(options => options.Schema.For<HostProfile>().Index(profile => profile.Until));
             services.ConfigureMarten(options => options.Schema.For<RobotsEntry>().Index(entry => entry.ExpiresAt));
+            services.AddRetention<HostProfile>(profile => profile.Until);
+            services.AddRetention<RobotsEntry>(entry => entry.ExpiresAt);
 
             return services;
         }

@@ -1,3 +1,4 @@
+using Flint.Infrastructure.Retention;
 using Marten;
 using Weasel.Postgresql.Tables;
 
@@ -23,6 +24,10 @@ public sealed class BlobTable(string schema)
     public string Keep => $"update {QualifiedName} set expires_at = $2 where token = $1";
 
     public string Delete => $"delete from {QualifiedName} where token = $1";
+
+    public string DeleteExpired =>
+        ExpiredRows.Delete(
+            QualifiedName, $"select id from {QualifiedName} where expires_at <= $1 order by expires_at limit $2");
 
     // Brought up to date on startup with Marten's own tables
     public static void Configure(StoreOptions options)

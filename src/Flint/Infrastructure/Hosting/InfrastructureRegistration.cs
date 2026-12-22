@@ -8,6 +8,7 @@ using Flint.Infrastructure.Live;
 using Flint.Infrastructure.Messaging;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Rendering;
+using Flint.Infrastructure.Retention;
 using Flint.Infrastructure.Telemetry;
 
 namespace Flint.Infrastructure.Hosting;
@@ -32,6 +33,7 @@ public static class InfrastructureRegistration
             builder.Services.AddFlintAuthorization();
             builder.Services.AddFlintRendering();
             builder.Services.AddFlintBlobs();
+            builder.Services.AddFlintRetention();
             builder.Services.AddFlintLiveFeed();
 
             return builder;
