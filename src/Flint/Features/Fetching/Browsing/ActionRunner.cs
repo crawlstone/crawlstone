@@ -40,6 +40,8 @@ internal sealed class ActionRunner(
 
     private readonly List<string> _warnings = [];
 
+    private readonly CallerScript _callerScript = new(page, session, clock);
+
     // All results together, so that fifty screenshots are not fifty times the limit of one
     private long _bytes;
 
@@ -76,7 +78,7 @@ internal sealed class ActionRunner(
             : limits.LongestAction;
 
         using var limit = new Deadline(time, clock, cancellationToken);
-        var performing = PerformAsync(index, action, limit.Token);
+        var performing = PerformAsync(action, limit.Token);
 
         try
         {
@@ -85,6 +87,10 @@ internal sealed class ActionRunner(
         catch (OperationCanceledException) when (limit.HasPassed)
         {
             throw Failure(index, action, TimedOut(action));
+        }
+        catch (ScriptFailedException exception)
+        {
+            throw Failure(index, action, exception.Message, exception);
         }
         catch (PlaywrightException exception) when (!page.IsClosed)
         {
@@ -97,7 +103,7 @@ internal sealed class ActionRunner(
         }
     }
 
-    private Task PerformAsync(int index, PageAction action, CancellationToken cancellationToken) =>
+    private Task PerformAsync(PageAction action, CancellationToken cancellationToken) =>
         action switch
         {
             WaitAction wait => WaitAsync(wait, cancellationToken),
@@ -114,7 +120,7 @@ internal sealed class ActionRunner(
 
             ScrapeAction => ScrapeAsync(),
 
-            ScriptAction script => RunScriptAsync(index, script, cancellationToken),
+            ScriptAction script => RunScriptAsync(script, cancellationToken),
 
             PdfAction pdf => PrintAsync(pdf),
 
@@ -230,11 +236,9 @@ internal sealed class ActionRunner(
         _scrapes.Add(new CapturedPage(visit.CurrentUrl, Encoding.UTF8.GetString(html)));
     }
 
-    private async Task RunScriptAsync(int index, ScriptAction script, CancellationToken cancellationToken)
+    private async Task RunScriptAsync(ScriptAction script, CancellationToken cancellationToken)
     {
-        var output = await new CallerScript(page, session).RunAsync(script.Source)
-            ?? throw Failure(index, script, "returned more than 1 MB");
-
+        var output = await _callerScript.RunAsync(script.Source, cancellationToken);
         Count(output.Value is { } value ? Encoding.UTF8.GetByteCount(value.GetRawText()) : 0);
         _outputs.Add(output);
         await SettleAsync(cancellationToken);
@@ -280,9 +284,6 @@ internal sealed class ActionRunner(
 
     private static FlintException Translate(int index, PageAction action, PlaywrightException exception)
     {
-        if (exception.Message.Contains(CallerScript.ScriptThrew))
-            return Failure(index, action, "threw an error");
-
         if (exception.Message.Contains("Unknown key"))
             return Failure(index, action, "names a key the browser does not know");
 

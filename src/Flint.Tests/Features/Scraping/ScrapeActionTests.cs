@@ -164,6 +164,22 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         error.Message.Should().Be($"actions[0] (script) {why}");
     }
 
+    [Theory]
+    [InlineData("JSON.stringify = () => 5; 7")]
+    [InlineData("JSON.stringify = () => 'no JSON'; 7")]
+    [InlineData("Object.prototype.then = done => done('x'.repeat(3000000)); 7")]
+    public async Task Given_A_Script_That_Changes_The_Language_Its_Value_Is_The_Result(string source)
+    {
+        // Arrange
+        var request = With(ActionSite(), new ScriptAction { Source = source });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(7);
+    }
+
     [Fact]
     public async Task Given_A_Click_To_An_Address_Flint_Never_Visits_The_Request_Is_Refused()
     {
