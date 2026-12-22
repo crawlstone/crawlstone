@@ -1,0 +1,28 @@
+@* What tools/qa/twice.js presses twice: each action says below how often it ran, except that every press of "Move down" counts *@
+<div class="gallery-row" id="once">
+    <Button OnClick='() => RunAsync("button")'>Save limits</Button>
+    <Button Variant="ButtonVariant.Outline" OnClick='() => Count("instant")'>Mark as read</Button>
+    <Button Variant="ButtonVariant.Outline" Repeats="true" OnClick='() => Count("repeating")'>Move down</Button>
+    <DropdownMenu Items="Menu">
+        <Trigger>
+            <Button Variant="ButtonVariant.Outline" @attributes="context">Proxy actions</Button>
+        </Trigger>
+    </DropdownMenu>
+    <Button Variant="ButtonVariant.Outline" OnClick="() => _paletteOpen = true">Run a command</Button>
+    @if (_asked)
+    {
+        <Button Variant="ButtonVariant.Destructive" OnClick="Remove">Remove proxy</Button>
+    }
+    else
+    {
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _asked = true">Ask to remove</Button>
+    }
+</div>
+<Form Class="gallery-row" id="once-form" aria-label="Rename a key" OnSubmit='() => RunAsync("form")'>
+    <FormField Label="New name">
+        <Input @bind-Value="_name" autocomplete="off" />
+    </FormField>
+    <Button Type="ButtonType.Submit">Rename</Button>
+</Form>
+<p class="text-secondary" role="status">@Told</p>
+<CommandPalette Title="Commands of the gallery" Items="Commands" @bind-Open="_paletteOpen" />
