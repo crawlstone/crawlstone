@@ -3,8 +3,8 @@ using Microsoft.Playwright;
 namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
-/// Counts what a page makes Playwright's process keep, which has no bound of its own: messages of any length, from
-/// frames and workers too, and every request. All pages of a Chrome share that process.
+/// Counts what a page makes Playwright's process keep, which has no bound of its own: messages, from frames and
+/// workers too, and requests with their addresses and bodies, of any length. All pages of a Chrome share that process.
 /// </summary>
 internal sealed class PageFlood
 {
@@ -33,23 +33,27 @@ internal sealed class PageFlood
     public static PageFlood Watch(IBrowserContext context)
     {
         var flood = new PageFlood();
-        context.Request += (_, _) => flood.AddRequest();
+        context.Request += (_, request) => flood.AddRequest(request);
         context.Console += (_, message) => flood.AddMessage(message.Text);
         context.WebError += (_, error) => flood.AddMessage(error.Error);
 
         return flood;
     }
 
-    private void AddRequest()
+    private void AddRequest(IRequest request)
     {
+        Add(request.Url.Length + (request.PostDataBuffer?.Length ?? 0));
         if (Interlocked.Increment(ref _requests) > MostRequests) _passed.TrySetResult();
     }
 
     private void AddMessage(string text)
     {
-        var isPassed = Interlocked.Add(ref _characters, text.Length) > MostCharacters
-            || Interlocked.Increment(ref _messages) > MostMessages;
+        Add(text.Length);
+        if (Interlocked.Increment(ref _messages) > MostMessages) _passed.TrySetResult();
+    }
 
-        if (isPassed) _passed.TrySetResult();
+    private void Add(long characters)
+    {
+        if (Interlocked.Add(ref _characters, characters) > MostCharacters) _passed.TrySetResult();
     }
 }

@@ -15,6 +15,8 @@ public class PageFloodTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData(Writing)]
     [InlineData("setInterval(() => { for (let i = 0; i < 9000; i++) console.log(i); }, 1);")]
     [InlineData("setInterval(() => { throw 'x'.repeat(5e6); }, 1);")]
+    [InlineData("const body = 'x'.repeat(4e6); setInterval(() => fetch('/', { method: 'POST', body }).catch(() => {}), 10);")]
+    [InlineData("const url = '/?' + 'x'.repeat(1e6); setInterval(() => fetch(url).catch(() => {}), 10);")]
     [InlineData("let i = 0; setInterval(() => { for (let k = 0; k < 200; k++) fetch('/' + i++).catch(() => {}); }, 1);")]
     public async Task Given_A_Flood_The_Page_Is_Ended_And_The_Next_One_Loads(string script)
     {
