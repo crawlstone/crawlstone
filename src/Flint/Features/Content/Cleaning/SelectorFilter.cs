@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Cleaning;
 
@@ -19,17 +20,10 @@ public static class SelectorFilter
         var matches = SelectorMatcher.Select(body.Owner!.DocumentElement, selectors, cancellationToken);
         if (matches.Contains(body) || matches.Contains(body.Owner!.DocumentElement)) return true;
 
-        var taken = new HashSet<IElement>();
-        var kept = new List<IElement>();
-
-        // Document order lists a parent first, whose children then come with it
-        foreach (var match in matches.Where(body.Contains))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (match.ParentElement is { } parent && taken.Contains(parent)) taken.Add(match);
-            else if (taken.Add(match)) kept.Add(match);
-        }
-
+        // A match inside another one comes with it
+        var kept = matches
+            .Where(body.Contains)
+            .Outermost();
         body.TextContent = "";
 
         foreach (var element in kept)

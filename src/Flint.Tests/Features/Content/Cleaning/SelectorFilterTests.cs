@@ -101,4 +101,18 @@ public class SelectorFilterTests : UnitTestBase
         // Assert
         document.Body!.TextContent.Trim().Should().Be("four");
     }
+
+    [Fact]
+    public void Given_A_Match_Deep_Inside_Another_It_Is_Kept_Once_In_Its_Place()
+    {
+        // Arrange
+        const string html = "<section><div><p>one</p></div><b>two</b></section><p>three</p>";
+        var document = HtmlDom.Parse(html, Ct);
+
+        // Act
+        SelectorFilter.Include(document.Body!, ["p", "section"], Ct);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be(html);
+    }
 }
