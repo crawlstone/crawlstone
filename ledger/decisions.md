@@ -840,3 +840,18 @@ From `ledger/reports/S29A-1.md`: two ways a full page comes back empty as a succ
   - **L2, high.** `Fetching/Judging/`: a page with parts streamed by React (`<div hidden id="S:n">`) needs the browser. F:Content stays with S28B.
   - **The net.** In F:Scraping a 200 whose markdown is empty although its HTML isn't gets a warning and is not cached. S13 works in F:Scraping too:
     F14 changes only what this needs.
+
+## UX review of S26 (2026-12-22)
+
+BLOCK. A fresh builder in the same worktree fixes UX26-1 to 8, then a second UX look. Granted for it: `DataTable` and `DropdownMenu` in
+`Components/Ui/` with their tests; S25, which also works there, takes them in when it rebases.
+
+- **UX26-1, high.** A row menu acts on the wrong proxy when rows move under it. A row, its menu and its focus belong to an id, never to a place in the
+  list, in `DataTable` itself, so that every table is safe. Test: a row sorted in above while the menu is open, then Remove and Disable.
+- **UX26-2.** The edit sheet shows the result of the test just run.
+- **UX26-3.** Home, End and the arrows in an open menu don't scroll the page or table.
+- **UX26-4.** "Clear filters" and "Back" in the import leave the focus in the search field and the textarea.
+- **UX26-5.** A menu's text starts at the left, whatever the cell around it says.
+- **UX26-6.** A refused Add or Save puts the focus into the first wrong field.
+- **UX26-7.** At 390 px the name gets the room the actions don't need; in the sheet the last test isn't hidden by its footer.
+- **UX26-8.** Saving a proxy that was removed elsewhere says so where people look, and Test and Save are no longer offered.

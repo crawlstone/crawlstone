@@ -134,7 +134,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
 - S23 in slot 3: UX23-1 to 8 fixed, second UX look running, then land, then its code reviewer (feature, medium).
-- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), in UX review; then land, then its code reviewer (risky, high).
+- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX BLOCK, UX26-1 to 8 being fixed; then a second UX
+  look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and the UX fixes of S22
   (slot 2, UX22-1 to 6), then a second UX look, then land.
 - Next: F14 as soon as F13 and S26 have landed. Nothing else to launch from the sequence: all that could start has a lead ("Slice leads").
