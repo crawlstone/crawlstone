@@ -5,7 +5,10 @@ using Microsoft.Playwright;
 
 namespace Flint.Features.Fetching.Browsing;
 
-/// <summary>Performs a request's actions in order, each within its own limit.</summary>
+/// <summary>
+/// Performs a request's actions in order, each within its own limit, and stops where the page strays from the caller's
+/// site.
+/// </summary>
 internal sealed class ActionRunner(
     PageVisit visit, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock, PageLimits limits,
     ActionProgress progress)
@@ -58,7 +61,10 @@ internal sealed class ActionRunner(
 
     private readonly PagePrinter _printer = new(session);
 
-    private readonly CallerScript _callerScript = new(page, session, clock);
+    private readonly CallerScript _callerScript = new(page, session, clock)
+    {
+        Check = visit.Bounds.Check
+    };
 
     // All results together, so that fifty screenshots are not fifty times the limit of one
     private long _bytes;
@@ -70,8 +76,11 @@ internal sealed class ActionRunner(
 
         for (var index = 0; index < actions.Count; index++)
         {
-            progress.Begin(NameOf(index, actions[index]), index, actions.Count);
-            await RunWithinLimitAsync(index, actions[index], cancellationToken);
+            if (!await TryRunAsync(index, actions, cancellationToken))
+            {
+                _warnings.Add($"The page left its site by itself, so {NameOf(index, actions[index])} did not run.");
+                break;
+            }
 
             // A refused address leaves the browser on its error page
             visit.EnsureArrived();
@@ -92,6 +101,24 @@ internal sealed class ActionRunner(
         return new PerformedActions(results, _warnings);
     }
 
+    // False when the page is on another site by then, for which the action was not meant
+    private async Task<bool> TryRunAsync(
+        int index, IReadOnlyList<PageAction> actions, CancellationToken cancellationToken)
+    {
+        if (visit.Bounds.HasStrayed) return false;
+        progress.Begin(NameOf(index, actions[index]), index, actions.Count);
+
+        try
+        {
+            await RunWithinLimitAsync(index, actions[index], cancellationToken);
+            return true;
+        }
+        catch (PageStrayedException)
+        {
+            return false;
+        }
+    }
+
     private async Task RunWithinLimitAsync(int index, PageAction action, CancellationToken cancellationToken)
     {
         var time = action is WaitAction { Milliseconds: { } asked }
@@ -107,6 +134,8 @@ internal sealed class ActionRunner(
         }
         catch (OperationCanceledException) when (limit.HasPassed)
         {
+            if (visit.Bounds.HasStrayed) throw new PageStrayedException();
+
             throw Failure(index, action, TimedOut(action));
         }
         catch (ActionFailedException exception)
@@ -175,7 +204,7 @@ internal sealed class ActionRunner(
         if (click.All)
             await ClickAllAsync(click.Selector, options, cancellationToken);
         else
-            await FirstOf(click.Selector).ClickAsync(options);
+            await ClickAsync(FirstOf(click.Selector), options, cancellationToken);
 
         await SettleAsync(cancellationToken);
     }
@@ -193,13 +222,31 @@ internal sealed class ActionRunner(
             if (next >= count) return;
 
             var shown = visit.PageRequest;
-            await all.Nth(next).ClickAsync(options);
+            await ClickAsync(all.Nth(next), options, cancellationToken);
             if (visit.PageRequest != shown) await SettleAsync(cancellationToken);
 
             // A click may take its own element away, which moves the others up
             var gone = Math.Max(0, count - await all.CountAsync());
             next = Math.Max(0, next + 1 - gone);
         }
+    }
+
+    // The page may stray while the click waits for its element, and the next site may have one like it
+    private async Task ClickAsync(ILocator target, LocatorClickOptions options, CancellationToken cancellationToken)
+    {
+        if (!visit.Bounds.IsLifted)
+        {
+            var onlyWait = new LocatorClickOptions(options)
+            {
+                Trial = true
+            };
+
+            await target.ClickAsync(onlyWait);
+        }
+
+        visit.Bounds.Check(cancellationToken);
+        visit.Bounds.Lift();
+        await target.ClickAsync(options);
     }
 
     // What the last click brings may take a moment
@@ -225,15 +272,33 @@ internal sealed class ActionRunner(
             await FirstOf(selector).FocusAsync(options);
         }
 
-        await page.Keyboard.TypeAsync(type.Text);
+        await EnterAsync(type.Text, cancellationToken);
         await SettleAsync(cancellationToken);
+    }
+
+    private async Task EnterAsync(string text, CancellationToken cancellationToken)
+    {
+        // It is typed as Enter, which sends a form
+        var hasLineBreak = text.AsSpan().ContainsAny('\r', '\n');
+
+        // Or another page that comes meanwhile gets the rest of the text
+        using var hold = visit.Bounds.IsLifted || hasLineBreak ? null : visit.Hold();
+
+        visit.Bounds.Check(cancellationToken);
+        if (hasLineBreak) visit.Bounds.Lift();
+        await page.Keyboard.TypeAsync(text);
     }
 
     private async Task PressAsync(PressAction press, CancellationToken cancellationToken)
     {
+        visit.Bounds.Check(cancellationToken);
+        if (!IsTab(press)) visit.Bounds.Lift();
         await page.Keyboard.PressAsync(press.Key);
         await SettleAsync(cancellationToken);
     }
+
+    // From one field to the next, as in a login. Any other key may send a form
+    private static bool IsTab(PressAction press) => press.Key is "Tab" or "Shift+Tab";
 
     private async Task ScrollAsync(ScrollAction scroll, CancellationToken cancellationToken)
     {
@@ -291,6 +356,7 @@ internal sealed class ActionRunner(
     private async Task RunScriptAsync(ScriptAction script, CancellationToken cancellationToken)
     {
         var output = await _callerScript.RunAsync(script.Source, cancellationToken);
+        visit.Bounds.Lift();
         Count(output.Value is { } value ? Encoding.UTF8.GetByteCount(value.GetRawText()) : 0);
         _outputs.Add(output);
         await SettleAsync(cancellationToken);

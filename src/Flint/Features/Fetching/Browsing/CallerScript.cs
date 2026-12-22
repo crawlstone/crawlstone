@@ -94,6 +94,9 @@ internal sealed class CallerScript
             _begun = call?.GetProperty("payload").GetString();
     }
 
+    /// <summary>Asked on each page right before a script starts there; it throws when the script must not.</summary>
+    public Action<CancellationToken> Check { private get; init; } = token => token.ThrowIfCancellationRequested();
+
     // Told ahead of whatever becomes of the call that started it
     private bool HasBegun => _begun == $"{_run}";
 
@@ -104,7 +107,7 @@ internal sealed class CallerScript
 
         try
         {
-            var world = await StartAsync(source);
+            var world = await StartAsync(source, cancellationToken);
             var outcome = await TakeAsync(world, cancellationToken);
 
             return ScriptOutcome.Read(outcome);
@@ -117,11 +120,11 @@ internal sealed class CallerScript
     }
 
     // The world it runs in
-    private async Task<int> StartAsync(string source)
+    private async Task<int> StartAsync(string source, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            if (await TryStartAsync(source) is { } world) return world;
+            if (await TryStartAsync(source, cancellationToken) is { } world) return world;
 
             // Nothing of the script has run, and the next page has a world too
             _runner = null;
@@ -131,7 +134,7 @@ internal sealed class CallerScript
     }
 
     // Null when the page left before the script could begin
-    private async Task<int?> TryStartAsync(string source)
+    private async Task<int?> TryStartAsync(string source, CancellationToken cancellationToken)
     {
         var isPassedOn = false;
 
@@ -141,6 +144,9 @@ internal sealed class CallerScript
             if (_runner is null) return null;
 
             var world = await IsolatedWorld.CreateAsync(_session, World);
+
+            // The runner is of this page alone, so the script starts here or not at all
+            Check(cancellationToken);
             isPassedOn = true;
             await CallAsync(world, Start, $"{_run}", source, ScriptOutcome.MostCharacters);
 

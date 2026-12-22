@@ -18,6 +18,9 @@ internal sealed class PageActivity
     // What answered with the page Chrome shows now
     private IResponse? _shown;
 
+    // The last one the page didn't follow: it brought nothing, a file, or was broken off
+    private IRequest? _idle;
+
     private int _started;
 
     public PageActivity(IPage page)
@@ -27,7 +30,7 @@ internal sealed class PageActivity
         page.FrameNavigated += (_, frame) => OnNavigated(frame);
         page.Request += (_, request) => OnStarted(request);
         page.Response += (_, response) => OnAnswered(response);
-        page.RequestFailed += (_, request) => OnEnded(request);
+        page.RequestFailed += (_, request) => OnFailed(request);
         page.RequestFinished += (_, request) => OnEnded(request);
     }
 
@@ -44,6 +47,13 @@ internal sealed class PageActivity
     /// <summary>The last answer for the page itself that was no redirect.</summary>
     public IResponse? Response { get; private set; }
 
+    /// <summary>Whether the page stayed where it was when it was told to go there.</summary>
+    public bool HasStayedFrom(Uri address) =>
+        _idle is { } idle
+        && Uri.TryCreate(idle.Url, UriKind.Absolute, out var url)
+        && Uri.Compare(
+            url, address, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0;
+
     private void OnStarted(IRequest request)
     {
         Interlocked.Increment(ref _started);
@@ -55,7 +65,10 @@ internal sealed class PageActivity
     {
         // Its body never ends
         if (IsEventStream(response)) OnEnded(response.Request);
-        if (IsPageItself(response.Request) && !IsRedirect(response) && !StaysOnPage(response)) Response = response;
+        if (!IsPageItself(response.Request) || IsRedirect(response)) return;
+
+        if (StaysOnPage(response)) _idle = response.Request;
+        else Response = response;
     }
 
     private void OnNavigated(IFrame frame)
@@ -67,7 +80,15 @@ internal sealed class PageActivity
     private void OnDownload()
     {
         Response = _shown;
+        _idle = Request;
         _download.TrySetResult();
+    }
+
+    // One that fails for another reason leaves the page on an address of Chrome's own
+    private void OnFailed(IRequest request)
+    {
+        OnEnded(request);
+        if (IsPageItself(request)) _idle = request;
     }
 
     private void OnEnded(IRequest request) => _loading.TryRemove(request, out _);

@@ -26,6 +26,15 @@ internal sealed class RequestHook
 
     private readonly string _languages;
 
+    private readonly NamedSite _site;
+
+    private readonly Lock _changing = new();
+
+    private Uri _heading;
+
+    // Ends with whatever keeps the page where it is
+    private Task _held = Task.CompletedTask;
+
     private RequestHook(ICDPSession session, GatewaySession gateway, string frame, VisitPlan plan)
     {
         _frame = frame;
@@ -34,7 +43,27 @@ internal sealed class RequestHook
         _admit = plan.Admit;
         _request = plan.Request;
         _languages = plan.Languages;
+        _heading = plan.Request.Url;
+        _site = new NamedSite(plan.Request.Url);
         _headers = RequestHeaders.ForBrowser(plan.Request.Headers);
+    }
+
+    /// <summary>Where the page itself went last, known before Chrome sends the request.</summary>
+    public Uri Heading
+    {
+        get
+        {
+            lock (_changing) return _heading;
+        }
+    }
+
+    /// <summary>Keeps the page from leaving for another site than the caller's until the result is disposed.</summary>
+    public IDisposable Hold()
+    {
+        var hold = new PageHold();
+        lock (_changing) _held = hold.Ended;
+
+        return hold;
     }
 
     /// <summary>Why the last hop was not allowed, or null.</summary>
@@ -79,7 +108,7 @@ internal sealed class RequestHook
         {
             var target = paused.GetProperty("request");
             if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url)) return;
-            if (IsPageItself(paused)) await _admit(url);
+            if (IsPageItself(paused)) await LetGoAsync(url);
 
             var headers = HeadersFor(url, target.GetProperty("headers"), IsDocument(paused));
             if (IsFormOfActions(paused)) _gateway.Renew(url);
@@ -95,6 +124,21 @@ internal sealed class RequestHook
         {
             // The page is gone, or nobody waits for it any more
         }
+    }
+
+    private async Task LetGoAsync(Uri url)
+    {
+        await _admit(url);
+        Task held;
+
+        // One step, so whoever holds the page either sees where it goes or has it wait
+        lock (_changing)
+        {
+            _heading = url;
+            held = _held;
+        }
+
+        if (!_site.Covers(url)) await held;
     }
 
     private bool IsPageItself(JsonElement paused) =>

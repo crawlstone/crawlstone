@@ -18,6 +18,8 @@ internal sealed class PageVisit
 
     private const int LongestFrame = 1024 * 1024;
 
+    private const string LedElsewhere = "The address led to another site, so no action ran.";
+
     // With less a page that stands still may just wait for its data
     private const int EnoughText = 200;
 
@@ -30,6 +32,8 @@ internal sealed class PageVisit
     private readonly NetworkClock _clock;
 
     private readonly FetchRequest _request;
+
+    private readonly NamedSite _site;
 
     private readonly GatewaySession _gateway;
 
@@ -51,8 +55,10 @@ internal sealed class PageVisit
         _limits = plan.Limits;
         _gateway = gateway;
         _request = plan.Request;
+        _site = new NamedSite(plan.Request.Url);
         _activity = new PageActivity(page);
         _scripts = new PageScripts(session);
+        Bounds = new ActionBounds(this);
         page.Crash += (_, _) => _crash.TrySetResult();
     }
 
@@ -98,6 +104,8 @@ internal sealed class PageVisit
         if (!IsHtml(response)) return await ReadFileAsync(response);
         if (_request.Needs.Actions is []) return await ReadPageAsync(response, cancellationToken);
 
+        if (!IsAtHome) return await ReadWithoutActionsAsync(response, cancellationToken);
+
         var hadDownload = HasStartedDownload;
         var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
@@ -108,6 +116,18 @@ internal sealed class PageVisit
         {
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
+        };
+    }
+
+    // What they type was meant for the site the caller named
+    private async Task<FetchedPage> ReadWithoutActionsAsync(IResponse response, CancellationToken cancellationToken)
+    {
+        var page = await ReadPageAsync(response, cancellationToken);
+
+        return page with
+        {
+            Actions = new ActionResults(),
+            Warnings = [.. page.Warnings, LedElsewhere]
         };
     }
 
@@ -158,6 +178,15 @@ internal sealed class PageVisit
 
     /// <summary>The last request for the page itself, another one once the page leaves.</summary>
     public IRequest? PageRequest => _activity.Request;
+
+    public ActionBounds Bounds { get; }
+
+    /// <summary>Whether the page stands on the site the caller named and is not on its way to another one.</summary>
+    public bool IsAtHome =>
+        _site.Covers(_page.Url) && (_site.Covers(_hook.Heading) || _activity.HasStayedFrom(_hook.Heading));
+
+    /// <summary>Keeps the page on that site until the result is disposed.</summary>
+    public IDisposable Hold() => _hook.Hold();
 
     /// <summary>Fails when the page stands on an address Flint refused or never reached.</summary>
     public void EnsureArrived() => Arrived();
