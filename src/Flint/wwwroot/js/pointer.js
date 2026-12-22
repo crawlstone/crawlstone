@@ -1,5 +1,5 @@
 // Highlights follow the pointer without a message per move: .NET hears of an option only when the pointer is on one
-// that is not highlighted, so moving within an option, or over the highlighted one, sends nothing. A list's options
+// that is not highlighted, one call at a time, so moving over the highlighted one sends nothing. A list's options
 // carry data-option, and the highlighted one data-active="true" or the focus; a disabled one counts as none.
 // Imported by Primitives/PointerHighlight.cs.
 
@@ -9,7 +9,7 @@ export function watch(list, target, reportsLeave) {
     if (!list) return;
     release(list);
 
-    // The option the pointer is on, and the one .NET was told of and has not highlighted
+    // The option the pointer is on, and the one .NET was told of and has not answered for
     let over = null;
     let told = null;
     let wheeled = false;
@@ -37,8 +37,8 @@ export function watch(list, target, reportsLeave) {
         told = option;
         await call("PointerOverAsync", Number(option.dataset.option), event.pointerType);
 
-        // Highlighted now, so a later move that finds it without the highlight tells again
-        if (told === option && isActive(option)) told = null;
+        // Answered: a later move tells again if the option did not become active or lost the highlight since
+        if (told === option) told = null;
     };
 
     const onWheel = async () => {

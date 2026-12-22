@@ -195,3 +195,4 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   and the same page would come twice.
 - A page of a job waits (a delay, a slow host, a free worker) before `PageRunner` starts its scrape. A wait inside the
   scrape uses up the page's timeout and a worker of all jobs.
+- No suite test runs `wwwroot/js/pointer.js`: a change of it runs `tools/qa/hover.js` against the running app.
