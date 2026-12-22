@@ -130,6 +130,22 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_React_Streams_All_Of_It_Comes_Over_Http()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Streamed));
+
+        // Act
+        var result = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        result.Fetch.Rung.Should().Be(FetchRung.Http);
+        result.Markdown.Should().Contain(Scraping.Text);
+        result.Markdown.Should().Contain(Scraping.Changed);
+        result.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_A_Page_Whose_Text_Is_Lost_The_Result_Warns_And_The_Page_Is_Not_Cached()
     {
         // Arrange
