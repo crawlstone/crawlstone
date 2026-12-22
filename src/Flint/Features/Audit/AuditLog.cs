@@ -19,13 +19,12 @@ public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sou
         await using var session = store.QuerySession();
         var actors = await session
             .Query<AuditEntry>()
-            .Where(entry => entry.Actor != null)
             .Select(entry => entry.Actor!)
             .Distinct()
             .Take(MostActors)
             .ToListAsync(cancellationToken);
 
-        return [.. actors.Order(StringComparer.CurrentCultureIgnoreCase)];
+        return [.. actors.OfType<string>().Order(StringComparer.CurrentCultureIgnoreCase)];
     }
 
     /// <summary>

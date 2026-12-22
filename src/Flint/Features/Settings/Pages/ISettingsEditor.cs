@@ -1,0 +1,24 @@
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Settings;
+
+namespace Flint.Features.Settings.Pages;
+
+/// <summary>What the settings page reads and changes.</summary>
+public interface ISettingsEditor
+{
+    IReadOnlyList<SettingsSection> Sections { get; }
+
+    /// <summary>Every setting as the database holds it now; throws when it can't be read.</summary>
+    Task<IReadOnlyList<SettingState>> ListAsync(CancellationToken cancellationToken);
+
+    Task<SettingResult> ChangeAsync(
+        string path, string value, int expectedVersion, Caller by, CancellationToken cancellationToken);
+
+    Task<SettingResult> ResetAsync(string path, int expectedVersion, Caller by, CancellationToken cancellationToken);
+
+    // Whether Flint can make a new value for the secret itself
+    bool CanRotate(string path);
+
+    /// <summary>The new secret, shown this once; null when the setting changed since `expectedVersion`.</summary>
+    Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken);
+}

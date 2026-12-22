@@ -1,0 +1,147 @@
+@using Flint.Infrastructure.Settings
+
+<div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
+    <form class="setting-form" @onsubmit="SaveAsync" novalidate>
+        <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"
+                   Description="@Definition.Help" Error="@_error">
+            @if (Definition.IsSecret)
+            {
+                @if (_replacing)
+                {
+                    <Input @ref="_input" Type="InputType.Password" Value="@_draft" ValueChanged="Type"
+                           autocomplete="new-password" spellcheck="false" Disabled="_pending" />
+                }
+                else
+                {
+                    <div class="setting-secret">
+                        <StatusDot Tone="@(State.IsSet ? Tone.Success : Tone.Neutral)">
+                            @(State.IsSet ? "Set" : "Not set")
+                        </StatusDot>
+                        <Button @ref="_replace" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
+                                OnClick="Replace" Disabled="_pending">
+                            @(State.IsSet ? "Replace" : "Set value")
+                            <span class="sr-only">@Definition.Label</span>
+                        </Button>
+                        @if (Editor.CanRotate(Path))
+                        {
+                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Disabled="_pending"
+                                    OnClick="() => _confirmingRotate = true">
+                                Rotate secret
+                            </Button>
+                        }
+                    </div>
+                }
+            }
+            else if (Definition.Kind is SettingKind.Switch)
+            {
+                <Switch Checked="@(State.Value == "true")" CheckedChanged="ToggleAsync" />
+            }
+            else if (Definition.Kind is SettingKind.Choice)
+            {
+                <Select @ref="_select" TValue="string" Value="@State.Value" ValueChanged="ChooseAsync" Items="Definition.Choices"
+                        ItemText="SettingWords.ValueOf" />
+            }
+            else if (Definition.Kind is SettingKind.List)
+            {
+                <Textarea @ref="_textarea" Value="@Shown" ValueChanged="Type" Rows="4" spellcheck="false"
+                          Disabled="_pending" />
+            }
+            else
+            {
+                <Input @ref="_input" Value="@Shown" ValueChanged="Type" spellcheck="false" Disabled="_pending"
+                       inputmode="@InputModeOf(Definition.Kind)" />
+            }
+        </FormField>
+
+        @if (_elsewhere)
+        {
+            <p class="setting-elsewhere" role="alert">
+                @(State.ChangedBy ?? "Someone") changed this just now.
+                @if (_draft is not null)
+                {
+                    <text>Your input is kept.</text>
+                }
+                @if (!Definition.IsSecret)
+                {
+                    <span class="setting-theirs">It is now: @SettingWords.DefaultOf(Definition, State.Value ?? "")</span>
+                }
+            </p>
+        }
+        @if (State.Problem is { } problem)
+        {
+            <p class="setting-problem">
+                <StatusDot Tone="Tone.Warning">@SettingWords.ProblemOf(problem)</StatusDot>
+            </p>
+        }
+
+        @if (_draft is not null || _replacing)
+        {
+            <div class="setting-actions">
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending">
+                    @(_elsewhere ? "Save over it" : "Save")
+                </Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CancelAsync"
+                        Disabled="_pending">
+                    @(_elsewhere && !Definition.IsSecret ? "Use theirs" : "Cancel")
+                </Button>
+            </div>
+        }
+    </form>
+
+    <div class="setting-meta">
+        @if (!Definition.IsSecret)
+        {
+            <span class="setting-default">
+                Default: @SettingWords.DefaultOf(Definition, State.Default ?? "")
+            </span>
+        }
+        @if (State.IsOverridden)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending" OnClick="AskResetAsync">
+                Reset to default
+                <span class="sr-only">@Definition.Label</span>
+            </Button>
+            @if (State.ChangedAt is { } at)
+            {
+                <span>Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</span>
+            }
+        }
+        <span role="status">@(_saved ? "Saved" : "")</span>
+    </div>
+</div>
+
+<Dialog Title="@($"Remove the stored {Definition.Label}?")" Open="_confirmingReset"
+        OpenChanged="open => _confirmingReset = open"
+        Description="Flint forgets the stored value and can't show it again. The default applies.">
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
+        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">Remove</Button>
+    </Footer>
+</Dialog>
+
+@if (Editor.CanRotate(Path))
+{
+    <Dialog Title="Rotate the signing secret?" Open="_confirmingRotate"
+            OpenChanged="open => _confirmingRotate = open"
+            Description="The old secret stops at once. Receivers can't verify deliveries until they have the new one.">
+        <Footer>
+            <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingRotate = false">Cancel</Button>
+            <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="RotateAsync">
+                Rotate secret
+            </Button>
+        </Footer>
+    </Dialog>
+
+    <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="false"
+            Description="Copy it into your receivers now. It isn't shown again.">
+        <ChildContent>
+            @if (_newSecret is { } secret)
+            {
+                <CodeBlock Code="@secret" />
+            }
+        </ChildContent>
+        <Footer>
+            <Button OnClick="() => _newSecret = null">I have stored it</Button>
+        </Footer>
+    </Dialog>
+}

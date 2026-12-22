@@ -1,0 +1,125 @@
+using Flint.Infrastructure.Authentication;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Live;
+using Flint.Infrastructure.Settings;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+
+namespace Flint.Features.Settings.Pages;
+
+/// <summary>The runtime settings by section, searchable over all of them, up to date with other tabs.</summary>
+public sealed partial class SettingsPage : IDisposable
+{
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
+
+    private readonly CancellationTokenSource _left = new();
+
+    private LiveRefresh? _live;
+
+    private IReadOnlyList<SettingState>? _states;
+
+    private Caller? _by;
+
+    private bool _failed;
+
+    [Inject]
+    private ISettingsEditor Editor { get; set; } = null!;
+
+    [Inject]
+    private ILiveFeed Feed { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    [Parameter]
+    public string? Section { get; set; }
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Search { get; set; }
+
+    private bool Searching => !string.IsNullOrWhiteSpace(Search);
+
+    private SettingsSection? Current =>
+        Section is null
+            ? Editor.Sections.FirstOrDefault()
+            : Editor.Sections.FirstOrDefault(section =>
+                section.Name.Equals(Section, StringComparison.OrdinalIgnoreCase));
+
+    // The section of the address, or every section's settings that match the search
+    private IReadOnlyList<(SettingsSection Section, SettingState[] States)> Shown =>
+    [
+        .. Editor.Sections
+            .Where(section => Searching || section == Current)
+            .Select(section => (section, StatesOf(section)))
+            .Where(shown => shown.Item2.Length > 0)
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _live = new LiveRefresh(
+            Feed, Time, RefreshInterval, _ => InvokeAsync(RefreshAsync), LiveTopics.Settings);
+        _by = (await Authentication).User.Caller;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _states = await Editor.ListAsync(_left.Token);
+            _failed = false;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // What is on screen stays, drafts included; only a page without anything says it failed
+            _failed = _states is null;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private SettingState[] StatesOf(SettingsSection section) =>
+    [
+        .. _states!
+            .Where(state => section.Settings.Contains(state.Definition))
+            .Where(state => !Searching || Matches(section, state.Definition))
+    ];
+
+    private bool Matches(SettingsSection section, SettingDefinition setting)
+    {
+        var sought = Search!.Trim();
+        string[] texts = [section.Title, setting.Label, setting.Help];
+
+        return texts.Any(text => text.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private Task SearchAsync(string? search)
+    {
+        var chosen = string.IsNullOrEmpty(search)
+            ? null
+            : search;
+
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("q", chosen), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private static string LinkOf(SettingsSection section) => $"/settings/{section.Name.ToLowerInvariant()}";
+
+    public void Dispose()
+    {
+        _live?.Dispose();
+        _left.Cancel();
+        _left.Dispose();
+    }
+}

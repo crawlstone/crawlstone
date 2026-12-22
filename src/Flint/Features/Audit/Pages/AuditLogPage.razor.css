@@ -1,0 +1,93 @@
+.audit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-inline-size: var(--sheet-width-lg);
+}
+
+.audit-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.audit-filters ::deep .select {
+    width: auto;
+}
+
+.audit-day h2 {
+    position: sticky;
+    inset-block-start: 0;
+    margin: 0;
+    padding-block: var(--space-2);
+    background: var(--background);
+    font-size: var(--text-md);
+}
+
+.audit-day ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.audit-entry {
+    padding-block: var(--space-3);
+    border-block-end: var(--border-width) solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.audit-sentence {
+    margin: 0;
+}
+
+.audit-meta {
+    display: flex;
+    gap: var(--space-3);
+    margin: var(--space-1) 0 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+}
+
+.audit-changes {
+    margin-block-start: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.audit-changes summary {
+    cursor: pointer;
+}
+
+.audit-changes dl {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-2) 0 0;
+}
+
+.audit-changes dt {
+    color: var(--muted-foreground);
+}
+
+.audit-changes dd {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+/* A list or a long value stays in its place and scrolls */
+.audit-value {
+    max-block-size: var(--space-16);
+    overflow: auto;
+    white-space: pre-line;
+}
+
+.audit-side {
+    color: var(--muted-foreground);
+    margin-inline-end: var(--space-2);
+}
+
+.audit ::deep .audit-older {
+    align-self: flex-start;
+}

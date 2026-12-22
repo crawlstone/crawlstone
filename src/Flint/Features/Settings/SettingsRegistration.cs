@@ -1,3 +1,4 @@
+using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Settings;
 using JasperFx.Events.Projections;
 using Marten;
@@ -20,6 +21,7 @@ public static class SettingsRegistration
             services.AddSingleton<SettingDecisions>();
             services.AddSingleton<SettingsStorage>();
             services.AddSingleton<RuntimeSettings>();
+            services.AddSingleton<ISettingsEditor, SettingsEditor>();
             services.AddHostedService<SettingsWatcher>();
             services
                 .AddHealthChecks()

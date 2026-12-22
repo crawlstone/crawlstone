@@ -1,0 +1,109 @@
+@page "/audit-log"
+
+<PageHeader Title="Audit log" />
+
+<div class="audit">
+    <div class="audit-filters" role="search" aria-label="Filter the audit log">
+        <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
+                Items="Ranges" ItemText="RangeLabel" Label="Time range" />
+        <Select TValue="string" Value="@(Area ?? "")" ValueChanged='value => ShowAsync("area", value)'
+                Items="AreaValues" ItemText='area => area.Length == 0 ? "All areas" : area' Label="Area" />
+        <Select TValue="string" Value="@(Actor ?? "")" ValueChanged='value => ShowAsync("actor", value)'
+                Items="ActorValues" ItemText='actor => actor.Length == 0 ? "Everyone" : actor' Label="Who" />
+        @if (IsNarrowed)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
+        }
+    </div>
+
+    @if (_failed && _entries is null)
+    {
+        <EmptyState Icon="IconName.TriangleExclamationPoint"
+                    Text="The audit log couldn't be read. Try again in a moment." role="alert">
+            <Action><Button Variant="ButtonVariant.Outline" OnClick="ReloadAsync">Try again</Button></Action>
+        </EmptyState>
+    }
+    else if (_entries is null)
+    {
+        <div aria-busy="true">
+            <Skeleton Lines="8" />
+        </div>
+    }
+    else if (_entries.Count == 0)
+    {
+        @if (IsNarrowed)
+        {
+            <EmptyState Text="No changes match these filters.">
+                <Action><Button Variant="ButtonVariant.Outline" OnClick="ClearAsync">Clear filters</Button></Action>
+            </EmptyState>
+        }
+        else
+        {
+            <EmptyState Icon="IconName.ShieldCheck" Text="Nothing was changed yet.">
+                <Action><a href="/settings">Go to settings</a></Action>
+            </EmptyState>
+        }
+    }
+    else
+    {
+        @foreach (var day in Days)
+        {
+            <section @key="day.Key" class="audit-day" aria-label="@AuditWords.DayOf(day.Key, Today)">
+                <h2>@AuditWords.DayOf(day.Key, Today)</h2>
+                <ol>
+                    @foreach (var entry in day)
+                    {
+                        <li @key="entry.Id" class="audit-entry">
+                            <p class="audit-sentence">
+                                <strong>@AuditWords.ActorOf(entry)</strong> @entry.Action
+                            </p>
+                            <p class="audit-meta">
+                                <RelativeTime At="entry.At" />
+                                <span>@entry.Area</span>
+                            </p>
+                            @if (entry.Changes.Count > 0)
+                            {
+                                <details class="audit-changes">
+                                    <summary>What changed<span class="sr-only">: @entry.Action</span></summary>
+                                    <dl>
+                                        @foreach (var change in entry.Changes)
+                                        {
+                                            <dt>@change.Label</dt>
+                                            @if (change.IsSecret)
+                                            {
+                                                <dd>Changed. Secret values are never kept.</dd>
+                                            }
+                                            else
+                                            {
+                                                <dd>
+                                                    <span class="audit-value">
+                                                        <span class="audit-side">Before</span>
+                                                        @AuditWords.ValueOf(entry.Area, change.Old)
+                                                    </span>
+                                                    <span class="audit-value">
+                                                        <span class="audit-side">After</span>
+                                                        @AuditWords.ValueOf(entry.Area, change.New)
+                                                    </span>
+                                                </dd>
+                                            }
+                                        }
+                                    </dl>
+                                </details>
+                            }
+                        </li>
+                    }
+                </ol>
+            </section>
+        }
+        @if (_failed)
+        {
+            <p role="alert">Older changes couldn't be read. Try again.</p>
+        }
+        @if (_hasOlder)
+        {
+            <Button Class="audit-older" Variant="ButtonVariant.Outline" Loading="_loadingOlder" OnClick="LoadOlderAsync">
+                Show older
+            </Button>
+        }
+    }
+</div>

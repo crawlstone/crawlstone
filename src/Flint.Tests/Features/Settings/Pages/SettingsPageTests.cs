@@ -1,0 +1,232 @@
+using AngleSharp.Dom;
+using Flint.Components.Ui.Forms;
+using Flint.Components.Ui.Overlays;
+using Flint.Features.Settings;
+using Flint.Features.Settings.Pages;
+using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Infrastructure.Settings.Support;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Settings.Pages;
+
+public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixture)
+{
+    private readonly BunitContext _bunit = new();
+
+    private string Me => Settings.Administrator;
+
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+
+        _bunit.JSInterop.Mode = JSRuntimeMode.Loose;
+        _bunit.AddAuthorization().SetAuthorized(Me);
+        _bunit.Services.AddSingleton(Host.Services.GetRequiredService<ISettingsEditor>());
+        _bunit.Services.AddSingleton(Host.Services.GetRequiredService<ILiveFeed>());
+        _bunit.Services.AddSingleton(TimeProvider.System);
+        _bunit.Services.AddSingleton<ToastService>();
+    }
+
+    private static string Row(string path) => $"[data-path='{path}']";
+
+    [Fact]
+    public void Given_A_Section_Its_Settings_Show_With_Their_Defaults()
+    {
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".setting-row").Should().NotBeEmpty());
+        cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value").Should().Be("250");
+        cut.Find($"{Row(SampleOptions.DelayPath)} .setting-default").TextContent.Trim().Should().Be("Default: 250");
+    }
+
+    [Fact]
+    public async Task Given_A_Typed_Value_Saving_Stores_It_And_Offers_The_Reset()
+    {
+        // Arrange
+        var cut = Render();
+
+        // Act
+        await Type(cut, SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        await Submit(cut, SampleOptions.DelayPath);
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.Find(Row(SampleOptions.DelayPath)).TextContent.Should().Contain("Reset to default"));
+        Runtime.Get(SampleOptions.DelayPath).Value.Should().Be($"{Settings.Delay.Default}");
+        Runtime.Get(SampleOptions.DelayPath).ChangedBy.Should().Be(Me);
+        cut.Find(Row(SampleOptions.DelayPath)).TextContent.Should().Contain("Saved");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Value_The_Error_Shows_And_The_Input_Stays()
+    {
+        // Arrange
+        var cut = Render();
+
+        // Act
+        await Type(cut, SampleOptions.DelayPath, $"{Settings.Delay.Invalid}");
+        await Submit(cut, SampleOptions.DelayPath);
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find($"{Row(SampleOptions.DelayPath)} [role=alert]"));
+        cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value")
+            .Should().Be($"{Settings.Delay.Invalid}");
+    }
+
+    [Fact]
+    public async Task Given_A_Change_Meanwhile_The_Draft_Stays_And_A_Second_Save_Overwrites()
+    {
+        // Arrange
+        var cut = Render();
+        await Type(cut, SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        var version = Runtime.Get(SampleOptions.DelayPath).Version;
+        await Runtime.ChangeAsync(
+            SampleOptions.DelayPath, $"{Settings.Delay.Updated}", version, OtherAdministrator, Ct);
+
+        // Act
+        await Submit(cut, SampleOptions.DelayPath);
+        cut.WaitForAssertion(() => cut.Find(".setting-elsewhere"));
+        var kept = cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value");
+        var theirs = Runtime.Get(SampleOptions.DelayPath).Value;
+        await Submit(cut, SampleOptions.DelayPath);
+
+        // Assert
+        kept.Should().Be($"{Settings.Delay.Default}");
+        theirs.Should().Be($"{Settings.Delay.Updated}");
+        cut.WaitForAssertion(
+            () => Runtime.Get(SampleOptions.DelayPath).Value.Should().Be($"{Settings.Delay.Default}"));
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Saving_It_Never_Shows_It_Again()
+    {
+        // Arrange
+        var cut = Render();
+
+        // Act
+        await Click(cut, SampleOptions.ApiKeyPath, "Set value");
+        await Type(cut, SampleOptions.ApiKeyPath, Settings.Secret);
+        await Submit(cut, SampleOptions.ApiKeyPath);
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(Row(SampleOptions.ApiKeyPath)).TextContent.Should().Contain("Replace"));
+        cut.Markup.Should().NotContain(Settings.Secret);
+        cut.FindAll($"{Row(SampleOptions.ApiKeyPath)} input").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Stored_Secret_Resetting_It_Asks_First()
+    {
+        // Arrange
+        await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
+        var cut = Render();
+
+        // Act
+        await Click(cut, SampleOptions.ApiKeyPath, "Reset to default");
+        var whileAsked = Runtime.Get(SampleOptions.ApiKeyPath).IsOverridden;
+        await cut.InvokeAsync(() => cut.Find("dialog[data-state=open] .setting-confirm").Click());
+
+        // Assert
+        whileAsked.Should().BeTrue();
+        cut.WaitForAssertion(() => Runtime.Get(SampleOptions.ApiKeyPath).IsOverridden.Should().BeFalse());
+    }
+
+    [Fact]
+    public async Task Given_An_Overridden_Value_Reset_Brings_The_Default_Back()
+    {
+        // Arrange
+        await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+        var cut = Render();
+
+        // Act
+        await Click(cut, SampleOptions.DelayPath, "Reset to default");
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value").Should().Be("250"));
+    }
+
+    [Fact]
+    public async Task Given_A_Switch_Toggling_It_Saves()
+    {
+        // Arrange
+        var cut = Render();
+
+        // Act
+        cut.WaitForAssertion(() => cut.Find($"{Row(SampleOptions.EnabledPath)} [role=switch]"));
+        await cut.InvokeAsync(() => cut.Find($"{Row(SampleOptions.EnabledPath)} [role=switch]").Click());
+
+        // Assert
+        cut.WaitForAssertion(() => Runtime.Get(SampleOptions.EnabledPath).Value.Should().Be("false"));
+    }
+
+    [Fact]
+    public void Given_A_Search_Matching_Settings_Of_Every_Section_Show()
+    {
+        // Arrange
+        _bunit.Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?q=between%20two%20samples");
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".setting-row").Should().ContainSingle());
+        cut.Find(".setting-row").GetAttribute("data-path").Should().Be(SampleOptions.DelayPath);
+    }
+
+    [Fact]
+    public void Given_A_Search_Without_A_Match_It_Offers_To_Clear_It()
+    {
+        // Arrange
+        _bunit.Services.GetRequiredService<NavigationManager>().NavigateTo("/settings?q=nothing-like-this");
+
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("No setting matches"));
+        cut.Find(".empty-state button").TextContent.Trim().Should().Be("Clear search");
+    }
+
+    [Fact]
+    public void Given_An_Unknown_Section_It_Says_So()
+    {
+        // Act
+        var cut = Render("nowhere");
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("There is no such settings section."));
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await _bunit.DisposeAsync();
+        await base.DisposeAsync();
+    }
+
+    private IRenderedComponent<SettingsPage> Render(string section = SampleOptions.Name) =>
+        _bunit.Render<SettingsPage>(parameters => parameters.Add(page => page.Section, section));
+
+    private static async Task Type(IRenderedComponent<SettingsPage> cut, string path, string value)
+    {
+        cut.WaitForAssertion(() => cut.Find($"{Row(path)} input"));
+        await cut.InvokeAsync(() => cut.Find($"{Row(path)} input").Input(value));
+    }
+
+    private static async Task Submit(IRenderedComponent<SettingsPage> cut, string path) =>
+        await cut.InvokeAsync(() => cut.Find($"{Row(path)} form").Submit());
+
+    private static async Task Click(IRenderedComponent<SettingsPage> cut, string path, string text)
+    {
+        cut.WaitForAssertion(() => Button(cut, path, text).Should().NotBeNull());
+        await cut.InvokeAsync(() => Button(cut, path, text)!.Click());
+    }
+
+    private static IElement? Button(IRenderedComponent<SettingsPage> cut, string path, string text) =>
+        cut.FindAll($"{Row(path)} button")
+            .FirstOrDefault(button => button.TextContent.Trim().StartsWith(text, StringComparison.Ordinal));
+}

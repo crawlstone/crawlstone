@@ -1,0 +1,147 @@
+using Flint.Components.Ui.Overlays;
+using Flint.Features.Audit;
+using Flint.Features.Audit.Pages;
+using Flint.Tests.Features.Audit.Support;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Flint.Tests.Features.Audit.Pages;
+
+public class AuditLogPageTests : ComponentTestBase
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 2, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly StubAuditReader _log = new();
+
+    public AuditLogPageTests()
+    {
+        Services.AddSingleton<IAuditReader>(_log);
+        Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
+        Services.AddSingleton<ToastService>();
+    }
+
+    [Fact]
+    public void Given_Entries_Of_Two_Days_Each_Day_Holds_Its_Sentences()
+    {
+        // Arrange
+        _log.Entries.AddRange(
+        [
+            Entry(1, Now.AddMinutes(-5), "Anna", "rotated the key Outreach"),
+            Entry(2, Now.AddDays(-1), null, "finished a crawl")
+        ]);
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".audit-day").Should().HaveCount(2));
+        cut.FindAll("h2").Select(heading => heading.TextContent).Should().Equal("Today", "Yesterday");
+        cut.FindAll(".audit-sentence")[0].TextContent.Trim().Should().Be("Anna rotated the key Outreach");
+        cut.FindAll(".audit-sentence")[1].TextContent.Trim().Should().Be("Flint finished a crawl");
+    }
+
+    [Fact]
+    public void Given_Changes_They_Show_Old_And_New_And_A_Secret_Only_That_It_Changed()
+    {
+        // Arrange
+        var entry = Entry(1, Now, "Anna", "changed Fetching") with
+        {
+            Changes = [new AuditChange("Respect", "true", "false"), new AuditChange("Key", null, null, true)]
+        };
+        _log.Entries.Add(entry);
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("dd").Should().HaveCount(2));
+        cut.FindAll("dd")[0].TextContent.Should().ContainAll("Before", "On", "After", "Off");
+        cut.FindAll("dd")[1].TextContent.Trim().Should().Be("Changed. Secret values are never kept.");
+    }
+
+    [Fact]
+    public void Given_No_Entry_It_Says_So_And_Offers_The_Settings()
+    {
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Nothing was changed yet."));
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/settings");
+    }
+
+    [Fact]
+    public void Given_Filters_In_The_Address_The_Log_Is_Asked_For_Them()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/audit-log?actor=Anna&area=Settings&range=24h");
+        var filter = new AuditFilter
+        {
+            Actor = "Anna",
+            Area = "Settings",
+            From = Now.AddDays(-1)
+        };
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("No changes match these filters."));
+        _log.Asked[^1].Should().Be(filter);
+    }
+
+    [Fact]
+    public void Given_A_Full_Page_Show_Older_Appends_The_Next()
+    {
+        // Arrange
+        _log.Entries.AddRange(Enumerable.Range(1, 51).Select(number => Entry(number, Now, "Anna", $"change {number}")));
+        var cut = Render<AuditLogPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".audit-entry").Should().HaveCount(50));
+
+        // Act
+        cut.Find(".audit-older").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".audit-entry").Should().HaveCount(51));
+        cut.FindAll(".audit-older").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_An_Unreadable_Log_It_Says_So_And_Tries_Again()
+    {
+        // Arrange
+        _log.Failure = new TimeoutException();
+        var cut = Render<AuditLogPage>();
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("The audit log couldn't be read."));
+        _log.Failure = null;
+
+        // Act
+        cut.Find(".empty-state button").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Nothing was changed yet."));
+    }
+
+    [Fact]
+    public void Given_Entries_On_Their_Way_A_Skeleton_Shows()
+    {
+        // Arrange
+        _log.Holds = true;
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.Find("[aria-busy=true]");
+    }
+
+    private static AuditEntry Entry(int number, DateTimeOffset at, string? actor, string action) =>
+        new(
+            Id: new Guid(number, 0, 0, new byte[8]),
+            At: at,
+            Actor: actor,
+            Area: "Settings",
+            Action: action,
+            Changes: []);
+}

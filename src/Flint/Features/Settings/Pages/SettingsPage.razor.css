@@ -1,0 +1,58 @@
+.settings {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
+}
+
+.settings-nav {
+    position: sticky;
+    inset-block-start: 0;
+}
+
+.settings-nav ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.settings-nav a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--muted-foreground);
+    text-decoration: none;
+}
+
+.settings-nav a:hover,
+.settings-nav a[aria-current="page"] {
+    background: var(--accent);
+    color: var(--foreground);
+}
+
+.settings-content {
+    max-inline-size: var(--palette-width);
+    min-inline-size: 0;
+}
+
+.settings-section h2 {
+    margin: var(--space-6) 0 0;
+    font-size: var(--text-md);
+}
+
+@media (max-width: 767.98px) {
+    .settings {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .settings-nav {
+        position: static;
+    }
+
+    .settings-nav ul {
+        flex-flow: row wrap;
+    }
+}
