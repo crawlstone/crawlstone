@@ -26,6 +26,8 @@ public sealed class TestProxy : IAsyncDisposable
 
     private readonly ConcurrentQueue<string> _wire = new();
 
+    private readonly ConcurrentQueue<string> _heard = new();
+
     private readonly SemaphoreSlim? _places;
 
     private readonly Task _accepting;
@@ -50,6 +52,9 @@ public sealed class TestProxy : IAsyncDisposable
 
     // All that came in, as anybody on the way could read it
     public string Wire => string.Concat(_wire);
+
+    // The same as the proxy itself reads it, tunnels included
+    public string Heard => Certificate is null ? Wire : string.Concat(_heard);
 
     // Unset to let everybody through until it is set again, whatever the password
     public bool Asks { get; set; } = true;
@@ -154,7 +159,7 @@ public sealed class TestProxy : IAsyncDisposable
         var secure = new SslStream(wire);
         await secure.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = Certificate });
 
-        return secure;
+        return new WireTap(secure, _heard.Enqueue);
     }
 
     private async Task ServeAsync(Stream stream)

@@ -24,6 +24,8 @@ public sealed class TestSocksProxy : IAsyncDisposable
 
     private readonly ConcurrentQueue<string> _targets = new();
 
+    private readonly ConcurrentQueue<string> _heard = new();
+
     private readonly Task _accepting;
 
     public TestSocksProxy(string? user = null, string? password = null)
@@ -37,6 +39,9 @@ public sealed class TestSocksProxy : IAsyncDisposable
 
     // host:port of every connection it was asked for
     public IReadOnlyList<string> Targets => [.. _targets];
+
+    // All that came through its tunnels towards a site
+    public string Heard => string.Concat(_heard);
 
     // Set to refuse every connection with this answer
     public byte Answer { get; set; }
@@ -109,9 +114,10 @@ public sealed class TestSocksProxy : IAsyncDisposable
         using var site = new TcpClient();
         await site.ConnectAsync(IPAddress.Loopback, number, _stopping.Token);
         var server = site.GetStream();
+        var tapped = new WireTap(client, _heard.Enqueue);
 
         await Task.WhenAny(
-            client.CopyToAsync(server, _stopping.Token),
+            tapped.CopyToAsync(server, _stopping.Token),
             server.CopyToAsync(client, _stopping.Token));
     }
 

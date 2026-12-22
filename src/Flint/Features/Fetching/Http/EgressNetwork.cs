@@ -234,7 +234,9 @@ internal sealed class EgressNetwork(
             else
                 await HttpTunnel.OpenAsync(stream, target, credentials, cancellationToken);
 
-            return stream;
+            return stream is SslStream
+                ? new TunnelStream(stream)
+                : stream;
         }
         catch
         {

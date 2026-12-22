@@ -42,3 +42,5 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - Playwright waits for a page's fonts without an end before a picture. `ChromeProcess` switches that off with a variable of
   Playwright's own, and `PageFonts` waits with a limit: whatever shows a page to somebody calls it first.
 - A warning about the page itself, not its picture, stands in `ContentWarnings`, or the cached copy loses it.
+- `SocketsHttpHandler` takes an `SslStream` from its `ConnectCallback` for the site's own TLS and sends the request for an
+  https page into it as it is. A tunnel through a proxy that is reached over TLS is handed over as a `TunnelStream`.

@@ -18,6 +18,8 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
 {
     private const string Page = "<html><body><p>What a page behind a proxy says to its reader.</p></body></html>";
 
+    private const string SecretHeader = "X-Caller-Token";
+
     private const string App =
         """
         <html><body><div id="root"></div><script>
@@ -97,6 +99,7 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
 
     [Theory]
     [InlineData("http")]
+    [InlineData("https")]
     public async Task Given_A_Proxy_Over_Tls_The_Page_Comes_Through_It_And_No_One_Else_Reads_The_Login(string scheme)
     {
         // Arrange
@@ -113,6 +116,55 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         state.Health!.Successes.Should().BePositive();
         proxy.Requests.Should().OnlyContain(line => line.StartsWith($"CONNECT {host.Name}:"));
         proxy.Wire.Should().NotContainAny(SecretsOf());
+    }
+
+    [Theory]
+    [InlineData("http", BrowserMode.Never)]
+    [InlineData("http", BrowserMode.Always)]
+    [InlineData("https", BrowserMode.Never)]
+    [InlineData("https", BrowserMode.Always)]
+    [InlineData("socks5", BrowserMode.Never)]
+    [InlineData("socks5", BrowserMode.Always)]
+    public async Task Given_An_Https_Page_Its_Proxy_Reads_Nothing_That_Is_Meant_For_The_Site(
+        string scheme, BrowserMode mode)
+    {
+        // Arrange
+        await using var web = scheme is "https" ? SecureProxy(Proxy.Password) : new TestProxy();
+        await using var socks = new TestSocksProxy();
+        var address = scheme is "socks5" ? socks.Address : web.Address;
+        await AddAsync(scheme is "https" ? WithLogin(web) : DetailsOf(address));
+        var host = Site.NewHost();
+        host.Answer("/", SiteAnswers.Redirect("/page")).Answer("/page", SiteAnswers.Html(Page));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(WithSecret(host.SecureUrl("/"), mode), Ct);
+
+        // Assert
+        var heard = scheme is "socks5" ? socks.Heard : web.Heard;
+        outcome.Page.StatusCode.Should().Be(200);
+        host.Requests.Where(request => request.Path == "/page").Should().ContainSingle();
+        host.Requests.Single(request => request.Path == "/page").Header(SecretHeader).Should().Be(Proxy.Password);
+        heard.Should().NotBeEmpty();
+        heard.Should().NotContainAny(Proxy.Password, SecretHeader, "/page", "robots.txt", "GET ");
+    }
+
+    [Theory]
+    [InlineData("http")]
+    [InlineData("socks5")]
+    public async Task Given_An_Http_Page_The_Look_At_What_A_Proxy_Reads_Finds_Its_Headers(string scheme)
+    {
+        // Arrange
+        await using var web = new TestProxy();
+        await using var socks = new TestSocksProxy();
+        await AddAsync(DetailsOf(scheme is "socks5" ? socks.Address : web.Address));
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+
+        // Act
+        await Fetcher.FetchAsync(WithSecret(host.Url("/"), BrowserMode.Never), Ct);
+
+        // Assert
+        var heard = scheme is "socks5" ? socks.Heard : web.Heard;
+        heard.Should().ContainAll(SecretHeader, Proxy.Password, "robots.txt");
     }
 
     [Theory]
@@ -526,6 +578,14 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
             Fixture.Clock.Advance(ProxyCheckWorker.Interval);
         }
     }
+
+    private FetchRequest WithSecret(Uri url, BrowserMode mode) =>
+        Through(url) with
+        {
+            SkipTls = true,
+            Needs = FetchNeeds.Plain with { Mode = mode },
+            Headers = new Dictionary<string, string> { [SecretHeader] = Proxy.Password }
+        };
 
     private TestProxy SecureProxy(string password) =>
         new(Proxy.User, password)
