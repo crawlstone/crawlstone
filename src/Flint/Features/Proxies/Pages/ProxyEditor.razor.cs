@@ -189,20 +189,7 @@ public sealed partial class ProxyEditor : IDisposable
     }
 
     // Both sides keep their order, so with the browser's answer the notice is on screen and every earlier click is here
-    private async Task<bool> FocusNoticeAsync()
-    {
-        if (_notice.Context is null) return false;
-
-        try
-        {
-            await _notice.FocusAsync();
-            return true;
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
-        {
-            return false;
-        }
-    }
+    private async Task<bool> FocusNoticeAsync() => await _notice.TryFocusAsync();
 
     private void Fill(ProxyEndpoint? proxy)
     {

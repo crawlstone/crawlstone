@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
@@ -111,7 +112,7 @@ public sealed partial class SettingsPage : IDisposable
     // The button goes away with the answer, so the focus moves to what holds the content before that
     private async Task RetryAsync()
     {
-        await _content.FocusAsync();
+        await _content.FocusIfRenderedAsync();
         await LoadAsync();
     }
 

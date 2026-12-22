@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 
 namespace Flint.Features.Audit.Pages;
@@ -173,13 +174,13 @@ public sealed partial class AuditLogPage : IDisposable
         if (_focus is not { } entry) return;
 
         _focus = null;
-        await _rows[entry].FocusAsync();
+        await _rows[entry].FocusIfRenderedAsync();
     }
 
     // The button goes away with the next render, so the focus moves to what holds the content before that
     private async Task RetryAsync()
     {
-        await _content.FocusAsync();
+        await _content.FocusIfRenderedAsync();
         await ReloadAsync();
     }
 
