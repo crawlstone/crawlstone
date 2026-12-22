@@ -1,27 +1,61 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
+using Flint.Components.Ui.Overlays;
 using Flint.Components.Ui.Primitives;
 
 namespace Flint.Components.Ui.Forms;
 
 /// <summary>
-/// A choice of one item from a short list, as the browser's own select styled like the other fields. Further
-/// attributes land on the <c>select</c>, the class on its wrapper.
+/// A choice of one item from a short list, the APG select-only combobox: Enter, Space, the arrows, Home, End, a click
+/// or typed letters open the list, the arrows and letters move through it, Enter, Space or Tab choose and Escape
+/// closes it with the value kept. Focus stays on the trigger, which points at the active option. Further attributes
+/// land on the trigger, the class on its wrapper.
 /// </summary>
-public partial class Select<TValue>
+public partial class Select<TValue> : IAsyncDisposable
 {
+    // The keys that open the closed list, which must not press the trigger or scroll the page
+    private static readonly string[] ClosedKeys =
+        ["ArrowDown", "ArrowUp", "Alt+ArrowDown", "Alt+ArrowUp", "Home", "End", "Enter", " "];
+
+    // Open, Escape closes the list only, never a dialog around it; Tab keeps its default, so focus moves on
+    private static readonly string[] OpenKeys = [.. ClosedKeys, "Escape"];
+
+    private readonly string _listId = ElementIds.Next("select-list");
+
     private ElementReference _control;
+
+    private ElementReference _popup;
+
+    private bool _open;
+
+    // What the browser shows, which follows _open once the render landed
+    private bool _shown;
+
+    private int _active = -1;
+
+    private ListNavigation _navigation;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public IReadOnlyList<TValue> Items { get; set; } = [];
 
-    /// <summary>The text an item shows; its <c>ToString()</c> by default.</summary>
+    /// <summary>The text an item shows and is found by; its <c>ToString()</c> by default.</summary>
     [Parameter]
     public Func<TValue, string> ItemText { get; set; } = item => item?.ToString() ?? "";
 
     /// <summary>A prompt ("Choose a district") shown while the value is none of the items, never a choice.</summary>
     [Parameter]
     public string? Placeholder { get; set; }
+
+    /// <summary>The name of the control and its list outside a FormField; inside one its label names both.</summary>
+    [Parameter]
+    public string? Label { get; set; }
 
     private int SelectedIndex
     {
@@ -38,11 +72,43 @@ public partial class Select<TValue>
 
     private bool ShowsPlaceholder => Placeholder is not null && SelectedIndex < 0;
 
-    // Options carry their index, so any item type round-trips through the browser's string values
-    private string SelectedOption =>
+    private string? ValueText =>
         SelectedIndex is var index and >= 0
-            ? OptionValue(index)
-            : "";
+            ? ItemText(Items[index])
+            : Placeholder;
+
+    private string State =>
+        _open
+            ? "open"
+            : "closed";
+
+    private string Expanded =>
+        _open
+            ? "true"
+            : "false";
+
+    private string? ActiveId =>
+        _open && _active >= 0
+            ? OptionId(_active)
+            : null;
+
+    private string? LabelledBy => Field?.LabelId;
+
+    private string? AccessibleLabel =>
+        Field is null
+            ? Label
+            : null;
+
+    // The wrapper is the list's anchor; a dashed name per instance keeps anchors apart
+    private string AnchorStyle => $"anchor-name: --{_listId}";
+
+    private string PositionStyle => $"position-anchor: --{_listId}";
+
+    private PreventedKeys PreventedKeys => field ??= new(JS);
+
+    private OverlayModule Overlay => field ??= new(JS);
+
+    private TypeAhead TypeAhead => field ??= new(Time);
 
     /// <summary>
     /// Moves focus to the select, as a page does whose focused control went away; before the select's first render
@@ -50,13 +116,146 @@ public partial class Select<TValue>
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
 
-    private async Task HandleChangeAsync(ChangeEventArgs args)
+    protected override void OnParametersSet()
     {
-        var index = Convert.ToInt32(args.Value, CultureInfo.InvariantCulture);
+        if (IsDisabled) Close();
+        if (_active >= Items.Count) _active = -1;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await PreventedKeys.SetAsync(_control, _open ? OpenKeys : ClosedKeys);
+        await ShowOrHideListAsync();
+    }
+
+    private async Task ShowOrHideListAsync()
+    {
+        if (_open == _shown) return;
+
+        _shown = _open;
+        if (_open) await Overlay.ShowPopoverAsync(_popup);
+        else await Overlay.HidePopoverAsync(_popup);
+    }
+
+    // Safari focuses no button on a click, and the list closes only when focus leaves the trigger
+    private async Task ToggleAsync()
+    {
+        if (_open) Close();
+        else Open(SelectedIndex);
+
+        await _control.FocusAsync(preventScroll: true);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (IsTypedLetter(args))
+        {
+            MoveByLetter(args.Key);
+            return;
+        }
+
+        if (_open) await OnOpenKeyDownAsync(args.KeyChord);
+        else OnClosedKeyDown(args.KeyChord);
+    }
+
+    // A space belongs to the letters while one types, as in "United States"
+    private bool IsTypedLetter(KeyboardEventArgs args) =>
+        !args.IsShortcut && args.Key.Length == 1 && (args.Key != " " || TypeAhead.IsTyping);
+
+    private void OnClosedKeyDown(string key)
+    {
+        switch (key)
+        {
+            case "ArrowDown" or "Alt+ArrowDown" or "Enter" or " ":
+                Open(SelectedIndex);
+                break;
+            case "ArrowUp" or "Home":
+                Open(0);
+                break;
+            case "End":
+                Open(Items.Count - 1);
+                break;
+        }
+    }
+
+    private async Task OnOpenKeyDownAsync(string key)
+    {
+        switch (key)
+        {
+            case "ArrowDown":
+                MoveTo(ListStep.Next(_active, 1, Items.Count));
+                break;
+            case "ArrowUp":
+                MoveTo(ListStep.Next(_active, -1, Items.Count));
+                break;
+            case "Home":
+                MoveTo(0);
+                break;
+            case "End":
+                MoveTo(Items.Count - 1);
+                break;
+            case "Enter" or " " or "Tab" or "Alt+ArrowUp":
+                await ChooseAsync(_active);
+                break;
+            case "Escape":
+                Close();
+                break;
+        }
+    }
+
+    private void MoveByLetter(string key)
+    {
+        if (!_open) Open(SelectedIndex);
+
+        List<string> texts = [.. Items.Select(ItemText)];
+        var found = TypeAhead.Find(key, texts, _active);
+        if (found >= 0) MoveTo(found);
+    }
+
+    // Opens on the chosen item, else the first
+    private void Open(int active)
+    {
+        _open = true;
+        MoveTo(Math.Max(active, 0));
+    }
+
+    private void Close()
+    {
+        _open = false;
+        _active = -1;
+        TypeAhead.Clear();
+    }
+
+    private void MoveTo(int index)
+    {
+        _navigation = ListNavigation.Keyboard;
+        _active = index < Items.Count
+            ? index
+            : -1;
+    }
+
+    private async Task ChooseAsync(int index)
+    {
+        Close();
+        if (index < 0) return;
 
         await ChangeValueAsync(Items[index]);
         NotifyValueCommitted();
     }
 
-    private static string OptionValue(int index) => index.ToString(CultureInfo.InvariantCulture);
+    private void Highlight(int index)
+    {
+        _active = index;
+        _navigation = ListNavigation.Pointer;
+    }
+
+    private void UsePointer() => _navigation = ListNavigation.Pointer;
+
+    private string OptionId(int index) => $"{_listId}-option-{index}";
+
+    public async ValueTask DisposeAsync()
+    {
+        await PreventedKeys.DisposeAsync();
+        await Overlay.DisposeAsync();
+    }
 }

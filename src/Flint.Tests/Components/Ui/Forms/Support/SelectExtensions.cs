@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Components.Ui.Forms;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Tests.Components.Ui.Forms.Support;
 
@@ -7,31 +8,47 @@ public static class SelectExtensions
 {
     extension<TValue>(IRenderedComponent<Select<TValue>> cut)
     {
-        // The browser shows the option the select's value names, so that is the option a person sees chosen
-        public IElement SelectedOption()
-        {
-            var value = cut.Find("select").GetAttribute("value");
+        public IElement Trigger() => cut.Find("button[role=combobox]");
 
-            return cut
-                .FindAll("option")
-                .Single(option => option.GetAttribute("value") == value);
-        }
+        public bool IsOpen => cut.Trigger().GetAttribute("aria-expanded") == "true";
 
         public IReadOnlyList<string> OptionTexts() =>
         [
             .. cut
-                .FindAll("option")
+                .FindAll("[role=option] .select-option-text")
                 .Select(option => option.TextContent)
         ];
 
-        // A person picks an option by its text; the change carries that option's value
-        public Task ChooseAsync(string text)
+        // The option the keys and the pointer are on, which the trigger points at
+        public string? ActiveOption()
         {
-            var option = cut
-                .FindAll("option")
-                .Single(option => option.TextContent == text);
+            var id = cut.Trigger().GetAttribute("aria-activedescendant");
 
-            return cut.Find("select").ChangeAsync(option.GetAttribute("value"));
+            return id is null
+                ? null
+                : cut.Find($"#{id} .select-option-text").TextContent;
+        }
+
+        public IReadOnlyList<string> SelectedOptions() =>
+        [
+            .. cut
+                .FindAll("[role=option][aria-selected=true] .select-option-text")
+                .Select(option => option.TextContent)
+        ];
+
+        public Task PressAsync(string key, bool alt = false) =>
+            cut.Trigger().KeyDownAsync(new KeyboardEventArgs { Key = key, AltKey = alt });
+
+        // A person opens the list and clicks an option by its text
+        public async Task ChooseAsync(string text)
+        {
+            await cut.Trigger().ClickAsync(new MouseEventArgs());
+
+            var option = cut
+                .FindAll("[role=option]")
+                .Single(option => option.QuerySelector(".select-option-text")!.TextContent == text);
+
+            await option.ClickAsync(new MouseEventArgs());
         }
     }
 }

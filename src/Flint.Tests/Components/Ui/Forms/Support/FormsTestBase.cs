@@ -1,11 +1,19 @@
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Primitives;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Components.Ui.Forms.Support;
 
 public abstract class FormsTestBase : ComponentTestBase
 {
+    // Before any render, as a test may resolve a service of its own first
+    protected FormsTestBase() => Services.AddSingleton<TimeProvider>(Time);
+
     protected FormsTestData Forms => Data.Forms;
+
+    // The clock the select's typed letters run on, standing still until a test advances it
+    protected FakeTimeProvider Time { get; } = new();
 
     // The context a FormField cascades: its ids, with every state off
     protected FieldContext Field() =>

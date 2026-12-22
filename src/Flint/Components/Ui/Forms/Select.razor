@@ -1,26 +1,56 @@
 @typeparam TValue
 @inherits FormValueControlBase<TValue>
 
-<div class="@ClassNames("select")">
-    <select @ref="_control"
+<div class="@ClassNames("select")" data-state="@State" style="@AnchorStyle">
+    <button @ref="_control"
             @attributes="AdditionalAttributes"
+            type="button"
             class="select-control"
             id="@ControlId"
-            value="@SelectedOption"
+            role="combobox"
             disabled="@IsDisabled"
-            required="@IsRequired"
-            aria-invalid="@InvalidValue"
+            aria-label="@AccessibleLabel"
+            aria-labelledby="@LabelledBy"
             aria-describedby="@DescribedBy"
+            aria-invalid="@InvalidValue"
+            aria-required="@RequiredValue"
+            aria-haspopup="listbox"
+            aria-expanded="@Expanded"
+            aria-controls="@_listId"
+            aria-activedescendant="@ActiveId"
             data-placeholder="@(ShowsPlaceholder ? "true" : null)"
-            @onchange="HandleChangeAsync">
-        @if (ShowsPlaceholder)
-        {
-            <option value="" disabled>@Placeholder</option>
-        }
-        @for (var index = 0; index < Items.Count; index++)
-        {
-            <option value="@OptionValue(index)">@ItemText(Items[index])</option>
-        }
-    </select>
+            @onclick="ToggleAsync"
+            @onkeydown="OnKeyDownAsync"
+            @onfocusout="Close">
+        <span class="select-value">@ValueText</span>
+    </button>
     <Icon Name="IconName.ChevronsUpDown" />
+    @* A pressed option keeps focus on the trigger, which closes the list once focus leaves it *@
+    <div @ref="_popup" class="select-content" popover="manual" style="@PositionStyle" @onmousedown:preventDefault>
+        <div id="@_listId"
+             class="select-list"
+             role="listbox"
+             aria-label="@AccessibleLabel"
+             aria-labelledby="@LabelledBy"
+             data-navigation="@_navigation.DataValue"
+             @onwheel="UsePointer">
+            @for (var index = 0; index < Items.Count; index++)
+            {
+                var position = index;
+                <div id="@OptionId(position)"
+                     class="select-option"
+                     role="option"
+                     aria-selected="@(position == SelectedIndex ? "true" : "false")"
+                     data-active="@(position == _active ? "true" : null)"
+                     @onclick="() => ChooseAsync(position)"
+                     @onpointermove="() => Highlight(position)">
+                    <span class="select-option-text">@ItemText(Items[position])</span>
+                    @if (position == SelectedIndex)
+                    {
+                        <Icon Name="IconName.Check" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
 </div>

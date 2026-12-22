@@ -8,11 +8,15 @@ public partial class GalleryOverlays
 {
     private static readonly string[] Hosts = ["example.com", "example.org", "docs.example.net", "shop.example.com"];
 
+    private static readonly string[] Reasons = ["Leaked", "No longer used", "Replaced by a new key"];
+
     private bool _dialogOpen;
 
     private bool _sheetOpen;
 
     private string? _host;
+
+    private string? _reason;
 
     [Inject]
     private ToastService Toasts { get; set; } = null!;

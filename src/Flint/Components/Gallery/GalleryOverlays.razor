@@ -28,6 +28,12 @@
     </FormField>
     <Dialog Title="Revoke this key?" Description="Requests with it fail from now on. It was last used 2 h ago."
             @bind-Open="_dialogOpen">
+        <ChildContent>
+            <FormField Label="Reason">
+                <Select TValue="string" @bind-Value="_reason" Items="Reasons" ItemText="reason => reason"
+                        Placeholder="Choose a reason" />
+            </FormField>
+        </ChildContent>
         <Footer>
             <Button Variant="ButtonVariant.Outline" OnClick="() => _dialogOpen = false">Keep key</Button>
             <Button Variant="ButtonVariant.Destructive" OnClick="() => _dialogOpen = false">Revoke key</Button>
