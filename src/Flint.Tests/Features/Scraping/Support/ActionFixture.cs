@@ -5,6 +5,7 @@ using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Scraping.Support;
 
@@ -14,6 +15,14 @@ public sealed class ActionFixture(PostgresServer server) : FixtureBase(server)
     public const int ActionSeconds = 5;
 
     internal TestProxies Proxies { get; } = new();
+
+    // Its first start would count against the time of the first scrape, and take most of it on a busy machine
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        var pool = Host.Services.GetRequiredService<BrowserPool>();
+        using var lease = await pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), CancellationToken.None);
+    }
 
     protected override void Configure(IWebHostBuilder builder)
     {

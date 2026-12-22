@@ -8,6 +8,7 @@ using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Scraping;
@@ -169,18 +170,17 @@ public sealed class ActionsRunOnceTests(ActionFixture fixture)
     {
         // Arrange
         var site = FormSite();
-        var scraper = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, new StalledReader());
-        var request = With(site, Send) with
-        {
-            Request = new RequestOptions { TimeoutMs = 6_000 }
-        };
+        var clock = new FakeTimeProvider();
+        var scraper = ActivatorUtilities.CreateInstance<Scraper>(
+            Host.Services, new StalledReader(clock), new NetworkClock(clock));
 
         // Act
-        var scrape = () => scraper.ScrapeAsync(request, Member, Ct);
+        var scrape = () => scraper.ScrapeAsync(With(site, Send), Member, Ct);
 
         // Assert
         var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
-        error.Message.Should().Be("The page was not ready within 6 seconds. 1 of 1 actions had run.");
+        site.Forms.Should().Be(1);
+        error.Message.Should().Be("The page was not ready within 60 seconds. 1 of 1 actions had run.");
     }
 
     [Fact]
