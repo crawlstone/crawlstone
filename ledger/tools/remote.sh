@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Slices built in cloud sessions of their own, on slice/<slice> of origin. Run from the main checkout on branch main.
 #
-#   ledger/tools/remote.sh status <slice>...      per slice: no branch|building|handed back, last push
-#   ledger/tools/remote.sh wait <slice>...        returns when one is handed back, or after 110 minutes; run it in the
+#   ledger/tools/remote.sh status <slice>...      per slice: no branch|building|handed back|landed, last push
+#   ledger/tools/remote.sh wait <slice>...        returns when one is handed back or landed, or after 110 minutes; run it in the
 #                                                 background, it wakes you
 #   ledger/tools/remote.sh open <slice> <slot>    ../flint-<slice> on the pushed branch, and the slot's database; from
 #                                                 here on slice.sh check, land and close work as for a local slice
@@ -17,6 +17,8 @@ shift
 
 state() {
   local slice=$1 ref="refs/remotes/origin/slice/$1" kind
+  git fetch -q origin main
+  if git cat-file -e "origin/main:ledger/reports/$slice.md" 2>/dev/null; then echo "$slice: landed"; return; fi
   git fetch -q origin "+refs/heads/slice/$slice:$ref" 2>/dev/null || { echo "$slice: no branch"; return; }
   for kind in reports progress; do
     if git cat-file -e "$ref:ledger/$kind/$slice.md" 2>/dev/null; then
@@ -33,7 +35,7 @@ case $command in
     deadline=$((SECONDS + 6600))
     while ((SECONDS < deadline)); do
       result=$(for slice in "$@"; do state "$slice"; done)
-      grep -q 'handed back' <<<"$result" && break
+      grep -qE 'handed back|landed' <<<"$result" && break
       sleep 60
     done
     echo "$result" ;;
