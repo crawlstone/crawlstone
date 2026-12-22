@@ -55,8 +55,8 @@ public static class HtmlContent
     private static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
         content with
         {
-            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget.Token) : [],
-            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget.Token) : [],
+            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
+            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
             Markdown = needs.HasFlag(ContentNeeds.Markdown) ? MarkdownWriter.Write(body, budget) : null,
             Html = needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
         };
