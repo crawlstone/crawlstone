@@ -618,3 +618,13 @@ For S19 before its own work, with RS21-5. Paths under `Features/Jobs/`.
 - **RF8-5.** `PageSlotsTests.cs:82,122,143`: asserts on state set under the lock, so that a page wrongly let in fails the test.
 - **RF8-6.** A host test shows that the pages of a crawl use the cached patterns.
 - **RF8-7, words only.** Pages with `delayMs` share the waiting queue with slow hosts: the report and the trap say so. Over 2,048 is beyond today's use.
+
+## S11 hand-back (2026-12-22)
+
+- **D93 → F11, after the S11 review.** A scrape's actions never run twice: once the first action has begun, no other rung, proxy or retry starts
+  over, since a form may have been sent. The caller gets the failure, with what had been done. A caller can't ask for more yet.
+- **D94 → S19.** Screenshots and actions in batches and crawls: `Jobs/JobReader` makes the `/files` links absolute, then `BrowserOutputs` goes from
+  `JobRules`. The files of a job live as long as its results.
+- **D95 → S28.** `SlowHostTests.Given_Two_Instances_At_One_Slow_Host_No_Page_Runs_Out_Of_Time` was red once: the test site's robots.txt answered 502
+  after 10 ms. Cause open.
+- **D96.** Caller scripts run in an isolated world; a click that downloads fails with 422; an action has 30 s at most: confirmed.
