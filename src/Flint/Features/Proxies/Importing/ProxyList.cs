@@ -14,6 +14,9 @@ public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<Pro
 
     public const int MaxLength = 2_000_000;
 
+    /// <summary>More than the longest host, user and password take, even with every letter as its code.</summary>
+    public const int MaxLineLength = 2_000;
+
     /// <summary>Reads the list; `scheme` and `country` are those of lines that name none.</summary>
     public static ProxyList Parse(string text, ProxyScheme scheme = ProxyScheme.Http, string? country = null)
     {
@@ -30,7 +33,11 @@ public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<Pro
             if (line.IsEmpty || line[0] == '#') continue;
             if (lines.Count + problems.Count == MaxLines) throw TooLong();
 
-            Read(line.ToString());
+            // Before any pattern reads it, whose work grows with the square of the length
+            if (line.Length > MaxLineLength)
+                problems.Add(new ProxyLineProblem(number, "A line can have up to 2,000 characters."));
+            else
+                Read(line.ToString());
         }
 
         return new ProxyList(lines, problems);

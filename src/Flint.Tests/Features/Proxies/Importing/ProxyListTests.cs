@@ -214,6 +214,38 @@ public class ProxyListTests : UnitTestBase
         parse.Should().Throw<FlintException>().Where(refusal => refusal.Error.Code == ErrorCode.InvalidRequest);
     }
 
+    [Theory]
+    [InlineData(2_000_000)]
+    [InlineData(2_000)]
+    [InlineData(200)]
+    public void Given_Two_Megabytes_That_Match_No_Form_They_Are_Refused_At_Once(int length)
+    {
+        // Arrange
+        var line = string.Concat(Enumerable.Repeat(":[", length / 2));
+        var text = string.Join('\n', Enumerable.Repeat(line, 2_000_000 / (length + 1)).DefaultIfEmpty(line));
+
+        // Act
+        var list = ThreadWork.Within(Timeouts.LinearWork, () => ProxyList.Parse(text));
+
+        // Assert
+        list.Lines.Should().BeEmpty();
+        list.Problems.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Given_A_Line_Longer_Than_Any_Proxy_It_Is_Refused_Without_Quoting_It()
+    {
+        // Arrange
+        var line = $"proxy.test:80:anna:{new string('s', ProxyList.MaxLineLength)}";
+
+        // Act
+        var list = ProxyList.Parse($"{line}\nproxy.test:80");
+
+        // Assert
+        list.Lines.Select(read => read.Number).Should().Equal(2);
+        list.Problems.Should().Equal(new ProxyLineProblem(1, "A line can have up to 2,000 characters."));
+    }
+
     [Fact]
     public void Given_A_Proxy_Twice_Or_One_That_Is_There_Its_Line_Says_So()
     {
