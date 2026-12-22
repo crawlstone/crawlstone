@@ -79,14 +79,17 @@ public class CopyAndDownloadTests : PlaygroundPageTestBase
     {
         // Arrange
         var clipboard = AllowCopying(true);
-        var cut = await ScrapeAsync(Playground.Result);
-        await cut.WaitForElementAsync(".result-text");
+        var result = Playground.Result with
+        {
+            Markdown = string.Concat(Enumerable.Repeat("Zeile\n", 50_000))
+        };
+        var cut = await ScrapeAsync(result);
 
         // Act
         await cut.Button("Copy").ClickAsync();
 
         // Assert
-        clipboard.Invocations["writeText"].Single().Arguments[0].Should().Be(Playground.Result.Markdown);
+        clipboard.Invocations["writeText"].Single().Arguments[0].Should().Be(result.Markdown);
         Toasts.Should().Equal("Markdown copied");
     }
 

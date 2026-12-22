@@ -21,6 +21,9 @@ public sealed partial class RunOutcome<TResult>
     [Parameter, EditorRequired]
     public EventCallback OnRetry { get; set; }
 
+    [Parameter]
+    public string? RetryNote { get; set; }
+
     [Parameter, EditorRequired]
     public RenderFragment<TResult> ChildContent { get; set; } = null!;
 

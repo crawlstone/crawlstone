@@ -133,7 +133,7 @@
         {
             <TabItem Value="screenshot" Title="Screenshot">
                 <Screenshot File="screenshot" Alt="@($"Screenshot of {Result.FinalUrl.Host}")"
-                            FileName="@FileNameOf("screenshot")" />
+                            FileName="@($"{FileHost}.screenshot")" />
             </TabItem>
         }
         @if (Result.Actions is { } actions)

@@ -77,14 +77,7 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
         var loaded = PlaygroundAddress.Read(address);
         _tab = loaded.Tab;
 
-        // The same request again, as the way back brings it, keeps its result
-        var current = loaded with
-        {
-            Scrape = _scrape,
-            Search = _search
-        };
-
-        if (current.Write(out _) == loaded.Write(out _)) return;
+        if (IsShown(loaded)) return;
 
         if (loaded.Tab is PlaygroundTab.Search)
         {
@@ -96,6 +89,16 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
             _scrape = loaded.Scrape;
             _scrapeRun.Clear();
         }
+    }
+
+    // The way back keeps its result; a bare address starts anew, since a draft no address can hold writes one too
+    private bool IsShown(PlaygroundAddress loaded)
+    {
+        var address = loaded.Write(out _);
+        var bare = new PlaygroundAddress(loaded.Tab, new ScrapeDraft(), new SearchDraft()).Write(out _);
+        var shown = new PlaygroundAddress(loaded.Tab, _scrape, _search).Write(out _);
+
+        return address == shown && address != bare;
     }
 
     // "New scrape", the way back or a link within the dashboard, while the page is already open

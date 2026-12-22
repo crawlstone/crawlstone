@@ -44,6 +44,11 @@ public sealed partial class ScrapePane : IAsyncDisposable
             ? "What the actions had done on the site by then stays."
             : null;
 
+    private string? RetryNote =>
+        Draft.Actions.Count > 0
+            ? "Trying again runs the actions once more, so a form may be sent twice."
+            : null;
+
     private async Task StartAsync()
     {
         if (Read() is not { } request) return;

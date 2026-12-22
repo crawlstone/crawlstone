@@ -70,6 +70,20 @@ public class RunStateTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Actions_A_Failure_Says_That_Trying_Again_Repeats_Them()
+    {
+        // Arrange
+        var actions = Uri.EscapeDataString("""[{"type":"press","key":"Enter"}]""");
+
+        // Act
+        var cut = await FailAsync(
+            new FlintException(new FlintError(ErrorCode.Timeout, Playground.Text)), $"&actions={actions}");
+
+        // Assert
+        cut.Find(".problem").TextContent.Should().Contain("runs the actions once more");
+    }
+
+    [Fact]
     public async Task Given_A_Failure_Try_Again_Runs_The_Same_Request()
     {
         // Arrange

@@ -15,7 +15,7 @@
     }
     else if (Run.Failure is { } failure)
     {
-        <RunProblem Failure="failure" OnRetry="OnRetry" />
+        <RunProblem Failure="failure" OnRetry="OnRetry" RetryNote="@RetryNote" />
     }
     else if (Run.IsCancelled)
     {

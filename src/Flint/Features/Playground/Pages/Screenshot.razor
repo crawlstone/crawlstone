@@ -1,6 +1,6 @@
 <div class="screenshot">
     <p>
-        <a href="@File.Url" download="@FileName">Download the screenshot</a>
+        <a href="@File.Url" download="@Stem">Download the screenshot</a>
     </p>
     <figure>
         <a href="@File.Url" target="_blank" rel="noopener" aria-label="@($"Open: {Alt}")">
@@ -19,4 +19,7 @@
     /// <summary>What a download is called, without an ending: the browser adds the one of the picture.</summary>
     [Parameter, EditorRequired]
     public string FileName { get; set; } = "";
+
+    // It takes whatever stands after a dot for an ending, and adds none
+    private string Stem => FileName.Replace('.', '-');
 }

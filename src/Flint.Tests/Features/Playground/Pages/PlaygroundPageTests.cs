@@ -130,6 +130,21 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Request_No_Address_Holds_A_New_Scrape_Starts_Empty()
+    {
+        // Arrange
+        var cut = RenderPage();
+        await cut.Labelled("Address").InputAsync($"https://anna:{Playground.Secret}@shop.example/");
+
+        // Act
+        await cut.InvokeAsync(() => Navigation.NavigateTo("/playground"));
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Labelled("Address").GetAttribute("value").Should().BeNullOrEmpty());
+    }
+
+    [Fact]
     public async Task Given_Files_Of_Actions_Their_Downloads_Are_Named_After_The_Host()
     {
         // Arrange
@@ -150,7 +165,7 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
         var names = cut.FindAll("a[download]").Select(link => link.GetAttribute("download"));
 
         // Assert
-        names.Should().Equal($"{host}.Screenshot 1", $"{host}.PDF 1.pdf");
+        names.Should().Equal($"{host.Replace('.', '-')}-Screenshot 1", $"{host}.PDF 1.pdf");
     }
 
     [Fact]

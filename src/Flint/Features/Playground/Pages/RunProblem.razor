@@ -28,6 +28,10 @@
         }
         @if (Error.Code is not ErrorCode.InvalidRequest)
         {
+            @if (RetryNote is not null)
+            {
+                <p>@RetryNote</p>
+            }
             <Button Class="problem-retry" Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="OnRetry">
                 Try again
             </Button>
@@ -46,6 +50,10 @@
 
     [Parameter, EditorRequired]
     public EventCallback OnRetry { get; set; }
+
+    /// <summary>What trying again does besides fetching the page, if anything.</summary>
+    [Parameter]
+    public string? RetryNote { get; set; }
 
     // An exception's own words may quote a secret, and the server's log has them
     private FlintError Error =>
