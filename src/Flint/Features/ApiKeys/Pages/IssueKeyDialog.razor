@@ -1,45 +1,31 @@
 @using Microsoft.Extensions.Options
 @inherits KeyDialogBase
 
-<Dialog Title="@(Issued is null ? "Issue API key" : "Copy your new key")"
-        Description="@(Issued is null ? null : "Flint shows this key only once. Store it before you close this.")"
-        Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
-        OnDismiss="@(Issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
-    <ChildContent>
-        @if (Issued is { } issued)
-        {
-            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" OnCopyTried="CopyTried" />
-        }
-        else
-        {
-            <Form id="issue-key" Class="key-form" OnSubmit="IssueAsync" novalidate>
-                <FormField Label="Name" Required="true" Error="@ProblemOf("name")"
-                           Description="What uses the key, such as the service's name.">
-                    <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
-                </FormField>
-                <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
-                           Description="@DefaultHint">
-                    <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
-                </FormField>
-                @if (Failure is not null)
-                {
-                    <p class="key-failure" role="alert">@Failure</p>
-                }
-            </Form>
-        }
-    </ChildContent>
-    <Footer>
-        @if (Issued is null)
-        {
-            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
-            <Button Type="ButtonType.Submit" form="issue-key" Loading="IsBusy">Issue key</Button>
-        }
-        else
-        {
-            <Button Disabled="!IsCopyTried" OnClick="Store">I have stored it</Button>
-        }
-    </Footer>
-</Dialog>
+<SecretDialog Keeper="Keeper" Asking="IsAsking" OnCancel="Cancel" OnClosed="OnDialogClosedAsync"
+              QuestionTitle="Issue API key" Title="@NewKeyTitle" Description="@NewKeyDescription"
+              Label="@NewKeyLabel" Noun="key" Hooks="key-secret">
+    <Question>
+        <Form id="issue-key" Class="key-form" OnSubmit="IssueAsync" novalidate>
+            <FormField Label="Name" Required="true" Error="@ProblemOf("name")"
+                       Description="What uses the key, such as the service's name.">
+                <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength"
+                       autocomplete="off" />
+            </FormField>
+            <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
+                       Description="@DefaultHint">
+                <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
+            </FormField>
+            @if (Failure is not null)
+            {
+                <p class="key-failure" role="alert">@Failure</p>
+            }
+        </Form>
+    </Question>
+    <QuestionActions>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
+        <Button Type="ButtonType.Submit" form="issue-key" Loading="IsBusy">Issue key</Button>
+    </QuestionActions>
+</SecretDialog>
 
 @code {
     private string? _name;

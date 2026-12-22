@@ -1,3 +1,4 @@
+using Flint.Components.Secrets;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Infrastructure.Authentication;
@@ -5,8 +6,8 @@ using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Options;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.ApiKeys.Pages;
 
@@ -57,6 +58,9 @@ public sealed partial class ApiKeysPage : IDisposable
 
     [Inject]
     private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
@@ -201,15 +205,7 @@ public sealed partial class ApiKeysPage : IDisposable
         if (_current is { IsOpen: true }) return;
 
         _hasChanged = false;
-        _dialog = new PageDialog(action, keyId, ++_opened);
-    }
-
-    private void HoldNavigation(LocationChangingContext navigation)
-    {
-        if (_current is not { MustStay: true } dialog) return;
-
-        navigation.PreventNavigation();
-        dialog.HoldBack();
+        _dialog = new PageDialog(action, keyId, ++_opened, new SecretKeeper(JS));
     }
 
     private ApiKeyOverview? TargetOf(PageDialog dialog) =>
@@ -241,5 +237,5 @@ public sealed partial class ApiKeysPage : IDisposable
     }
 
     // Its number makes a dialog opened again a new one
-    private sealed record PageDialog(KeyAction Action, Guid KeyId, int Number);
+    private sealed record PageDialog(KeyAction Action, Guid KeyId, int Number, SecretKeeper Keeper);
 }

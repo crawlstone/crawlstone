@@ -1,4 +1,6 @@
+using Flint.Components.Secrets;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.ApiKeys.Pages;
 
@@ -10,6 +12,11 @@ public abstract class ExistingKeyDialogBase : KeyDialogBase
 {
     // What the browser was last asked about
     private ApiKey _asked = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    private BrowserEcho Browser => field ??= new(JS);
 
     /// <summary>The key as the list holds it now.</summary>
     [Parameter, EditorRequired]
@@ -49,7 +56,7 @@ public abstract class ExistingKeyDialogBase : KeyDialogBase
 
         // Both sides keep their order, so every click sent before the browser showed this key is here with its answer
         var shown = _asked = Key;
-        if (await AnswersAsync())
+        if (await Browser.AnswersAsync())
             Seen = shown;
         else if (_asked == shown)
             _asked = Seen;

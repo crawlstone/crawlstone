@@ -1,48 +1,39 @@
 @inherits ExistingKeyDialogBase
 
-<Dialog Title="@(Issued is null ? $"Rotate {Opened.Name}" : "Copy your new key")"
-        Description="@Description"
-        Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
-        OnDismiss="@(Issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
+<SecretDialog Keeper="Keeper" Asking="IsAsking" OnCancel="Cancel" OnClosed="OnDialogClosedAsync"
+              QuestionTitle="@($"Rotate {Opened.Name}")"
+              QuestionDescription="The key gets a new value. Whatever uses it needs the new one."
+              Title="@NewKeyTitle" Description="@NewKeyDescription" Label="@NewKeyLabel" Noun="key" Hooks="key-secret"
+              Replaced="@ReplacedNote">
+    <Question>
+        <Form id="rotate-key" Class="key-form" OnSubmit="RotateAsync">
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? RotatedNote : null)" />
+            <FormField Label="Stop the old key" Description="@OldKeyBefore">
+                <Select TValue="TimeSpan" @bind-Value="_grace" Items="Graces" ItemText="GraceLabel" />
+            </FormField>
+            @if (KeyWords.HasOldKeyAt(Key, Time.GetUtcNow()))
+            {
+                <p class="key-note">The key from the last rotation stops at once.</p>
+            }
+            @if (Failure is not null)
+            {
+                <p class="key-failure" role="alert">@Failure</p>
+            }
+        </Form>
+    </Question>
+    <QuestionActions>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
+        <Button Type="ButtonType.Submit" form="rotate-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
+            Rotate key
+        </Button>
+    </QuestionActions>
     <ChildContent>
         @if (Issued is { } issued)
         {
-            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ReplacedNote" />
-            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" OnCopyTried="CopyTried" />
             <p class="key-note">@OldKeyAfter(issued.OldExpiresAt)</p>
         }
-        else
-        {
-            <Form id="rotate-key" Class="key-form" OnSubmit="RotateAsync">
-                <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? RotatedNote : null)" />
-                <FormField Label="Stop the old key" Description="@OldKeyBefore">
-                    <Select TValue="TimeSpan" @bind-Value="_grace" Items="Graces" ItemText="GraceLabel" />
-                </FormField>
-                @if (KeyWords.HasOldKeyAt(Key, Time.GetUtcNow()))
-                {
-                    <p class="key-note">The key from the last rotation stops at once.</p>
-                }
-                @if (Failure is not null)
-                {
-                    <p class="key-failure" role="alert">@Failure</p>
-                }
-            </Form>
-        }
     </ChildContent>
-    <Footer>
-        @if (Issued is null)
-        {
-            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
-            <Button Type="ButtonType.Submit" form="rotate-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
-                Rotate key
-            </Button>
-        }
-        else
-        {
-            <Button Disabled="!IsCopyTried" OnClick="Store">I have stored it</Button>
-        }
-    </Footer>
-</Dialog>
+</SecretDialog>
 
 @code {
     private static readonly IReadOnlyList<TimeSpan> Graces =
@@ -60,15 +51,18 @@
     [CascadingParameter]
     private TimeZoneInfo? Zone { get; set; }
 
-    private string? ReplacedNote =>
-        Key.Hash == Issued!.Secret.Hash || Key.Hash == _replacedHash
-            ? null
-            : "Someone rotated this key again in the meantime, so this one stops working. Ask them for theirs.";
+    private string? ReplacedNote
+    {
+        get
+        {
+            if (Issued is null) return null;
+            if (IsRevokedMeanwhile) return "Someone revoked this key in the meantime, so it no longer works.";
 
-    private string? Description =>
-        Issued is null
-            ? "The key gets a new value. Whatever uses it needs the new one."
-            : "Flint shows this key only once. Store it before you close this.";
+            return Key.Hash == Issued.Secret.Hash || Key.Hash == _replacedHash
+                ? null
+                : "Someone rotated this key again in the meantime, so this one stops working. Ask them for theirs.";
+        }
+    }
 
     // Never past the key's own end, as the change itself has it
     private string OldKeyBefore

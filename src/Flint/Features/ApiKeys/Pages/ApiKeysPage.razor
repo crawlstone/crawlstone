@@ -114,7 +114,7 @@
     <CallFlint />
 </div>
 
-<NavigationLock ConfirmExternalNavigation="MakesKey" OnBeforeInternalNavigation="HoldNavigation" />
+<SecretLock Keeper="_dialog?.Keeper" Asking="MakesKey" />
 
 <div class="key-dialogs">
 @if (_dialog is { } dialog && _by is { } by)
@@ -123,23 +123,25 @@
     @switch (dialog.Action)
     {
         case KeyAction.Issue:
-            <IssueKeyDialog @ref="_current" @key="dialog" By="by" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            <IssueKeyDialog @ref="_current" @key="dialog" Keeper="dialog.Keeper" By="by"
+                            OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Rename when target is not null:
-            <RenameKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                             OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
+            <RenameKeyDialog @ref="_current" @key="dialog" Keeper="dialog.Keeper" By="by" Key="target.Key"
+                             OnChanged="ChangedAsync" OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Limit when target is not null:
-            <KeyLimitDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                            OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
+            <KeyLimitDialog @ref="_current" @key="dialog" Keeper="dialog.Keeper" By="by" Key="target.Key"
+                            OnChanged="ChangedAsync" OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Rotate when target is not null:
-            <RotateKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                             OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
+            <RotateKeyDialog @ref="_current" @key="dialog" Keeper="dialog.Keeper" By="by" Key="target.Key"
+                             OnChanged="ChangedAsync" OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Revoke when target is not null:
-            <RevokeKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" LastUsedAt="target.LastUsedAt"
-                             OnChanged="ChangedAsync" OnRefused="CatchUpAsync" OnDone="CloseDialogAsync" />
+            <RevokeKeyDialog @ref="_current" @key="dialog" Keeper="dialog.Keeper" By="by" Key="target.Key"
+                             LastUsedAt="target.LastUsedAt" OnChanged="ChangedAsync" OnRefused="CatchUpAsync"
+                             OnDone="CloseDialogAsync" />
             break;
     }
 }
