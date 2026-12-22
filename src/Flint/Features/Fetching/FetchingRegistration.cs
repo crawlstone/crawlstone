@@ -6,6 +6,7 @@ using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Ladder;
 using Flint.Features.Fetching.Politeness;
 using Flint.Features.Fetching.Robots;
+using Flint.Features.Proxies.Checking;
 using Marten;
 
 namespace Flint.Features.Fetching;
@@ -27,7 +28,9 @@ public static class FetchingRegistration
             services.AddSingleton<HttpRung>();
             services.AddSingleton<LadderRungs>();
             services.AddSingleton<HostProfiles>();
-            services.AddSingleton<IEgressProxies, NoProxies>();
+            services.AddSingleton<ProxyConnections>();
+            services.AddSingleton<IProxyTester, ProxyTester>();
+            services.AddSingleton<IEgressProxies, PooledProxies>();
             services.AddSingleton<IPageFetcher, PageFetcher>();
             services.ConfigureMarten(options => options.Schema.For<HostProfile>().Index(profile => profile.Until));
             services.ConfigureMarten(options => options.Schema.For<RobotsEntry>().Index(entry => entry.ExpiresAt));

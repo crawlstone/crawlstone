@@ -1,0 +1,113 @@
+using Marten;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace Flint.Features.Proxies.Health;
+
+/// <summary>The health of all proxies in Postgres, where the instances count together.</summary>
+public sealed class ProxyHealthStorage(
+    IDocumentStore store, ProxyCatalog catalog, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
+{
+    // Longer than a test takes; should this instance die over it, another one takes the test up after that
+    private static readonly TimeSpan TimeOfTest = TimeSpan.FromMinutes(2);
+
+    // Two instances that add to one count would lose one of the two
+    private const string LockHealth = "select pg_advisory_xact_lock(hashtextextended('flint_proxy_health', 0))";
+
+    public async Task WriteAsync(
+        IReadOnlyCollection<ProxyHealthChange> changes, CancellationToken cancellationToken)
+    {
+        await using var session = await OpenAsync(cancellationToken);
+        var ids = changes.Select(change => change.Id).ToList();
+        var stored = await session.LoadManyAsync<ProxyHealth>(cancellationToken, ids);
+        var proxies = await session.LoadManyAsync<ProxyEndpoint>(cancellationToken, ids);
+
+        var healthOf = stored.ToDictionary(health => health.Id);
+        var existing = proxies.Select(proxy => proxy.Id).ToHashSet();
+        var now = time.GetUtcNow();
+        var current = options.CurrentValue;
+
+        // A page can still end on a proxy that was removed meanwhile
+        var sums = changes
+            .Where(change => existing.Contains(change.Id))
+            .Select(change => HealthOf(change.Id).Plus(change, current, now));
+
+        session.StoreObjects(sums);
+        await session.SaveChangesAsync(cancellationToken);
+        catalog.Invalidate();
+
+        ProxyHealth HealthOf(Guid id) => healthOf.GetValueOrDefault(id) ?? new ProxyHealth(id);
+    }
+
+    /// <summary>
+    /// The proxies whose rest is over, which only this instance tests now. Without a test page they are simply back.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> TakeRestedAsync(CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        await using var session = await OpenAsync(cancellationToken);
+        var rested = await session
+            .Query<ProxyHealth>()
+            .Where(health => health.RestUntil <= now)
+            .ToListAsync(cancellationToken);
+
+        session.DeleteWhere<ProxyHostRest>(rest => rest.Until <= now);
+        session.StoreObjects(rested.Select(Next));
+        await session.SaveChangesAsync(cancellationToken);
+        if (rested.Count > 0) catalog.Invalidate();
+
+        return options.CurrentValue.TestPage is null
+            ? []
+            : [.. rested.Select(health => health.Id)];
+
+        ProxyHealth Next(ProxyHealth health) =>
+            options.CurrentValue.TestPage is null
+                ? health with { RestUntil = null }
+                : health with { RestUntil = now + TimeOfTest };
+    }
+
+    /// <summary>Ends a rest whose test said nothing about the proxy; the next pages will show.</summary>
+    public async Task EndRestAsync(Guid id, ProxyCheck check, CancellationToken cancellationToken)
+    {
+        await using var session = await OpenAsync(cancellationToken);
+        var proxy = await session.LoadAsync<ProxyEndpoint>(id, cancellationToken);
+        if (proxy is null) return;
+
+        var known = await session.LoadAsync<ProxyHealth>(id, cancellationToken);
+        var health = (known ?? new ProxyHealth(id)) with
+        {
+            RestUntil = null,
+            LastCheck = check
+        };
+
+        session.Store(health);
+        await session.SaveChangesAsync(cancellationToken);
+        catalog.Invalidate();
+    }
+
+    public async Task RestAtHostAsync(ProxyHostRest rest, CancellationToken cancellationToken)
+    {
+        await using var session = store.LightweightSession();
+        session.Store(rest);
+        await session.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<IDocumentSession> OpenAsync(CancellationToken cancellationToken)
+    {
+        var session = store.LightweightSession();
+
+        try
+        {
+            await session.BeginTransactionAsync(cancellationToken);
+            await using var command = new NpgsqlCommand(LockHealth, session.Connection);
+            await command.ExecuteNonQueryAsync(cancellationToken);
+
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync();
+            throw;
+        }
+    }
+}

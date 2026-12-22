@@ -1,0 +1,194 @@
+using Flint.Features.Fetching;
+using Flint.Features.Proxies;
+using Flint.Features.Proxies.Health;
+using Flint.Features.Proxies.Selection;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Features.Proxies.Support;
+using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Site;
+using Npgsql;
+
+namespace Flint.Tests.Features.Proxies;
+
+public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
+    : ProxiesTestBase(fixture), IClassFixture<GostServer>
+{
+    private const string Page = "<html><body><p>What a page behind a proxy says to its reader.</p></body></html>";
+
+    private IPageFetcher Fetcher => Service<IPageFetcher>();
+
+    [Theory]
+    [InlineData("http", false)]
+    [InlineData("http", true)]
+    [InlineData("socks5", false)]
+    [InlineData("socks5", true)]
+    public async Task Given_A_Proxy_The_Page_Comes_Through_It(string scheme, bool withLogin)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var id = await AddGostAsync(scheme, withLogin);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+
+        // Assert
+        var log = await gost.LogAsync();
+        var state = await StateOfAsync(id);
+        log.Should().Contain($"{host.Name}:{Site.Port}");
+        outcome.Rung.Should().Be(FetchRung.ProxyHttp);
+        state.Health!.Successes.Should().BePositive();
+    }
+
+    [Theory]
+    [InlineData("http")]
+    [InlineData("socks5")]
+    public async Task Given_A_Wrong_Password_The_Next_Proxy_Serves_And_The_First_One_Rests(string scheme)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var wrong = await AddAsync(DetailsOf(gost.AddressOf(scheme, withLogin: true)) with
+        {
+            User = GostServer.User,
+            Password = "wrong"
+        });
+
+        await AddGostAsync(scheme, withLogin: false);
+        await ReportAsync(Pool, wrong, ProxyOutcome.Worked, host.Name);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+
+        // Assert
+        var state = await StateOfAsync(wrong);
+        outcome.Attempts.Should().HaveCount(2);
+        outcome.Attempts[0].Reason.Should().Be("The proxy rejected the credentials");
+        state.Health!.LastError.Should().Be(ProxyHealth.WrongPassword);
+    }
+
+    [Fact]
+    public async Task Given_Only_Dead_Proxies_The_Page_Fails_And_Says_So_And_They_Rest_Together()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var ids = new List<Guid>();
+        for (var number = 0; number < 3; number++)
+        {
+            ids.Add(await AddAsync(DetailsOf(new Uri($"http://127.0.0.1:{DeadPorts.Next()}"))));
+        }
+
+        // Act
+        var failures = new List<Exception?>();
+        for (var page = 0; page < 3; page++)
+        {
+            failures.Add(await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct)));
+        }
+
+        // Assert
+        var resting = () => Fetcher.FetchAsync(Through(host.Url("/")), Ct) as Task;
+        await resting.Assert.FailsWithAsync(ErrorCode.InvalidRequest);
+        host.Requests.Should().BeEmpty();
+        failures.Should().AllSatisfy(failure => ((FetchException)failure!).Attempts.Should().HaveCount(3));
+        (await StateOfAsync(ids[0])).Health!.Failures.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Is_Down_The_Proxy_Is_Not_Blamed()
+    {
+        // Arrange
+        var id = await AddGostAsync("http", withLogin: true);
+        var url = new Uri($"http://{Site.NewHost().Name}:{DeadPorts.Next()}/");
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.IsAvailable.Should().BeTrue();
+        (state.Health?.Failures ?? 0).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_Proxies_For_Every_Page_An_Open_Request_Takes_One_And_Never_Means_Never()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        await AddGostAsync("http", withLogin: true);
+        Settings.Use = ProxyPolicy.Always;
+
+        // Act
+        var open = await Fetcher.FetchAsync(FetchRequests.Page(host.Url("/")), Ct);
+        var direct = await Fetcher.FetchAsync(FetchRequests.Page(host.Url("/")) with { Proxy = ProxyUse.Never }, Ct);
+
+        // Assert
+        direct.Rung.Should().Be(FetchRung.Http);
+        open.Rung.Should().Be(FetchRung.ProxyHttp);
+    }
+
+    [Fact]
+    public async Task Given_Proxies_For_Every_Page_And_None_The_Site_Is_Not_Asked_Directly()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        Settings.Use = ProxyPolicy.Always;
+        var fetch = () => Fetcher.FetchAsync(FetchRequests.Page(host.Url("/")), Ct) as Task;
+
+        // Act
+        await fetch.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+
+        // Assert
+        host.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Password_Used_Refused_And_Changed_It_Is_In_No_Log_Span_Failure_Or_Table()
+    {
+        // Arrange
+        using var spans = new SpanRecorder();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        string[] secrets = [GostServer.Password, Proxy.Password.Updated];
+        var details = DetailsOf(gost.AddressOf("http", withLogin: true)) with
+        {
+            User = GostServer.User,
+            Password = GostServer.Password
+        };
+
+        SetTestPage();
+
+        // Act
+        var id = await AddAsync(details);
+        await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+        await Fetcher.FetchAsync(Through(host.SecureUrl("/")) with { SkipTls = true }, Ct);
+        await Proxies.ChangeAsync(id, details with { Password = Proxy.Password.Updated }, Member, Ct);
+        await Proxies.TestAsync(id, Ct);
+        var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct));
+        await Service<ProxyHealthWriter>().FlushAsync(Ct);
+
+        // Assert
+        var rows = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), secrets, Ct);
+        rows.Should().BeEmpty();
+        spans.Text.Should().Contain("fetch.proxyhttp");
+        spans.Text.Should().NotContainAny(secrets);
+        $"{failure}".Should().NotContainAny(secrets);
+        Logs.Text.Should().Contain("Added the proxy");
+        Logs.Text.Should().NotContainAny(secrets);
+    }
+
+    private Task<Guid> AddGostAsync(string scheme, bool withLogin)
+    {
+        var details = DetailsOf(gost.AddressOf(scheme, withLogin));
+        var login = details with
+        {
+            User = GostServer.User,
+            Password = GostServer.Password
+        };
+
+        return AddAsync(withLogin ? login : details);
+    }
+
+    private static FetchRequest Through(Uri url) =>
+        FetchRequests.Page(url) with
+        {
+            Proxy = ProxyUse.Always
+        };
+}

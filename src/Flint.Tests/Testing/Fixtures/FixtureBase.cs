@@ -1,8 +1,10 @@
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Addresses;
 using Flint.Features.Fetching.Browsing;
+using Flint.Features.Proxies;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
+using Flint.Infrastructure.Settings;
 using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Testing.Site;
 using JasperFx.CommandLine;
@@ -55,6 +57,9 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
         // Nor does its proxy carry a test's requests to the internet
         builder.UseSetting(EgressOptions.EnvironmentVariable, "");
+
+        // Nor does a proxy of a test ask a real page whether it works
+        builder.UseSetting(RuntimeSettingsRegistration.KeyOf($"Proxies:{nameof(ProxiesOptions.TestUrl)}"), "");
 
         // Only the browser's own tests pay for a Chrome
         builder.UseSetting(ChromeOptions.EnvironmentVariable, "");

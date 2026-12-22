@@ -1,5 +1,6 @@
 using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Judging;
+using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching.Ladder;
@@ -34,6 +35,20 @@ internal static class StepResults
             var stage => throw new InvalidOperationException($"No result for {stage}")
         };
     }
+
+    /// <summary>What an attempt says about its proxy, or null when it says nothing yet.</summary>
+    public static ProxyOutcome? OutcomeOf(AttemptReport report) =>
+        report.Step.Result switch
+        {
+            StepResult.Ok or StepResult.Empty or StepResult.EmptyFile => ProxyOutcome.Worked,
+            StepResult.NeedsScript or StepResult.Download => ProxyOutcome.Worked,
+            StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut => ProxyOutcome.SiteUnreachable,
+            StepResult.ProxyDown => IsWrongPassword(report) ? ProxyOutcome.WrongPassword : ProxyOutcome.Unreachable,
+            _ => null
+        };
+
+    private static bool IsWrongPassword(AttemptReport report) =>
+        report.Failure is { } failure && NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword;
 
     private static bool IsProxied(FetchRung rung) => rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser;
 

@@ -1,6 +1,7 @@
 using System.Text;
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Ladder;
+using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
@@ -315,7 +316,7 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         outcome.Page.StatusCode.Should().Be(200);
         good.Targets.Should().NotBeEmpty();
-        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp, FetchRung.ProxyHttp);
     }
 
     [Fact]
@@ -402,6 +403,38 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     private Task<FetchOutcome> FetchAsync(Uri url) => Fetcher.FetchAsync(PageAt(url), Ct);
+
+    [Fact]
+    public async Task Given_A_Dead_Proxy_And_One_The_Site_Refuses_Each_Is_Blamed_For_Its_Own()
+    {
+        // Arrange
+        await using var refused = new TestSocksProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Status(403));
+        Proxies.Add(host.Name, new Uri($"socks5://127.0.0.1:{DeadPorts.Next()}"), refused.Address);
+
+        // Act
+        await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        var outcomes = Proxies.OutcomesOf(host.Name);
+        outcomes.Should().EndWith(ProxyOutcome.Blocked);
+        outcomes.Should().StartWith(ProxyOutcome.Unreachable);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_The_Page_Came_Through_It_Is_Said_To_Work()
+    {
+        // Arrange
+        await using var proxy = new TestSocksProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, proxy.Address);
+
+        // Act
+        await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Worked);
+    }
 
     private static FetchRequest Proxied(Uri url) =>
         PageAt(url) with

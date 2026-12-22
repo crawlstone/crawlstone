@@ -1,0 +1,73 @@
+using Flint.Features.Proxies.Health;
+using Marten;
+
+namespace Flint.Features.Proxies;
+
+/// <summary>
+/// All proxies with their health, read again when they changed here, and every two seconds for what other instances
+/// changed.
+/// </summary>
+public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time) : IDisposable
+{
+    public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(2);
+
+    private readonly SemaphoreSlim _loading = new(1, 1);
+
+    private Snapshot? _current;
+
+    private int _version;
+
+    public async Task<IReadOnlyList<ProxyState>> ListAsync(CancellationToken cancellationToken)
+    {
+        if (Fresh() is { } known) return known;
+
+        await _loading.WaitAsync(cancellationToken);
+
+        try
+        {
+            return Fresh() ?? await LoadAsync(cancellationToken);
+        }
+        finally
+        {
+            _loading.Release();
+        }
+    }
+
+    /// <summary>Makes the next reader load again.</summary>
+    public void Invalidate()
+    {
+        Interlocked.Increment(ref _version);
+        Volatile.Write(ref _current, null);
+    }
+
+    private IReadOnlyList<ProxyState>? Fresh() =>
+        Volatile.Read(ref _current) is { } current && time.GetUtcNow() - current.LoadedAt < MaxAge
+            ? current.Proxies
+            : null;
+
+    private async Task<IReadOnlyList<ProxyState>> LoadAsync(CancellationToken cancellationToken)
+    {
+        var version = Volatile.Read(ref _version);
+        var loadedAt = time.GetUtcNow();
+
+        await using var session = store.QuerySession();
+        var proxies = await session
+            .Query<ProxyEndpoint>()
+            .OrderBy(proxy => proxy.Id)
+            .ToListAsync(cancellationToken);
+
+        var health = await session.Query<ProxyHealth>().ToListAsync(cancellationToken);
+        var healthOf = health.ToDictionary(known => known.Id);
+        IReadOnlyList<ProxyState> states =
+            [.. proxies.Select(proxy => new ProxyState(proxy, healthOf.GetValueOrDefault(proxy.Id)))];
+
+        // What changed while this was read may be missing in it
+        if (version == Volatile.Read(ref _version)) Volatile.Write(ref _current, new Snapshot(states, loadedAt));
+
+        return states;
+    }
+
+    public void Dispose() => _loading.Dispose();
+
+    private sealed record Snapshot(IReadOnlyList<ProxyState> Proxies, DateTimeOffset LoadedAt);
+}

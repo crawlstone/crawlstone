@@ -103,6 +103,8 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   failed request's endpoint and answers 404.
 - Outside Development the cookies are `Secure`, so a plain-http request that needs an antiforgery token fails. Behind
   Traefik, `Flint:ForwardedHeaders` must name its network. `ProductionFixture` sends https.
+- A proxy at a private address, this machine included, is unused until `Flint:Proxies:AllowedPrivateHosts` names it.
+- `FixtureBase` empties `Flint:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
 - A component that serves several routes without parameters isn't rendered again when a navigation stays on it:
   subscribe to `LocationChanged`, as `PlaceholderPage` does.
 - Under `/v2` only `CompatErrors` writes an error, and its problem writer stays registered before `AddProblemDetails`:

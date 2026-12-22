@@ -3,6 +3,7 @@ using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Judging;
 using Flint.Features.Fetching.Ladder;
 using Flint.Features.Fetching.Robots;
+using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching;
@@ -44,8 +45,13 @@ internal sealed partial class PageFetcher(
                 ErrorCode.Unprocessable, "This request has actions, which Flint can't perform yet"));
     }
 
-    private async Task<FetchOutcome> ClimbAsync(FetchRequest request, Deadline deadline)
+    private async Task<FetchOutcome> ClimbAsync(FetchRequest asked, Deadline deadline)
     {
+        var request = asked with
+        {
+            Proxy = proxies.UseFor(asked.Proxy)
+        };
+
         var isRemembered = CanRemember(request);
         var memory = isRemembered
             ? await profiles.FindAsync(request.Url, deadline.Token)
@@ -53,15 +59,15 @@ internal sealed partial class PageFetcher(
 
         var climb = new Climb(request, memory, deadline);
         await PickProxyAsync(climb);
-        var start = NextRung(climb) ?? throw Unavailable(request);
-        await EnsureAllowedAsync(climb, start);
+        if (NextRung(climb) is null) throw Unavailable(asked, request);
 
-        for (FetchRung? rung = start; rung is not null; rung = NextRung(climb))
+        for (var rung = await EnterAsync(climb); rung is not null; rung = NextRung(climb))
         {
             await TryAsync(climb, rung.Value);
             await PickProxyAsync(climb);
         }
 
+        await ReportRefusalsAsync(climb);
         if (isRemembered) await LearnAsync(climb);
         return climb.Finish();
     }
@@ -71,11 +77,19 @@ internal sealed partial class PageFetcher(
         request is { Purpose: FetchPurpose.Page, Proxy: not ProxyUse.Always, Needs.Mode: BrowserMode.Auto }
         && !request.Needs.RequiresBrowser;
 
-    private static FlintException Unavailable(FetchRequest request)
+    // Either the caller or the settings want a proxy, and only the caller can ask for something else
+    private static FlintException Unavailable(FetchRequest asked, FetchRequest request)
     {
-        var error = request.Proxy is ProxyUse.Always
-            ? new FlintError(ErrorCode.InvalidRequest, "This request asks for a proxy, and none is available")
-            : new FlintError(ErrorCode.Unprocessable, "This request needs a browser, and none is available");
+        var error = (asked.Proxy, request.Proxy) switch
+        {
+            (ProxyUse.Always, _) =>
+                new FlintError(ErrorCode.InvalidRequest, "This request asks for a proxy, and none is available"),
+
+            (_, ProxyUse.Always) =>
+                new FlintError(ErrorCode.Unprocessable, "Every page has to go through a proxy, and none is available"),
+
+            _ => new FlintError(ErrorCode.Unprocessable, "This request needs a browser, and none is available")
+        };
 
         return new FlintException(error);
     }
@@ -97,24 +111,37 @@ internal sealed partial class PageFetcher(
         }
     }
 
-    // A proxy that is down fails on robots.txt already, and must not stand for the site
-    private async Task EnsureAllowedAsync(Climb climb, FetchRung start)
+    // The first rung that gets to the site and may ask for the page, or null when no proxy gets there
+    private async Task<FetchRung?> EnterAsync(Climb climb)
     {
-        while (true)
+        for (var next = NextRung(climb); next is { } rung; next = NextRung(climb))
         {
-            var egress = climb.EgressOf(start);
+            if (await CanStartAsync(climb, rung)) return rung;
+            await PickProxyAsync(climb);
+        }
 
-            try
-            {
-                await EnsureAllowedAsync(climb.Request, egress, climb.Deadline.Token);
-                return;
-            }
-            catch (FlintException exception) when (egress.Proxy is not null && IsUnreachable(exception))
-            {
-                climb.SkipProxy();
-                await PickProxyAsync(climb);
-                if (climb.Proxy is null) throw;
-            }
+        return null;
+    }
+
+    // A proxy that is down fails on robots.txt already, and must not stand for the site
+    private async Task<bool> CanStartAsync(Climb climb, FetchRung rung)
+    {
+        var egress = climb.EgressOf(rung);
+        var start = clock.Now;
+
+        try
+        {
+            await EnsureAllowedAsync(climb.Request, egress, climb.Deadline.Token);
+            return true;
+        }
+        catch (FlintException exception) when (egress.Proxy is not null && IsUnreachable(exception))
+        {
+            var step = new LadderStep(rung, StepResults.Of(rung, exception));
+            var attempt = new FetchAttempt(
+                rung, AttemptOutcome.Failed, exception.Error.Message, null, clock.Since(start));
+
+            await AddAsync(climb, new AttemptReport(step, attempt, null, exception));
+            return false;
         }
     }
 
@@ -135,11 +162,36 @@ internal sealed partial class PageFetcher(
     private async Task TryAsync(Climb climb, FetchRung rung)
     {
         var report = await AttemptAsync(climb, rung);
-        climb.Add(report);
+        await AddAsync(climb, report);
         if (!IsWorthRepeating(report, climb.Deadline)) return;
 
         // The gate is closed for as long as the site asked, so this one waits by itself
-        climb.Add(await AttemptAsync(climb, rung));
+        await AddAsync(climb, await AttemptAsync(climb, rung));
+    }
+
+    private async Task AddAsync(Climb climb, AttemptReport report)
+    {
+        var proxy = climb.EgressOf(report.Step.Rung).Proxy;
+        climb.Add(report);
+
+        if (proxy is null || StepResults.OutcomeOf(report) is not { } outcome) return;
+        await ReportAsync(proxy, climb.Request.Url, outcome, report.Failure?.Error.Message);
+    }
+
+    // Told at the end: a browser may pass through the proxy where a plain request did not
+    private async Task ReportRefusalsAsync(Climb climb)
+    {
+        foreach (var (proxy, url) in climb.RefusedProxies)
+        {
+            await ReportAsync(proxy, url, ProxyOutcome.Blocked, null);
+        }
+    }
+
+    // What a proxy did is worth a note even when the page has no time left
+    private async Task ReportAsync(EgressProxy proxy, Uri url, ProxyOutcome outcome, string? error)
+    {
+        using var limit = new Deadline(LongestNote, clock, CancellationToken.None);
+        await proxies.ReportAsync(proxy, url, outcome, error, limit.Token);
     }
 
     private async Task<AttemptReport> AttemptAsync(Climb climb, FetchRung rung)
@@ -148,6 +200,7 @@ internal sealed partial class PageFetcher(
         var time = TimeFor(climb, rung);
         using var limit = new Deadline(time, clock, climb.Deadline.Token);
         using var activity = FetchingTelemetry.StartAttempt(rung, request.Url);
+        using var use = climb.EgressOf(rung).Proxy is { } proxy ? proxies.Enter(proxy) : null;
         var start = clock.Now;
 
         try

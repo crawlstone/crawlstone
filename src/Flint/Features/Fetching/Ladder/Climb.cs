@@ -1,3 +1,4 @@
+using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching.Ladder;
@@ -14,6 +15,8 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     private readonly List<FetchAttempt> _attempts = [];
 
     private readonly List<EgressProxy> _triedProxies = [];
+
+    private readonly List<(EgressProxy Proxy, Uri Url)> _refusedProxies = [];
 
     private (FetchedPage Page, LadderStep Step)? _best;
 
@@ -37,6 +40,9 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     /// <summary>The proxy the next proxied attempt takes, the same one until it did not help.</summary>
     public EgressProxy? Proxy { get; set; }
 
+    /// <summary>The proxies a site turned away, and which no later attempt got through.</summary>
+    public IReadOnlyList<(EgressProxy Proxy, Uri Url)> RefusedProxies => _refusedProxies;
+
     /// <summary>Whether that proxy can still help this page.</summary>
     public bool HasProxy => Proxy is not null && !_triedProxies.Contains(Proxy);
 
@@ -58,10 +64,21 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         _steps.Add(report.Step);
         _attempts.Add(report.Attempt);
 
+        if (EgressOf(report.Step.Rung).Proxy is { } proxy) NoteRefusal(proxy, report);
+
         // A browser that isn't there says nothing about the site
         if (_failure is null || report.Step.Result is not StepResult.NoBrowser) _failure = report.Failure ?? _failure;
         if (IsProxySpent(report.Step)) SkipProxy();
         if (report.Page is { } page && Rank(report.Step) >= Rank(_best?.Step)) _best = (page, report.Step);
+    }
+
+    private void NoteRefusal(EgressProxy proxy, AttemptReport report)
+    {
+        var use = (proxy, Request.Url);
+        var isRefused = report.Step.Result is StepResult.Blocked or StepResult.BlockedFile;
+
+        if (isRefused && !_refusedProxies.Contains(use)) _refusedProxies.Add(use);
+        if (StepResults.OutcomeOf(report) is ProxyOutcome.Worked) _refusedProxies.Remove(use);
     }
 
     // A browser may still pass where a plain request through the same proxy was refused
