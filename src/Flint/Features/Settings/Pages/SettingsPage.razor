@@ -62,7 +62,8 @@
                         <h2>@section.Title</h2>
                         @foreach (var state in states)
                         {
-                            <SettingRow @key="state.Definition.Path" State="state" By="_by" Changed="LoadAsync" />
+                            <SettingRow @key="state.Definition.Path" State="state" By="_by" SectionVersion="VersionOf(section)"
+                                        Changed="LoadAsync" />
                         }
                     </section>
                 }

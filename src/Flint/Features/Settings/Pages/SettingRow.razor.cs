@@ -93,6 +93,10 @@ public sealed partial class SettingRow : IDisposable
     [Parameter, EditorRequired]
     public Caller By { get; set; } = null!;
 
+    /// <summary>The newest version in the section, whose settings a test takes together.</summary>
+    [Parameter]
+    public int SectionVersion { get; set; }
+
     /// <summary>Raised after a change, so the page reads every setting again.</summary>
     [Parameter]
     public EventCallback Changed { get; set; }

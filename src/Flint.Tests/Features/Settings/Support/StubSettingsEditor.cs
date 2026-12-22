@@ -56,6 +56,10 @@ public sealed class StubSettingsEditor : ISettingsEditor
         return Task.FromResult(Results.Dequeue());
     }
 
+    public ISettingsTest? Test { get; set; }
+
+    public ISettingsTest? FindTest(string path) => Test?.SettingPath == path ? Test : null;
+
     public bool CanRotate(string path) => Rotates;
 
     public async Task<RotatedSecret?> RotateAsync(

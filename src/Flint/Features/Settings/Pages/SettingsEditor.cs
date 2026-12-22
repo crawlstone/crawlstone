@@ -5,7 +5,7 @@ namespace Flint.Features.Settings.Pages;
 
 public sealed class SettingsEditor(
     SettingsCatalog catalog, RuntimeSettings settings, StoredSettings stored,
-    IEnumerable<ISecretRotation> rotations)
+    IEnumerable<ISecretRotation> rotations, IEnumerable<ISettingsTest> tests)
     : ISettingsEditor
 {
     public IReadOnlyList<SettingsSection> Sections => catalog.Sections;
@@ -24,6 +24,8 @@ public sealed class SettingsEditor(
     public Task<SettingResult> ResetAsync(
         string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
         settings.ResetAsync(path, expectedVersion, by, cancellationToken);
+
+    public ISettingsTest? FindTest(string path) => tests.FirstOrDefault(test => test.SettingPath == path);
 
     public bool CanRotate(string path) => rotations.Any(rotation => rotation.SettingPath == path);
 

@@ -291,6 +291,35 @@ public class SettingRowTests : ComponentTestBase
         AsksBeforeAReload(cut).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Given_A_Test_Its_Button_Stands_In_The_Row_And_Is_Off_While_Something_Is_Unsaved()
+    {
+        // Arrange
+        _editor.Test = new StubSettingsTest(Secret.Path);
+        var cut = RenderSecretRow();
+        var before = Button(cut, "Test Brave").HasAttribute("disabled");
+
+        // Act
+        await ClickAsync(cut, "Replace");
+
+        // Assert
+        before.Should().BeFalse();
+        Button(cut, "Test Brave").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_A_Test_Of_Another_Setting_The_Row_Has_No_Button_For_It()
+    {
+        // Arrange
+        _editor.Test = new StubSettingsTest("Search:Serper:ApiKey");
+
+        // Act
+        var cut = RenderSecretRow();
+
+        // Assert
+        cut.FindAll(".setting-test").Should().BeEmpty();
+    }
+
     private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>
         cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;
 

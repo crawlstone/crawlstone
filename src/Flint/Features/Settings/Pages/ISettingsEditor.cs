@@ -16,6 +16,9 @@ public interface ISettingsEditor
 
     Task<SettingResult> ResetAsync(string path, int expectedVersion, Caller by, CancellationToken cancellationToken);
 
+    /// <summary>The test that stands under the setting, or null.</summary>
+    ISettingsTest? FindTest(string path);
+
     // Whether Flint can make a new value for the secret itself
     bool CanRotate(string path);
 

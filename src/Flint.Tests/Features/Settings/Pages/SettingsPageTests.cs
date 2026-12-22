@@ -5,6 +5,7 @@ using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Settings;
 using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Extraction.Support;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
 using Microsoft.AspNetCore.Components;
@@ -204,6 +205,27 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("No setting matches"));
         cut.Find(".empty-state button").TextContent.Trim().Should().Be("Clear search");
+    }
+
+    [Fact]
+    public async Task Given_A_Model_Its_Test_Shows_What_It_Found_Until_A_Setting_Of_The_Section_Changes()
+    {
+        // Arrange
+        Fixture.Site.Host("127.0.0.1").Answer(ModelSite.ChatPath, ModelSite.Answer("""{"color":"green"}"""));
+        await ChangeAsync("Llm:BaseUrl", $"http://127.0.0.1:{Fixture.Site.Port}/v1");
+        await ChangeAsync("Llm:Model", "stand-in");
+        var cut = Render("llm");
+        cut.WaitForAssertion(() => cut.Find(".setting-test button"));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Find(".setting-test button").Click());
+        cut.WaitForAssertion(() => cut.Find(".setting-test-result").TextContent.Trim().Should().NotBeEmpty());
+        var found = cut.Find(".setting-test-result").TextContent.Trim();
+        await ChangeAsync("Llm:Temperature", "0.5");
+
+        // Assert
+        found.Should().StartWith("stand-in answered in ");
+        cut.WaitForAssertion(() => cut.Find(".setting-test-result").TextContent.Trim().Should().BeEmpty());
     }
 
     [Fact]

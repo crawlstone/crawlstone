@@ -105,6 +105,12 @@ public sealed partial class SettingsPage : IDisposable
             .Where(state => !Searching || Matches(section, state.Definition))
     ];
 
+    // Versions count over all settings, so every change in the section raises it
+    private int VersionOf(SettingsSection section) =>
+        _states!
+            .Where(state => section.Settings.Contains(state.Definition))
+            .Max(state => state.Version);
+
     private bool Matches(SettingsSection section, SettingDefinition setting)
     {
         var sought = Search!.Trim();

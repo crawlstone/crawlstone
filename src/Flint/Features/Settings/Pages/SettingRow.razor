@@ -90,6 +90,11 @@
         }
     </form>
 
+    @if (Editor.FindTest(Path) is { } test)
+    {
+        <SettingTest Test="test" Revision="SectionVersion" Disabled="_pending || _draft is not null || _replacing" />
+    }
+
     <div class="setting-meta">
         @if (!Definition.IsSecret)
         {
