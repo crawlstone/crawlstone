@@ -128,8 +128,15 @@
         display: inline-flex;
     }
 
-    /* The button keeps its icon; a phone has no Ctrl key to name */
-    .shell-command-text,
+    /* The button keeps its icon; its text stays its name. A phone has no Ctrl key to show */
+    .shell-command-text {
+        position: absolute;
+        width: var(--border-width);
+        height: var(--border-width);
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
     .shell-topbar ::deep .shell-command .kbd-group {
         display: none;
     }
