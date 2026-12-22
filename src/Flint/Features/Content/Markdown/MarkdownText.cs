@@ -4,9 +4,6 @@ namespace Flint.Features.Content.Markdown;
 
 public static class MarkdownText
 {
-    // Shorter lines repeat for a reason, such as those of a song
-    private const int LongRepeat = 60;
-
     /// <summary>`\n` line ends, at most one blank line between blocks, no trailing spaces, one final break.</summary>
     public static string Tidy(string markdown)
     {
@@ -14,6 +11,7 @@ public static class MarkdownText
         var fences = new MarkdownFences();
         var blank = false;
         var before = "";
+        var isAtImage = false;
 
         foreach (var line in markdown.ReplaceLineEndings("\n").Split('\n'))
         {
@@ -26,9 +24,10 @@ public static class MarkdownText
                 continue;
             }
 
-            // A caption or a teaser written once for each size of a screen
-            if (!isCode && blank && text.Length >= LongRepeat && text == before) continue;
+            // An image or its caption written once for each size of a screen
+            if (!isCode && blank && text == before && (isAtImage || IsImage(text))) continue;
 
+            isAtImage = IsImage(before);
             before = text;
             if (blank) tidy.Append('\n');
             tidy.Append(text).Append('\n');
@@ -37,6 +36,9 @@ public static class MarkdownText
 
         return tidy.ToString();
     }
+
+    private static bool IsImage(string line) =>
+        line.StartsWith("![", StringComparison.Ordinal) || line.StartsWith("[![", StringComparison.Ordinal);
 
     /// <summary>The longest run of whole blocks within the size in UTF-8 bytes.</summary>
     public static string Cut(string markdown, int maxBytes)

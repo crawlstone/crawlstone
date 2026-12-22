@@ -4,17 +4,17 @@ namespace Flint.Tests.Features.Content.Markdown;
 
 public class MarkdownTextTests : UnitTestBase
 {
-    [Fact]
-    public void Given_A_Long_Paragraph_Twice_In_A_Row_It_Is_Written_Once()
+    [Theory]
+    [InlineData("![a](b)\n\n![a](b)\n", "![a](b)\n")]
+    [InlineData("![a](b)\n\nThe well.\n\nThe well.\n", "![a](b)\n\nThe well.\n")]
+    [InlineData("The well.\n\nThe well.\n", "The well.\n\nThe well.\n")]
+    public void Given_An_Image_Or_Its_Caption_Twice_In_A_Row_It_Is_Written_Once(string markdown, string expected)
     {
-        // Arrange
-        const string caption = "The old pump house by the river, seen from the bridge in the spring of 1911.";
-
         // Act
-        var tidy = MarkdownText.Tidy($"{caption}\n\n{caption}\n\nLa la.\n\nLa la.\n");
+        var tidy = MarkdownText.Tidy(markdown);
 
         // Assert
-        tidy.Should().Be($"{caption}\n\nLa la.\n\nLa la.\n");
+        tidy.Should().Be(expected);
     }
 
     [Theory]
