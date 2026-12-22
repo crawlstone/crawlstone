@@ -161,12 +161,13 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
         var other = _slots.EnterAsync(Ct);
 
         // Act
+        var besideOther = _slots.Running;
         await leaving.CancelAsync();
-        await other.WaitAsync(Ct);
-        running.Dispose();
-        (await other).Dispose();
 
         // Assert
+        besideOther.Should().Be(1);
+        (await other.WaitAsync(Ct)).Dispose();
+        running.Dispose();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => alone);
         await EnterAloneAsync(Ct).WaitAsync(Ct);
     }
