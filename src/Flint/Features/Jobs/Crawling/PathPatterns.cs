@@ -49,14 +49,9 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
     {
         if (_includes.Count == 0 && _excludes.Count == 0) return true;
 
-        var start = clock.Now;
         var texts = TextsOf(url);
-        var isAllowed = !_excludes.Any(IsMatch) && (_includes.Count == 0 || _includes.Any(IsMatch));
 
-        _spent += clock.Since(start);
-        if (_spent > PageLimit) throw new RegexMatchTimeoutException();
-
-        return isAllowed;
+        return !_excludes.Any(IsMatch) && (_includes.Count == 0 || _includes.Any(IsMatch));
 
         bool IsMatch(Regex pattern) => texts.Any(text => Matches(pattern, text));
     }
@@ -73,17 +68,28 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
             : [text];
     }
 
-    // Twice, since a busy machine can hold up a harmless match as long
-    private static bool Matches(Regex pattern, string text)
+    // Again after a timeout, since a busy machine can hold up a harmless match as long
+    private bool Matches(Regex pattern, string text)
     {
-        try
+        while (_spent <= PageLimit)
         {
-            return pattern.IsMatch(text);
+            var start = clock.Now;
+
+            try
+            {
+                return pattern.IsMatch(text);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // The limit of the page decides
+            }
+            finally
+            {
+                _spent += clock.Since(start);
+            }
         }
-        catch (RegexMatchTimeoutException)
-        {
-            return pattern.IsMatch(text);
-        }
+
+        throw new RegexMatchTimeoutException();
     }
 
     private static Regex Create(string pattern) => new(pattern, RegexOptions.NonBacktracking, MatchLimit);

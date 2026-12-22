@@ -81,7 +81,7 @@ public class PathPatternsTests : UnitTestBase
         // Arrange
         var time = new FakeTimeProvider
         {
-            AutoAdvanceAmount = TimeSpan.FromSeconds(3)
+            AutoAdvanceAmount = TimeSpan.FromSeconds(6)
         };
 
         var patterns = PatternsOf(Request("a", exclude: null), time);
