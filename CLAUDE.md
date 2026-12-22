@@ -243,3 +243,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   showing a secret, checks its `Open` there before it takes itself away, as `KeyDialogBase` does.
 - A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
   action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
+- Whatever has an end of its own (`ExpiresAt`) is deleted by the sweep: index the moment and register
+  `services.AddRetention<T>(...)` beside it, or `RetentionTests` fails. Never delete it with a `DeleteWhere` of your own.
+- The host stops its services one after the other, so what works for a request or a message ends in `GracefulShutdown`,
+  before any of them. Work of another kind takes `ShutdownSignal`: `Stopping` begins nothing new, `GraceOver` gives up.
+- No span, metric or log names a site. `SpanRedaction` and `MetricTags` see to it for every library: a new meter that
+  tags hosts needs its row in `MetricTags`, and a log message takes an id, never a URL or a host.
