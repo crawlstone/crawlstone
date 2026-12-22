@@ -1,14 +1,38 @@
 namespace Flint.Features.Jobs.Running;
 
-/// <summary>A place at a host and a worker, both given back at the latest when it is disposed.</summary>
-internal sealed class Visit(IDisposable? turn, IDisposable slot) : IDisposable
+/// <summary>
+/// What a job holds while it asks a site for something, given back at the latest when it is disposed. Until then it
+/// counts as a start of its page.
+/// </summary>
+internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
 {
-    /// <summary>Lets the next page have the host, while this one goes on with what it got there.</summary>
-    public void LeaveHost() => turn?.Dispose();
+    private bool _isCounted;
 
-    public void Dispose()
+    public IDisposable? Alone { private get; set; }
+
+    public IDisposable? Turn { private get; set; }
+
+    public IDisposable? Slot { private get; set; }
+
+    public async Task CountAsync(CancellationToken cancellationToken)
     {
-        turn?.Dispose();
-        slot.Dispose();
+        await starts.CountAsync(pageId, cancellationToken);
+        _isCounted = true;
+    }
+
+    /// <summary>The end of the page is saved, which set its starts back.</summary>
+    public void Settle() => _isCounted = false;
+
+    /// <summary>Lets the next page have the host, while this one goes on with what it got there.</summary>
+    public void LeaveHost() => Turn?.Dispose();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_isCounted) await starts.UndoAsync(pageId);
+        _isCounted = false;
+
+        LeaveHost();
+        Slot?.Dispose();
+        Alone?.Dispose();
     }
 }

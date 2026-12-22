@@ -121,6 +121,7 @@ internal sealed class CrawlExplorer(
     {
         if (!work.IsStart || work.Progress.Discovered > 1 || request.Sitemap is SitemapMode.Skip) return [];
 
+        var isAlone = work.IsSuspect;
         var reading = new SitemapReading(request, urls => Admitted(urls, request, scope, depth: 0), limit)
         {
             Enter = EnterAsync
@@ -130,8 +131,14 @@ internal sealed class CrawlExplorer(
 
         return reading.Pages;
 
-        async Task<IDisposable> EnterAsync(Uri file, CancellationToken ct) =>
-            await visits.EnterAsync(work, file, request.Scrape.Request, ct);
+        async Task<IAsyncDisposable> EnterAsync(Uri file, CancellationToken ct)
+        {
+            var visit = await visits.EnterAsync(work, file, request.Scrape.Request, isAlone, ct);
+
+            // Two hundred of them would hold up all other jobs
+            isAlone = false;
+            return visit;
+        }
     }
 
     private static IEnumerable<FoundPage> Admitted(

@@ -1,0 +1,128 @@
+using System.Collections.Concurrent;
+using Flint.Features.Fetching;
+using Flint.Features.Jobs;
+using Flint.Features.Jobs.Running;
+using Flint.Features.Mapping;
+using Flint.Tests.Features.Jobs.Support;
+using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Jobs.Running;
+
+public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    private const string OneFile = "<sitemapindex><sitemap><loc>/1.txt</loc></sitemap>"
+        + "<sitemap><loc>/2.txt</loc></sitemap></sitemapindex>";
+
+    [Fact]
+    public async Task Given_A_Start_That_Waits_For_Its_Sitemap_Its_Start_Does_Not_Count()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 1\nSitemap: /sitemap.xml");
+        host.Answer("/", held.Held(SiteAnswers.Html("<p>Zirbenholz")));
+        host.Answer("/sitemap.xml", SiteAnswers.Text(host.Url("/listed").AbsoluteUri));
+        host.Answer("/listed", SiteAnswers.Html("<p>Zirbenholz"));
+        var id = await StartAsync(WithSitemaps(host));
+        await held.Arrived.WaitAsync(Ct);
+
+        // Act
+        var next = Service<HostPace>().EnterAsync(host.Url("/"), new RequestOptions(), Ct);
+        held.Open();
+        var turn = await next.WaitAsync(Ct);
+        var waiting = await PagesOfAsync(id);
+        turn!.Dispose();
+        var job = await WaitForEndAsync(id);
+        var ended = await PagesOfAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(2);
+        waiting[0].Starts.Should().Be(0);
+        waiting[0].State.Should().Be(JobPageState.Dispatched);
+        ended.Should().OnlyContain(page => page.Starts == 0);
+    }
+
+    [Fact]
+    public async Task Given_A_Start_That_May_Have_Ended_Flint_Only_Its_First_Sitemap_File_Goes_Alone()
+    {
+        // Arrange
+        var slots = Fixture.Other.Services.GetRequiredService<PageSlots>();
+        var running = new ConcurrentDictionary<string, int>();
+        var held = new HeldPages(1);
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nSitemap: /sitemap.xml");
+        host.Answer("/", SiteAnswers.InTurn(
+            held.Held(SiteAnswers.Html("<p>Zirbenholz")),
+            SiteAnswers.Html("<p>Zirbenholz")));
+        host.Answer("/sitemap.xml", WithAnother(SiteAnswers.Text(OneFile)));
+        host.Answer("/1.txt", WithAnother(SiteAnswers.Text("")));
+        host.Answer("/2.txt", WithAnother(SiteAnswers.Text("")));
+        var id = await StartAsync(WithSitemaps(host));
+        await held.Arrived.WaitAsync(Ct);
+        var start = (await PagesOfAsync(id))[0];
+
+        // Act
+        await Fixture.Other.Services
+            .GetRequiredService<IPageRunner>()
+            .RunAsync(new ScrapeJobPage(id, start.Id), Ct);
+
+        held.Open();
+
+        // Assert
+        start.Starts.Should().Be(1);
+        running["/sitemap.xml"].Should().Be(1);
+        running["/1.txt"].Should().Be(2);
+        running["/2.txt"].Should().Be(2);
+
+        // Another page wants to run beside each file, and leaves again
+        RequestDelegate WithAnother(RequestDelegate answer) =>
+            async context =>
+            {
+                using var leaving = new CancellationTokenSource();
+                var other = slots.EnterAsync(leaving.Token);
+                running[context.Request.Path.Value!] = slots.Running;
+                await leaving.CancelAsync();
+                await Record.ExceptionAsync(async () => (await other).Dispose());
+                await answer(context);
+            };
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Waits_To_Run_Alone_The_Host_Is_Free_For_The_Others()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 1");
+        host.Answer("/", SiteAnswers.Html("<p>Zirbenholz"));
+        var id = await StartAsync(Crawl(host.Url("/").AbsoluteUri));
+        await WaitForEndAsync(id);
+        var work = await WorkOfAsync(id);
+        var request = new RequestOptions();
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var reservation = await Service<PageSlots>().ReserveAloneAsync(Ct);
+
+        // Act
+        var suspect = Service<Visits>().EnterAsync(work, work.Page.Url, request, isAlone: true, leaving.Token);
+        using var turn = await Service<HostPace>().EnterAsync(work.Page.Url, request, Ct).WaitAsync(Ct);
+        await leaving.CancelAsync();
+
+        // Assert
+        turn.Should().NotBeNull();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => suspect);
+    }
+
+    private async Task<PageWork> WorkOfAsync(Guid id)
+    {
+        await using var session = NewSession();
+        var job = await session.LoadAsync<Flint.Features.Jobs.Job>(id, Ct);
+        var progress = await session.LoadAsync<JobProgress>(id, Ct);
+        var pages = await PagesOfAsync(id);
+
+        return new PageWork(job!, pages[0], progress!);
+    }
+
+    private static CrawlRequest WithSitemaps(SiteHost host) =>
+        Crawl(host.Url("/").AbsoluteUri) with
+        {
+            Sitemap = SitemapMode.Include
+        };
+}

@@ -44,7 +44,7 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
 
     private async Task ReadAsync(SitemapReading reading, Uri file, CancellationToken cancellationToken)
     {
-        using var place = await reading.Enter(file, cancellationToken);
+        await using var place = await reading.Enter(file, cancellationToken);
         var start = clock.Now;
         var content = await FetchAsync(file, reading, cancellationToken);
 

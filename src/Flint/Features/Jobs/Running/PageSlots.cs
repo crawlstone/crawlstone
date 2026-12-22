@@ -65,25 +65,38 @@ internal sealed class PageSlots : IDisposable
         Joined
     }
 
+    /// <summary>How many pages have a slot.</summary>
+    public int Running
+    {
+        get
+        {
+            lock (_changing)
+            {
+                return _running;
+            }
+        }
+    }
+
     /// <summary>Waits for a slot, the longest waiting first, and holds it until the result is disposed.</summary>
     public Task<IDisposable> EnterAsync(CancellationToken cancellationToken) =>
         EnterAsync(isAlone: false, cancellationToken);
 
-    /// <summary>Waits until no other page runs and keeps them out, both for a while at most.</summary>
-    public async Task<IDisposable> EnterAloneAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Waits until no other page wants to run alone, which can take long and keeps nobody out. Hold it until the slot
+    /// is given back.
+    /// </summary>
+    public async Task<IDisposable> ReserveAloneAsync(CancellationToken cancellationToken)
     {
         await _alone.WaitAsync(cancellationToken);
 
-        try
-        {
-            return await EnterAsync(isAlone: true, cancellationToken);
-        }
-        catch
-        {
-            _alone.Release();
-            throw;
-        }
+        return new Reservation(_alone);
     }
+
+    /// <summary>
+    /// Waits until no other page runs and keeps them out, both for a while at most. Only with a reservation.
+    /// </summary>
+    public Task<IDisposable> EnterAloneAsync(CancellationToken cancellationToken) =>
+        EnterAsync(isAlone: true, cancellationToken);
 
     private async Task<IDisposable> EnterAsync(bool isAlone, CancellationToken cancellationToken)
     {
@@ -134,8 +147,6 @@ internal sealed class PageSlots : IDisposable
             if (isAlone) Begin(Phase.None);
             Admit();
         }
-
-        if (isAlone) _alone.Release();
     }
 
     private void EndPhase()
@@ -203,6 +214,16 @@ internal sealed class PageSlots : IDisposable
 
         // Continues elsewhere, so no caller's code runs under the lock
         public TaskCompletionSource Entry { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class Reservation(SemaphoreSlim alone) : IDisposable
+    {
+        private int _released;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _released, 1) == 0) alone.Release();
+        }
     }
 
     private sealed class Slot(PageSlots slots, bool isAlone) : IDisposable

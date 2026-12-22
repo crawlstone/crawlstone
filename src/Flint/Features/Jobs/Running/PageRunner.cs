@@ -10,8 +10,8 @@ using Marten;
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
-    RunningPages running, HostPace pace, Visits visits, PageStarts starts, JobRequests requests, IScraper scraper,
-    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock)
+    RunningPages running, HostPace pace, Visits visits, JobRequests requests, IScraper scraper, CrawlExplorer explorer,
+    PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
     // On top of the request's own timeout, for a scrape that doesn't keep to it
@@ -81,26 +81,18 @@ internal sealed class PageRunner(
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
-        using var visit = await visits.EnterAsync(work, request.Url, request.Request, cancellationToken);
-        await starts.CountAsync(work.Page.Id, cancellationToken);
+        await using var visit = await visits.EnterAsync(
+            work, request.Url, request.Request, work.IsSuspect, cancellationToken);
+        var outcome = await ScrapeAsync(work, request, cancellationToken);
 
-        try
-        {
-            var outcome = await ScrapeAsync(work, request, cancellationToken);
-            visit.LeaveHost();
+        // Each sitemap of the start is a visit of its own, and may wait long for it
+        if (work.IsStart) await visit.DisposeAsync();
+        else visit.LeaveHost();
 
-            // Each sitemap is a visit of its own
-            if (work.IsStart) visit.Dispose();
+        if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
 
-            if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
-
-            await FinishAsync(work, outcome, cancellationToken);
-        }
-        catch
-        {
-            await starts.UndoAsync(work.Page.Id);
-            throw;
-        }
+        await FinishAsync(work, outcome, cancellationToken);
+        visit.Settle();
     }
 
     // The page before this one has just ended, as a job with a delay works on one at a time

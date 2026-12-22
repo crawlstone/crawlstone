@@ -3,26 +3,34 @@ using Flint.Features.Fetching;
 namespace Flint.Features.Jobs.Running;
 
 /// <summary>What a job waits for before it asks a site for anything: the turn at the host, then a worker.</summary>
-internal sealed class Visits(HostPace pace, PageSlots slots)
+internal sealed class Visits(HostPace pace, PageSlots slots, PageStarts starts)
 {
-    /// <summary>Never enter while another visit lasts: it may be the one this one waits for.</summary>
+    /// <summary>
+    /// Never enter while another visit lasts: it may be the one this one waits for. `isAlone` is for a page that may
+    /// have ended Flint: no other runs beside it for a while.
+    /// </summary>
     public async Task<Visit> EnterAsync(
-        PageWork work, Uri url, RequestOptions request, CancellationToken cancellationToken)
+        PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
-        // The turn first, or a few slow hosts would keep every worker
-        var turn = await pace.EnterAsync(url, request, cancellationToken);
+        var visit = new Visit(work.Page.Id, starts);
 
         try
         {
-            var slot = work.IsSuspect
+            // Everyone waits in this order, so nobody holds what the one ahead waits for
+            if (isAlone) visit.Alone = await slots.ReserveAloneAsync(cancellationToken);
+            visit.Turn = await pace.EnterAsync(url, request, cancellationToken);
+
+            visit.Slot = isAlone
                 ? await slots.EnterAloneAsync(cancellationToken)
                 : await slots.EnterAsync(cancellationToken);
 
-            return new Visit(turn, slot);
+            await visit.CountAsync(cancellationToken);
+
+            return visit;
         }
         catch
         {
-            turn?.Dispose();
+            await visit.DisposeAsync();
             throw;
         }
     }

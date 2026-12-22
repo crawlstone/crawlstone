@@ -31,6 +31,7 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
 
         // Assert
         second.IsCompleted.Should().BeFalse();
+        _slots.Running.Should().Be(1);
     }
 
     [Fact]
@@ -74,17 +75,17 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
         var running = await _slots.EnterAsync(Ct);
 
         // Act
-        var alone = _slots.EnterAloneAsync(Ct);
+        var alone = EnterAloneAsync(Ct);
         var next = _slots.EnterAsync(Ct);
-        var isBeside = alone.IsCompleted;
+        var besideOther = _slots.Running;
         running.Dispose();
         var slot = await alone.WaitAsync(Ct);
-        var isLetIn = next.IsCompleted;
+        var besideAlone = _slots.Running;
         slot.Dispose();
 
         // Assert
-        isBeside.Should().BeFalse();
-        isLetIn.Should().BeFalse();
+        besideOther.Should().Be(1);
+        besideAlone.Should().Be(1);
         await next.WaitAsync(Ct);
     }
 
@@ -93,18 +94,18 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
     {
         // Arrange
         _options.Change(new JobsOptions { Workers = 4 });
-        var first = await _slots.EnterAloneAsync(Ct);
-        var second = _slots.EnterAloneAsync(Ct);
+        var first = await EnterAloneAsync(Ct);
+        var second = EnterAloneAsync(Ct);
         var other = _slots.EnterAsync(Ct);
 
         // Act
         first.Dispose();
         var slot = await other.WaitAsync(Ct);
-        var isBeside = second.IsCompleted;
+        var besideOther = _slots.Running;
         slot.Dispose();
 
         // Assert
-        isBeside.Should().BeFalse();
+        besideOther.Should().Be(1);
         await second.WaitAsync(Ct);
     }
 
@@ -113,19 +114,20 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
     {
         // Arrange
         _options.Change(new JobsOptions { Workers = 4 });
-        using var hanging = await _slots.EnterAloneAsync(Ct);
-        var suspect = _slots.EnterAloneAsync(Ct);
+        using var hanging = await EnterAloneAsync(Ct);
+        var suspect = EnterAloneAsync(Ct);
         var other = _slots.EnterAsync(Ct);
 
         // Act
         _time.Advance(PageSlots.LongestAlone - TimeSpan.FromSeconds(1));
-        var isEarly = other.IsCompleted;
+        var early = _slots.Running;
         _time.Advance(TimeSpan.FromSeconds(2));
 
         // Assert
         await other.WaitAsync(Ct);
-        isEarly.Should().BeFalse();
+        early.Should().Be(1);
         suspect.IsCompleted.Should().BeFalse();
+        _slots.Running.Should().Be(2);
     }
 
     [Fact]
@@ -134,17 +136,17 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
         // Arrange
         _options.Change(new JobsOptions { Workers = 2 });
         using var hanging = await _slots.EnterAsync(Ct);
-        var alone = _slots.EnterAloneAsync(Ct);
+        var alone = EnterAloneAsync(Ct);
         var next = _slots.EnterAsync(Ct);
 
         // Act
         _time.Advance(PageSlots.LongestAlone + TimeSpan.FromSeconds(1));
         var slot = await alone.WaitAsync(Ct);
-        var isLetIn = next.IsCompleted;
+        var besideAlone = _slots.Running;
         slot.Dispose();
 
         // Assert
-        isLetIn.Should().BeFalse();
+        besideAlone.Should().Be(2);
         await next.WaitAsync(Ct);
     }
 
@@ -155,7 +157,7 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
         _options.Change(new JobsOptions { Workers = 2 });
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         using var running = await _slots.EnterAsync(Ct);
-        var alone = _slots.EnterAloneAsync(leaving.Token);
+        var alone = EnterAloneAsync(leaving.Token);
         var other = _slots.EnterAsync(Ct);
 
         // Act
@@ -166,8 +168,34 @@ public sealed class PageSlotsTests : UnitTestBase, IDisposable
 
         // Assert
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => alone);
-        await _slots.EnterAloneAsync(Ct).WaitAsync(Ct);
+        await EnterAloneAsync(Ct).WaitAsync(Ct);
+    }
+
+    // As a visit does, which gives back both in the end
+    private async Task<IDisposable> EnterAloneAsync(CancellationToken cancellationToken)
+    {
+        var reservation = await _slots.ReserveAloneAsync(cancellationToken);
+
+        try
+        {
+            var slot = await _slots.EnterAloneAsync(cancellationToken);
+            return new Both(slot, reservation);
+        }
+        catch
+        {
+            reservation.Dispose();
+            throw;
+        }
     }
 
     public void Dispose() => _slots.Dispose();
+
+    private sealed class Both(IDisposable slot, IDisposable reservation) : IDisposable
+    {
+        public void Dispose()
+        {
+            slot.Dispose();
+            reservation.Dispose();
+        }
+    }
 }

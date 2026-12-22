@@ -33,7 +33,7 @@ internal sealed class SitemapReading(
     public CrawlRequest Request { get; } = request;
 
     /// <summary>What a file waits for before it is asked for, held until the result is disposed.</summary>
-    public required Func<Uri, CancellationToken, Task<IDisposable>> Enter { get; init; }
+    public required Func<Uri, CancellationToken, Task<IAsyncDisposable>> Enter { get; init; }
 
     public IReadOnlyList<FoundPage> Pages => _pages;
 
