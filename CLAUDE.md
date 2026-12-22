@@ -209,6 +209,13 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   Pages with `delayMs` share its 2,048 places with those of slow hosts: past that, they hold each other up.
 - A page with `Starts` was under way when Flint ended, and runs without others beside it, or they fail with the one that
   ends Flint each time.
+- A webhook's events are rows (`WebhookDelivery`), told in `JobChange` and saved with it, never messages. One instance
+  at a time delivers a job's lane (`WebhookLanes`), outside any transaction. A failure that is not the receiver's silence
+  must not make the lane rest, or one bad event holds up the others.
+- A webhook's address can be a password: it stands in the encrypted request alone, never in a row, a log, a span or an
+  error. `JobSecrecyTests` looks.
+- A second host of a test needs the resolver, the allowed hosts and the empty proxy of `FixtureBase` too, or it asks the
+  VM's proxy for the test site and gets a 502, which counts as a page.
 - An `XmlReader` keeps every name, the depth and all attributes of an element, and a few packed kilobytes hold millions.
   `SitemapParser` reads through `NodeLimitStream` and `FewNames`; a new form of file needs the same limits.
 - A request's actions run once, since a form may have been sent. `ActionProgress` alone decides: whatever could start a
