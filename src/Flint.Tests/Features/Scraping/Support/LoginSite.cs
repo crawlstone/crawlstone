@@ -1,3 +1,4 @@
+using System.Globalization;
 using Flint.Tests.Testing.Site;
 
 namespace Flint.Tests.Features.Scraping.Support;
@@ -16,12 +17,21 @@ public static class LoginSite
             const tell = what => fetch('/got?' + encodeURIComponent(what));
             addEventListener('keydown', event => tell(event.key));
             addEventListener('click', event => tell('click ' + event.target.id));
+            const letters = () => [...user.value].filter(letter => letter === 'a').length;
+            addEventListener('pagehide', () => navigator.sendBeacon('/letters?' + letters()));
         </script>
         """;
 
     extension(SiteHost site)
     {
         public SiteHost WithLogin(string path = "/") => site.Answer(path, SiteAnswers.Html(Html));
+
+        // How many letters stood in the first field when the page was left, which takes the last of its own calls along
+        public int Letters =>
+            site.Paths
+                .Where(path => path.StartsWith("/letters?", StringComparison.Ordinal))
+                .Select(path => int.Parse(path[9..], CultureInfo.InvariantCulture))
+                .LastOrDefault();
 
         // What reached a login of this site, a key at a time
         public IReadOnlyList<string> Got =>

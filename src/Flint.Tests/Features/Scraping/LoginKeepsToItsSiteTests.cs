@@ -79,7 +79,7 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
 
         // Assert
         other.Got.Should().BeEmpty();
-        site.Got.Count(key => key == "a").Should().Be(Letters);
+        site.Letters.Should().Be(Letters);
         result.FinalUrl.Should().Be(other.Url("/"));
         result.Warnings.Should().ContainSingle();
     }
@@ -93,23 +93,24 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         // Arrange
         var never = new TaskCompletionSource();
         var whole = SiteAnswers.Html(LoginSite.Html);
-        var first = isWhole ? whole : SiteAnswers.Unfinished(LoginSite.Html, never.Task);
-        var other = Fixture.Site.Host(SiteHosts.TrustedLogin).Answer("/", SiteAnswers.InTurn(first, whole));
+        var early = isWhole ? whole : SiteAnswers.Unfinished(LoginSite.Html, never.Task);
+        var other = Fixture.Site.Host(SiteHosts.TrustedLogin).Answer(
+            "/", context => context.Request.Headers.ContainsKey("Sec-Purpose") ? early(context) : whole(context));
+
         var target = other.Url("/").AbsoluteUri;
         var ahead = $$"""{"prefetch":[{"urls":["{{target}}"],"eagerness":"immediate"}]}""";
         var html = $"{LoginSite.Html}<script type=\"speculationrules\">{ahead}</script>{LeavingAtKey(target)}";
         var site = Fixture.Site.Host(SiteHosts.TrustedShop).Answer("/", SiteAnswers.Html(html));
         var typed = new TypeAction { Selector = "#user", Text = Long };
         var wait = new WaitAction { Milliseconds = 500 };
-        var before = site.Got.Count;
 
         // Act
         await ScrapeAsync(site, wait, typed);
 
         // Assert
         other.Got.Should().BeEmpty();
-        other.Requests.Should().Contain(request => request.Header("Sec-Purpose") == "prefetch");
-        site.Got.Skip(before).Count(key => key == "a").Should().Be(Letters);
+        other.Requests.Should().Contain(request => request.Path == "/" && request.Header("Sec-Purpose") == null);
+        site.Letters.Should().Be(Letters);
     }
 
     [Theory]
@@ -180,7 +181,7 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
 
         // Assert
         other.Got.Should().BeEmpty();
-        site.Got.Count(key => key == "a").Should().Be(Letters);
+        site.Letters.Should().Be(Letters);
         result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#password`)"));
     }
 
