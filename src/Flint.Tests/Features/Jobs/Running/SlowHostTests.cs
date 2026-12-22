@@ -104,6 +104,7 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Arrange
         var workers = Service<IOptionsMonitor<JobsOptions>>().CurrentValue.Workers;
         var starts = new HeldPages(workers);
+        starts.Open();
         var sites = Enumerable
             .Range(0, workers)
             .Select(_ => Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 30"))
@@ -116,7 +117,6 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         await starts.Arrived.WaitAsync(Ct);
 
         // Act
-        starts.Open();
         var job = await WaitForEndAsync(await StartAsync(Batch(NewSite().Urls(20))));
         var asked = sites.SelectMany(site => site.Paths).ToList();
         await Task.WhenAll(crawls.Select(id => Canceller.CancelAsync(id, Member, Ct)));
