@@ -84,6 +84,10 @@ public class PostScrapeEndpointTests(ScrapingFixture fixture) : ScrapingTestBase
     [InlineData("{ ")]
     [InlineData("null")]
     [InlineData("")]
+    [InlineData("""{ "url": "https://example.org", "browser": { "waitForSelector": "a\ud800" } }""")]
+    [InlineData("""{ "url": "https://example.org", "request": { "headers": { "X-\udc00": "1" } } }""")]
+    [InlineData("""{ "url": "https://example.org", "formats": [{ "type": "json", "prompt": "\ud800" }] }""")]
+    [InlineData("""{ "url": "https://example.org", "browser": { "actions": [{ "type": "\ud800" }] } }""")]
     public async Task Given_A_Broken_Request_It_Is_Refused_And_Recorded(string body)
     {
         // Arrange

@@ -206,6 +206,22 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     }
 
     [Theory]
+    [InlineData(""" "waitFor": "a\ud800" """)]
+    [InlineData(""" "formats": ["\ud800"] """)]
+    [InlineData(""" "formats": [{ "type": "\udc00" }] """)]
+    [InlineData(""" "proxy": "\ud800" """)]
+    [InlineData(""" "headers": { "X-\ud800": "1" } """)]
+    [InlineData(""" "origin": "\ud800" """)]
+    public async Task Given_Half_A_Surrogate_Pair_The_Request_Is_Refused(string option)
+    {
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{Unvisited}}", {{option}} }""", 400);
+
+        // Assert
+        result.Assert.CompatError("INVALID_REQUEST");
+    }
+
+    [Theory]
     [InlineData("http://127.0.0.1/")]
     [InlineData("http://169.254.169.254/latest/meta-data/")]
     [InlineData("file:///etc/passwd")]

@@ -40,12 +40,42 @@ internal static class CompatJson
     {
         try
         {
-            return await JsonSerializer.DeserializeAsync<JsonElement>(request.Body, Options, cancellationToken);
+            var body = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body, Options, cancellationToken);
+            ReadStrings(body);
+
+            return body;
         }
         catch (JsonException exception)
         {
             throw CompatRefusals.Of("The request body is not valid JSON.", exception);
         }
+        catch (InvalidOperationException exception)
+        {
+            throw CompatRefusals.Of("The request body holds a string that is not valid Unicode.", exception);
+        }
+    }
+
+    // The parser takes half of a surrogate pair, and only whoever reads that string later fails on it
+    private static void ReadStrings(JsonElement json)
+    {
+        switch (json.ValueKind)
+        {
+            case JsonValueKind.String:
+                json.GetString();
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in json.EnumerateArray()) ReadStrings(item);
+                break;
+            case JsonValueKind.Object:
+                foreach (var member in json.EnumerateObject()) ReadMember(member);
+                break;
+        }
+    }
+
+    private static void ReadMember(JsonProperty member)
+    {
+        _ = member.Name;
+        ReadStrings(member.Value);
     }
 
     // `formats[1]` and `$.quality` are `formats[1].quality`
