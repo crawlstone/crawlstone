@@ -292,3 +292,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   `keyboard.js` hides those two from the box for a widget that handles them.
 - A sitemap that can't be read, or not to its end, is a gap of the `SitemapReading` (`HasGaps`), which a map tells as a
   warning. A 404 or 410 is none, nor is a page in place of a file the site never named: many answer everything with one.
+- A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page of
+  under 200 characters: `PageReadiness` says whether it is written. A test page of one sentence with a script takes all of
+  `MaxSettleMs`; give it a heading, a link or a button.
