@@ -1,3 +1,4 @@
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
@@ -83,8 +84,10 @@ public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         host.Paths.Should().Contain("/file");
     }
 
-    [Fact]
-    public async Task Given_A_Next_Page_That_Never_Comes_The_First_One_Is_Read_As_Unfinished()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Next_Page_That_Never_Comes_The_First_One_Is_Read_As_Unfinished(bool hasActions)
     {
         // Arrange
         var never = new TaskCompletionSource();
@@ -92,7 +95,8 @@ public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
             .Answer("/next", SiteAnswers.Held(never.Task, SiteAnswers.Html(Pages.Page)))
             .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='1;url=/next'>{Pages.Article}"));
 
-        var request = PageAt(host.Url("/")) with
+        PageAction[] actions = hasActions ? [new WaitAction { Milliseconds = 1 }] : [];
+        var request = PageAt(host.Url("/"), needs => needs with { Actions = actions }) with
         {
             Timeout = Timeouts.Render
         };

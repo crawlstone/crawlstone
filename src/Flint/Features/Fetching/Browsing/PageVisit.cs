@@ -161,11 +161,13 @@ internal sealed class PageVisit
             this, _way, _navigations, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
 
+        // Unless they led on from the page that was to make room for another
+        var isStillCutShort = _refresh.IsCutShort && Arrived() == response;
         var page = await ReadReachedAsync(hadDownload, cancellationToken);
 
         return page with
         {
-            IsUnfinished = await IsUnwrittenAsync(),
+            IsUnfinished = isStillCutShort || await IsUnwrittenAsync(),
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
