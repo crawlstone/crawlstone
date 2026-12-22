@@ -2,6 +2,7 @@ using System.Text.Json;
 using Flint.Features.Activity;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
 
 namespace Flint.Tests.Features.Activity;
 
@@ -16,6 +17,24 @@ public class RequestEntryTests : UnitTestBase
     private readonly RequestEntry _entry = new(Guid.CreateVersion7(Start), Start);
 
     private static DateTimeOffset Start => new(2026, 11, 2, 8, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Given_A_Timeout_Told_In_Other_Words_The_Attempts_Of_Its_Cause_Are_Kept()
+    {
+        // Arrange
+        var attempt = new FetchAttempt(FetchRung.Http, AttemptOutcome.Failed, "No answer", null, TimeSpan.Zero);
+        var cause = new FetchException(new(new FlintError(ErrorCode.Timeout, "No page")), [attempt]);
+        var timeout = new FlintException(new FlintError(ErrorCode.Timeout, "The page was not ready"), cause);
+
+        // Act
+        _entry.Fail(timeout);
+        var record = RecordOf(_entry);
+
+        // Assert
+        record.ErrorMessage.Should().Be("The page was not ready");
+        record.Fetch.Should().NotBeNull();
+        record.Fetch!.Attempts.Should().Equal(attempt);
+    }
 
     [Fact]
     public void Given_Options_With_The_Link_Of_A_File_The_Token_Alone_Is_Left_Out()

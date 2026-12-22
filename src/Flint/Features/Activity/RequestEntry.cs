@@ -65,9 +65,18 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
         if (exception is OperationCanceledException) Cancel();
         else Fail((exception as FlintException)?.Error ?? InternalError());
 
-        if (exception is FetchException { Attempts: var attempts })
+        if (FindFetch(exception) is { Attempts: var attempts })
             _fetch ??= new RequestFetch(null, null, null, attempts);
     }
+
+    // The scraper answers a timeout in words of its own, with the fetch that ran into it as the cause
+    private static FetchException? FindFetch(Exception? exception) =>
+        exception switch
+        {
+            null => null,
+            FetchException fetch => fetch,
+            _ => FindFetch(exception.InnerException)
+        };
 
     /// <summary>What never reached the feature, or failed after it, shows in the answer's status alone.</summary>
     public void Answered(int status)
