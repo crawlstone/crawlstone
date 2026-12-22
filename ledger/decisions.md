@@ -932,3 +932,6 @@ bUnit tests hold, S26 lands without a third look.
 - **UX26-10.** A double click on "Import" imports once. The same check for Test, Save, Disable and Remove.
 - **D125 → S28.** The third page in a row that breaks on a double click (S22, S23, S26). S28 makes it the components' matter: a button or form whose
   action runs or has succeeded starts it no second time, and a focus on an element that is gone never ends the circuit. With a convention test.
+- **S26 landed.** Its last run leaves two more for D125: `DropdownMenu.razor.cs:243`, End in a row's menu while the table scrolls the row away focuses an
+  element that is gone (logged, over a slow line); a row menu's Test takes a double click twice. And for S28: over a slow line "Clear filters" can
+  leave the old text in the search field.
