@@ -20,6 +20,9 @@ internal sealed class PageVisit
 
     private const string LedElsewhere = "The address led to another site, so no action ran.";
 
+    // Chrome shows it in a viewer, unlike Playwright's headless shell, which downloads it
+    private const string Pdf = "application/pdf";
+
     // With less a page that stands still may just wait for its data
     private const int EnoughText = 200;
 
@@ -93,6 +96,7 @@ internal sealed class PageVisit
         if (!IsHtml(Arrived())) return await ReadFileAsync(Arrived());
 
         await _scripts.WaitForElementsAsync();
+        await EnsureNoViewerAsync(Arrived());
         var start = _clock.Now;
         await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
@@ -169,6 +173,7 @@ internal sealed class PageVisit
 
     private async Task<FetchedPage> ReadPageAsync(IResponse response, CancellationToken cancellationToken)
     {
+        await EnsureNoViewerAsync(response);
         var html = await ReadHtmlAsync();
         var (screenshot, warnings) = _request.Needs.Screenshot is { } spec
             ? await ShootAsync(spec, cancellationToken)
@@ -395,9 +400,18 @@ internal sealed class PageVisit
     {
         response.Headers.TryGetValue("content-type", out var type);
         MediaTypes.EnsureReadable(type);
+        if (MediaTypes.Of(type) is Pdf) throw await FileAsync();
+
         var body = await ReadBodyAsync(response);
 
         return await CreatePageAsync(response, EnsureFits(body), MediaTypes.EncodingOf(type), isRendered: false);
+    }
+
+    // Without a type Chrome opens a PDF by its content, and the document of its viewer is empty
+    private async Task EnsureNoViewerAsync(IResponse response)
+    {
+        if (response.Headers.TryGetValue("content-type", out var type) && MediaTypes.Of(type) is not null) return;
+        if (await _scripts.RunAsync<string>(PageSnapshot.ContentType) is Pdf) throw await FileAsync();
     }
 
     private async Task<byte[]> ReadBodyAsync(IResponse response)

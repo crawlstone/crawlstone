@@ -5,6 +5,8 @@ internal static class PageSnapshot
 {
     public const string TextLength = "() => document.body?.innerText.length ?? 0";
 
+    public const string ContentType = "() => document.contentType";
+
     public const string Height = "() => (document.scrollingElement ?? document.documentElement).scrollHeight";
 
     /// <summary>

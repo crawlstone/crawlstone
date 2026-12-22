@@ -273,6 +273,49 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http, FetchRung.Browser, FetchRung.Http);
     }
 
+    [Theory]
+    [InlineData("application/pdf")]
+    [InlineData("application/pdf; charset=binary")]
+    [InlineData(null)]
+    public async Task Given_A_Pdf_On_A_Host_That_Needs_The_Browser_It_Is_Read_Over_Http(string? contentType)
+    {
+        // Arrange
+        var pdf = $"%PDF-1.7\n% {Pages.Secret}\n%%EOF\n";
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(App()))
+            .Answer("/file", SiteAnswers.Bytes(Encoding.UTF8.GetBytes(pdf), contentType));
+
+        await FetchAsync(host.Url("/"));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/file"));
+
+        // Assert
+        outcome.HasPage.Should().BeTrue();
+        TextOf(outcome.Page).Should().Be(pdf);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Browser, FetchRung.Http);
+    }
+
+    [Fact]
+    public async Task Given_A_Script_That_Leads_To_A_Pdf_Its_Cookies_Open_It()
+    {
+        // Arrange
+        var pdf = $"%PDF-1.7\n% {Pages.Secret}\n%%EOF\n";
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(
+                "<div id=app></div><script>document.cookie = 'pass=1'; location = '/file'</script>"))
+            .Answer("/file", context => context.Request.Cookies.ContainsKey("pass")
+                ? SiteAnswers.Bytes(Encoding.UTF8.GetBytes(pdf), "application/pdf")(context)
+                : SiteAnswers.Status(401)(context));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        TextOf(outcome.Page).Should().Be(pdf);
+        outcome.Page.FinalUrl.Should().Be(host.Url("/file"));
+    }
+
     [Fact]
     public async Task Given_A_Screenshot_The_Browser_Is_The_First_And_Only_Rung()
     {
