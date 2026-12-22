@@ -43,7 +43,7 @@ public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         // Assert
         request.Header("User-Agent").Should().Be(ChromeIdentity.UserAgent);
         request.Header("Accept-Language").Should().Be("en-US,en;q=0.9");
-        request.Header("sec-ch-ua").Should().Contain($"\"Chromium\";v=\"{ChromeIdentity.MajorVersion}\"");
+        request.Header("sec-ch-ua").Should().Be(ChromeIdentity.Brands);
         request.Header("sec-ch-ua-platform").Should().Be(ChromeIdentity.Platform);
         request.Headers.Should().NotContain(header => header.Value.Contains("Headless"));
     }

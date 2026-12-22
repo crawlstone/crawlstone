@@ -19,8 +19,8 @@ RUN dotnet publish src/Flint -c Release -r linux-x64 --self-contained false --no
 
 # Chrome for Testing, whose versions stay available. Change the version and the checksum together.
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS chrome
-ARG CHROME_VERSION=158.0.8127.88
-ARG CHROME_SHA256=59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e
+ARG CHROME_VERSION=159.0.8154.112
+ARG CHROME_SHA256=6b10f4a9d82f26bff4c2ad4884f3ff955245de7cd8c9ec0745eee485fdd2f4eb
 ADD --checksum=sha256:${CHROME_SHA256} \
     https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip \
     /tmp/chrome.zip
