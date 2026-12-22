@@ -24,7 +24,10 @@ public class CodeBlocksTests : UnitTestBase
 
     [Theory]
     [InlineData("<pre>a\n\n    b  c\n\td</pre>", "a\n\n    b  c\n\td")]
-    [InlineData("<pre><code class=dark><i>a</i>\nb</code><code class=light>a\nb</code></pre>", "a\nb")]
+    [InlineData("<pre><code data-theme=dark><i>a</i></code><code data-theme=light>a</code></pre>", "a")]
+    [InlineData("<pre><code><i>a</i>\nb\nc</code><code>a\nb\nc</code></pre>", "a\nb\nc")]
+    [InlineData("<pre><code>if a:\n</code><code>  x()\n</code><code>if b:\n</code><code>  x()\n</code></pre>",
+        "if a:\n  x()\nif b:\n  x()")]
     [InlineData("<pre>a<div>b\n  c</div>d</pre>", "a\nb\n  c\nd")]
     [InlineData("<pre>a<br>  b</pre>", "a\n  b")]
     [InlineData("<pre><div>a</div><div></div><div>  b</div></pre>", "a\n\n  b")]

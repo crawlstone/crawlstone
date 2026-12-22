@@ -20,16 +20,22 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<h2>Title<a class=\"headerlink\" href=\"#t\">¶</a><span class=\"mw-editsection\">[edit]</span></h2>",
         "<h2>Title</h2>")]
     [InlineData("<p><math><mi>x</mi><annotation encoding=\"application/x-tex\">x^2</annotation></math></p>",
-        "<p><span class=\"math\">$x^2$</span></p>")]
+        "<p><span class=\"flint-formula\">$x^2$</span></p>")]
     [InlineData("<p><math data-mw='{\"body\":{\"extsrc\":\"x^3\"}}'><mi>x</mi></math></p>",
-        "<p><span class=\"math\">$x^3$</span></p>")]
+        "<p><span class=\"flint-formula\">$x^3$</span></p>")]
     [InlineData("<p><math data-mw='[1' alttext=\"x^4\"><mi>x</mi></math></p>",
-        "<p><span class=\"math\">$x^4$</span></p>")]
+        "<p><span class=\"flint-formula\">$x^4$</span></p>")]
     [InlineData("<h2>Pumps <button>Copy link</button></h2>", "<h2>Pumps </h2>")]
     [InlineData("<table><tbody><tr><td>a long visible text</td></tr></tbody><tbody hidden=\"\"><tr><td>x</td></tr></tbody></table>",
         "<table><tbody><tr><td>a long visible text</td></tr></tbody><tbody hidden=\"\"><tr><td>x</td></tr></tbody></table>")]
     [InlineData("<p><i aria-hidden=\"true\">Art. 8, <a href=\"/l\">No. 210</a></i><i class=\"sr-only\">Article 8</i> The law</p>",
         "<p><i>Art. 8, <a href=\"/l\">No. 210</a></i> The law</p>")]
+    [InlineData("<p>The long text. <span style=\"display: none\"><math alttext=\"{\\displaystyle x}\"><mi>x</mi></math></span></p>",
+        "<p>The long text. <span style=\"display: none\"><span class=\"flint-formula\">$x$</span></span></p>")]
+    [InlineData("<p><span class=\"flint-formula\">_x_</span></p>", "<p><span>_x_</span></p>")]
+    [InlineData("<h3><button>Shipping and returns</button> <i>New</i></h3>", "<h3>Shipping and returns <i>New</i></h3>")]
+    [InlineData("<p>a long visible text <b aria-hidden=\"true\">4.8</b><i class=\"sr-only\">Rated 4.8 out of 5 from 1,204 reviews</i></p>",
+        "<p>a long visible text <i class=\"sr-only\">Rated 4.8 out of 5 from 1,204 reviews</i></p>")]
     [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
     [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
     [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",

@@ -83,12 +83,15 @@ public sealed class LinkPreparation
             .Elements(cancellationToken)
             .Where(element => element.LocalName == "img")
             .ToList();
+        var text = SpacedText.Of(link.TextContent);
         link.TextContent = "";
 
         foreach (var image in images)
         {
             link.AppendChild(image);
         }
+
+        if (text.Length > 0) link.AppendChild(link.Owner!.CreateTextNode(" " + text));
     }
 
     private static bool IsBlock(IElement element) => Blocks.Contains(element.LocalName);

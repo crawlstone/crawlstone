@@ -21,6 +21,8 @@ public class MarkdownWriterTests : UnitTestBase
         "[A](https://e.test/a) [B](https://e.test/b)\n")]
     [InlineData("<a href=\"https://e.test/a\"><div><img src=\"https://e.test/i.png\" alt=\"Pump\"></div></a>",
         "[![Pump](https://e.test/i.png)](https://e.test/a)\n")]
+    [InlineData("<a href=\"https://e.test/a\"><div><img src=\"https://e.test/i.png\" alt=\"\" title=\"P\"></div><i>Blue</i> <i>$5</i></a>",
+        "[![](https://e.test/i.png \"P\") Blue $5](https://e.test/a)\n")]
     [InlineData("<figure><img src=\"https://e.test/i.png\" alt=\"Pump\"><figcaption>By <a href=\"https://e.test/a\">A</a>"
         + "</figcaption></figure>", "![Pump](https://e.test/i.png)\n\nBy [A](https://e.test/a)\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
@@ -61,6 +63,8 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<table><tr><td>Note</td><td>Mind the step.</td></tr></table>", "Note\n\nMind the step.\n")]
     [InlineData("<table><tr><th>Area</th><td>604 km</td></tr><tr><td colspan=2><h3>More</h3></td></tr></table>",
         "**Area** 604 km\n\n### More\n")]
+    [InlineData("<table><tr><th>Area <a href=\"https://e.test/a\">a</a></th><td>604</td></tr><tr><td colspan=2><h3>M</h3></td></tr></table>",
+        "**Area [a](https://e.test/a)** 604\n\n### M\n")]
     [InlineData("<table role=presentation><tr><td><p>left</p></td><td><p>right</p></td></tr></table>",
         "left\n\nright\n")]
     [InlineData("<table><tr><td><table><tr><th>A</th></tr><tr><td>1</td></tr></table></td><td>side</td></tr></table>",
@@ -100,7 +104,10 @@ public class MarkdownWriterTests : UnitTestBase
         "10⁻⁶ m, 1st, x[\\[1\\]](https://e.test/#1)\n")]
     [InlineData("<p>a < b, Map&lt;K>, c > d</p><p>> no quote</p>", "a < b, Map\\<K>, c > d\n\n\\> no quote\n")]
     [InlineData("<p>snake_case_name, _x_, https://e.test/a_b_*c*</p>", "snake_case_name, \\_x\\_, https://e.test/a_b_*c*\n")]
-    [InlineData("<p><span class=\"math\">$a_1*b_2$</span></p>", "$a_1*b_2$\n")]
+    [InlineData("<p><span class=\"flint-formula\">$a_1*b_2$</span></p>", "$a_1*b_2$\n")]
+    [InlineData("<p><span class=\"flint-formula\">$\\frac{1}{2} &amp; a&lt;b, 0 &lt; x \\\\$</span></p>",
+        "$\\frac{1}{2} & a\\lt b, 0 < x \\\\$\n")]
+    [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"\uFDD5\uFDD4x\uFDD5\"></p>", "![x](https://e.test/i.png)\n")]
     [InlineData("<p>a \uFDD0 b <code>\uFDD1</code></p>", "a b ``\n")]
     [InlineData("<p><code>f(a,\n   <a href=\"https://e.test/\">b</a>)</code></p>", "`f(a, b)`\n")]
     [InlineData("<h4><span><i>amount</i></span><span>integer</span></h4>", "#### *amount* integer\n")]

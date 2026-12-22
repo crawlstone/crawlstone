@@ -12,6 +12,8 @@ public class BoilerplateTests : UnitTestBase
     [InlineData("<div role=\"navigation\">x</div>", "")]
     [InlineData("<div class=\"related\">x</div>", "")]
     [InlineData("<div id=\"related-links\"><h2>More</h2>x</div>", "")]
+    [InlineData("<div id=\"cookie-banner\"><h2>We use cookies</h2>x</div>", "")]
+    [InlineData("<div id=\"comments\"><h2>3 Comments on this</h2>x</div>", "")]
     [InlineData("<div class=\"card-header\">x</div>", "<div class=\"card-header\">x</div>")]
     public void Given_A_Block_It_Is_Stripped_By_Its_Name(string block, string expected)
     {
@@ -31,6 +33,7 @@ public class BoilerplateTests : UnitTestBase
     [InlineData("<h2 class=\"sharing\">Sharing a well</h2>")]
     [InlineData("<h2><a class=\"header\" href=\"#x\">Valves</a></h2>")]
     [InlineData("<h4 id=\"Header\">type Header</h4>")]
+    [InlineData("<div id=\"s-related-objects\"><h2>2.1. Related objects</h2>x</div>")]
     [InlineData("<div id=\"related-objects\"><h2>Related objects</h2>x</div>")]
     [InlineData("<div id=\"FOR-UPDATE-SHARE\"><h2>The share lock</h2>x</div>")]
     [InlineData("<div id=\"SQL-FOR-UPDATE-SHARE\"><h3>The Locking Clause</h3>x</div>")]

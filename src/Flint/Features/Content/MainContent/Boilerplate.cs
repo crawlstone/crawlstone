@@ -115,7 +115,7 @@ public sealed class Boilerplate
 
         return _links.ShareOf(element) >= MostlyLinks
             ? HasToken(element.Id) || WordsOf(element.Id).Any(LinkTokens.Contains) || HasLinkToken(element)
-            : HasToken(element.Id) && !IsSentence(element.Id!) && !IsNamedAfterItsHeading(element);
+            : HasToken(element.Id) && !IsAnchor(element.Id!) && !IsNamedAfterItsHeading(element);
     }
 
     private bool IsHeadOfNothing(IElement header) =>
@@ -129,10 +129,14 @@ public sealed class Boilerplate
     // `id="related-objects"` above "Related objects" is the anchor of a chapter
     private bool IsNamedAfterItsHeading(IElement element) =>
         _headings.FirstIn(element) is { } heading
-        && SpacedText
-            .StartOf(heading, LongestHeading, _cancellationToken)
-            .Split(' ')
-            .Any(Tokens.Contains);
+        && string.Equals(
+            NameIn(element.Id!.Split('-', '_')),
+            NameIn(SpacedText.StartOf(heading, LongestHeading, _cancellationToken).Split(' ')),
+            StringComparison.OrdinalIgnoreCase);
+
+    // Without the number of a chapter and the "s" some tools put in front of an id
+    private static string NameIn(IEnumerable<string> words) =>
+        string.Concat(words.SkipWhile(word => word is "s" || !word.Any(char.IsLetter)));
 
     private static bool IsAlways(IElement element) =>
         (Tags.Contains(element.LocalName) && element.ParentElement?.LocalName != "blockquote")
@@ -173,8 +177,8 @@ public sealed class Boilerplate
     private static bool HasLinkToken(IElement element) =>
         element.ClassList.Any(name => WordsOf(name).Any(LinkTokens.Contains));
 
-    // `id="how-do-i-share-a-variable"` is the anchor of a chapter
-    private static bool IsSentence(string id) => WordsOf(id).Length > LongestName;
+    // `id="how-do-i-share-a-variable"` and `id="FOR-SHARE"` are anchors of a chapter
+    private static bool IsAnchor(string id) => WordsOf(id).Length > LongestName || !id.Any(char.IsLower);
 
     private static string[] WordsOf(string? name) => name?.Split('-', '_') ?? [];
 

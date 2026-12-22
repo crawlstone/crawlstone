@@ -7,6 +7,8 @@ namespace Flint.Features.Content.Markdown;
 // Every data table gets one header row and full rows; a table used for layout is unwrapped
 public static class TablePreparation
 {
+    private const string Blocks = "p,div,h1,h2,h3,h4,h5,h6,ul,ol,table,pre";
+
     public static void Prepare(IElement body, PageBudget budget)
     {
         var elements = body.Elements(budget.Token);
@@ -64,7 +66,10 @@ public static class TablePreparation
         var label = value.PreviousElementSibling!;
         var line = blocks.Owner!.CreateElement("div");
         var name = blocks.Owner!.CreateElement("strong");
-        name.TextContent = SpacedText.Of(label.TextContent);
+        if (label.QuerySelector(Blocks) is null)
+            label.MoveChildrenTo(name);
+        else
+            name.TextContent = SpacedText.Of(label.TextContent);
         label.Remove();
 
         line.AppendChild(name);

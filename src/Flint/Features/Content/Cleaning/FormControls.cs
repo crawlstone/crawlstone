@@ -6,6 +6,9 @@ namespace Flint.Features.Content.Cleaning;
 // Controls and their labels say nothing to a reader; a button that is a heading or a question does
 public static class FormControls
 {
+    private static readonly string[] Actions =
+        ["copy", "share", "edit", "link", "permalink", "expand", "collapse", "toggle"];
+
     private const string HeadingLike = "h1,h2,h3,h4,h5,h6,summary,dt";
 
     // "Help?" is a button
@@ -46,11 +49,11 @@ public static class FormControls
             }
         }
 
-        // "Copy link" beside the words of a heading is none of them
+        // "Copy link" beside the words of a heading is none of them, a title beside its anchor is all of them
         bool IsWholeHeading(IElement button) =>
             inHeadings.Contains(button)
             && button.Closest(HeadingLike) is { } heading
-            && sizes[heading] == sizes[button];
+            && (sizes[heading] == sizes[button] || (sizes[heading] <= 2 * sizes[button] && !IsAction(button)));
     }
 
     private static bool IsHeading(IElement element) =>
@@ -60,6 +63,9 @@ public static class FormControls
     private static bool IsHeadingOf(IElement button) =>
         button.ParentElement?.GetAttribute("role") == "heading"
         || button.ParentElement?.ParentElement?.GetAttribute("role") == "heading";
+
+    private static bool IsAction(IElement button) =>
+        Actions.Contains(SpacedText.Of(button.TextContent).Split(' ')[0].ToLowerInvariant());
 
     // Asked by a click, answered below: an answer alone says little
     private static bool IsQuestion(IElement button) =>

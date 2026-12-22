@@ -7,15 +7,20 @@ namespace Flint.Features.Content.Cleaning;
 // A formula reads as its TeX source when the page carries it, else as TeX written from its MathML
 public sealed class Formulas(PageElements elements)
 {
-    public const string ClassName = "math";
+    public const string ClassName = "flint-formula";
+
+    private const string Display = @"{\displaystyle";
 
     private const int LongestSource = 20_000;
 
     private readonly Descendants _sources = Descendants.Of(elements.Where(IsSource));
 
+    /// <summary>Whether the cleaning made this of a formula; `ReadingCopy` takes the name from all others.</summary>
+    public static bool IsFormula(IElement element) => element.GetAttribute("class") == ClassName;
+
     public string? TextOf(IElement element) =>
         TexOf(element) is { Length: > 0 } tex
-            ? $"${SpacedText.Of(tex)}$"
+            ? $"${SpacedText.Of(Bare(tex))}$"
             : null;
 
     private string? TexOf(IElement element) =>
@@ -28,6 +33,12 @@ public sealed class Formulas(PageElements elements)
 
             _ => null
         };
+
+    // Wikipedia wraps each formula in the size it shows it in
+    private static string Bare(string tex) =>
+        tex.StartsWith(Display, StringComparison.Ordinal) && tex.EndsWith('}')
+            ? tex[Display.Length..^1]
+            : tex;
 
     private string? SourceOf(IElement math) =>
         _sources.FirstIn(math)?.TextContent

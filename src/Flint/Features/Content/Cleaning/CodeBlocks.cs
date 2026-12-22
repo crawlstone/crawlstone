@@ -33,9 +33,11 @@ public static class CodeBlocks
 
         var texts = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var code in codes.Where(code => code.TextContent.Contains('\n') && !texts.Add(code.TextContent)))
+        foreach (var code in codes)
         {
-            code.Remove();
+            // With one line break at most it may be a line of its own, and a program repeats those
+            var isWhole = code.TextContent.Count(character => character == '\n') > 1 || code.HasAttribute("data-theme");
+            if (isWhole && !texts.Add(code.TextContent)) code.Remove();
         }
     }
 

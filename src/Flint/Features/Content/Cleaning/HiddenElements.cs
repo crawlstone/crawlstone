@@ -20,15 +20,21 @@ public static class HiddenElements
         SilenceSpoken(body, cancellationToken);
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
-        var links = Descendants.Of(body.Elements(cancellationToken).Where(element => element.LocalName == "a"));
+        var elements = body.Elements(cancellationToken);
+        var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
+        var formulas = Descendants.Of(elements.Where(Formulas.IsFormula));
         var panels = new Dictionary<IElement, bool>();
 
-        foreach (var element in body.Elements(cancellationToken))
+        foreach (var element in elements)
         {
             var isWholePage = half > 0 && sizes[element] > half;
             if (isWholePage || IsShownByAClick(element, panels)) continue;
-            if ((IsHidden(element) && !IsListed(element)) || IsTooltip(element)) element.Remove();
+            if (IsUnseen(element) || IsTooltip(element)) element.Remove();
         }
+
+        // Wikipedia hides a formula and shows its picture
+        bool IsUnseen(IElement element) =>
+            IsHidden(element) && !IsListed(element) && !formulas.AnyIn(element);
 
         // One with a link in it is a badge or a card, not a hint
         bool IsTooltip(IElement element) => element.GetAttribute("role") == "tooltip" && !links.AnyIn(element);
@@ -38,6 +44,7 @@ public static class HiddenElements
     private static void SilenceSpoken(IElement body, CancellationToken cancellationToken)
     {
         var elements = body.Elements(cancellationToken);
+        var sizes = TextSizes.Of(body, cancellationToken);
         var holders = Descendants.Of(elements.Where(element => !Marked.Contains(element.LocalName)));
         var previous = new Dictionary<IElement, IElement>();
 
@@ -45,7 +52,9 @@ public static class HiddenElements
         {
             if (element.ParentElement is not { } parent) continue;
 
-            if (previous.TryGetValue(parent, out var shown) && IsSpoken(element) && IsShownText(shown))
+            var shown = previous.GetValueOrDefault(parent);
+
+            if (shown is not null && IsSpoken(element) && IsShownText(shown) && IsSame(shown, element))
             {
                 shown.RemoveAttribute("aria-hidden");
                 element.Remove();
@@ -60,7 +69,13 @@ public static class HiddenElements
         bool IsShownText(IElement element) =>
             element.GetAttribute("aria-hidden") == "true"
             && !holders.AnyIn(element)
-            && element.TextContent.Any(char.IsLetterOrDigit);
+            && element
+                .Nodes(cancellationToken)
+                .OfType<IText>()
+                .Any(text => text.Data.Any(char.IsLetterOrDigit));
+
+        // Words for signs are longer; what is far longer says more, "4.8" and "Rated 4.8 out of 5 by 1,204 people"
+        bool IsSame(IElement shown, IElement spoken) => sizes[spoken] <= 3 * sizes[shown] + 10;
     }
 
     private static bool IsSpoken(IElement element) => element.WrapperClasses.Any(Spoken.Contains);

@@ -80,7 +80,7 @@ public sealed class ReadingCopy
         else if (level >= MaxLevels && element.HasChildNodes)
             AddChildren(element, parent, level);
         else
-            AddChildren(element, parent.AppendChild(_copy.Import(element, deep: false)), level + 1);
+            AddChildren(element, parent.AppendChild(CopyOf(element)), level + 1);
     }
 
     // Last first, so they are added in the order of the page
@@ -100,6 +100,14 @@ public sealed class ReadingCopy
         {
             _pending.Push((element.ChildNodes[index], parent, level));
         }
+    }
+
+    private INode CopyOf(IElement element)
+    {
+        var copy = (IElement)_copy.Import(element, deep: false);
+        if (Formulas.IsFormula(copy)) copy.RemoveAttribute("class");
+
+        return copy;
     }
 
     // Its name keeps Markdown's signs in it as they are

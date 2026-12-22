@@ -67,8 +67,15 @@ public static class MathTex
                 tex.Append('}');
                 break;
 
+            case "mfenced":
+                tex.Append(element.GetAttribute("open") ?? "(");
+                WriteApart(element, tex, ",");
+                tex.Append(element.GetAttribute("close") ?? ")");
+                break;
+
             case "mtr":
-                WriteCells(element, tex);
+                WriteApart(element, tex, " & ");
+                tex.Append(@" \\ ");
                 break;
 
             case "annotation" or "annotation-xml":
@@ -108,18 +115,16 @@ public static class MathTex
         tex.Append(marks[^1]);
     }
 
-    private static void WriteCells(IElement row, StringBuilder tex)
+    private static void WriteApart(IElement row, StringBuilder tex, string mark)
     {
         var isFirst = true;
 
-        foreach (var cell in row.Children)
+        foreach (var part in row.Children)
         {
-            if (!isFirst) tex.Append(" & ");
+            if (!isFirst) tex.Append(mark);
             isFirst = false;
-            Write(cell, tex);
+            Write(part, tex);
         }
-
-        tex.Append(@" \\ ");
     }
 
     private static bool IsAccent(IElement over) =>

@@ -9,14 +9,18 @@ namespace Flint.Features.Content.Markdown;
 // Signs that mean nothing where they stand go past the converter, which would escape each, as characters no text holds
 public static class LiteralText
 {
-    private const string Signs = "<>_*[]";
+    private const string Signs = "<>_*[]\\&";
 
     // Noncharacters of Unicode, one for each of the signs
-    private const string Marks = "\uFDD0\uFDD1\uFDD2\uFDD3\uFDD4\uFDD5";
+    private const string Marks = "\uFDD0\uFDD1\uFDD2\uFDD3\uFDD4\uFDD5\uFDD6\uFDD7";
 
     private const char LessMark = '\uFDD0';
 
     private const char GreaterMark = '\uFDD1';
+
+    private const char BackslashMark = '\uFDD6';
+
+    private static readonly string[] Spoken = ["alt", "title"];
 
     private static readonly SearchValues<char> AnySign = SearchValues.Create(Signs + Marks);
 
@@ -26,13 +30,14 @@ public static class LiteralText
     {
         var elements = body.Elements(cancellationToken);
         var inCode = elements.Within("code", "pre");
+        ClearAttributes(elements);
 
         foreach (var text in body.Nodes(cancellationToken).OfType<IText>().ToList())
         {
             if (text.Data.AsSpan().IndexOfAny(AnySign) < 0 || text.ParentElement is not { } parent) continue;
 
             var isCode = parent.LocalName is "code" or "pre" || inCode.Contains(parent);
-            text.Data = isCode ? WithoutMarks(text.Data) : Marked(text.Data, parent.HasClass(Formulas.ClassName));
+            text.Data = isCode ? WithoutMarks(text.Data) : Marked(text.Data, Formulas.IsFormula(parent));
         }
     }
 
@@ -49,7 +54,7 @@ public static class LiteralText
             var character = markdown[index];
             var sign = Marks.IndexOf(character);
             var next = index + 1 < markdown.Length ? markdown[index + 1] : ' ';
-            var isRead = (character == LessMark && (char.IsAsciiLetter(next) || next is '/' or '!' or '?'))
+            var isRead = (character == LessMark && BeginsTag(next))
                 || (character == GreaterMark && isStart);
             if (isRead) restored.Append('\\');
 
@@ -58,6 +63,21 @@ public static class LiteralText
         }
 
         return restored.ToString();
+    }
+
+    private static bool BeginsTag(char next) => char.IsAsciiLetter(next) || next is '/' or '!' or '?';
+
+    // These reach the Markdown past the texts
+    private static void ClearAttributes(PageElements elements)
+    {
+        foreach (var element in elements)
+        {
+            foreach (var name in Spoken)
+            {
+                if (element.GetAttribute(name) is { } value && value.AsSpan().IndexOfAny(AnyMark) >= 0)
+                    element.SetAttribute(name, WithoutMarks(value));
+            }
+        }
     }
 
     private static bool IsListMark(char character) =>
@@ -78,6 +98,15 @@ public static class LiteralText
 
             if (char.IsWhiteSpace(character)) isAddress = false;
             if (character == ':' && text.AsSpan(index).StartsWith("://")) isAddress = true;
+
+            // Bare, it would begin a tag, and TeX knows no escape for it
+            var next = index + 1 < text.Length ? text[index + 1] : ' ';
+
+            if (isFormula && character == '<' && BeginsTag(next))
+            {
+                marked.Append(BackslashMark).Append("lt ");
+                continue;
+            }
 
             var sign = Signs.IndexOf(character);
             var isLiteral = isFormula
