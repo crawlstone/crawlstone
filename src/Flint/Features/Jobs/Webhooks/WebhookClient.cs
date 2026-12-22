@@ -26,7 +26,7 @@ internal sealed class WebhookClient(
 
     internal const string HttpsOnly = "The settings allow webhooks to https addresses only.";
 
-    internal const string NoSecret = "The secret that signs the webhooks is missing or can't be read.";
+    internal const string NoSecret = "Flint has no secret to sign the webhooks with.";
 
     public async Task EnsureAllowedAsync(Uri url, CancellationToken cancellationToken)
     {
@@ -53,7 +53,7 @@ internal sealed class WebhookClient(
         // Flint's own problems, so the receiver must not count as silent for them
         var secret = options.CurrentValue.SigningSecret;
         if (IsRefusedScheme(webhook.Url)) return WebhookResult.Unsent(HttpsOnly);
-        if (secret.Length == 0) return WebhookResult.Unsent(NoSecret);
+        if (secret.Length == 0) return WebhookResult.Unsigned(NoSecret);
 
         var start = clock.Now;
         using var message = MessageOf(webhook, facade, body, secret);

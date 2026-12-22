@@ -1,6 +1,7 @@
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
+using Flint.Features.Settings;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Testing.Site;
 using Marten.Patching;
@@ -8,8 +9,11 @@ using Marten.Patching;
 namespace Flint.Tests.Features.Jobs.Webhooks;
 
 // What one job's receiver does to its other events, to other jobs and after a restart
-public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
+public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture), IAsyncDisposable
 {
+    // For the other tests at this host, also after a failure; it does nothing while there is a secret
+    public async ValueTask DisposeAsync() => await Service<WebhookSecret>().StartAsync(CancellationToken.None);
+
     [Fact]
     public async Task Given_A_Silent_Receiver_One_Try_Speaks_For_All_Events_Until_It_Is_Back()
     {
@@ -274,6 +278,58 @@ public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         deliveries[0].State.Should().Be(WebhookDeliveryState.GivenUp);
         deliveries[0].Error.Should().Be("The request of this job can't be read anymore.");
+    }
+
+    [Fact]
+    public async Task Given_No_Secret_To_Sign_With_The_Events_Wait_Untried_And_Say_So()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        await GivenNoSecretAsync();
+
+        // Act
+        var id = await StartAsync(OneByOne(receiver.Webhook, NewSite().Urls(6)));
+        await WaitForEndAsync(id);
+        await WaitForDeliveriesAsync(id, all => all.Any(delivery => delivery.Error == WebhookClient.NoSecret));
+        Fixture.Clock.Advance(WebhookLane.UnsignedRest + WebhookSender.Interval);
+        var waiting = await WaitForDeliveriesAsync(id, all => all.All(delivery => delivery.Error is not null));
+        await Service<WebhookSecret>().StartAsync(Ct);
+        Fixture.Clock.Advance(WebhookLane.UnsignedRest + WebhookSender.Interval);
+        var arrived = await WaitForDeliveriesAsync(id, AreDelivered);
+
+        // Assert
+        waiting.Should().OnlyContain(delivery =>
+            delivery.State == WebhookDeliveryState.Pending
+            && delivery.Tries == 0
+            && delivery.Error == WebhookClient.NoSecret);
+        arrived.Should().HaveCount(8);
+        arrived.Should().OnlyContain(delivery => delivery.Error == null && delivery.Tries == 1);
+        Fixture.Logs.Lines.Should().ContainSingle(line => line.Contains($"The events of job {id} wait"));
+    }
+
+    [Fact]
+    public async Task Given_No_Secret_For_A_Day_The_Events_Are_Given_Up()
+    {
+        // Arrange
+        await GivenNoSecretAsync();
+        var id = await StartAsync(OneByOne(StartOnly(NewReceiver()), NewSite().Url("/a")));
+        await WaitForDeliveriesAsync(id, all => all[0].Error is not null);
+
+        // Act
+        Fixture.Clock.Advance(WebhookLane.LongestUnsigned + WebhookSender.Interval);
+        var deliveries = await WaitForDeliveriesAsync(id, all => all[0].State is not WebhookDeliveryState.Pending);
+
+        // Assert
+        deliveries[0].State.Should().Be(WebhookDeliveryState.GivenUp);
+        deliveries[0].Error.Should().Be(WebhookClient.NoSecret);
+    }
+
+    // As an instance has it whose stored secret lost its key
+    private async Task GivenNoSecretAsync()
+    {
+        var settings = Service<RuntimeSettings>();
+        await settings.ResetAsync(
+            WebhookSecret.Path, settings.Get(WebhookSecret.Path).Version, Member, Ct);
     }
 
     // The receiver takes the second try

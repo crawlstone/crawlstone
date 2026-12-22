@@ -80,6 +80,9 @@ internal sealed class WebhookLanes(
         var settled = await change.SettleAsync(batch.Deliveries, results, cancellationToken);
 
         LogGivenUp(jobId, settled);
+        if (change.IsHeldUp)
+            logger.LogWarning("The events of job {JobId} wait: {Reason}", jobId, WebhookClient.NoSecret);
+
         JobsTelemetry.Delivered(settled);
         Report(jobId, change.Loss);
     }

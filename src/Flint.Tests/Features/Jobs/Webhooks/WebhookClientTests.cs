@@ -66,7 +66,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, Content, Ct);
 
         // Assert
-        result.IsSilence.Should().BeFalse();
+        result.IsUnsigned.Should().BeTrue();
         receiver.Received.Should().BeEmpty();
         result.Error.Should().Contain("secret");
     }

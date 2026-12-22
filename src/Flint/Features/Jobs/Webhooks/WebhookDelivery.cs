@@ -36,7 +36,7 @@ public sealed record WebhookDelivery
 
     public IReadOnlyList<WebhookAttempt> Attempts { get; init; } = [];
 
-    // Why it was given up
+    // Why it was given up, or what it waits for besides its time
     public string? Error { get; init; }
 
     public WebhookDelivery GivenUp(string error) =>
@@ -50,6 +50,12 @@ public sealed record WebhookDelivery
     internal WebhookDelivery After(WebhookResult result, DateTimeOffset now)
     {
         if (result.IsPointless) return GivenUp(result.Error!);
+
+        if (result.IsUnsigned)
+            return this with
+            {
+                Error = result.Error
+            };
 
         var tried = WithAttempt(result, now);
 
@@ -74,7 +80,8 @@ public sealed record WebhookDelivery
         return this with
         {
             Tries = Tries + 1,
-            Attempts = [.. Attempts, attempt]
+            Attempts = [.. Attempts, attempt],
+            Error = null
         };
     }
 }

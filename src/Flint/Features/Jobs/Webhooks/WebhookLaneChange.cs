@@ -18,6 +18,9 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
     /// <summary>What this change gave up beside the deliveries it settled.</summary>
     public WebhookLoss? Loss { get; private set; }
 
+    /// <summary>Whether the events began to wait for a secret with this change.</summary>
+    public bool IsHeldUp { get; private set; }
+
     /// <summary>
     /// What is due, all of one kind: the start arrives before the first page, and the end after the last one. Those
     /// that were tried less go first, so one the receiver never answers doesn't keep the others waiting.
@@ -98,6 +101,10 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
             .ToList();
 
         Lane = Lane.Released();
+
+        if (results.All(result => result.IsUnsigned)) settled = await RestUnsignedAsync(settled, cancellationToken);
+        else if (Lane.IsUnsigned) SignAgain(settled);
+
         if (results.Any(result => result.IsAnswered)) Lane = Lane.Heard();
         else if (!Lane.IsCancelled && results.Any(result => result.IsSilence))
             settled = await GoSilentAsync(settled, cancellationToken);
@@ -107,6 +114,52 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         await session.SaveChangesAsync(cancellationToken);
 
         return settled;
+    }
+
+    // No event is to blame, so none loses a try; all of them say what they wait for, but not for ever
+    private async Task<List<WebhookDelivery>> RestUnsignedAsync(
+        List<WebhookDelivery> settled, CancellationToken cancellationToken)
+    {
+        IsHeldUp = !Lane.IsUnsigned;
+        Lane = Lane.Unsigned(now + WebhookLane.UnsignedRest);
+
+        var oldest = now - WebhookLane.LongestUnsigned;
+        var reason = settled[0].Error!;
+        Guid[] saved = [.. settled.Select(delivery => delivery.Id)];
+
+        await GiveUpAsync(
+            delivery => delivery.JobId == Lane.Id
+                && delivery.State == WebhookDeliveryState.Pending
+                && delivery.CreatedAt <= oldest
+                && !delivery.Id.IsOneOf(saved),
+            reason,
+            cancellationToken);
+
+        session
+            .Patch<WebhookDelivery>(delivery => delivery.JobId == Lane.Id
+                && delivery.State == WebhookDeliveryState.Pending
+                && delivery.CreatedAt > oldest
+                && string.IsNullOrEmpty(delivery.Error)
+                && !delivery.Id.IsOneOf(saved))
+            .Set(delivery => delivery.Error, reason);
+
+        return
+        [
+            .. settled.Select(delivery => delivery.CreatedAt <= oldest ? delivery.GivenUp(reason) : delivery)
+        ];
+    }
+
+    // They wait for their time alone again
+    private void SignAgain(List<WebhookDelivery> settled)
+    {
+        Guid[] saved = [.. settled.Select(delivery => delivery.Id)];
+        Lane = Lane.Signed();
+
+        session
+            .Patch<WebhookDelivery>(delivery => delivery.JobId == Lane.Id
+                && delivery.State == WebhookDeliveryState.Pending
+                && !delivery.Id.IsOneOf(saved))
+            .Set(delivery => delivery.Error, null);
     }
 
     // After as many tries as a single delivery gets, all that waited since the first of them are given up

@@ -9,6 +9,9 @@ internal static class DeliveryWords
 
     public static string AnswerOf(WebhookDelivery delivery)
     {
+        if (delivery is { State: WebhookDeliveryState.Pending, Error: WebhookClient.NoSecret })
+            return "Waits for a signing secret, see Settings";
+
         if (delivery.Attempts is [.., var last])
             return last.StatusCode is { } status ? $"Answered HTTP {status}" : FailureOf(last.Error);
 
@@ -39,7 +42,7 @@ internal static class DeliveryWords
             WebhookLaneChange.StaysSilent => "Not sent, the receiver gave no answer before",
             WebhookLaneChange.Cancelled => "Not sent, the job was cancelled",
             WebhookClient.HttpsOnly => "Not sent, the settings allow https only",
-            WebhookClient.NoSecret => "Not sent, the signing secret can't be read",
+            WebhookClient.NoSecret => "Not sent, there was no signing secret",
             _ => null
         };
 }

@@ -40,7 +40,7 @@ public class DeliveryWordsTests : UnitTestBase
     [InlineData("The request of this job can't be read anymore.", "The job's request couldn't be read")]
     [InlineData(WebhookLaneChange.StaysSilent, "Not sent, the receiver gave no answer before")]
     [InlineData(WebhookLaneChange.Cancelled, "Not sent, the job was cancelled")]
-    [InlineData(WebhookClient.NoSecret, "Not sent, the signing secret can't be read")]
+    [InlineData(WebhookClient.NoSecret, "Not sent, there was no signing secret")]
     [InlineData("Refused by hooks.internal.example.", "Not sent")]
     public void Given_An_Event_Given_Up_Unsent_It_Is_Said_Why(string error, string words)
     {
@@ -49,6 +49,20 @@ public class DeliveryWordsTests : UnitTestBase
 
         // Assert
         answer.Should().Be(words);
+    }
+
+    [Fact]
+    public void Given_An_Event_That_Can_Not_Be_Signed_It_Says_What_It_Waits_For()
+    {
+        // Arrange
+        var tried = Delivery with { Attempts = [new(DateTimeOffset.UnixEpoch, 503, "The receiver answered 503.", 12)] };
+
+        // Act
+        var answers = new[] { Delivery, tried }
+            .Select(delivery => DeliveryWords.AnswerOf(delivery with { Error = WebhookClient.NoSecret }));
+
+        // Assert
+        answers.Should().AllBe("Waits for a signing secret, see Settings");
     }
 
     [Fact]

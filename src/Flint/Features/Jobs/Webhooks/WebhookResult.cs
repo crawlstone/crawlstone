@@ -10,6 +10,9 @@ internal sealed record WebhookResult(int? StatusCode, string? Error, TimeSpan Du
     // The receiver's fault, which holds for the other deliveries of the job too
     public bool IsSilence { get; private init; }
 
+    // Nothing is wrong with the event or its receiver, so it waits and no try is used up
+    public bool IsUnsigned { get; private init; }
+
     // Another try would end the same way
     public bool IsPointless { get; private init; }
 
@@ -27,6 +30,12 @@ internal sealed record WebhookResult(int? StatusCode, string? Error, TimeSpan Du
 
     /// <summary>Flint's own fault, before anything was sent.</summary>
     public static WebhookResult Unsent(string error) => new(null, error, TimeSpan.Zero);
+
+    public static WebhookResult Unsigned(string error) =>
+        new(null, error, TimeSpan.Zero)
+        {
+            IsUnsigned = true
+        };
 
     public static WebhookResult Pointless(string error) =>
         new(null, error, TimeSpan.Zero)

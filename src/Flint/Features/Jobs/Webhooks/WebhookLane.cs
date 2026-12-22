@@ -6,6 +6,12 @@ namespace Flint.Features.Jobs.Webhooks;
 /// </summary>
 public sealed record WebhookLane
 {
+    /// <summary>How long the events rest that nothing can sign, before the next look for a secret.</summary>
+    public static readonly TimeSpan UnsignedRest = TimeSpan.FromMinutes(1);
+
+    /// <summary>How old an event gets without a secret before it is given up.</summary>
+    public static readonly TimeSpan LongestUnsigned = TimeSpan.FromDays(1);
+
     // The job's
     public required Guid Id { get; init; }
 
@@ -21,6 +27,9 @@ public sealed record WebhookLane
     public int SilentTries { get; init; }
 
     public DateTimeOffset? RestsUntil { get; init; }
+
+    // The last look found no secret, which every waiting event says
+    public bool IsUnsigned { get; init; }
 
     // Whoever takes the lane next gives up what waits instead of sending it, all but the job's end
     public bool IsCancelled { get; init; }
@@ -62,6 +71,19 @@ public sealed record WebhookLane
             SilentSince = null,
             SilentTries = 0,
             RestsUntil = null
+        };
+
+    public WebhookLane Unsigned(DateTimeOffset restsUntil) =>
+        this with
+        {
+            IsUnsigned = true,
+            RestsUntil = restsUntil
+        };
+
+    public WebhookLane Signed() =>
+        this with
+        {
+            IsUnsigned = false
         };
 
     public WebhookLane Silent(DateTimeOffset since, int tries, DateTimeOffset restsUntil) =>
