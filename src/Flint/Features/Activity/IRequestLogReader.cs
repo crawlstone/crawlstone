@@ -6,9 +6,9 @@ public interface IRequestLogReader
     Task<RequestSlice> ListAsync(
         RequestFilter filter, string? cursor, int count, CancellationToken cancellationToken);
 
-    /// <summary>How many requests of the filter began after that moment, counted up to `atMost`.</summary>
-    Task<int> CountSinceAsync(
-        RequestFilter filter, DateTimeOffset since, int atMost, CancellationToken cancellationToken);
+    /// <summary>How many rows of the filter would join those shown, counted up to `atMost`.</summary>
+    Task<int> CountUnshownAsync(
+        RequestFilter filter, ShownRows shown, int atMost, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken);
 }

@@ -31,17 +31,23 @@ internal sealed class RequestLogReader(IDocumentStore store, ApiKeyAdministratio
         return new RequestSlice(shown, next);
     }
 
-    public async Task<int> CountSinceAsync(
-        RequestFilter filter, DateTimeOffset since, int atMost, CancellationToken cancellationToken)
+    public async Task<int> CountUnshownAsync(
+        RequestFilter filter, ShownRows shown, int atMost, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
-        var newer = await Filtered(session.Query<RequestRecord>(), filter)
-            .Where(record => record.At > since)
+        var records = Filtered(session.Query<RequestRecord>(), filter);
+        var ids = shown.Ids.ToArray();
+
+        // The database rounds to microseconds, so the rows shown are told by their ids, not by their times
+        if (shown.From is { } from) records = records.Where(record => record.At >= from);
+
+        var unshown = await records
+            .Where(record => !ids.Contains(record.Id))
             .Select(record => record.Id)
             .Take(atMost)
             .ToListAsync(cancellationToken);
 
-        return newer.Count;
+        return unshown.Count;
     }
 
     public async Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken)

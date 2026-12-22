@@ -42,8 +42,8 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private RowArrows? _arrows;
 
-    // Where the rows shown begin; null while none are
-    private DateTimeOffset? _newest;
+    // Null while no rows are shown
+    private ShownRows? _shown;
 
     private int _newCount;
 
@@ -136,7 +136,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         if (_provider is not null && filter == _filter) return;
 
         _filter = filter;
-        _newest = null;
+        _shown = null;
         _newCount = 0;
         _provider = (request, ct) => LoadAsync(filter, request, ct);
     }
@@ -164,8 +164,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         RequestFilter filter, DataTableRequest request, CancellationToken ct)
     {
         var slice = await Log.ListAsync(filter, request.Cursor, request.Count, ct);
-        if (request.Cursor is null && filter == _filter)
-            _newest = slice.Records is [var first, ..] ? first.At : null;
+        if (request.Cursor is null && filter == _filter) _shown = ShownRows.Of(slice);
 
         return new DataTablePage<RequestRecord>(slice.Records, slice.NextCursor);
     }
@@ -173,7 +172,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     // With rows on screen nothing moves until asked; an empty table has nothing to move
     private async Task CountNewAsync()
     {
-        if (_newest is not { } newest)
+        if (_shown is not { } shown)
         {
             await ShowNewAsync();
             StateHasChanged();
@@ -182,7 +181,10 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
         try
         {
-            _newCount = await Log.CountSinceAsync(_filter, newest, MaxCounted, _left.Token);
+            var count = await Log.CountUnshownAsync(_filter, shown, MaxCounted, _left.Token);
+            if (_shown != shown) return;
+
+            _newCount = count;
             StateHasChanged();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

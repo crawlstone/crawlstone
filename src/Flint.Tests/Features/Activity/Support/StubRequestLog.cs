@@ -25,8 +25,8 @@ public sealed class StubRequestLog : IRequestLogReader
         return new RequestSlice([.. Records], null);
     }
 
-    public Task<int> CountSinceAsync(
-        RequestFilter filter, DateTimeOffset since, int atMost, CancellationToken cancellationToken) =>
+    public Task<int> CountUnshownAsync(
+        RequestFilter filter, ShownRows shown, int atMost, CancellationToken cancellationToken) =>
         Task.FromResult(Newer);
 
     public Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken) =>

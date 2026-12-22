@@ -54,20 +54,89 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
     }
 
     [Fact]
-    public async Task Counts_The_Requests_Since_A_Moment_Up_To_The_Most_Asked_For()
+    public async Task Counts_The_Requests_Not_Shown_Up_To_The_Most_Asked_For()
     {
         // Arrange
-        var records = await StoreAsync(minutesAgo: [1, 2, 3, 4]);
-        var filter = new RequestFilter
-        {
-            Host = _host
-        };
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment);
+        var shown = await ShownAsync(filter, 10);
+        await StoreAtAsync(Moment.AddSeconds(1));
+        await StoreAtAsync(Moment.AddSeconds(2));
+        await StoreAtAsync(Moment.AddSeconds(3));
 
         // Act
-        var newer = await Reader.CountSinceAsync(filter, records[3].At, 2, Ct);
+        var unshown = await Reader.CountUnshownAsync(filter, shown, 2, Ct);
 
         // Assert
-        newer.Should().Be(2);
+        unshown.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_Older_Rows_On_The_Next_Page_They_Are_Not_Counted()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment);
+        await StoreAtAsync(Moment.AddSeconds(1));
+        await StoreAtAsync(Moment.AddSeconds(2));
+        var shown = await ShownAsync(filter, 2);
+
+        // Act
+        var unshown = await Reader.CountUnshownAsync(filter, shown, 10, Ct);
+
+        // Assert
+        unshown.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Slow_Request_That_Began_Before_The_Newest_Shown_It_Is_Counted()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment);
+        await StoreAtAsync(Moment.AddSeconds(2));
+        var shown = await ShownAsync(filter, 10);
+        await StoreAtAsync(Moment.AddSeconds(1));
+
+        // Act
+        var unshown = await Reader.CountUnshownAsync(filter, shown, 10, Ct);
+
+        // Assert
+        unshown.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Newest_Time_Past_The_Microsecond_The_Row_Shown_Is_Not_Counted()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment.AddTicks(7));
+        var shown = await ShownAsync(filter, 10);
+
+        // Act
+        var unshown = await Reader.CountUnshownAsync(filter, shown, 10, Ct);
+
+        // Assert
+        unshown.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_Two_Entries_Of_One_Moment_Only_The_One_Not_Shown_Is_Counted()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost() with
+        {
+            Outcome = RequestOutcome.Succeeded
+        };
+        await StoreAtAsync(Moment.AddTicks(7));
+        var shown = await ShownAsync(filter, 1);
+        await StoreAtAsync(Moment.AddTicks(7));
+
+        // Act
+        var unshown = await Reader.CountUnshownAsync(filter, shown, 10, Ct);
+
+        // Assert
+        unshown.Should().Be(1);
     }
 
     [Fact]
@@ -108,6 +177,40 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
             Host = _host,
             Search = search
         };
+
+    private async Task<ShownRows> ShownAsync(RequestFilter filter, int count) =>
+        ShownRows.Of(await Reader.ListAsync(filter, null, count, Ct))!;
+
+    private DateTimeOffset Moment
+    {
+        get
+        {
+            var now = Host.Services.GetRequiredService<TimeProvider>().GetUtcNow();
+            return now.AddTicks(-(now.Ticks % TimeSpan.TicksPerSecond)).AddMinutes(-1);
+        }
+    }
+
+    private RequestFilter FilterOfOwnHost()
+    {
+        _host = $"reader-{NewId():N}.example";
+        return new RequestFilter
+        {
+            Host = _host
+        };
+    }
+
+    private async Task StoreAtAsync(DateTimeOffset at)
+    {
+        var record = RequestRecords.WithId(NewId()) with
+        {
+            At = at,
+            Host = _host
+        };
+
+        await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Store(record);
+        await session.SaveChangesAsync(Ct);
+    }
 
     private async Task<IReadOnlyList<RequestRecord>> StoreAsync(params int[] minutesAgo)
     {
