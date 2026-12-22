@@ -504,3 +504,15 @@ A fresh builder fixes these in the S21 worktree (`docs/qa/S21/README.md` there h
   Negotiate challenges no longer get it. A proxy that asks and forwards every header stays owner call 9.
 - **D83.** D79 was a fault of the product: a second stop returned before the first had written. Closed. The rest of D77, 15 red
   `PageThroughProxyTests` in one run, may come from ports two tests share (`DeadPorts.Next()`): S28 checks its other callers.
+
+## Review of F6 (2026-12-22)
+
+All accepted, for escalation F7 (strong, xhigh), launched before anything else in the first free slot. Paths under `Features/`.
+
+- **RF6-1, high.** `Fetching/Http/EgressNetwork.cs:115`, `CarriedAnswers.cs:21`: a probe that times out, breaks off or is answered 429 or 5xx
+  says nothing about the password, yet counts as "does not ask", and the proxy's own 407 becomes the page, or a robots.txt without rules.
+  Only a clear answer decides. Without one the last clear answer goes on counting, else the attempt fails as a suspicion of the proxy and the
+  next one is tried. One probe per address at a time. No case of F5's table opens again.
+- **RF6-2.** `Fetching/Http/ProxyContacts.cs:38`, `Proxies/Checking/ProxyChecks.cs:116`, narrowing RF5-1: when the test of a suspicion can't tell,
+  because the test page doesn't answer directly either, break-offs count again as without a test page.
+- **RF6-3.** Tests: a probe that hangs, that closes, that gets a 429; what is remembered ends; a suspicion whose test can't tell.
