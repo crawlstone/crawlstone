@@ -1,4 +1,5 @@
-<div @attributes="AdditionalAttributes" class="@ClassNames("code-block")" data-feedback="@_feedback.DataValue">
+<div @attributes="AdditionalAttributes" class="@ClassNames("code-block")" data-feedback="@_feedback.DataValue"
+     data-bare="@(Language is null ? "true" : null)" data-wrap="@(Wrap ? "true" : null)">
     @if (Language is not null)
     {
         <div class="code-block-header">
@@ -8,7 +9,7 @@
     }
     else
     {
-        @* Without a language there is no header: the copy button sits over the code's corner *@
+        @* Without a language there is no header: the copy button stands beside the code *@
         @Actions
     }
     @* Focusable, so a keyboard scrolls a line wider than the block *@
@@ -21,7 +22,7 @@
 @code {
     private RenderFragment Actions =>
         @<div class="code-block-actions">
-            <span class="code-block-feedback" role="status">@FeedbackText</span>
+            <span class="@FeedbackClass" role="status">@FeedbackText</span>
             <IconButton Icon="CopyIcon"
                         Label="Copy code"
                         Size="ButtonSize.Small"

@@ -30,6 +30,10 @@ public partial class CodeBlock : IAsyncDisposable
     [Parameter]
     public bool LineNumbers { get; set; } = true;
 
+    /// <summary>Breaks a line wider than the block instead of scrolling it, for code that reads either way.</summary>
+    [Parameter]
+    public bool Wrap { get; set; }
+
     private IEnumerable<(int? Number, string Text)> NumberedLines =>
         TextLines
             .Of(Code)
@@ -41,6 +45,12 @@ public partial class CodeBlock : IAsyncDisposable
         _feedback == CopyFeedback.Copied
             ? IconName.Check
             : IconName.Copy;
+
+    // Beside bare code only a failed copy is written out; the check on the button says that one worked
+    private string FeedbackClass =>
+        Language is null && _feedback != CopyFeedback.Failed
+            ? "code-block-feedback sr-only"
+            : "code-block-feedback";
 
     private string? FeedbackText =>
         _feedback switch

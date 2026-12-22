@@ -1,8 +1,8 @@
 <section class="call-flint" aria-labelledby="call-flint-title">
     <h2 id="call-flint-title">Call Flint</h2>
     <p>Send the key as a bearer token. Both examples read it from the environment variable FLINT_KEY.</p>
-    <CodeBlock Language="cURL" Code="@Curl" LineNumbers="false" />
-    <CodeBlock Language="C# with firecrawl-sdk" Code="@Sdk" LineNumbers="false" />
+    <CodeBlock Language="cURL" Code="@Curl" LineNumbers="false" Wrap="true" />
+    <CodeBlock Language="C# with firecrawl-sdk" Code="@Sdk" LineNumbers="false" Wrap="true" />
 </section>
 
 @code {
@@ -21,10 +21,14 @@
         $$"""
         using Firecrawl;
 
+        var key = Environment
+            .GetEnvironmentVariable("FLINT_KEY");
+
         var client = new FirecrawlClient(
-            apiKey: Environment.GetEnvironmentVariable("FLINT_KEY"),
+            apiKey: key,
             apiUrl: "{{Navigation.BaseUri.TrimEnd('/')}}");
 
-        var document = await client.ScrapeAsync("https://example.com/");
+        var document = await client
+            .ScrapeAsync("https://example.com/");
         """;
 }

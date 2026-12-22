@@ -53,7 +53,7 @@ public class CodeBlockTests : DataDisplayTestBase
     }
 
     [Fact]
-    public void Given_No_Language_It_Shows_No_Header_And_Its_Copy_Button_Sits_Over_The_Code()
+    public void Given_No_Language_It_Shows_No_Header_And_Its_Copy_Button_Stands_Beside_The_Code()
     {
         // Act
         var cut = RenderCode();
@@ -66,6 +66,18 @@ public class CodeBlockTests : DataDisplayTestBase
             .GetAttribute("aria-label")
             .Should()
             .Be("Copy code");
+    }
+
+    [Fact]
+    public void Given_Wrapping_Its_Lines_Break_Instead_Of_Scrolling()
+    {
+        // Act
+        var cut = Render<CodeBlock>(parameters => parameters
+            .Add(block => block.Code, DataDisplay.Code)
+            .Add(block => block.Wrap, true));
+
+        // Assert
+        cut.Find(".code-block").GetAttribute("data-wrap").Should().Be("true");
     }
 
     [Fact]
