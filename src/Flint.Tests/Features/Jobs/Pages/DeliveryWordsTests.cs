@@ -62,7 +62,7 @@ public class DeliveryWordsTests : UnitTestBase
             .Select(delivery => DeliveryWords.AnswerOf(delivery with { Error = WebhookClient.NoSecret }));
 
         // Assert
-        answers.Should().AllBe("Waits for a signing secret, see Settings");
+        answers.Should().AllBe("Needs a signing secret");
     }
 
     [Fact]

@@ -10,7 +10,7 @@ public sealed class FetchingOptions : IValidatableObject
     // A line break would start a header of its own
     private const string HeaderText = "^[ -~]*$";
 
-    private const string HeaderProblem = "{0} takes letters without accents, digits and signs.";
+    private const string HeaderProblem = "{0} takes plain letters, digits and signs, no accents.";
 
     [Setting("Respect robots.txt", "Leaves alone what a site's robots.txt asks Flint not to fetch.")]
     public bool RespectRobots { get; set; } = true;

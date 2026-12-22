@@ -10,7 +10,7 @@ internal static class DeliveryWords
     public static string AnswerOf(WebhookDelivery delivery)
     {
         if (delivery is { State: WebhookDeliveryState.Pending, Error: WebhookClient.NoSecret })
-            return "Waits for a signing secret, see Settings";
+            return "Needs a signing secret";
 
         if (delivery.Attempts is [.., var last])
             return last.StatusCode is { } status ? $"Answered HTTP {status}" : FailureOf(last.Error);

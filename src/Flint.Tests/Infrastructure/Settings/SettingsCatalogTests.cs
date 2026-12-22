@@ -77,9 +77,9 @@ public class SettingsCatalogTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData(nameof(FetchingOptions.AcceptLanguage), "de-ä", "Languages takes letters without accents, digits and signs.")]
+    [InlineData(nameof(FetchingOptions.AcceptLanguage), "de-ä", "Languages takes plain letters, digits and signs, no accents.")]
     [InlineData(nameof(FetchingOptions.AcceptLanguage), "", "Languages can't be empty.")]
-    [InlineData(nameof(FetchingOptions.UserAgent), "Flint ä", "User agent takes letters without accents, digits and signs.")]
+    [InlineData(nameof(FetchingOptions.UserAgent), "Flint ä", "User agent takes plain letters, digits and signs, no accents.")]
     [InlineData(nameof(FetchingOptions.RobotsAgent), "Bot 1", "Name in robots.txt takes letters, hyphens and underscores.")]
     [InlineData(nameof(FetchingOptions.HostDelayMs), "-1", "Gap per host must be between 0 and 60000.")]
     [InlineData(nameof(FetchingOptions.AllowedPrivateHosts), "a b", "Allowed private hosts takes host names or host:port.")]
