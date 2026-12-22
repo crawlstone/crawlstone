@@ -40,7 +40,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
-        States().Should().Equal("running", "done", "running");
+        await ShowsAsync("running", "done", "running");
         _made.Should().Be(made);
         _cut.FindAll("tbody tr.data-table-row[aria-hidden]").Count.Should().Be(0);
         source.Requests.Should().ContainSingle();
@@ -79,7 +79,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
         // Assert
         _cut.FindAll("tbody tr.data-table-row").Last().GetAttribute("aria-rowindex").Should().Be($"{PageSize + 1}");
-        States()[^1].Should().Be("done");
+        await _cut.WaitForAssertionAsync(() => States()[^1].Should().Be("done"), Timeouts.Render);
         source.Reads.Should().HaveCount(2);
         _cut.FindAll("tbody tr.data-table-row[aria-hidden]").Count.Should().Be(0);
     }
@@ -116,7 +116,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
-        States().Should().Equal("done", "running", "running");
+        await ShowsAsync("done", "running", "running");
         Rows.NewCount.Should().Be(2);
     }
 
@@ -138,7 +138,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         _cut.Render(parameters => parameters.Add(table => table.ItemsProvider, Rows.Provider));
 
         // Assert
-        States().Should().Equal("done");
+        await ShowsAsync("done");
         source.Reads.Should().BeEmpty();
     }
 
@@ -155,7 +155,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
-        States().Should().Equal("running", "done", "running");
+        await ShowsAsync("running", "done", "running");
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
-        States().Should().Equal("running", "running", "running");
+        await ShowsAsync("running", "running", "running");
         _logger.All.Should().ContainSingle();
     }
 
@@ -197,7 +197,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
 
         // Assert
-        States().Should().Equal("done", "running", "running");
+        await ShowsAsync("done", "running", "running");
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
 
         // Assert
-        States().Should().Equal("done", "running", "running");
+        await ShowsAsync("done", "running", "running");
     }
 
     [Fact]
@@ -245,7 +245,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
 
         // Assert
-        States().Should().Equal("running", "running", "done");
+        await ShowsAsync("running", "running", "done");
         source.Reads.Should().HaveCount(2);
     }
 
@@ -267,7 +267,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await _cut.InvokeAsync(gate.SetResult);
 
         // Assert
-        States().Should().Equal("done", "running", "running");
+        await ShowsAsync("done", "running", "running");
         _logger.All.Should().BeEmpty();
     }
 
@@ -291,7 +291,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await _cut.InvokeAsync(gate.SetResult);
 
         // Assert
-        States().Should().Equal("running", "running");
+        await ShowsAsync("running", "running");
         _logger.All.Should().BeEmpty();
     }
 
@@ -311,7 +311,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await PublishAsync();
 
         // Assert
-        States().Should().Equal("running", "running", "running");
+        await ShowsAsync("running", "running", "running");
         source.Reads.Should().ContainSingle();
     }
 
@@ -355,7 +355,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
 
         // Assert
-        States()[^1].Should().Be("done");
+        await _cut.WaitForAssertionAsync(() => States()[^1].Should().Be("done"), Timeouts.Render);
         source.Reads.Should().HaveCount(2);
         _logger.All.Should().BeEmpty();
     }
@@ -418,6 +418,10 @@ public sealed class LiveTableTests : DataDisplayTestBase
             builder.CloseComponent();
         };
 
+    // Waits for the rows: a refresh goes on in steps, which queue on the dispatcher of the page while that is busy
+    private Task ShowsAsync(params string[] states) =>
+        _cut.WaitForAssertionAsync(() => States().Should().Equal(states), Timeouts.Render);
+
     private IReadOnlyList<string> States() =>
     [
         .. _cut
@@ -431,7 +435,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
     }
 
-    // The dispatcher runs what the timer started at once, unless a test holds it back with a gate
+    // An idle dispatcher runs what the timer started at once, unless a test holds it back with a gate
     private Task AdvanceAsync()
     {
         _clock.Advance(RefreshClock.Interval);
