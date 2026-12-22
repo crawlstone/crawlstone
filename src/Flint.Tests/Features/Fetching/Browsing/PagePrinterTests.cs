@@ -5,6 +5,7 @@ using Flint.Features.Fetching.Browsing;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.Playwright;
+using UglyToad.PdfPig;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -63,6 +64,24 @@ public class PagePrinterTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var sides = box.Split(' ').Select(side => double.Parse(side, CultureInfo.InvariantCulture)).ToList();
         sides[2].Should().BeApproximately(width, 1.5);
         sides[3].Should().BeApproximately(height, 1.5);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Leaves_While_It_Is_Printed_The_Next_One_Is()
+    {
+        // Arrange
+        var next = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var lines = string.Concat(Enumerable.Repeat("<p>A line that takes its time</p>", 3_000));
+        var leaving = $"{lines}<script>onload = () => setTimeout(() => location = '{next.Url("/")}', 100)</script>";
+        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var printer = new PagePrinter(await OpenAsync(lease, leaving));
+
+        // Act
+        var pdf = await printer.PrintAsync(new PdfAction(), Megabyte);
+
+        // Assert
+        using var document = PdfDocument.Open(pdf!);
+        document.NumberOfPages.Should().BeLessThan(10);
     }
 
     private async Task<MeasuredSession> OpenAsync(BrowserLease lease, string html)

@@ -11,11 +11,13 @@ internal sealed class PagePrinter(ICDPSession session)
 {
     private const int PieceBytes = 256 * 1024;
 
+    // A page that keeps on leaving is not to be printed
+    private const int Attempts = 5;
+
     /// <summary>The PDF, or null when it has more bytes than allowed; what is left then never leaves Chrome.</summary>
     public async Task<byte[]?> PrintAsync(PdfAction pdf, long mostBytes)
     {
-        await PageFonts.WaitAsync(new PageScripts(session));
-        var stream = await StartAsync(pdf);
+        var stream = await StartOnPageAsync(pdf);
 
         try
         {
@@ -26,6 +28,29 @@ internal sealed class PagePrinter(ICDPSession session)
             await CloseAsync(stream);
         }
     }
+
+    // Chrome gives up when the page leaves meanwhile, and printing changes nothing, so the next one is printed
+    private async Task<string> StartOnPageAsync(PdfAction pdf)
+    {
+        var scripts = new PageScripts(session);
+
+        for (var attempt = 1; ; attempt++)
+        {
+            await PageFonts.WaitAsync(scripts);
+
+            try
+            {
+                return await StartAsync(pdf);
+            }
+            catch (PlaywrightException exception) when (attempt < Attempts && IsInterruption(exception))
+            {
+                await scripts.WaitForElementsAsync();
+            }
+        }
+    }
+
+    private static bool IsInterruption(PlaywrightException exception) =>
+        exception.Message.Contains("Printing failed", StringComparison.OrdinalIgnoreCase);
 
     private async Task<string> StartAsync(PdfAction pdf)
     {
