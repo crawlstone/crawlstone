@@ -17,6 +17,8 @@ internal class JsModule(IJSRuntime js, string path) : IAsyncDisposable
     /// <summary>Calls a function of the module; false when it did not run.</summary>
     public async Task<bool> InvokeVoidAsync(string identifier, params object?[] arguments)
     {
+        if (_disposed) return false;
+
         try
         {
             var module = await ImportAsync();
@@ -35,6 +37,8 @@ internal class JsModule(IJSRuntime js, string path) : IAsyncDisposable
     /// <summary>What a function of the module returned; <c>Ran</c> is false when it did not run.</summary>
     public async Task<(bool Ran, T? Value)> InvokeAsync<T>(string identifier, params object?[] arguments)
     {
+        if (_disposed) return (false, default);
+
         try
         {
             var module = await ImportAsync();

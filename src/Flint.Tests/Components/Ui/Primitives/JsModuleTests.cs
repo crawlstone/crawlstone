@@ -68,6 +68,24 @@ public class JsModuleTests : UnitTestBase
         browser.Module.IsDisposed.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Given_Disposal_Before_The_First_Call_Nothing_Is_Imported()
+    {
+        // Arrange
+        var browser = new HeldBrowser();
+        var module = new JsModule(browser.Runtime, Path);
+        await module.DisposeAsync();
+
+        // Act
+        var voidCall = module.InvokeVoidAsync("one");
+        var valueCall = module.InvokeAsync<string>("two");
+
+        // Assert
+        browser.Imports.Should().Be(0);
+        (await voidCall).Should().BeFalse();
+        (await valueCall).Ran.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(typeof(JSException))]
     [InlineData(typeof(JSDisconnectedException))]
