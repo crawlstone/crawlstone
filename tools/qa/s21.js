@@ -49,7 +49,7 @@ async function run() {
             const context = await browser.newContext(
                 { viewport: { width, height: width === 390 ? 844 : 900 }, colorScheme: theme, reducedMotion: "reduce" });
             const page = await context.newPage();
-            page.on("console", m => m.type() === "error" && errors.push(m.text().slice(0, 160)));
+            page.on("console", m => m.type() === "error" && errors.push(`${m.text().slice(0, 160)} ${m.location().url}`));
             const suffix = `${width}-${theme}`;
             const name = state || "populated";
 

@@ -31,7 +31,7 @@ async function run() {
     }
 
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    for (const [name, path, button] of [["activity", "/", "Retry"], ["request-log", "/request-log", "Try again"]]) {
+    for (const [name, path, button] of [["activity", "/", "Try again"], ["request-log", "/request-log", "Try again"]]) {
         execFileSync("psql", psql("postgres", `alter database ${db} allow_connections false`));
         execFileSync("psql", psql("postgres",
             `select pg_terminate_backend(pid) from pg_stat_activity where datname = '${db}'`), { stdio: "ignore" });
