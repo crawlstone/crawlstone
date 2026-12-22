@@ -105,6 +105,10 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   Traefik, `Flint:ForwardedHeaders` must name its network. `ProductionFixture` sends https.
 - A component that serves several routes without parameters isn't rendered again when a navigation stays on it:
   subscribe to `LocationChanged`, as `PlaceholderPage` does.
+- Under `/v2` only `CompatErrors` writes an error, and its problem writer stays registered before `AddProblemDetails`:
+  the framework asks the writers in order, and its own takes every request that accepts JSON.
+- `src/Flint.Tests/Contract` also compiles into `Flint.Tests.SdkFloor` against SDK 1.0.0. An extension block there is
+  `internal`, or the floor sees it twice.
 - bUnit refuses registrations after the first resolved service: register in `InitializeComponentServices` and resolve
   after it.
 - In Claude Code's cloud VM a container reaches the internet only through the VM's proxy. `scripts/dev-services.sh`
