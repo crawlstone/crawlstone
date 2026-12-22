@@ -49,6 +49,32 @@ public class HostPaceTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Turn_That_Asked_The_Host_For_Nothing_The_Next_Page_Waits_No_Gap_For_It()
+    {
+        // Arrange
+        var url = Fixture.Site
+            .NewHost()
+            .Robots("User-agent: *\nCrawl-delay: 30")
+            .Url("/");
+        var turns = Enumerable
+            .Range(0, 5)
+            .Select(_ => Pace.EnterAsync(url, Request, Ct))
+            .ToList();
+        var start = Network.Now;
+
+        // Act
+        foreach (var turn in turns)
+        {
+            var held = await turn.WaitAsync(Ct);
+            held!.ReturnUnused();
+            held.Dispose();
+        }
+
+        // Assert
+        Network.Since(start).Should().BeLessThan(TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
     public async Task Given_Pages_That_Give_Up_While_They_Wait_The_Next_One_Has_The_Turn()
     {
         // Arrange

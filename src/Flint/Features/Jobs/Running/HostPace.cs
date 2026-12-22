@@ -29,7 +29,8 @@ internal sealed class HostPace(SiteRobots robots, NetworkClock clock, IOptionsMo
     /// Waits for the turn at a slow host, and holds it until the result is disposed; null for any other host. Never
     /// wait here with a worker or another turn in hand.
     /// </summary>
-    public async Task<IDisposable?> EnterAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
+    public async Task<HostTurn.Held?> EnterAsync(
+        Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
         var gap = await FindGapAsync(url, request, cancellationToken);
 

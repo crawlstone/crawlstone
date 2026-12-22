@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Flint.Features.Extraction.Places;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
@@ -103,6 +104,39 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         turn.Should().NotBeNull();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => suspect);
+    }
+
+    [Fact]
+    public async Task Given_No_Room_For_A_Model_The_Next_Page_Of_The_Slow_Host_Waits_No_Gap()
+    {
+        // Arrange
+        var gap = TimeSpan.FromSeconds(30);
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 30");
+        host.Answer("/", SiteAnswers.Html("<p>Zirbenholz"));
+        var id = await StartAsync(Batch(NewSite().Url("/a")));
+        await WaitForEndAsync(id);
+        var work = await WorkOfAsync(id);
+        var request = new RequestOptions();
+        var room = Service<ModelRoom>();
+        var taken = new List<IDisposable>();
+        while (room.TryEnterFromSlowHost() is { } place) taken.Add(place);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var first = await Service<HostPace>().EnterAsync(host.Url("/"), request, Ct);
+
+        // Act
+        var model = Service<Visits>()
+            .EnterForModelAsync(work, host.Url("/"), request, isAlone: false, leaving.Token);
+        var plain = Service<HostPace>().EnterAsync(host.Url("/"), request, Ct);
+        var start = Service<NetworkClock>().Now;
+        first!.ReturnUnused();
+        using var turn = await plain.WaitAsync(Ct);
+        var waited = Service<NetworkClock>().Since(start);
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => model);
+        taken.ForEach(place => place.Dispose());
+
+        // Assert
+        waited.Should().BeLessThan(gap);
     }
 
     [Fact]

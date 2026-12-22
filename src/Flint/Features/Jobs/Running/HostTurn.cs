@@ -24,7 +24,7 @@ internal sealed class HostTurn(NetworkClock clock)
     public void Touch() => Interlocked.Exchange(ref _lastUsed, clock.Now);
 
     /// <summary>Waits for the turn, and holds it until the result is disposed.</summary>
-    public async Task<IDisposable> TakeAsync(TimeSpan gap, CancellationToken cancellationToken)
+    public async Task<Held> TakeAsync(TimeSpan gap, CancellationToken cancellationToken)
     {
         await _free.WaitAsync(cancellationToken);
 
@@ -52,20 +52,25 @@ internal sealed class HostTurn(NetworkClock clock)
         }
     }
 
-    private void GiveBack()
+    private void GiveBack(bool isUsed)
     {
         Touch();
-        _lastEnd = clock.Now;
+        if (isUsed) _lastEnd = clock.Now;
         _free.Release();
     }
 
-    private sealed class Held(HostTurn turn) : IDisposable
+    internal sealed class Held(HostTurn turn) : IDisposable
     {
         private int _isGivenBack;
 
-        public void Dispose()
+        public void Dispose() => GiveBack(isUsed: true);
+
+        /// <summary>For a page that asked the host for nothing: the next one doesn't wait a gap for it.</summary>
+        public void ReturnUnused() => GiveBack(isUsed: false);
+
+        private void GiveBack(bool isUsed)
         {
-            if (Interlocked.Exchange(ref _isGivenBack, 1) == 0) turn.GiveBack();
+            if (Interlocked.Exchange(ref _isGivenBack, 1) == 0) turn.GiveBack(isUsed);
         }
     }
 }

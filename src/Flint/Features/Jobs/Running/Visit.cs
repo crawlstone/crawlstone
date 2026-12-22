@@ -14,7 +14,7 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
 
     public IDisposable? Alone { private get; set; }
 
-    public IDisposable? Turn { private get; set; }
+    public HostTurn.Held? Turn { private get; set; }
 
     public bool HasTurn => Turn is not null;
 
@@ -48,6 +48,9 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
         Turn?.Dispose();
         Share?.Dispose();
     }
+
+    /// <summary>The same for one that asked it for nothing after all.</summary>
+    public void LeaveHostUnused() => Turn?.ReturnUnused();
 
     /// <summary>Gives back all that another page needs, as nothing is asked of a site any more.</summary>
     public async Task LeaveSiteAsync()

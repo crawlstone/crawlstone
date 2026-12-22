@@ -70,6 +70,8 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
             throw;
         }
 
+        // Or each page that finds no room would keep the others from the host for a gap
+        visit.LeaveHostUnused();
         await visit.DisposeAsync();
         return null;
     }
