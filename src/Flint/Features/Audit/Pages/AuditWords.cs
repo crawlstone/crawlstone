@@ -11,7 +11,7 @@ public static class AuditWords
     // Something new had no value before, so there is no before to show
     public static bool IsNew(AuditEntry entry) => entry.Changes.All(change => change.IsSecret || change.Old is null);
 
-    // Only settings hold the raw words of a switch and of the search providers
+    // Settings hold the raw words of a switch and of the search providers, proxies the name of their scheme
     public static string ValueOf(string area, string? value) =>
         value switch
         {
@@ -19,6 +19,7 @@ public static class AuditWords
             "true" when area == "Settings" => "On",
             "false" when area == "Settings" => "Off",
             _ when area == "Settings" => NameProviders(value),
+            "Http" or "Https" or "Socks5" when area == "Proxies" => value.ToUpperInvariant(),
             _ => value
         };
 

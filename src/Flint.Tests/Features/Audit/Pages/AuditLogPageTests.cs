@@ -42,6 +42,26 @@ public class AuditLogPageTests : ComponentTestBase
         cut.FindAll(".audit-sentence")[1].TextContent.Trim().Should().Be("Flint finished a crawl");
     }
 
+    [Theory]
+    [InlineData("Http", "HTTP")]
+    [InlineData("Https", "HTTPS")]
+    [InlineData("Socks5", "SOCKS5")]
+    public void Given_A_New_Proxy_Its_Scheme_Reads_As_On_The_Proxies_Page(string stored, string shown)
+    {
+        // Arrange
+        _log.Entries.Add(Entry(1, Now, "Anna", "added the proxy Vienna") with
+        {
+            Area = "Proxies",
+            Changes = [new AuditChange("Scheme", null, stored)]
+        });
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find("dd").TextContent.Trim().Should().Be(shown));
+    }
+
     [Fact]
     public void Given_Changes_They_Show_Old_And_New_And_A_Secret_Only_That_It_Changed()
     {
