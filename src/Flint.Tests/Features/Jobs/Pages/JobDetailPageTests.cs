@@ -178,7 +178,7 @@ public class JobDetailPageTests : ComponentTestBase
         cut.WaitForAssertion(
             () => Text(cut, "[aria-live=polite]").Should().StartWith("Completed in 3 min 12 s."), Timeouts.Render);
         ButtonNamed(cut, "Run again").Should().NotBeNull();
-        cut.Markup.Should().Contain("Results are kept until");
+        cut.Markup.Should().Contain("Results are deleted");
     }
 
     [Fact]
@@ -249,6 +249,38 @@ public class JobDetailPageTests : ComponentTestBase
         cut.WaitForElement(".job-page-open", Timeouts.Render);
         cut.Markup.Should().Contain("Timed out. The page took too long.");
         cut.Markup.Should().NotContain(">timeout<");
+    }
+
+    [Fact]
+    public void Given_A_Page_Of_The_Jobs_Own_Site_It_Is_Named_By_Its_Path()
+    {
+        // Arrange
+        _jobs.Pages.Add(FailedRow);
+
+        // Act
+        var cut = Show(Running);
+
+        // Assert
+        cut.WaitForElement(".job-page-open", Timeouts.Render);
+        Text(cut, ".job-page-open").Should().Be("/guides/b");
+    }
+
+    [Theory]
+    [InlineData(30, "Shortly")]
+    [InlineData(3600, "in 1 h")]
+    public void Given_A_Try_To_Come_It_Says_When(int seconds, string words)
+    {
+        // Arrange
+        var next = JobDetailsFake.Start + TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(seconds);
+        _jobs.Deliveries = new DeliveryList(
+            [new DeliveryRow(1, WebhookEvent.Started, null, WebhookDeliveryState.Pending, 1, "Not sent", next)], 1, 0);
+
+        // Act
+        var cut = Show(Running with { HasWebhook = true });
+
+        // Assert
+        cut.WaitForElement(".job-deliveries tbody tr", Timeouts.Render);
+        cut.Find(".job-deliveries tbody").TextContent.Should().Contain(words);
     }
 
     [Fact]

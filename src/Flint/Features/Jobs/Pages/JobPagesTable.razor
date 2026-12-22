@@ -19,7 +19,7 @@
                     <Template Context="row">
                         <button type="button" class="job-page-open" data-row-action title="@row.Url.AbsoluteUri"
                                 @onclick="() => OnOpen.InvokeAsync(row)">
-                            @row.Url.AbsoluteUri
+                            @AddressOf(row.Url)
                         </button>
                     </Template>
                 </DataTableColumn>
@@ -42,7 +42,7 @@
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="Problem" Class="job-page-wide job-page-problem"
-                                 CellClass="job-page-wide">
+                                 CellClass="job-page-wide job-page-reason">
                     <Template Context="row">
                         <span title="@PageProblems.Of(row)">@PageProblems.Of(row)</span>
                     </Template>

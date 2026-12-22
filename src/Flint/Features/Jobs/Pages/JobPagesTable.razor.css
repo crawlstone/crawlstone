@@ -27,7 +27,7 @@
 
 /* The columns with words of a known length fit them; address and problem share the rest */
 .job-pages ::deep .job-page-state {
-    width: calc(var(--space-12) * 2 + var(--space-6));
+    width: calc(var(--space-12) * 3);
 }
 
 .job-pages ::deep .job-page-fetched {
@@ -44,6 +44,19 @@
 }
 
 /* The colgroup keeps a column for every hidden cell, which would take a share of the address's width */
+@media (max-width: 80rem) {
+    .job-pages ::deep .job-page-fetched,
+    .job-pages ::deep .job-page-duration,
+    .job-pages ::deep td.job-page-wide:not(.job-page-reason) {
+        display: none;
+    }
+
+    .job-pages ::deep col:nth-child(3),
+    .job-pages ::deep col:nth-child(4) {
+        display: none;
+    }
+}
+
 @media (max-width: 56rem) {
     .job-pages ::deep .job-page-wide {
         display: none;

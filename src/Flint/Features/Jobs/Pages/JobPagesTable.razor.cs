@@ -46,6 +46,10 @@ public sealed partial class JobPagesTable : IAsyncDisposable
     [Parameter]
     public bool IsRunning { get; set; }
 
+    /// <summary>The job's site, whose pages are named by their path: the start of an address says nothing.</summary>
+    [Parameter]
+    public string? Host { get; set; }
+
     [Parameter]
     public EventCallback<JobPageState?> StateChosen { get; set; }
 
@@ -99,6 +103,11 @@ public sealed partial class JobPagesTable : IAsyncDisposable
     private Task ChooseAsync(string value) =>
         StateChosen.InvokeAsync(
             Enum.TryParse<JobPageState>(value, ignoreCase: true, out var state) ? state : null);
+
+    private string AddressOf(Uri url) =>
+        url.IdnHost == Host
+            ? url.PathAndQuery
+            : url.AbsoluteUri;
 
     private static int? OrdinalOf(string? cursor) =>
         cursor is null ? null : int.Parse(cursor, CultureInfo.InvariantCulture);

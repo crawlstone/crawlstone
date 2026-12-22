@@ -1,4 +1,5 @@
 @using Flint.Components.Words
+@inject TimeProvider Time
 
 <section class="job-deliveries" aria-labelledby="job-deliveries-title">
     <div class="job-section-head">
@@ -25,7 +26,8 @@
                                      CellClass="job-page-wide" Align="DataTableAlign.End">
                         <Template Context="row">@row.Tries</Template>
                     </DataTableColumn>
-                    <DataTableColumn TItem="DeliveryRow" Title="Last answer">
+                    <DataTableColumn TItem="DeliveryRow" Title="Last answer" Class="job-delivery-answer"
+                                     CellClass="job-delivery-answer">
                         <Template Context="row"><span title="@row.Answer">@row.Answer</span></Template>
                     </DataTableColumn>
                     <DataTableColumn TItem="DeliveryRow" Title="Next try" Class="job-page-wide job-delivery-next"
@@ -33,7 +35,14 @@
                         <Template Context="row">
                             @if (row.NextTryAt is { } next)
                             {
-                                <RelativeTime At="next" />
+                                @if (next - Time.GetUtcNow() < TimeSpan.FromMinutes(1))
+                                {
+                                    <span>Shortly</span>
+                                }
+                                else
+                                {
+                                    <RelativeTime At="next" />
+                                }
                             }
                         </Template>
                     </DataTableColumn>
