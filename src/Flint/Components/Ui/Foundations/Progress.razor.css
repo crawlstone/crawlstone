@@ -1,0 +1,50 @@
+.progress {
+    position: relative;
+    width: 100%;
+    height: var(--progress-height);
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    /* The track's edge in --input keeps 3:1 against the surface, so the whole extent reads (WCAG 1.4.11) */
+    box-shadow: inset 0 0 0 var(--border-width) var(--input);
+}
+
+.progress-indicator {
+    width: 100%;
+    height: 100%;
+    background: var(--primary);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+    transition: transform var(--duration-normal) var(--ease-standard);
+}
+
+.progress[data-state="indeterminate"] .progress-indicator {
+    width: 40%;
+    transform: none;
+    animation: progress-slide var(--duration-pulse) var(--ease-standard) infinite;
+}
+
+@keyframes progress-slide {
+    from {
+        translate: -100%;
+    }
+
+    to {
+        translate: 250%;
+    }
+}
+
+/* Still stripes instead of a sliding bar: busy for an unknown time, never a full bar that reads as done */
+@media (prefers-reduced-motion: reduce) {
+    .progress[data-state="indeterminate"] {
+        background: repeating-linear-gradient(
+            -45deg,
+            var(--muted) 0 var(--space-1),
+            color-mix(in oklab, var(--primary) 35%, var(--muted)) var(--space-1) var(--space-2)
+        );
+    }
+
+    .progress[data-state="indeterminate"] .progress-indicator {
+        display: none;
+    }
+}

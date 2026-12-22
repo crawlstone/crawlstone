@@ -1,0 +1,6 @@
+.kbd-group {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-family: var(--font-sans);
+}

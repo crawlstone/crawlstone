@@ -1,0 +1,12 @@
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("progress")"
+     role="progressbar"
+     aria-label="@Label"
+     aria-valuemin="0"
+     aria-valuemax="@Invariant(Total)"
+     aria-valuenow="@(Done is { } done ? Invariant(done) : null)"
+     aria-valuetext="@ValueText"
+     data-state="@State"
+     style="@IndicatorStyle">
+    <div class="progress-indicator"></div>
+</div>

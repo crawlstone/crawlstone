@@ -52,4 +52,29 @@ public class FoundationsTestData(Faker faker)
     public string StateName { get; } = faker.PickRandom(StateNames);
 
     public string Key { get; } = faker.PickRandom(Keys);
+
+    // Names with the initials an avatar shows for them, its first and last word's first letters
+    private static readonly PersonName[] People =
+    [
+        new("Anna Gruber", "AG"),
+        new("Lukas Huber", "LH"),
+        new("Sophie Wagner", "SW"),
+        new("Florian Pichler", "FP"),
+        new("Katharina Maria Steiner", "KS")
+    ];
+
+    private static readonly string[] ProgressTexts = ["48 of 120 letters", "3 of 7 profiles", "1 200 of 4 000 rows"];
+
+    private static readonly string[] Modifiers = ["Ctrl", "Shift", "Alt"];
+
+    public PersonName Person { get; } = faker.PickRandom(People);
+
+    // A suffix per test, so a picture that failed in one test is never the one another test expects
+    public TestValue<string> ImageUrl { get; } =
+        new TestValue<string>($"images/{faker.Random.AlphaNumeric(6)}.png")
+            .SetUpdated($"images/{faker.Random.AlphaNumeric(6)}-new.png");
+
+    public string ProgressText { get; } = faker.PickRandom(ProgressTexts);
+
+    public string Modifier { get; } = faker.PickRandom(Modifiers);
 }
