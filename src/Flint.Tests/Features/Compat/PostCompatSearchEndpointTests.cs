@@ -163,6 +163,21 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         body["warning"]!.GetValue<string>().Should().Contain("request log");
     }
 
+    [Fact]
+    public async Task Given_Another_Content_Type_The_Body_Is_Read_As_Json()
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Post.Text($$"""{ "query": "{{Searching.Query}}" }""").ToUrl(PostCompatSearchEndpoint.Route);
+            scenario.WithBearer(key.Secret);
+            scenario.StatusCodeShouldBe(200);
+        });
+    }
+
     private async Task<IScenarioResult> SearchAsync(object request, int status)
     {
         var key = _key ??= await IssueKeyAsync();

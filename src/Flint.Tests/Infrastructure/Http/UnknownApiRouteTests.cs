@@ -38,4 +38,36 @@ public class UnknownApiRouteTests(AppFixture fixture) : TestBase(fixture)
         var body = await result.ReadAsTextAsync();
         body.Should().Contain($"\"code\":\"{code}\"");
     }
+
+    [Theory]
+    [InlineData("/api/v1/scrape", "text/plain")]
+    [InlineData("/api/v1/search", "application/xml")]
+    [InlineData("/api/v1/scrape", null)]
+    public async Task Given_A_Content_Type_The_Route_Does_Not_Take_It_Is_Unsupported(string url, string? contentType)
+    {
+        // Arrange
+        var key = await Host.Services
+            .GetRequiredService<ApiKeyAdministration>()
+            .IssueAsync(new IssueApiKey($"{url} {contentType}"), new(CallerKind.User, null, "Anna Gruber"), Ct);
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.ConfigureHttpContext(context =>
+            {
+                context.Request.Method = "POST";
+                context.Request.Path = url;
+                context.Request.ContentType = contentType;
+                context.Request.ContentLength = 2;
+                context.Request.Body = new MemoryStream("{}"u8.ToArray());
+            });
+            scenario.WithBearer(key.Secret);
+            scenario.IgnoreStatusCode();
+        });
+
+        // Assert
+        result.Context.Response.StatusCode.Should().Be(415);
+        var body = await result.ReadAsTextAsync();
+        body.Should().Contain("\"code\":\"invalid_request\"").And.Contain("\"status\":415");
+    }
 }

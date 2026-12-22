@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.Routing.Template;
+using Microsoft.Net.Http.Headers;
 
 namespace Flint.Infrastructure.Http;
 
@@ -17,8 +19,8 @@ public static class UnknownRoutes
         /// <summary>The prefix is one segment, such as `api`.</summary>
         public IEndpointConventionBuilder MapUnknownRoutes(string prefix)
         {
-            Func<HttpRequest, EndpointDataSource, StatusCodeHttpResult> answer =
-                (request, sources) => Answer(prefix, request, sources);
+            Func<HttpContext, EndpointDataSource, StatusCodeHttpResult> answer =
+                (context, sources) => Answer(prefix, context, sources);
 
             return endpoints
                 .Map($"/{prefix}{CatchAll}", answer)
@@ -29,23 +31,53 @@ public static class UnknownRoutes
     // A route that takes the method and still did not match broke a constraint, such as an id that is none
     internal static bool IsOtherMethod(IEnumerable<RouteEndpoint> routes, string prefix, PathString path, string method)
     {
-        var matching = routes
-            .Where(endpoint => IsUnder(endpoint, prefix) && !IsCatchAll(endpoint, prefix))
-            .Where(endpoint => Matches(endpoint, path))
-            .ToList();
+        var matching = MatchingRoutes(routes, prefix, path);
 
         return matching.Count > 0 && !matching.Any(endpoint => Takes(endpoint, method));
     }
 
+    // The route is there and takes the method, but it was passed over for what the body is said to be
+    internal static bool IsOtherContentType(
+        IEnumerable<RouteEndpoint> routes, string prefix, PathString path, string method, string? contentType)
+    {
+        var taking = MatchingRoutes(routes, prefix, path)
+            .Where(endpoint => Takes(endpoint, method))
+            .ToList();
+
+        return taking.Count > 0 && !taking.Any(endpoint => Reads(endpoint, contentType));
+    }
+
     // The error handling writes the body
-    private static StatusCodeHttpResult Answer(string prefix, HttpRequest request, EndpointDataSource sources)
+    private static StatusCodeHttpResult Answer(string prefix, HttpContext context, EndpointDataSource sources)
     {
         var routes = sources.Endpoints.OfType<RouteEndpoint>();
-        var isOtherMethod = IsOtherMethod(routes, prefix, request.Path, request.Method);
+        var request = context.Request;
 
-        return TypedResults.StatusCode(isOtherMethod
-            ? StatusCodes.Status405MethodNotAllowed
+        if (IsOtherMethod(routes, prefix, request.Path, request.Method))
+            return TypedResults.StatusCode(StatusCodes.Status405MethodNotAllowed);
+
+        var isOtherType = IsOtherContentType(routes, prefix, request.Path, request.Method, request.ContentType);
+
+        return TypedResults.StatusCode(isOtherType
+            ? StatusCodes.Status415UnsupportedMediaType
             : StatusCodes.Status404NotFound);
+    }
+
+    private static List<RouteEndpoint> MatchingRoutes(
+        IEnumerable<RouteEndpoint> routes, string prefix, PathString path) =>
+    [
+        .. routes
+            .Where(endpoint => IsUnder(endpoint, prefix) && !IsCatchAll(endpoint, prefix))
+            .Where(endpoint => Matches(endpoint, path))
+    ];
+
+    // A route that names no content type reads whatever is sent
+    private static bool Reads(RouteEndpoint endpoint, string? contentType)
+    {
+        if (endpoint.Metadata.GetMetadata<IAcceptsMetadata>() is not { ContentTypes.Count: > 0 } accepts) return true;
+
+        return MediaTypeHeaderValue.TryParse(contentType, out var sent)
+            && accepts.ContentTypes.Any(accepted => sent.IsSubsetOf(MediaTypeHeaderValue.Parse(accepted)));
     }
 
     private static bool IsCatchAll(RouteEndpoint endpoint, string prefix) =>
