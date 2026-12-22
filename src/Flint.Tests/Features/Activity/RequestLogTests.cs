@@ -44,6 +44,28 @@ public class RequestLogTests(ActivityFixture fixture) : ActivityTestBase(fixture
     }
 
     [Fact]
+    public async Task Given_A_Scrape_Of_A_Host_Of_3000_Characters_It_Is_In_The_Log()
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+        var address = $"https://{Requests.LongHost}/";
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Json(new { url = address }).ToUrl("/api/v1/scrape");
+            scenario.WithBearer(key.Secret);
+            scenario.IgnoreStatusCode();
+        });
+
+        var record = await RecordOfAsync(result);
+
+        // Assert
+        record.Kind.Should().Be(RequestKind.Scrape);
+        record.Host.Should().HaveLength(253);
+    }
+
+    [Fact]
     public async Task Given_A_Failure_The_Record_Has_Its_Code_And_Message()
     {
         // Arrange

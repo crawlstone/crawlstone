@@ -7,6 +7,9 @@ internal static partial class LoggedText
 {
     private const int MaxLength = 4_096;
 
+    // The longest name DNS knows; the index of the host refuses an entry with a much longer one
+    private const int MaxHostLength = 253;
+
     private const string Redacted = "redacted";
 
     /// <summary>The URL with its query, but no user info and no value of a parameter named like a secret.</summary>
@@ -16,12 +19,17 @@ internal static partial class LoggedText
         if (!isWeb) return null;
 
         var port = url.IsDefaultPort ? "" : $":{url.Port}";
-        var written = $"{url.Scheme}://{HostOf(url)}{port}{url.PathAndQuery}";
+        var written = $"{url.Scheme}://{FullHostOf(url)}{port}{url.PathAndQuery}";
 
         return Of(written);
     }
 
     public static string? HostOf(Uri url) =>
+        FullHostOf(url) is { Length: > MaxHostLength } host
+            ? host[..MaxHostLength]
+            : FullHostOf(url);
+
+    private static string? FullHostOf(Uri url) =>
         url switch
         {
             { IsAbsoluteUri: false } or { Host.Length: 0 } => null,

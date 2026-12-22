@@ -13,5 +13,8 @@ public class ActivityTestData(Faker faker) : ITestData<ActivityTestData>
 
     public string LongPath { get; } = faker.Random.AlphaNumeric(4_000);
 
+    // 3,000 characters of random labels, which an index cannot pack
+    public string LongHost { get; } = string.Join('.', Enumerable.Range(0, 50).Select(_ => faker.Random.AlphaNumeric(59)));
+
     public static ActivityTestData Create(Faker faker) => new(faker);
 }
