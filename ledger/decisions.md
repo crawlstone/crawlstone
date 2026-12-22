@@ -545,3 +545,13 @@ RS17-1 to RS17-8 go to escalation F8 (strong, xhigh), after F7 and before S19. P
 - **RS17-8.** `Running/JobMessages.cs:15`: only the page messages count as open, so S19's deliveries don't hold up the sweep.
 - **RS17-9.** The default of `ignoreQueryParameters` stays as plan 10 §5.2 implies: owner call 10.
 - **RS17-10, rejected.** `maxDepth` can depend on which way is found first. Exact depths need a crawl level by level; the docs say so (S30).
+
+## Second UX review of S21 (2026-12-22): BLOCK at ffdc74a, UX21-1 to 6 closed
+
+A builder fixes these in the S21 worktree. UX21-7 needs no third full UX review: the builder shows it in the running app, the orchestrator runs
+its test, then the slice lands.
+
+- **UX21-7.** `Features/Activity/RequestLogReader.cs`, `CountSinceAsync`: the newest row shown is never counted as new. The clock has 100 ns, the
+  database microseconds. Test: a time whose seventh digit is 5 or more, and two entries of the same moment.
+- **UX21-8.** The new-requests button doesn't push the table down.
+- **UX21-9.** At 1440 the address gets the spare room of "Fetched"; `70vh` becomes a token or goes; the copy toast doesn't cover the sheet's buttons.
