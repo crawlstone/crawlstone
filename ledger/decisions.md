@@ -300,3 +300,23 @@ from the library's IL. Paths under `Features/Content/`.
 - **D59 → S26.** An imported proxy that was never tested shows as "Not tested yet", not as available, and testing runs in parallel up to
   a bounded number, so that thousands of dead lines don't take hours. S26 owns F:Proxies for it.
 - **D60 → S28.** The secrecy tests prove themselves with a planted leak; a proxy reached over TLS gets a test.
+
+## Review of S10 (2026-12-22)
+
+All accepted, for fix slice F3 (strong, high; owns F:Proxies, F:Fetching), before S11 and S26. Paths under `Features/`.
+
+- **R10-1, high.** `Fetching/Http/HttpExchange.cs:79`: a site's own 407 rests the proxy, so a key holder with an own server can empty the
+  pool. It is the proxy's fault only when a CONNECT through it answers 407 as well. Test: a site, and a robots.txt, that answer 407.
+- **R10-2.** `Proxies/Health/ProxyHealthStorage.cs:66`, `Checking/ProxyChecks.cs:24`: a proxy waiting for its test is not queued again, here or
+  by another instance; claim only what can be tested in the claim's time. D59's parallel limit belongs here.
+- **R10-3.** `Proxies/Importing/ProxyLineParser.cs:54,66`: a password of digits must not become the port and end up in clear. When both
+  sides parse as an address, take the one with an IP or a dotted host; still open: refuse the line, without quoting it.
+- **R10-4.** `Fetching/Robots/RobotsPolicy.cs:157`: a proxy that accepts and closes is the proxy's failure: reported, and the next is tried.
+- **R10-5.** `Fetching/Http/HttpExchange.cs:84`: when a proxy forbids the probe's CONNECT, the site's 502, 503 or 504 stands and is judged.
+- **R10-6.** `Fetching/Judging/PageJudge.cs:77`, changing D42: count only the text of string literals in inline script, and only when it
+  outweighs the visible text; a climb from this rule alone does not teach the host. Tests: `quotes.toscrape.com/js` in shape climbs, a
+  short contact page with a WordPress head doesn't.
+- **R10-7.** `Fetching/PageFetcher.cs:36,134`: a refusal after an attempt carries the attempts (D38).
+- **R10-8.** `Proxies/Health/ProxyHealth.cs:80`: an older success does not wipe a newer failure; keep `LastFailureAt`.
+- **R10-9.** `Fetching/Browsing/ChromeRecords.cs:40,62`: one folder that can't be deleted doesn't end the sweep; its note goes last.
+- **R10-10.** `LadderTests.cs:178` also asserts a lower bound of the share.
