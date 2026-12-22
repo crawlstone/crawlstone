@@ -871,3 +871,12 @@ Findings L1 to L21 stand in `reports/S29A.md`. L1, L2, L3: F14, above.
   L10 is RS15-1, with S20.
 - **L12 → S28.** 80 s after a hard kill: Wolverine's setting for dead nodes, if it can be shorter without two nodes doing one job.
 - **S18, open for its part 2:** RS18-3 and RS18-5, on top of F13. **S28C:** D108's gateway case, D77 and D90 are closed.
+
+## The rest of the live look (2026-12-22)
+
+`ledger/reports/S29A.md`, L4 to L21. All accepted but L11.
+
+- **L6, L7, L8, L10, L13, L14, L20 → F15,** a lead. **L4, L5, L9, L15, L16, L19, L21 → F16,** once F13, F14 and S26 have landed.
+- **L12 → S28:** a job stands still for about 80 s after a hard kill. Shorten it if Wolverine lets a dead node be noticed sooner without a false alarm.
+- **L17, L18 → S28,** in F:Activity after S22.
+- **L5,** default: a consent page gets a warning, nothing is clicked. **L11,** default: 408 stays, as Firecrawl has it. Both are owner calls.

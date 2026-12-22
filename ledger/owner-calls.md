@@ -23,3 +23,5 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 17 | Remove many proxies at once, for example all dead ones after an import | no, one by one, as planned | say so, and the page gets it |
 | 18 | The SDK repeats a 408 four times by itself, so a page over its timeout is fetched four times | 408 stays, as Firecrawl has it | say so, and `/v2` answers a status no client repeats |
 | 19 | A map lists cached pages that other keys scraped, without their queries | kept, as the plan asks | say so if the clients of one Flint don't trust each other |
+| 20 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked | say if Flint should decline or accept such dialogs by itself |
+| 21 | `firecrawl-sdk` repeats a 408 four times by itself, so a page that runs into its timeout is fetched four times | 408 stays, as Firecrawl answers it | another status for timeouts on `/v2` ends the repeats |
