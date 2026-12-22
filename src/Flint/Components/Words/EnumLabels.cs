@@ -1,0 +1,115 @@
+using Flint.Features.Activity;
+using Flint.Features.Fetching;
+using Flint.Features.Jobs;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Components.Words;
+
+// The words a person reads for every status, rung and error code, so no page prints an enum name (ui-rules §4)
+public static class EnumLabels
+{
+    extension(FetchRung rung)
+    {
+        public string Label =>
+            rung switch
+            {
+                FetchRung.Http => "Fetched directly",
+                FetchRung.Browser => "Rendered in browser",
+                FetchRung.ProxyHttp => "Direct through proxy",
+                FetchRung.ProxyBrowser => "Browser through proxy",
+                _ => "Unknown"
+            };
+    }
+
+    extension(JobStatus status)
+    {
+        public string Label =>
+            status switch
+            {
+                JobStatus.Running => "Running",
+                JobStatus.Completed => "Completed",
+                JobStatus.Failed => "Failed",
+                JobStatus.Cancelled => "Cancelled",
+                _ => "Unknown"
+            };
+    }
+
+    extension(JobKind kind)
+    {
+        public string Label =>
+            kind switch
+            {
+                JobKind.Crawl => "Crawl",
+                JobKind.Batch => "Batch scrape",
+                _ => "Unknown"
+            };
+    }
+
+    extension(RequestKind kind)
+    {
+        public string Label =>
+            kind switch
+            {
+                RequestKind.Scrape => "Scrape",
+                RequestKind.Search => "Search",
+                RequestKind.Map => "Map",
+                RequestKind.Crawl => "Crawl",
+                RequestKind.Batch => "Batch scrape",
+                RequestKind.JobPage => "Job page",
+                _ => "Unknown"
+            };
+    }
+
+    extension(RequestOutcome outcome)
+    {
+        public string Label =>
+            outcome switch
+            {
+                RequestOutcome.Succeeded => "Succeeded",
+                RequestOutcome.Failed => "Failed",
+                RequestOutcome.Cancelled => "Cancelled",
+                _ => "Unknown"
+            };
+    }
+
+    extension(CallerKind kind)
+    {
+        public string Label =>
+            kind switch
+            {
+                CallerKind.ApiKey => "API key",
+                CallerKind.User => "Dashboard user",
+                CallerKind.Job => "Job",
+                _ => "Unknown"
+            };
+    }
+
+    extension(ErrorCode code)
+    {
+        public string Label =>
+            code switch
+            {
+                ErrorCode.InvalidRequest => "Invalid request",
+                ErrorCode.Unauthorized => "Not signed in",
+                ErrorCode.Forbidden => "Not allowed",
+                ErrorCode.MethodNotAllowed => "Method not allowed",
+                ErrorCode.BlockedAddress => "Address is blocked",
+                ErrorCode.RobotsDenied => "Disallowed by robots.txt",
+                ErrorCode.NotFound => "Not found",
+                ErrorCode.NotCached => "Not in the cache",
+                ErrorCode.IdempotencyConflict => "Idempotency key reused",
+                ErrorCode.Timeout => "Timed out",
+                ErrorCode.TooLarge => "Too large",
+                ErrorCode.Unprocessable => "Couldn't be processed",
+                ErrorCode.RateLimited => "Rate limit reached",
+                ErrorCode.DnsFailed => "Host name not found",
+                ErrorCode.ConnectionFailed => "Connection failed",
+                ErrorCode.TlsFailed => "Secure connection failed",
+                ErrorCode.LlmUnavailable => "Model unavailable",
+                ErrorCode.SearchUnavailable => "Search unavailable",
+                ErrorCode.Internal => "Internal error",
+                _ => "Unknown"
+            };
+    }
+}
