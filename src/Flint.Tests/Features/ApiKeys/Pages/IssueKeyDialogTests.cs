@@ -101,6 +101,9 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     [Theory]
     [InlineData("many")]
     [InlineData("0")]
+    [InlineData("1,5")]
+    [InlineData("1.5")]
+    [InlineData("10,00")]
     public async Task Given_A_Refused_Limit_Focus_Goes_To_The_Limit_Field(string limit)
     {
         // Arrange

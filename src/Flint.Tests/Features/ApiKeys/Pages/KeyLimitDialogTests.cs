@@ -23,6 +23,24 @@ public class KeyLimitDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     }
 
     [Fact]
+    public async Task Given_A_Limit_Written_As_The_List_Writes_It_The_Key_Takes_It()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var cut = await RenderListAsync();
+        await cut.ChooseAsync("Change limit");
+        await cut.TypeAsync(0, 1_000.ToString("N0"));
+
+        // Act
+        await cut.SubmitAsync();
+        await cut.WaitForStateAsync(() => !cut.Table().Contains("(default)"), Timeouts.Render);
+        var stored = await StoredAsync(issued.Id);
+
+        // Assert
+        stored.RequestsPerMinute.Should().Be(1_000);
+    }
+
+    [Fact]
     public async Task Given_A_Limit_Out_Of_Range_The_Field_Says_So()
     {
         // Arrange
