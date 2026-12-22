@@ -69,11 +69,12 @@ function askForRows(box) {
         if (Math.min(to, view.bottom) - Math.max(from, view.top) < 1) continue;
 
         box.dispatchEvent(new WheelEvent("wheel"));
-        const height = spacer.style.height;
-        const taller = `${parseFloat(height) + 1}px`;
-        spacer.style.height = taller;
+        // Not from the style, which Chrome writes with six digits from a million pixels on
+        const height = spacer.offsetHeight;
+        spacer.style.height = `${height + 1}px`;
+        const taller = spacer.style.height;
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (spacer.style.height === taller) spacer.style.height = height;
+            if (spacer.style.height === taller) spacer.style.height = `${height}px`;
         }));
     }
 }

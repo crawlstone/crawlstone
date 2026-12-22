@@ -1,6 +1,7 @@
 // End, Home and the scrollbar leave no table blank: the request log, whose row count nobody knows, with 30,000 rows, on
 // a direct line and over one of 150 ms each way, and the counted pages of the demo job with 3,000 of them. Takes about
-// a minute, against a running app with the demo data: start it with --seed-demo --seed-demo-requests=30000.
+// a minute, against a running app with the demo data: start it with --seed-demo --seed-demo-requests=30000. The counted
+// table takes the same steps at any size, so more pages in that job (30,000 and up) need no change here.
 //   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/table-end.js [appPort]
 const net = require("node:net");
 const { chromium } = require("playwright");
@@ -59,12 +60,17 @@ async function open(page, url) {
     return box;
 }
 
-// Takes the scrollbar's thumb, at the top or wherever the last drag left it, down to the end
+// Takes the scrollbar's thumb, at the top or wherever the last drag left it, down to the end. Its arrow buttons are as
+// high as the bar is wide, and in a long table the thumb is no higher.
 async function dragToEnd(page, box) {
     const { x, y, width, height, at } = await box.evaluate(element => {
         const rect = element.getBoundingClientRect();
-        const thumb = element.clientHeight / element.scrollHeight * element.clientHeight;
-        const at = element.scrollTop / element.scrollHeight * element.clientHeight + Math.max(thumb, 17) / 2;
+        const border = element.clientTop;
+        const bar = element.offsetWidth - element.clientWidth - 2 * border;
+        const track = element.clientHeight - 2 * bar;
+        const thumb = Math.max(element.clientHeight / element.scrollHeight * track, bar);
+        const share = element.scrollTop / (element.scrollHeight - element.clientHeight);
+        const at = border + bar + share * (track - thumb) + thumb / 2;
         return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, at };
     });
     await page.mouse.move(x + width - 6, y + at);
@@ -122,14 +128,37 @@ async function jobPages(browser, base) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const box = await open(page, base + counted);
     await box.focus();
-    await page.keyboard.press("End");
-    await pause(2500);
-    const end = await read(box);
-    say("job pages: End reaches the last", shows(end) && end.last === end.count, JSON.stringify(end));
-    await page.keyboard.press("Home");
-    await pause(1500);
-    const home = await read(box);
-    say("job pages: Home", newestOnTop(home), JSON.stringify(home));
+    const lastShows = seen => shows(seen) && seen.last === seen.count;
+    const steps = [
+        ["End", "End", lastShows], ["Home", "Home", newestOnTop],
+        ["the scrollbar to the end", "drag", lastShows], ["the scrollbar to the end again", "drag", lastShows],
+        ["Home after that", "Home", newestOnTop], ["End again", "End", lastShows], ["End twice", "End", lastShows]
+    ];
+    for (const [name, action, expect] of steps) {
+        if (action === "drag") await dragToEnd(page, box);
+        else await page.keyboard.press(action);
+        await pause(2000);
+        const seen = await read(box);
+        say(`job pages: ${name}`, expect(seen), JSON.stringify(seen));
+    }
+    await page.close();
+}
+
+// Chrome writes a height of over a million pixels with six digits, so the script must not take that for the height
+async function longSpacer(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(base);
+    const height = await page.evaluate(async () => {
+        document.body.innerHTML = "<div style='height: 300px; overflow: auto'>"
+            + "<table style='border-spacing: 0'><tbody><tr style='height: 1278304px'></tr></tbody></table></div>";
+        const box = document.body.firstElementChild;
+        const { watch } = await import("/js/data-table.js");
+        watch(box);
+        box.dispatchEvent(new Event("scroll"));
+        await new Promise(done => setTimeout(done, 600));
+        return box.querySelector("tr").offsetHeight;
+    });
+    say("a spacer of over a million pixels keeps its height", height === 1278304, `${height} px`);
     await page.close();
 }
 
@@ -146,6 +175,7 @@ async function jobPages(browser, base) {
         await log(browser, "150 ms each way", slow, 3000);
         await further(browser, direct);
         await jobPages(browser, direct);
+        await longSpacer(browser, direct);
     } finally {
         await browser.close();
     }
