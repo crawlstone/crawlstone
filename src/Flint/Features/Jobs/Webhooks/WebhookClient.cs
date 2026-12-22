@@ -24,9 +24,9 @@ internal sealed class WebhookClient(
 
     private const string UserAgent = "Flint-Webhooks/1.0";
 
-    private const string HttpsOnly = "The settings allow webhooks to https addresses only.";
+    internal const string HttpsOnly = "The settings allow webhooks to https addresses only.";
 
-    private const string NoSecret = "The secret that signs the webhooks is missing or can't be read.";
+    internal const string NoSecret = "The secret that signs the webhooks is missing or can't be read.";
 
     public async Task EnsureAllowedAsync(Uri url, CancellationToken cancellationToken)
     {

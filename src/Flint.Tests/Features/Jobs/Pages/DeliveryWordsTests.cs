@@ -20,6 +20,7 @@ public class DeliveryWordsTests : UnitTestBase
     [Theory]
     [InlineData(null, "The receiver gave no answer within 10 seconds.", "No answer in time")]
     [InlineData(null, "Flint failed on this event.", "Flint couldn't send it")]
+    [InlineData(null, WebhookClient.HttpsOnly, "Not sent, the settings allow https only")]
     [InlineData(null, "No such host is known: hooks.internal.example", "Couldn't reach the receiver")]
     [InlineData(503, "The receiver answered 503.", "Answered HTTP 503")]
     public void Given_A_Try_Its_Outcome_Is_Said_Without_The_Sender_s_Words(int? status, string error, string words)
@@ -37,6 +38,9 @@ public class DeliveryWordsTests : UnitTestBase
     [Theory]
     [InlineData("The page has expired.", "The page had expired")]
     [InlineData("The request of this job can't be read anymore.", "The job's request couldn't be read")]
+    [InlineData(WebhookLaneChange.StaysSilent, "Not sent, the receiver gave no answer before")]
+    [InlineData(WebhookLaneChange.Cancelled, "Not sent, the job was cancelled")]
+    [InlineData(WebhookClient.NoSecret, "Not sent, the signing secret can't be read")]
     [InlineData("Refused by hooks.internal.example.", "Not sent")]
     public void Given_An_Event_Given_Up_Unsent_It_Is_Said_Why(string error, string words)
     {

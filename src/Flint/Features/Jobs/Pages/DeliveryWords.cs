@@ -24,15 +24,22 @@ internal static class DeliveryWords
         error switch
         {
             not null when error.StartsWith(NoAnswerInTime, StringComparison.Ordinal) => "No answer in time",
-            "Flint failed on this event." => "Flint couldn't send it",
-            _ => "Couldn't reach the receiver"
+            _ => ReasonOf(error) ?? "Couldn't reach the receiver"
         };
 
-    private static string UnsentOf(string? error) =>
+    private static string UnsentOf(string? error) => ReasonOf(error) ?? "Not sent";
+
+    // Flint's own reasons, for which nothing was sent
+    private static string? ReasonOf(string? error) =>
         error switch
         {
+            "Flint failed on this event." => "Flint couldn't send it",
             "The page has expired." => "The page had expired",
             "The request of this job can't be read anymore." => "The job's request couldn't be read",
-            _ => "Not sent"
+            WebhookLaneChange.StaysSilent => "Not sent, the receiver gave no answer before",
+            WebhookLaneChange.Cancelled => "Not sent, the job was cancelled",
+            WebhookClient.HttpsOnly => "Not sent, the settings allow https only",
+            WebhookClient.NoSecret => "Not sent, the signing secret can't be read",
+            _ => null
         };
 }

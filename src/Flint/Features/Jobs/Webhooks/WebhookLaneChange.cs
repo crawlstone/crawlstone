@@ -9,9 +9,9 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
 {
     private const int AtOnce = 4;
 
-    private const string StaysSilent = "The receiver has given no answer for too long.";
+    internal const string StaysSilent = "The receiver has given no answer for too long.";
 
-    private const string Cancelled = "The job was cancelled.";
+    internal const string Cancelled = "The job was cancelled.";
 
     public WebhookLane Lane { get; private set; } = lane;
 
