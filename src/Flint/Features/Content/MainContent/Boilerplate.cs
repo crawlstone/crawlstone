@@ -115,9 +115,8 @@ public sealed class Boilerplate
 
     private readonly Descendants _tables;
 
+    // Prices or measures, and no table that only lays out a menu
     private readonly IReadOnlySet<IElement> _facts;
-
-    private readonly IReadOnlySet<IElement> _linkedHeadlines;
 
     private readonly IReadOnlySet<IElement> _inHeadings;
 
@@ -147,15 +146,14 @@ public sealed class Boilerplate
             .Where(element => Headings.Contains(element.LocalName))
             .Where(element => linked.Contains(element) || links.AnyIn(element))
             .ToList();
-        _linkedHeadlines = headlines.ToHashSet();
         _headlines = Descendants.Of(headlines);
         _lastHeadlines = Descendants.Of(headlines.AsEnumerable().Reverse());
         var headed = Descendants.Of(elements.Where(element => element.LocalName == "th"));
-        var facts = elements
-            .Where(element => element.LocalName == "table" && headed.AnyIn(element) && IsTableOfFacts(element))
-            .ToList();
-        _facts = facts.ToHashSet();
-        _tables = Descendants.Of(facts);
+        _facts = elements
+            .Where(element => element.LocalName == "table" && headed.AnyIn(element))
+            .Where(element => _links.ShareOf(element) < MostlyLinks)
+            .ToHashSet();
+        _tables = Descendants.Of(elements.Where(element => _facts.Contains(element) && IsLongTable(element)));
         _menus = Descendants.Of(elements.Where(IsFrame));
         _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
@@ -188,8 +186,7 @@ public sealed class Boilerplate
     /// <summary>The text of an element that is no link.</summary>
     public int BesideLinksIn(IElement element) => _links.BesideLinksIn(element);
 
-    /// <summary>Whether the element is a heading with a link, as news on a front page are.</summary>
-    public bool IsHeadline(IElement element) => _linkedHeadlines.Contains(element);
+    public bool IsHeadline(IElement element) => Headings.Contains(element.LocalName);
 
     /// <summary>The prose of an element, that in its frame aside.</summary>
     public int ProseOf(IElement element) => _prose[element];
@@ -254,9 +251,8 @@ public sealed class Boilerplate
         || _facts.Contains(element)
         || _tables.AnyIn(element);
 
-    // Prices or measures, no calendar and no table that only lays out a menu
-    private bool IsTableOfFacts(IElement table) =>
-        _links.BesideLinksIn(table) >= SomeProse && _links.ShareOf(table) < MostlyLinks;
+    // No calendar, which many a sidebar has
+    private bool IsLongTable(IElement table) => _links.BesideLinksIn(table) >= SomeProse;
 
     private bool IsBeside(IElement element) => !_inContent.Contains(element) && !Speaks(element, MuchProse);
 

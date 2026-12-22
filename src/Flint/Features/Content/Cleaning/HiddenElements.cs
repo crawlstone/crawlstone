@@ -12,6 +12,8 @@ public static class HiddenElements
     // Opening hours or measures in short lines, where the text of a picture of a program has a few words
     private const int MuchText = 300;
 
+    private const int SomeRows = 60;
+
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
     // Read out in the place of what stands beside it
@@ -28,6 +30,7 @@ public static class HiddenElements
         var half = sizes[body] / 2;
         var elements = body.Elements(cancellationToken);
         var linked = new LinkedText(elements, sizes);
+        var rows = Descendants.Of(elements.Where(element => element.LocalName is "li" or "tr"));
         var starts = new Dictionary<IElement, string>();
         var prose = new Prose(body, elements, _ => false);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
@@ -72,7 +75,7 @@ public static class HiddenElements
         bool IsUnspoken(IElement element) =>
             element.GetAttribute("aria-hidden") == "true"
             && element.GetAttribute("role") is not ("text" or "heading")
-            && ((prose[element] == 0 && linked.BesideLinksIn(element) < MuchText)
+            && ((prose[element] == 0 && linked.BesideLinksIn(element) < (rows.AnyIn(element) ? SomeRows : MuchText))
                 || element.WrapperClasses.Any(IsCopy)
                 || formulas.ContainsKey(element.ParentElement!));
 
@@ -124,7 +127,7 @@ public static class HiddenElements
                 .Any(text => text.Data.Any(char.IsLetterOrDigit));
 
         bool Says(IElement spoken, IElement shown) =>
-            StartOf(spoken).Contains(StartOf(shown), StringComparison.OrdinalIgnoreCase);
+            $" {StartOf(spoken)} ".Contains($" {StartOf(shown)} ", StringComparison.OrdinalIgnoreCase);
 
         string StartOf(IElement element) => SpacedText.StartOf(element, ComparedStart, cancellationToken);
 

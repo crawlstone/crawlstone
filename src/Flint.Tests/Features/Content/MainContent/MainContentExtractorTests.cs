@@ -164,6 +164,8 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<p>{other}</p><ul><li class='product product_cat-cookies'><h2>Oat cookie</h2></li></ul>", "Oat cookie")]
     [InlineData("<p>{other}</p><p><a class=skip-lazy href=/manual.pdf>Download the manual</a></p>", "Download the manual")]
     [InlineData("<p>{prose}</p><p>{prose}</p><table class=share-price><tr><th>Day</th></tr><tr><td>{facts}</td></tr></table>", "Weight 20 kg")]
+    [InlineData("<p>{prose}</p><table class=share-price><tr><th>Close</th></tr><tr><td>12.80</td></tr></table>", "12.80")]
+    [InlineData("<main>{more}</main><section>{more}<h3>Flood closes a bridge</h3><a href=/b>Read more</a></section>", "Flood closes a bridge")]
     [InlineData("<section id=mwAds><p>{prose}</p></section><p>{other}</p><p>{other}</p>", "lifts water")]
     public void Given_Text_Of_The_Page_Beside_What_Is_Marked_It_Is_Kept(string html, string expected)
     {
@@ -205,6 +207,7 @@ public class MainContentExtractorTests : UnitTestBase
             .Replace("{cards}", string.Concat(Enumerable.Range(0, 20).Select(number =>
                 $"<h3><a href=/x>Card {number}</a></h3><p>What this card says about pumps, in the first of its sentences, and in full.</p>"
                 + "<p>By Ada of the wells, eight minutes to read</p>")))
+            .Replace("{more}", string.Concat(Enumerable.Repeat("<h3>News of the valley</h3><p>A line.</p><a href=/n>Read more</a>", 6)))
             .Replace("{news}", string.Concat(Enumerable.Repeat("<h2><a href=/n>News of the valley</a></h2><p>A line.</p>", 8)))
             .Replace("{talk}", string.Concat(Enumerable.Repeat("<p>Another page of talk about it.</p>", 200)))
             .Replace("{excerpts}", string.Concat(Enumerable.Repeat(
