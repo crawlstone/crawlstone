@@ -416,6 +416,30 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         verdict.IsAllowed.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(TestProxy.Silence)]
+    [InlineData(TestProxy.HangUp)]
+    [InlineData(429)]
+    public async Task Given_A_407_Of_A_Proxy_That_Can_Not_Be_Asked_It_Is_No_Robots_Txt(int way)
+    {
+        // Arrange
+        await using var proxy = new TestProxy("flint", Pages.Secret)
+        {
+            LeavesQuestionsWith = way
+        };
+
+        var host = Site.NewHost().Robots(Everything);
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => CheckAsync(host.Url("/"), egress));
+        var verdict = await CheckAsync(host.Url("/"));
+
+        // Assert
+        verdict.IsAllowed.Should().BeFalse();
+        NetworkFailures.IsLikelyOfProxy((FlintException)failure!).Should().BeTrue();
+    }
+
     [Fact]
     public async Task Given_A_Robots_Txt_Read_Through_A_Proxy_The_Next_Fetch_Knows_It()
     {

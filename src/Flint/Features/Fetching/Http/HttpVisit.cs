@@ -12,6 +12,12 @@ internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 
     public FetchPurpose Purpose { get; init; }
 
+    /// <summary>The proxy that takes the request itself, whose answers look like those of the site.</summary>
+    public EgressProxy? Carrier =>
+        Egress.Proxy is { } proxy && proxy.Carries(Url)
+            ? proxy
+            : null;
+
     /// <summary>The same visit at the target of a redirect; the caller's own headers stay with their origin.</summary>
     public HttpVisit RedirectedTo(Uri target) =>
         this with

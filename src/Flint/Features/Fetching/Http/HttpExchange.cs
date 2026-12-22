@@ -7,9 +7,11 @@ namespace Flint.Features.Fetching.Http;
 /// <summary>One request and its answer, whose connection is given back on every path.</summary>
 internal sealed class HttpExchange(
     HttpEgressPool pool, EgressNetwork network, RequestHeaders headers, BodyReader bodies, HostGate gate,
-    RetryAfter retryAfter)
+    RetryAfter retryAfter, NetworkClock clock)
 {
     private readonly CarriedAnswers _carried = new(network);
+
+    private readonly ProxyLogins _logins = new(network, clock);
 
     public async Task<HttpAnswer> GetAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
@@ -42,23 +44,30 @@ internal sealed class HttpExchange(
     }
 
     private Task<HttpAnswer> SendAsync(HttpVisit visit, Version version, CancellationToken cancellationToken) =>
-        SendAsync(visit, version, pool.Logins.HasAsked(visit), cancellationToken);
+        SendAsync(visit, version, _logins.HasAsked(visit), cancellationToken);
 
     private async Task<HttpAnswer> SendAsync(
         HttpVisit visit, Version version, bool logsIn, CancellationToken cancellationToken)
     {
-        using var message = CreateMessage(visit, version);
-        using var egress = pool.Rent(visit.Egress, visit.SkipTls, logsIn);
+        // Some proxies read the first request of a connection and hand on all others as they are, password included
+        var isSingleUse = visit.Carrier?.Credentials is not null;
+
+        using var message = CreateMessage(visit, version, logsIn);
+        using var egress = pool.Rent(visit.Egress, visit.SkipTls, isSingleUse);
         using var response = await AskAsync(egress, message, visit, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
-        if (!logsIn && await pool.Logins.IsAskedForAsync(visit, answer, cancellationToken))
+        var isAskedFor = answer.StatusCode is 407
+            && visit.Carrier is { } proxy
+            && await _logins.IsAskedForAsync(visit, proxy, logsIn, cancellationToken);
+
+        if (isAskedFor)
         {
             response.Dispose();
             return await SendAsync(visit, version, logsIn: true, cancellationToken);
         }
 
-        await _carried.EnsureOfSiteAsync(visit, answer, logsIn, cancellationToken);
+        await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);
         CloseGateWhenAsked(answer);
         if (answer.Location is not null) return answer;
         if (visit.Purpose is FetchPurpose.Page) MediaTypes.EnsureReadable(answer.ContentType);
@@ -85,7 +94,7 @@ internal sealed class HttpExchange(
         }
     }
 
-    private HttpRequestMessage CreateMessage(HttpVisit visit, Version version)
+    private HttpRequestMessage CreateMessage(HttpVisit visit, Version version, bool logsIn)
     {
         var message = new HttpRequestMessage(HttpMethod.Get, visit.Url)
         {
@@ -94,6 +103,7 @@ internal sealed class HttpExchange(
         };
 
         headers.Apply(message, visit);
+        if (logsIn) message.Headers.ProxyAuthorization = HttpTunnel.LoginOf(visit.Carrier!.Credentials!);
 
         return message;
     }

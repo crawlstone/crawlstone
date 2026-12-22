@@ -213,12 +213,13 @@ public class PoolProxyTests : NetworkTestBase
     public async Task Given_A_Proxy_Without_Tunnels_To_The_Site_A_407_Of_The_Site_Is_Its_Own_Answer()
     {
         // Arrange
+        var host = Site.NewHost().Answer("/", ProxyLogin());
         await using var proxy = new TestProxy("flint", Pages.Secret)
         {
-            ForbidTunnelsWith = 403
+            ForbidTunnelsWith = 403,
+            SecurePort = host.SecureUrl("/").Port
         };
 
-        var host = Site.NewHost().Answer("/", ProxyLogin());
         var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
 
         // Act

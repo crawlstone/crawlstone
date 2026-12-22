@@ -67,6 +67,21 @@ internal sealed class EgressNetwork(
         }
     }
 
+    /// <summary>What keeps a connection to a site from opening, or null when it opened.</summary>
+    public async Task<FlintException?> FindFailureAsync(
+        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
+    {
+        try
+        {
+            await using var stream = await DialAsync(site, egress, cancellationToken, limit);
+            return null;
+        }
+        catch (FlintException failure)
+        {
+            return failure;
+        }
+    }
+
     /// <summary>A connection to a site: to an address just checked, or through the system proxy.</summary>
     public Task<Stream> DialSiteAsync(
         DnsEndPoint site, CancellationToken cancellationToken, TimeSpan? limit = null) =>
@@ -109,22 +124,28 @@ internal sealed class EgressNetwork(
     }
 
     /// <summary>
-    /// Whether a proxy that carries requests asks for a password. One that says anything else, or nothing, does not.
+    /// Whether a proxy that carries requests asks for a password, or for another one than its own. When it does not,
+    /// that says nothing: it may only be too busy to ask.
     /// </summary>
-    public async Task<bool> AsksForPasswordAsync(EgressProxy proxy, CancellationToken cancellationToken)
+    public async Task<bool> AsksForPasswordAsync(
+        EgressProxy proxy, TimeSpan limit, CancellationToken cancellationToken)
     {
-        await using var stream = await DialProxyAsync(proxy, cancellationToken);
-
         try
         {
+            await using var stream = await DialProxyAsync(proxy, cancellationToken, limit);
+
             return await WithinLimitAsync(
-                ct => HttpTunnel.AsksForPasswordAsync(stream, ct), limit: null, cancellationToken);
+                ct => HttpTunnel.AsksForPasswordAsync(stream, proxy.Credentials, ct), limit, cancellationToken);
         }
-        catch (Exception exception) when (exception is IOException or TimeoutException)
+        catch (Exception exception) when (exception is FlintException or IOException or TimeoutException)
         {
             return false;
         }
     }
+
+    /// <summary>The failure of a proxy that wants another password than its own, or one it does not have.</summary>
+    public FlintException RefusalOf(EgressProxy proxy) =>
+        _contacts.Judge(proxy, isLetIn: true, HttpTunnel.WrongPassword());
 
     private async Task<Stream> ReachProxyAsync(
         EgressProxy proxy, TimeSpan? limit, CancellationToken cancellationToken)

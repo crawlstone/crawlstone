@@ -11,7 +11,7 @@ public class HttpEgressPoolTests : NetworkTestBase
 
     private readonly FakeTimeProvider _time = new();
 
-    private HttpEgressPool Pool => field ??= PoolBehind(systemProxy: null, new NetworkClock(_time));
+    private HttpEgressPool Pool => field ??= NewPool();
 
     [Fact]
     public void Given_The_Same_Way_Out_Its_Handler_Is_Shared()
@@ -56,6 +56,13 @@ public class HttpEgressPoolTests : NetworkTestBase
         // Assert
         after.Should().Be(1);
         before.Should().Be(2);
+    }
+
+    private HttpEgressPool NewPool()
+    {
+        var clock = new NetworkClock(_time);
+
+        return PoolBehind(NetworkBehind(systemProxy: null, clock), clock);
     }
 
     private void Rent(Egress egress, bool skipTls) => Pool.Rent(egress, skipTls).Dispose();

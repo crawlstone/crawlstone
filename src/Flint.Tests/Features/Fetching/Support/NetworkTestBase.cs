@@ -31,28 +31,29 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
 
     public virtual async ValueTask InitializeAsync() => await Site.StartAsync();
 
-    internal HttpEgressPool PoolBehind(Uri? systemProxy, NetworkClock clock)
+    internal HttpEgressPool PoolBehind(EgressNetwork network, NetworkClock clock)
     {
-        var pool = new HttpEgressPool(NetworkBehind(systemProxy, clock), clock, Options);
+        var pool = new HttpEgressPool(network, clock, Options);
         _opened.Add(pool);
 
         return pool;
     }
 
-    internal RedirectFollower FollowerBehind(Uri? systemProxy)
+    internal RedirectFollower FollowerBehind(Uri? systemProxy, NetworkClock? clock = null)
     {
-        var clock = new NetworkClock(TimeProvider.System);
+        clock ??= new NetworkClock(TimeProvider.System);
         var gate = new HostGate(clock, Options);
         _opened.Add(gate);
 
         var network = NetworkBehind(systemProxy, clock);
         var exchange = new HttpExchange(
-            pool: PoolBehind(systemProxy, clock),
+            pool: PoolBehind(network, clock),
             network: network,
             headers: new RequestHeaders(Options),
             bodies: new BodyReader(clock),
             gate: gate,
-            retryAfter: new RetryAfter(clock));
+            retryAfter: new RetryAfter(clock),
+            clock: clock);
 
         return new RedirectFollower(network, exchange);
     }

@@ -522,6 +522,28 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Proxy_That_Answers_407_And_Can_Not_Be_Asked_The_Next_One_Is_Taken()
+    {
+        // Arrange
+        await using var good = new TestProxy();
+        await using var busy = new TestProxy("flint", Pages.Secret)
+        {
+            LeavesQuestionsWith = 429
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, busy.Address, good.Address);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        outcome.Attempts[0].Reason.Should().Be("The proxy does not say whether it or the site asks for a password");
+        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Suspect, ProxyOutcome.Worked);
+    }
+
+    [Fact]
     public async Task Given_Two_Proxies_That_Break_Off_The_Third_Still_Gets_Its_Turn()
     {
         // Arrange

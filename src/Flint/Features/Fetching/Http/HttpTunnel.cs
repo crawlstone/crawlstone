@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using Flint.Infrastructure.Errors;
 
@@ -11,16 +12,16 @@ internal static class HttpTunnel
     private const int LongestAnswer = 16 * 1024;
 
     // No such name ever exists (RFC 6761)
-    private static readonly byte[] RequestForNobody =
-        "GET http://nobody.invalid/ HTTP/1.1\r\nHost: nobody.invalid\r\nConnection: close\r\n\r\n"u8.ToArray();
+    private const string RequestForNobody =
+        "GET http://nobody.invalid/ HTTP/1.1\r\nHost: nobody.invalid\r\nConnection: close\r\n";
 
     public static async Task OpenAsync(
         Stream proxy, DnsEndPoint target, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
-        var request = CreateRequest(target, credentials);
-        await proxy.WriteAsync(request, cancellationToken);
+        var authority = $"{target.Host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
+        var request = $"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n";
 
-        var status = await ReadStatusAsync(proxy, cancellationToken);
+        var status = await AskAsync(proxy, request, credentials, cancellationToken);
         if (status is >= 200 and < 300) return;
 
         throw status switch
@@ -31,12 +32,21 @@ internal static class HttpTunnel
         };
     }
 
-    /// <summary>Whether the proxy wants a password, asked for a page that no site can answer for.</summary>
-    public static async Task<bool> AsksForPasswordAsync(Stream proxy, CancellationToken cancellationToken)
+    /// <summary>Whether the proxy wants a password, or another one, for a page that no site can answer for.</summary>
+    public static async Task<bool> AsksForPasswordAsync(
+        Stream proxy, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
-        await proxy.WriteAsync(RequestForNobody, cancellationToken);
+        var status = await AskAsync(proxy, RequestForNobody, credentials, cancellationToken);
 
-        return await ReadStatusAsync(proxy, cancellationToken) is (int)HttpStatusCode.ProxyAuthenticationRequired;
+        return status is (int)HttpStatusCode.ProxyAuthenticationRequired;
+    }
+
+    /// <summary>What proves to a proxy whose request it is.</summary>
+    public static AuthenticationHeaderValue LoginOf(NetworkCredential credentials)
+    {
+        var pair = Encoding.UTF8.GetBytes($"{credentials.UserName}:{credentials.Password}");
+
+        return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(pair));
     }
 
     public static FlintException Refused(string message, Exception? cause = null) =>
@@ -70,18 +80,14 @@ internal static class HttpTunnel
     private static FlintException Failure(ProxyFaultException fault) =>
         new(new FlintError(ErrorCode.ConnectionFailed, fault.Message), fault);
 
-    private static byte[] CreateRequest(DnsEndPoint target, NetworkCredential? credentials)
+    // The status of the answer, 0 when the proxy broke off
+    private static async Task<int> AskAsync(
+        Stream proxy, string request, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
-        var authority = $"{target.Host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
-        var request = $"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n";
+        if (credentials is not null) request += $"Proxy-Authorization: {LoginOf(credentials)}\r\n";
+        await proxy.WriteAsync(Encoding.ASCII.GetBytes(request + "\r\n"), cancellationToken);
 
-        if (credentials is not null)
-        {
-            var pair = Encoding.UTF8.GetBytes($"{credentials.UserName}:{credentials.Password}");
-            request += $"Proxy-Authorization: Basic {Convert.ToBase64String(pair)}\r\n";
-        }
-
-        return Encoding.ASCII.GetBytes(request + "\r\n");
+        return await ReadStatusAsync(proxy, cancellationToken);
     }
 
     // Byte by byte, since whatever follows the answer already belongs to the target

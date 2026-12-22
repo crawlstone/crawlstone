@@ -2,7 +2,6 @@ using Flint.Features.Fetching;
 using Flint.Features.Fetching.Http;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
-using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Fetching.Http;
 
@@ -10,8 +9,6 @@ namespace Flint.Tests.Features.Fetching.Http;
 public class ProxyPasswordTests : NetworkTestBase
 {
     private const string User = "flint";
-
-    private const string PasswordHeader = "Proxy-Authorization";
 
     [Theory]
     [InlineData(false)]
@@ -24,7 +21,7 @@ public class ProxyPasswordTests : NetworkTestBase
             PassesOnEveryHeader = passesOnEveryHeader
         };
 
-        var host = Site.NewHost().Answer("/", SiteLogin());
+        var host = Site.NewHost().Answer("/", SiteLogins.Asking());
 
         // Act
         var answer = await FetchAsync(host.Url("/"), proxy.Address);
@@ -32,7 +29,7 @@ public class ProxyPasswordTests : NetworkTestBase
         // Assert
         answer.StatusCode.Should().Be(407);
         host.Requests.Should().NotBeEmpty();
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Fact]
@@ -43,7 +40,7 @@ public class ProxyPasswordTests : NetworkTestBase
         var follower = FollowerBehind(systemProxy: null);
         var host = Site.NewHost()
             .Answer("/", SiteAnswers.Html(Pages.Page))
-            .Answer("/login", SiteLogin());
+            .Answer("/login", SiteLogins.Asking());
 
         // Act
         await FetchAsync(host.Url("/"), proxy.Address, follower);
@@ -51,7 +48,7 @@ public class ProxyPasswordTests : NetworkTestBase
 
         // Assert
         answer.StatusCode.Should().Be(407);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     // Such a proxy cleans the first request of a connection and takes the rest for the site's
@@ -63,7 +60,7 @@ public class ProxyPasswordTests : NetworkTestBase
         var follower = FollowerBehind(systemProxy: null);
         var host = Site.NewHost()
             .Answer("/", SiteAnswers.Html(Pages.Page))
-            .Answer("/login", SiteLogin());
+            .Answer("/login", SiteLogins.Asking());
 
         // Act
         await FetchAsync(host.Url("/"), proxy.Address, follower);
@@ -73,7 +70,7 @@ public class ProxyPasswordTests : NetworkTestBase
         // Assert
         first.StatusCode.Should().Be(407);
         second.StatusCode.Should().Be(407);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     // It is still taken for one that asks, so nothing but the connection keeps the password from the site
@@ -85,7 +82,7 @@ public class ProxyPasswordTests : NetworkTestBase
         var follower = FollowerBehind(systemProxy: null);
         var host = Site.NewHost()
             .Answer("/", SiteAnswers.Html(Pages.Page))
-            .Answer("/login", SiteLogin());
+            .Answer("/login", SiteLogins.Asking());
 
         await FetchAsync(host.Url("/"), proxy.Address, follower);
 
@@ -95,7 +92,7 @@ public class ProxyPasswordTests : NetworkTestBase
 
         // Assert
         answer.StatusCode.Should().Be(407);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Fact]
@@ -107,14 +104,14 @@ public class ProxyPasswordTests : NetworkTestBase
             PassesOnEveryHeader = true
         };
 
-        var host = Site.NewHost().Answer("/", SiteLogin());
+        var host = Site.NewHost().Answer("/", SiteLogins.Asking());
 
         // Act
         var answer = await FetchAsync(host.SecureUrl("/"), proxy.Address);
 
         // Assert
         answer.StatusCode.Should().Be(407);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Fact]
@@ -122,14 +119,14 @@ public class ProxyPasswordTests : NetworkTestBase
     {
         // Arrange
         await using var proxy = new TestSocksProxy(User, Pages.Secret);
-        var host = Site.NewHost().Answer("/", SiteLogin());
+        var host = Site.NewHost().Answer("/", SiteLogins.Asking());
 
         // Act
         var answer = await FetchAsync(host.Url("/"), proxy.Address);
 
         // Assert
         answer.StatusCode.Should().Be(407);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Theory]
@@ -156,7 +153,7 @@ public class ProxyPasswordTests : NetworkTestBase
         // Assert
         first.StatusCode.Should().Be(200);
         second.StatusCode.Should().Be(200);
-        PasswordsSeenBy(host).Should().BeEmpty();
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Fact]
@@ -216,14 +213,6 @@ public class ProxyPasswordTests : NetworkTestBase
         // Assert
         answer.StatusCode.Should().Be(200);
     }
-
-    private static RequestDelegate SiteLogin() =>
-        SiteAnswers.Status(407).With("Proxy-Authenticate", "Basic realm=\"proxy\"");
-
-    private static IEnumerable<string> PasswordsSeenBy(SiteHost host) =>
-        host.Requests
-            .Select(request => request.Header(PasswordHeader))
-            .OfType<string>();
 
     // Every proxy is stored with a login, whether it asks for one or not
     private Task<HttpAnswer> FetchAsync(Uri url, Uri proxy, RedirectFollower? follower = null)

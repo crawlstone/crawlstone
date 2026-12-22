@@ -9,20 +9,12 @@ namespace Flint.Features.Fetching.Http;
 /// </summary>
 internal sealed class CarriedAnswers(EgressNetwork network)
 {
-    private const int SecurePort = 443;
-
-    /// <summary>Throws when the answer is the proxy's own; `isLoggedIn` when the proxy got its password.</summary>
-    public async Task EnsureOfSiteAsync(
-        HttpVisit visit, HttpAnswer answer, bool isLoggedIn, CancellationToken cancellationToken)
+    /// <summary>Throws when the answer is the proxy's own, except for a 407, which `ProxyLogins` settles.</summary>
+    public async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
     {
-        if (visit.Egress.Proxy is not { } proxy || !proxy.Carries(visit.Url)) return;
+        if (visit.Carrier is not { } proxy) return;
 
-        // Without the login it did not ask for its password when it was asked itself, so the site did
-        if (answer.StatusCode is 407 && proxy.Credentials is not null && !isLoggedIn) return;
-
-        if (answer.StatusCode is 407)
-            await EnsurePasswordIsRightAsync(visit, cancellationToken);
-        else if (answer.StatusCode is 502 or 503 or 504)
+        if (answer.StatusCode is 502 or 503 or 504)
             await EnsureSiteIsReachedAsync(visit, cancellationToken);
         else
             network.NoteCarried(proxy);
@@ -31,9 +23,9 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     /// <summary>Throws when the proxy rather than the site ended a connection without an answer.</summary>
     public async Task EnsureBrokenBySiteAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
-        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
+        if (visit.Carrier is null) return;
 
-        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
+        var failure = await FindFailureAsync(visit, cancellationToken);
         if (failure is null || NetworkFailures.IsForbidden(failure)) return;
 
         // It took the request before it broke off, so a password refused only now is no proof against it
@@ -42,21 +34,10 @@ internal sealed class CarriedAnswers(EgressNetwork network)
             : failure;
     }
 
-    private async Task EnsurePasswordIsRightAsync(HttpVisit visit, CancellationToken cancellationToken)
-    {
-        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
-
-        // Many proxies open tunnels to this port alone, and say so before they ask for the password
-        if (failure is not null && NetworkFailures.IsForbidden(failure))
-            failure = await FindFailureAsync(visit, SecurePort, cancellationToken);
-
-        if (failure is not null && NetworkFailures.FaultBehind(failure) is ProxyFault.WrongPassword) throw failure;
-    }
-
     // A proxy that does not reach the site opens no tunnel to it either
     private async Task EnsureSiteIsReachedAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
-        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
+        var failure = await FindFailureAsync(visit, cancellationToken);
         if (failure is not null && !HasRuleAgainstTunnels(failure)) throw failure;
     }
 
@@ -64,18 +45,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     private static bool HasRuleAgainstTunnels(FlintException failure) =>
         NetworkFailures.IsForbidden(failure) || NetworkFailures.FaultBehind(failure) is ProxyFault.WrongPassword;
 
-    private async Task<FlintException?> FindFailureAsync(HttpVisit visit, int port, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var site = new DnsEndPoint(visit.Url.IdnHost, port);
-            await using var tunnel = await network.DialAsync(site, visit.Egress, cancellationToken);
-
-            return null;
-        }
-        catch (FlintException failure)
-        {
-            return failure;
-        }
-    }
+    private Task<FlintException?> FindFailureAsync(HttpVisit visit, CancellationToken cancellationToken) =>
+        network.FindFailureAsync(
+            new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port), visit.Egress, cancellationToken);
 }

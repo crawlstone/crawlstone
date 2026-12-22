@@ -8,6 +8,11 @@ namespace Flint.Tests.Testing.Site;
 // An HTTP forward proxy inside the test process that finds every name on the loopback address, where the site is
 public sealed class TestProxy : IAsyncDisposable
 {
+    // Ways to leave a question open, beside a status that says nothing
+    public const int Silence = 0;
+
+    public const int HangUp = -1;
+
     private readonly string? _authorization;
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
@@ -15,6 +20,8 @@ public sealed class TestProxy : IAsyncDisposable
     private readonly CancellationTokenSource _stopping = new();
 
     private readonly ConcurrentQueue<string> _requests = new();
+
+    private readonly SemaphoreSlim? _places;
 
     private readonly Task _accepting;
 
@@ -60,6 +67,27 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to refuse every connection after the first, as a proxy does whose customer pays for one at a time
     public bool TakesOneConnection { get; set; }
 
+    // Set to leave open what Flint asks the proxy itself, which is a tunnel or a page nobody has
+    public int? LeavesQuestionsWith { get; set; }
+
+    // Set to answer the tunnels among them all the same
+    public bool AnswersTunnels { get; set; }
+
+    // Set to ask for the password without a word on how to give it
+    public bool NamesNoScheme { get; set; }
+
+    // Set to let further connections wait until one of them ends
+    public int MostConnections
+    {
+        init => _places = new SemaphoreSlim(value);
+    }
+
+    // Where a site is that answers on port 443, which no test can take
+    public int SecurePort { get; set; } = 443;
+
+    // Called when a question is met with silence, for a test to let the time pass
+    public Action? LetsPatienceRunOut { get; set; }
+
     private async Task AcceptAsync()
     {
         try
@@ -87,22 +115,54 @@ public sealed class TestProxy : IAsyncDisposable
 
         try
         {
-            var stream = client.GetStream();
-
-            do
-            {
-                var head = await ReadHeadAsync(stream);
-                _requests.Enqueue(head[0]);
-                if (HangsUp || (HangsUpOn is not null && head[0].Contains(HangsUpOn))) return;
-
-                await AnswerAsync(stream, head);
-            }
-            while (KeepsConnections);
+            if (_places is not null) await _places.WaitAsync(_stopping.Token);
+            await ServeAsync(client.GetStream());
         }
         catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException)
         {
             // Either side hung up
         }
+        finally
+        {
+            _places?.Release();
+        }
+    }
+
+    private async Task ServeAsync(NetworkStream stream)
+    {
+        do
+        {
+            var head = await ReadHeadAsync(stream);
+            _requests.Enqueue(head[0]);
+            if (HangsUp || (HangsUpOn is not null && head[0].Contains(HangsUpOn))) return;
+
+            if (LeavesQuestionsWith is { } way && IsQuestion(head[0]))
+            {
+                await LeaveOpenAsync(stream, way);
+                return;
+            }
+
+            await AnswerAsync(stream, head);
+        }
+        while (KeepsConnections);
+    }
+
+    private bool IsQuestion(string line) =>
+        line.Contains("//nobody.invalid/")
+        || (!AnswersTunnels && line.StartsWith("CONNECT ", StringComparison.Ordinal));
+
+    private async Task LeaveOpenAsync(NetworkStream stream, int way)
+    {
+        if (way is HangUp) return;
+
+        if (way is not Silence)
+        {
+            await WriteAsync(stream, RefusalWith(way));
+            return;
+        }
+
+        LetsPatienceRunOut?.Invoke();
+        await stream.CopyToAsync(Stream.Null, _stopping.Token);
     }
 
     private async Task AnswerAsync(NetworkStream stream, string[] head)
@@ -125,7 +185,7 @@ public sealed class TestProxy : IAsyncDisposable
     }
 
     private string RefusalWith(int status) =>
-        $"HTTP/1.1 {status} Refused\r\nProxy-Authenticate: Basic realm=\"proxy\"\r\n"
+        $"HTTP/1.1 {status} Refused\r\n{(NamesNoScheme ? "" : "Proxy-Authenticate: Basic realm=\"proxy\"\r\n")}"
         + $"Content-Length: 0\r\nConnection: {(KeepsConnections ? "keep-alive" : "close")}\r\n\r\n";
 
     private async Task ForwardAsync(NetworkStream client, string[] head)
@@ -135,7 +195,7 @@ public sealed class TestProxy : IAsyncDisposable
         var target = new Uri(isTunnel ? $"http://{line[1]}" : line[1]);
 
         using var site = new TcpClient();
-        await site.ConnectAsync(IPAddress.Loopback, target.Port, _stopping.Token);
+        await site.ConnectAsync(IPAddress.Loopback, PortOf(target), _stopping.Token);
         var server = site.GetStream();
 
         if (isTunnel)
@@ -147,6 +207,11 @@ public sealed class TestProxy : IAsyncDisposable
             client.CopyToAsync(server, _stopping.Token),
             server.CopyToAsync(client, _stopping.Token));
     }
+
+    private int PortOf(Uri target) =>
+        target.Port is 443
+            ? SecurePort
+            : target.Port;
 
     // One request and its answer; the site closes its side, so the end shows, and the client's stays open
     private async Task RelayAsync(NetworkStream client, string[] head)

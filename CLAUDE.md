@@ -174,8 +174,10 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   (`ProxyHealthChange.IsCertain`). Whoever takes a proxy from `ProxyCheckQueue` releases it, or it is never tested again.
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
 - `SocketsHttpHandler` answers every 407 to a plain-http page with the password of an `http` proxy, also one the site
-  sent. So a handler has it only once the proxy asked itself (`ProxyLogins`), and then uses each connection once, since
+  sent. So no handler has it: `HttpExchange` adds it once the proxy asked itself, and uses each connection once, since
   some proxies read a connection's first request only. Open: one that asks and passes every header on.
+- Such a 407 is the site's only once a tunnel to it opened with the same login (`ProxyLogins`). A proxy that hangs,
+  hangs up or answers 429 or 5xx when Flint asks it said nothing: never read that as a no.
 - Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
 - A Blazor pointer, wheel or scroll handler sends every move over the circuit. Report changes from a script, as

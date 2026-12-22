@@ -251,7 +251,7 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         string scheme, BrowserMode mode)
     {
         // Arrange
-        var login = SiteAnswers.Status(407).With("Proxy-Authenticate", "Basic realm=\"proxy\"");
+        var login = SiteLogins.Asking();
         var host = Site.NewHost().Answer("/", login).Answer("/robots.txt", login);
         var id = await AddGostAsync(scheme, withLogin: true);
         var request = Through(host.Url("/")) with
@@ -267,6 +267,30 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         host.Paths.Should().Contain("/");
         state.IsAvailable.Should().BeTrue();
         (state.Health?.Failures ?? 0).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Asks_For_A_Password_Behind_A_Proxy_That_Can_Not_Be_Asked_It_Is_Not_Blamed()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            LeavesQuestionsWith = 429
+        };
+
+        var host = Site.NewHost().Answer("/", SiteLogins.Asking());
+        var id = await AddAsync(DetailsOf(proxy.Address));
+        SetTestPage();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct));
+        await WaitForTestAsync(id);
+
+        // Assert
+        var state = await StateOfAsync(id);
+        ((FetchException)failure!).Attempts.Should().ContainSingle();
+        state.Health!.LastCheck!.Passed.Should().BeTrue();
+        state.Health.Failures.Should().Be(0);
     }
 
     [Fact]
@@ -333,6 +357,17 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         $"{failure}".Should().NotContainAny(secrets);
         Logs.Text.Should().Contain("Added the proxy");
         Logs.Text.Should().NotContainAny(secrets);
+    }
+
+    // Fails without a test of the proxy
+    private async Task WaitForTestAsync(Guid id)
+    {
+        using var patience = new CancellationTokenSource(Timeouts.Projection, TimeProvider.System);
+
+        while ((await StateOfAsync(id)).Health?.LastCheck is null)
+        {
+            patience.Token.ThrowIfCancellationRequested();
+        }
     }
 
     // Each round of the worker tests a suspected proxy again; fails with the proxy still in use

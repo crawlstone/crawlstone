@@ -18,7 +18,7 @@ internal sealed class ProxyContacts(NetworkClock clock, IOptionsMonitor<ProxiesO
 
     private const int MostProxies = 10_000;
 
-    private readonly ConcurrentDictionary<(Uri Address, int Login, bool IsLetIn), long> _last = new();
+    private readonly ConcurrentDictionary<(Uri Address, Guid Id, bool IsLetIn), long> _last = new();
 
     /// <summary>The proxy took a connection, or with `isLetIn` a request, its password included.</summary>
     public void Note(EgressProxy proxy, bool isLetIn)
@@ -42,7 +42,7 @@ internal sealed class ProxyContacts(NetworkClock clock, IOptionsMonitor<ProxiesO
             : failure;
     }
 
-    // The hash, since the proxy itself would keep its password in memory
-    private static (Uri Address, int Login, bool IsLetIn) KeyOf(EgressProxy proxy, bool isLetIn) =>
-        (proxy.Address, proxy.GetHashCode(), isLetIn);
+    // Without the login, since a proxy is asked with it and without
+    private static (Uri Address, Guid Id, bool IsLetIn) KeyOf(EgressProxy proxy, bool isLetIn) =>
+        (proxy.Address, proxy.Id, isLetIn);
 }
