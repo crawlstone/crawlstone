@@ -55,7 +55,7 @@ public sealed class LiveRows<TItem> : IDisposable
     {
         if (request.Cursor is not null) return await view.Load(request, ct);
 
-        view.FirstPage = null;
+        Forget(view);
         var page = await view.Load(request, ct);
 
         // A newer first page took over, and this one isn't shown
@@ -64,6 +64,16 @@ public sealed class LiveRows<TItem> : IDisposable
         if (view.HasMissedNews) RequestAgain(view);
 
         return page;
+    }
+
+    // A page that loads again, for a retry or another order, holds what was new until now
+    private void Forget(View view)
+    {
+        view.FirstPage = null;
+        if (view.NewCount == 0) return;
+
+        view.NewCount = 0;
+        _render();
     }
 
     private void RequestAgain(View view)
@@ -87,8 +97,8 @@ public sealed class LiveRows<TItem> : IDisposable
         var atMost = isEmpty ? 1 : NewRowsButton.MaxCounted;
         var count = await view.CountNew(page, atMost, cancellationToken);
 
-        // Another page took over meanwhile, and what was counted is not new to it
-        if (_view != view || view.FirstPage != page) return;
+        // Another first page took over meanwhile, or the reader left
+        if (_view != view || view.FirstPage != page || cancellationToken.IsCancellationRequested) return;
 
         if (!isEmpty) view.NewCount = count;
         else if (count > 0) ShowNew();

@@ -311,6 +311,57 @@ public class RequestLogPageTests : ActivityPageTestBase
         cut.Find(".data-table-message button").TextContent.Should().Contain("Try again");
     }
 
+    [Fact]
+    public async Task Given_News_While_The_New_Requests_Load_The_Button_Stays_Away()
+    {
+        // Arrange
+        Log.Records.Add(Record);
+        Log.Newer = 3;
+        var cut = Render<RequestLogPage>();
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+        await PublishAsync(cut);
+        await cut.WaitForElementAsync("[role=status] button", Timeouts.Render);
+
+        var release = new TaskCompletionSource();
+        Log.Held = release.Task;
+
+        // Act
+        var clickTask = cut.Find("[role=status] button").ClickAsync();
+        await PublishAsync(cut);
+        var offersWhileLoading = cut.FindAll("[role=status] button");
+        Log.Newer = 0;
+        release.SetResult();
+        await clickTask;
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+
+        // Assert
+        offersWhileLoading.Should().BeEmpty();
+        cut.FindAll("[role=status] button").Should().BeEmpty();
+        Log.Asked.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Change_Of_Filter_While_News_Is_Counted_It_Offers_None_Of_The_Old_Filters()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Log.Records.Add(Record);
+        Log.HeldCount = release.Task;
+        Log.Newer = 3;
+        var cut = Render<RequestLogPage>();
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+        await PublishAsync(cut);
+        await cut.WaitForStateAsync(() => Log.Counted.Count == 1, Timeouts.Render);
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/request-log?host=shop.example");
+        await cut.WaitForStateAsync(() => Log.Asked.Count == 2, Timeouts.Render);
+        await cut.InvokeAsync(release.SetResult);
+
+        // Assert
+        cut.FindAll("[role=status] button").Should().BeEmpty();
+    }
+
     // One update and the wait after which the page looks at it
     private Task PublishAsync(IRenderedComponent<RequestLogPage> cut) =>
         cut.InvokeAsync(() =>
