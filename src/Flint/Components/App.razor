@@ -21,6 +21,8 @@
 <body>
     <Routes @rendermode="Interactive" Theme="Theme" />
     <ReconnectBanner />
+    @* Before the circuit, so no press goes twice while it starts either *@
+    <script type="module" src="@Assets["js/presses.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
