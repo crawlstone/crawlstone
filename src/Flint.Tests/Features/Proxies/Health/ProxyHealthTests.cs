@@ -104,6 +104,43 @@ public class ProxyHealthTests : UnitTestBase
         health.IsResting.Should().Be(isResting);
     }
 
+    [Theory]
+    [InlineData(-1, 2)]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    public void Given_A_Success_Written_Late_It_Forgives_Only_What_Failed_Before_It(int minutes, int failuresInARow)
+    {
+        // Arrange
+        var failing = AfterFailures(new ProxyHealth(Id), 2, Now);
+        var success = ProxyHealthChange.Success(Id, Now.AddMinutes(minutes));
+
+        // Act
+        var health = failing.Plus(success, _options, Now.AddMinutes(2));
+
+        // Assert
+        health.Successes.Should().Be(1);
+        health.FailuresInARow.Should().Be(failuresInARow);
+        health.LastError.Should().Be(failuresInARow == 0 ? null : "Can't be reached");
+    }
+
+    [Fact]
+    public void Given_A_Passed_Test_Older_Than_The_Last_Failure_The_Rest_Goes_On()
+    {
+        // Arrange
+        var resting = AfterFailures(new ProxyHealth(Id), 3, Now);
+        var passed = ProxyHealthChange.Success(Id, Now.AddMinutes(-1)) with
+        {
+            Check = new ProxyCheck(Now.AddMinutes(-1), true, "The test page answered", TimeSpan.Zero)
+        };
+
+        // Act
+        var health = resting.Plus(passed, _options, Now);
+
+        // Assert
+        health.IsResting.Should().BeTrue();
+        health.LastCheck!.Passed.Should().BeTrue();
+    }
+
     [Fact]
     public void Given_Uses_Over_Two_Days_The_Hours_Of_The_Last_One_Are_Kept()
     {

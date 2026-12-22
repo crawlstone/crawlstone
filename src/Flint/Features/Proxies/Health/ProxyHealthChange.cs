@@ -15,6 +15,8 @@ public sealed record ProxyHealthChange(Guid Id)
 
     public DateTimeOffset? LastSuccessAt { get; init; }
 
+    public DateTimeOffset? LastFailureAt { get; init; }
+
     public DateTimeOffset? LastUsedAt { get; init; }
 
     public string? LastError { get; init; }
@@ -38,6 +40,7 @@ public sealed record ProxyHealthChange(Guid Id)
             Failures = 1,
             FailuresInARow = 1,
             LastUsedAt = at,
+            LastFailureAt = at,
             LastError = error,
             IsWrongPassword = isWrongPassword,
             Hours = [new ProxyHour(HourOf(at), 0, 1)]
@@ -50,6 +53,7 @@ public sealed record ProxyHealthChange(Guid Id)
             Failures = Failures + next.Failures,
             FailuresInARow = next.LastSuccessAt is null ? FailuresInARow + next.FailuresInARow : next.FailuresInARow,
             LastSuccessAt = next.LastSuccessAt ?? LastSuccessAt,
+            LastFailureAt = next.LastFailureAt ?? LastFailureAt,
             LastUsedAt = next.LastUsedAt ?? LastUsedAt,
             LastError = next.LastSuccessAt is null ? next.LastError ?? LastError : next.LastError,
             Check = next.Check ?? Check,

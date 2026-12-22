@@ -28,6 +28,8 @@ public sealed record ProxyHealth(Guid Id)
 
     public DateTimeOffset? LastUsedAt { get; init; }
 
+    public DateTimeOffset? LastFailureAt { get; init; }
+
     public string? LastError { get; init; }
 
     public ProxyCheck? LastCheck { get; init; }
@@ -47,6 +49,7 @@ public sealed record ProxyHealth(Guid Id)
             Failures = Failures + change.Failures,
             FailuresInARow = known.FailuresInARow + change.FailuresInARow,
             LastUsedAt = Later(LastUsedAt, change.LastUsedAt),
+            LastFailureAt = Later(LastFailureAt, change.LastFailureAt),
             LastError = change.LastError ?? known.LastError,
             LastCheck = change.Check ?? LastCheck,
             Hours = [.. Merge(Hours, change.Hours).Where(hour => hour.Start > now - Memory)]
@@ -75,9 +78,13 @@ public sealed record ProxyHealth(Guid Id)
             .Select(hour => new ProxyHour(hour.Key, hour.Sum(x => x.Successes), hour.Sum(x => x.Failures)));
 
     // What another instance reports late says nothing about a proxy that failed since
-    private bool HasWorkedSince(ProxyHealthChange change) =>
-        change.Check is { Passed: true }
-        || (change.LastSuccessAt is { } at && (RestingSince is null || at > RestingSince));
+    private bool HasWorkedSince(ProxyHealthChange change)
+    {
+        if (change.LastSuccessAt is not { } at || at < LastFailureAt) return false;
+
+        // The test of a rest can end in the moment that began it
+        return change.Check is { Passed: true } || RestingSince is null || at > RestingSince;
+    }
 
     private TimeSpan? RestAfter(ProxyHealthChange change, ProxiesOptions options)
     {
