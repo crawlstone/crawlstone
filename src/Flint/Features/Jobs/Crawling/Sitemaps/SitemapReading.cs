@@ -7,7 +7,7 @@ namespace Flint.Features.Jobs.Crawling.Sitemaps;
 /// and the files that are still to be read.
 /// </summary>
 internal sealed class SitemapReading(
-    CrawlRequest request, Func<IEnumerable<Uri>, IEnumerable<FoundPage>> admit, int most)
+    SitemapOwner owner, Func<IEnumerable<Uri>, IEnumerable<SitemapPage>> admit, int most)
 {
     public const int MostFiles = 200;
 
@@ -24,18 +24,18 @@ internal sealed class SitemapReading(
 
     private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
 
-    private readonly List<FoundPage> _pages = [];
+    private readonly List<SitemapPage> _pages = [];
 
     private int _depth;
 
     private TimeSpan _spent;
 
-    public CrawlRequest Request { get; } = request;
+    public SitemapOwner Owner { get; } = owner;
 
     /// <summary>What a file waits for before it is asked for, held until the result is disposed.</summary>
     public required Func<Uri, CancellationToken, Task<IAsyncDisposable>> Enter { get; init; }
 
-    public IReadOnlyList<FoundPage> Pages => _pages;
+    public IReadOnlyList<SitemapPage> Pages => _pages;
 
     public bool IsEmpty => _pages.Count == 0;
 

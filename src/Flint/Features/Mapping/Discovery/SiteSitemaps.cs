@@ -1,5 +1,4 @@
-using Flint.Features.Jobs;
-using Flint.Features.Jobs.Crawling;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs.Crawling.Sitemaps;
 
 namespace Flint.Features.Mapping.Discovery;
@@ -9,12 +8,9 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
 {
     public async Task<SitemapPages> ReadAsync(MapRun run, Uri site, MapScope scope)
     {
-        var request = new CrawlRequest
-        {
-            Url = run.Request.Url
-        };
+        var owner = new SitemapOwner(run.Request.Url, new RequestOptions());
 
-        var reading = new SitemapReading(request, Admitted, run.MostPages)
+        var reading = new SitemapReading(owner, Admitted, run.MostPages)
         {
             Enter = (_, _) => Task.FromResult<IAsyncDisposable>(new FreeEntry())
         };
@@ -37,10 +33,10 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
 
         return new SitemapPages(pages, isComplete);
 
-        IEnumerable<FoundPage> Admitted(IEnumerable<Uri> urls) =>
+        IEnumerable<SitemapPage> Admitted(IEnumerable<Uri> urls) =>
             scope
                 .Admit(urls)
-                .Select(url => new FoundPage(url, MapAddress.KeyOf(url), 0))
+                .Select(url => new SitemapPage(url, MapAddress.KeyOf(url)))
                 .Where(page => run.Share.TryTake(page.Key, page.Url));
     }
 

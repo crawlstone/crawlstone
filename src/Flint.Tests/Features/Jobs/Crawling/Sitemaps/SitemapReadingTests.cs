@@ -1,6 +1,5 @@
 using System.Globalization;
-using Flint.Features.Jobs;
-using Flint.Features.Jobs.Crawling;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs.Crawling.Sitemaps;
 
 namespace Flint.Tests.Features.Jobs.Crawling.Sitemaps;
@@ -10,10 +9,7 @@ public class SitemapReadingTests : UnitTestBase
     // Where a reading without a limit is stopped, before it has taken much memory
     private const int TooMany = 2 * SitemapReading.MostFiles;
 
-    private static readonly CrawlRequest Request = new()
-    {
-        Url = new Uri("https://a.example/")
-    };
+    private static readonly SitemapOwner Owner = new(new Uri("https://a.example/"), new RequestOptions());
 
     [Fact]
     public void Given_Indexes_That_Name_Files_Without_End_Those_Read_And_Those_Waiting_Are_Few()
@@ -93,7 +89,7 @@ public class SitemapReadingTests : UnitTestBase
     }
 
     private static SitemapReading NewReading() =>
-        new(Request, urls => urls.Select(url => new FoundPage(url, url.AbsoluteUri, 0)), most: 10)
+        new(Owner, urls => urls.Select(url => new SitemapPage(url, url.AbsoluteUri)), most: 10)
         {
             Enter = (_, _) => throw new InvalidOperationException("This reading asks no site.")
         };

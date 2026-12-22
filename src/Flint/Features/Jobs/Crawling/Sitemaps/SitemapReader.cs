@@ -22,7 +22,7 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
 
         try
         {
-            var file = await robots.ReadAsync(site, reading.Request.Scrape.Request, deadline.Token);
+            var file = await robots.ReadAsync(site, reading.Owner.Options, deadline.Token);
             await ReadAsync(reading, UrlsOf(site, file.Sitemaps), deadline);
             if (reading.IsEmpty) await ReadAsync(reading, UrlsOf(site, UsualPlaces), deadline);
         }
@@ -54,12 +54,11 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
 
     private async Task<SitemapFile> FetchAsync(Uri file, SitemapReading reading, CancellationToken cancellationToken)
     {
-        var crawl = reading.Request;
-        var options = crawl.Scrape.Request;
+        var (site, options) = reading.Owner;
         var delay = await robots.FindDelayAsync(file, options, cancellationToken);
 
         // Another site may hold the file, and what the caller sends is not meant for it
-        var headers = Origins.KeepsHeaders(crawl.Url, file)
+        var headers = Origins.KeepsHeaders(site, file)
             ? options.Headers
             : new Dictionary<string, string>();
 

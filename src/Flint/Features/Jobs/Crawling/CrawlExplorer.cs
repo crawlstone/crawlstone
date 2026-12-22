@@ -124,7 +124,8 @@ internal sealed class CrawlExplorer(
         if (!work.IsStart || work.Progress.Discovered > 1 || request.Sitemap is SitemapMode.Skip) return [];
 
         var isAlone = work.IsSuspect;
-        var reading = new SitemapReading(request, urls => Admitted(urls, request, scope, depth: 0), limit)
+        var owner = new SitemapOwner(request.Url, request.Scrape.Request);
+        var reading = new SitemapReading(owner, Listed, limit)
         {
             Enter = EnterAsync
         };
@@ -140,7 +141,10 @@ internal sealed class CrawlExplorer(
             // The host stops, and a start whose actions have run gets no second try: what was found has to do
         }
 
-        return reading.Pages;
+        return reading.Pages.Select(page => new FoundPage(page.Url, page.Key, Depth: 0));
+
+        IEnumerable<SitemapPage> Listed(IEnumerable<Uri> urls) =>
+            Admitted(urls, request, scope, depth: 0).Select(page => new SitemapPage(page.Url, page.Key));
 
         async Task<IAsyncDisposable> EnterAsync(Uri file, CancellationToken ct)
         {
