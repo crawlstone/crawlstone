@@ -111,7 +111,8 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private IReadOnlyList<DropdownMenuEntry> Overflow =>
     [
-        new DropdownMenuItem("Copy request ID", IconName.Copy, OnSelect: EventCallback.Factory.Create(this, CopyIdAsync))
+        new DropdownMenuItem(
+            "Copy request ID", IconName.Copy, OnSelect: EventCallback.Factory.Create(this, CopyIdAsync))
     ];
 
     protected override async Task OnInitializedAsync()

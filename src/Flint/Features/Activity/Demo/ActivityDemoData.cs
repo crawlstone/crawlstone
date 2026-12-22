@@ -64,13 +64,12 @@ internal sealed class ActivityDemoData(
     private async Task SeedRequestsAsync(IReadOnlyList<LoggedKey> demoKeys, CancellationToken cancellationToken)
     {
         var count = configuration.GetValue("seed-demo-requests", DefaultRequests);
-        var random = new Random(21);
-        var now = time.GetUtcNow();
+        var week = new DemoWeek(count, time.GetUtcNow(), demoKeys, new Random(21));
 
         foreach (var batch in Enumerable.Range(0, count).Chunk(BatchSize))
         {
             var records = batch
-                .Select(number => RecordOf(number, count, now, demoKeys, random))
+                .Select(number => RecordOf(number, week))
                 .ToList();
 
             await store.BulkInsertAsync(
@@ -79,9 +78,9 @@ internal sealed class ActivityDemoData(
     }
 
     // Spread evenly over seven days, the newest a few seconds old
-    private static RequestRecord RecordOf(
-        int number, int count, DateTimeOffset now, IReadOnlyList<LoggedKey> demoKeys, Random random)
+    private static RequestRecord RecordOf(int number, DemoWeek week)
     {
+        var (count, now, demoKeys, random) = week;
         var at = now - TimeSpan.FromSeconds(5) - TimeSpan.FromDays(7) * number / count;
         var kind = random.Next(10) switch
         {
@@ -104,7 +103,9 @@ internal sealed class ActivityDemoData(
             : $"https://{host}{Paths[random.Next(Paths.Length)]}";
 
         var key = demoKeys.Count == 0 || number % 3 == 0 ? null : demoKeys[number % demoKeys.Count];
-        var error = outcome is RequestOutcome.Failed ? Errors[random.Next(Errors.Length)] : (ErrorCode?)null;
+        var error = outcome is RequestOutcome.Failed
+            ? Errors[random.Next(Errors.Length)]
+            : (ErrorCode?)null;
         var durationMs = (long)Math.Exp(5 + random.NextDouble() * 4);
         var fetch = FetchOf(kind, outcome, durationMs, random);
 
@@ -115,7 +116,7 @@ internal sealed class ActivityDemoData(
             At = at,
             DurationMs = durationMs,
             Outcome = outcome,
-            CallerKind = kind is RequestKind.JobPage ? CallerKind.Job : key is null ? CallerKind.User : CallerKind.ApiKey,
+            CallerKind = CallerOf(kind, key),
             KeyId = key?.Id,
             CallerName = key?.Name ?? "Anna Gruber",
             Target = target,
@@ -127,6 +128,14 @@ internal sealed class ActivityDemoData(
             Warnings = number % 17 == 0 ? ["The page was cut at its size limit."] : []
         };
     }
+
+    private static CallerKind CallerOf(RequestKind kind, LoggedKey? key) =>
+        (kind, key) switch
+        {
+            (RequestKind.JobPage, _) => CallerKind.Job,
+            (_, null) => CallerKind.User,
+            _ => CallerKind.ApiKey
+        };
 
     private static RequestFetch? FetchOf(
         RequestKind kind, RequestOutcome outcome, long durationMs, Random random)
@@ -155,39 +164,46 @@ internal sealed class ActivityDemoData(
     private async Task SeedJobsAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
+        DemoJob[] running =
+        [
+            new(1, JobKind.Crawl, new Uri("https://docs.example/"), 128, 74, now.AddMinutes(-4)),
+            new(2, JobKind.Batch, null, 40, 31, now.AddMinutes(-1))
+        ];
+
         await using var session = store.LightweightSession();
-        StoreJob(session, 1, JobKind.Crawl, "https://docs.example/", 128, 74, now.AddMinutes(-4));
-        StoreJob(session, 2, JobKind.Batch, null, 40, 31, now.AddMinutes(-1));
+        session.Store(running.Select(JobOf).ToArray());
+        session.Store(running.Select(ProgressOf).ToArray());
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    private static void StoreJob(
-        IDocumentSession session, int number, JobKind kind, string? url, int total, int done, DateTimeOffset startedAt)
-    {
-        var id = new Guid(number, 0x0521, 0x4001, 0x80, 0, 0, 0, 0, 0, 0, 1);
-        var address = url is null ? null : new Uri(url);
-
-        session.Store(new Job
+    private static Job JobOf(DemoJob job) =>
+        new()
         {
-            Id = id,
-            Kind = kind,
+            Id = IdOf(job),
+            Kind = job.Kind,
             Status = JobStatus.Running,
-            Url = address,
-            Host = address?.Host,
-            Request = JsonDocument.Parse("{}").RootElement,
+            Url = job.Url,
+            Host = job.Url?.Host,
+            Request = JsonSerializer.SerializeToElement(new { }),
             ProtectedRequest = "",
             StartedBy = KeyNames[0],
-            StartedAt = startedAt
-        });
+            StartedAt = job.StartedAt
+        };
 
-        session.Store(new JobProgress
+    private static JobProgress ProgressOf(DemoJob job) =>
+        new()
         {
-            Id = id,
+            Id = IdOf(job),
             Status = JobStatus.Running,
-            Discovered = total,
-            Pending = total - done,
-            Completed = done,
-            LastProgressAt = startedAt.AddDays(1)
-        });
-    }
+            Discovered = job.Total,
+            Pending = job.Total - job.Done,
+            Completed = job.Done,
+            LastProgressAt = job.StartedAt.AddDays(1)
+        };
+
+    private static Guid IdOf(DemoJob job) => new(job.Number, 0x0521, 0x4001, 0x80, 0, 0, 0, 0, 0, 0, 1);
+
+    private sealed record DemoWeek(int Count, DateTimeOffset Now, IReadOnlyList<LoggedKey> Keys, Random Random);
+
+    private sealed record DemoJob(int Number, JobKind Kind, Uri? Url, int Total, int Done, DateTimeOffset StartedAt);
 }
