@@ -1,6 +1,6 @@
-using Flint.Features.Jobs.Crawling;
+using Flint.Features.Mapping;
 
-namespace Flint.Tests.Features.Jobs.Crawling;
+namespace Flint.Tests.Features.Mapping;
 
 public class LinkRulesTests : UnitTestBase
 {

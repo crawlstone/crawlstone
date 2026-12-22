@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Resources;
 
-namespace Flint.Features.Jobs.Crawling.Suffixes;
+namespace Flint.Infrastructure.Urls.Suffixes;
 
 /// <summary>
 /// Which hosts belong to one owner, by the public suffix list of https://publicsuffix.org (MPL 2.0), whose file lies

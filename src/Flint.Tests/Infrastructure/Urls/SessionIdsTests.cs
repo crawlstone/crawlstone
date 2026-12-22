@@ -1,6 +1,6 @@
-using Flint.Features.Jobs.Crawling;
+using Flint.Infrastructure.Urls;
 
-namespace Flint.Tests.Features.Jobs.Crawling;
+namespace Flint.Tests.Infrastructure.Urls;
 
 public class SessionIdsTests : UnitTestBase
 {

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Flint.Features.Jobs.Crawling;
+namespace Flint.Infrastructure.Urls;
 
 /// <summary>Takes session ids out of an address: a site that writes a new one into each link never ends.</summary>
 internal static partial class SessionIds

@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Robots;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Jobs.Running;

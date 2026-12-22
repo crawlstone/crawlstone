@@ -1,6 +1,6 @@
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Http;
-using Flint.Features.Jobs.Running;
+using Flint.Features.Fetching.Robots;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Jobs.Crawling.Sitemaps;

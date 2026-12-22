@@ -1,6 +1,7 @@
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Crawling;
+using Flint.Infrastructure.Urls;
 
 namespace Flint.Tests.Features.Jobs.Crawling;
 
@@ -87,7 +88,7 @@ public class CrawlScopeTests : UnitTestBase
     {
         // Arrange
         var url = new Uri(Request().Url, start);
-        var page = CrawlAddress.Of(new Uri(url, link));
+        var page = PageAddress.Of(new Uri(url, link));
 
         // Act
         var isBelowStart = ScopeOf(Request() with { Url = url }, landedAt: null).Takes(page);

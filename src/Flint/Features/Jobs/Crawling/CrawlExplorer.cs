@@ -7,6 +7,7 @@ using Flint.Features.Mapping;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Hosting;
+using Flint.Infrastructure.Urls;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Jobs.Crawling;
@@ -73,7 +74,7 @@ internal sealed class CrawlExplorer(
         var isElsewhere = finalKey is not null && finalKey != work.Page.UrlKey;
 
         // The start is the page the caller named, wherever it leads
-        if (isElsewhere && !work.IsStart && !scope.Takes(CrawlAddress.Of(finalUrl!)))
+        if (isElsewhere && !work.IsStart && !scope.Takes(PageAddress.Of(finalUrl!)))
             return outcome with
             {
                 Result = null,
@@ -157,7 +158,7 @@ internal sealed class CrawlExplorer(
         IEnumerable<Uri> urls, CrawlRequest request, CrawlScope scope, int depth) =>
         urls
             .Where(LinkRules.IsPage)
-            .Select(CrawlAddress.Of)
+            .Select(PageAddress.Of)
             .Where(scope.Takes)
             .Select(url => new FoundPage(url, PageKey.Of(url, request.IgnoreQueryParameters), depth));
 

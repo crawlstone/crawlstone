@@ -1,6 +1,6 @@
 using Flint.Features.Scraping.Requests;
 
-namespace Flint.Features.Jobs.Crawling;
+namespace Flint.Features.Mapping;
 
 /// <summary>Which links are worth a visit at all, whatever the crawl covers.</summary>
 internal static class LinkRules

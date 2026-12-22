@@ -25,6 +25,7 @@ public static class FetchingRegistration
             services.AddFetchingNetwork();
             services.AddBrowser();
 
+            services.AddSingleton<SiteRobots>();
             services.AddSingleton<RobotsPolicy>();
             services.AddSingleton<HttpRung>();
             services.AddSingleton<LadderRungs>();

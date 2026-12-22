@@ -1,9 +1,9 @@
-using Flint.Features.Jobs.Crawling.Suffixes;
+using Flint.Infrastructure.Urls.Suffixes;
 
-namespace Flint.Features.Jobs.Crawling;
+namespace Flint.Infrastructure.Urls;
 
-/// <summary>An address a crawl starts from, and what of its site lies below.</summary>
-internal sealed class CrawlRoot(Uri url)
+/// <summary>An address a crawl or a map starts from, and what of its site lies below.</summary>
+internal sealed class SiteRoot(Uri url)
 {
     private readonly string _host = HostOf(url);
 

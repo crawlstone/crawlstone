@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Scraping;
 using Flint.Features.Scraping.Requests;
 using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Json;
+using Flint.Infrastructure.Urls;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Flint.Features.Jobs.Requests;
@@ -98,7 +98,7 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
     {
         var request = crawl.Scrape.For(page);
         var isSafe = page.Scheme == Uri.UriSchemeHttps || crawl.Url.Scheme == Uri.UriSchemeHttp;
-        if (isSafe && new CrawlRoot(crawl.Url).Covers(page, crawl.Subdomains)) return request;
+        if (isSafe && new SiteRoot(crawl.Url).Covers(page, crawl.Subdomains)) return request;
 
         var options = request.Request with
         {

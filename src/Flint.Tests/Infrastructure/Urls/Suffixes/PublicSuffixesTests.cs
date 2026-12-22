@@ -1,6 +1,6 @@
-using Flint.Features.Jobs.Crawling.Suffixes;
+using Flint.Infrastructure.Urls.Suffixes;
 
-namespace Flint.Tests.Features.Jobs.Crawling.Suffixes;
+namespace Flint.Tests.Infrastructure.Urls.Suffixes;
 
 public class PublicSuffixesTests : UnitTestBase
 {

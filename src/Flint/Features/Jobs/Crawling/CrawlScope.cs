@@ -1,3 +1,5 @@
+using Flint.Infrastructure.Urls;
+
 namespace Flint.Features.Jobs.Crawling;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace Flint.Features.Jobs.Crawling;
 internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, PathPatterns patterns, MatchTime time)
 {
     // Where the crawl starts, and where that led to
-    private readonly List<CrawlRoot> _roots =
+    private readonly List<SiteRoot> _roots =
         landedAt is null
             ? [RootAt(request.Url)]
             : [RootAt(request.Url), RootAt(landedAt)];
@@ -31,5 +33,5 @@ internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, PathPatter
     }
 
     // Written like the pages it is compared with
-    private static CrawlRoot RootAt(Uri url) => new(CrawlAddress.Of(url));
+    private static SiteRoot RootAt(Uri url) => new(PageAddress.Of(url));
 }

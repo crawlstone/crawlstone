@@ -195,10 +195,10 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A message sent through the outbox is handled right after the commit, while the handler that sent it still runs. What
   drops a "second" message for the same thing loses the next one: `RunningPages` lets it wait instead.
 - Wolverine binds a query to a `[FromQuery]` record only through its constructor: `init` properties don't compile.
-- `Features/Jobs/Crawling/Suffixes/public_suffix_list.dat` is the file of publicsuffix.org, never edited: a newer one
+- `Infrastructure/Urls/Suffixes/public_suffix_list.dat` is the file of publicsuffix.org, never edited: a newer one
   replaces it. `PublicSuffixes.resx` embeds it.
-- A crawl writes and compares addresses through `CrawlAddress` only. `PageKey.Of` alone keeps session ids and the query,
-  and the same page would come twice.
+- A crawl and a map write addresses through `PageAddress` only, and compare them through `CrawlAddress` or `MapAddress`.
+  `PageKey.Of` alone keeps session ids and the query, and the same page would come twice.
 - A page of a job waits (a delay, a slow host, a free worker) before `PageRunner` starts its scrape. A wait inside the
   scrape uses up the page's timeout and a worker of all jobs.
 - No suite test runs `wwwroot/js/pointer.js`: a change of it runs `tools/qa/hover.js` against the running app.

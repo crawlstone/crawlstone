@@ -1,10 +1,8 @@
-using Flint.Features.Fetching;
 using Flint.Features.Fetching.Http;
-using Flint.Features.Fetching.Robots;
 using Marten;
 using Microsoft.Extensions.Options;
 
-namespace Flint.Features.Jobs.Running;
+namespace Flint.Features.Fetching.Robots;
 
 /// <summary>What the robots.txt of a site asks of a job, apart from which pages it closes.</summary>
 internal sealed class SiteRobots(

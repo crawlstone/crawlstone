@@ -1,11 +1,11 @@
-using Flint.Features.Jobs.Crawling;
+using Flint.Infrastructure.Urls;
 
 namespace Flint.Features.Mapping.Discovery;
 
 /// <summary>Which addresses belong to the site, the one it has moved to included.</summary>
 internal sealed class MapScope(MapRequest request)
 {
-    private readonly List<CrawlRoot> _roots = [RootAt(request.Url)];
+    private readonly List<SiteRoot> _roots = [RootAt(request.Url)];
 
     public bool Covers(Uri url) => _roots.Exists(root => root.Covers(url, request.IncludeSubdomains));
 
@@ -22,5 +22,5 @@ internal sealed class MapScope(MapRequest request)
     public Uri AddressOf(Uri url) => MapAddress.Of(url, request.IgnoreQueryParameters);
 
     // Written like the pages it is compared with
-    private static CrawlRoot RootAt(Uri url) => new(CrawlAddress.Of(url));
+    private static SiteRoot RootAt(Uri url) => new(PageAddress.Of(url));
 }

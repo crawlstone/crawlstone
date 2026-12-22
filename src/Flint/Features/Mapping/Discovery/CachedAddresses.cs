@@ -1,6 +1,6 @@
 using Flint.Features.Fetching;
-using Flint.Features.Jobs.Crawling.Suffixes;
 using Flint.Features.Scraping.Caching;
+using Flint.Infrastructure.Urls.Suffixes;
 using Marten;
 using Marten.Linq.MatchesSql;
 

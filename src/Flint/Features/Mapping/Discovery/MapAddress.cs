@@ -1,4 +1,3 @@
-using Flint.Features.Jobs.Crawling;
 using Flint.Infrastructure.Urls;
 
 namespace Flint.Features.Mapping.Discovery;
@@ -8,7 +7,7 @@ internal static class MapAddress
 {
     public static Uri Of(Uri url, bool ignoreQuery)
     {
-        var address = CrawlAddress.Of(url);
+        var address = PageAddress.Of(url);
 
         return ignoreQuery && address.Query.Length > 0
             ? With(address, query: "")
