@@ -20,9 +20,24 @@
   on screen are swapped where they stand, and a dropped page comes back by its ids. `tools/qa/jobs-live.js` checks.
 - A second Escape closes a dialog the page holds open, and raises `OnClosed`. A dialog that must stay, such as one
   showing a secret, checks its `Open` there before it takes itself away, as `KeyDialogBase` does.
-- Over a slow line a click on a button that is gone still reaches its handler, and a second submit runs after the first.
-  A change that can't be shown again checks its state in the handler, not through `Disabled` alone, as `KeyDialogBase`
-  does; `tools/qa/new-key.js` tries every order.
+- `Button`, `IconButton`, `RowButton`, `Form` and the entries of a menu and a palette start their action once:
+  `ActionGate` opens when the browser acknowledged the render after it. So the handler returns the task of the whole
+  action; what it leaves running behind it is not covered. `Repeats` lets every press count: a toggle, a step, nothing
+  that hurts twice.
+- Two different buttons are two gates. "Confirm" and then "Cancel" over a slow line both arrive: a change that can't be
+  shown again checks its state in the handler, not through `Disabled` alone, as `KeyDialogBase` does;
+  `tools/qa/new-key.js` tries every order.
+- A component with an `ActionGate` of its own calls `RenderBegins()` first in its markup and `RenderShown()` in
+  `OnAfterRender`, or the gate opens too early. bUnit acknowledges at once: only `tools/qa/twice.js` sees a slow line.
+- `<Form Class="x">` has the page's class but not its CSS scope: write `.around ::deep .x`, with an element around it.
+- Never call `FocusAsync` of an `ElementReference`: `FocusIfRenderedAsync` forgives one that is gone, `TryFocusAsync`
+  tells. `PressConventionTests` refuses the call, and raw forms and clicks in a page.
+- `wwwroot/js/presses.js` drops every click with a `detail` over 1 on a control, and a held Enter, before Blazor sees
+  them. A script test of two presses uses `element.click()`; `tools/qa/presses.js` has the ways to press twice.
+- A menu takes the focus in the browser as it opens (`autofocus`, `openOnArrows`), a round trip before the server knows:
+  its keys and clicks arrive while `Open` is still false, and count.
+- `FilterInput` hands its text on when the field is left, so a "Clear filters" comes after it. A page that builds an
+  address from `Navigation.Uri` still reads the old one until the browser answered: filters just cleared come back.
 - A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
   action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
 - Text of a fetched page is shown as text, or through the playground's `SafeMarkdown`, never as a `MarkupString`: Markdig
