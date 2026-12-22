@@ -8,14 +8,20 @@ public static class InlinePreparation
 {
     public static void Prepare(IElement body, CancellationToken cancellationToken)
     {
-        foreach (var element in body.Elements(cancellationToken))
+        var elements = body.Elements(cancellationToken);
+        var sizes = TextSizes.Of(body, cancellationToken);
+        var boxes = Descendants.Of(elements.Where(IsCheckbox));
+        var images = Descendants.Of(elements.Where(element => element.LocalName == "img"));
+        JoinHeadingLines(elements);
+
+        foreach (var element in elements)
         {
             if (element.Parent is null) continue;
 
             switch (element.LocalName)
             {
                 // The converter sees a task box only when it stands in the item itself
-                case "label" when element.QuerySelector("input[type='checkbox']") is not null:
+                case "label" when boxes.AnyIn(element):
                     element.Unwrap();
                     break;
 
@@ -23,8 +29,8 @@ public static class InlinePreparation
                     element.Unwrap();
                     break;
 
-                case "h1" or "h2" or "h3" or "h4" or "h5" or "h6":
-                    PrepareHeading(element);
+                case "h1" or "h2" or "h3" or "h4" or "h5" or "h6" when sizes[element] == 0 && !images.AnyIn(element):
+                    element.Remove();
                     break;
 
                 case "strong" or "b" or "em" or "i":
@@ -34,27 +40,25 @@ public static class InlinePreparation
         }
     }
 
-    private static void PrepareHeading(IElement heading)
+    private static void JoinHeadingLines(PageElements elements)
     {
-        foreach (var line in heading.QuerySelectorAll("br").ToList())
-        {
-            line.Parent!.ReplaceChild(heading.Owner!.CreateTextNode(" "), line);
-        }
+        var inHeadings = elements.Within("h1", "h2", "h3", "h4", "h5", "h6");
 
-        if (string.IsNullOrWhiteSpace(heading.TextContent) && heading.QuerySelector("img") is null) heading.Remove();
+        foreach (var line in elements.Where(element => element.LocalName == "br" && inHeadings.Contains(element)))
+        {
+            line.Parent!.ReplaceChild(line.Owner!.CreateTextNode(" "), line);
+        }
     }
+
+    private static bool IsCheckbox(IElement element) =>
+        element.LocalName == "input" && element.GetAttribute("type") == "checkbox";
 
     private static void MergeFollowing(IElement emphasis, CancellationToken cancellationToken)
     {
         while (emphasis.NextSibling is IElement next && FamilyOf(next) == FamilyOf(emphasis))
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            while (next.FirstChild is { } child)
-            {
-                emphasis.AppendChild(child);
-            }
-
+            next.MoveChildrenTo(emphasis);
             next.Remove();
         }
     }

@@ -1,3 +1,4 @@
+using Flint.Features.Content;
 using Flint.Features.Content.Dom;
 
 namespace Flint.Tests.Features.Content.Dom;
@@ -47,10 +48,40 @@ public class UrlResolverTests : UnitTestBase
         var document = HtmlDom.Parse(head + "<a href=\"a\">x</a>", Ct);
 
         // Act
-        UrlResolver.Absolutize(document, UrlResolver.BaseOf(document, Page), Ct);
+        UrlResolver.Absolutize(document, UrlResolver.BaseOf(document, Page), new PageBudget(Ct));
 
         // Assert
         document.QuerySelector("a")!.GetAttribute("href").Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Base_Past_The_Limit_The_Page_Itself_Is_The_Base()
+    {
+        // Arrange
+        var path = new string('b', PageBudget.MaxAddress);
+        var document = HtmlDom.Parse($"<base href=\"/{path}/\"><a href=\"a\">x</a>", Ct);
+
+        // Act
+        var url = UrlResolver.BaseOf(document, Page);
+
+        // Assert
+        url.Should().Be(Page);
+    }
+
+    [Fact]
+    public void Given_An_Address_Past_The_Limit_The_Link_Loses_Its_Target()
+    {
+        // Arrange
+        var path = new string('a', PageBudget.MaxAddress);
+        var document = HtmlDom.Parse($"<a href=\"{path}\">x</a><img srcset=\"{path} 1x, b 2x\">", Ct);
+        var budget = new PageBudget(Ct);
+
+        // Act
+        UrlResolver.Absolutize(document, Page, budget);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be("<a>x</a><img srcset=\"https://docs.example.test/guide/b 2x\">");
+        budget.Warnings.Should().ContainSingle();
     }
 
     [Fact]

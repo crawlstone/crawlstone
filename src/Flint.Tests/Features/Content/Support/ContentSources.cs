@@ -1,4 +1,5 @@
 using System.Text;
+using Flint.Features.Content;
 using Flint.Features.Fetching;
 
 namespace Flint.Tests.Features.Content.Support;
@@ -7,6 +8,10 @@ namespace Flint.Tests.Features.Content.Support;
 public static class ContentSources
 {
     public const string Url = "https://docs.example.test/guide/page";
+
+    // What is made of the cleaned page, which is all but the raw HTML
+    public const ContentNeeds CleanedParts =
+        ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images;
 
     public static FetchedPage Of(
         byte[] body, string? contentType = "text/html", bool rendered = false, string url = Url) =>

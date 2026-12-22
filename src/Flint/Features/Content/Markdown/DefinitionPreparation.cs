@@ -6,14 +6,20 @@ namespace Flint.Features.Content.Markdown;
 // Definition lists and disclosure widgets: the term or summary in bold, what belongs to it as blocks below
 public static class DefinitionPreparation
 {
+    private static readonly string[] Blocks =
+        ["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "pre"];
+
     public static void Prepare(IElement body, CancellationToken cancellationToken)
     {
-        foreach (var element in body.Elements(cancellationToken))
+        var elements = body.Elements(cancellationToken);
+        var blocks = Descendants.Of(elements.Where(element => Blocks.Contains(element.LocalName)));
+
+        foreach (var element in elements)
         {
             switch (element.LocalName)
             {
                 case "dt" or "summary":
-                    Embolden(element);
+                    Embolden(element, isLine: !blocks.AnyIn(element));
                     break;
 
                 case "dl" or "dd" or "details":
@@ -23,18 +29,13 @@ public static class DefinitionPreparation
         }
     }
 
-    private static void Embolden(IElement term)
+    private static void Embolden(IElement term, bool isLine)
     {
         var paragraph = term.Rename("p");
-        if (paragraph.QuerySelector("p,div,h1,h2,h3,h4,h5,h6,ul,ol,table,pre") is not null) return;
+        if (!isLine) return;
 
         var strong = paragraph.Owner!.CreateElement("strong");
-
-        while (paragraph.FirstChild is { } child)
-        {
-            strong.AppendChild(child);
-        }
-
+        paragraph.MoveChildrenTo(strong);
         paragraph.AppendChild(strong);
     }
 }

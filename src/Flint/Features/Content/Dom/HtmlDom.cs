@@ -1,32 +1,34 @@
+using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
-using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Content.Dom;
 
 // Parses without scripting or loading anything; AngleSharp itself keeps a DOM within 512 levels (HtmlDomTests)
 public static class HtmlDom
 {
-    public const int MaxElements = 300_000;
+    public static IHtmlDocument Parse(string html, CancellationToken cancellationToken) =>
+        Parse(html, new PageBudget(cancellationToken));
 
-    public static IHtmlDocument Parse(string html, CancellationToken cancellationToken)
+    public static IHtmlDocument Parse(string html, PageBudget budget)
     {
-        var elements = 0;
         var options = new HtmlParserOptions
         {
-            OnCreated = (_, _) => Count(++elements, cancellationToken)
+            // The one checkpoint inside the parser, which no token reaches otherwise
+            OnCreated = (_, _) => budget.TakeNode()
         };
 
-        return new HtmlParser(options).ParseDocument(html);
+        var document = new HtmlParser(options).ParseDocument(html);
+        TakeOthers(document, budget);
+        return document;
     }
 
-    // The one checkpoint inside the parser, which no token reaches otherwise
-    private static void Count(int elements, CancellationToken cancellationToken)
+    // The parser tells of no text and no comment; it is through a body full of them in a few seconds
+    private static void TakeOthers(IDocument document, PageBudget budget)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (elements <= MaxElements) return;
-
-        var error = new FlintError(ErrorCode.TooLarge, $"The page holds more than {MaxElements} elements.");
-        throw new FlintException(error);
+        foreach (var _ in document.Nodes(budget.Token).Where(node => node is not IElement))
+        {
+            budget.TakeNode();
+        }
     }
 }

@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Features.Content;
 using Flint.Features.Content.Dom;
 using Flint.Infrastructure.Errors;
 
@@ -25,11 +26,14 @@ public class HtmlDomTests : UnitTestBase
         document.Body!.TextContent.Should().Be("needle");
     }
 
-    [Fact]
-    public void Given_Too_Many_Elements_It_Is_Too_Large()
+    [Theory]
+    [InlineData("<br>", 1)]
+    [InlineData("<!---->", 1)]
+    [InlineData("a<br>", 2)]
+    public void Given_Too_Many_Nodes_Of_Any_Kind_It_Is_Too_Large(string unit, int nodes)
     {
         // Arrange
-        var html = string.Concat(Enumerable.Repeat("<br>", HtmlDom.MaxElements));
+        var html = string.Concat(Enumerable.Repeat(unit, PageBudget.MaxNodes / nodes));
 
         // Act
         var thrown = Record.Exception(() => HtmlDom.Parse(html, Ct));

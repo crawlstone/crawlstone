@@ -55,4 +55,17 @@ public class MetadataReaderTests : UnitTestBase
         // Assert
         metadata.Title.Should().Be("Wells");
     }
+
+    [Fact]
+    public void Given_A_Meta_Name_As_Long_As_A_Page_It_Is_Left_Out()
+    {
+        // Arrange
+        var document = HtmlDom.Parse($"<meta name={new string('n', 1_000)} content=a>", Ct);
+
+        // Act
+        var metadata = MetadataReader.Read(document, new Dictionary<string, string>());
+
+        // Assert
+        metadata.Meta.Should().BeEmpty();
+    }
 }

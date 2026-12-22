@@ -8,15 +8,27 @@ public static class LinkReader
 {
     public const int MaxLinks = 100_000;
 
-    public static IReadOnlyList<PageLink> Links(INode root, CancellationToken cancellationToken) =>
-    [
-        .. root
-            .Elements(cancellationToken)
-            .Where(element => element.LocalName is "a" or "area" && element.HasAttribute("href"))
-            .DistinctBy(element => element.GetAttribute("href"), StringComparer.Ordinal)
-            .Take(MaxLinks)
-            .Select(element => new PageLink(element.GetAttribute("href")!, LabelOf(element)))
-    ];
+    public static IReadOnlyList<PageLink> Links(INode root, CancellationToken cancellationToken)
+    {
+        var elements = root.Elements(cancellationToken);
+        var described = elements.Where(element => element.LocalName == "img" && element.HasAttribute("alt"));
+        var images = Descendants.Of(described);
+
+        return
+        [
+            .. elements
+                .Where(element => element.LocalName is "a" or "area" && element.HasAttribute("href"))
+                .DistinctBy(element => element.GetAttribute("href"), StringComparer.Ordinal)
+                .Take(MaxLinks)
+                .Select(element => new PageLink(element.GetAttribute("href")!, LabelOf(element)))
+        ];
+
+        // A link's text may be the page's, and each link around it would read it whole
+        string? LabelOf(IElement link) =>
+            MetadataText.Clean(TextMarks.Without(SpacedText.StartOf(link, MetadataText.MaxLength, cancellationToken)))
+            ?? MetadataText.Clean(images.FirstIn(link)?.GetAttribute("alt"))
+            ?? MetadataText.Clean(link.GetAttribute("aria-label"));
+    }
 
     public static IReadOnlyList<PageImage> Images(INode root, CancellationToken cancellationToken) =>
     [
@@ -54,14 +66,4 @@ public static class LinkReader
 
     private static bool IsAddress(string? source) =>
         !string.IsNullOrEmpty(source) && !source.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
-
-    private static string? LabelOf(IElement link)
-    {
-        var text = TextMarks.Without(link.TextContent);
-        var spaced = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-
-        return MetadataText.Clean(spaced)
-            ?? MetadataText.Clean(link.QuerySelector("img[alt]")?.GetAttribute("alt"))
-            ?? MetadataText.Clean(link.GetAttribute("aria-label"));
-    }
 }

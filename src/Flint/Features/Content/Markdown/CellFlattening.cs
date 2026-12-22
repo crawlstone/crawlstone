@@ -6,11 +6,14 @@ namespace Flint.Features.Content.Markdown;
 // A table cell is one line: blocks become their text with line breaks between them, code blocks inline code
 public static class CellFlattening
 {
-    public static void Flatten(IElement cell)
+    // The line break, the code and its text
+    private const int NodesPerLine = 3;
+
+    public static void Flatten(IElement cell, PageBudget budget)
     {
         foreach (var block in cell.QuerySelectorAll("pre").ToList())
         {
-            InlineLines(block);
+            InlineLines(block, budget);
         }
 
         foreach (var block in cell.QuerySelectorAll("p,div,h1,h2,h3,h4,h5,h6,blockquote,section,article").ToList())
@@ -23,10 +26,12 @@ public static class CellFlattening
     }
 
     // One inline code span for each line of the block
-    private static void InlineLines(IElement block)
+    private static void InlineLines(IElement block, PageBudget budget)
     {
         var owner = block.Owner!;
-        var lines = block.TextContent.ReplaceLineEndings("\n").Split('\n');
+        var text = block.TextContent.ReplaceLineEndings("\n");
+        var isWithin = budget.TryAddNodes(NodesPerLine * (long)text.Count(character => character == '\n'));
+        var lines = isWithin ? text.Split('\n') : [text.Replace('\n', ' ')];
 
         for (var index = 0; index < lines.Length; index++)
         {

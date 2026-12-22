@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 using ReverseMarkdown;
 using ReverseMarkdown.Dom;
 
@@ -7,13 +8,14 @@ namespace Flint.Features.Content.Markdown;
 // GitHub flavored Markdown from a cleaned DOM
 public static class MarkdownWriter
 {
-    public static string Write(IElement body, CancellationToken cancellationToken)
+    public static string? Write(IElement body, PageBudget budget)
     {
         var copy = (IElement)body.Clone();
-        MarkdownPreparation.Prepare(copy, cancellationToken);
+        MarkdownPreparation.Prepare(copy, budget);
+        if (budget.Written("Markdown", copy.WriteInnerHtml) is not { } html) return null;
 
-        var converter = CreateConverter(cancellationToken);
-        var document = converter.Parse(copy.InnerHtml);
+        var converter = CreateConverter(budget.Token);
+        var document = converter.Parse(html);
 
         // A list whose items hold blank lines between them reads as paragraphs, not as a list
         foreach (var list in document.Descendants().OfType<MdList>())

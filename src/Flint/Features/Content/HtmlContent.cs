@@ -14,12 +14,12 @@ public static class HtmlContent
     private const ContentNeeds OfCleanedPage =
         ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images;
 
-    public static PageContent Read(
-        FetchedPage page, string html, ContentRequest request, CancellationToken cancellationToken)
+    public static PageContent Read(FetchedPage page, string html, ContentRequest request, PageBudget budget)
     {
-        var document = HtmlDom.Parse(html, cancellationToken);
+        var cancellationToken = budget.Token;
+        var document = HtmlDom.Parse(html, budget);
         var baseUrl = UrlResolver.BaseOf(document, page.FinalUrl);
-        UrlResolver.Absolutize(document, baseUrl, cancellationToken);
+        UrlResolver.Absolutize(document, baseUrl, budget);
 
         var content = new PageContent(
             Markdown: null,
@@ -34,44 +34,40 @@ public static class HtmlContent
 
         var rules = new CleaningRules(page.IsRendered, request.Options.RemoveBase64Images);
         PageCleaner.Clean(document, rules, cancellationToken);
-        var warnings = Select(document, baseUrl, content.Metadata.Title, request.Options, cancellationToken);
+        var isSelected = TrySelect(document.Body!, request.Options, budget);
+        if (!isSelected && request.Options.MainOnly)
+            MainContentExtractor.Extract(document, baseUrl, content.Metadata.Title, cancellationToken);
 
-        return Write(document.Body, content, request, cancellationToken) with
-        {
-            Warnings = warnings
-        };
+        return Write(document.Body!, content, request.Needs, budget);
     }
 
-    // The caller's selectors, else the main content when that alone is wanted
-    private static IReadOnlyList<string> Select(
-        IDocument document, Uri baseUrl, string? title, ContentOptions options, CancellationToken cancellationToken)
+    // Whether the caller's selectors say what of the page is kept
+    private static bool TrySelect(IElement body, ContentOptions options, PageBudget budget)
     {
-        SelectorFilter.Exclude(document.Body!, options.Exclude, cancellationToken);
+        SelectorFilter.Exclude(body, options.Exclude, budget.Token);
+        if (options.Include.Count == 0) return false;
 
-        if (options.Include.Count > 0)
-        {
-            return SelectorFilter.Include(document.Body!, options.Include, cancellationToken)
-                ? []
-                : ["No element matches the include selectors."];
-        }
-
-        if (options.MainOnly) MainContentExtractor.Extract(document, baseUrl, title, cancellationToken);
-        return [];
+        var isFound = SelectorFilter.Include(body, options.Include, budget.Token);
+        if (!isFound) budget.Warn("No element matches the include selectors.");
+        return true;
     }
 
-    private static PageContent Write(
-        IElement body, PageContent content, ContentRequest request, CancellationToken cancellationToken)
-    {
-        var needs = request.Needs;
-        var cleaned = (IElement)body.Clone();
-        if (needs.HasFlag(ContentNeeds.Html)) AttributeFilter.Apply(cleaned, cancellationToken);
-
-        return content with
+    private static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
+        content with
         {
-            Markdown = needs.HasFlag(ContentNeeds.Markdown) ? MarkdownWriter.Write(body, cancellationToken) : null,
-            Html = needs.HasFlag(ContentNeeds.Html) ? cleaned.InnerHtml.Trim() : null,
-            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, cancellationToken) : [],
-            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, cancellationToken) : []
+            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget.Token) : [],
+            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget.Token) : [],
+            Markdown = needs.HasFlag(ContentNeeds.Markdown) ? MarkdownWriter.Write(body, budget) : null,
+            Html = needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
         };
+
+    // Comes last, since it takes attributes from the body that the other parts read
+    private static string? HtmlOf(IElement body, PageBudget budget)
+    {
+        AttributeFilter.Apply(body, budget.Token);
+
+        return budget
+            .Written("HTML", body.WriteInnerHtml)
+            ?.Trim();
     }
 }

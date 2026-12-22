@@ -18,26 +18,26 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         if (page.Body.Length > MaxBodyBytes) throw Failed(ErrorCode.TooLarge, "The page is larger than 20 MB.");
 
         var request = new ContentRequest(options, needs);
-        return await _places.RunAsync(token => Read(page, request, token), cancellationToken);
+        return await _places.RunAsync(token => Read(page, request, new PageBudget(token)), cancellationToken);
     }
 
-    private PageContent Read(FetchedPage page, ContentRequest request, CancellationToken cancellationToken)
+    private PageContent Read(FetchedPage page, ContentRequest request, PageBudget budget)
     {
         var kind = ContentSniffer.KindOf(page);
         if (kind is DocumentKind.Pdf or DocumentKind.Docx or DocumentKind.Unsupported) throw Unreadable(page);
 
         var text = TextDecoder.Decode(page);
         var content = kind == DocumentKind.Html
-            ? HtmlContent.Read(page, text, request, cancellationToken)
-            : ReadText(kind, text, request.Needs);
+            ? HtmlContent.Read(page, text, request, budget)
+            : ReadText(kind, text, request.Needs, budget);
 
-        return Limited(content);
+        return Limited(content, budget);
     }
 
-    private static PageContent ReadText(DocumentKind kind, string text, ContentNeeds needs) =>
+    private static PageContent ReadText(DocumentKind kind, string text, ContentNeeds needs, PageBudget budget) =>
         new(
             Markdown: needs.HasFlag(ContentNeeds.Markdown) ? TextContent.MarkdownOf(kind, text) : null,
-            Html: needs.HasFlag(ContentNeeds.Html) ? TextContent.HtmlOf(text) : null,
+            Html: needs.HasFlag(ContentNeeds.Html) ? HtmlOf(text, budget) : null,
             RawHtml: needs.HasFlag(ContentNeeds.RawHtml) ? text : null,
             Links: [],
             Images: [],
@@ -45,18 +45,19 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
             DiscoveredLinks: [],
             Warnings: []);
 
-    private PageContent Limited(PageContent content)
-    {
-        if (content.Markdown is not { } markdown) return content;
+    private static string? HtmlOf(string text, PageBudget budget) =>
+        budget.Written("HTML", writer => TextContent.WriteHtml(text, writer));
 
+    private PageContent Limited(PageContent content, PageBudget budget)
+    {
         var megabytes = limits.CurrentValue.MaxMarkdownMegabytes;
-        var cut = MarkdownText.Cut(markdown, megabytes * 1024 * 1024);
-        if (cut.Length == markdown.Length) return content;
+        var markdown = content.Markdown is { } written ? MarkdownText.Cut(written, megabytes * 1024 * 1024) : null;
+        if (markdown?.Length != content.Markdown?.Length) budget.Warn($"The Markdown was cut at {megabytes} MB.");
 
         return content with
         {
-            Markdown = cut,
-            Warnings = [.. content.Warnings, $"The Markdown was cut at {megabytes} MB."]
+            Markdown = markdown,
+            Warnings = budget.Warnings
         };
     }
 

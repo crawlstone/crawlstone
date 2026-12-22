@@ -16,7 +16,12 @@ public static class TextContent
             _ => text.ReplaceLineEndings("\n").TrimEnd() + "\n"
         };
 
-    public static string HtmlOf(string text) => $"<pre>{WebUtility.HtmlEncode(text)}</pre>";
+    public static void WriteHtml(string text, TextWriter writer)
+    {
+        writer.Write("<pre>");
+        WebUtility.HtmlEncode(text, writer);
+        writer.Write("</pre>");
+    }
 
     // The fence is longer than any run of backticks inside
     private static string Fenced(string language, string text)

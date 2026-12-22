@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Reading;
 
@@ -7,6 +8,9 @@ namespace Flint.Features.Content.Reading;
 public static class MetadataReader
 {
     private const int MaxTags = 200;
+
+    // A longer one names nothing, and it would be kept with the page
+    private const int MaxName = 200;
 
     public static PageMetadata Read(IDocument document, IReadOnlyDictionary<string, string> headers)
     {
@@ -49,7 +53,7 @@ public static class MetadataReader
         {
             var name = meta.GetAttribute("property") ?? meta.GetAttribute("name") ?? meta.GetAttribute("itemprop");
             var value = MetadataText.Clean(meta.GetAttribute("content"));
-            if (string.IsNullOrWhiteSpace(name) || value is null) continue;
+            if (string.IsNullOrWhiteSpace(name) || name.Length > MaxName || value is null) continue;
 
             var key = name.Trim().ToLowerInvariant();
             if (!tags.TryGetValue(key, out var values)) tags[key] = values = [];
@@ -81,15 +85,10 @@ public static class MetadataReader
             .QuerySelectorAll("title")
             .FirstOrDefault(element => element.Closest("svg") is null);
 
-        return MetadataText.Clean(Spaced(title?.TextContent))
+        return MetadataText.Clean(SpacedText.Of(title?.TextContent))
             ?? openGraph.GetValueOrDefault("og:title")
-            ?? MetadataText.Clean(Spaced(document.QuerySelector("h1")?.TextContent));
+            ?? MetadataText.Clean(SpacedText.Of(document.QuerySelector("h1")?.TextContent));
     }
-
-    private static string? Spaced(string? text) =>
-        text is null
-            ? null
-            : string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string? LanguageOf(
         IDocument document, IReadOnlyDictionary<string, string> headers, Dictionary<string, string> openGraph)

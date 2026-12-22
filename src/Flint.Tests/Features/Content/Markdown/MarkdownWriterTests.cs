@@ -1,3 +1,4 @@
+using Flint.Features.Content;
 using Flint.Features.Content.Dom;
 using Flint.Features.Content.Markdown;
 
@@ -95,6 +96,48 @@ public class MarkdownWriterTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Column_Span_Past_All_Cells_It_Adds_No_Columns()
+    {
+        // Act
+        var markdown = Written("<table><tr><th>A</th><th>B</th></tr><tr><td colspan=100>all</td></tr></table>");
+
+        // Assert
+        markdown.Should().Be("| A | B |\n| --- | --- |\n| all |  |\n");
+    }
+
+    [Fact]
+    public void Given_A_Cell_Beside_And_Below_Spans_It_Stands_In_The_Next_Free_Column()
+    {
+        // Arrange
+        const string html = "<table><tr><th>A</th><th>B</th><th>C</th><th>D</th></tr>"
+            + "<tr><td>1</td><td colspan=2 rowspan=2>2</td><td>3</td></tr><tr><td>4</td><td>5</td></tr></table>";
+
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().EndWith("| 1 | 2 |  | 3 |\n| 4 | 2 |  | 5 |\n");
+    }
+
+    [Fact]
+    public void Given_A_Table_Too_Large_To_Line_Up_Its_Cells_Are_Written_As_Text()
+    {
+        // Arrange
+        var wide = string.Concat(Enumerable.Range(0, 1_000).Select(number => $"<td>w{number}</td>"));
+        var tall = string.Concat(Enumerable.Range(0, 1_000).Select(number => $"<tr><td>l{number}</td></tr>"));
+        var document = HtmlDom.Parse($"<table><tr>{wide}</tr>{tall}</table>", Ct);
+        var budget = new PageBudget(Ct);
+
+        // Act
+        var markdown = MarkdownWriter.Write(document.Body!, budget);
+
+        // Assert
+        markdown.Should().StartWith("w0\n\nw1\n\n");
+        markdown.Should().EndWith("l999\n");
+        budget.Warnings.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Given_A_Table_Of_Huge_Spans_It_Stays_Small()
     {
         // Arrange
@@ -129,7 +172,7 @@ public class MarkdownWriterTests : UnitTestBase
         cancelled.Cancel();
 
         // Act
-        var write = () => MarkdownWriter.Write(document.Body!, cancelled.Token);
+        var write = () => MarkdownWriter.Write(document.Body!, new PageBudget(cancelled.Token));
 
         // Assert
         write.Should().Throw<OperationCanceledException>();
@@ -139,6 +182,6 @@ public class MarkdownWriterTests : UnitTestBase
     {
         var document = HtmlDom.Parse(html, Ct);
 
-        return MarkdownWriter.Write(document.Body!, Ct);
+        return MarkdownWriter.Write(document.Body!, new PageBudget(Ct))!;
     }
 }
