@@ -24,6 +24,7 @@ public static class JobsRegistration
     {
         public IServiceCollection AddJobs()
         {
+            services.AddSingleton<Visits>();
             services.AddSingleton<HostPace>();
             services.AddSingleton<JobSweep>();
             services.AddSingleton<JobReader>();

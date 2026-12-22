@@ -21,6 +21,16 @@ internal sealed class SiteRobots(
         return await robots.ReadAsync(url, access, cancellationToken);
     }
 
+    /// <summary>How far apart the site wants two requests, as far as the settings heed it.</summary>
+    public async Task<TimeSpan> FindDelayAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
+    {
+        if (!options.CurrentValue.RespectRobots) return TimeSpan.Zero;
+
+        var file = await ReadAsync(url, request, cancellationToken);
+
+        return file.CrawlDelay;
+    }
+
     // The first page that passed the proxy left it behind
     private async Task<RobotsFile> FindKnownAsync(Uri url, CancellationToken cancellationToken)
     {

@@ -77,7 +77,27 @@ public class SitemapReadingTests : UnitTestBase
     }
 
     private static SitemapReading NewReading() =>
-        new(Request, urls => urls.Select(url => new FoundPage(url, url.AbsoluteUri, 0)), most: 10);
+        new(Request, urls => urls.Select(url => new FoundPage(url, url.AbsoluteUri, 0)), most: 10)
+        {
+            Enter = (_, _) => throw new InvalidOperationException("This reading asks no site.")
+        };
+
+    [Fact]
+    public void Given_Files_That_Took_The_Time_Of_A_Reading_No_Other_Is_Read()
+    {
+        // Arrange
+        var reading = NewReading();
+        reading.Start([new Uri("https://a.example/1"), new Uri("https://a.example/2")]);
+
+        // Act
+        var first = reading.TakeFile();
+        reading.Spend(reading.TimeLeft);
+        var second = reading.TakeFile();
+
+        // Assert
+        first.Should().NotBeNull();
+        second.Should().BeNull();
+    }
 
     private static List<Uri> FilesOf(int index) =>
     [

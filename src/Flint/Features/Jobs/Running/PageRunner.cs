@@ -10,7 +10,7 @@ using Marten;
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
-    RunningPages running, HostPace pace, PageSlots slots, PageStarts starts, JobRequests requests, IScraper scraper,
+    RunningPages running, HostPace pace, Visits visits, PageStarts starts, JobRequests requests, IScraper scraper,
     CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
@@ -81,17 +81,16 @@ internal sealed class PageRunner(
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
-        // The turn first, or a few slow hosts would keep every worker
-        using var turn = await pace.EnterAsync(request.Url, request.Request, cancellationToken);
-        using var slot = await EnterAsync(work, cancellationToken);
+        using var visit = await visits.EnterAsync(work, request.Url, request.Request, cancellationToken);
         await starts.CountAsync(work.Page.Id, cancellationToken);
 
         try
         {
             var outcome = await ScrapeAsync(work, request, cancellationToken);
+            visit.LeaveHost();
 
-            // The host has nothing to do with the rest
-            turn?.Dispose();
+            // Each sitemap is a visit of its own
+            if (work.IsStart) visit.Dispose();
 
             if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
 
@@ -103,11 +102,6 @@ internal sealed class PageRunner(
             throw;
         }
     }
-
-    private Task<IDisposable> EnterAsync(PageWork work, CancellationToken cancellationToken) =>
-        work.IsSuspect
-            ? slots.EnterAloneAsync(cancellationToken)
-            : slots.EnterAsync(cancellationToken);
 
     // The page before this one has just ended, as a job with a delay works on one at a time
     private async Task RestAsync(PageWork work, CancellationToken cancellationToken)

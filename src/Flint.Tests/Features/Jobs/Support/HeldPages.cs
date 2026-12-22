@@ -1,4 +1,6 @@
 using Flint.Features.Scraping;
+using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Jobs.Support;
 
@@ -22,9 +24,17 @@ public sealed class HeldPages(int expected)
 
     public void Open() => _gate.TrySetResult();
 
+    // The same for a page of the real test site
+    public RequestDelegate Held(RequestDelegate answer) =>
+        context =>
+        {
+            Arrive();
+            return SiteAnswers.Held(_gate.Task, answer)(context);
+        };
+
     public async Task<ScrapeResult> AnswerAsync(ScrapeRequest request, CancellationToken cancellationToken)
     {
-        if (Interlocked.Increment(ref _count) == expected) _arrived.TrySetResult();
+        Arrive();
 
         try
         {
@@ -37,5 +47,10 @@ public sealed class HeldPages(int expected)
         }
 
         return ScriptedSite.PageOf(request.Url);
+    }
+
+    private void Arrive()
+    {
+        if (Interlocked.Increment(ref _count) == expected) _arrived.TrySetResult();
     }
 }

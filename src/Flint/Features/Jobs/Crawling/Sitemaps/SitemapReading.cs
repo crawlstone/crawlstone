@@ -11,6 +11,9 @@ internal sealed class SitemapReading(
 {
     public const int MostFiles = 200;
 
+    // For all files together, without what they wait before they are asked for
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
+
     // An index in an index in an index
     private const int DeepestIndex = 3;
 
@@ -25,7 +28,12 @@ internal sealed class SitemapReading(
 
     private int _depth;
 
+    private TimeSpan _spent;
+
     public CrawlRequest Request { get; } = request;
+
+    /// <summary>What a file waits for before it is asked for, held until the result is disposed.</summary>
+    public required Func<Uri, CancellationToken, Task<IDisposable>> Enter { get; init; }
 
     public IReadOnlyList<FoundPage> Pages => _pages;
 
@@ -33,15 +41,19 @@ internal sealed class SitemapReading(
 
     public int WaitingFiles => _waiting.Count;
 
+    public TimeSpan TimeLeft => Limit - _spent;
+
     private bool IsFull => _pages.Count >= most;
 
     /// <summary>Starts with these files, unless they were read before.</summary>
     public void Start(IEnumerable<Uri> files) => Enqueue(files, depth: 0);
 
-    /// <summary>The next file to read; null when none is left or there are enough pages.</summary>
+    public void Spend(TimeSpan time) => _spent += time;
+
+    /// <summary>The next file to read; null when none or no time is left, or there are enough pages.</summary>
     public Uri? TakeFile()
     {
-        if (IsFull || !_waiting.TryDequeue(out var next)) return null;
+        if (IsFull || TimeLeft <= TimeSpan.Zero || !_waiting.TryDequeue(out var next)) return null;
 
         _depth = next.Depth;
         return next.File;

@@ -39,14 +39,11 @@ internal sealed class HostPace(SiteRobots robots, NetworkClock clock, IOptionsMo
 
     private async Task<TimeSpan> FindGapAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
-        var fetching = options.CurrentValue;
-        var configured = TimeSpan.FromMilliseconds(fetching.HostDelayMs);
-        if (!fetching.RespectRobots) return configured;
+        var asked = await robots.FindDelayAsync(url, request, cancellationToken);
+        var configured = TimeSpan.FromMilliseconds(options.CurrentValue.HostDelayMs);
 
-        var file = await robots.ReadAsync(url, request, cancellationToken);
-
-        return file.CrawlDelay > configured
-            ? file.CrawlDelay
+        return asked > configured
+            ? asked
             : configured;
     }
 

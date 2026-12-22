@@ -12,7 +12,8 @@ namespace Flint.Features.Jobs.Crawling;
 
 /// <summary>Finds out where a crawl goes on from a page. It changes nothing: the finisher adds what it found.</summary>
 internal sealed class CrawlExplorer(
-    JobRequests requests, SitemapReader sitemaps, IOptionsMonitor<JobsOptions> options, NetworkClock clock)
+    JobRequests requests, SitemapReader sitemaps, Visits visits, IOptionsMonitor<JobsOptions> options,
+    NetworkClock clock)
 {
     private const string SlowPatterns = "The path patterns take too long to match.";
 
@@ -120,10 +121,17 @@ internal sealed class CrawlExplorer(
     {
         if (!work.IsStart || work.Progress.Discovered > 1 || request.Sitemap is SitemapMode.Skip) return [];
 
-        var reading = new SitemapReading(request, urls => Admitted(urls, request, scope, depth: 0), limit);
+        var reading = new SitemapReading(request, urls => Admitted(urls, request, scope, depth: 0), limit)
+        {
+            Enter = EnterAsync
+        };
+
         await sitemaps.ReadAsync(scope.Site, reading, cancellationToken);
 
         return reading.Pages;
+
+        async Task<IDisposable> EnterAsync(Uri file, CancellationToken ct) =>
+            await visits.EnterAsync(work, file, request.Scrape.Request, ct);
     }
 
     private static IEnumerable<FoundPage> Admitted(

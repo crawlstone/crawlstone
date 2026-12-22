@@ -110,8 +110,8 @@ public class CrawlSiteTests(JobsFixture fixture) : JobsTestBase(fixture)
         await WaitForEndAsync(await StartAsync(request));
 
         // Assert
-        other.Requests.Should().ContainSingle();
-        other.Requests[0].Header("Authorization").Should().BeNull();
+        other.Paths.Should().Equal("/robots.txt", "/map.txt");
+        other.Requests.Should().OnlyContain(sent => sent.Header("Authorization") == null);
         host.Requests.Single(sent => sent.Path == "/").Header("Authorization").Should().Be(Job.Secret);
         host.Requests.Single(sent => sent.Path == "/sitemap.xml").Header("Authorization").Should().Be(Job.Secret);
     }
