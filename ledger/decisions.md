@@ -1101,3 +1101,7 @@ open and nobody owned:
 - M4 to M6 are closed, and so is "Printing failed": it was a fault of the product, `PagePrinter` prints the page that came. Of the findings of S29B that need
   code, only U3 (the blank request log, S28D) is still open. The full suite on `e552a0a3` with F22 was green: 6,708 tests, 21 skipped.
 - Left so: a half-written Next.js page, whose data are strings within strings, passes as whole. None was seen; S29 keeps an eye on it.
+
+## F27 landed (2026-12-22, 23:50 UTC)
+
+- D124 shows in the dashboard. Left so: the job's page doesn't list the pages read without actions, the sheet of each says it.

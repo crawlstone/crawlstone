@@ -52,4 +52,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F25, F22-1:** nothing to do.
 - **F21:** nothing to do.
 - **S28E-3:** setting `Llm:ConcurrentPages` (16); the packages NJsonSchema, Newtonsoft.Json and Namotion.Reflection are gone. **S28C:** nothing to do.
-- **F22, F15-2:** nothing to do.
+- **F22, F27, F15-2:** nothing to do.
