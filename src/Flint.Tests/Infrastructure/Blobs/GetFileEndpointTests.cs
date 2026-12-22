@@ -1,7 +1,9 @@
 using Flint.Infrastructure.Blobs;
 using Flint.Tests.Infrastructure.Blobs.Support;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Infrastructure.Blobs;
 
@@ -78,7 +80,7 @@ public class GetFileEndpointTests(AppFixture fixture) : TestBase(fixture)
         var context = new DefaultHttpContext { RequestServices = Host.Services };
         context.Response.Body = body;
         var blobs = new WatchedBlobStore(Host.Services.GetRequiredService<IBlobStore>());
-        var answer = await GetFileEndpoint.Get(token, blobs, context, Ct);
+        var answer = await GetFileEndpoint.Get(token, blobs, context, Fixture.Clock, Ct);
 
         // Act
         var sending = answer.ExecuteAsync(context);
@@ -90,6 +92,30 @@ public class GetFileEndpointTests(AppFixture fixture) : TestBase(fixture)
         // Assert
         isClosed.Should().BeTrue();
         body.Length.Should().Be(Blobs.Page.Length);
+    }
+
+    [Fact]
+    public async Task Given_A_Client_That_Takes_Forever_Its_Connection_Is_Broken_Off()
+    {
+        // Arrange
+        var body = new HeldBody();
+        var clock = new FakeTimeProvider();
+        var token = await SaveAsync("image/png");
+        var aborting = new AbortRecorder();
+        var context = new DefaultHttpContext { RequestServices = Host.Services };
+        context.Features.Set<IHttpRequestLifetimeFeature>(aborting);
+        context.Response.Body = body;
+        var blobs = Host.Services.GetRequiredService<IBlobStore>();
+        var answer = await GetFileEndpoint.Get(token, blobs, context, clock, Ct);
+
+        // Act
+        var sending = answer.ExecuteAsync(context);
+        await body.Asked.WaitAsync(Ct);
+        clock.Advance(GetFileEndpoint.LongestDownload);
+        await sending;
+
+        // Assert
+        aborting.IsAborted.Should().BeTrue();
     }
 
     [Fact]

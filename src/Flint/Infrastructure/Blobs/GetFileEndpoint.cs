@@ -13,6 +13,9 @@ public static class GetFileEndpoint
 
     private const string Binary = "application/octet-stream";
 
+    // A client that takes longer keeps its copy on the disk no more
+    public static readonly TimeSpan LongestDownload = TimeSpan.FromMinutes(10);
+
     // The rest goes to a temporary file
     private const int MostInMemory = 256 * 1024;
 
@@ -26,13 +29,14 @@ public static class GetFileEndpoint
     [AllowAnonymous]
     [WolverineGet(Route)]
     public static async Task<IResult> Get(
-        string token, IBlobStore blobs, HttpContext context, CancellationToken cancellationToken)
+        string token, IBlobStore blobs, HttpContext context, TimeProvider time,
+        CancellationToken cancellationToken)
     {
         var blob = await blobs.OpenAsync(token, cancellationToken) ?? throw NotFound();
         var contentType = ContentTypeOf(blob);
         SetHeaders(context.Response, contentType, blob.Size);
 
-        return Results.Stream(body => SendAsync(blob, body, context.RequestAborted), contentType.ToString());
+        return Results.Stream(body => SendAsync(blob, body, context, time), contentType.ToString());
     }
 
     private static FlintException NotFound() =>
@@ -57,16 +61,27 @@ public static class GetFileEndpoint
         response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
     }
 
-    private static async Task SendAsync(Blob blob, Stream body, CancellationToken cancellationToken)
+    private static async Task SendAsync(Blob blob, Stream body, HttpContext context, TimeProvider time)
     {
         await using var spool = new FileBufferingWriteStream(MostInMemory);
 
         // A slow client would keep the blob's connection for hours, and the database has few of them
         await using (blob)
         {
-            await blob.Content.CopyToAsync(spool, cancellationToken);
+            await blob.Content.CopyToAsync(spool, context.RequestAborted);
         }
 
-        await spool.DrainBufferAsync(body, cancellationToken);
+        using var limit = new CancellationTokenSource(LongestDownload, time);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, context.RequestAborted);
+
+        try
+        {
+            await spool.DrainBufferAsync(body, either.Token);
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested)
+        {
+            // The status is long sent, so only a broken connection says that the file isn't whole
+            context.Abort();
+        }
     }
 }
