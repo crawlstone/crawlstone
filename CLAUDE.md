@@ -175,7 +175,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
 - A Blazor pointer, wheel or scroll handler sends every move over the circuit. Report changes from a script, as
   `PointerHighlight` does for lists; `PointerConventionTests` refuses the handlers and `tools/qa/hover.js` counts.
-=======
 - Every change of a job's pages, counts or end goes through a `JobChange`, under the job's lock. A page it added or moved
   is not in the database before it is saved, so a query in between doesn't see it: `FindPendingAsync` adds them itself.
 - A message sent through the outbox is handled right after the commit, while the handler that sent it still runs. What
