@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Flint.Tests.Security.Secrets.Support;
 using OpenTelemetry;
 
 namespace Flint.Tests.Infrastructure.Telemetry.Support;
@@ -10,14 +11,7 @@ public sealed class ExportedSpans : BaseProcessor<Activity>
 
     public IReadOnlyList<Activity> All => [.. _spans];
 
-    public string Text => string.Join('\n', _spans.SelectMany(TextsOf));
+    public string Text => string.Join('\n', _spans.Select(span => $"{span.Source.Name}: {SpanText.Of(span)}"));
 
     public override void OnEnd(Activity data) => _spans.Enqueue(data);
-
-    private static IEnumerable<string> TextsOf(Activity span) =>
-    [
-        $"{span.Source.Name}: {span.DisplayName} {span.StatusDescription}",
-        .. span.TagObjects.Select(tag => $"{tag.Key}={tag.Value}"),
-        .. span.Events.SelectMany(happened => happened.Tags).Select(tag => $"{tag.Key}={tag.Value}")
-    ];
 }

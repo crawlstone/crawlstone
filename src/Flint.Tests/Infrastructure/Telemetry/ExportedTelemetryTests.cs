@@ -1,10 +1,12 @@
-using Flint.Tests.Testing.Assertions;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Flint.Features.Jobs;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Infrastructure.Telemetry.Support;
+using Flint.Tests.Security.Secrets.Support;
+using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
@@ -37,6 +39,23 @@ public class ExportedTelemetryTests(TelemetryFixture fixture) : TestBase(fixture
             .Select(span => span.DisplayName);
 
         names.Should().Contain(["scrape", "fetch.http", "extract.content"]);
+    }
+
+    [Fact]
+    public void Given_A_Planted_Secret_The_Looks_At_The_Spans_And_The_Metrics_Find_It()
+    {
+        // Arrange
+        const string secret = "planted-5b1e0d";
+        using var meter = new Meter("Flint.Planted");
+
+        // Act
+        var planted = Planted.PlantInSpan(secret);
+        meter.CreateCounter<long>(secret).Add(1, new KeyValuePair<string, object?>("word", $"{secret}-tag"));
+        Host.Services.GetRequiredService<MeterProvider>().ForceFlush();
+
+        // Assert
+        fixture.Spans.Text.Should().ContainAll(planted);
+        string.Join('\n', fixture.Metrics.Series).Should().Contain($"Flint.Planted/{secret} word={secret}-tag");
     }
 
     [Fact]

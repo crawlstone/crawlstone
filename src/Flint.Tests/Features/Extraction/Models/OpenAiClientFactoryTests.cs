@@ -2,6 +2,7 @@ using System.Text.Json;
 using Flint.Features.Extraction;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Extraction.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
@@ -39,6 +40,19 @@ public class OpenAiClientFactoryTests : UnitTestBase
         var format = sent.GetProperty("response_format").GetProperty("json_schema");
         JsonElement.DeepEquals(format.GetProperty("schema"), query.Schema!.Value).Should().BeTrue();
         extraction.Usage.Should().Be(new ModelUsage(12, 3));
+    }
+
+    [Fact]
+    public async Task Given_A_Planted_Key_The_Look_At_The_Log_Finds_It()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+
+        // Act
+        var planted = site.Services.PlantInLog(Extraction.Key);
+
+        // Assert
+        site.Logs.Text.Should().ContainAll(planted);
     }
 
     [Fact]

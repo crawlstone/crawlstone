@@ -1,6 +1,7 @@
 using Flint.Features.Settings;
 using Flint.Infrastructure.Callers;
 using Flint.Tests.Infrastructure.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using JasperFx.Events;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,7 +51,7 @@ public abstract class SettingsTestBase(SettingsFixture fixture) : TestBase(fixtu
         return Runtime.ResetAsync(path, Runtime.Get(path).Version, Administrator, Ct);
     }
 
-    protected Task<IAlbaHost> StartInstanceAsync(LogRecorder? recorder = null) =>
+    protected Task<IAlbaHost> StartInstanceAsync(FullLog? recorder = null) =>
         fixture.StartInstanceAsync(builder =>
         {
             if (recorder is not null) builder.ConfigureServices(recorder.Register);

@@ -2,6 +2,7 @@ using Flint.Features.Settings;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -53,8 +54,8 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
 
         // Assert
         rows.Should().Contain(SampleOptions.Name);
-        rows.Should().NotContain(Settings.Secret.Default);
-        rows.Should().NotContain(Settings.Secret.Updated);
+        rows.Should().NotContainAny(SecretForms.Of(Settings.Secret.Default));
+        rows.Should().NotContainAny(SecretForms.Of(Settings.Secret.Updated));
     }
 
     [Fact]
@@ -73,10 +74,24 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
     }
 
     [Fact]
+    public async Task Given_A_Planted_Secret_The_Look_At_The_Log_Of_An_Instance_Finds_It()
+    {
+        // Arrange
+        using var recorder = new FullLog();
+        await using var instance = await StartInstanceAsync(recorder);
+
+        // Act
+        var planted = instance.Services.PlantInLog(Settings.Secret.Default);
+
+        // Assert
+        recorder.Text.Should().ContainAll(planted);
+    }
+
+    [Fact]
     public async Task Neither_The_Log_Nor_The_Configuration_Of_An_Instance_Holds_It()
     {
         // Arrange
-        using var recorder = new LogRecorder();
+        using var recorder = new FullLog();
         await using var instance = await StartInstanceAsync(recorder);
         var runtime = instance.Services.GetRequiredService<RuntimeSettings>();
         var configuration = (IConfigurationRoot)instance.Services.GetRequiredService<IConfiguration>();
@@ -107,7 +122,7 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
     public async Task Given_A_Lost_Key_The_App_Starts_Says_So_And_Asks_For_It_Again()
     {
         // Arrange
-        using var recorder = new LogRecorder();
+        using var recorder = new FullLog();
         await GivenStored(SampleOptions.ApiKeyPath, ProtectedWithALostKey(), isSecret: true);
         await GivenStored(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
 
@@ -120,7 +135,7 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
         state.Problem.Should().Be(SettingProblem.MustBeEnteredAgain);
         instance.Options<SampleOptions>().DelayMs.Should().Be(Settings.Delay.Default);
         recorder.Lines.Should().ContainSingle(line =>
-            line.StartsWith($"Error: The secret setting {SampleOptions.ApiKeyPath} cannot be decrypted"));
+            line.StartsWith("Error ") && line.Contains($"The secret setting {SampleOptions.ApiKeyPath} cannot be decrypted"));
     }
 
     [Fact]

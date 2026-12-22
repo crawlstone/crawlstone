@@ -2,6 +2,7 @@ using Flint.Features.Settings;
 using Flint.Infrastructure.Persistence;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Infrastructure.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
     public async Task Given_A_Value_This_Release_No_Longer_Accepts_The_App_Starts_On_The_Default_And_Says_So()
     {
         // Arrange
-        using var recorder = new LogRecorder();
+        using var recorder = new FullLog();
         await GivenStored(SampleOptions.DelayPath, $"{Settings.Delay.Invalid}");
         await GivenStored(SampleOptions.ModePath, "Never");
 
@@ -44,7 +45,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         state.Problem.Should().Be(SettingProblem.NoLongerAccepted);
         instance.Options<SampleOptions>().Mode.Should().Be(SampleMode.Never);
         recorder.Lines.Should().ContainSingle(line =>
-            line.StartsWith($"Error: The stored setting {SampleOptions.DelayPath} is no longer accepted"));
+            line.StartsWith("Error ") && line.Contains($"The stored setting {SampleOptions.DelayPath} is no longer accepted"));
     }
 
     [Fact]

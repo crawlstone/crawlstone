@@ -2,7 +2,7 @@ using System.Text.Json;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Settings;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
@@ -34,11 +34,13 @@ internal sealed class ModelSite : IAsyncDisposable
         _services = services.BuildServiceProvider();
     }
 
-    public LogRecorder Logs { get; } = new();
+    public FullLog Logs { get; } = new();
 
     public SiteHost Provider => _site.Host("127.0.0.1");
 
     public IPageExtractor Extractor => _services.GetRequiredService<IPageExtractor>();
+
+    public IServiceProvider Services => _services;
 
     public ISettingsTest Trial => _services.GetRequiredService<ISettingsTest>();
 
