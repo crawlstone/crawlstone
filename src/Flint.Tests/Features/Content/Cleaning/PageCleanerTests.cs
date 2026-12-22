@@ -86,6 +86,10 @@ public class PageCleanerTests : UnitTestBase
     [Theory]
     [InlineData("<iframe src=\"https://www.youtube.com/embed/abc\" title=\"Tour\"></iframe>",
         "<p><a href=\"https://www.youtube.com/embed/abc\">Tour</a></p>")]
+    [InlineData("<video src=\"https://example.test/v.mp4\"></video>",
+        "<p><a href=\"https://example.test/v.mp4\">https://example.test/v.mp4</a></p>")]
+    [InlineData("<audio src=\"https://example.test/a.mp3\"><source src=\"https://example.test/b.mp3\"></audio>",
+        "<p><a href=\"https://example.test/a.mp3\">https://example.test/a.mp3</a></p>")]
     [InlineData("<video><source src=\"https://example.test/v.mp4\"></video>",
         "<p><a href=\"https://example.test/v.mp4\">https://example.test/v.mp4</a></p>")]
     public void Given_A_Video_It_Stays_As_A_Link(string html, string expected)

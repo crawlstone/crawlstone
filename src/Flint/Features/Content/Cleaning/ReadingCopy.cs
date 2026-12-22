@@ -52,7 +52,7 @@ public sealed class ReadingCopy
             parent.AppendChild(_copy.CreateTextNode(_embeds.TitleOf(element)));
         else if (_embeds.AddressOf(element) is { } address)
             parent.AppendChild(LinkTo(address, element.GetAttribute("title")));
-        else if (element is IHtmlMediaElement)
+        else if (element.LocalName is "video" or "audio")
             AddChildren(element, parent);
         else if (!Unread.Contains(element.LocalName))
             AddChildren(element, parent.AppendChild(_copy.Import(element, deep: false)));

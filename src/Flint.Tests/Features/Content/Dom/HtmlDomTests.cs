@@ -43,6 +43,37 @@ public class HtmlDomTests : UnitTestBase
         ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
     }
 
+    // A page of 20 KB: each paragraph opens the five hundred bold elements of the first one again
+    [Fact]
+    public void Given_Formatting_That_Each_Block_Opens_Again_The_Copies_Count_As_Nodes()
+    {
+        // Arrange
+        var formatting = string.Concat(Enumerable.Range(0, 500).Select(number => $"<b id={number}>"));
+        var blocks = string.Concat(Enumerable.Repeat("<p>x", 3_000));
+
+        // Act
+        var thrown = Record.Exception(() => HtmlDom.Parse("<p>" + formatting + blocks, Ct));
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
+    }
+
+    [Fact]
+    public void Given_An_Element_Of_Many_Attributes_That_Is_Copied_They_Count_As_Nodes()
+    {
+        // Arrange
+        var attributes = string.Join(' ', Enumerable.Range(0, 50_000).Select(number => "a" + number));
+        var blocks = string.Concat(Enumerable.Repeat("<p>x", 200));
+
+        // Act
+        var thrown = Record.Exception(() => HtmlDom.Parse($"<p><b {attributes}>{blocks}", Ct));
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
+    }
+
     [Fact]
     public void Given_A_Cancelled_Token_The_Parser_Stops()
     {

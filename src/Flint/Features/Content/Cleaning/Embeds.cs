@@ -24,9 +24,7 @@ public sealed class Embeds(PageElements elements)
         {
             "iframe" when IsKnown(element.GetAttribute("src")) => element.GetAttribute("src"),
 
-            "video" or "audio" when element.GetAttribute("src") is { } own && own != HtmlDom.NoSource => own,
-
-            "video" or "audio" => _sources.FirstIn(element)?.GetAttribute("src"),
+            "video" or "audio" => element.GetAttribute("src") ?? _sources.FirstIn(element)?.GetAttribute("src"),
 
             _ => null
         };

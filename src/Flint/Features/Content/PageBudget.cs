@@ -8,6 +8,8 @@ public sealed class PageBudget(CancellationToken cancellationToken)
     // Elements, texts and comments of the page as it was sent
     public const int MaxNodes = 600_000;
 
+    public const int AttributesPerNode = 8;
+
     // What tables and code in their cells add to make every row a full line
     public const int MaxAddedNodes = 500_000;
 
@@ -31,10 +33,16 @@ public sealed class PageBudget(CancellationToken cancellationToken)
 
     public IReadOnlyList<string> Warnings => _warnings;
 
-    public void TakeNode()
+    public void TakeNode() => Take(1);
+
+    /// <summary>Few attributes come with their element, many count as nodes.</summary>
+    public void TakeAttributes(int attributes) => Take(attributes / AttributesPerNode);
+
+    private void Take(int nodes)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (++_nodes <= MaxNodes) return;
+        _nodes += nodes;
+        if (_nodes <= MaxNodes) return;
 
         var message = $"The page holds more than {MaxNodes} elements, texts and comments.";
         throw new FlintException(new FlintError(ErrorCode.TooLarge, message));
