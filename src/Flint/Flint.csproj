@@ -20,7 +20,6 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="PdfPig" />
     <PackageReference Include="ReverseMarkdown" />
-    <PackageReference Include="SmartReader" />
     <PackageReference Include="Tabula" />
     <PackageReference Include="WolverineFx.Http" />
     <PackageReference Include="WolverineFx.Marten" />
