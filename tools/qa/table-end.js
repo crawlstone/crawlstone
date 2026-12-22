@@ -1,13 +1,14 @@
-// End, Home and a jump of the scrollbar leave no table blank: not the request log, whose row count nobody knows, nor the
-// counted pages of the demo job with 3,000 of them. Ends within a minute, against a running app with the demo data and
-// at least 1,000 requests.
+// End, Home and the scrollbar leave no table blank: the request log, whose row count nobody knows, with 30,000 rows, on
+// a direct line and over one of 150 ms each way, and the counted pages of the demo job with 3,000 of them. Takes about
+// a minute, against a running app with the demo data: start it with --seed-demo --seed-demo-requests=30000.
 //   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/table-end.js [appPort]
+const net = require("node:net");
 const { chromium } = require("playwright");
 
-const base = `http://127.0.0.1:${process.argv[2] || 5120}`;
+const port = Number(process.argv[2] || 5120);
 const counted = "/jobs/0000003a-0521-4001-8000-000000000001";
 const pause = ms => new Promise(done => setTimeout(done, ms));
-setTimeout(() => { console.log("FAIL took more than a minute"); process.exit(1); }, 60000).unref();
+setTimeout(() => { console.log("FAIL took more than 90 seconds"); process.exit(1); }, 90000).unref();
 
 let failed = false;
 const say = (name, ok, detail) => {
@@ -15,7 +16,22 @@ const say = (name, ok, detail) => {
     console.log(ok ? "ok  " : "FAIL", name, detail);
 };
 
-// What the box shows below its header, which may stick: the rows with content, the last one's place and whether an empty spacer is in it
+// A line to the app that holds every piece back for `delay` ms, in both directions
+function slowLine(delay) {
+    const carry = (from, to) => {
+        from.on("data", piece => setTimeout(() => to.write(piece), delay));
+        from.on("end", () => setTimeout(() => to.end(), delay));
+        from.on("error", () => to.destroy());
+    };
+    const server = net.createServer(client => {
+        const app = net.connect(port, "127.0.0.1");
+        carry(client, app);
+        carry(app, client);
+    });
+    return new Promise(done => server.listen(0, "127.0.0.1", () => done(server.unref())));
+}
+
+// What the box shows below its header, which may stick
 const read = box => box.evaluate(element => {
     const view = element.getBoundingClientRect();
     const top = Math.max(view.top, element.querySelector("thead").getBoundingClientRect().bottom);
@@ -24,62 +40,112 @@ const read = box => box.evaluate(element => {
     const rows = [...element.querySelectorAll("tbody > tr.data-table-row:not([aria-hidden])")].filter(inView);
     return {
         rows: rows.length,
+        first: Number(rows[0]?.getAttribute("aria-rowindex") ?? 0),
         last: Number(rows.at(-1)?.getAttribute("aria-rowindex") ?? 0),
         blank: [...element.querySelectorAll("tbody > tr:empty")].some(inView),
-        height: element.scrollHeight,
+        top: Math.round(element.scrollTop),
         count: Number(element.querySelector("table").getAttribute("aria-rowcount"))
     };
 });
 
-async function check(name, box, act, expect = () => true) {
-    await act();
-    await pause(1500);
-    const seen = await read(box);
-    say(name, seen.rows > 5 && !seen.blank && expect(seen), JSON.stringify(seen));
-    return seen;
-}
+const shows = seen => seen.rows > 5 && !seen.blank;
+const newestOnTop = seen => shows(seen) && seen.top === 0 && seen.first === 2;
 
-async function open(page, path) {
-    await page.goto(base + path);
+async function open(page, url) {
+    await page.goto(url);
     const box = page.locator(".data-table").first();
     await box.locator("tbody > tr.data-table-row:not([aria-hidden])").first().waitFor({ timeout: 15000 });
     await pause(500);
     return box;
 }
 
-async function run(browser) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Takes the scrollbar's thumb, at the top or wherever the last drag left it, down to the end
+async function dragToEnd(page, box) {
+    const { x, y, width, height, at } = await box.evaluate(element => {
+        const rect = element.getBoundingClientRect();
+        const thumb = element.clientHeight / element.scrollHeight * element.clientHeight;
+        const at = element.scrollTop / element.scrollHeight * element.clientHeight + Math.max(thumb, 17) / 2;
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, at };
+    });
+    await page.mouse.move(x + width - 6, y + at);
+    await page.mouse.down();
+    await page.mouse.move(x + width - 6, y + height + 100, { steps: 5 });
+    await page.mouse.up();
+}
 
-    let box = await open(page, "/request-log");
+const sequences = {
+    "End": [["End", shows]],
+    "End, Home": [["End", shows], ["Home", newestOnTop]],
+    "End twice": [["End", shows], ["End", shows]],
+    "scrollbar to the end twice": [["drag", shows], ["drag", shows]]
+};
+
+// Each sequence on a page of its own, so one tells nothing about the next
+async function log(browser, line, base, settle) {
+    await Promise.all(Object.entries(sequences).map(async ([name, steps]) => {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+        const box = await open(page, `${base}/request-log`);
+        await box.focus();
+        const told = [];
+        for (const [action, expect] of steps) {
+            if (action === "drag") await dragToEnd(page, box);
+            else await page.keyboard.press(action);
+            await pause(settle);
+            const seen = await read(box);
+            told.push({ action, ok: expect(seen), ...seen });
+        }
+        say(`${line}: ${name}`, told.every(step => step.ok), JSON.stringify(told.map(({ ok, ...step }) => step)));
+        await page.close();
+    }));
+}
+
+// End from a row's own control reaches further every time, and then nothing loads by itself
+async function further(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const box = await open(page, `${base}/request-log`);
     await box.locator("tbody button").first().focus();
     let last = 0;
-    const further = seen => { const is = seen.last > last; last = seen.last; return is; };
-    for (let i = 1; i <= 3; i++)
-        await check(`log, End ${i} from a row`, box, () => page.keyboard.press("End"), further);
+    for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("End");
+        await pause(1500);
+        const seen = await read(box);
+        say(`log: End ${i} from a row`, shows(seen) && seen.last > last, JSON.stringify(seen));
+        last = seen.last;
+    }
+    await pause(2000);
+    const later = await read(box);
+    say("log: nothing loads by itself", later.last === last, JSON.stringify(later));
+    await page.close();
+}
 
-    box = await open(page, "/request-log");
+async function jobPages(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const box = await open(page, base + counted);
     await box.focus();
-    last = 0;
-    let seen;
-    for (let i = 1; i <= 3; i++)
-        seen = await check(`log, End ${i} from the box`, box, () => page.keyboard.press("End"), further);
-    await check("log, then nothing loads by itself", box, () => pause(1500), now => now.height === seen.height);
-    await check("log, Home", box, () => page.keyboard.press("Home"), now => now.last < 40);
-    await box.hover();
-    await check("log, a fling of the wheel after Home", box, () => page.mouse.wheel(0, 100000));
-    await check("log, jump of the scrollbar", box, () => box.evaluate(e => e.scrollTop = e.scrollHeight));
-    await check("log, jump back into the middle", box, () => box.evaluate(e => e.scrollTop = e.scrollHeight / 3));
-
-    box = await open(page, counted);
-    await box.focus();
-    await check("job pages, End reaches the last", box, () => page.keyboard.press("End"), now => now.last === now.count);
-    await check("job pages, Home", box, () => page.keyboard.press("Home"), now => now.last < 40);
+    await page.keyboard.press("End");
+    await pause(2500);
+    const end = await read(box);
+    say("job pages: End reaches the last", shows(end) && end.last === end.count, JSON.stringify(end));
+    await page.keyboard.press("Home");
+    await pause(1500);
+    const home = await read(box);
+    say("job pages: Home", newestOnTop(home), JSON.stringify(home));
+    await page.close();
 }
 
 (async () => {
-    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
+    // Headless Chromium hides the scrollbars unless told not to
+    const browser = await chromium.launch({
+        executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium",
+        ignoreDefaultArgs: ["--hide-scrollbars"]
+    });
     try {
-        await run(browser);
+        const direct = `http://127.0.0.1:${port}`;
+        const slow = `http://127.0.0.1:${(await slowLine(150)).address().port}`;
+        await log(browser, "direct", direct, 1500);
+        await log(browser, "150 ms each way", slow, 3000);
+        await further(browser, direct);
+        await jobPages(browser, direct);
     } finally {
         await browser.close();
     }
