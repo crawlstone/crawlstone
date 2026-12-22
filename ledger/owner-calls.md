@@ -27,7 +27,7 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 20 | Actions on a page that redirects to another host, such as `login.example.com` | not run, with a warning: the caller names that address itself | say so if a list of allowed hosts is wanted |
 | 21 | Cancelling a job that has already ended doesn't stop its waiting webhook events | left so | say so, and the cancel stops them too |
 | 22 | Thumbnails of image hits in the playground | none, links alone: loading them tells foreign sites who looks | say so |
-| 24 | A model that hangs or fails in a job | the page stays with a warning, the job ends completed; each call may hold a worker up to 90 s (`Llm:TimeoutSeconds`) until S28E moves it out | say if such a job should fail |
+| 24 | A model that hangs or fails in a job | the page stays with a warning, the job ends completed; a waiting call holds no worker of other jobs any more | say if such a job should fail |
 | 25 | The cache of sitemaps has no total limit, a site can name 200 files of 2 MB, kept a day | none, as for the page cache | ask for a limit |
 | 26 | Metadata of a webhook on `/v2` comes back as texts (`3` as `"3"`) | texts, as native jobs keep them | say so if a receiver compares types |
 | 27 | An equal start on `/v2` within 10 s without an idempotency key | is the first job, even when that has ended | say so if repeats must start anew |
@@ -53,3 +53,5 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 47 | A finished page with a menu and one sentence, such as "No results" | waits 5 s, carries a warning and is not cached | lower `MaxSettleMs` |
 | 48 | Webhook events while no signing secret is set | wait twelve hours, then are given up | set the secret; say so if they should wait longer |
 | 49 | What the main content leaves out | readers' comments below an article, newsletter boxes, consent texts, and cards of a homepage that are mostly links | ask with `mainOnly` false for a page, or say which should stay |
+| 50 | The whole test suite takes 9 to 10 minutes on 4 cores, the plan asks for 5 | accepted: it is work, not waiting, and each dear test guards against a page that ends Flint | give the machine more cores |
+| 51 | Calls to the model: 16 pages at once, half of them for jobs (`Llm:ConcurrentPages`) | as built; the wait counts into a page's duration, and a call cut off by a stop after 30 s loses a page whose actions ran | set it to what your endpoint bears |

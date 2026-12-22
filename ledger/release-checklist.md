@@ -33,7 +33,7 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S22:** page `/api-keys`. No setting, table or package.
 - **S26:** page `/proxies`. No setting, table or package.
 - **F13:** nothing to do; crawls run actions on the named site alone.
-- **S13:** field `Tokens` of `RequestRecord`; settings `Llm:*` (`BaseUrl`, `ApiKey`, `Model`, limits, `Temperature`, `StructuredOutput`); package `NJsonSchema` unused so far.
+- **S13:** field `Tokens` of `RequestRecord`; settings `Llm:*` (`BaseUrl`, `ApiKey`, `Model`, limits, `Temperature`, `StructuredOutput`).
 - **S20:** `/v2/crawl`, `/v2/batch/scrape`, `/v2/map` with their status routes; set `Flint__PublicUrl` to the public address, or webhooks carry paths instead of links.
 - **S24:** page `/playground`; package Markdig 1.8.0 (BSD-2-Clause). **F17, S28A:** nothing to do.
 - **S27A:** `FLINT_MEMORY`, `FLINT_COMMAND_TIMEOUT`; at least 4 GB for Flint, 8 GB for the server; `docs/operations.md` leads through the deployment.
@@ -51,3 +51,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S28E-2:** index on `JobPage (JobId, Place)`, built at start. **F24:** nothing to do.
 - **F25, F22-1:** nothing to do.
 - **F21:** nothing to do.
+- **S28E-3:** setting `Llm:ConcurrentPages` (16); the packages NJsonSchema, Newtonsoft.Json and Namotion.Reflection are gone. **S28C:** nothing to do.

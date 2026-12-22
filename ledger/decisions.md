@@ -1085,3 +1085,13 @@ open and nobody owned:
   meta.discourse.org, so S29 finds no known red live test any more.
 - Left so: sliders whose headlines stand in `li > a > figure`, doubled numbers of paragraphs on ris.bka.gv.at, a shop's menu on a page with little text.
 - **→ S30.** 30 §4 describes the old rule for the main content; the new one stands in `reports/F21.md`, "The class".
+
+## S28C landed, S28E's third part (2026-12-22, 23:30 UTC)
+
+- D20, D72, D77, D90, D95 and D108 are closed, `PathPatternsTests` without a known cause: whoever sees it red keeps the message. The suite's 5 minutes
+  (70 §9) are given up: owner call 50.
+- The model stands outside a job's worker; `NJsonSchema` is gone. S28E goes on with D60, D111, L12, L18 and `?limit=ten`.
+- **The PDF test, F15:** S28C's reading is that the wait for fonts ends because the page leaves, and Chrome prints in that moment; `PagePrinter` could ask once more.
+- **→ S28, small:** `AuditProjection.InMicroseconds` has a twin in `PostgresTime`; the six real seconds in
+  `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
+- **→ S30.** 30 §8 names `NJsonSchema`, 40 §2 lacks the places of the model, 70 §9 the time of the suite.
