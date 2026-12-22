@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using Flint.Features.Activity;
 using Flint.Features.Compat;
+using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
 using Flint.Tests.Features.Mapping.Support;
 using Flint.Tests.Infrastructure.Errors.Support;
@@ -44,17 +46,35 @@ public class PostCompatMapEndpointTests(MappingFixture fixture) : MappingTestBas
     }
 
     [Fact]
-    public async Task Given_A_Limit_The_Answer_Warns_That_There_Is_More()
+    public async Task Given_An_Ignored_Option_And_A_Limit_Both_Are_Warned_Of_And_Recorded()
     {
         // Arrange
         var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<a href='/a'>A</a><a href='/b'>B</a>"));
 
         // Act
-        var result = await SendAsync($$"""{ "url": "{{site.Url("/")}}", "limit": 1 }""", 200);
+        var result = await SendAsync($$"""{ "url": "{{site.Url("/")}}", "limit": 1, "location": { } }""", 200);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
 
         // Assert
+        record.Kind.Should().Be(RequestKind.Map);
+        record.Target.Should().Be(site.Url("/").AbsoluteUri);
+        record.Warnings.Should().HaveCount(2);
+        Body(result)["warning"]!.GetValue<string>().Should().Contain("`location`");
         Body(result)["links"]!.AsArray().Should().ContainSingle();
         Body(result)["warning"]!.GetValue<string>().Should().Contain("limit of 1");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Map_It_Is_Recorded_As_Failed()
+    {
+        // Act
+        var result = await SendAsync("""{ "url": "https://a.test", "limit": 0 }""", 400);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Kind.Should().Be(RequestKind.Map);
+        record.Target.Should().Be("https://a.test/");
+        record.Outcome.Should().Be(RequestOutcome.Failed);
     }
 
     private async Task<IScenarioResult> SendAsync(string body, int status)

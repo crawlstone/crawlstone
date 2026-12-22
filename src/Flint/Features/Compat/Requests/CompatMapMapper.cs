@@ -8,8 +8,9 @@ internal static class CompatMapMapper
 {
     private static readonly HashSet<string> OfCrawls = new(StringComparer.Ordinal)
     {
-        "allowExternalLinks", "allowSubdomains", "crawlEntireDomain", "delay", "excludePaths", "includePaths",
-        "maxConcurrency", "maxDiscoveryDepth", "regexOnFullURL", "scrapeOptions", "webhook"
+        "allowExternalLinks", "allowSubdomains", "crawlEntireDomain", "delay", "excludePaths", "ignoreRobotsTxt",
+        "includePaths", "maxConcurrency", "maxDiscoveryDepth", "prompt", "regexOnFullURL", "robotsUserAgent",
+        "scrapeOptions", "webhook"
     };
 
     public static MappedMap Of(CompatMapRequest sent)
@@ -30,11 +31,14 @@ internal static class CompatMapMapper
             UseCache = sent.IgnoreCache is not true
         };
 
+        var others = sent.Others
+            .Where(option => !OfCrawls.Contains(option.Key))
+            .ToDictionary(option => option.Key, option => option.Value);
         var warnings = sent.Others
             .Where(option => option.Value.ValueKind is not JsonValueKind.Null)
             .Select(option => WarningOf(option.Key))
             .OfType<string>()
-            .Concat(UnsupportedOptions.WarningsOf(sent.Others));
+            .Concat(UnsupportedOptions.WarningsOf(others));
 
         return new MappedMap(request, [.. warnings]);
     }
