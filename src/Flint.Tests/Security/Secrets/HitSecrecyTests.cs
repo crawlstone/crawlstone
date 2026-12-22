@@ -23,12 +23,17 @@ public class HitSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture)
         ];
         Fixture.Hits = ProviderAnswers.SearXng([.. urls.Select(url => ProviderAnswers.SearXngHit(url.AbsoluteUri))]);
 
+        var headers = new Dictionary<string, string>
+        {
+            ["X-Kunde"] = Secrets.Header
+        };
+
         var request = new
         {
             query = Secrets.Name,
             scrape = new
             {
-                request = new { headers = Headers }
+                request = new { headers }
             }
         };
 
