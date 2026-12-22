@@ -11,13 +11,11 @@ using Microsoft.Extensions.Options;
 namespace Flint.Features.ApiKeys.Pages;
 
 /// <summary>
-/// The keys and what can be done with them. A change tells the other open pages of this instance, and requests bring
-/// the last use up to date, without touching what an open dialog holds.
+/// The keys and what can be done with them. A change, whoever makes it on this instance, shows without a reload, and
+/// requests bring the last use up to date, without touching what an open dialog holds.
 /// </summary>
 public sealed partial class ApiKeysPage : IDisposable
 {
-    private const string Topic = "api-keys";
-
     private static readonly TimeSpan ChangeInterval = TimeSpan.FromMilliseconds(200);
 
     // The last use is written every ten seconds, so a shorter wait would find nothing new
@@ -85,7 +83,7 @@ public sealed partial class ApiKeysPage : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _live.Add(Follow(Topic, ChangeInterval));
+        _live.Add(Follow(ApiKeyAdministration.LiveTopic, ChangeInterval));
         _live.Add(Follow(LiveTopics.Requests, UseInterval));
 
         var authentication = await Authentication;
@@ -175,7 +173,6 @@ public sealed partial class ApiKeysPage : IDisposable
     private async Task ChangedAsync()
     {
         _hasChanged = true;
-        Feed.Publish(new LiveUpdate(Topic));
         await LoadFirstAsync();
     }
 

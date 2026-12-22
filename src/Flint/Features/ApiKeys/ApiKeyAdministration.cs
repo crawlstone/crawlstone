@@ -1,5 +1,6 @@
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Live;
 using Flint.Infrastructure.Persistence;
 
 namespace Flint.Features.ApiKeys;
@@ -8,11 +9,14 @@ namespace Flint.Features.ApiKeys;
 /// The one way to change keys, in force for the next request on every instance. A refusal is a `FlintException`. No
 /// Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear. A change
 /// takes the key as whoever asks saw it, and is refused when somebody else changed the same meanwhile: they may hold a
-/// new secret that nobody could show them again.
+/// new secret that nobody could show them again. Every change that was saved is told on the live feed.
 /// </summary>
 public sealed class ApiKeyAdministration(
-    ApiKeyStorage storage, Ids ids, TimeProvider time, ILogger<ApiKeyAdministration> logger)
+    ApiKeyStorage storage, Ids ids, TimeProvider time, ILiveFeed live, ILogger<ApiKeyAdministration> logger)
 {
+    // What the open pages that show keys follow
+    public const string LiveTopic = "api-keys";
+
     // How long the old secret works after a rotation, unless the member picks another time
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromHours(24);
 
@@ -40,6 +44,7 @@ public sealed class ApiKeyAdministration(
 
         session.Events.StartStream<ApiKey>(id, issued);
         await storage.SaveAsync(session, id, secret, cancellationToken);
+        Tell();
         logger.LogInformation("Issued the API key {KeyId}", id);
 
         return new IssuedApiKey(id, name, secret);
@@ -60,6 +65,7 @@ public sealed class ApiKeyAdministration(
         await storage.CheckNameIsFreeAsync(session, newName, seen.Id, cancellationToken);
         stream.AppendOne(new ApiKeyRenamed(key.Name, newName));
         await storage.SaveAsync(session, cancellationToken);
+        Tell();
     }
 
     /// <summary>Requests per minute, or null for the setting's.</summary>
@@ -79,6 +85,7 @@ public sealed class ApiKeyAdministration(
 
         stream.AppendOne(new ApiKeyLimitChanged(key.RequestsPerMinute, limit));
         await storage.SaveAsync(session, cancellationToken);
+        Tell();
     }
 
     /// <summary>
@@ -104,6 +111,7 @@ public sealed class ApiKeyAdministration(
         var oldExpiresAt = EndOfOldSecret(key, now, grace);
         stream.AppendOne(new ApiKeyRotated(secret.Hash, secret.LastFour, oldExpiresAt));
         await storage.SaveAsync(session, id, secret, cancellationToken);
+        Tell();
         logger.LogInformation("Rotated the API key {KeyId}", id);
 
         return new IssuedApiKey(id, key.Name, secret, oldExpiresAt);
@@ -122,8 +130,11 @@ public sealed class ApiKeyAdministration(
 
         stream.AppendOne(new ApiKeyRevoked());
         await storage.SaveAsync(session, cancellationToken);
+        Tell();
         logger.LogInformation("Revoked the API key {KeyId}", id);
     }
+
+    private void Tell() => live.Publish(new LiveUpdate(LiveTopic));
 
     private static ApiKey Unrevoked(ApiKey key) =>
         key.RevokedAt is null

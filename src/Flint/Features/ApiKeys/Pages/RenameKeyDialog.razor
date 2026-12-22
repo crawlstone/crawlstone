@@ -31,7 +31,7 @@
     private ToastService Toasts { get; set; } = null!;
 
     private string? ChangedNote =>
-        Key.Name == Opened.Name
+        IsOwnChangeUnderWay || Key.Name == Opened.Name
             ? null
             : $"Someone renamed it to {Key.Name} in the meantime.";
 

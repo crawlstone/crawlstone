@@ -6,12 +6,11 @@ using Flint.Infrastructure.Live;
 using Flint.Tests.Features.ApiKeys.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Tests.Features.ApiKeys.Pages.Support;
 
-// The page against the real host and its database, told of changes by a live feed of its own
+// The page against the real host and its database, with the host's live feed, which the administration publishes on
 public abstract class ApiKeysPageTestBase : ComponentTestBase, IClassFixture<ApiKeysPageFixture>, IAsyncLifetime
 {
     private readonly ApiKeysPageFixture _fixture;
@@ -21,7 +20,7 @@ public abstract class ApiKeysPageTestBase : ComponentTestBase, IClassFixture<Api
     {
         _fixture = fixture;
         Services.AddUi();
-        Services.AddSingleton<ILiveFeed>(Feed);
+        Services.AddSingleton(Feed);
         Services.AddSingleton<TimeProvider>(fixture.Clock);
         Services.AddSingleton(fixture.Host.Services.GetRequiredService<IOptionsMonitor<LimitsOptions>>());
         Services.AddSingleton(Keys);
@@ -33,7 +32,7 @@ public abstract class ApiKeysPageTestBase : ComponentTestBase, IClassFixture<Api
 
     protected ApiKeysPageFixture Fixture => _fixture;
 
-    protected LiveFeed Feed { get; } = new(NullLogger<LiveFeed>.Instance);
+    protected ILiveFeed Feed => _fixture.Host.Services.GetRequiredService<ILiveFeed>();
 
     protected ApiKeyAdministration Keys => _fixture.Host.Services.GetRequiredService<ApiKeyAdministration>();
 

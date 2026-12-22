@@ -18,7 +18,7 @@ public sealed class ApiKeysPageFailureTests : ApiKeysPageTestBase
     {
         var storage = new ApiKeyStorage(_away, NullLogger<ApiKeyStorage>.Instance);
         var unread = new ApiKeyAdministration(
-            storage, new Ids(fixture.Clock), fixture.Clock, NullLogger<ApiKeyAdministration>.Instance);
+            storage, new Ids(fixture.Clock), fixture.Clock, Feed, NullLogger<ApiKeyAdministration>.Instance);
 
         // The last registration wins
         Services.AddSingleton(unread);

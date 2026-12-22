@@ -119,6 +119,20 @@ public class ApiKeysPageTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
     }
 
     [Fact]
+    public async Task Given_A_Key_Issued_By_Another_Caller_The_List_Shows_It()
+    {
+        // Arrange
+        var cut = await RenderEmptyAsync();
+
+        // Act
+        await IssueAsync();
+        Fixture.Clock.Advance(TimeSpan.FromMilliseconds(200));
+
+        // Assert
+        await cut.WaitForStateAsync(() => cut.Markup.Contains(Key.Name.Default), Timeouts.Render);
+    }
+
+    [Fact]
     public async Task Given_An_Address_Asking_To_Issue_It_Opens_The_Dialog_And_Drops_The_Question()
     {
         // Arrange

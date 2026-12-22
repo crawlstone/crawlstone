@@ -39,7 +39,7 @@
     private int Default => Limits.CurrentValue.RequestsPerMinute;
 
     private string? ChangedNote =>
-        Key.RequestsPerMinute == Opened.RequestsPerMinute
+        IsOwnChangeUnderWay || Key.RequestsPerMinute == Opened.RequestsPerMinute
             ? null
             : $"Someone changed the limit to {KeyWords.LimitOf(Key.RequestsPerMinute, Default)} in the meantime.";
 

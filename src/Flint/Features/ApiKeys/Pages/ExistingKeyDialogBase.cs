@@ -29,11 +29,14 @@ public abstract class ExistingKeyDialogBase : KeyDialogBase
     protected ApiKey Seen { get; private set; } = null!;
 
     protected string? RotatedNote =>
-        Key.Hash == Opened.Hash
+        IsOwnChangeUnderWay || Key.Hash == Opened.Hash
             ? null
             : "Someone rotated this key in the meantime.";
 
-    protected bool IsRevokedMeanwhile => Key.RevokedAt is not null && Opened.RevokedAt is null;
+    protected bool IsRevokedMeanwhile => !IsOwnChangeUnderWay && Key.RevokedAt is not null && Opened.RevokedAt is null;
+
+    // The list may show this dialog's own change before the change has answered: that is no news of somebody else
+    protected bool IsOwnChangeUnderWay => !IsOpen || (IsBusy && Issued is null);
 
     protected override void OnInitialized() => Opened = Seen = _asked = Key;
 
