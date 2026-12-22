@@ -1,0 +1,66 @@
+using System.Globalization;
+using System.Text.Json;
+using Flint.Features.Fetching;
+using Flint.Features.Settings;
+using Flint.Infrastructure.Errors;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Features.Extraction;
+
+/// <summary>Has the model read a line of text into JSON: address, key, model and structured output in one.</summary>
+internal sealed partial class ModelTrial(
+    IPageExtractor extractor, IOptionsMonitor<LlmOptions> options, NetworkClock clock, ILogger<ModelTrial> logger)
+    : ISettingsTest
+{
+    // Somebody waits at the button
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+
+    private static readonly PageText Page = new(
+        new Uri("https://example.com/"), "Test", "The apple is green.");
+
+    private static readonly JsonQuery Query = new(
+        Schema: JsonElement.Parse(
+            """
+            {
+              "type": "object",
+              "properties": { "color": { "type": "string" } },
+              "required": ["color"],
+              "additionalProperties": false
+            }
+            """),
+        Prompt: "The color of the apple.");
+
+    public string SettingPath => $"Llm:{nameof(LlmOptions.Model)}";
+
+    public string Name => "model";
+
+    public bool IsReady => extractor.IsConfigured;
+
+    public async Task<SettingsTestResult> RunAsync(CancellationToken cancellationToken)
+    {
+        var model = options.CurrentValue.Model.Trim();
+        var start = clock.Now;
+
+        try
+        {
+            await extractor.ExtractAsync(Page, Query, Limit, cancellationToken);
+            var seconds = clock.Since(start).TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture);
+
+            return new SettingsTestResult(true, $"{model} answered in {seconds} s.");
+        }
+        catch (FlintException failure)
+        {
+            return new SettingsTestResult(false, failure.Error.Message);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogUnexpected(exception.GetType().Name);
+            return new SettingsTestResult(
+                false, "The model could not be tried. The log of the server tells more.");
+        }
+    }
+
+    // The type alone: a message can quote the key or the answer
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The test of the language model failed with {Exception}")]
+    private partial void LogUnexpected(string exception);
+}

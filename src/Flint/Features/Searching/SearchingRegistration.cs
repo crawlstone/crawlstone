@@ -2,6 +2,7 @@ using System.Net;
 using Flint.Features.Fetching;
 using Flint.Features.Searching.Pipeline;
 using Flint.Features.Searching.Providers;
+using Flint.Features.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Searching;
@@ -21,6 +22,11 @@ public static class SearchingRegistration
             services.AddSingleton<ISearchProvider, SerperProvider>();
             services.AddOptions<SearchEndpoints>();
 
+            // Each under the setting without which the provider is not set up
+            services.AddTrial(SearchProviderKind.SearXng, "Search:SearXng:BaseUrl");
+            services.AddTrial(SearchProviderKind.Brave, "Search:Brave:ApiKey");
+            services.AddTrial(SearchProviderKind.Serper, "Search:Serper:ApiKey");
+
             // SearXNG stands in the private network, past which no proxy reaches it
             services.AddProviderClient(SearXngProvider.ClientName, _ => Handler(useProxy: false));
             services.AddProviderClient(BraveProvider.ClientName, HandlerToTheInternet);
@@ -28,6 +34,16 @@ public static class SearchingRegistration
 
             return services;
         }
+
+        private void AddTrial(SearchProviderKind kind, string settingPath) =>
+            services.AddSingleton<ISettingsTest>(provider =>
+            {
+                var tried = provider
+                    .GetServices<ISearchProvider>()
+                    .Single(candidate => candidate.Kind == kind);
+
+                return ActivatorUtilities.CreateInstance<ProviderTrial>(provider, tried, settingPath);
+            });
 
         // No loggers: they write each address, and Brave's holds the query
         private void AddProviderClient(string name, Func<IServiceProvider, HttpMessageHandler> handler) =>

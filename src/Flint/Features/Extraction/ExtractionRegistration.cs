@@ -1,6 +1,7 @@
 using System.Net;
 using Flint.Features.Extraction.Models;
 using Flint.Features.Fetching;
+using Flint.Features.Settings;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Extraction;
@@ -17,6 +18,7 @@ public static class ExtractionRegistration
             services.AddSingleton<ModelCalls>();
             services.AddSingleton<ModelConnections>();
             services.AddTransient<AnswerLimitHandler>();
+            services.AddSingleton<ISettingsTest, ModelTrial>();
             services.AddSingleton<IPageExtractor, PageExtractor>();
             services.AddSingleton<IChatClientFactory, OpenAiClientFactory>();
 

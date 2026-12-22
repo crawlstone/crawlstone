@@ -39,6 +39,9 @@ internal sealed class ProviderCooldowns : IDisposable
         _rests[provider] = new(_time.GetUtcNow() + pause, failure.Message, settings);
     }
 
+    /// <summary>For a provider that is known to answer again.</summary>
+    public void End(SearchProviderKind provider) => _rests.TryRemove(provider, out _);
+
     /// <summary>Why the provider rests, or null when it may be asked.</summary>
     public string? FindRest(SearchProviderKind provider) =>
         _rests.TryGetValue(provider, out var rest) && rest.Settings == Settings && rest.Until > _time.GetUtcNow()

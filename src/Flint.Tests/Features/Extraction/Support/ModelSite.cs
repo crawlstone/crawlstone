@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
+using Flint.Features.Settings;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
@@ -38,6 +39,8 @@ internal sealed class ModelSite : IAsyncDisposable
     public SiteHost Provider => _site.Host("127.0.0.1");
 
     public IPageExtractor Extractor => _services.GetRequiredService<IPageExtractor>();
+
+    public ISettingsTest Trial => _services.GetRequiredService<ISettingsTest>();
 
     public static async Task<ModelSite> StartAsync(ExtractionTestData data)
     {

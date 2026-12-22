@@ -1,0 +1,59 @@
+using Flint.Features.Extraction;
+using Flint.Features.Settings;
+using Flint.Tests.Features.Extraction.Support;
+
+namespace Flint.Tests.Features.Extraction;
+
+public class ModelTrialTests : UnitTestBase
+{
+    private ExtractionTestData Extraction => Data.Of<ExtractionTestData>();
+
+    [Fact]
+    public async Task Given_A_Model_That_Answers_It_Works_And_Is_Named()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.Answer("""{"color":"green"}"""));
+
+        // Act
+        var result = await site.Trial.RunAsync(Ct);
+
+        // Assert
+        result.Works.Should().BeTrue(result.Message);
+        result.Message.Should().StartWith($"{Extraction.Model} answered in ");
+        site.Provider.Requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Key_It_Says_So_Without_The_Key()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        var refusal = new
+        {
+            error = new { message = $"Incorrect API key provided: {Extraction.Key}" }
+        };
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.Json(refusal, 401));
+
+        // Act
+        var result = await site.Trial.RunAsync(Ct);
+
+        // Assert
+        result.Should().Be(new SettingsTestResult(false, "The model provider refused the key."));
+    }
+
+    [Fact]
+    public async Task Given_A_Model_That_Writes_No_Json_It_Does_Not_Work()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.Answer("green"));
+
+        // Act
+        var result = await site.Trial.RunAsync(Ct);
+
+        // Assert
+        result.Works.Should().BeFalse();
+        result.Message.Should().Contain("does not fit");
+    }
+}
