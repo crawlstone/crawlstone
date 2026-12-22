@@ -11,6 +11,10 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
     {
         await using var session = store.QuerySession();
         var jobs = Matching(session.Query<Job>(), filter);
+        int? total = cursor is null
+            ? await jobs.CountAsync(cancellationToken)
+            : null;
+
         if (ListRules.IdOf(cursor) is { } after) jobs = jobs.Where(job => job.Id.CompareTo(after) < 0);
 
         var found = await jobs
@@ -26,7 +30,7 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
             ? ListRules.CursorOf(shown[^1].Id)
             : null;
 
-        return new JobRowSlice(rows, next);
+        return new JobRowSlice(rows, next, total);
     }
 
     public async Task<int> CountUnshownAsync(

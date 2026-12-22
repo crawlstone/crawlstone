@@ -96,7 +96,8 @@ public sealed partial class JobPagesTable : IAsyncDisposable
         if (request.Cursor is not null && slice.Next is null)
             _readEnd = slice.Pages is [.., var last] ? last.Ordinal : after;
 
-        return new DataTablePage<JobPageRow>(slice.Pages, slice.Next?.ToString(CultureInfo.InvariantCulture));
+        return new DataTablePage<JobPageRow>(
+            slice.Pages, slice.Next?.ToString(CultureInfo.InvariantCulture), slice.Total);
     }
 
     private ShownPages ShownOf(DataTablePage<JobPageRow> first) =>

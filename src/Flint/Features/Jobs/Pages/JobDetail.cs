@@ -72,6 +72,8 @@ internal sealed class JobDetail(
             Failed = summary.Failed,
             Skipped = progress?.Skipped ?? 0,
             HasWebhook = progress?.WebhookEvents.Count > 0,
+            TellsWebhookOfCancel =
+                progress is { TellsOfCancel: true } && progress.WebhookEvents.Contains(WebhookEvent.Completed),
             KeptFor = TimeSpan.FromHours(options.CurrentValue.RetentionHours)
         };
     }
@@ -81,6 +83,10 @@ internal sealed class JobDetail(
     {
         await using var session = store.QuerySession();
         var query = Filtered(session.Query<JobPage>(), jobId, state);
+        int? total = after is null
+            ? await query.CountAsync(cancellationToken)
+            : null;
+
         if (after is { } last) query = query.Where(page => page.Ordinal > last);
 
         var pages = await query
@@ -92,7 +98,7 @@ internal sealed class JobDetail(
             .Select(RowOf)
             .ToList();
 
-        return new JobPageSlice(rows, pages.Count > count ? rows[^1].Ordinal : null);
+        return new JobPageSlice(rows, pages.Count > count ? rows[^1].Ordinal : null, total);
     }
 
     public async Task<int> CountUnshownPagesAsync(

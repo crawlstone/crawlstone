@@ -73,6 +73,7 @@ public class JobListTests(JobListFixture fixture) : TestBase(fixture), IClassFix
         List<Guid> read = [.. first.Rows.Concat(second.Rows).Select(row => row.Id)];
         read.Should().Equal(jobs.Select(job => job.Id).OrderDescending());
         second.NextCursor.Should().BeNull();
+        first.Total.Should().Be(5);
     }
 
     [Fact]

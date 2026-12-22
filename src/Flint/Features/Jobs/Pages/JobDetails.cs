@@ -44,6 +44,9 @@ public sealed record JobDetails
 
     public bool HasWebhook { get; init; }
 
+    // As jobs of Firecrawl's clients do
+    public bool TellsWebhookOfCancel { get; init; }
+
     // How long results stay readable after the end
     public TimeSpan KeptFor { get; init; }
 

@@ -110,6 +110,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         second.Pages.Select(page => page.Ordinal).Should().Equal(3, 4);
         last.Pages.Select(page => page.Ordinal).Should().Equal(5);
         last.Next.Should().BeNull();
+        new[] { first.Total, second.Total }.Should().Equal(5, null);
     }
 
     [Fact]
@@ -127,6 +128,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         failed.Pages.Select(page => (page.Url.AbsolutePath, page.ErrorCode)).Should().Equal(("/2", "internal"));
+        failed.Total.Should().Be(1);
     }
 
     [Fact]

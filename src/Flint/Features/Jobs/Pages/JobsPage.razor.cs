@@ -110,7 +110,7 @@ public sealed partial class JobsPage : IAsyncDisposable
     {
         var slice = await Jobs.ListAsync(filter, request.Cursor, request.Count, ct);
 
-        return new DataTablePage<JobRow>(slice.Rows, slice.NextCursor);
+        return new DataTablePage<JobRow>(slice.Rows, slice.NextCursor, slice.Total);
     }
 
     private Task ShowAsync(string name, string? value)
