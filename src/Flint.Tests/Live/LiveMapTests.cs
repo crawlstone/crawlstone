@@ -24,6 +24,9 @@ public class LiveMapTests(PostgresServer server) : LiveTestBase(server)
         // Assert
         map.Warnings.Should().BeEmpty();
         map.Links.Should().HaveCountGreaterThan(150);
-        map.Links.Select(link => link.Url.AbsoluteUri).Should().OnlyHaveUniqueItems().And.Contain("https://htmx.org/docs/");
+
+        var addresses = map.Links.Select(link => link.Url.AbsoluteUri).ToList();
+        addresses.Should().OnlyHaveUniqueItems();
+        addresses.Should().Contain("https://htmx.org/docs/");
     }
 }
