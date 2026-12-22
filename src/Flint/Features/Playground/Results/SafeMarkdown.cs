@@ -15,9 +15,10 @@ internal static class SafeMarkdown
 
     private const int LowestHeading = 6;
 
-    // A table pads each row to its widest, so a small text can become a huge page
+    // The address of a link is written for each of its uses, so a small text can become a huge page
     private const int MaxHtmlLength = 2_000_000;
 
+    // A table pads each row to its widest, before anything is written
     private const int MaxTableCells = 20_000;
 
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
@@ -37,9 +38,9 @@ internal static class SafeMarkdown
 
             return Write(document);
         }
-        catch (ArgumentException)
+        catch (Exception exception) when (exception is ArgumentException or OutputTooLongException)
         {
-            // Markdig's word for blocks or inlines nested too deep
+            // The first is Markdig's word for blocks or inlines nested too deep
             return null;
         }
     }
@@ -70,9 +71,9 @@ internal static class SafeMarkdown
         }
     }
 
-    private static string? Write(MarkdownDocument document)
+    private static string Write(MarkdownDocument document)
     {
-        using var writer = new StringWriter();
+        using var writer = new BoundedWriter(MaxHtmlLength);
         var renderer = new HtmlRenderer(writer);
         Pipeline.Setup(renderer);
         renderer.ObjectRenderers.ReplaceOrAdd<Markdig.Renderers.Html.Inlines.LinkInlineRenderer>(new SafeLinks());
@@ -80,10 +81,7 @@ internal static class SafeMarkdown
             new SafeAutolinks());
 
         renderer.Render(document);
-        var html = writer.ToString();
 
-        return html.Length > MaxHtmlLength
-            ? null
-            : html;
+        return writer.ToString();
     }
 }

@@ -128,6 +128,25 @@ public class SafeMarkdownTests : UnitTestBase
         (html?.Length ?? 0).Should().BeLessThan(2_000_001);
     }
 
+    [Theory]
+    [InlineData(100_000)]
+    [InlineData(4_000)]
+    [InlineData(150_000)]
+    public void Given_One_Long_Address_Used_Many_Times_It_Ends_Soon_And_Small(int length)
+    {
+        // Arrange
+        var address = $"[x]: http://a.example/{new string('a', length)}\n\n";
+        var uses = string.Concat(Enumerable.Repeat("[x] ", (ShownText.MaxLength - address.Length) / 4));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        // Act
+        SafeMarkdown.Render(address + uses);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        // Assert
+        allocated.Should().BeLessThan(200_000_000);
+    }
+
     [Fact]
     public void Given_A_Table_That_Would_Be_Padded_To_Millions_Of_Cells_It_Is_Not_Rendered()
     {
