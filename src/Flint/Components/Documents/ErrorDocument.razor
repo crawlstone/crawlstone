@@ -1,5 +1,11 @@
 <Document Title="Page failed to load" Text="The server hit an error. Try again, or check the logs if it stays.">
     <Action>
-        <Button Href="@NavEntries.Home" Variant="ButtonVariant.Outline">Go to activity</Button>
+        <div class="document-actions">
+            @if (FailedAddress is { } address)
+            {
+                <Button Href="@address">Try again</Button>
+            }
+            <Button Href="@NavEntries.Home" Variant="ButtonVariant.Outline">Go to activity</Button>
+        </div>
     </Action>
 </Document>
