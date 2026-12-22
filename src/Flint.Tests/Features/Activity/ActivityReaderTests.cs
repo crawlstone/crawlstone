@@ -52,6 +52,30 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
         summary.Median.Should().NotBeNull();
     }
 
+    // The clock stands at a full hour, so the hours of the chart begin 23 hours ago
+    [Fact]
+    public async Task Given_Failures_Around_A_Day_Ago_It_Counts_Those_Their_Link_Opens()
+    {
+        // Arrange
+        await StoreAsync(
+            Failure("timeout", Now.AddHours(-24).AddMinutes(10)),
+            Failure("timeout", Now.AddHours(-24).AddMinutes(-10)));
+
+        var linked = new RequestFilter
+        {
+            Outcome = RequestOutcome.Failed,
+            Window = TimeSpan.FromHours(24)
+        };
+
+        // Act
+        var summary = await Reader.GetSummaryAsync(Ct);
+        var opened = await Host.Services.GetRequiredService<IRequestLogReader>().ListAsync(linked, null, 10, Ct);
+
+        // Assert
+        opened.Records.Should().ContainSingle();
+        summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 1));
+    }
+
     [Fact]
     public async Task Given_Two_Failed_Searches_In_A_Row_Search_Is_Not_Called_Down()
     {

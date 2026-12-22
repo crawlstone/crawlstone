@@ -104,7 +104,9 @@ internal sealed class ActivityReader(
             .Select(index => HourOf(first.AddHours(index), counts))
             .ToList();
         var median = await MedianAsync(session, first, cancellationToken);
-        var failures = await FailuresAsync(session, first, cancellationToken);
+
+        // Not the chart's hours: their links open the last 24 hours to the minute
+        var failures = await FailuresAsync(session, now.AddHours(-HoursShown), cancellationToken);
 
         return new ActivitySummary(hours, median, failures);
     }
