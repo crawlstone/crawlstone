@@ -320,3 +320,18 @@ All accepted, for fix slice F3 (strong, high; owns F:Proxies, F:Fetching), befor
 - **R10-8.** `Proxies/Health/ProxyHealth.cs:80`: an older success does not wipe a newer failure; keep `LastFailureAt`.
 - **R10-9.** `Fetching/Browsing/ChromeRecords.cs:40,62`: one folder that can't be deleted doesn't end the sweep; its note goes last.
 - **R10-10.** `LadderTests.cs:178` also asserts a lower bound of the share.
+
+## Code review of S09 (2026-12-22)
+
+All accepted, for fix slice F4 (feature; owns `src/Flint/Components/`, `src/Flint/wwwroot/`, their tests, `tools/qa/`), before S21. Paths under
+`Components/`.
+
+- **R9-1, high.** `Ui/Forms/Select.razor:46`, `Ui/Overlays/Combobox.razor:57`, `CommandPalette.razor:97`, `DropdownMenu.razor:62,89`: hovering
+  and the wheel send every event to the server. A small JS listener calls .NET only when the hovered option changes, or CSS does it.
+  Test with a count of circuit messages in `tools/qa`; a convention test refuses `@onpointermove`, `@onmousemove`, `@onwheel`, `@onscroll`.
+- **R9-2, R9-3, R9-4.** `DropdownMenu.razor.cs:119`, `CommandPalette.razor.cs:170`, `Select.razor.cs:122,242`, `Combobox.razor.cs:133`: the chosen
+  and the active item are kept as the item, never as its index, or a list that changes in between runs another item's action, such as
+  "Revoke". Tests: the list changes during the await, shrinks, and reorders.
+- **R9-5, R9-6, R9-7.** One shared base for JS modules: caches the import task, tolerates `JSException`, `JSDisconnectedException` and
+  `TaskCanceledException`, releases everything on dispose, also during a pending import. `PreventedKeys`, `ClipboardModule`,
+  `OverlayModule`, `CommandCenter` and `ShellLayout` use it.

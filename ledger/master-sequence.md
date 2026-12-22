@@ -25,7 +25,8 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05, F1 | risky | landed ace29f4..e978d20, 2007 tests, reviewed |
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | landed 59e7f8a..9f4406e, 2322 tests, reviewed |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests; for R6 F:Scraping, F:Activity | S06 | risky | landed 81773cb..3bf52b9, 2572 tests, reviewed |
-| S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | landed 32054ee..c8e2552, 3216 tests, UX passed by D57 |
+| S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | landed 32054ee..c8e2552, 3216 tests, UX passed by D57, reviewed |
+| F4 | Fixes R9-1 to R9-7: pointer events, chosen items, JS modules | `decisions.md` | `src/Flint/Components/`, `src/Flint/wwwroot/`, tests of them, `tools/qa/` | S09 | feature | |
 | S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | landed 2c48a06..6c8a34d, 2778 tests, reviewed |
 | F3 | Fixes R10-1 to R10-10: a site can rest a proxy, import, health | `decisions.md` | F:Proxies, F:Fetching | S10 | escalated defect | |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, F3 | feature | |
@@ -38,10 +39,10 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
 | S19 | Webhooks | 40 §8 | F:Jobs | S17 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
-| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/` | S06, S09 | feature, UI | |
+| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/` | S06, F4 | feature, UI | |
 | S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
-| S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, S09 | feature, UI | |
+| S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |
 | S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/` | S19, S21 | feature, UI | |
 | S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/` | F3, S21 | feature, UI | |
 | S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, `src/Flint/Features/Fetching/Browser*`, tests of both, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
