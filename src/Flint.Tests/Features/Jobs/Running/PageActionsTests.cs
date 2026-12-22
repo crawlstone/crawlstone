@@ -90,7 +90,30 @@ public class PageActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_Two_Instances_That_Take_The_Same_Page_Only_One_Runs_Its_Actions()
+    public async Task Given_Two_Instances_That_Run_The_Same_Page_The_Site_Sees_One_Visit()
+    {
+        // Arrange
+        var held = new HeldPages(2);
+        var site = NewSite();
+        site.Act = Begin;
+        site.Answer = held.AnswerAsync;
+        var page = await GivenPageAsync(site);
+
+        // Act
+        var here = Runner.RunAsync(page, Ct);
+        var there = Another.RunAsync(page, Ct);
+        await Task.WhenAny(here, there, held.Arrived);
+        held.Open();
+        await Task.WhenAll(here, there);
+        var pages = await PagesOfAsync(page.JobId);
+
+        // Assert
+        site.Visits.Should().ContainSingle();
+        pages[0].State.Should().NotBe(JobPageState.Dispatched);
+    }
+
+    [Fact]
+    public async Task Given_Two_Instances_That_Claim_The_Same_Page_Only_One_Gets_It()
     {
         // Arrange
         var actions = Service<PageActions>();
