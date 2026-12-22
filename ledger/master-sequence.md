@@ -39,7 +39,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping; for R12 F:Content | S06, S02 | feature | |
 | S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
-| S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/`; for R14 F:Searching; for D47 `src/Flint/Infrastructure/Http/` | S14, S08 | feature | |
+| S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/`; for R14 F:Searching; for D47 `src/Flint/Infrastructure/Http/` | S14, S08 | feature | building remotely, `slice/S15` |
 | S16 | Job engine and batch, native | 40 §1–§3 | F:Jobs; for D65 one line in `src/Flint/Features/Scraping/Scraper.cs` | S06 | risky | landed db8e138..47c4a71, 3584 tests before the rebase, reviewed |
 | S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | landed 5bc8412..e69ee5b, 3829 tests, reviewed |
 | F8 | Fixes RS17-1 to RS17-8: slow hosts with redirects, hostile sitemaps, killer pages | `decisions.md` | F:Jobs | S17 | escalated defect | landed a4d5af5..9fb1b9e, 3959 tests, 1 red (D92, not its own), reviewed |
@@ -50,10 +50,10 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed), reviewed |
 | F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | landed 696f4b6..b75b242, 4061 tests, reviewed |
 | S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/`; for RF10 `src/Flint/Infrastructure/Live/`, `src/Flint/Components/Ui/DataDisplay/` + tests, F:Activity | S04, S09, S21 | feature, UI | |
-| S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
+| S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | building remotely, `slice/S23` |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |
 | S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/`; for RF10-2 `src/Flint/Infrastructure/Live/`, `src/Flint/Components/Ui/DataDisplay/` + tests | S19, S21 | feature, UI | |
-| S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/`; for RF9 `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests | F9, S21 | feature, UI | |
+| S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/`; for RF9 `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests | F9, S21 | feature, UI | building remotely, `slice/S26` |
 | S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, `src/Flint/Features/Fetching/Browser*`, tests of both, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
 | S28 | Hardening: every row of 70 §6 and §7, open rulings, three green suites | 70 §6–§9 | `src/`; runs alone | S11–S27 | risky | |
 | S29 | Live smoke: public sites, SearXNG, both facades, every page; fixes what it finds | 00 §13 | any path; runs alone | S28 | feature | |

@@ -740,3 +740,9 @@ For escalation F13 (strong, xhigh), the first launch of the next session, after 
 - **D108 → S28.** The orchestrator's whole suite on the landed F12, run in three parts at once beside `dotnet format`: 4,343 tests, 4 red. D107;
   `LargePageTests` (D74) and `HostileInputTests` (`<pre>a</pre>`) at their 30 s limit, and one `EgressGatewayTests` case (502 for a GET that breaks
   off). The last three were green alone (47 of 47, and 5 of 5 runs), so they depend on load.
+
+## Remote builders (2026-12-22)
+
+- **D109.** Owner's decision, asked and answered in the bootstrap session: three more builders run as cloud sessions of their own and may push
+  temporary `slice/...` branches to origin, against §11 of the brief. S15, because S20 and all after it wait for it, S23 and S26, because
+  their paths touch neither F13 nor S22. S18 was the owner's first idea but waits for F13. How it works: `RESUME.md`, Remote builders.
