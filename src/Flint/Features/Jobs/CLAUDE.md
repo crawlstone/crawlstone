@@ -21,7 +21,7 @@ Addresses and sitemaps of a crawl stand in `../Mapping/CLAUDE.md`.
 - A webhook's events are rows (`WebhookDelivery`), told in `JobChange` and saved with it, never messages. One instance
   at a time delivers a job's lane (`WebhookLanes`), outside any transaction. A failure that is not the receiver's silence
   must not make the lane rest, or one bad event holds up the others. A missing signing secret does: it holds for all of
-  them, uses up no try and ends after a day.
+  them, uses up no try and ends after half a day.
 - Whatever writes or deletes a job's lane or its deliveries takes `WebhookLane.LockOf`, after the job's lock: `Store`
   brings back what a delete in between took away. A cancel only marks the lane; whoever takes it next gives up the rest.
 - In a test, patch a `Job` once it has ended: its end writes the document anew from what it loaded before.

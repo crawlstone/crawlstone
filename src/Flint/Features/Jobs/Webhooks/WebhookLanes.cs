@@ -83,7 +83,11 @@ internal sealed class WebhookLanes(
         if (change.IsHeldUp)
             logger.LogWarning("The events of job {JobId} wait: {Reason}", jobId, WebhookClient.NoSecret);
 
-        JobsTelemetry.Delivered(settled);
+        // Those that wait for a secret were not tried
+        JobsTelemetry.Delivered(
+        [
+            .. settled.Where(delivery => delivery is not { State: WebhookDeliveryState.Pending, Error: not null })
+        ]);
         Report(jobId, change.Loss);
     }
 

@@ -308,7 +308,7 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
     }
 
     [Fact]
-    public async Task Given_No_Secret_For_A_Day_The_Events_Are_Given_Up()
+    public async Task Given_No_Secret_For_Half_A_Day_The_Events_Are_Given_Up()
     {
         // Arrange
         await GivenNoSecretAsync();
@@ -322,6 +322,24 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         // Assert
         deliveries[0].State.Should().Be(WebhookDeliveryState.GivenUp);
         deliveries[0].Error.Should().Be(WebhookClient.NoSecret);
+    }
+
+    [Fact]
+    public async Task Given_A_Cancel_While_The_Events_Are_Found_Unsigned_The_Lane_Does_Not_Rest()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
+        await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1), isCancelled: true);
+        var job = await LoadAsync<Flint.Features.Jobs.Job>(id);
+        var batch = new WebhookBatch(hold, job!, await DeliveriesOfAsync(id));
+
+        // Act
+        await Service<WebhookLanes>().SettleAsync(batch, [WebhookResult.Unsigned(WebhookClient.NoSecret)], Ct);
+        var lane = await LoadAsync<WebhookLane>(id);
+
+        // Assert
+        (lane?.RestsUntil).Should().BeNull();
     }
 
     // As an instance has it whose stored secret lost its key
@@ -343,11 +361,12 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         return id;
     }
 
-    private async Task GivenHeldLaneAsync(Guid id, Guid hold, TimeSpan time)
+    private async Task GivenHeldLaneAsync(Guid id, Guid hold, TimeSpan time, bool isCancelled = false)
     {
         var lane = new WebhookLane
         {
-            Id = id
+            Id = id,
+            IsCancelled = isCancelled
         };
 
         await using var session = NewSession();

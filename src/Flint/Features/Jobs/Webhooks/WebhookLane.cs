@@ -9,8 +9,8 @@ public sealed record WebhookLane
     /// <summary>How long the events rest that nothing can sign, before the next look for a secret.</summary>
     public static readonly TimeSpan UnsignedRest = TimeSpan.FromMinutes(1);
 
-    /// <summary>How old an event gets without a secret before it is given up.</summary>
-    public static readonly TimeSpan LongestUnsigned = TimeSpan.FromDays(1);
+    /// <summary>How old an event gets without a secret before it is given up, well before its job expires.</summary>
+    public static readonly TimeSpan LongestUnsigned = TimeSpan.FromHours(12);
 
     // The job's
     public required Guid Id { get; init; }
@@ -73,11 +73,12 @@ public sealed record WebhookLane
             RestsUntil = null
         };
 
+    // A cancelled one is dropped at once
     public WebhookLane Unsigned(DateTimeOffset restsUntil) =>
         this with
         {
             IsUnsigned = true,
-            RestsUntil = restsUntil
+            RestsUntil = IsCancelled ? null : restsUntil
         };
 
     public WebhookLane Signed() =>
