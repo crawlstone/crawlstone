@@ -1,0 +1,110 @@
+namespace Flint.Features.Proxies.Health;
+
+/// <summary>How a proxy does, counted by all instances together.</summary>
+public sealed record ProxyHealth(Guid Id)
+{
+    public const string WrongPassword = "Rejected the credentials";
+
+    private static readonly TimeSpan LongestRest = TimeSpan.FromHours(2);
+
+    // Only its owner can mend it
+    private static readonly TimeSpan RestOfWrongPassword = TimeSpan.FromHours(1);
+
+    private static readonly TimeSpan Memory = TimeSpan.FromHours(24);
+
+    public long Successes { get; init; }
+
+    public long Failures { get; init; }
+
+    public int FailuresInARow { get; init; }
+
+    /// <summary>Rests since the proxy last worked.</summary>
+    public int Rests { get; init; }
+
+    public DateTimeOffset? RestingSince { get; init; }
+
+    /// <summary>Set while the proxy rests, and after that until a test has shown that it works.</summary>
+    public DateTimeOffset? RestUntil { get; init; }
+
+    public DateTimeOffset? LastUsedAt { get; init; }
+
+    public string? LastError { get; init; }
+
+    public ProxyCheck? LastCheck { get; init; }
+
+    /// <summary>The last day, the newest hour last.</summary>
+    public IReadOnlyList<ProxyHour> Hours { get; init; } = [];
+
+    public bool IsResting => RestUntil is not null;
+
+    /// <summary>With what happened since, wherever it did, and the rest it earns.</summary>
+    public ProxyHealth Plus(ProxyHealthChange change, ProxiesOptions options, DateTimeOffset now)
+    {
+        var known = HasWorkedSince(change) ? Recovered() : this;
+        var counted = known with
+        {
+            Successes = Successes + change.Successes,
+            Failures = Failures + change.Failures,
+            FailuresInARow = known.FailuresInARow + change.FailuresInARow,
+            LastUsedAt = Later(LastUsedAt, change.LastUsedAt),
+            LastError = change.LastError ?? known.LastError,
+            LastCheck = change.Check ?? LastCheck,
+            Hours = [.. Merge(Hours, change.Hours).Where(hour => hour.Start > now - Memory)]
+        };
+
+        return counted.RestAfter(change, options) is { } rest
+            ? counted.Rest(rest, now)
+            : counted;
+    }
+
+    public ProxyHealth Recovered() =>
+        this with
+        {
+            Rests = 0,
+            FailuresInARow = 0,
+            LastError = null,
+            RestUntil = null,
+            RestingSince = null
+        };
+
+    public static IEnumerable<ProxyHour> Merge(IEnumerable<ProxyHour> hours, IEnumerable<ProxyHour> more) =>
+        hours
+            .Concat(more)
+            .GroupBy(hour => hour.Start)
+            .OrderBy(hour => hour.Key)
+            .Select(hour => new ProxyHour(hour.Key, hour.Sum(x => x.Successes), hour.Sum(x => x.Failures)));
+
+    // What another instance reports late says nothing about a proxy that failed since
+    private bool HasWorkedSince(ProxyHealthChange change) =>
+        change.Check is { Passed: true }
+        || (change.LastSuccessAt is { } at && (RestingSince is null || at > RestingSince));
+
+    private TimeSpan? RestAfter(ProxyHealthChange change, ProxiesOptions options)
+    {
+        if (change.FailuresInARow == 0) return null;
+        if (change.IsWrongPassword) return RestOfWrongPassword;
+
+        // Requests that were on their way when the rest began don't make it longer, a failed test does
+        var isDue = change.Check is not null || (!IsResting && FailuresInARow >= options.FailuresToRest);
+        if (!isDue) return null;
+
+        var rest = TimeSpan.FromMinutes(options.RestMinutes) * Math.Pow(2, Math.Min(Rests, 10));
+
+        return rest < LongestRest
+            ? rest
+            : LongestRest;
+    }
+
+    private ProxyHealth Rest(TimeSpan rest, DateTimeOffset now) =>
+        this with
+        {
+            Rests = Rests + 1,
+            RestingSince = now,
+            RestUntil = now + rest
+        };
+
+    private static DateTimeOffset? Later(DateTimeOffset? one, DateTimeOffset? other) =>
+        one > other || other is null
+            ? one
+            : other;
+}
