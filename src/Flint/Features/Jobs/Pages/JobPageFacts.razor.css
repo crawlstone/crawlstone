@@ -15,6 +15,7 @@
 }
 
 .job-facts-problem {
+    margin-block: var(--space-4) 0;
     overflow-wrap: anywhere;
 }
 

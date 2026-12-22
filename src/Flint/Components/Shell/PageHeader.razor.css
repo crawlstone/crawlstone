@@ -8,6 +8,7 @@
 
 .page-header-title {
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .page-header-actions {

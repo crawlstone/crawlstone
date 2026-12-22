@@ -1,7 +1,7 @@
 // The job list and job detail (S25) in their states, with axe, against a running app with the demo data.
 //   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js node tools/qa/s25.js <baseUrl> <outDir> shots
-// "use" instead of "shots" repeats the measured findings: titles under the actions, focus after End and after a
-// dialog. The other checks of the review, on live jobs, are told in docs/qa/S25/README.md.
+// "use" instead of "shots" repeats the measured findings: titles under the actions, the sheet's gap, focus after End
+// and after "Clear filters". The other checks of the review, on live jobs, are told in docs/qa/S25/README.md.
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5120";
@@ -108,6 +108,11 @@ async function use(browser) {
             console.log(`title of job ${n} at ${width}: ${covered ? "FAIL, under the actions" : "ok"}`);
         }
     }
+    await open(page, `${job(56)}?state=Failed`);
+    await click(page, rowOf("Failed"));
+    const gap = await page.evaluate(() => document.querySelector(".job-facts-problem").getBoundingClientRect().top
+        - document.querySelector(".job-facts").getBoundingClientRect().bottom);
+    console.log(`sheet, above the problem: ${gap < 8 ? "FAIL, " : "ok, "}${Math.round(gap)} px`);
     await open(page, "/jobs");
     const wide = await page.evaluate(() => document.querySelector(".shell-content").scrollWidth - innerWidth);
     console.log(`list at 390: ${wide > 1 ? `FAIL, ${wide} px too wide` : "ok"}`);
