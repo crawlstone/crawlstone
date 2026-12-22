@@ -2,6 +2,7 @@ using Flint.Features.Activity;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -137,6 +138,46 @@ public static class EnumLabels
                 AttemptOutcome.Blocked => "Blocked",
                 AttemptOutcome.Empty => "Empty page",
                 AttemptOutcome.Failed => "Failed",
+                _ => "Unknown"
+            };
+    }
+
+    extension(JobPageState state)
+    {
+        public string Label =>
+            state switch
+            {
+                JobPageState.Pending => "Waiting",
+                JobPageState.Dispatched => "Fetching",
+                JobPageState.Completed => "Done",
+                JobPageState.Failed => "Failed",
+                JobPageState.Skipped => "Skipped",
+                JobPageState.Cancelled => "Not fetched",
+                _ => "Unknown"
+            };
+    }
+
+    extension(WebhookEvent told)
+    {
+        public string Label =>
+            told switch
+            {
+                WebhookEvent.Started => "Job started",
+                WebhookEvent.Page => "Page",
+                WebhookEvent.Completed => "Job completed",
+                WebhookEvent.Failed => "Job failed",
+                _ => "Unknown"
+            };
+    }
+
+    extension(WebhookDeliveryState state)
+    {
+        public string Label =>
+            state switch
+            {
+                WebhookDeliveryState.Pending => "Waiting",
+                WebhookDeliveryState.Delivered => "Delivered",
+                WebhookDeliveryState.GivenUp => "Given up",
                 _ => "Unknown"
             };
     }

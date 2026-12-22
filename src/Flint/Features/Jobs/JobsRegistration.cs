@@ -45,6 +45,7 @@ public static class JobsRegistration
             services.AddSingleton<BatchAppender>();
             services.AddSingleton<JobRequests>();
             services.AddSingleton<JobCanceller>();
+            services.AddJobPages();
             services.AddSingleton<WebhookLanes>();
             services.AddSingleton<WebhookCalls>();
             services.AddSingleton<WebhookBodies>();

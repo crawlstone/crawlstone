@@ -3,6 +3,7 @@ using Flint.Features.Activity;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -44,6 +45,9 @@ public class EnumLabelsTests : UnitTestBase
             [.. Enum.GetValues<RequestOutcome>().Select(value => value.Label)],
             [.. Enum.GetValues<CallerKind>().Select(value => value.Label)],
             [.. Enum.GetValues<ErrorCode>().Select(value => value.Label)],
+            [.. Enum.GetValues<JobPageState>().Select(value => value.Label)],
+            [.. Enum.GetValues<WebhookEvent>().Select(value => value.Label)],
+            [.. Enum.GetValues<WebhookDeliveryState>().Select(value => value.Label)],
             [.. Enum.GetValues<StructuredOutput>().Select(value => value.Label)]
         ];
 
