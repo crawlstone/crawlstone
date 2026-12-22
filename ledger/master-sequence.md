@@ -32,7 +32,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | F5 | Fixes RF3-1 to RF3-3, RF3-5, RF3-6: overlapping proxy tests, import, credentials | `decisions.md` | F:Proxies, `src/Flint/Features/Fetching/Http/`, `src/Flint.Tests/Features/Fetching/Http/` | F3 | escalated defect | landed cb9dd1f..d33d211, 3671 tests, 1 red (RF4-7, not its own), reviewed |
 | F6 | RF3-5, RF5-1: a site never gets a proxy password it can trigger; D79: uses of a key counted twice | `decisions.md` | `src/Flint/Features/Fetching/Http/`, `src/Flint.Tests/Features/Fetching/Http/`, F:ApiKeys without `Pages/` | F5 | escalated defect | landed 0ebc862..c375ac0, 3694 tests, 1 red (RF4-7, not its own), reviewed |
 | F7 | Fixes RF6-1 to RF6-3: a silent probe is no "no", a dead proxy without a verdict | `decisions.md` | `src/Flint/Features/Fetching/Http/`, `src/Flint.Tests/Features/Fetching/`, F:Proxies | F6 | escalated defect | landed 5bb76e5..fd664ab, 3874 tests, 1 red (RF4-7, not its own), reviewed |
-| F9 | Fixes RF7-1, 2, 4, 5; RF3-4, RF3-7; RF5-2 to RF5-4 | `decisions.md` | `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests, F:Proxies | F7 | risky | landed 5eb19be..9e4b0bb, 4072 tests |
+| F9 | Fixes RF7-1, 2, 4, 5; RF3-4, RF3-7; RF5-2 to RF5-4 | `decisions.md` | `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests, F:Proxies | F7 | risky | landed 5eb19be..9e4b0bb, 4072 tests, reviewed |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching without `Http/`, `Robots/`, `Judging/` while F9 runs, F:Compat, F:Scraping | S08, F7 | feature | landed 3f1667d..de65031, 4012 tests, reviewed |
 | F11 | Fixes D93, RS11-1 to RS11-9: actions run once, hostile scripts, large PDFs, search | `decisions.md` | F:Fetching without `Http/`, `Robots/`, `Judging/` (F9 had them), F:Scraping, F:Compat, F:Searching, `src/Flint.Tests/Contract/` | S11, before S13, S15, S24 | escalated defect | |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
@@ -51,7 +51,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |
 | S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/`; for RF10-2 `src/Flint/Infrastructure/Live/`, `src/Flint/Components/Ui/DataDisplay/` + tests | S19, S21 | feature, UI | |
-| S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/` | F9, S21 | feature, UI | |
+| S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/`; for RF9 `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests | F9, S21 | feature, UI | |
 | S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, `src/Flint/Features/Fetching/Browser*`, tests of both, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
 | S28 | Hardening: every row of 70 §6 and §7, open rulings, three green suites | 70 §6–§9 | `src/`; runs alone | S11–S27 | risky | |
 | S29 | Live smoke: public sites, SearXNG, both facades, every page; fixes what it finds | 00 §13 | any path; runs alone | S28 | feature | |

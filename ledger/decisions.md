@@ -672,3 +672,13 @@ RF10-1, 3 and 5 go to S22 before its own work, RF10-2 to S25, RF10-4 to S27.
 - **D99.** A 4xx a proxy carried for a robots.txt, other than 404, 410 and 429, counts for that proxy alone for one minute; an IP address beside a
   dotted name stays ambiguous on import; a script's text counts minus a hundredth of its length, so that an inlined jQuery sends no short page
   to the browser: confirmed.
+
+## Review of F9 (2026-12-22)
+
+All accepted, for S26 before its own work. Paths under `Features/`.
+
+- **RF9-1.** `Fetching/Robots/RobotsPolicy.cs:41,136`: the one-minute refusals get a small cache of their own, or a full cache asks for every page.
+- **RF9-2.** `Fetching/Judging/ScriptText.cs:38`: the hundredth taken off a script's text is capped at about 1,000 letters.
+- **RF9-3.** `Proxies/Importing/ProxyLineParser.cs:136,229`: `proxy.test:808000:anna.b:7391` is refused, since its only reading has a login that looks like
+  an address.
+- **RF9-4.** Tests: two users of one proxy address don't share a refusal; a yes that comes during the page's tunnel; a caller that gives up.
