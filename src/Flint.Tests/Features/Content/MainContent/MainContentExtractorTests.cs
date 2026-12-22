@@ -8,6 +8,9 @@ public class MainContentExtractorTests : UnitTestBase
     private static readonly string Prose = string.Concat(
         Enumerable.Repeat("The pump lifts water from the well, and it does so quietly. ", 12));
 
+    private static readonly string Other = string.Concat(
+        Enumerable.Repeat("The bucket hangs on a chain, and the chain on a wheel. ", 12));
+
     [Fact]
     public void Given_A_Marked_Main_Element_Menus_And_Footers_Are_Left_Out()
     {
@@ -86,6 +89,93 @@ public class MainContentExtractorTests : UnitTestBase
 
         // Assert
         content.Should().StartWith("<h1>Well pumps</h1>");
+    }
+
+    [Theory]
+    [InlineData("has-sidebar")]
+    [InlineData("with-sidebar")]
+    [InlineData("no-sidebar")]
+    [InlineData("content-sidebar")]
+    [InlineData("list-container--with-sidebar")]
+    [InlineData("section-social-responsibility")]
+    [InlineData("product-related-info")]
+    [InlineData("menu-of-the-week")]
+    public void Given_Sentences_In_A_Box_Named_Like_A_Frame_They_Are_Kept(string name)
+    {
+        // Arrange
+        var html = $"<div><p>{Other}</p><p>{Other}</p></div><div class={name}><p>{Prose}</p></div>";
+
+        // Act
+        var content = Extracted(html);
+
+        // Assert
+        content.Should().Contain("lifts water");
+    }
+
+    [Theory]
+    [InlineData("sidebar", "<ul><li><a href=/a>Latest</a></li></ul><p>Read on.</p>")]
+    [InlineData("social-links", "<a href=/a>Follow us</a> on all channels")]
+    [InlineData("cookie-banner", "<p>We use cookies to run this page, and to see which parts of it are read the most.</p>")]
+    [InlineData("newsletter-signup", "<p>Once a month the latest news of wells and pumps, straight into your inbox.</p>")]
+    public void Given_A_Frame_Of_This_Name_It_Is_Left_Out(string name, string inside)
+    {
+        // Act
+        var content = Extracted($"<div><p>{Prose}</p></div><div class={name}>{inside}</div>");
+
+        // Assert
+        content.Should().Be($"<div><p>{Prose}</p></div>");
+    }
+
+    [Fact]
+    public void Given_A_Menu_With_A_Content_Of_Its_Own_The_Main_Element_Is_The_Content()
+    {
+        // Arrange
+        var menu = $"<header><div class=content><p>{Other}</p><p>{Other}</p></div></header>";
+
+        // Act
+        var content = Extracted($"{menu}<main id=content><p>{Prose}</p></main>");
+
+        // Assert
+        content.Should().Be($"<main id=\"content\"><p>{Prose}</p></main>");
+    }
+
+    [Fact]
+    public void Given_Text_Between_The_Teasers_Of_A_Page_It_Is_Kept()
+    {
+        // Arrange
+        var teaser = $"<article><p>{Other}</p></article>";
+
+        // Act
+        var content = Extracted($"<div><p>{Prose}</p></div>{teaser}{teaser}");
+
+        // Assert
+        content.Should().Contain("lifts water");
+    }
+
+    [Fact]
+    public void Given_A_Content_Inside_An_Article_The_Article_Keeps_Its_Title()
+    {
+        // Arrange
+        var html = $"<p>Home</p><article><header><h1>Wells</h1></header><div class=content><p>{Prose}</p></div></article>";
+
+        // Act
+        var content = Extracted(html);
+
+        // Assert
+        content.Should().StartWith("<article><header><h1>Wells</h1></header>");
+    }
+
+    [Fact]
+    public void Given_A_Title_With_A_Sentence_Above_The_Content_Both_Are_Kept()
+    {
+        // Arrange
+        const string lead = "<header><h1>Wells</h1><p>All that the valley knows about digging, lining and covering a well of its own.</p></header>";
+
+        // Act
+        var content = Extracted($"{lead}<div><p>{Prose}</p></div>");
+
+        // Assert
+        content.Should().StartWith(lead);
     }
 
     [Fact]

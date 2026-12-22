@@ -3,37 +3,80 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.MainContent;
 
-// What the page itself calls its content: the largest of its marked elements, or all its top-level articles
+// What the page itself calls its content, the surest mark first; what stands in a menu or a banner is none
 public static class MarkedContent
 {
-    private const string Marks = "main, [role='main'], #content, .content";
-
     private const int MaxCandidates = 8;
 
-    /// <summary>The elements as they stand in the page, and their text without its boilerplate.</summary>
-    public static (IReadOnlyList<IElement> Parts, int Text) Of(IElement body, CancellationToken cancellationToken)
+    public static MarkedPart? Of(IElement body, CancellationToken cancellationToken)
     {
+        var elements = body.Elements(cancellationToken);
         var sizes = TextSizes.Of(body, cancellationToken);
         var boilerplate = Boilerplate.In(body, sizes, cancellationToken);
-        var articles = body
-            .QuerySelectorAll("article")
-            .Outermost();
+        var inFrame = InFrame(elements, element => boilerplate.Goes(element, sizes[body]));
+        var free = elements
+            .Where(element => !inFrame.Contains(element))
+            .ToList();
+        var all = Measured([body]);
 
-        return body
-            .QuerySelectorAll(Marks)
-            .OrderByDescending(element => sizes[element])
-            .Take(MaxCandidates)
-            .Select(element => (IReadOnlyList<IElement>)[element])
-            .Append(articles)
-            .Select(parts => (parts, parts.Sum(part => TextBeside(boilerplate, part, sizes, cancellationToken))))
-            .MaxBy(candidate => candidate.Item2);
+        if (Best(free.Where(IsMain), MainContentRule.Main) is { } main) return main;
+
+        // An article has its title above its `content`
+        var named = Best(free.Where(IsNamed), MainContentRule.Named);
+        var articles = free
+            .Where(element => element.LocalName == "article")
+            .Outermost();
+        var written = Taken(Measured(articles), MainContentRule.Articles);
+
+        return written is null || written.Text < named?.Text
+            ? named
+            : written;
+
+        MarkedPart? Best(IEnumerable<IElement> candidates, MarkTrust trust) =>
+            candidates
+                .OrderByDescending(element => sizes[element])
+                .Take(MaxCandidates)
+                .Select(element => Taken(Measured([element]), trust))
+                .FirstOrDefault(part => part is not null);
+
+        MarkedPart? Taken(MarkedPart part, MarkTrust trust) =>
+            MainContentRule.Takes(part, all, trust)
+                ? part
+                : null;
+
+        MarkedPart Measured(IReadOnlyList<IElement> parts)
+        {
+            var kept = parts
+                .Select(part => KeptOf(boilerplate, part, sizes, cancellationToken))
+                .ToList();
+
+            return new MarkedPart(parts, kept.Sum(part => part.Text), kept.Sum(part => part.Prose));
+        }
+    }
+
+    private static bool IsMain(IElement element) =>
+        element.LocalName == "main" || element.GetAttribute("role") == "main";
+
+    private static bool IsNamed(IElement element) => element.Id == "content" || element.HasClass("content");
+
+    // The elements that go, and all below them
+    private static HashSet<IElement> InFrame(PageElements elements, Func<IElement, bool> goes)
+    {
+        var inFrame = new HashSet<IElement>();
+
+        foreach (var element in elements)
+        {
+            if (inFrame.Contains(element.ParentElement!) || goes(element)) inFrame.Add(element);
+        }
+
+        return inFrame;
     }
 
     // Counted as Boilerplate.Strip would leave it, without a copy of the page for each candidate
-    private static int TextBeside(
+    private static (int Text, int Prose) KeptOf(
         Boilerplate boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
     {
-        var text = sizes[part];
+        var (text, prose) = (sizes[part], boilerplate.ProseOf(part));
         var pending = new Stack<IElement>(part.Children);
 
         while (pending.TryPop(out var next))
@@ -43,6 +86,7 @@ public static class MarkedContent
             if (boilerplate.Goes(next, sizes[part]))
             {
                 text -= sizes[next];
+                prose -= boilerplate.ProseOf(next);
                 continue;
             }
 
@@ -52,6 +96,6 @@ public static class MarkedContent
             }
         }
 
-        return text;
+        return (text, prose);
     }
 }

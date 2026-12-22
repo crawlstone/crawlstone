@@ -6,6 +6,8 @@
   fence's language is on `code`.
 - What `Boilerplate` or `HiddenElements` takes for a frame is gone without a word, and that is worse than a menu too many.
   A class or an id names chapters as well (`#related-objects`, `a.header`): try a new word on many real pages first.
+- `Boilerplate` is certain of markup alone (`nav`, `footer`, a role). A name is a suspicion: sentences in the box (`Prose`)
+  outweigh it. A marked part (`MarkedContent`) stands for the page only when hardly any prose is left beside it.
 - `LiteralText` sends signs past ReverseMarkdown as noncharacters (U+FDD0 to U+FDD7). Text put into the DOM after it is
   escaped as usual; a formula stands in `span.flint-formula`.
 - AngleSharp goes through every script, frame, embed and base of a document whenever a node leaves it, copies open

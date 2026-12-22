@@ -18,15 +18,35 @@ public class MainContentRuleTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData(500, 1000, true)]
-    [InlineData(499, 1000, false)]
-    [InlineData(0, 0, false)]
-    public void Given_Half_The_Text_The_Marked_Part_Is_Taken(int marked, int stripped, bool taken)
+    [InlineData(500, 1000, 800, true)]
+    [InlineData(499, 1000, 1000, false)]
+    [InlineData(500, 1000, 799, false)]
+    [InlineData(0, 0, 0, false)]
+    public void Given_A_Marked_Part_It_Is_Taken_With_Its_Text_And_Little_Prose_Beside_It(
+        int text, int pageText, int prose, bool taken)
     {
+        // Arrange
+        var page = new MarkedPart([], pageText, Prose: 1000);
+        var marked = new MarkedPart([], text, prose);
+
         // Act
-        var takes = MainContentRule.TakesMarked(marked, stripped);
+        var takes = MainContentRule.Takes(marked, page, MainContentRule.Main);
 
         // Assert
         takes.Should().Be(taken);
+    }
+
+    [Fact]
+    public void Given_A_Sentence_Beside_A_Short_Page_It_Counts_For_Little()
+    {
+        // Arrange
+        var page = new MarkedPart([], Text: 400, Prose: 300);
+        var marked = new MarkedPart([], Text: 300, Prose: 200);
+
+        // Act
+        var takes = MainContentRule.Takes(marked, page, MainContentRule.Articles);
+
+        // Assert
+        takes.Should().BeTrue();
     }
 }

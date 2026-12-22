@@ -38,9 +38,8 @@ public static class MainContentExtractor
 
         if (MainContentRule.TakesBody(size, TextSizes.Of(body, cancellationToken)[body])) return [body];
 
-        var (marked, text) = MarkedContent.Of(body, cancellationToken);
-        return MainContentRule.TakesMarked(text, size)
-            ? Stripped(marked, cancellationToken)
+        return MarkedContent.Of(body, cancellationToken) is { } marked
+            ? Stripped(marked.Elements, cancellationToken)
             : [stripped];
     }
 

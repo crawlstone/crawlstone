@@ -3,7 +3,7 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.MainContent;
 
-// Headers, menus, sidebars and banners, unless one of them holds most of the text
+// Headers, menus, sidebars and banners: markup is certain, a name is a suspicion that sentences outweigh
 public sealed class Boilerplate
 {
     private const double MostlyLinks = 0.5;
@@ -13,6 +13,15 @@ public sealed class Boilerplate
 
     // Beside this much text a list of links is no content, however long it is
     private const int Article = 500;
+
+    // Sentences that make a box named after a list of links something else
+    private const int SomeProse = 120;
+
+    // What stands at the side of a page or above it has a few of its own
+    private const int MuchProse = 500;
+
+    // The longest notice is one about cookies
+    private const int LongestNotice = 2_500;
 
     private const int LongestHeading = 200;
 
@@ -26,9 +35,18 @@ public sealed class Boilerplate
 
     private static readonly HashSet<string> Tokens = new(StringComparer.OrdinalIgnoreCase)
     {
-        "menu", "breadcrumb", "breadcrumbs", "cookie", "cookies", "consent", "newsletter", "share",
-        "sharing", "social", "related", "comments", "advert", "advertisement", "ads", "modal"
+        "menu", "breadcrumb", "breadcrumbs", "share", "sharing", "social", "related", "advert", "advertisement", "ads"
     };
+
+    // These speak in sentences themselves
+    private static readonly HashSet<string> Notices = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cookie", "cookies", "consent", "newsletter", "comments", "modal"
+    };
+
+    // `has-sidebar` is what stands beside one
+    private static readonly HashSet<string> Layouts =
+        new(["has", "with", "no", "without", "hide", "hides"], StringComparer.OrdinalIgnoreCase);
 
     // Names that menus share with much else
     private static readonly HashSet<string> LinkTokens =
@@ -38,8 +56,10 @@ public sealed class Boilerplate
     private static readonly HashSet<string> Reviews = new(["review", "reviews"], StringComparer.OrdinalIgnoreCase);
 
     // Whole names only: `card-header` heads a card, not the page
-    private static readonly HashSet<string> Names =
+    private static readonly HashSet<string> Frames =
         new(["footer", "navbar", "navigation"], StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> Sidebars = new(["sidebar"], StringComparer.OrdinalIgnoreCase);
 
     private static readonly string[] Headings = ["h1", "h2", "h3", "h4", "h5", "h6"];
 
@@ -53,6 +73,8 @@ public sealed class Boilerplate
 
     private readonly LinkedText _links;
 
+    private readonly Prose _prose;
+
     private readonly Descendants _headings;
 
     private readonly Descendants _titles;
@@ -63,6 +85,9 @@ public sealed class Boilerplate
 
     private readonly CancellationToken _cancellationToken;
 
+    // Whether the page has a `<main>` that says something
+    private readonly bool _hasMain;
+
     private readonly HashSet<IElement> _found;
 
     private Boilerplate(IElement root, TextSizes sizes, CancellationToken cancellationToken)
@@ -71,10 +96,12 @@ public sealed class Boilerplate
         _sizes = sizes;
         _cancellationToken = cancellationToken;
         _links = new LinkedText(elements, sizes);
+        _prose = new Prose(root, elements, IsFrame);
         _headings = Descendants.Of(elements.Where(element => Headings.Contains(element.LocalName)));
         _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
         _inContent = InContent(root, elements);
+        _hasMain = elements.Any(element => IsMain(element) && _prose[element] >= SomeProse && !IsInHeader(element));
         _found = [.. elements.Where(IsBoilerplate)];
     }
 
@@ -94,10 +121,17 @@ public sealed class Boilerplate
         }
     }
 
+    /// <summary>The prose of an element, that in its frame aside.</summary>
+    public int ProseOf(IElement element) => _prose[element];
+
     /// <summary>Whether the element is left out of a part with this much text.</summary>
     public bool Goes(IElement element, int whole) =>
         _found.Contains(element)
-        && (_sizes[element] <= whole / 2 || IsLongMenu(element, whole));
+        && (_sizes[element] <= whole / 2 || IsLongMenu(element, whole) || IsBesideMain(element));
+
+    // The menus of a shop can hold more sentences than the page they lead to
+    private bool IsBesideMain(IElement element) =>
+        _hasMain && !_inContent.Contains(element) && (IsFrame(element) || IsHeader(element));
 
     // The menu of a large manual is longer than most of its pages
     private bool IsLongMenu(IElement element, int whole) =>
@@ -106,17 +140,40 @@ public sealed class Boilerplate
     private bool IsBoilerplate(IElement element)
     {
         if (Texts.Contains(element.LocalName) || _inHeadings.Contains(element) || IsInText(element)) return false;
-        if (IsAlways(element)) return true;
+        if (IsFrame(element) || IsNotice(element)) return true;
+        if (element.ClassList.Any(HasToken)) return _prose[element] < SomeProse;
 
         // What heads or accompanies an article belongs to it: its title and date, its ingredients, a quote
-        if (IsHeader(element)) return !_inContent.Contains(element) || IsHeadOfNothing(element);
-        if (IsSidebar(element)) return !_inContent.Contains(element) || _links.ShareOf(element) >= MostlyLinks;
-        if (IsAside(element)) return !_inContent.Contains(element) || _links.ShareOf(element) >= OnlyLinks;
+        if (IsHeader(element))
+        {
+            return _inContent.Contains(element)
+                ? IsHeadOfNothing(element)
+                : !IsIntroduction(element);
+        }
+
+        if (IsSidebar(element)) return IsBeside(element) || _links.ShareOf(element) >= MostlyLinks;
+        if (IsAside(element)) return IsBeside(element) || _links.ShareOf(element) >= OnlyLinks;
 
         return _links.ShareOf(element) >= MostlyLinks
             ? HasToken(element.Id) || WordsOf(element.Id).Any(LinkTokens.Contains) || HasLinkToken(element)
-            : HasToken(element.Id) && !IsAnchor(element.Id!) && !IsNamedAfterItsHeading(element);
+            : HasToken(element.Id)
+                && !IsAnchor(element.Id!)
+                && !IsNamedAfterItsHeading(element)
+                && _prose[element] < SomeProse;
     }
+
+    private bool IsBeside(IElement element) => !_inContent.Contains(element) && _prose[element] < MuchProse;
+
+    // The page's title with a sentence below it, which many pages put above their `<main>`
+    private bool IsIntroduction(IElement header) =>
+        _prose[header] >= MuchProse
+            ? !_hasMain
+            : _titles.AnyIn(header) && _prose[header] > 0;
+
+    private bool IsNotice(IElement element) =>
+        _prose[element] <= LongestNotice
+        && (element.ClassList.Any(name => Names(name, Notices))
+            || (Names(element.Id, Notices) && !IsAnchor(element.Id!) && !IsNamedAfterItsHeading(element)));
 
     private bool IsHeadOfNothing(IElement header) =>
         _titles.FirstIn(header) is null && _links.ShareOf(header) >= MostlyLinks;
@@ -138,12 +195,11 @@ public sealed class Boilerplate
     private static string NameIn(IEnumerable<string> words) =>
         string.Concat(words.SkipWhile(word => word is "s").SelectMany(word => word.Where(char.IsLetter)));
 
-    private static bool IsAlways(IElement element) =>
+    private static bool IsFrame(IElement element) =>
         (Tags.Contains(element.LocalName) && element.ParentElement?.LocalName != "blockquote")
         || Roles.Contains(element.GetAttribute("role"))
-        || element.ClassList.Any(Names.Contains)
-        || Names.Contains(element.Id ?? "")
-        || element.ClassList.Any(HasToken);
+        || element.ClassList.Any(Frames.Contains)
+        || Frames.Contains(element.Id ?? "");
 
     private static bool IsHeader(IElement element) =>
         element.LocalName == "header"
@@ -152,7 +208,7 @@ public sealed class Boilerplate
         || "header".Equals(element.Id, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsSidebar(IElement element) =>
-        element.ClassList.Append(element.Id).Any(name => WordsOf(name).Contains("sidebar"));
+        element.ClassList.Append(element.Id).Any(name => Names(name, Sidebars));
 
     private static bool IsAside(IElement element) =>
         element.LocalName == "aside" || element.GetAttribute("role") == "complementary";
@@ -172,7 +228,12 @@ public sealed class Boilerplate
     }
 
     private static bool IsContent(IElement element) =>
-        element.LocalName is "main" or "article" or "section" || element.GetAttribute("role") == "main";
+        element.LocalName is "article" or "section" || IsMain(element);
+
+    private static bool IsMain(IElement element) =>
+        element.LocalName == "main" || element.GetAttribute("role") == "main";
+
+    private static bool IsInHeader(IElement element) => element.Ancestors().OfType<IElement>().Any(IsHeader);
 
     private static bool HasLinkToken(IElement element) =>
         element.ClassList.Any(name => WordsOf(name).Any(LinkTokens.Contains));
@@ -183,10 +244,12 @@ public sealed class Boilerplate
     private static string[] WordsOf(string? name) => name?.Split('-', '_') ?? [];
 
     // `site-sidebar` and `cookie_banner` name their kind in one of their words
-    private static bool HasToken(string? name)
+    private static bool HasToken(string? name) => Names(name, Tokens);
+
+    private static bool Names(string? name, HashSet<string> kinds)
     {
         var words = WordsOf(name);
 
-        return words.Any(Tokens.Contains) && !words.Any(Reviews.Contains);
+        return words.Any(kinds.Contains) && !words.Any(Reviews.Contains) && !words.Any(Layouts.Contains);
     }
 }

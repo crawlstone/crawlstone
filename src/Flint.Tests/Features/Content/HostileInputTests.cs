@@ -105,6 +105,8 @@ public class HostileInputTests : UnitTestBase
     [InlineData("<noscript>", "<", 250_000)]
     [InlineData("<table><tr><td>a</td><td>" + Blank, "<p></p>", 10_000)]
     [InlineData("<ul>", "<li><i>w</i></li>", 10_000)]
+    [InlineData("<div class=content>", "<div class='content related'>w</div>", 5_000)]
+    [InlineData("<header>", "<main>w</main><article class=content>w</article>", 5_000)]
     [InlineData("<ol>", "<li><b>1.</b>w</li>", 5_000)]
     [InlineData("", "<a href=/a> w </a>", 5_000)]
     [InlineData("<p>", "<span class=a>w</span><span class=b>W</span>", 5_000)]
