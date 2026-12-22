@@ -60,7 +60,7 @@ public class CommandPaletteTests : OverlaysTestBase
         cut.Find("input").GetAttribute("aria-autocomplete").Should().Be("list");
         cut.Find("input").GetAttribute("aria-expanded").Should().Be("true");
         cut.Find("input").GetAttribute("aria-controls").Should().Be(cut.Find("[role=listbox]").Id);
-        cut.Find("input").GetAttribute("placeholder").Should().Be("Type a command or search");
+        cut.Find("input").GetAttribute("placeholder").Should().Be("Search or run");
     }
 
     [Fact]

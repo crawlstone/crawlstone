@@ -47,13 +47,13 @@ public partial class CommandPalette() : ModalBase("command-palette")
     [Parameter]
     public Func<CommandItem, string, bool>? Filter { get; set; }
 
-    /// <summary>The prompt in the empty field; "Type a command or search" by default.</summary>
+    /// <summary>The prompt in the empty field; "Search or run" by default.</summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
     private string ListId => $"{DialogId}-list";
 
-    private string PlaceholderText => Placeholder ?? "Type a command or search";
+    private string PlaceholderText => Placeholder ?? "Search or run";
 
     private IEnumerable<int> Places => Enumerable.Range(0, _commands.Count);
 

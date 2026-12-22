@@ -61,17 +61,9 @@
     line-height: var(--leading-md);
 }
 
-/* The field's ring (WCAG 2.4.7) frames the whole search row inside the palette's edge and takes the divider's place,
-   so it reads as the field's own ring rather than a second box inside the row */
+/* shadcn/ui's command dialog: no border or ring on the field, the divider below and the caret mark it */
 .command-palette-input:focus-visible {
     outline: none;
-}
-
-.command-palette-search:has(.command-palette-input:focus-visible) {
-    border-bottom-color: transparent;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    outline: var(--ring-width) solid var(--ring);
-    outline-offset: calc(var(--ring-width) * -1);
 }
 
 .command-palette-input::placeholder {
