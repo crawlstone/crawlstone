@@ -60,15 +60,27 @@ internal sealed class SitemapReading(
     }
 
     /// <summary>What the file taken last holds.</summary>
-    public void Add(SitemapFile content)
+    public void Add(SitemapFile content, CancellationToken cancellationToken)
     {
-        foreach (var page in admit(content.Pages))
+        var urls = UntilCancelled(content.Pages, cancellationToken);
+
+        foreach (var page in admit(urls))
         {
             if (IsFull) return;
             if (_keys.Add(page.Key)) _pages.Add(page);
         }
 
         if (_depth < DeepestIndex) Enqueue(content.Files, _depth + 1);
+    }
+
+    // The patterns of a crawl can take many seconds for a hundred thousand of them
+    private static IEnumerable<Uri> UntilCancelled(IEnumerable<Uri> urls, CancellationToken cancellationToken)
+    {
+        foreach (var url in urls)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return url;
+        }
     }
 
     private void Enqueue(IEnumerable<Uri> files, int depth)

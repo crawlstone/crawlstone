@@ -1,15 +1,11 @@
-using Flint.Features.Fetching;
-
 namespace Flint.Features.Jobs.Crawling;
 
 /// <summary>
 /// Where a crawl may go. A start address that led elsewhere counts at both places, so `example.com` covers
 /// `www.example.org` once it has moved there.
 /// </summary>
-internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, NetworkClock clock)
+internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, PathPatterns patterns, MatchTime time)
 {
-    private readonly PathPatterns _patterns = new(request, clock);
-
     // Where the crawl starts, and where that led to
     private readonly List<CrawlRoot> _roots =
         landedAt is null
@@ -31,7 +27,7 @@ internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, NetworkClo
             ? request.ExternalLinks
             : request.EntireDomain || roots.Exists(root => root.IsAbove(url));
 
-        return isInside && _patterns.Allow(url);
+        return isInside && patterns.Allow(url, time);
     }
 
     // Written like the pages it is compared with

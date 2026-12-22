@@ -12,8 +12,8 @@ namespace Flint.Features.Jobs.Crawling;
 
 /// <summary>Finds out where a crawl goes on from a page. It changes nothing: the finisher adds what it found.</summary>
 internal sealed class CrawlExplorer(
-    JobRequests requests, SitemapReader sitemaps, Visits visits, IOptionsMonitor<JobsOptions> options,
-    NetworkClock clock)
+    JobRequests requests, SitemapReader sitemaps, CrawlPatterns patterns, Visits visits,
+    IOptionsMonitor<JobsOptions> options, NetworkClock clock)
 {
     private const string SlowPatterns = "The path patterns take too long to match.";
 
@@ -65,7 +65,7 @@ internal sealed class CrawlExplorer(
         var landedAt = work.IsStart
             ? finalUrl
             : work.Progress.LandedAt;
-        var scope = new CrawlScope(request, landedAt, clock);
+        var scope = new CrawlScope(request, landedAt, patterns.Of(work.Job.Id, request), new MatchTime(clock));
         var finalKey = finalUrl is null
             ? null
             : CrawlAddress.KeyOf(finalUrl, request);

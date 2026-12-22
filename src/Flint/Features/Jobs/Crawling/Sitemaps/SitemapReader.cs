@@ -48,7 +48,7 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
         var start = clock.Now;
         var content = await FetchAsync(file, reading, cancellationToken);
 
-        reading.Add(content);
+        reading.Add(content, cancellationToken);
         reading.Spend(clock.Since(start));
     }
 

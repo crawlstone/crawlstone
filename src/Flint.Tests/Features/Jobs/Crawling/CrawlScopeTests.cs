@@ -118,7 +118,7 @@ public class CrawlScopeTests : UnitTestBase
     private static bool Takes(CrawlRequest request, string url) => ScopeOf(request, landedAt: null).Takes(new Uri(url));
 
     private static CrawlScope ScopeOf(CrawlRequest request, Uri? landedAt) =>
-        new(request, landedAt, new NetworkClock(TimeProvider.System));
+        new(request, landedAt, new PathPatterns(request), new MatchTime(new NetworkClock(TimeProvider.System)));
 
     private static CrawlRequest Request() =>
         new()

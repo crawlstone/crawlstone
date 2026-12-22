@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
-using Flint.Features.Fetching;
 
 namespace Flint.Features.Jobs.Crawling;
 
 /// <summary>
-/// The include and exclude patterns of a crawl. They come from a caller, so the engine is the one without backtracking
-/// and all matches of a page together have a limit; past it a `RegexMatchTimeoutException` ends the crawl.
+/// The include and exclude patterns of a crawl, for any number of its pages at once. They come from a caller, so the
+/// engine is the one without backtracking and all matches of a page together have a limit; past it a
+/// `RegexMatchTimeoutException` ends the crawl.
 /// </summary>
-internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
+internal sealed class PathPatterns(CrawlRequest request)
 {
     public const int MostPatterns = 100;
 
@@ -15,13 +15,9 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
 
     private static readonly TimeSpan MatchLimit = TimeSpan.FromMilliseconds(250);
 
-    private static readonly TimeSpan PageLimit = TimeSpan.FromSeconds(5);
-
     private readonly List<Regex> _includes = [.. request.IncludePaths.Select(Create)];
 
     private readonly List<Regex> _excludes = [.. request.ExcludePaths.Select(Create)];
-
-    private TimeSpan _spent;
 
     /// <summary>What is wrong with the pattern, or null.</summary>
     public static string? ProblemOf(string? pattern)
@@ -45,15 +41,16 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
     }
 
     /// <summary>Whether the crawl may take the page: no exclude matches, and an include does if there is any.</summary>
-    public bool Allow(Uri url)
+    public bool Allow(Uri url, MatchTime time)
     {
         if (_includes.Count == 0 && _excludes.Count == 0) return true;
 
         var texts = TextsOf(url);
+        time.AddAddress();
 
         return !_excludes.Any(IsMatch) && (_includes.Count == 0 || _includes.Any(IsMatch));
 
-        bool IsMatch(Regex pattern) => texts.Any(text => Matches(pattern, text));
+        bool IsMatch(Regex pattern) => texts.Any(text => Matches(pattern, text, time));
     }
 
     // A caller writes `/über-uns`, which a URL holds escaped
@@ -69,11 +66,11 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
     }
 
     // Again after a timeout, since a busy machine can hold up a harmless match as long
-    private bool Matches(Regex pattern, string text)
+    private static bool Matches(Regex pattern, string text, MatchTime time)
     {
-        while (_spent <= PageLimit)
+        while (!time.IsOver)
         {
-            var start = clock.Now;
+            var start = time.Now;
 
             try
             {
@@ -85,7 +82,7 @@ internal sealed class PathPatterns(CrawlRequest request, NetworkClock clock)
             }
             finally
             {
-                _spent += clock.Since(start);
+                time.SpendSince(start);
             }
         }
 

@@ -32,6 +32,7 @@ public static class JobsRegistration
             services.AddSingleton<PageStarts>();
             services.AddSingleton<SiteRobots>();
             services.AddSingleton<CrawlExplorer>();
+            services.AddSingleton<CrawlPatterns>();
             services.AddSingleton<SitemapReader>();
             services.AddSingleton<JobChanges>();
             services.AddSingleton<JobStarter>();

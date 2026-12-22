@@ -29,7 +29,7 @@ public class SitemapReadingTests : UnitTestBase
         while (read < TooMany && reading.TakeFile() is not null)
         {
             read++;
-            reading.Add(new SitemapFile([], FilesOf(read)));
+            reading.Add(new SitemapFile([], FilesOf(read)), Ct);
             mostKnown = Math.Max(mostKnown, read + reading.WaitingFiles);
         }
 
@@ -48,7 +48,7 @@ public class SitemapReadingTests : UnitTestBase
 
         // Act
         var first = reading.TakeFile();
-        reading.Add(new SitemapFile([], [index]));
+        reading.Add(new SitemapFile([], [index]), Ct);
         var second = reading.TakeFile();
 
         // Assert
@@ -68,12 +68,28 @@ public class SitemapReadingTests : UnitTestBase
         while (reading.TakeFile() is { } file)
         {
             read.Add(file);
-            reading.Add(new SitemapFile([], [new Uri(file, read.Count.ToString(CultureInfo.InvariantCulture))]));
+            reading.Add(new SitemapFile([], [new Uri(file, read.Count.ToString(CultureInfo.InvariantCulture))]), Ct);
         }
 
         // Assert
         read.Should().HaveCount(4);
         read[^1].AbsolutePath.Should().Be("/3");
+    }
+
+    [Fact]
+    public async Task Given_A_Crawl_That_Is_Cancelled_The_Pages_Of_A_File_Are_Not_All_Looked_At()
+    {
+        // Arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        await stopping.CancelAsync();
+        var reading = NewReading();
+
+        // Act
+        var add = () => reading.Add(new SitemapFile(FilesOf(1), []), stopping.Token);
+
+        // Assert
+        add.Should().Throw<OperationCanceledException>();
+        reading.IsEmpty.Should().BeTrue();
     }
 
     private static SitemapReading NewReading() =>
