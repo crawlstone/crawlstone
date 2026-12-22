@@ -29,15 +29,28 @@ internal static class DemoPages
         ];
 
         // Failures and omissions stand among the others, not at the end
+        var pages = states
+            .Select((state, index) => (State: state, Place: index * 37 % states.Count, Index: index))
+            .OrderBy(entry => entry.Place)
+            .ThenBy(entry => entry.Index)
+            .Select((entry, index) => PageOf(job, index + 1, entry.State, startedAt))
+            .ToLookup(page => page.State is JobPageState.Completed);
+
         return
         [
-            .. states
-                .Select((state, index) => (State: state, Place: index * 37 % states.Count, Index: index))
-                .OrderBy(entry => entry.Place)
-                .ThenBy(entry => entry.Index)
-                .Select((entry, index) => PageOf(job, index + 1, entry.State, startedAt))
+            .. pages[true]
+                .Select(WithPlace)
+                .Concat(pages[false])
+                .OrderBy(page => page.Ordinal)
         ];
     }
+
+    // One after the other, as if none had overtaken another
+    private static JobPage WithPlace(JobPage page, int index) =>
+        page with
+        {
+            Place = index + 1
+        };
 
     public static Uri AddressOf(DemoJob job, int ordinal) =>
         ordinal == 1

@@ -57,6 +57,29 @@ public class JobsDemoDataTests(ActivityDemoFixture fixture) : TestBase(fixture),
     }
 
     [Fact]
+    public async Task Has_A_Place_For_Each_Completed_Page_And_For_No_Other()
+    {
+        // Act
+        await Demo.SeedAsync(Ct);
+
+        // Assert
+        await using var session = NewSession();
+        var pages = await session.Query<JobPage>().ToListAsync(Ct);
+        var (completed, others) = (pages.Where(IsCompleted), pages.Where(page => !IsCompleted(page)));
+
+        others.Should().OnlyContain(page => page.Place == null);
+        completed.GroupBy(page => page.JobId).Should().OnlyContain(job => HasNoGap(job));
+    }
+
+    private static bool IsCompleted(JobPage page) => page.State is JobPageState.Completed;
+
+    private static bool HasNoGap(IEnumerable<JobPage> job) =>
+        job
+            .OrderBy(page => page.Ordinal)
+            .Select((page, index) => page.Place == index + 1)
+            .All(isNext => isNext);
+
+    [Fact]
     public async Task Has_A_Webhook_Event_In_Every_State_And_Seals_The_Requests_Like_A_Start()
     {
         // Act
