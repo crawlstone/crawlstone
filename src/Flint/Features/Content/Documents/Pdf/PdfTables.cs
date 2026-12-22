@@ -23,6 +23,7 @@ public static class PdfTables
 
         var tables = TablesOf(page, rulings);
         var sides = tables
+            .Where(table => (long)table.RowCount * table.ColumnCount <= PdfGrid.MaxPlaces)
             .SelectMany(table => PdfOpenSides.Of(table.BoundingBox, rulings))
             .ToList();
 

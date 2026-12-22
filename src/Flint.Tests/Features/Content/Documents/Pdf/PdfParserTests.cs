@@ -460,6 +460,30 @@ public class PdfParserTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_Pages_Of_All_Kinds_Every_Word_Comes_Out_Once()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Line("A title above both of the columns", 80, size: 20)
+            .Lines(120, 72, Column("left", 8)).Lines(120, 310, Column("right", 8))
+            .Box(72, 300, 172, 320).Box(172, 300, 272, 320).Box(72, 320, 172, 340).Box(172, 320, 272, 340)
+            .Line("Part", 314, 78).Line("Price", 314, 178).Line("beside", 314, 300)
+            .Line("Motor", 334, 78).Line("120", 334, 178).Line("it", 334, 300)
+            .Box(72, 400, 272, 440).Box(90, 410, 130, 430).Box(180, 410, 220, 430)
+            .Line("in", 425, 96).Line("frames", 425, 186).Line("a", 425, 75).Line("figure", 460)
+            .Code("pump   --start  now", 500).Code("pump --stop", 513)
+            .Page()
+            .Bold("Tools", 100)
+            .Line("The last page holds one more sentence, and it ends here.", 130);
+
+        // Act
+        var document = PdfParser.Parse(pdf.Build(), int.MaxValue);
+
+        // Assert
+        document.Words.Should().BeEquivalentTo(pdf.Words.Where(word => word.Length > 0));
+    }
+
+    [Fact]
     public void Given_A_Password_The_Answer_Names_It()
     {
         // Act

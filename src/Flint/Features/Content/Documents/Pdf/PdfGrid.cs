@@ -9,7 +9,7 @@ public sealed class PdfGrid
     private const double Tolerance = 3;
 
     // A drawing has more places than this
-    private const int MaxPlaces = 10_000;
+    public const int MaxPlaces = 10_000;
 
     // The cells of a table fill it, the boxes of a drawing stand apart
     private const double MinCover = 0.75;

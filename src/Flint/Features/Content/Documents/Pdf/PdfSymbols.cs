@@ -22,7 +22,8 @@ public static class PdfSymbols
         "✁✂✃✄☎✆✇✈✉☛☞✌✍✎✏✐✑✒✓✔✕✖✗✘✙✚✛✜✝✞✟✠✡✢✣✤✥✦✧★✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋●❍■❏❐❑❒▲▼◆❖◗❘❙❚❛❜❝❞";
 
     private const string ZapfHigh =
-        "❡❢❣❤❥❦❧♣♦♥♠①②③④⑤⑥⑦⑧⑨⑩❶❷❸❹❺❻❼❽❾❿➀➁➂➃➄➅➆➇➈➉➊➋➌➍➎➏➐➑➒➓➔→↔↕➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯\uf0f0➱➲➳➴➵➶➷➸➹➺➻➼➽➾";
+        "❡❢❣❤❥❦❧♣♦♥♠①②③④⑤⑥⑦⑧⑨⑩❶❷❸❹❺❻❼❽❾❿"
+        + "➀➁➂➃➄➅➆➇➈➉➊➋➌➍➎➏➐➑➒➓➔→↔↕➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯\uf0f0➱➲➳➴➵➶➷➸➹➺➻➼➽➾";
 
     // Each place, written as the character Latin text has there, before what stands in it
     private const string WingdingsPairs =
@@ -37,7 +38,8 @@ public static class PdfSymbols
     // Of OpenOffice, whose places are its own
     private const string OpenPairs = "\ue085>\ue09e(\ue09f)\ue0c1λ";
 
-    private static readonly FrozenDictionary<char, char> Symbol = Lined(SymbolLow, ' ', SymbolHigh, '\u00a0');
+    private static readonly FrozenDictionary<char, char> Symbol =
+        Lined(SymbolLow, ' ', SymbolHigh, '\u00a0');
 
     private static readonly FrozenDictionary<char, char> Zapf = Lined(ZapfLow, '!', ZapfHigh, '\u00a1');
 
@@ -47,15 +49,16 @@ public static class PdfSymbols
 
     private static readonly FrozenDictionary<char, char> Open = Paired(OpenPairs);
 
-    /// <summary>What a letter shows; one of an unknown font or place stays as it is, so nothing goes in silence.</summary>
+    /// <summary>What a letter shows; one of an unknown font or place stays, so nothing is lost.</summary>
     public static string TextOf(Letter letter)
     {
         if (letter.Value is not [var character]) return letter.Value;
 
         var isOwn = character is >= FirstOwn and <= LastOwn;
         var place = isOwn ? (char)(character - FirstOwn) : character;
+        var places = PlacesOf(letter.FontName ?? "", isOwn || char.IsAsciiLetter(place));
 
-        return PlacesOf(letter.FontName ?? "", isOwn || char.IsAsciiLetter(place))?.TryGetValue(place, out var shown) == true
+        return places?.TryGetValue(place, out var shown) == true
             ? shown.ToString()
             : letter.Value;
     }
