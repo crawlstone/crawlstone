@@ -60,4 +60,25 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         other.Total.Should().Be(20);
         slow.Paths.Should().HaveCountLessThanOrEqualTo(2);
     }
+
+    [Fact]
+    public async Task Given_Pages_That_Need_A_Proxy_Nobody_Asks_The_Site_Directly_How_Slow_To_Be()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 1");
+        var request = Batch(host.Url("/").AbsoluteUri) with
+        {
+            Scrape = new ScrapeOptions
+            {
+                Request = new RequestOptions { Proxy = ProxyUse.Always }
+            }
+        };
+
+        // Act
+        var job = await WaitForEndAsync(await StartAsync(request));
+
+        // Assert
+        job.Failed.Should().Be(1);
+        host.Requests.Should().BeEmpty();
+    }
 }

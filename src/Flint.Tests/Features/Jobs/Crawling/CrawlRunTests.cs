@@ -99,6 +99,7 @@ public class CrawlRunTests(JobsFixture fixture) : JobsTestBase(fixture)
     {
         // Arrange
         var held = new HeldPages(1);
+        var deep = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var site = NewSite();
         string[] Targets(string path) =>
             path switch
@@ -115,7 +116,12 @@ public class CrawlRunTests(JobsFixture fixture) : JobsTestBase(fixture)
         {
             var path = request.Url.AbsolutePath;
             if (path is "/slow") await held.AnswerAsync(request, ct);
-            if (path is "/wait") held.Open();
+            if (path is "/deep") deep.TrySetResult();
+            if (path is "/wait")
+            {
+                held.Open();
+                await deep.Task.WaitAsync(ct);
+            }
 
             return ScriptedSite.LinkingPage(request.Url, Targets(path));
         };

@@ -1,7 +1,9 @@
 using System.IO.Compression;
 using System.Text;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Mapping;
+using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
@@ -80,6 +82,38 @@ public class CrawlSiteTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         pages.Select(page => page.Url.AbsolutePath).Should().BeEquivalentTo(expected);
         pages.Should().OnlyContain(page => page.State == JobPageState.Completed);
+    }
+
+    [Fact]
+    public async Task Given_A_Sitemap_On_Another_Host_It_Gets_None_Of_The_Callers_Headers()
+    {
+        // Arrange
+        var other = Fixture.Site.NewHost().Answer("/map.txt", SiteAnswers.Text(""));
+        var host = Fixture.Site.NewHost().Robots($"Sitemap: {other.Url("/map.txt")}");
+        host.Answer("/", SiteAnswers.Html("<p>Zirbe"));
+        host.Answer("/sitemap.xml", SiteAnswers.Text(""));
+        var headers = new Dictionary<string, string>
+        {
+            ["Authorization"] = Job.Secret
+        };
+
+        var request = Crawl(host.Url("/").AbsoluteUri) with
+        {
+            Sitemap = SitemapMode.Include,
+            Scrape = new ScrapeOptions
+            {
+                Request = new RequestOptions { Headers = headers }
+            }
+        };
+
+        // Act
+        await WaitForEndAsync(await StartAsync(request));
+
+        // Assert
+        other.Requests.Should().ContainSingle();
+        other.Requests[0].Header("Authorization").Should().BeNull();
+        host.Requests.Single(sent => sent.Path == "/").Header("Authorization").Should().Be(Job.Secret);
+        host.Requests.Single(sent => sent.Path == "/sitemap.xml").Header("Authorization").Should().Be(Job.Secret);
     }
 
     [Fact]
