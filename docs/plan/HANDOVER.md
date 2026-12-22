@@ -274,8 +274,8 @@ A real model was **not run**, only a stand-in that speaks the same protocol.
 2. Point your monitoring at `/health/ready`, by the status code.
 3. If you have a collector, set `OTEL_EXPORTER_OTLP_ENDPOINT`. Look there whether something arrives: Flint doesn't say
    when nothing does.
-4. Keep the certificate for as long as Flint runs. Before you ever change it, know that every secret then has to be
-   entered anew (**open**, F23 writes the steps).
+4. Keep the certificate and its password apart from the database: without them the stored secrets are lost. It needs no
+   change; to replace it all the same, follow [New certificate](../operations.md#new-certificate), and nothing is lost.
 
 ## Outreach
 
