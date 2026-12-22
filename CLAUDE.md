@@ -276,3 +276,5 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   job's webhook hears `failed`, and nothing of a cancel (`JobProgress.TellsOfCancel`).
 - An id in a `/v2` route is `{id:guid}`, or `UnknownRoutes` takes every word in its place for that route and answers 405 instead of 404.
 - The SDK follows `next` until there is none, and to its own scheme, host and port alone. Build links under `/v2` with `PublicAddress`.
+- A message from the browser may hold 32 KB, a longer one ends the circuit: take a large text as a stream
+  (`ProxyImporter.razor.js`). For `InvokeAsync<IJSStreamReference>` the script returns the bytes themselves.
