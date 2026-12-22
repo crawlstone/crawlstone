@@ -456,3 +456,18 @@ All accepted, for S17 before its own work, together with D76. Paths under `Featu
 - **R16-3.** `PageRedeliveryTests.cs:29`: a second `RunningPages.BeginAsync` waits for the first, then goes on.
 - **R16-4.** `Running/JobSweep.cs:88`: a job whose pages wait behind other jobs is not revived.
 - **R16-5.** `JobReader.cs:67,129`: expiry is checked again after the read; pages lost in between answer 404, never a short list.
+
+## F5 hand-back (2026-12-22)
+
+- **D78 → F6.** RF3-5 reproduced: over a plain-http proxy a site that answers 407 gets the proxy's password, even from a proxy that never asked.
+  F6 sends it only when the proxy itself asks (about 60 lines, see `ledger/reports/F5.md`). What stays open, a proxy that asks and then forwards
+  every header, is owner call 9.
+- **D79 → F6,** taking the first half of D77 out of S28. `ApiKeyUsageTests.Given_Two_Instances_That_Stop_The_Uses_Of_Both_Add_Up` was red in full
+  runs of S16 and S21 under load. Find the cause in `ApiKeyUsageWriter`: uses are neither lost nor counted twice at shutdown.
+- **D80.** F5's stricter import confirmed: a line whose login could be the address is refused, also with a scheme. A suspected proxy is tested
+  at most once in 30 s by all instances together, and again without another page.
+
+## S21 hand-back (2026-12-22)
+
+- **D81.** New requests wait behind a button, a search outage is inferred from the log, and Activity reads `JobReader` and `ProxyCatalog`:
+  the default holds until the code review. The slice lands after its UX review, and with only the test of D79 red.
