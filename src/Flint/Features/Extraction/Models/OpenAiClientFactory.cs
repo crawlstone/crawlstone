@@ -26,6 +26,8 @@ internal sealed class OpenAiClientFactory(IHttpClientFactory clients) : IChatCli
             Transport = new HttpClientPipelineTransport(clients.CreateClient(ClientName))
         };
 
-        return new OpenAIClient(key, options).GetChatClient(address.Model).AsIChatClient();
+        var client = new OpenAIClient(key, options).GetChatClient(address.Model).AsIChatClient();
+
+        return new VerbatimSchemaClient(client);
     }
 }

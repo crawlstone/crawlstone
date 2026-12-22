@@ -2,6 +2,7 @@ using Flint.Features.Extraction.Answers;
 using Flint.Features.Extraction.Models;
 using Flint.Features.Extraction.Prompts;
 using Flint.Features.Fetching;
+using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 
@@ -23,18 +24,17 @@ internal sealed class PageExtractor(
         }, cancellationToken);
 
     public Task<PageSummary> SummarizeAsync(PageText page, TimeSpan within, CancellationToken cancellationToken) =>
-        TalkAsync("summary", within, async (talk, ct) =>
+        TalkAsync("summary", within, async (talk, _) =>
         {
-            var text = await SummarizeAsync(talk, page, ct);
+            var text = await SummarizeAsync(talk, page);
 
             return new PageSummary(text, talk.Usage, talk.Warnings);
         }, cancellationToken);
 
-    private static async Task<string> SummarizeAsync(
-        ModelTalk talk, PageText page, CancellationToken cancellationToken)
+    private static async Task<string> SummarizeAsync(ModelTalk talk, PageText page)
     {
         var messages = PageMessages.Of(talk, page, Instructions.ForSummary);
-        var response = await talk.AskAsync(messages, ChatResponseFormat.Text, cancellationToken);
+        var response = await talk.AskAsync(messages, ChatResponseFormat.Text);
         if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
 
         // Postgres takes no null character
@@ -46,28 +46,27 @@ internal sealed class PageExtractor(
         CancellationToken cancellationToken)
     {
         var settings = options.CurrentValue;
-        var talk = new ModelTalk(connections.Get(settings), settings, calls);
+        var connection = connections.Get(settings);
         var own = TimeSpan.FromSeconds(settings.TimeoutSeconds);
         var limit = own < within ? own : within;
         if (limit <= TimeSpan.Zero) throw ModelFailures.NoTime();
 
-        using var span = ExtractionTelemetry.Start(kind, settings.Model.Trim());
+        using var span = ExtractionTelemetry.Start(kind, connection.Address.Model);
         using var deadline = new Deadline(limit, clock, cancellationToken);
+        var talk = new ModelTalk(connection, settings, calls, deadline);
 
         try
         {
             return await hold(talk, deadline.Token);
         }
-        catch (OperationCanceledException) when (deadline.HasPassed)
-        {
-            var timeout = ModelFailures.TimedOut(limit);
-            ExtractionTelemetry.Failed(span, timeout);
-
-            throw timeout;
-        }
         catch (Exception exception)
         {
-            ExtractionTelemetry.Failed(span, exception);
+            var failure = exception is OperationCanceledException && deadline.HasPassed
+                ? ModelFailures.TimedOut(limit)
+                : exception;
+            ExtractionTelemetry.Failed(span, failure);
+            if (failure is FlintException { Error: var error }) throw new ExtractionException(error, talk.Usage);
+
             throw;
         }
         finally

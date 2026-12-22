@@ -18,19 +18,18 @@ internal sealed partial class ModelCalls(NetworkClock clock, ILogger<ModelCalls>
 
     /// <summary>Throws a `ModelRefusalException` for a 400, which may be about the form of the answer alone.</summary>
     public async Task<ChatResponse> AskAsync(
-        ModelConnection connection, IReadOnlyList<ChatMessage> messages, ChatOptions options,
-        CancellationToken cancellationToken)
+        ModelConnection connection, IReadOnlyList<ChatMessage> messages, ChatOptions options, Deadline deadline)
     {
         for (var attempt = 0; ; attempt++)
         {
-            var (response, error) = await TryAskAsync(connection, messages, options, cancellationToken);
+            var (response, error) = await TryAskAsync(connection, messages, options, deadline.Token);
             if (response is not null) return response;
 
-            var pause = PauseAfter(error!, attempt);
             LogFailure(connection.Address.Model, error!.Status, attempt + 1);
-            if (pause is null) throw FailureOf(error);
+            var pause = PauseAfter(error, attempt);
+            if (pause is null || pause > deadline.Remaining) throw FailureOf(error);
 
-            await Task.Delay(pause.Value, clock.Provider, cancellationToken);
+            await Task.Delay(pause.Value, clock.Provider, deadline.Token);
         }
     }
 

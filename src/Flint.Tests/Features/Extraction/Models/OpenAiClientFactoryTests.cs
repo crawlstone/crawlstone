@@ -12,12 +12,14 @@ public class OpenAiClientFactoryTests : UnitTestBase
 {
     private ExtractionTestData Extraction => Data.Of<ExtractionTestData>();
 
-    private PageText Page => new(new Uri("https://shop.test/"), Extraction.Markdown, new());
+    private PageText Page => new(new Uri("https://shop.test/"), Extraction.Title, Extraction.Markdown);
 
     [Fact]
-    public async Task The_Request_Has_The_Key_The_Model_And_The_Schema()
+    public async Task The_Request_Has_The_Key_The_Model_And_The_Schema_As_It_Was_Written()
     {
         // Arrange
+        const string schema =
+            """{"properties":{"price":{"type":"integer","minimum":1},"old":{"items":[{"type":"string"}]}},"required":["price"]}""";
         JsonElement sent = default;
         await using var site = await ModelSite.StartAsync(Extraction);
         site.Provider.Answer(ModelSite.ChatPath, async context =>
@@ -27,15 +29,15 @@ public class OpenAiClientFactoryTests : UnitTestBase
         });
 
         // Act
-        var query = new JsonQuery(ExtractorBench.Schema("""{"type":"object"}"""), Extraction.Prompt);
+        var query = new JsonQuery(ExtractorBench.Schema(schema), Extraction.Prompt);
         var extraction = await site.Extractor.ExtractAsync(Page, query, Timeouts.Fetch, Ct);
 
         // Assert
         site.Provider.Requests.Should().ContainSingle();
         site.Provider.Requests[0].Header("Authorization").Should().Be($"Bearer {Extraction.Key}");
         sent.GetProperty("model").GetString().Should().Be(Extraction.Model);
-        sent.GetProperty("response_format").GetProperty("json_schema").GetProperty("schema").GetProperty("type")
-            .GetString().Should().Be("object");
+        var format = sent.GetProperty("response_format").GetProperty("json_schema");
+        JsonElement.DeepEquals(format.GetProperty("schema"), query.Schema!.Value).Should().BeTrue();
         extraction.Usage.Should().Be(new ModelUsage(12, 3));
     }
 

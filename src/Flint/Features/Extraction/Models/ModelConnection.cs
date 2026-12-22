@@ -20,7 +20,11 @@ internal sealed class ModelConnection(ModelAddress address, IChatClient client, 
         Interlocked.Read(ref _refusedAt) is > 0 and var refusedAt
         && time.GetElapsedTime(refusedAt) < RefusalLifetime;
 
-    public void SchemaTaken() => _hasTakenSchemas = true;
+    public void SchemaTaken()
+    {
+        _hasTakenSchemas = true;
+        Interlocked.Exchange(ref _refusedAt, 0);
+    }
 
     /// <summary>Counts only for a provider that never took one: another refuses this schema, not all of them.</summary>
     public void SchemaRefused()

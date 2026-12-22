@@ -35,8 +35,8 @@ internal sealed class SchemaRules
         if (Encoding.UTF8.GetByteCount(schema.GetRawText()) > MaxBytes)
             return $"The schema of `json` can have up to {MaxBytes / 1_024} KB.";
         if (!IsReadable(schema, depth: 1))
-            return $"The schema of `json` can be {MaxDepth} levels deep, with names of up to {MaxNameLength} valid "
-                + "characters.";
+            return $"The schema of `json` can be {MaxDepth} levels deep. Its names need up to {MaxNameLength} valid "
+                + "characters, each once in its object.";
 
         return new SchemaRules(schema).FindProblem();
     }
@@ -48,13 +48,21 @@ internal sealed class SchemaRules
             JsonValueKind.String => value.GetTextOrNull() is not null,
             JsonValueKind.Array => value.EnumerateArray().All(item => IsReadable(item, depth + 1)),
 
-            JsonValueKind.Object => value
-                .EnumerateObject()
-                .All(member => member.GetNameOrNull() is { Length: <= MaxNameLength }
-                    && IsReadable(member.Value, depth + 1)),
+            JsonValueKind.Object => HasNames(value)
+                && value.EnumerateObject().All(member => IsReadable(member.Value, depth + 1)),
 
             _ => true
         };
+
+    // The rules would judge one of two values under the same name, and the check read the other
+    private static bool HasNames(JsonElement value)
+    {
+        var known = new HashSet<string>(StringComparer.Ordinal);
+
+        return value
+            .EnumerateObject()
+            .All(member => member.GetNameOrNull() is { Length: <= MaxNameLength } name && known.Add(name));
+    }
 
     private string? FindProblem()
     {
@@ -90,6 +98,10 @@ internal sealed class SchemaRules
     {
         if (KeywordRules.ProblemOf(place.Schema) is { } broken)
             return Invalid(place, broken);
+
+        // From there on `#` would mean another document
+        if (place.Path is not "#" && place.Schema.TryGetProperty("$id", out _))
+            return Invalid(place, "has an `$id`, which only the whole schema can have");
 
         if (ReferenceProblemOf(place, above, ref chain) is { } reference) return reference;
 

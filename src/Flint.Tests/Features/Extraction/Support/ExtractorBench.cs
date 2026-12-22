@@ -39,7 +39,7 @@ internal sealed class ExtractorBench
     public static JsonElement Schema(string json) => JsonDocument.Parse(json).RootElement.Clone();
 
     public PageText Page(string? markdown = null) =>
-        new(new Uri("https://shop.test/list?token=fake-secret"), markdown ?? _data.Markdown, new() { Title = _data.Title });
+        new(new Uri("https://shop.test/list?token=fake-secret"), _data.Title, markdown ?? _data.Markdown);
 
     public Task<JsonExtraction> AskAsync(JsonQuery query, CancellationToken ct) =>
         Extractor.ExtractAsync(Page(), query, Timeouts.Fetch, ct);

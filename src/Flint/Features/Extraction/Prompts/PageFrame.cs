@@ -13,7 +13,7 @@ internal static class PageFrame
     {
         // A query can hold a token, and a user name a password; neither is of use to a model
         var address = page.Url.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
-        var content = $"URL: {address}\nTitle: {page.Metadata.Title}\n\n{markdown}";
+        var content = $"URL: {address}\nTitle: {page.Title}\n\n{markdown}";
         var mark = MarkOutside(content);
 
         return $"The page is everything between the two marks {mark}.\n{mark}\n{content}\n{mark}";

@@ -8,7 +8,8 @@ public interface IPageExtractor
 
     /// <summary>
     /// Reads values out of the page. `within` caps the time of the settings. A failure is a FlintException:
-    /// `llm_unavailable`, `timeout`, or `unprocessable` when no answer fits the schema.
+    /// `llm_unavailable`, `timeout`, or `unprocessable` when no answer fits the schema. One that cost tokens is an
+    /// `ExtractionException`.
     /// </summary>
     Task<JsonExtraction> ExtractAsync(
         PageText page, JsonQuery query, TimeSpan within, CancellationToken cancellationToken);

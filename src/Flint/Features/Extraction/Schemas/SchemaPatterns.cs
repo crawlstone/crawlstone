@@ -11,7 +11,8 @@ internal sealed class SchemaPatterns
 
     private readonly Dictionary<string, Regex> _patterns = new(StringComparer.Ordinal);
 
-    public static Regex Create(string pattern) => new(pattern, RegexOptions.CultureInvariant, LongestMatch);
+    public static Regex Create(string pattern) =>
+        new(EcmaPattern.ToDotNet(pattern), RegexOptions.CultureInvariant, LongestMatch);
 
     public bool IsMatch(string text, string pattern)
     {

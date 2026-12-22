@@ -73,7 +73,7 @@ internal static class ArrayKeywords
         {
             foreach (var other in items.Skip(entry.Index + 1))
             {
-                check.Work(1 + entry.Item.GetRawText().Length / 100);
+                check.Work(SchemaCheck.StepsFor(entry.Item));
                 if (JsonElement.DeepEquals(entry.Item, other)) return true;
             }
 

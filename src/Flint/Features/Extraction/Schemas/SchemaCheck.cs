@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Flint.Features.Extraction.Schemas;
@@ -5,8 +6,11 @@ namespace Flint.Features.Extraction.Schemas;
 /// <summary>One answer under check: what was found, and how much work is left before it gives up.</summary>
 internal sealed class SchemaCheck(JsonElement root, CancellationToken cancellationToken)
 {
-    // Some hundred milliseconds; alternatives within alternatives would double it with every level
-    private const int MaxSteps = 2_000_000;
+    // A second or so; alternatives within alternatives would double it with every level
+    private const int MaxSteps = 500_000;
+
+    // A judge reads up to its whole schema, so a large one costs more
+    private const int BytesPerStep = 1_000;
 
     // Schemas inside schemas on the stack, far from its end
     private const int MaxDepth = 400;
@@ -30,7 +34,7 @@ internal sealed class SchemaCheck(JsonElement root, CancellationToken cancellati
 
     public bool Judge(JsonElement schema, CheckedValue value)
     {
-        Work();
+        Work(StepsFor(schema));
         if (schema.ValueKind is JsonValueKind.True) return true;
         if (schema.ValueKind is JsonValueKind.False) return Expect(false, value, "must not be there");
         if (++_depth > MaxDepth) throw ModelFailures.TooMuchToCheck();
@@ -71,6 +75,8 @@ internal sealed class SchemaCheck(JsonElement root, CancellationToken cancellati
 
         return _targets[reference] = target;
     }
+
+    public static int StepsFor(JsonElement json) => 1 + JsonMarshal.GetRawUtf8Value(json).Length / BytesPerStep;
 
     public void Work(int steps = 1)
     {

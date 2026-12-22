@@ -387,6 +387,36 @@ public class PageExtractorTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Pause_Longer_Than_The_Time_Left_The_Limit_Is_Told_And_Not_A_Timeout()
+    {
+        // Arrange
+        _bench.Model.Fails(ProviderFailure.Of(429, retryAfter: "20"));
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), TimeSpan.FromSeconds(10), Ct);
+
+        // Assert
+        var error = await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        error.Message.Should().Contain("rate limit");
+    }
+
+    [Fact]
+    public async Task Given_A_Correction_The_Provider_Refuses_The_Mistakes_Are_Told_With_What_They_Cost()
+    {
+        // Arrange
+        _bench.Model.Says("{}").Fails(ProviderFailure.Of(400));
+
+        // Act
+        var act = () => _bench.AskAsync(PriceQuery, Ct);
+        var exception = await act.Assert.ThrowsAsync<ExtractionException>();
+
+        // Assert
+        exception.Error.Code.Should().Be(ErrorCode.Unprocessable);
+        exception.Error.Message.Should().Contain("needs the property `price`");
+        exception.Usage.Should().Be(new ModelUsage(100, 10));
+    }
+
+    [Fact]
     public async Task Given_A_Failure_Nobody_Knows_Its_Words_Stay_Inside()
     {
         // Arrange

@@ -25,8 +25,8 @@ internal static class ValueKeywords
             ? [.. type.EnumerateArray().Select(name => name.GetString()!)]
             : [type.GetString()!];
 
-        return check.Expect(
-            names.Any(name => IsOfType(value.Json, name)), value, $"must be of type {string.Join(" or ", names)}");
+        return names.Any(name => IsOfType(value.Json, name))
+            || check.Expect(false, value, $"must be of type {string.Join(" or ", names)}");
     }
 
     private static bool IsOfType(JsonElement value, string type) =>
@@ -55,7 +55,7 @@ internal static class ValueKeywords
 
     private static bool IsSame(SchemaCheck check, JsonElement value, JsonElement expected)
     {
-        check.Work(1 + value.GetRawText().Length / 100);
+        check.Work(SchemaCheck.StepsFor(value) + SchemaCheck.StepsFor(expected));
 
         return JsonElement.DeepEquals(value, expected);
     }
@@ -81,7 +81,8 @@ internal static class ValueKeywords
 
         bool Compare(string keyword, Func<int, JsonElement, bool> isRight, string rule) =>
             !schema.TryGetProperty(keyword, out var limit)
-            || check.Expect(isRight(Order(number, limit), limit), value, $"{rule} {limit.GetRawText()}");
+            || isRight(Order(number, limit), limit)
+            || check.Expect(false, value, $"{rule} {limit.GetRawText()}");
     }
 
     private static int Order(JsonElement left, JsonElement right) =>
@@ -97,7 +98,7 @@ internal static class ValueKeywords
     private static bool IsText(SchemaCheck check, JsonElement schema, CheckedValue value)
     {
         var text = value.Json.GetString()!;
-        check.Work(1 + text.Length / 100);
+        check.Work(SchemaCheck.StepsFor(value.Json));
 
         // In characters as a reader counts them, not in halves of a surrogate pair
         var length = text.EnumerateRunes().Count();

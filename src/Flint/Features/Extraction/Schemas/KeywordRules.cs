@@ -15,6 +15,11 @@ internal static class KeywordRules
         "maxContains"
     ];
 
+    private static readonly string[] Choices = ["allOf", "anyOf", "oneOf"];
+
+    // Each type there is, once
+    private const int MostTypes = 7;
+
     // As the end of a sentence that starts with the schema's place, or null
     public static string? ProblemOf(JsonElement schema)
     {
@@ -37,10 +42,13 @@ internal static class KeywordRules
         if (IsWrong(schema, "required", IsNames)) return "required";
         if (IsWrong(schema, "pattern", IsPattern)) return "pattern";
         if (IsWrong(schema, "multipleOf", value => value.GetDouble() > 0)) return "multipleOf";
-        if (IsWrong(schema, "enum", value => value.ValueKind is JsonValueKind.Array)) return "enum";
+        if (IsWrong(schema, "enum", IsFilledList)) return "enum";
         if (IsWrong(schema, "uniqueItems", value => value.ValueKind is JsonValueKind.True or JsonValueKind.False))
             return "uniqueItems";
         if (IsWrong(schema, "dependentRequired", IsNamesByName)) return "dependentRequired";
+
+        // Nothing fits one of no schemas
+        if (Choices.FirstOrDefault(name => IsWrong(schema, name, IsFilledList)) is { } empty) return empty;
 
         // Its names are patterns
         return IsWrong(schema, "patternProperties", HasPatternsAsNames) ? "patternProperties" : null;
@@ -57,11 +65,14 @@ internal static class KeywordRules
 
     private static bool IsType(JsonElement value) =>
         value.ValueKind is JsonValueKind.Array
-            ? value.GetArrayLength() > 0 && value.EnumerateArray().All(IsTypeName)
+            ? value.GetArrayLength() is > 0 and <= MostTypes && value.EnumerateArray().All(IsTypeName)
             : IsTypeName(value);
 
     private static bool IsTypeName(JsonElement value) =>
         value.ValueKind is JsonValueKind.String && SchemaKeywords.Types.Contains(value.GetString());
+
+    private static bool IsFilledList(JsonElement value) =>
+        value.ValueKind is JsonValueKind.Array && value.GetArrayLength() > 0;
 
     private static bool IsNames(JsonElement value) =>
         value.ValueKind is JsonValueKind.Array

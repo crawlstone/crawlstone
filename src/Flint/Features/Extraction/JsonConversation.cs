@@ -70,7 +70,7 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
             : ChatResponseFormat.Json;
         var instructions = Instructions.ForJson(query, withSchema ? null : _schemaText);
         var messages = PageMessages.Of(talk, page, instructions, withSchema ? _schemaText! : "");
-        var response = await talk.AskAsync(messages, format, cancellationToken);
+        var response = await talk.AskAsync(messages, format);
 
         return new Opening(messages, format, response);
     }
@@ -89,7 +89,15 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
             new ChatMessage(ChatRole.User, correction)
         ];
 
-        return await talk.AskAsync(messages, opening.Format, cancellationToken);
+        try
+        {
+            return await talk.AskAsync(messages, opening.Format);
+        }
+        catch (ModelRefusalException)
+        {
+            // It took the question before, so the longer talk is what it refused
+            throw ModelFailures.Unfitting(problems);
+        }
     }
 
     private JsonAnswer Read(ChatResponse response, CancellationToken cancellationToken)
