@@ -117,7 +117,7 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         else if (run.Share.IsUsed)
             warnings.Add("The addresses of the site take too much room, so pages may be missing.");
         else if (!listed.IsComplete)
-            warnings.Add("The site has more sitemaps than could be read, so pages may be missing.");
+            warnings.Add("Some sitemaps of the site could not be read, or not to their end, so pages may be missing.");
         if (isOnlySitemap && listed.Pages.Count == 0) warnings.Add("No sitemap that lists a page was found.");
         if (start.Warning is { } warning) warnings.Add(warning);
 

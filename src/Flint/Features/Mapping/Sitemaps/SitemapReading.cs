@@ -7,12 +7,9 @@ namespace Flint.Features.Mapping.Sitemaps;
 /// and the files that are still to be read.
 /// </summary>
 internal sealed class SitemapReading(
-    SitemapOwner owner, Func<IEnumerable<Uri>, IEnumerable<SitemapPage>> admit, int most)
+    SitemapOwner owner, Func<IEnumerable<ListedPage>, IEnumerable<SitemapPage>> admit, int most)
 {
     public const int MostFiles = 200;
-
-    // For all files together, without what they wait before they are asked for
-    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
 
     // An index in an index in an index
     private const int DeepestIndex = 3;
@@ -28,6 +25,8 @@ internal sealed class SitemapReading(
 
     private int _depth;
 
+    private bool _isGuess;
+
     private TimeSpan _spent;
 
     public SitemapOwner Owner { get; } = owner;
@@ -35,18 +34,30 @@ internal sealed class SitemapReading(
     /// <summary>What a file waits for before it is asked for, held until the result is disposed.</summary>
     public required Func<Uri, CancellationToken, Task<IAsyncDisposable>> Enter { get; init; }
 
+    /// <summary>For all files together, without what they wait before they are asked for.</summary>
+    public TimeSpan Limit { get; init; } = TimeSpan.FromSeconds(60);
+
+    public SitemapCaching Caching { get; init; }
+
     public IReadOnlyList<SitemapPage> Pages => _pages;
 
     public bool IsEmpty => _pages.Count == 0;
 
     public int WaitingFiles => _waiting.Count;
 
+    /// <summary>Whether a file was left out, or read in part.</summary>
+    public bool HasGaps { get; private set; }
+
     public TimeSpan TimeLeft => Limit - _spent;
 
     private bool IsFull => _pages.Count >= most;
 
-    /// <summary>Starts with these files, unless they were read before.</summary>
-    public void Start(IEnumerable<Uri> files) => Enqueue(files, depth: 0);
+    /// <summary>Starts with these files, unless they were read before. A site that names them has them.</summary>
+    public void Start(IEnumerable<Uri> files, bool areNamed)
+    {
+        _isGuess = !areNamed;
+        Enqueue(files, depth: 0);
+    }
 
     public void Spend(TimeSpan time) => _spent += time;
 
@@ -59,36 +70,55 @@ internal sealed class SitemapReading(
         return next.File;
     }
 
+    /// <summary>The file taken last can't be read, though the site may have it.</summary>
+    public void Miss() => HasGaps = true;
+
     /// <summary>What the file taken last holds.</summary>
     public void Add(SitemapFile content, CancellationToken cancellationToken)
     {
-        var urls = UntilCancelled(content.Pages, cancellationToken);
+        var pages = UntilCancelled(content.Pages, cancellationToken);
 
-        foreach (var page in admit(urls))
+        // Many sites answer with a page of theirs where they have no sitemap
+        var isOtherPage = _isGuess && _depth == 0 && content.IsEmpty;
+        if (!content.IsWhole && !isOtherPage) HasGaps = true;
+
+        foreach (var page in admit(pages))
         {
             if (IsFull) return;
             if (_keys.Add(page.Key)) _pages.Add(page);
         }
 
-        if (_depth < DeepestIndex) Enqueue(content.Files, _depth + 1);
+        if (_depth < DeepestIndex)
+            Enqueue(content.Files, _depth + 1);
+        else if (content.Files.Any(IsNew))
+            HasGaps = true;
     }
 
     // The patterns of a crawl can take many seconds for a hundred thousand of them
-    private static IEnumerable<Uri> UntilCancelled(IEnumerable<Uri> urls, CancellationToken cancellationToken)
+    private static IEnumerable<ListedPage> UntilCancelled(
+        IEnumerable<ListedPage> pages, CancellationToken cancellationToken)
     {
-        foreach (var url in urls)
+        foreach (var page in pages)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return url;
+            yield return page;
         }
     }
 
     private void Enqueue(IEnumerable<Uri> files, int depth)
     {
-        foreach (var file in files)
+        foreach (var file in files.Where(IsNew))
         {
-            if (_files.Count == MostFiles) return;
-            if (TargetUrl.IsWeb(file) && _files.Add(file.AbsoluteUri)) _waiting.Enqueue((file, depth));
+            if (_files.Count == MostFiles)
+            {
+                HasGaps = true;
+                return;
+            }
+
+            _files.Add(file.AbsoluteUri);
+            _waiting.Enqueue((file, depth));
         }
     }
+
+    private bool IsNew(Uri file) => TargetUrl.IsWeb(file) && !_files.Contains(file.AbsoluteUri);
 }

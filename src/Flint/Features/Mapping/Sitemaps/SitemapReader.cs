@@ -6,7 +6,8 @@ using Flint.Infrastructure.Errors;
 namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>Reads the sitemaps of a site: those its robots.txt names, or else the ones at the usual places.</summary>
-internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, NetworkClock clock)
+internal sealed class SitemapReader(
+    IPageFetcher fetcher, SiteRobots robots, SitemapCache cache, NetworkClock clock)
 {
     // With all the waiting for a slow host, and for the pages other jobs have there
     private static readonly TimeSpan Limit = TimeSpan.FromMinutes(10);
@@ -23,8 +24,8 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
         try
         {
             var file = await robots.ReadAsync(site, reading.Owner.Options, deadline.Token);
-            await ReadAsync(reading, UrlsOf(site, file.Sitemaps), deadline);
-            if (reading.IsEmpty) await ReadAsync(reading, UrlsOf(site, UsualPlaces), deadline);
+            await ReadAsync(reading, UrlsOf(site, file.Sitemaps), areNamed: true, deadline);
+            if (reading.IsEmpty) await ReadAsync(reading, UrlsOf(site, UsualPlaces), areNamed: false, deadline);
         }
         catch (OperationCanceledException) when (deadline.HasPassed)
         {
@@ -32,9 +33,10 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
         }
     }
 
-    private async Task ReadAsync(SitemapReading reading, IEnumerable<Uri> files, Deadline deadline)
+    private async Task ReadAsync(
+        SitemapReading reading, IEnumerable<Uri> files, bool areNamed, Deadline deadline)
     {
-        reading.Start(files);
+        reading.Start(files, areNamed);
 
         while (reading.TakeFile() is { } file)
         {
@@ -44,15 +46,24 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
 
     private async Task ReadAsync(SitemapReading reading, Uri file, CancellationToken cancellationToken)
     {
+        if (await cache.FindAsync(file, reading.Caching, cancellationToken) is { } known)
+        {
+            reading.Add(known, cancellationToken);
+            return;
+        }
+
         await using var place = await reading.Enter(file, cancellationToken);
         var start = clock.Now;
         var content = await FetchAsync(file, reading, cancellationToken);
 
-        reading.Add(content, cancellationToken);
+        if (content is null) reading.Miss();
+        else reading.Add(content, cancellationToken);
+
         reading.Spend(clock.Since(start));
     }
 
-    private async Task<SitemapFile> FetchAsync(Uri file, SitemapReading reading, CancellationToken cancellationToken)
+    // Null for a file that is there, or may be, and doesn't come
+    private async Task<SitemapFile?> FetchAsync(Uri file, SitemapReading reading, CancellationToken cancellationToken)
     {
         var (site, options) = reading.Owner;
         var delay = await robots.FindDelayAsync(file, options, cancellationToken);
@@ -83,13 +94,18 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
         {
             var outcome = await fetcher.FetchAsync(request, cancellationToken);
 
-            return outcome.Page.StatusCode is >= 200 and < 300
-                ? SitemapParser.Parse(outcome.Page.Body, outcome.Page.FinalUrl)
-                : SitemapFile.Empty;
+            var page = outcome.Page;
+            if (page.StatusCode is StatusCodes.Status404NotFound or StatusCodes.Status410Gone) return SitemapFile.Empty;
+            if (page.StatusCode is < 200 or >= 300) return null;
+
+            var content = SitemapParser.Parse(page.Body, page.FinalUrl);
+            await cache.StoreAsync(file, page, content, reading.Caching, cancellationToken);
+
+            return content;
         }
         catch (FlintException)
         {
-            return SitemapFile.Empty;
+            return null;
         }
     }
 

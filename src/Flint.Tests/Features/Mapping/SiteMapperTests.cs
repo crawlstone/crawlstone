@@ -13,6 +13,9 @@ namespace Flint.Tests.Features.Mapping;
 // Against real answers, so the fetcher, robots.txt, the readers and the cache have to fit together
 public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
 {
+    private const string Gaps =
+        "Some sitemaps of the site could not be read, or not to their end, so pages may be missing.";
+
     [Theory]
     [InlineData(SitemapMode.Include, new[] { "/listed", "/both", "/", "/linked", "/cached" })]
     [InlineData(SitemapMode.Skip, new[] { "/", "/linked", "/both", "/cached" })]
@@ -204,6 +207,7 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         // Assert
         result.Links.Should().BeEmpty();
         result.Warnings.Should().Contain("No sitemap that lists a page was found.");
+        result.Warnings.Should().Contain(Gaps);
         host.Paths.Count(path => path.StartsWith("/maps/") || path.StartsWith("/deep/")).Should().Be(200);
     }
 
@@ -390,6 +394,56 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
 
         // Assert
         PathsOf(result).Should().Equal("/", "/cached");
+    }
+
+    [Theory]
+    [InlineData(404, false)]
+    [InlineData(410, false)]
+    [InlineData(403, true)]
+    [InlineData(503, true)]
+    public async Task Given_A_Named_Sitemap_That_Does_Not_Come_A_Warning_Tells_Unless_It_Is_Gone(
+        int status, bool isMissed)
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<p>Zirbe"));
+        host.Robots($"Sitemap: {host.Url("/map.xml")}");
+        host.Answer("/map.xml", SiteAnswers.Status(status));
+
+        // Act
+        var result = await MapAsync(RequestOf(host));
+
+        // Assert
+        result.Warnings.Should().Equal(isMissed ? [Gaps] : []);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Answers_Everything_With_A_Page_No_Sitemap_Is_Missed()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost();
+        var page = SiteAnswers.Html("<!DOCTYPE html><html><body><p>Zirbe<br></body></html>");
+        host.Answer("/", page).Answer("/sitemap.xml", page).Answer("/sitemap_index.xml", page);
+
+        // Act
+        var result = await MapAsync(RequestOf(host));
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Date_In_The_Sitemap_The_Link_Has_It()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost();
+        host.Answer("/sitemap.xml", SitemapAnswers.Xml(
+            "<urlset><url><loc>/a</loc><lastmod>2026-11-02</lastmod></url></urlset>"));
+
+        // Act
+        var result = await MapAsync(RequestOf(host) with { Sitemap = SitemapMode.Only });
+
+        // Assert
+        result.Links[0].LastModified.Should().Be(new DateTimeOffset(2026, 11, 2, 0, 0, 0, TimeSpan.Zero));
     }
 
     private async Task StoreAsync(Uri url)

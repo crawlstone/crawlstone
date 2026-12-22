@@ -20,18 +20,19 @@ public class SitemapReadingTests : UnitTestBase
         var reading = NewReading();
 
         // Act
-        reading.Start([new Uri("https://a.example/sitemap.xml")]);
+        reading.Start([new Uri("https://a.example/sitemap.xml")], areNamed: true);
 
         while (read < TooMany && reading.TakeFile() is not null)
         {
             read++;
-            reading.Add(new SitemapFile([], FilesOf(read)), Ct);
+            reading.Add(new SitemapFile([], FilesOf(read), IsWhole: true), Ct);
             mostKnown = Math.Max(mostKnown, read + reading.WaitingFiles);
         }
 
         // Assert
         read.Should().Be(SitemapReading.MostFiles);
         mostKnown.Should().Be(SitemapReading.MostFiles);
+        reading.HasGaps.Should().BeTrue();
     }
 
     [Fact]
@@ -40,16 +41,17 @@ public class SitemapReadingTests : UnitTestBase
         // Arrange
         var index = new Uri("https://a.example/sitemap.xml");
         var reading = NewReading();
-        reading.Start([index, index]);
+        reading.Start([index, index], areNamed: true);
 
         // Act
         var first = reading.TakeFile();
-        reading.Add(new SitemapFile([], [index]), Ct);
+        reading.Add(new SitemapFile([], [index], IsWhole: true), Ct);
         var second = reading.TakeFile();
 
         // Assert
         first.Should().Be(index);
         second.Should().BeNull();
+        reading.HasGaps.Should().BeFalse();
     }
 
     [Fact]
@@ -58,18 +60,20 @@ public class SitemapReadingTests : UnitTestBase
         // Arrange
         var reading = NewReading();
         var read = new List<Uri>();
-        reading.Start([new Uri("https://a.example/0")]);
+        reading.Start([new Uri("https://a.example/0")], areNamed: true);
 
         // Act
         while (reading.TakeFile() is { } file)
         {
             read.Add(file);
-            reading.Add(new SitemapFile([], [new Uri(file, read.Count.ToString(CultureInfo.InvariantCulture))]), Ct);
+            var next = new Uri(file, read.Count.ToString(CultureInfo.InvariantCulture));
+            reading.Add(new SitemapFile([], [next], IsWhole: true), Ct);
         }
 
         // Assert
         read.Should().HaveCount(4);
         read[^1].AbsolutePath.Should().Be("/3");
+        reading.HasGaps.Should().BeTrue();
     }
 
     [Fact]
@@ -81,7 +85,7 @@ public class SitemapReadingTests : UnitTestBase
         var reading = NewReading();
 
         // Act
-        var add = () => reading.Add(new SitemapFile(FilesOf(1), []), stopping.Token);
+        var add = () => reading.Add(new SitemapFile([new ListedPage(new Uri("https://a.example/1"), null)], [], IsWhole: true), stopping.Token);
 
         // Assert
         add.Should().Throw<OperationCanceledException>();
@@ -89,7 +93,7 @@ public class SitemapReadingTests : UnitTestBase
     }
 
     private static SitemapReading NewReading() =>
-        new(Owner, urls => urls.Select(url => new SitemapPage(url, url.AbsoluteUri)), most: 10)
+        new(Owner, pages => pages.Select(page => new SitemapPage(page.Url, page.Url.AbsoluteUri, null)), most: 10)
         {
             Enter = (_, _) => throw new InvalidOperationException("This reading asks no site.")
         };
@@ -99,7 +103,7 @@ public class SitemapReadingTests : UnitTestBase
     {
         // Arrange
         var reading = NewReading();
-        reading.Start([new Uri("https://a.example/1"), new Uri("https://a.example/2")]);
+        reading.Start([new Uri("https://a.example/1"), new Uri("https://a.example/2")], areNamed: true);
 
         // Act
         var first = reading.TakeFile();
@@ -109,6 +113,23 @@ public class SitemapReadingTests : UnitTestBase
         // Assert
         first.Should().NotBeNull();
         second.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Given_Something_Else_In_Place_Of_A_Sitemap_It_Is_Missed_Only_Where_One_Was_Named(bool isNamed)
+    {
+        // Arrange
+        var reading = NewReading();
+        reading.Start([new Uri("https://a.example/sitemap.xml")], isNamed);
+        reading.TakeFile();
+
+        // Act
+        reading.Add(new SitemapFile([], [], IsWhole: false), Ct);
+
+        // Assert
+        reading.HasGaps.Should().Be(isNamed);
     }
 
     private static List<Uri> FilesOf(int index) =>

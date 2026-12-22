@@ -143,8 +143,9 @@ internal sealed class CrawlExplorer(
 
         return reading.Pages.Select(page => new FoundPage(page.Url, page.Key, Depth: 0));
 
-        IEnumerable<SitemapPage> Listed(IEnumerable<Uri> urls) =>
-            Admitted(urls, request, scope, depth: 0).Select(page => new SitemapPage(page.Url, page.Key));
+        IEnumerable<SitemapPage> Listed(IEnumerable<ListedPage> pages) =>
+            Admitted(pages.Select(page => page.Url), request, scope, depth: 0)
+                .Select(page => new SitemapPage(page.Url, page.Key, LastModified: null));
 
         async Task<IAsyncDisposable> EnterAsync(Uri file, CancellationToken ct)
         {

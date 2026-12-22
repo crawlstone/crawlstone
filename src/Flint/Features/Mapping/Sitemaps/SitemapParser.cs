@@ -29,13 +29,18 @@ internal sealed class SitemapParser(Uri address)
     // Of all addresses together: a short one that is relative to a long one is as long as both
     private const int MostUrlCharacters = 25_000_000;
 
-    private readonly List<Uri> _pages = [];
+    private readonly List<ListedPage> _pages = [];
 
     private readonly List<Uri> _files = [];
 
     private readonly char[] _part = new char[LongestText];
 
     private long _urlCharacters;
+
+    // Of the entry that is being read: its date may stand before its address or after it
+    private DateTimeOffset? _date;
+
+    private bool _hasPage;
 
     private bool IsFull => _pages.Count + _files.Count >= MostEntries || _urlCharacters >= MostUrlCharacters;
 
@@ -48,18 +53,17 @@ internal sealed class SitemapParser(Uri address)
         {
             using var content = Open(body);
             var start = StartOfXml(body);
+            var isWhole = start < 0
+                ? ReadText(content)
+                : ReadXml(content, start);
 
-            if (start < 0)
-                ReadText(content);
-            else
-                ReadXml(content, start);
+            return new SitemapFile(_pages, _files, isWhole);
         }
         catch (Exception exception) when (exception is XmlException or InvalidDataException)
         {
             // What came before the broken place is good
+            return new SitemapFile(_pages, _files, IsWhole: false);
         }
-
-        return new SitemapFile(_pages, _files);
     }
 
     private static Stream Open(byte[] body)
@@ -88,7 +92,7 @@ internal sealed class SitemapParser(Uri address)
             : hasBom ? 0 : start;
     }
 
-    private void ReadXml(Stream content, int start)
+    private bool ReadXml(Stream content, int start)
     {
         content.ReadExactly(new byte[start]);
         using var limited = new NodeLimitStream(content);
@@ -108,7 +112,8 @@ internal sealed class SitemapParser(Uri address)
                     text.Clear();
                     names.RemoveRange(reader.Depth, names.Count - reader.Depth);
                     names.Add(reader.LocalName);
-                    if (IsLinkOfEntry()) Add(_pages, reader.GetAttribute("href"));
+                    if (names is [.., "url" or "item" or "entry"]) StartEntry();
+                    if (IsLinkOfEntry()) AddPage(reader.GetAttribute("href"));
                     break;
 
                 case XmlNodeType.Text or XmlNodeType.CDATA when text.Length < LongestText:
@@ -118,12 +123,16 @@ internal sealed class SitemapParser(Uri address)
                 // Only here, since the text of a file that is cut off may be half an address
                 case XmlNodeType.EndElement:
                     names.RemoveRange(reader.Depth + 1, names.Count - reader.Depth - 1);
-                    if (names is [.., "url", "loc"] or [.., "item", "link"]) Add(_pages, text.ToString());
-                    if (names is [.., "sitemap", "loc"]) Add(_files, text.ToString());
+                    if (names is [.., "url", "loc"] or [.., "item", "link"]) AddPage(text.ToString());
+                    if (names is [.., "sitemap", "loc"]) AddFile(text.ToString());
+                    if (names is [.., "url", "lastmod"] or [.., "item", "pubDate"] or [.., "entry", "updated"])
+                        AddDate(text.ToString());
                     text.Clear();
                     break;
             }
         }
+
+        return reader.EOF;
 
         bool IsLinkOfEntry() =>
             names is [.., "entry", "link"] && reader.GetAttribute("rel") is null or "alternate";
@@ -141,7 +150,7 @@ internal sealed class SitemapParser(Uri address)
             MaxCharactersInDocument = MostCharacters
         };
 
-    private void ReadText(Stream content)
+    private bool ReadText(Stream content)
     {
         using var reader = new StreamReader(content, Encoding.UTF8);
         var text = new char[MostTextCharacters];
@@ -149,18 +158,50 @@ internal sealed class SitemapParser(Uri address)
 
         foreach (var line in text.AsSpan(0, length).EnumerateLines())
         {
-            if (IsFull) return;
+            if (IsFull) return false;
 
             // Anything else is no list of addresses, but some page the site answers with
-            if (line.TrimStart().StartsWith("http")) Add(_pages, line.ToString());
+            if (line.TrimStart().StartsWith("http")) AddPage(line.ToString());
         }
+
+        return reader.Peek() < 0;
     }
 
-    private void Add(List<Uri> urls, string? text)
+    private void StartEntry()
     {
-        if (!Uri.TryCreate(address, text?.Trim(), out var url)) return;
+        _date = null;
+        _hasPage = false;
+    }
 
-        urls.Add(url);
+    private void AddPage(string? text)
+    {
+        if (Resolve(text) is not { } url) return;
+
+        _pages.Add(new ListedPage(url, _date));
+        _hasPage = true;
+    }
+
+    private void AddFile(string text)
+    {
+        if (Resolve(text) is { } url) _files.Add(url);
+    }
+
+    private void AddDate(string text)
+    {
+        _date = SitemapDates.Read(text);
+        if (!_hasPage) return;
+
+        _pages[^1] = _pages[^1] with
+        {
+            LastModified = _date
+        };
+    }
+
+    private Uri? Resolve(string? text)
+    {
+        if (!Uri.TryCreate(address, text?.Trim(), out var url)) return null;
+
         _urlCharacters += url.AbsoluteUri.Length;
+        return url;
     }
 }

@@ -31,7 +31,7 @@ public class SitemapParserTests : UnitTestBase
 
         // Assert
         file.Files.Should().BeEmpty();
-        file.Pages.Should().Equal(new Uri("https://a.example/1?x=1&y=2"), new Uri("https://a.example/2"));
+        file.Pages.Select(page => page.Url).Should().Equal(new Uri("https://a.example/1?x=1&y=2"), new Uri("https://a.example/2"));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public class SitemapParserTests : UnitTestBase
         var file = Parse(content);
 
         // Assert
-        file.Pages.Should().Equal(new Uri("https://a.example/1"));
+        file.Pages.Select(page => page.Url).Should().Equal(new Uri("https://a.example/1"));
     }
 
     [Theory]
@@ -91,7 +91,50 @@ public class SitemapParserTests : UnitTestBase
         var file = Parse($"<urlset>{string.Concat(entries)}</urlset>");
 
         // Assert
-        file.Pages.Select(page => page.AbsoluteUri).Should().Equal(urls);
+        file.Pages.Select(page => page.Url.AbsoluteUri).Should().Equal(urls);
+    }
+
+    [Theory]
+    [InlineData("<url><loc>/1</loc><lastmod>{0}</lastmod></url>", "2026-11-02")]
+    [InlineData("<url><lastmod> {0} </lastmod><loc>/1</loc></url>", "2026-11-02T01:00:00+01:00")]
+    [InlineData("<url><loc>/1</loc><lastmod>{0}</lastmod></url>", "2026-11-02T00:00:00.000Z")]
+    [InlineData("<url><loc>/1</loc><lastmod>{0}</lastmod></url>", "2026-11-02T00:00Z")]
+    [InlineData("<item><link>/1</link><pubDate>{0}</pubDate></item>", "Mon, 02 Nov 2026 00:00:00 GMT")]
+    [InlineData("<item><pubDate>{0}</pubDate><link>/1</link></item>", "Mon, 2 Nov 2026 01:00:00 +0100")]
+    [InlineData("<entry><updated>{0}</updated><link href='/1'/></entry>", "2026-11-02T00:00:00Z")]
+    public void Reads_The_Date_Of_A_Page_Before_Or_After_Its_Address(string entry, string date)
+    {
+        // Act
+        var file = Parse($"<list>{string.Format(CultureInfo.InvariantCulture, entry, date)}</list>");
+
+        // Assert
+        file.Pages[0].LastModified.Should().Be(new DateTimeOffset(2026, 11, 2, 0, 0, 0, TimeSpan.Zero));
+    }
+
+    [Fact]
+    public void Given_A_Page_Without_A_Good_Date_It_Gets_None_Of_Another()
+    {
+        // Act
+        var file = Parse(
+            "<urlset><url><lastmod>2026</lastmod><loc>/1</loc></url><url><loc>/2</loc></url>"
+            + "<url><loc>/3</loc><lastmod>soon</lastmod></url></urlset>");
+
+        // Assert
+        file.Pages.Select(page => page.LastModified?.Year).Should().Equal(2026, null, null);
+    }
+
+    [Theory]
+    [InlineData("<urlset><url><loc>/1</loc></url></urlset>", true)]
+    [InlineData("https://a.example/1", true)]
+    [InlineData("<urlset><url><loc>/1</loc></url>", false)]
+    [InlineData("<urlset><url><loc>/1</loc></url></oops>", false)]
+    public void Tells_Whether_A_File_Was_Read_To_Its_End(string content, bool expected)
+    {
+        // Act
+        var file = Parse(content);
+
+        // Assert
+        file.IsWhole.Should().Be(expected);
     }
 
     [Fact]
@@ -144,7 +187,7 @@ public class SitemapParserTests : UnitTestBase
             Pack("<urlset><url><loc>/1</loc></url>", "<a>", GrowingCharacters), Address);
 
         // Assert
-        file.Pages.Should().Equal(new Uri("https://a.example/1"));
+        file.Pages.Select(page => page.Url).Should().Equal(new Uri("https://a.example/1"));
     }
 
     [Fact]
@@ -158,8 +201,9 @@ public class SitemapParserTests : UnitTestBase
         var file = SitemapParser.Parse(body, address);
 
         // Assert
+        file.IsWhole.Should().BeFalse();
         file.Pages.Should().HaveCountGreaterThan(10_000);
-        file.Pages.Sum(page => page.AbsoluteUri.Length).Should().BeLessThan(26_000_000);
+        file.Pages.Sum(page => page.Url.AbsoluteUri.Length).Should().BeLessThan(26_000_000);
     }
 
     private static byte[] Pack(string content) => Pack(content, "", 0);

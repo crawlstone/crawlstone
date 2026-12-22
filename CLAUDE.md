@@ -281,3 +281,5 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - `DataTable` rows are keyed: a row, its menu and its focus belong to the item, or to what `ItemKey` names (give one
   when items change in place). Virtualize scrolls its box on Home and End from any control inside, prevented or not;
   `keyboard.js` hides those two from the box for a widget that handles them.
+- A sitemap that can't be read, or not to its end, is a gap of the `SitemapReading` (`HasGaps`), which a map tells as a
+  warning. A 404 or 410 is none, nor is a page in place of a file the site never named: many answer everything with one.

@@ -12,6 +12,8 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
 
         var reading = new SitemapReading(owner, Admitted, run.MostPages)
         {
+            Limit = TimeSpan.FromMilliseconds(run.Request.TimeoutMs),
+            Caching = run.Request.UseCache ? SitemapCaching.ReadAndWrite : SitemapCaching.Write,
             Enter = (_, _) => Task.FromResult<IAsyncDisposable>(new FreeEntry())
         };
 
@@ -27,16 +29,18 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
         }
 
         var pages = reading.Pages
-            .Select(page => new FoundLink(page.Key, new MapLink(page.Url, null, null, null)))
+            .Select(page => new FoundLink(page.Key, new MapLink(page.Url, null, null, page.LastModified)))
             .ToList();
-        var isComplete = reading.WaitingFiles == 0 || pages.Count >= run.MostPages;
+        var isRead = reading.WaitingFiles == 0 && !reading.HasGaps;
+        var isComplete = isRead || pages.Count >= run.MostPages;
 
         return new SitemapPages(pages, isComplete);
 
-        IEnumerable<SitemapPage> Admitted(IEnumerable<Uri> urls) =>
-            scope
-                .Admit(urls)
-                .Select(url => new SitemapPage(url, MapAddress.KeyOf(url)))
+        IEnumerable<SitemapPage> Admitted(IEnumerable<ListedPage> listed) =>
+            listed
+                .SelectMany(page => scope
+                    .Admit([page.Url])
+                    .Select(url => new SitemapPage(url, MapAddress.KeyOf(url), page.LastModified)))
                 .Where(page => run.Share.TryTake(page.Key, page.Url));
     }
 
