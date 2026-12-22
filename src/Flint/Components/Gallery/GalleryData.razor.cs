@@ -11,6 +11,8 @@ public partial class GalleryData
 
     private DateTimeOffset _loaded;
 
+    private string? _opened;
+
     [Inject]
     private TimeProvider Time { get; set; } = null!;
 

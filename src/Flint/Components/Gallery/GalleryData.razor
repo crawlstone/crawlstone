@@ -2,7 +2,11 @@
     <DataTable TItem="GalleryRequest" Items="Requests" Label="Recent requests" Class="gallery-table">
         <Columns>
             <DataTableColumn TItem="GalleryRequest" Title="Address">
-                <Template Context="request">@request.Address</Template>
+                <Template Context="request">
+                    <RowButton title="@request.Address" OnClick="() => _opened = request.Address">
+                        @request.Address
+                    </RowButton>
+                </Template>
             </DataTableColumn>
             <DataTableColumn TItem="GalleryRequest" Title="Result" Width="22">
                 <Template Context="request">
@@ -16,6 +20,10 @@
             </DataTableColumn>
         </Columns>
     </DataTable>
+    @if (_opened is not null)
+    {
+        <p class="text-secondary" role="status">Opened @_opened</p>
+    }
     <CodeBlock Language="bash" Code="@Curl" />
     <p class="text-secondary">Last used <RelativeTime At="_loaded.AddHours(-2)" />.</p>
 </GallerySection>
