@@ -54,7 +54,7 @@
                 {
                     var key = overview.Key;
                     <tr @key="key.Id" data-inactive="@(key.IsActiveAt(Now) ? null : "true")">
-                        <th scope="row" class="key-name" title="@key.Name">@key.Name</th>
+                        <th scope="row" class="key-name"><span class="key-name-text">@key.Name</span></th>
                         <td data-label="Key"><code>@KeyWords.EndingOf(key)</code></td>
                         <td data-label="Created"><RelativeTime At="key.CreatedAt" /></td>
                         <td data-label="Last used">
@@ -69,26 +69,28 @@
                         </td>
                         <td data-label="Limit per minute">@KeyWords.LimitCellOf(key.RequestsPerMinute, DefaultLimit)</td>
                         <td data-label="State">
-                            @if (key.RevokedAt is { } revoked)
-                            {
-                                <StatusDot Tone="Tone.Neutral">
-                                    <span>Revoked <RelativeTime At="revoked" /></span>
-                                </StatusDot>
-                            }
-                            else if (!key.IsActiveAt(Now))
-                            {
-                                <StatusDot Tone="Tone.Warning">Expired</StatusDot>
-                            }
-                            else
-                            {
-                                <StatusDot Tone="Tone.Success">Active</StatusDot>
-                                @if (KeyWords.HasOldKeyAt(key, Now))
+                            <div class="key-state">
+                                @if (key.RevokedAt is { } revoked)
                                 {
-                                    <span class="key-old">
-                                        Old key stops <RelativeTime At="key.PreviousExpiresAt!.Value" />
-                                    </span>
+                                    <StatusDot Tone="Tone.Neutral">
+                                        <span>Revoked <RelativeTime At="revoked" /></span>
+                                    </StatusDot>
                                 }
-                            }
+                                else if (!key.IsActiveAt(Now))
+                                {
+                                    <StatusDot Tone="Tone.Warning">Expired</StatusDot>
+                                }
+                                else
+                                {
+                                    <StatusDot Tone="Tone.Success">Active</StatusDot>
+                                    @if (KeyWords.HasOldKeyAt(key, Now))
+                                    {
+                                        <span class="key-old">
+                                            Old key stops <RelativeTime At="key.PreviousExpiresAt!.Value" />
+                                        </span>
+                                    }
+                                }
+                            </div>
                         </td>
                         <td class="key-actions">
                             @if (key.RevokedAt is null)

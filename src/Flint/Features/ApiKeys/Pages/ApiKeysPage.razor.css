@@ -1,4 +1,6 @@
 .api-keys {
+    --key-name-width: calc(var(--space-12) * 4);
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
@@ -32,13 +34,19 @@
     font-weight: 500;
 }
 
-/* The name takes what the other columns leave, which keep to one line */
+/* The name takes what the other columns leave, which keep to one line, and never less than it can be read in */
 .key-name {
     width: 100%;
-    max-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.key-table .key-name {
+    white-space: normal;
+}
+
+.key-name-text {
+    display: block;
+    min-width: var(--key-name-width);
+    overflow-wrap: anywhere;
 }
 
 .key-table code {
@@ -62,8 +70,8 @@
     text-align: end;
 }
 
-/* A card per key on a phone, and wherever the columns would not fit beside the sidebar */
-@media (max-width: 62rem) {
+/* A card per key wherever the columns would not fit: on a phone, and beside the open sidebar */
+@container (max-width: 56rem) {
     .key-table,
     .key-table tbody,
     .key-table tr,
@@ -78,6 +86,9 @@
 
     .key-table tr {
         position: relative;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-12) * 6)), 1fr));
+        column-gap: var(--space-6);
         margin-bottom: var(--space-3);
         padding: var(--space-3);
         border: var(--border-width) solid var(--border);
@@ -92,11 +103,14 @@
     }
 
     .key-table .key-name {
+        grid-column: 1 / -1;
         width: auto;
-        max-width: none;
+        min-height: var(--control-md);
         padding-right: var(--space-12);
-        white-space: normal;
-        overflow-wrap: anywhere;
+    }
+
+    .key-name-text {
+        min-width: 0;
     }
 
     .key-table td[data-label] {
