@@ -40,9 +40,12 @@ public sealed record WebhookLane
             HeldUntil = until
         };
 
+    // Without the hold too, or a sender that comes back late saves what was given up as it knew it
     public WebhookLane Dropped() =>
         this with
         {
+            Hold = null,
+            HeldUntil = null,
             IsCancelled = false
         };
 
