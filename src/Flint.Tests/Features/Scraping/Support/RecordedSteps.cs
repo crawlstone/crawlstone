@@ -1,0 +1,21 @@
+using Flint.Features.Scraping;
+
+namespace Flint.Tests.Features.Scraping.Support;
+
+// A caller of a scrape that notes how far it has come
+public sealed class RecordedSteps : IScrapeSteps
+{
+    private readonly TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task Left => _left.Task;
+
+    public bool HasBegun { get; private set; }
+
+    public ValueTask LeaveSiteAsync()
+    {
+        _left.SetResult();
+        return ValueTask.CompletedTask;
+    }
+
+    public void BeginModel() => HasBegun = true;
+}

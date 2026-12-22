@@ -26,7 +26,7 @@ internal sealed class PageAttempt(IScraper scraper, NetworkClock clock, ScrapeRe
 
         try
         {
-            var scrape = scraper.ScrapeAsync(request, caller, _progress, deadline.Token);
+            var scrape = scraper.ScrapeAsync(request, caller, _progress, steps: null, deadline.Token);
             _scrape = scrape;
 
             // Without the wait a scrape that ignores its token would hold the page, and with it the job, for good

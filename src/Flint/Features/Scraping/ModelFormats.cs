@@ -6,6 +6,9 @@ namespace Flint.Features.Scraping;
 /// <summary>The formats a language model writes: `json` and `summary`.</summary>
 public sealed class ModelFormats(IPageExtractor extractor)
 {
+    /// <summary>Whether a model will be asked about the page.</summary>
+    public bool AskModel(IReadOnlyList<FormatRequest> formats) => extractor.IsConfigured && formats.Any(IsOfModel);
+
     /// <summary>Fails when a model has to write every format and none is set up, before anybody waits.</summary>
     public void EnsureServable(IReadOnlyList<FormatRequest> formats)
     {
@@ -20,11 +23,26 @@ public sealed class ModelFormats(IPageExtractor extractor)
             .Where(IsOfModel)
             .Select(format => TryWriteAsync(format, page, within, cancellationToken))
             .ToList();
-        if (writing.Count == 0) return ModelOutputs.Nothing;
-
         var written = await Task.WhenAll(writing);
-        var hasResult = writing.Count < formats.Count || written.Any(output => output.Failure is null);
-        var all = written.Aggregate((outputs, next) => outputs.Plus(next));
+
+        return Together(formats, written);
+    }
+
+    /// <summary>What there is of them when no model could be asked, for the same reason.</summary>
+    internal static ModelOutputs Without(IReadOnlyList<FormatRequest> formats, FlintException reason)
+    {
+        var missing = formats
+            .Where(IsOfModel)
+            .Select(format => Missing(format, reason))
+            .ToList();
+
+        return Together(formats, missing);
+    }
+
+    private static ModelOutputs Together(IReadOnlyList<FormatRequest> formats, IReadOnlyList<ModelOutputs> written)
+    {
+        var all = written.Aggregate(ModelOutputs.Nothing, (outputs, next) => outputs.Plus(next));
+        var hasResult = written.Count < formats.Count || written.Any(output => output.Failure is null);
 
         return hasResult
             ? all with { Failure = null }
@@ -43,15 +61,20 @@ public sealed class ModelFormats(IPageExtractor extractor)
         }
         catch (FlintException exception)
         {
-            var name = format is JsonFormat ? "json" : "summary";
-
-            return new ModelOutputs
-            {
-                Failure = exception,
-                Usage = (exception as ExtractionException)?.Usage ?? ModelUsage.None,
-                Warnings = [$"There is no `{name}`: {exception.Error.Message}"]
-            };
+            return Missing(format, exception);
         }
+    }
+
+    private static ModelOutputs Missing(FormatRequest format, FlintException reason)
+    {
+        var name = format is JsonFormat ? "json" : "summary";
+
+        return new ModelOutputs
+        {
+            Failure = reason,
+            Usage = (reason as ExtractionException)?.Usage ?? ModelUsage.None,
+            Warnings = [$"There is no `{name}`: {reason.Error.Message}"]
+        };
     }
 
     private async Task<ModelOutputs> ExtractAsync(

@@ -1,13 +1,20 @@
 using System.Collections.Concurrent;
 using Flint.Features.Extraction.Models;
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Addresses;
 using Flint.Features.Fetching.Browsing;
+using Flint.Infrastructure.Hosting;
+using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Settings;
+using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Features.Extraction.Support;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 
 namespace Flint.Tests.Features.Scraping.Support;
 
@@ -18,7 +25,18 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
 
     private readonly ConcurrentDictionary<string, ScriptedChatClient> _models = new();
 
+    // Kept from the start, since a host that stops takes its services with it
+    private string? _connectionString;
+
     public LogRecorder Logs { get; } = new();
+
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        _connectionString = Host.Services
+            .GetRequiredService<IConfiguration>()
+            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+    }
 
     // The model that is asked about every page with this text
     internal ScriptedChatClient ModelFor(string text) => _models.GetOrAdd(text, _ => new ScriptedChatClient());
@@ -33,6 +51,33 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
         {
             Logs.Register(services);
             services.AddSingleton<IChatClientFactory>(new RoutingFactory(FindModel));
+        });
+    }
+
+    // As after a restart: another host on the same database, with the same site and models
+    public Task<IAlbaHost> StartAgainAsync() =>
+        AlbaHost.For<Program>(builder =>
+        {
+            builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", _connectionString);
+            builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
+            builder.UseSetting("Logging:LogLevel:Default", "Warning");
+            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+
+            // Or it would ask the developer's proxy for the test site, which answers a 502
+            builder.UseSetting(EgressOptions.EnvironmentVariable, "");
+            builder.ConfigureServices(ConfigureAgain);
+            Configure(builder);
+        });
+
+    private void ConfigureAgain(IServiceCollection services)
+    {
+        services.RunWolverineInSoloMode();
+        services.AddSingleton<TimeProvider>(Clock);
+        services.AddSingleton<IHostResolver>(Site.Resolver);
+        services.Configure<FetchingOptions>(options =>
+        {
+            options.HostDelayMs = 0;
+            options.AllowedPrivateHosts = [.. SiteHosts.All];
         });
     }
 

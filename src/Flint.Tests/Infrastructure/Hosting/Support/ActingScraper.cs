@@ -9,10 +9,11 @@ namespace Flint.Tests.Infrastructure.Hosting.Support;
 public sealed class ActingScraper(IScraper real) : IScraper
 {
     public Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
+        ScrapeRequest request, Caller caller, ActionProgress progress, IScrapeSteps? steps,
+        CancellationToken cancellationToken)
     {
         if (request.Browser.Actions.Count == 0)
-            return real.ScrapeAsync(request, caller, progress, cancellationToken);
+            return real.ScrapeAsync(request, caller, progress, steps, cancellationToken);
 
         progress.Begin("click", 0, 1);
 

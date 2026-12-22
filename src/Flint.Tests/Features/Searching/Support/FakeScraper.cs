@@ -10,7 +10,8 @@ internal sealed class FakeScraper : IScraper
     public required Func<ScrapeRequest, CancellationToken, Task<ScrapeResult>> Answer { get; init; }
 
     public Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken) =>
+        ScrapeRequest request, Caller caller, ActionProgress progress, IScrapeSteps? steps,
+        CancellationToken cancellationToken) =>
         Answer(request, cancellationToken);
 
     public static ScrapeResult PageOf(Uri url) =>

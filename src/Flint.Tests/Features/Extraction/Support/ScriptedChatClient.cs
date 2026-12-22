@@ -17,6 +17,11 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
 
     private readonly TaskCompletionSource _gathered = new();
 
+    private readonly SemaphoreSlim _asked = new(0);
+
+    // To every question the script has no answer for
+    private Reply? _otherwise;
+
     public IReadOnlyList<ScriptedCall> Calls => [.. _calls];
 
     // Every client that was built
@@ -38,10 +43,35 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
             if (_calls.Count >= calls) _gathered.TrySetResult();
             await _gathered.Task.WaitAsync(ct);
 
-            return await ReplyOf(text, reason: null);
+            return await ReplyOf(text);
         });
 
     public ScriptedChatClient Fails(Exception exception) => Says(_ => throw exception);
+
+    // From then on to every page, once the gate opens
+    public ScriptedChatClient AlwaysSays(string text, Task gate) =>
+        Always(async ct =>
+        {
+            await gate.WaitAsync(ct);
+
+            return await ReplyOf(text);
+        });
+
+    public ScriptedChatClient Always(Func<CancellationToken, Task<ChatResponse>> reply)
+    {
+        _otherwise = reply;
+
+        return this;
+    }
+
+    public async Task WaitForCallsAsync(int calls, CancellationToken cancellationToken)
+    {
+        while (_calls.Count < calls)
+        {
+            var isAsked = await _asked.WaitAsync(Timeouts.Tracked, cancellationToken);
+            isAsked.Should().BeTrue("the model is asked again, after {0} of {1} calls", _calls.Count, calls);
+        }
+    }
 
     // Fails in the moment its caller gives up
     public ScriptedChatClient FailsAtTheEnd(Exception exception) =>
@@ -65,10 +95,13 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
         IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         _calls.Enqueue(new ScriptedCall([.. messages], options!));
+        _asked.Release();
 
-        return _replies.TryDequeue(out var reply)
-            ? reply(cancellationToken)
-            : throw new InvalidOperationException("The script has no further answer.");
+        var reply = _replies.TryDequeue(out var next)
+            ? next
+            : _otherwise ?? throw new InvalidOperationException("The script has no further answer.");
+
+        return reply(cancellationToken);
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -88,7 +121,7 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
         return this;
     }
 
-    private static Task<ChatResponse> ReplyOf(string text, ChatFinishReason? reason)
+    public static Task<ChatResponse> ReplyOf(string text, ChatFinishReason? reason = null)
     {
         var usage = new UsageDetails
         {

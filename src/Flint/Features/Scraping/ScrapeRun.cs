@@ -9,8 +9,11 @@ internal sealed record ScrapeRun(
     ScrapeRequest Request,
     Caller Caller,
     RequestEntry Entry,
-    ActionProgress Progress
+    ActionProgress Progress,
+    IScrapeSteps? Steps
 )
 {
+    public bool IsOfJob => Caller.Kind is CallerKind.Job;
+
     public TimeSpan Timeout => TimeSpan.FromMilliseconds(Request.Request.TimeoutMs);
 }

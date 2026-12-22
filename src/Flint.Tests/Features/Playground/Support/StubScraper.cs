@@ -25,7 +25,8 @@ public sealed class StubScraper : IScraper
     public void Fail(Exception exception) => _answer.TrySetException(exception);
 
     public async Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
+        ScrapeRequest request, Caller caller, ActionProgress progress, IScrapeSteps? steps,
+        CancellationToken cancellationToken)
     {
         lock (Asked) Asked.Add((request, caller));
         _arrived.TrySetResult();
