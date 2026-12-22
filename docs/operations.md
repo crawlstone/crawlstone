@@ -79,7 +79,8 @@ curl https://<domain>/health/ready    # Healthy
 ```
 
 Then look at the dashboard in a browser, after this and every later deployment: sign in, and the page Activity shows its
-heading and the menu beside it. A blank page means that a script is missing; this must say 200:
+heading and the menu beside it. When the page is blank, this must say 200. If it does, the browser's console and Flint's log
+tell more:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://<domain>/_framework/blazor.web.js
