@@ -54,6 +54,8 @@ session of its own on its own VM, that has it built, reviewed by fresh agents, f
 - Keep `ledger/tools/remote.sh wait <slices still out>` running in the background. It wakes you when one landed. Then read its report, write the status
   row, decisions, owner calls and release checklist from it, and take the slice out of the list above. No second review, unless the report
   itself names a doubt.
+- New leads and which finding goes to which of them: the session that started them does it (bootstrap session, `877a1c82`). After a landing pull first
+  and look whether it has ruled already; you do the status rows, owner calls and release checklist.
 - **"handed back (progress)":** the lead stopped unfinished. `ledger/tools/remote.sh open <slice> 3` and continue it locally.
 - **No push for 4 hours:** the session is taken for dead. Open what it pushed, or start afresh without a branch.
 - Deleting a branch on origin is refused (403), an owner call.
@@ -130,10 +132,10 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22, 21:55 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, S30A, F1 to F14, F16, F17, F19, F20. All features of the brief are on main. No review is open.
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, S29B, S30A, F1 to F14, F16, F17, F19, F20. All features of the brief are on main. No review is open.
 - Nothing runs locally, no slot is taken, no worktree is left.
 - With leads: the list under "Slice leads" (D127). Nothing is left to launch from the sequence until they are done.
-- All lead reports on main up to S28C-5, F20, S29B-3 and S30A are read into the ledger (section "Reports of the leads, read together" in
+- All lead reports on main up to S28C-5, S28E-1, F20, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.

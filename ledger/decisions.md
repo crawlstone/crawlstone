@@ -1044,3 +1044,8 @@ open and nobody owned:
 
 - `reports/S29B.md`, all accepted and all with a lead: M4 to M6 → F22, U1, U5, U6 → F25, U2, U12, U14 → F24, U3 → S28D (D129), the other U → F26,
   OP-1 to OP-11 → F23, O3 stays. **Owner call:** may Chrome fetch a robots.txt that a firewall refuses to HTTP? Default: no, the answer says who refused.
+- O1 and O4 are closed (`reports/S28E-1.md`). The owner call on robots.txt is 40.
+- **D133, how, for the leads above.** U1: a secret Flint makes itself has no "Reset to default", only "Rotate"; a missing one doesn't use up the tries of a
+  delivery, and is told as missing. U2: circuits close when the stop begins; a running request still gets its grace. U3: one End is enough, and Home
+  doesn't bring the log back. U4: a click anywhere on a row, except on its buttons, links and selected text.
+- **S29** runs `Flint.Tests.Live.*` with `FLINT_LIVE=1`: the two cases of homepages are red until F21 lands.

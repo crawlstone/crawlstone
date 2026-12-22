@@ -43,3 +43,5 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 37 | Who signs out of Flint is signed in again at once with Authentik's default invalidation flow | step 1 of `docs/plan/HANDOVER.md` names the flow that ends the session | choose the flow in Authentik |
 | 38 | A proxy whose test can't tell, because the test page is down, is owed no further test | left so | say so if it should be tried again |
 | 39 | A proxy changed by somebody else while a new password is typed for it | the password stays with the host, port, user and type it was typed for | say so if the other person's address should count |
+| 40 | Some firewalls (Myra: ris.bka.gv.at, destatis.de) refuse Flint its robots.txt with a 503 but would let Chrome read it | Chrome doesn't ask for it, as that can count as going around a block; the page is refused with a sentence that says so | say so, and Chrome may ask |
+| 41 | An SDK search with a country of several languages (CH, BE, CA) is searched in the one most of its sites use | as built, with a warning the SDK hides | say so if such a search should have no language |
