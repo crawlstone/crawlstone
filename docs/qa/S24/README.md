@@ -77,3 +77,20 @@ Esc and focus return; tabs switched during a run; cancel; a 2,000 character addr
 | `search-real-<width>-<theme>.png` | 1440 light |
 | `search-result-<width>-<theme>.png` | all four |
 | `search-sheet-<width>-<theme>.png` | all four |
+
+## Second look
+
+Result: **PASS**. Checked on 2026-12-22 at `df6ebfe` with `tools/qa/s24-again.js` and `tools/qa/s24.js ... use`. The
+sections above describe `f97dc5f`.
+
+- The three blocking findings are fixed: a wrong header takes the focus in view; a failed step reads "step 2, Click
+  (“#consent”)"; an action's files are named after the host (`127.0.0.1.PDF 1.pdf`).
+- Notes fixed: "Scrape this page" focuses the address and Back returns to the hits; "New scrape" starts empty, also with
+  headers typed; screenshots have a download link named after the host; a failure has "Try again", with a warning when
+  there are actions, and focus lands on Scrape.
+- States: a search without results says "Nothing found. Try fewer or other words." (a stand-in provider without hits).
+- axe: no violation on `hidden-invalid`, `action-failed`, `actions-result`, `search-nothing`, both widths and themes.
+- Keyboard, hostile page, huge page, copy and download: every `s24.js use` check passes, nothing in the console.
+- Screenshots: those four states were replaced or added, plus `scrape-new-1440-light.png`.
+- Unchecked: no permission (Development signs everybody in as admin), the slow line, the 768 px width, a script with
+  `return`, an unknown country.
