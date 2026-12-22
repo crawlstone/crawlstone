@@ -7,7 +7,8 @@ namespace Flint.Features.Fetching.Browsing;
 /// another site by itself, so nothing comes between a check and the key it allowed.
 /// </summary>
 internal sealed class PageInput(
-    PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts)
+    PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts,
+    NetworkClock clock)
 {
     private const int MostClicks = 100;
 
@@ -77,7 +78,7 @@ internal sealed class PageInput(
 
     private async Task MoveAsync(string key, CancellationToken cancellationToken)
     {
-        await using var frames = new FramePause(page);
+        await using var frames = new FramePause(page, clock);
         using var hold = way.Hold();
 
         // Tab is the way into such a frame and out of it, and no text
@@ -207,7 +208,7 @@ internal sealed class PageInput(
         way.Forget();
 
         // For a line alone: the page behind a line break may wait for its frames before it is ready
-        await using var frames = new FramePause(page);
+        await using var frames = new FramePause(page, clock);
         using var hold = way.Hold();
         await StopAsync(hold, frames);
         await CheckFocusAsync(hold, cancellationToken);

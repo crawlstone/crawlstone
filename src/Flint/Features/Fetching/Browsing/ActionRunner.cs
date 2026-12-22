@@ -65,7 +65,7 @@ internal sealed class ActionRunner(
         Check = visit.Bounds.Check
     };
 
-    private readonly PageInput _input = new(visit, way, navigations, page, scripts);
+    private readonly PageInput _input = new(visit, way, navigations, page, scripts, clock);
 
     // All results together, so that fifty screenshots are not fifty times the limit of one
     private long _bytes;

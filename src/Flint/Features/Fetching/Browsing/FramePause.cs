@@ -14,6 +14,9 @@ internal sealed class FramePause : IAsyncDisposable
     // A frame that is just going to another page can't be stopped at that moment
     private const int Attempts = 3;
 
+    // Chrome answers nothing for a frame that is on its way to a slow page
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
+
     // Whether each could be stopped
     private readonly ConcurrentDictionary<IFrame, Task<bool>> _stops = new();
 
@@ -22,11 +25,14 @@ internal sealed class FramePause : IAsyncDisposable
 
     private readonly IPage _page;
 
+    private readonly NetworkClock _clock;
+
     private volatile bool _hasEnded;
 
-    public FramePause(IPage page)
+    public FramePause(IPage page, NetworkClock clock)
     {
         _page = page;
+        _clock = clock;
         page.FrameNavigated += OnNavigated;
     }
 
@@ -35,12 +41,16 @@ internal sealed class FramePause : IAsyncDisposable
     {
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            await Task.WhenAll(Running().Select(StopOnceAsync));
-            if (!Running().Any(frame => OriginOf(frame) is not null)) return true;
+            await WaitAsync(Running().Select(StopOnceAsync));
+            if (!Running().Any(MayListen)) return true;
         }
 
         return false;
     }
+
+    // One without a site that surely can't be stopped alone is the page's own
+    private bool MayListen(IFrame frame) =>
+        OriginOf(frame) is not null || _stops.TryGetValue(frame, out var stop) && !stop.IsCompleted;
 
     private List<IFrame> Running() =>
     [
@@ -67,7 +77,14 @@ internal sealed class FramePause : IAsyncDisposable
     {
         _hasEnded = true;
         _page.FrameNavigated -= OnNavigated;
-        await Task.WhenAll(_sessions.Select(ResumeAsync));
+        await WaitAsync(_sessions.Select(ResumeAsync));
+    }
+
+    // What takes longer goes on by itself
+    private async Task WaitAsync(IEnumerable<Task> work)
+    {
+        var all = Task.WhenAll(work);
+        await Task.WhenAny(all, Task.Delay(Patience, _clock.Provider));
     }
 
     // A page that was on its way already comes in a process of its own, where nothing has stopped it
@@ -103,12 +120,17 @@ internal sealed class FramePause : IAsyncDisposable
         try
         {
             var session = await _page.Context.NewCDPSessionAsync(frame);
-            _sessions.Add(session);
             await StandAsync(session);
+            _sessions.Add(session);
 
             // Or nobody would let it go on
             if (_hasEnded) await ResumeAsync(session);
 
+            return true;
+        }
+        catch (PlaywrightException exception) when (exception.Message.Contains("Script execution is prohibited"))
+        {
+            // Its sandbox allows none, which is as good as stopped
             return true;
         }
         catch (PlaywrightException)

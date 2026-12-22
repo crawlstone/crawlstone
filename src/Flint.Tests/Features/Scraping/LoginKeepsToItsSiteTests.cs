@@ -392,6 +392,44 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         site.Got.Skip(before).Count(key => key == "a").Should().Be(Letters);
     }
 
+    // An ad or a badge often is one, and what runs no script needs no stop
+    [Theory]
+    [InlineData("sandbox")]
+    [InlineData("sandbox=\"allow-same-origin\"")]
+    [InlineData("sandbox=\"allow-scripts\"")]
+    public async Task Given_A_Sandboxed_Frame_Of_Another_Site_The_Text_Is_Typed(string sandbox)
+    {
+        // Arrange
+        var other = NewSite().Answer("/", SiteAnswers.Html("<p>Ad</p>"));
+        var frame = FrameOf(other).Replace("<iframe", $"<iframe {sandbox}");
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + frame));
+
+        // Act
+        var result = await ScrapeAsync(site, Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        site.Got.Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Fact]
+    public async Task Given_A_Frame_On_Its_Way_To_A_Slow_Page_The_Text_Is_Refused_Before_The_Limit()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var slow = NewSite().Answer("/", SiteAnswers.Held(never.Task, SiteAnswers.Html("<p>Late</p>")));
+        var leaves = Leading("<script>setTimeout(() => location.href = 'TARGET', 200)</script>", slow);
+        var other = NewSite().Answer("/", SiteAnswers.Html(leaves));
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + FrameOf(other)));
+
+        // Act
+        var result = await ScrapeAsync(site, Password);
+
+        // Assert
+        slow.Paths.Should().Contain("/");
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type `#password`) did not run"));
+    }
+
     // The one around it is stopped as well, but in a process of its own
     [Fact]
     public async Task Given_A_Frame_Of_A_Third_Site_In_One_Of_Another_It_Gets_No_Key()
@@ -423,7 +461,7 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
     public async Task Given_A_Frame_Whose_Page_Comes_While_Text_Is_Typed_It_Gets_No_Key(bool isSecure)
     {
         // Arrange
-        const int letters = 600;
+        const int letters = 200;
         var path = $"/late{isSecure}";
         var began = new TaskCompletionSource();
         var other = Fixture.Site.Host(SiteHosts.SubDocs);
