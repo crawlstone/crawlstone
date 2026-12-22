@@ -35,6 +35,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Flint/Features/Extraction/Sample.cs", "using Flint.Features.Scraping;")]
     [InlineData("src/Flint/Features/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
     [InlineData("src/Flint/Features/Fetching/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
+    [InlineData("src/Flint/Features/Jobs/Sample.razor", "<Part Text=\"@Flint.Features.Compat.Sample.Text\" />")]
     [InlineData("src/Flint/Features/_Imports.razor", "@using Flint.Features.Jobs")]
     [InlineData("src/Flint/Infrastructure/Blobs/Sample.cs", "using Flint.Features.Settings;")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
@@ -50,6 +51,8 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Flint/Features/Scraping/Sample.cs", "using Flint.Features.Fetching;")]
     [InlineData("src/Flint/Features/Scraping/Sample.cs", "using Flint.Features.Scraping.Requests;")]
     [InlineData("src/Flint/Features/Extraction/Sample.cs", "using Flint.Features.Content;")]
+    [InlineData("src/Flint/Infrastructure/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
+    [InlineData("src/Flint/Features/Fetching/Sample.cs", "var span = Activity.Current;")]
     [InlineData("src/Flint/Infrastructure/Blobs/Sample.cs", "using Flint.Infrastructure.Settings;")]
     [InlineData("src/Flint/Features/Fetching/Sample.cs", "// As Flint.Features.Scraping does")]
     [InlineData("src/Flint/Features/FeatureRegistration.cs", "using Flint.Features.Compat;")]

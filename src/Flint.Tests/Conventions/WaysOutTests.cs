@@ -18,12 +18,35 @@ public class WaysOutTests : UnitTestBase
     }
 
     [Fact]
+    public void Components_Are_Read_Too()
+    {
+        // Act
+        var files = SourceFiles.ProductionAndMarkup;
+
+        // Assert
+        files.Should().Contain("src/Flint/Features/_Imports.razor");
+        files.Should().Contain("src/Flint/Program.cs");
+    }
+
+    [Theory]
+    [InlineData("<Button OnClick=\"() => Process.Start(command)\" />")]
+    [InlineData("<a href=\"https://example.com\">@Http</a> @inject HttpClient Http")]
+    public void Given_A_Way_Out_In_A_Component_It_Is_Reported(string line)
+    {
+        // Act
+        var violations = WaysOut.Violations("src/Flint/Features/Sample.razor", [line]);
+
+        // Assert
+        violations.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Every_Known_File_Still_Does()
     {
         // Act
         var idle = WaysOut.Files
             .Where(file => !SourceFiles.Production.Contains(file)
-                || SourceRules.Code(SourceFiles.Lines(file)).All(line => !WaysOut.IsOne(line.Code)))
+                || SourceRules.Code(file, SourceFiles.Lines(file)).All(line => !WaysOut.IsOne(line.Code)))
             .ToList();
 
         // Assert
@@ -43,11 +66,18 @@ public class WaysOutTests : UnitTestBase
     [InlineData("var browser = await playwright.Chromium.ConnectOverCDPAsync(address);")]
     [InlineData("var sitemap = XDocument.Load(address);")]
     [InlineData("var requester = new DefaultHttpRequester();")]
+    [InlineData("var process = new Process();")]
+    [InlineData("using System.Diagnostics.Process process = new();")]
+    [InlineData("var ping = new System.Net.NetworkInformation.Ping();")]
+    [InlineData("// wrap it in \"\"\"\nvar client = new HttpClient();")]
+    [InlineData("var text = @\"a \"\"b\"\"\";\nvar client = new HttpClient();")]
+    [InlineData("var text = \"\"\"\n    some\n    \"\"\", client = new HttpClient();")]
+    [InlineData("var quote = '\"'; var client = new HttpClient(); var other = '\"';")]
     [InlineData("Process.Start(\"curl\", url);")]
     public void Given_A_Way_Out_It_Is_Reported(string line)
     {
         // Act
-        var violations = WaysOut.Violations("src/Flint/Features/Sample.cs", [line]);
+        var violations = WaysOut.Violations("src/Flint/Features/Sample.cs", line.Split('\n'));
 
         // Assert
         violations.Should().ContainSingle();
@@ -58,6 +88,7 @@ public class WaysOutTests : UnitTestBase
     [InlineData("catch (SocketException exception)")]
     [InlineData("WebhookEvent.Ping => \"Ping\",")]
     [InlineData("var code = \"\"\"\n    new HttpClient();\n    \"\"\";")]
+    [InlineData("/* An\n   HttpClient */")]
     [InlineData("// As an HttpClient would")]
     [InlineData("throw new FlintException(new FlintError(ErrorCode.DnsFailed, message));")]
     public void Given_None_Nothing_Is_Reported(string line)

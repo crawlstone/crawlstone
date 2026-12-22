@@ -39,7 +39,7 @@ public static partial class FeatureLayers
     public static IReadOnlyList<string> Known { get; } = [.. Layers.SelectMany(layer => layer).Order()];
 
     public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
-        SourceRules.Code(lines)
+        SourceRules.Code(file, lines)
             .SelectMany(line => NamesIn(file, line.Code)
                 .Where(name => !MayName(file, name))
                 .Select(name => $"{file}:{line.Number}: {HintFor(file, name)}"));
@@ -48,10 +48,9 @@ public static partial class FeatureLayers
     private static IEnumerable<string> NamesIn(string file, string code) =>
         FeatureName()
             .Matches(code)
-            .Concat(ShortName()
-                .Matches(code)
-                .Where(match => file.StartsWith(Features) && Known.Contains(match.Groups["name"].Value)))
+            .Concat(ShortName().Matches(code).Where(_ => file.StartsWith(Features)))
             .Select(match => match.Groups["name"].Value)
+            .Where(Known.Contains)
             .Distinct();
 
     private static bool MayName(string file, string named)
@@ -89,6 +88,7 @@ public static partial class FeatureLayers
     [GeneratedRegex(@"\bFeatures\.(?<name>\w+)")]
     private static partial Regex FeatureName();
 
-    [GeneratedRegex(@"(?<![\w.])(?<name>[A-Z]\w+)\.[A-Z]")]
+    // Not the span under way, whose type has the name of a feature
+    [GeneratedRegex(@"(?<![\w.])(?!Activity\.Current\b)(?<name>[A-Z]\w+)\.[A-Z]")]
     private static partial Regex ShortName();
 }

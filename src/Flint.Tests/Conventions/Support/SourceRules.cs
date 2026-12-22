@@ -106,21 +106,20 @@ public static partial class SourceRules
     private static IEnumerable<(int Number, string Text)> Numbered(IReadOnlyList<string> lines) =>
         lines.Select((line, index) => (index + 1, line));
 
-    // The lines without what strings and comments hold, a raw string over several lines included
-    public static IEnumerable<(int Number, string Code)> Code(IReadOnlyList<string> lines)
+    // The lines without what comments hold, and in C# strings; an attribute of a component may be code
+    public static IEnumerable<(int Number, string Code)> Code(string file, IReadOnlyList<string> lines)
     {
-        var isInText = false;
+        var text = file.EndsWith(".razor")
+            ? MarkupComment()
+            : CommentOrText();
 
-        foreach (var (number, text) in Numbered(lines))
-        {
-            var isDelimiter = RawText().Count(text) % 2 == 1;
-            if (!isInText) yield return (number, CodeOf(isDelimiter ? text[..RawText().Match(text).Index] : text));
-            if (isDelimiter) isInText = !isInText;
-        }
+        return Numbered(text.Replace(string.Join('\n', lines), KeepLines).Split('\n'));
     }
 
+    private static string KeepLines(Match match) => new('\n', match.Value.Count(character => character == '\n'));
+
     // What a string or a comment holds is no code
-    public static string CodeOf(string line)
+    private static string CodeOf(string line)
     {
         var code = Literal().Replace(line, "\"\"");
         var comment = code.IndexOf("//", StringComparison.Ordinal);
@@ -130,8 +129,21 @@ public static partial class SourceRules
             : code[..comment];
     }
 
-    [GeneratedRegex("\"{3,}")]
-    private static partial Regex RawText();
+    // Raw, verbatim and plain strings, characters, and comments, whichever begins first
+    [GeneratedRegex(
+        """
+        (?<quotes>"{3,})[\s\S]*?\k<quotes>
+        |(\$@|@\$?)"([^"]|"")*"
+        |"(\\.|[^"\\\n])*"
+        |'(\\.|[^'\\\n])+'
+        |//[^\n]*
+        |/\*[\s\S]*?\*/
+        """,
+        RegexOptions.IgnorePatternWhitespace)]
+    private static partial Regex CommentOrText();
+
+    [GeneratedRegex(@"@\*[\s\S]*?\*@|<!--[\s\S]*?-->|/\*[\s\S]*?\*/|(?<=^\s*)//[^\n]*", RegexOptions.Multiline)]
+    private static partial Regex MarkupComment();
 
     [GeneratedRegex(@"^\s*#(end)?region\b")]
     private static partial Regex Region();

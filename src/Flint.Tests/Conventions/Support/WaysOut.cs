@@ -41,7 +41,7 @@ public static partial class WaysOut
     public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
         Known.Contains(file)
             ? []
-            : SourceRules.Code(lines)
+            : SourceRules.Code(file, lines)
                 .Where(line => IsOne(line.Code))
                 .Select(line => $"{file}:{line.Number}: {HintFor(line.Code)}");
 
@@ -56,12 +56,14 @@ public static partial class WaysOut
     [GeneratedRegex(
         @"\b(HttpClient|HttpMessageInvoker|HttpClientHandler|SocketsHttpHandler|IHttpClientFactory|AddHttpClient"
         + @"|WebClient|WebRequest|HttpWebRequest|TcpClient|UdpClient|Socket|ClientWebSocket|QuicConnection|SmtpClient"
-        + @"|APIRequest|XmlUrlResolver|WithDefaultLoader|DefaultHttpRequester)\b|\bDns\.|\bnew Ping\b"
+        + @"|APIRequest|XmlUrlResolver|WithDefaultLoader|DefaultHttpRequester)\b|\bDns\."
+        + @"|\bnew ([\w.]+\.)?Ping\b|\bPing\??\s+\w+\s*="
         + @"|\b(XDocument|XElement|XPathDocument)\.Load(Async)?\(")]
     private static partial Regex Opening();
 
     [GeneratedRegex(
         @"\bProcess\.|\bProcessStartInfo\b"
+        + @"|\bProcess\??\s+\w+\s*=|\bnew ([\w.]+\.)?Process\b"
         + @"|\b(LaunchAsync|LaunchPersistentContextAsync|ConnectOverCDPAsync)\(")]
     private static partial Regex Starting();
 }
