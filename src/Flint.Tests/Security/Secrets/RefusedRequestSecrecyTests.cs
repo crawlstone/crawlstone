@@ -23,7 +23,7 @@ public class RefusedRequestSecrecyTests(SecrecyFixture fixture) : SecrecyTestBas
 
         // Assert
         Leaks.Should().BeEmpty();
-        error.Should().NotContain(Secrets.Token);
-        TextOf(record).Should().NotContain(Secrets.Token);
+        error.Should().NotContainAny(Hidden);
+        TextOf(record).Should().NotContainAny(Hidden);
     }
 }

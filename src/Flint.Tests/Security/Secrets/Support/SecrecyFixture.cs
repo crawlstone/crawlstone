@@ -13,6 +13,8 @@ namespace Flint.Tests.Security.Secrets.Support;
 // The whole app with its Chrome and a search provider, and everything it logs and traces on record
 public sealed class SecrecyFixture(PostgresServer server) : FixtureBase(server)
 {
+    public const string SigningSecret = "fake-signing-secret-of-the-tests";
+
     public FullLog Log { get; } = new();
 
     public FullTrace Trace { get; } = new();
@@ -26,7 +28,8 @@ public sealed class SecrecyFixture(PostgresServer server) : FixtureBase(server)
 
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting(KeyOf("Search:SearXng:BaseUrl"), $"http://127.0.0.1:{Site.Port}");
-        builder.UseSetting(KeyOf("Webhooks:SigningSecret"), "fake-signing-secret-of-the-tests");
+        builder.UseSetting(KeyOf("Webhooks:SigningSecret"), SigningSecret);
+        builder.UseSetting(KeyOf($"Browser:{nameof(BrowserSettings.ActionTimeoutSeconds)}"), "5");
         builder.UseSetting(KeyOf($"Proxies:{nameof(ProxiesOptions.AllowedPrivateHosts)}:0"), "127.0.0.1");
         builder.ConfigureServices(services =>
         {

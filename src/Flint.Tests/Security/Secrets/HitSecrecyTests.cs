@@ -39,7 +39,7 @@ public class HitSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture)
         Leaks.Should().BeEmpty();
         good.Paths.Should().Contain($"/{Secrets.Query}");
         record.Warnings.Should().HaveCount(3);
-        TextOf(record).Should().NotContainAny(Secrets.All);
+        TextOf(record).Should().NotContainAny(Hidden);
         Fixture.Trace.Lines.Should().Contain(line => line.Contains(broken.Name));
     }
 }

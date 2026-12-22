@@ -1,3 +1,4 @@
+using System.Text;
 using Bogus;
 
 namespace Flint.Tests.Security.Secrets.Support;
@@ -23,6 +24,11 @@ public class SecrecyTestData(Faker faker) : ITestData<SecrecyTestData>
 
     public string Password { get; } = Of(faker, "password");
 
+    // How the password travels to a proxy, which no search for the password itself finds
+    public string ProxyLogin => Convert.ToBase64String(Encoding.UTF8.GetBytes($"{ProxyUser}:{Password}"));
+
+    public string ProxyUser { get; } = $"user-{faker.Random.AlphaNumeric(8)}";
+
     public string Setting { get; } = Of(faker, "setting");
 
     public string Name { get; } = $"Preisliste {faker.Random.AlphaNumeric(6)}";
@@ -30,10 +36,7 @@ public class SecrecyTestData(Faker faker) : ITestData<SecrecyTestData>
     public string Query => $"?token={Token}&kunde={Unnamed}";
 
     public IReadOnlyList<string> All =>
-        [Token, Unnamed, Header, Cookie, Typed, Script, Webhook, Password, Setting];
-
-    // The request log keeps the URL, and hides only what a name gives away
-    public IReadOnlyList<string> HiddenInTheRequestLog => [.. All.Where(secret => secret != Unnamed)];
+        [Token, Unnamed, Header, Cookie, Typed, Script, Webhook, Password, ProxyLogin, Setting];
 
     public static SecrecyTestData Create(Faker faker) => new(faker);
 
