@@ -37,7 +37,7 @@ public sealed class ApiKeyAdministration(
             ExpiresAt: request.ExpiresAt);
 
         session.Events.StartStream<ApiKey>(id, issued);
-        await storage.SaveAsync(session, cancellationToken);
+        await storage.SaveAsync(session, id, secret, cancellationToken);
         logger.LogInformation("Issued the API key {KeyId}", id);
 
         return new IssuedApiKey(id, name, secret);
@@ -90,7 +90,7 @@ public sealed class ApiKeyAdministration(
         var secret = ApiKeySecret.Create();
         var oldExpiresAt = EndOfOldSecret(key, now, grace);
         stream.AppendOne(new ApiKeyRotated(secret.Hash, secret.LastFour, oldExpiresAt));
-        await storage.SaveAsync(session, cancellationToken);
+        await storage.SaveAsync(session, id, secret, cancellationToken);
         logger.LogInformation("Rotated the API key {KeyId}", id);
 
         return new IssuedApiKey(id, key.Name, secret, oldExpiresAt);

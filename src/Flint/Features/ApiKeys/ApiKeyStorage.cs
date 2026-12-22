@@ -69,6 +69,40 @@ public sealed class ApiKeyStorage(IDocumentStore store)
         }
     }
 
+    /// <summary>
+    /// Saves a key with a new secret. When a failure comes after the save went through, the key is there with this very
+    /// secret, which nobody else will ever see: then it counts as saved.
+    /// </summary>
+    public async Task SaveAsync(
+        IDocumentSession session, Guid id, ApiKeySecret secret, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveAsync(session, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not FlintException)
+        {
+            if (!await HasSecretAsync(id, secret)) throw;
+        }
+    }
+
+    // Not with the token of the caller, whose leaving may be the failure
+    private async Task<bool> HasSecretAsync(Guid id, ApiKeySecret secret)
+    {
+        try
+        {
+            await using var session = store.QuerySession();
+            var key = await session.LoadAsync<ApiKey>(id, CancellationToken.None);
+
+            return key?.Hash == secret.Hash;
+        }
+        catch (Exception)
+        {
+            // The failure of the save says more
+            return false;
+        }
+    }
+
     public async Task CheckNameIsFreeAsync(
         IQuerySession session, string name, Guid id, CancellationToken cancellationToken)
     {
