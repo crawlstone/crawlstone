@@ -48,6 +48,8 @@ internal sealed class PageVisit
 
     private readonly PageWork _work;
 
+    private readonly LedNavigations _navigations;
+
     private readonly RequestHook _hook;
 
     private readonly ICDPSession _session;
@@ -68,6 +70,7 @@ internal sealed class PageVisit
         _created = clock.Now;
         _work = new PageWork(session);
         _scripts = new PageScripts(session);
+        _navigations = new LedNavigations(session, _scripts, way);
         Bounds = new ActionBounds(way);
         page.Crash += (_, _) => _crash.TrySetResult();
     }
@@ -82,10 +85,18 @@ internal sealed class PageVisit
         var activity = new PageActivity(page);
         var way = new PageWay(plan.Request.Url, activity.HasStayedFrom);
         var hook = await RequestHook.AttachAsync(session, lease.Session, plan, way);
-        if (plan.Request.Needs.Actions.Count > 0) await FrameGuard.AttachAsync(page);
         lease.Context.Page += (_, popup) => _ = CloseAsync(popup);
 
-        return new PageVisit(page, session, activity, way, hook, lease.Session, plan, clock);
+        var visit = new PageVisit(page, session, activity, way, hook, lease.Session, plan, clock);
+        if (plan.Request.Needs.Actions.Count > 0) await visit.PrepareForActionsAsync();
+
+        return visit;
+    }
+
+    private async Task PrepareForActionsAsync()
+    {
+        await FrameGuard.AttachAsync(_page);
+        await _navigations.AttachAsync();
     }
 
     private static async Task CloseAsync(IPage popup)
@@ -138,7 +149,7 @@ internal sealed class PageVisit
 
         var hadDownload = HasStartedDownload;
         var runner = new ActionRunner(
-            this, _way, _page, _scripts, _session, _clock, _limits, _request.Progress);
+            this, _way, _navigations, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
 
         var page = await ReadReachedAsync(hadDownload, cancellationToken);

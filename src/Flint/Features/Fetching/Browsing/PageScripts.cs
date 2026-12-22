@@ -27,6 +27,14 @@ internal sealed class PageScripts(ICDPSession session)
     /// <summary>Gives these scripts a function that tells Flint a text.</summary>
     public Task BindAsync(string function) => IsolatedWorld.BindAsync(session, World, function);
 
+    /// <summary>Runs the function in every document to come, before the document's own scripts.</summary>
+    public Task AddAsync(string function) =>
+        session.SendAsync("Page.addScriptToEvaluateOnNewDocument", new Dictionary<string, object>
+        {
+            ["source"] = $"({function})()",
+            ["worldName"] = World
+        });
+
     /// <summary>
     /// The function's result once the elements are there; one that a navigation interrupts runs again on the next
     /// page.

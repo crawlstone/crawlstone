@@ -6,7 +6,8 @@ namespace Flint.Features.Fetching.Browsing;
 /// Clicks and types for the caller, on the site it is meant for. While an input is under way the page can't leave for
 /// another site by itself, so nothing comes between a check and the key it allowed.
 /// </summary>
-internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageScripts scripts, ICDPSession session)
+internal sealed class PageInput(
+    PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts)
 {
     private const int MostClicks = 100;
 
@@ -37,8 +38,6 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
     {
         Timeout = 0
     };
-
-    private readonly LedNavigations _navigations = new(session, scripts, way);
 
     public async Task ClickAsync(ClickAction click, CancellationToken cancellationToken)
     {
@@ -104,7 +103,7 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
             if (next >= count) return;
 
             await ClickAsync(all.Nth(next), cancellationToken);
-            if (way.IsLed || way.IsLeaving) await ArriveAsync(cancellationToken);
+            if (way.IsLeaving) await ArriveAsync(cancellationToken);
 
             // The others were on the site it has left
             if (way.Moves != moves) return;
@@ -129,7 +128,7 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
         await target.ClickAsync(OnlyWait);
         var element = await target.ElementHandleAsync(AnyTime);
         var isGone = false;
-        await _navigations.PerformAsync(CheckAsync, ClickOnceAsync);
+        await navigations.PerformAsync(CheckAsync, ClickOnceAsync);
 
         return !isGone;
 
@@ -186,29 +185,43 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
     }
 
     private Task LeadAsync(string key, CancellationToken cancellationToken) =>
-        _navigations.PerformAsync(
+        navigations.PerformAsync(
             hold => CheckFocusAsync(hold, cancellationToken), () => page.Keyboard.PressAsync(key));
 
-    // Or another page that comes meanwhile gets the rest of the text; of a frame `FrameGuard` takes care
+    // Or another page that comes meanwhile gets the rest of the text; of the frames `FrameScreen` takes care
     private async Task TypeAsync(string line, CancellationToken cancellationToken)
     {
         way.Forget();
         using var hold = way.Hold();
-        await CheckFocusAsync(hold, cancellationToken);
-        await page.Keyboard.TypeAsync(line);
+        var screen = new FrameScreen(page);
+        var hiding = screen.HideAsync();
+        var showing = Task.FromResult(false);
 
-        var asking = FrameGuard.HasFocusAsync(page);
-        if (await hold.FinishesAsync(asking) && await asking)
+        try
+        {
+            await CheckAsync(hold, hiding, cancellationToken);
+            await page.Keyboard.TypeAsync(line);
+        }
+        finally
+        {
+            // Of a page that leaves meanwhile nobody waits for it
+            if (hiding.IsCompletedSuccessfully) showing = screen.ShowAsync();
+            await hold.FinishesAsync(showing);
+        }
+
+        if (showing.IsCompletedSuccessfully && await showing)
             throw new PageStrayedException(PageStrayedException.FocusInFrame);
     }
 
-    private async Task CheckFocusAsync(PageHold hold, CancellationToken cancellationToken)
+    private Task CheckFocusAsync(PageHold hold, CancellationToken cancellationToken) =>
+        CheckAsync(hold, new FrameScreen(page).IsClearAsync(), cancellationToken);
+
+    // Whether the focus is where the key belongs, asked while the page is held
+    private async Task CheckAsync(PageHold hold, Task<bool> isClear, CancellationToken cancellationToken)
     {
         if (visit.Bounds.HasStrayed) throw new PageStrayedException();
-
-        var asking = FrameGuard.HasFocusAsync(page);
-        if (!await hold.FinishesAsync(asking)) throw new PageStrayedException();
-        if (await asking) throw new PageStrayedException(PageStrayedException.FocusInFrame);
+        if (!await hold.FinishesAsync(isClear)) throw new PageStrayedException();
+        if (!await isClear) throw new PageStrayedException(PageStrayedException.FocusInFrame);
 
         visit.Bounds.Check(cancellationToken);
     }

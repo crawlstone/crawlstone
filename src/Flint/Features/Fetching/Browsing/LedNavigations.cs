@@ -15,10 +15,9 @@ internal sealed class LedNavigations
     private const string Listen =
         $$"""
         () => {
-            if (globalThis.isListening) return;
+            if (globalThis.isListening || window !== top) return;
             globalThis.isListening = true;
 
-            const leads = globalThis.{{Leading}};
             const fields = 'input:not([type=submit], [type=button], [type=image], [type=reset], [type=checkbox], '
                 + '[type=radio], [type=file], [type=color]), textarea';
             let input = null;
@@ -42,8 +41,9 @@ internal sealed class LedNavigations
             navigation.addEventListener('navigate', event => {
                 const source = event.sourceElement;
                 const isOfForm = form && source && (source === form || source.form === form);
-                if (event.destination.sameDocument) return;
-                if (input || isOfForm) leads(event.destination.url);
+                const { destination } = event;
+                if (destination.sameDocument || event.downloadRequest || !destination.url.startsWith('http')) return;
+                if (input || isOfForm) globalThis.{{Leading}}?.(destination.url);
             });
         }
         """;
@@ -54,8 +54,6 @@ internal sealed class LedNavigations
     private readonly PageScripts _scripts;
 
     private readonly PageWay _way;
-
-    private bool _isBound;
 
     public LedNavigations(ICDPSession session, PageScripts scripts, PageWay way)
     {
@@ -69,17 +67,17 @@ internal sealed class LedNavigations
         };
     }
 
+    /// <summary>Listens on every page to come before a script of the page's own does.</summary>
+    public Task AttachAsync() => _scripts.AddAsync(Listen);
+
     /// <summary>
     /// Performs an input on the page that stands there now: until it is over, the page goes to no other site but the
     /// one the input leads to. `check` is asked once nothing can come in between any more.
     /// </summary>
     public async Task PerformAsync(Func<PageHold, Task> check, Func<Task> input)
     {
-        if (!_isBound) await _scripts.BindAsync(Leading);
-        _isBound = true;
-
         using var hold = _way.Hold();
-        var isHere = _way.IsAtHome && await hold.FinishesAsync(_scripts.RunAsync<object>(Listen));
+        var isHere = _way.IsAtHome && await hold.FinishesAsync(ListenAsync());
         if (!isHere) throw new PageStrayedException();
 
         await check(hold);
@@ -90,5 +88,12 @@ internal sealed class LedNavigations
 
         // Whatever comes behind that is no more of the input's doing
         if (await hold.FinishesAsync(_scripts.RunAsync<bool>(WaitForForms))) _way.StopListening();
+    }
+
+    // A document has the function only once it is there
+    private async Task ListenAsync()
+    {
+        await _scripts.RunAsync<object>(Listen);
+        await _scripts.BindAsync(Leading);
     }
 }

@@ -10,8 +10,8 @@ namespace Flint.Features.Fetching.Browsing;
 /// site.
 /// </summary>
 internal sealed class ActionRunner(
-    PageVisit visit, PageWay way, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock,
-    PageLimits limits, ActionProgress progress)
+    PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts, ICDPSession session,
+    NetworkClock clock, PageLimits limits, ActionProgress progress)
 {
     private const int MostQuoted = 100;
 
@@ -65,7 +65,7 @@ internal sealed class ActionRunner(
         Check = visit.Bounds.Check
     };
 
-    private readonly PageInput _input = new(visit, way, page, scripts, session);
+    private readonly PageInput _input = new(visit, way, navigations, page, scripts);
 
     // All results together, so that fifty screenshots are not fifty times the limit of one
     private long _bytes;

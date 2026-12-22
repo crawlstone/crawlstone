@@ -68,8 +68,9 @@ internal sealed class CallerScript
             navigation.addEventListener('navigate', event => {
                 const source = event.sourceElement;
                 const isOfForm = form && source && (source === form || source.form === form);
-                if (event.destination.sameDocument) return;
-                if (isOwn() || isOfForm) leads(event.destination.url);
+                const { destination } = event;
+                if (destination.sameDocument || event.downloadRequest) return;
+                if (isOwn() || isOfForm) leads(destination.url);
             });
 
             const perform = async (source, most) => {

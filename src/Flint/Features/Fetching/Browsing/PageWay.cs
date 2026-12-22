@@ -61,7 +61,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     {
         get
         {
-            lock (_changing) return _led.Count > 0 || _trips.Exists(trip => trip.IsLed);
+            lock (_changing) return _led.Count > 0 || _trips.Exists(trip => trip.IsLed && !hasStayedFrom(trip.Address));
         }
     }
 
@@ -153,6 +153,18 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
             trip.Address = url;
             trip.HasLeft = true;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Whether a frame may load the address now: while the page is held none of them turns into one of another site.
+    /// </summary>
+    public bool MayFrameLoad(Uri url, out Task held)
+    {
+        lock (_changing)
+        {
+            held = _hold?.Ended ?? Task.CompletedTask;
+            return held.IsCompleted || MayRunAt(url);
         }
     }
 

@@ -93,6 +93,7 @@ internal sealed class RequestHook
             var target = paused.GetProperty("request");
             if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url)) return;
             if (IsPageItself(paused)) await LetGoAsync(TripOf(paused), url);
+            else if (IsDocument(paused)) await LetFrameGoAsync(url);
 
             var headers = HeadersFor(url, target.GetProperty("headers"), IsDocument(paused));
             if (IsFormOfActions(paused)) _gateway.Renew(url);
@@ -117,6 +118,14 @@ internal sealed class RequestHook
         await _admit(url);
 
         while (!_way.TryLeave(trip, url, out var held))
+        {
+            await held;
+        }
+    }
+
+    private async Task LetFrameGoAsync(Uri url)
+    {
+        while (!_way.MayFrameLoad(url, out var held))
         {
             await held;
         }

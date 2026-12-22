@@ -3,10 +3,11 @@ using Microsoft.Playwright;
 namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
-/// Keeps what is typed out of the frames of other sites. Any of them can take the focus at any moment, so the frame
-/// itself lets no key in: its first listener takes each away before a script or a field there gets it. Playwright adds
-/// it to every frame before the frame's own scripts. Writing a document anew takes all listeners off, so what does that
-/// puts this one back. Only Tab passes: it is no text, and the way out of the frame.
+/// Keeps every key out of the frames of other sites, also where `FrameScreen` doesn't reach. Any of them can take the
+/// focus at any moment, so the frame itself lets no key in: its first listener takes each away before a script or a
+/// field there gets it. Playwright adds it to every frame before the frame's own scripts. Writing a document anew
+/// takes all listeners off, so what does that puts this one back. Only Tab passes: it is no text, and the way out of
+/// the frame.
 /// </summary>
 internal static class FrameGuard
 {
@@ -65,40 +66,5 @@ internal static class FrameGuard
         }
         """;
 
-    // Down to the last frame this one can look into; null when the focus is in none of another origin
-    private const string FocusedFrame =
-        """
-        () => {
-            let element = document.activeElement;
-            while (element) {
-                const inner = element.shadowRoot?.activeElement ?? element.contentDocument?.activeElement;
-                if (!inner) break;
-                element = inner;
-            }
-
-            return element && 'contentDocument' in element && !element.contentDocument ? element : null;
-        }
-        """;
-
     public static Task AttachAsync(IPage page) => page.AddInitScriptAsync(TakeKeys);
-
-    /// <summary>Whether what is typed now would go into a frame of another site than the page's.</summary>
-    public static async Task<bool> HasFocusAsync(IPage page)
-    {
-        var site = new NamedSite(new Uri(page.Url));
-        var frame = page.MainFrame;
-
-        while (true)
-        {
-            var focused = await frame.EvaluateHandleAsync(FocusedFrame);
-            if (focused.AsElement() is not { } element) return false;
-            if (await element.ContentFrameAsync() is not { } inner) return true;
-
-            // The frame can lie about its origin, and its address says nothing of a sandbox
-            if (!site.Covers(inner.Url)) return true;
-            if (!site.Covers(await inner.EvaluateAsync<string>("() => self.origin"))) return true;
-
-            frame = inner;
-        }
-    }
 }

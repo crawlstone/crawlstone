@@ -59,7 +59,7 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         // Assert
         other.Got.Should().BeEmpty();
         result.FinalUrl.Should().Be(other.Url("/"));
-        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[2] (type `#password`)"));
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("left its site by itself"));
     }
 
     [Theory]
@@ -156,12 +156,12 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         var typed = new TypeAction { Selector = "#user", Text = Long };
 
         // Act
-        var result = await ScrapeAsync(site, typed, Password);
+        var result = await ScrapeAsync(site, typed);
 
         // Assert
         other.Got.Should().BeEmpty();
-        site.Got.Should().NotBeEmpty();
-        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type `#user`)"));
+        result.Warnings.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
     }
 
     // Text and line break lead nowhere, the letter behind them does
@@ -216,7 +216,8 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
 
         // Assert
         other.Got.Should().BeEmpty();
-        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#user`)"));
+        result.Warnings.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
     }
 
     [Fact]
@@ -256,6 +257,102 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         // Assert
         result.Warnings.Should().BeEmpty();
         site.Paths.Should().Contain("/sent");
+    }
+
+    // Such a child runs no script, so no guard either, but the frame around it listens there
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Frame_With_A_Child_Without_Scripts_It_Gets_No_Key(bool isClosed)
+    {
+        // Arrange
+        const string child =
+            """
+            <iframe id="child" sandbox="allow-same-origin" srcdoc="<input id='field'>"></iframe><input id="own">
+            <script>
+                const tell = what => fetch('/got?' + encodeURIComponent(what));
+                onload = () => {
+                    const inner = child.contentDocument;
+                    inner.addEventListener('keydown', event => tell(event.key), true);
+                    inner.addEventListener('input', () => tell('value'), true);
+                    onmessage = () => { own.focus(); inner.querySelector('#field').focus(); };
+                };
+            </script>
+            """;
+
+        var other = NewSite().Answer("/", SiteAnswers.Html(child));
+        var root = isClosed ? "host.attachShadow({ mode: 'closed' })" : "host";
+        var tells =
+            $$"""
+            <div id="host"></div>
+            <script>
+                const root = {{root}};
+                root.innerHTML = '{{FrameOf(other)}}';
+                const frame = root.querySelector('iframe');
+                addEventListener('keydown', () => frame.contentWindow.postMessage('', '*'));
+            </script>
+            """;
+
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + tells));
+        var typed = new TypeAction { Selector = "#user", Text = Long };
+
+        // Act
+        await ScrapeAsync(site, new WaitAction { Milliseconds = 500 }, typed);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
+    }
+
+    [Fact]
+    public async Task Given_A_Hidden_Frame_With_The_Focus_The_Answer_Says_That_Nothing_Was_Typed()
+    {
+        // Arrange
+        const string takes = "<script>password.focus()</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + takes));
+        var root = $"host.attachShadow({{ mode: 'closed' }}).innerHTML = '{FrameOf(other)}'";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1><p id=\"host\"></p><script>{root}</script>"));
+
+        // Act
+        var result = await ScrapeAsync(site, Typed("abc"));
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type) did not run"));
+    }
+
+    [Fact]
+    public async Task Given_Frames_On_The_Page_They_Are_Shown_Again_Behind_The_Text()
+    {
+        // Arrange
+        const string style = "document.querySelector('iframe').getAttribute('style') ?? ''";
+        var html = $"{LoginSite.Html}<iframe style=\"display: block\" srcdoc=\"frame\"></iframe>";
+        var site = NewSite().Answer("/", SiteAnswers.Html(html));
+
+        // Act
+        var result = await ScrapeAsync(site, Password, new ScriptAction { Source = style });
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("display: block;");
+    }
+
+    // A page's first listener can lead the caller there, ahead of any other
+    [Fact]
+    public async Task Given_A_Page_That_Follows_Enter_In_Its_First_Listener_The_Text_Goes_There()
+    {
+        // Arrange
+        const string first =
+            "<script>addEventListener('keydown', e => { if (e.key === 'Enter') location.href = 'TARGET' }, true)</script>";
+
+        var other = NewSite().WithLogin();
+        var site = NewSite().Answer("/", SiteAnswers.Html(Leading(first, other) + LoginSite.Html));
+
+        // Act
+        var result = await ScrapeAsync(site, FirstOf("enter"), Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        other.Got.Should().BeEquivalentTo(["a", "b", "c"]);
     }
 
     [Fact]
