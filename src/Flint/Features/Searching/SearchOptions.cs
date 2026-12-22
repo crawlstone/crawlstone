@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Flint.Components.Words;
 using Flint.Infrastructure.Settings;
 
 namespace Flint.Features.Searching;
@@ -8,8 +9,13 @@ public sealed class SearchOptions : IValidatableObject
 {
     [Setting(
         "Provider order",
-        "SearXng, Brave and Serper, one per line: the first that is set up and answers serves a search.")]
-    public string[] Order { get; set; } = [nameof(SearchProviderKind.SearXng), "Brave", "Serper"];
+        "SearXNG, Brave and Serper, one per line: the first that is set up and answers serves a search.")]
+    public string[] Order
+    {
+        get;
+        // Stored and configured names of any casing read as the provider is written
+        set => field = [.. value.Select(name => FindKind(name)?.Label ?? name)];
+    } = [SearchProviderKind.SearXng.Label, "Brave", "Serper"];
 
     [Setting("Scrapes per search", "How many hits of one search are scraped at the same time."), Range(1, 50)]
     public int ScrapeConcurrency { get; set; } = 5;
@@ -38,7 +44,7 @@ public sealed class SearchOptions : IValidatableObject
         var hasUnknown = Order.Any(name => FindKind(name) is null);
         var hasTwice = FindOrder().Count != Order.Length;
         if (hasUnknown || hasTwice)
-            yield return new ValidationResult("Enter SearXng, Brave or Serper, each at most once.", [nameof(Order)]);
+            yield return new ValidationResult("Enter SearXNG, Brave or Serper, each at most once.", [nameof(Order)]);
     }
 
     // By name alone: Enum.TryParse would take `1` and `Brave,Serper` as well

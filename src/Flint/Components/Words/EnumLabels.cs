@@ -2,6 +2,7 @@ using Flint.Features.Activity;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 
@@ -19,6 +20,18 @@ public static class EnumLabels
                 FetchRung.Browser => "Rendered in browser",
                 FetchRung.ProxyHttp => "Direct through proxy",
                 FetchRung.ProxyBrowser => "Browser through proxy",
+                _ => "Unknown"
+            };
+    }
+
+    extension(SearchProviderKind provider)
+    {
+        public string Label =>
+            provider switch
+            {
+                SearchProviderKind.SearXng => "SearXNG",
+                SearchProviderKind.Brave => "Brave",
+                SearchProviderKind.Serper => "Serper",
                 _ => "Unknown"
             };
     }

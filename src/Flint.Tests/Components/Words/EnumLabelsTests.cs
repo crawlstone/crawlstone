@@ -3,6 +3,7 @@ using Flint.Features.Activity;
 using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 
@@ -19,6 +20,16 @@ public class EnumLabelsTests : UnitTestBase
         // Assert
         labels.Should().Equal(
             "Fetched directly", "Rendered in browser", "Direct through proxy", "Browser through proxy");
+    }
+
+    [Fact]
+    public void Given_Every_Search_Provider_Each_Reads_As_It_Is_Written()
+    {
+        // Act
+        var labels = Enum.GetValues<SearchProviderKind>().Select(provider => provider.Label);
+
+        // Assert
+        labels.Should().Equal("SearXNG", "Brave", "Serper");
     }
 
     [Fact]
