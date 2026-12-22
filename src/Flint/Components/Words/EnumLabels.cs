@@ -1,4 +1,5 @@
 using Flint.Features.Activity;
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Infrastructure.Callers;
@@ -122,6 +123,18 @@ public static class EnumLabels
                 AttemptOutcome.Blocked => "Blocked",
                 AttemptOutcome.Empty => "Empty page",
                 AttemptOutcome.Failed => "Failed",
+                _ => "Unknown"
+            };
+    }
+
+    extension(StructuredOutput output)
+    {
+        public string Label =>
+            output switch
+            {
+                StructuredOutput.Auto => "Automatic",
+                StructuredOutput.Schema => "Always the schema",
+                StructuredOutput.Json => "Schema in the prompt",
                 _ => "Unknown"
             };
     }

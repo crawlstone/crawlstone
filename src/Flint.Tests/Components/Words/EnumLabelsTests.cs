@@ -1,5 +1,6 @@
 using Flint.Components.Words;
 using Flint.Features.Activity;
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Infrastructure.Callers;
@@ -31,7 +32,8 @@ public class EnumLabelsTests : UnitTestBase
             [.. Enum.GetValues<RequestKind>().Select(value => value.Label)],
             [.. Enum.GetValues<RequestOutcome>().Select(value => value.Label)],
             [.. Enum.GetValues<CallerKind>().Select(value => value.Label)],
-            [.. Enum.GetValues<ErrorCode>().Select(value => value.Label)]
+            [.. Enum.GetValues<ErrorCode>().Select(value => value.Label)],
+            [.. Enum.GetValues<StructuredOutput>().Select(value => value.Label)]
         ];
 
         // Assert

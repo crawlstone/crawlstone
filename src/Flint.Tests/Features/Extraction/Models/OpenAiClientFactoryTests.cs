@@ -1,0 +1,138 @@
+using System.Text.Json;
+using Flint.Features.Extraction;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Extraction.Support;
+using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
+
+namespace Flint.Tests.Features.Extraction.Models;
+
+public class OpenAiClientFactoryTests : UnitTestBase
+{
+    private ExtractionTestData Extraction => Data.Of<ExtractionTestData>();
+
+    private PageText Page => new(new Uri("https://shop.test/"), Extraction.Markdown, new());
+
+    [Fact]
+    public async Task The_Request_Has_The_Key_The_Model_And_The_Schema()
+    {
+        // Arrange
+        JsonElement sent = default;
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, async context =>
+        {
+            sent = await JsonSerializer.DeserializeAsync<JsonElement>(context.Request.Body, cancellationToken: Ct);
+            await ModelSite.Answer("""{"price":1}""")(context);
+        });
+
+        // Act
+        var query = new JsonQuery(ExtractorBench.Schema("""{"type":"object"}"""), Extraction.Prompt);
+        var extraction = await site.Extractor.ExtractAsync(Page, query, Timeouts.Fetch, Ct);
+
+        // Assert
+        site.Provider.Requests.Should().ContainSingle();
+        site.Provider.Requests[0].Header("Authorization").Should().Be($"Bearer {Extraction.Key}");
+        sent.GetProperty("model").GetString().Should().Be(Extraction.Model);
+        sent.GetProperty("response_format").GetProperty("json_schema").GetProperty("schema").GetProperty("type")
+            .GetString().Should().Be("object");
+        extraction.Usage.Should().Be(new ModelUsage(12, 3));
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Key_It_Stands_In_No_Log_And_No_Failure()
+    {
+        // Arrange
+        var error = new { error = new { message = $"Incorrect API key: {Extraction.Key}", code = "invalid_api_key" } };
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.Json(error, StatusCodes.Status401Unauthorized));
+
+        // Act
+        var act = () => site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+        var exception = await Record.ExceptionAsync(act);
+
+        // Assert
+        exception!.ToString().Should().Contain("refused the key");
+        exception.ToString().Should().NotContain(Extraction.Key);
+        site.Logs.Text.Should().Contain("401");
+        site.Logs.Text.Should().NotContain(Extraction.Key);
+        site.Logs.Text.Should().NotContain(Extraction.Markdown);
+    }
+
+    [Fact]
+    public async Task Given_A_Busy_Provider_Its_Pause_Is_Kept_And_The_Library_Repeats_Nothing_Itself()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, SiteAnswers.InTurn(
+            SiteAnswers.Status(503), SiteAnswers.Status(503), ModelSite.Answer(Extraction.Summary)));
+
+        // Act
+        var summary = await site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        summary.Text.Should().Be(Extraction.Summary);
+        site.Provider.Requests.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Given_A_Redirect_The_Key_Does_Not_Follow_It()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, SiteAnswers.Redirect("/elsewhere"));
+
+        // Act
+        var act = () => site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        site.Provider.Requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_An_Answer_Without_An_End_It_Is_Not_Read_Any_Further()
+    {
+        // Arrange
+        var left = new TaskCompletionSource();
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, SiteAnswers.Endless(left));
+
+        // Act
+        var act = () => site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        site.Provider.Requests.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_An_Answer_That_Is_No_Json_It_Can_Not_Be_Read()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, SiteAnswers.Html("<p>Sign in"));
+
+        // Act
+        var act = () => site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        var error = await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        error.Message.Should().Contain("can't read");
+    }
+
+    [Fact]
+    public async Task Given_No_Provider_At_The_Address_It_Is_Unreachable()
+    {
+        // Arrange
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, SiteAnswers.Reset());
+
+        // Act
+        var act = () => site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        var error = await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        error.Message.Should().Contain("could not be reached");
+    }
+}

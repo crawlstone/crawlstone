@@ -1,0 +1,49 @@
+using Microsoft.Extensions.AI;
+
+namespace Flint.Features.Extraction.Answers;
+
+/// <summary>The words of an answer, without what models wrap around them.</summary>
+internal static class AnswerText
+{
+    private const string Fence = "```";
+
+    private const string ThoughtStart = "<think>";
+
+    private const string ThoughtEnd = "</think>";
+
+    public static string Of(ChatResponse response)
+    {
+        var text = WithoutThoughts(response.Text.Trim());
+
+        return text.Length > 0
+            ? text
+            : throw ModelFailures.Withheld();
+    }
+
+    public static string WithoutFence(string text)
+    {
+        if (!text.StartsWith(Fence, StringComparison.Ordinal)) return text;
+
+        // The first line names the language
+        var start = text.IndexOf('\n');
+        if (start < 0) return text;
+
+        var end = text.LastIndexOf(Fence, StringComparison.Ordinal);
+
+        return end > start
+            ? text[start..end].Trim()
+            : text[start..].Trim();
+    }
+
+    // Some servers leave a local model's reasoning in its answer
+    private static string WithoutThoughts(string text)
+    {
+        if (!text.StartsWith(ThoughtStart, StringComparison.Ordinal)) return text;
+
+        var end = text.IndexOf(ThoughtEnd, StringComparison.Ordinal);
+
+        return end < 0
+            ? ""
+            : text[(end + ThoughtEnd.Length)..].Trim();
+    }
+}
