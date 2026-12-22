@@ -43,7 +43,7 @@ public class PageProblemsTests : UnitTestBase
     [Theory]
     [InlineData(
         "connection_failed",
-        "The page of docs.example did not load (ERR_EMPTY_RESPONSE).",
+        "The page of docs.example did not load (ERR_EMPTY_RESPONSE)",
         "Connection failed. The page of docs.example did not load.")]
     [InlineData(
         "robots_denied",
