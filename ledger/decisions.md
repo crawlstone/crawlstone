@@ -411,3 +411,10 @@ RF3-1, 2, 3, 5 and 6 go to fix slice F5 (strong, xhigh) in the next free slot; R
 - **RF3-6.** `Fetching/Http/HttpTunnel.cs:24`: a proxy that accepts and closes counts as failed once no tunnel has opened within `Memory`,
   as D71 assumed.
 - **RF3-7 → S11.** `Fetching/Judging/ScriptText.cs:34`: an escaped slash in a regex, or a quote in one, doesn't hide the rest of a script.
+
+## F4 hand-back (2026-12-22)
+
+- **D73.** Enter runs the palette's highlighted first command when the one moved to is gone, and menu items and commands are matched by
+  their text: confirmed. The new `src/Flint.Tests/Testing/Extensions/PointerExtensions.cs` lay outside F4's paths and undeclared: accepted.
+- **D74 → S28.** `LargePageTests` (the five-megabyte manual) met its 30 s limit once in a suite at load 7.7 and passed alone. Find what is
+  slow or make the test independent of the load; never just raise the limit.
