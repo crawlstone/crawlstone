@@ -55,4 +55,21 @@ public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
         Current.Should().Be(revealed.Value);
         Settings.Get(WebhookSecret.Path).Version.Should().Be(revealed.Version);
     }
+
+    [Fact]
+    public async Task Given_A_Change_Of_Another_Setting_A_Rotation_Still_Knows_Its_Own_Version()
+    {
+        // Arrange
+        const string other = "Search:CooldownSeconds";
+        var version = Settings.Get(WebhookSecret.Path).Version;
+        await Settings.ChangeAsync(other, "301", Settings.Get(other).Version, Member, Ct);
+
+        // Act
+        var rotated = await Secret.RotateAsync(version, Member, Ct);
+        await Settings.ResetAsync(other, Settings.Get(other).Version, Member, Ct);
+
+        // Assert
+        rotated!.Version.Should().Be(Settings.Get(WebhookSecret.Path).Version);
+        rotated.Version.Should().BeGreaterThan(version + 1);
+    }
 }

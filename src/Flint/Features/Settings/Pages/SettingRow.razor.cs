@@ -41,6 +41,9 @@ public sealed partial class SettingRow : IDisposable
 
     private bool _asksBrowser;
 
+    // Something was rendered while the browser was asked, which a lost answer says nothing about
+    private bool _mustAskAgain;
+
     private bool _isGone;
 
     // Null before the first parameters, since a setting never changed has version 0
@@ -136,6 +139,7 @@ public sealed partial class SettingRow : IDisposable
     // Moves the versions on to what the browser shows, as soon as it is certain that it does
     private async Task CatchUpAsync()
     {
+        _mustAskAgain = _asksBrowser;
         if (_asksBrowser) return;
 
         _asksBrowser = true;
@@ -147,7 +151,11 @@ public sealed partial class SettingRow : IDisposable
                 // What was on its way when it was asked: a warning that came later has not been seen by the answer
                 var version = State.Version;
                 var isWarned = _elsewhere;
-                if (!await Browser.AnswersAsync()) return;
+                var isAnswered = await Browser.AnswersAsync();
+                if (!isAnswered && !_mustAskAgain) return;
+
+                _mustAskAgain = false;
+                if (!isAnswered) continue;
 
                 _shownVersion = Math.Max(_shownVersion, version);
                 if (isWarned) _baseVersion = Math.Max(_baseVersion, version);
@@ -311,7 +319,9 @@ public sealed partial class SettingRow : IDisposable
         catch (Exception exception)
         {
             Logger.LogWarning("Rotating {Setting} failed with {Exception}", Path, exception.GetType().Name);
-            _error = "Couldn't rotate the secret. Try again.";
+            // It may be saved all the same, when the connection broke as it was
+            _error = "Flint can't tell whether the secret was rotated. Rotate it again to be sure.";
+            await Changed.InvokeAsync();
         }
         finally
         {
@@ -345,7 +355,13 @@ public sealed partial class SettingRow : IDisposable
     // One that somebody replaced is worth nothing, and may be put away in any way
     private void OnSecretOpenChanged(bool open)
     {
-        if (!open && IsReplaced) _newSecret = null;
+        if (!open && IsReplaced) PutAway();
+    }
+
+    // Not by a click from before the browser told that the secret is dead: nobody would know
+    private void PutAway()
+    {
+        if (!IsReplaced || _shownVersion >= State.Version) _newSecret = null;
     }
 
     // The button that rotated is gone, so focus goes to what has to happen next

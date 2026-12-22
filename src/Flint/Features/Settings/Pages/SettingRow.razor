@@ -158,7 +158,7 @@
             }
         </ChildContent>
         <Footer>
-            <Button Disabled="!_copyTried && !IsReplaced" OnClick="() => _newSecret = null">
+            <Button Disabled="!_copyTried && !IsReplaced" OnClick="PutAway">
                 @(IsReplaced ? "Close" : "I have stored it")
             </Button>
         </Footer>

@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Components.Ui.Overlays;
+using Flint.Features.Fetching;
 using Flint.Features.Searching;
 using Flint.Features.Settings;
 using Flint.Features.Settings.Pages;
@@ -21,6 +22,9 @@ public class SecretConflictTests : ComponentTestBase
 
     private static readonly SettingDefinition Secret = new(
         "Brave:ApiKey", [], typeof(BraveOptions).GetProperty(nameof(BraveOptions.ApiKey))!);
+
+    private static readonly SettingDefinition Robots = new(
+        "Fetching:RespectRobots", [], typeof(FetchingOptions).GetProperty(nameof(FetchingOptions.RespectRobots))!);
 
     private readonly StubSettingsEditor _editor = new() { Rotates = true };
 
@@ -203,6 +207,95 @@ public class SecretConflictTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_A_Dead_Secret_The_Browser_Has_Not_Told_Of_It_Stays_On_Screen()
+    {
+        // Arrange
+        var cut = await RotateAsync();
+        await ClickAsync(cut, "Copy");
+        JSInterop.SetupVoid("Date.now");
+        Change(cut, Newer + 1);
+
+        // Act
+        await ClickAsync(cut, "Close");
+
+        // Assert
+        cut.FindAll(".new-secret").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Rotation_That_Failed_On_Its_Way_It_Says_That_It_May_Have_Happened()
+    {
+        // Arrange
+        var reloads = 0;
+        var cut = RenderRow(_ => reloads++);
+        await ClickAsync(cut, "Rotate secret");
+        var confirming = ConfirmAsync(cut);
+
+        // Act
+        _editor.Rotations[0].SetException(new TimeoutException());
+        await confirming;
+
+        // Assert
+        reloads.Should().Be(1);
+        cut.Find(".form-field-error").TextContent.Should().Contain("can't tell whether the secret was rotated");
+    }
+
+    [Fact]
+    public async Task Given_News_While_The_Browser_Is_Asked_Its_Answer_Is_About_What_Was_There_Before()
+    {
+        // Arrange
+        var asked = 0;
+        JSInterop.SetupVoid("Date.now", _ => asked > 0);
+        var first = JSInterop.SetupVoid("Date.now", _ => asked == 0);
+        var cut = RenderRow();
+        Change(cut, Newer);
+        asked++;
+        Change(cut, Newer + 1);
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Conflict, Newer + 1));
+
+        // Act
+        first.SetVoidResult();
+        await ClickAsync(cut, "Reset to default");
+        await ConfirmAsync(cut);
+
+        // Assert
+        _editor.Versions.Should().Equal(Newer);
+    }
+
+    [Fact]
+    public async Task Given_An_Own_Change_The_Next_One_Needs_No_Answer_Of_The_Browser()
+    {
+        // Arrange
+        JSInterop.SetupVoid("Date.now");
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer));
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer + 1));
+        var cut = RenderRow(changed => Change(changed, Newer, Robots), Robots);
+        await cut.Find("[role=switch]").ClickAsync();
+
+        // Act
+        await cut.Find("[role=switch]").ClickAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Old, Newer);
+    }
+
+    [Fact]
+    public async Task Given_A_Change_The_Browser_Has_Not_Shown_A_Switch_Does_Not_Go_Over_It()
+    {
+        // Arrange
+        JSInterop.SetupVoid("Date.now");
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Conflict, Newer));
+        var cut = RenderRow(definition: Robots);
+        Change(cut, Newer, Robots);
+
+        // Act
+        await cut.Find("[role=switch]").ClickAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Old);
+    }
+
+    [Fact]
     public async Task Given_A_Browser_That_Is_Gone_Nothing_Is_Rotated()
     {
         // Arrange
@@ -218,12 +311,13 @@ public class SecretConflictTests : ComponentTestBase
         cut.Find(".form-field-error").TextContent.Should().Contain("nothing was rotated");
     }
 
-    private IRenderedComponent<SettingRow> RenderRow(Action<IRenderedComponent<SettingRow>>? onChanged = null)
+    private IRenderedComponent<SettingRow> RenderRow(
+        Action<IRenderedComponent<SettingRow>>? onChanged = null, SettingDefinition? definition = null)
     {
         IRenderedComponent<SettingRow>? cut = null;
 
         return cut = Render<SettingRow>(parameters => parameters
-            .Add(row => row.State, StateOf(Old))
+            .Add(row => row.State, StateOf(Old, definition))
             .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber"))
             .Add(row => row.Changed, () => onChanged?.Invoke(cut!)));
     }
@@ -250,11 +344,12 @@ public class SecretConflictTests : ComponentTestBase
     }
 
     // What the page does when it reads that somebody else changed the setting
-    private static void Change(IRenderedComponent<SettingRow> cut, int version) =>
-        cut.Render(parameters => parameters.Add(row => row.State, StateOf(version)));
+    private static void Change(
+        IRenderedComponent<SettingRow> cut, int version, SettingDefinition? definition = null) =>
+        cut.Render(parameters => parameters.Add(row => row.State, StateOf(version, definition)));
 
-    private static SettingState StateOf(int version) =>
-        new(Secret, version)
+    private static SettingState StateOf(int version, SettingDefinition? definition = null) =>
+        new(definition ?? Secret, version)
         {
             IsSet = true,
             IsOverridden = true,
