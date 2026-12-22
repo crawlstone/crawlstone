@@ -39,13 +39,19 @@ internal sealed class PageScripts(ICDPSession session)
     /// The function's result once the elements are there; one that a navigation interrupts runs again on the next
     /// page.
     /// </summary>
-    public async Task<T?> RunAsync<T>(string function, params object[] arguments)
+    public Task<T?> RunAsync<T>(string function, params object[] arguments) =>
+        RunAsync<T>(waits: true, function, arguments);
+
+    /// <summary>The same on a page whose elements may still be on their way.</summary>
+    public Task<T?> RunNowAsync<T>(string function) => RunAsync<T>(waits: false, function, []);
+
+    private async Task<T?> RunAsync<T>(bool waits, string function, object[] arguments)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await TryRunAsync<bool>(Elements, []);
+                if (waits) await TryRunAsync<bool>(Elements, []);
                 return await TryRunAsync<T>(function, arguments);
             }
             catch (PlaywrightException exception) when (attempt < Attempts && IsInterruption(exception))

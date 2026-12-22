@@ -10,7 +10,17 @@ namespace Flint.Features.Fetching.Browsing;
 /// </summary>
 internal sealed class FramePause : IAsyncDisposable
 {
-    private readonly ConcurrentDictionary<IFrame, ICDPSession> _paused = new();
+    // A page can ask Chrome for less, and shares its process then with a frame of its domain that asks for it too
+    private const string IsApart = "() => self.originAgentCluster !== false";
+
+    // The page can look into what it made itself, whatever address that has
+    private const string IsClosed = "element => (element.contentDocument ?? null) === null";
+
+    // Whether each could be stopped
+    private readonly ConcurrentDictionary<IFrame, Task<bool>> _stops = new();
+
+    // A frame that goes to another page gets one more, and stands until all of its own have ended
+    private readonly ConcurrentBag<ICDPSession> _sessions = [];
 
     private readonly IPage _page;
 
@@ -22,67 +32,89 @@ internal sealed class FramePause : IAsyncDisposable
         page.FrameNavigated += OnNavigated;
     }
 
-    /// <summary>
-    /// Stops those that run by now, asked again those that came since; false when one can't be stopped.
-    /// </summary>
+    /// <summary>Stops those that run by now; false when one can't be stopped.</summary>
     public async Task<bool> StopAsync()
     {
-        if (!Uri.TryCreate(_page.Url, UriKind.Absolute, out var url)) return true;
-
-        var site = new NamedSite(url);
         var foreign = _page.Frames
-            .Where(frame => IsForeign(site, frame) && !_paused.ContainsKey(frame))
+            .Where(IsForeign)
             .ToList();
 
-        await Task.WhenAll(foreign.Select(StopAsync));
+        var stopping = foreign.Select(frame => _stops.GetOrAdd(frame, StopAsync));
+        await Task.WhenAll(stopping);
+        var others = foreign
+            .Where(frame => !Stands(frame))
+            .ToList();
 
-        return !foreign.Any(RunsBesidePage);
-    }
+        // A page over plain http can be read on the way, frame or not, so only one over https is worth a refusal
+        if (others is [] || !_page.Url.StartsWith("https:", StringComparison.OrdinalIgnoreCase)) return true;
+        if (await _page.EvaluateAsync<bool>(IsApart)) return true;
 
-    // A page over plain http can be read on the way, frame or not, so only one over https is worth a refusal
-    private bool RunsBesidePage(IFrame frame)
-    {
-        if (frame.IsDetached || !frame.Url.StartsWith("https:", StringComparison.OrdinalIgnoreCase)) return false;
+        var areClosed = await Task.WhenAll(others.Select(IsClosedAsync));
 
-        for (var around = frame; around is not null; around = around.ParentFrame)
-        {
-            if (_paused.ContainsKey(around)) return false;
-        }
-
-        return true;
+        return !areClosed.Contains(true);
     }
 
     public async ValueTask DisposeAsync()
     {
         _hasEnded = true;
         _page.FrameNavigated -= OnNavigated;
-        await Task.WhenAll(_paused.Values.Select(ResumeAsync));
+        await Task.WhenAll(_sessions.Select(ResumeAsync));
     }
 
     // A page that was on its way already comes in a process of its own, where nothing has stopped it
     private void OnNavigated(object? sender, IFrame frame)
     {
-        _paused.TryRemove(frame, out _);
-        if (Uri.TryCreate(_page.Url, UriKind.Absolute, out var url) && IsForeign(new NamedSite(url), frame))
-            _ = StopAsync(frame).ContinueWith(done => done.Exception, TaskScheduler.Default);
+        if (IsForeign(frame)) _stops[frame] = StopAsync(frame);
     }
 
-    private bool IsForeign(NamedSite site, IFrame frame) => frame != _page.MainFrame && !site.Covers(frame.Url);
+    private bool IsForeign(IFrame frame) =>
+        frame != _page.MainFrame
+        && Uri.TryCreate(_page.Url, UriKind.Absolute, out var url)
+        && !new NamedSite(url).Covers(frame.Url);
 
-    private async Task StopAsync(IFrame frame)
+    // By itself, or with the frame around it
+    private bool Stands(IFrame frame)
+    {
+        for (var around = frame; around is not null; around = around.ParentFrame)
+        {
+            if (_stops.TryGetValue(around, out var stop) && stop is { IsCompletedSuccessfully: true, Result: true })
+                return true;
+        }
+
+        return false;
+    }
+
+    private static async Task<bool> IsClosedAsync(IFrame frame)
+    {
+        try
+        {
+            await using var element = await frame.FrameElementAsync();
+            return await element.EvaluateAsync<bool>(IsClosed);
+        }
+        catch (PlaywrightException)
+        {
+            // It is gone
+            return false;
+        }
+    }
+
+    private async Task<bool> StopAsync(IFrame frame)
     {
         try
         {
             var session = await _page.Context.NewCDPSessionAsync(frame);
-            _paused[frame] = session;
+            _sessions.Add(session);
             await StandAsync(session);
 
             // Or nobody would let it go on
             if (_hasEnded) await ResumeAsync(session);
+
+            return true;
         }
-        catch (PlaywrightException) when (!_page.IsClosed)
+        catch (PlaywrightException)
         {
             // It is gone, or runs in the process of the frame around it and stops with that
+            return false;
         }
     }
 

@@ -26,6 +26,8 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 
     private int _moves;
 
+    private int _arrivals;
+
     // The last one, whatever keeps the page where it is
     private PageHold? _hold;
 
@@ -35,6 +37,15 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         get
         {
             lock (_changing) return _moves;
+        }
+    }
+
+    /// <summary>How many pages have come so far.</summary>
+    public int Arrivals
+    {
+        get
+        {
+            lock (_changing) return _arrivals;
         }
     }
 
@@ -182,6 +193,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
             var trip = Find(id);
             _trips.RemoveRange(0, trip is null ? 0 : _trips.IndexOf(trip) + 1);
             _shown = url;
+            _arrivals++;
 
             if (_home.Covers(url))
             {

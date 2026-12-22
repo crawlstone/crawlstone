@@ -27,7 +27,8 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   a child that runs no script. `FramePause` stops the scripts of those frames while text is typed; `FrameGuard` inside
   them alone fails. Text goes through `PageInput`, never through `Keyboard` directly.
 - `Debugger.pause` holds a frame at its next statement only, and a timer bound to a native function has none:
-  `FramePause` gives it one and waits. A frame in the page's own process can't be stopped (`ChromeLaunch` keeps them apart).
+  `FramePause` gives it one and waits. A frame in the page's own process can't be stopped: `ChromeLaunch` keeps them apart,
+  unless both send `Origin-Agent-Cluster: ?0`. Chrome reads that before `Fetch` could take it out of the answer.
 - A page Chrome fetched or rendered ahead is shown without a request `RequestHook` sees, so both are off: `ChromeLaunch`.
   Its `--enable-features` replaces Playwright's own, whose features stand there too and follow its updates.
 - A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for

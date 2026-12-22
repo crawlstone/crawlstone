@@ -61,11 +61,7 @@ internal sealed class PageInput(
             await FirstOf(selector).FocusAsync(options);
         }
 
-        await using (var frames = new FramePause(page))
-        {
-            await EnterAsync(type.Text, frames, cancellationToken);
-        }
-
+        await EnterAsync(type.Text, cancellationToken);
         await RestAsync(cancellationToken);
     }
 
@@ -91,7 +87,7 @@ internal sealed class PageInput(
         }
         else
         {
-            await StopAsync(frames);
+            await StopAsync(hold, frames);
             await CheckFocusAsync(hold, cancellationToken);
         }
 
@@ -114,8 +110,9 @@ internal sealed class PageInput(
             var count = await CountAsync(all, next, cancellationToken);
             if (next >= count) return;
 
+            var arrivals = way.Arrivals;
             await ClickAsync(all.Nth(next), cancellationToken);
-            if (way.IsLeaving) await ArriveAsync(cancellationToken);
+            if (way.IsLeaving || way.Arrivals != arrivals) await ArriveAsync(cancellationToken);
 
             // The others were on the site it has left
             if (way.Moves != moves) return;
@@ -177,7 +174,7 @@ internal sealed class PageInput(
     }
 
     // A line break is typed as Enter, which sends a form. What follows it is for the same site as what came before
-    private async Task EnterAsync(string text, FramePause frames, CancellationToken cancellationToken)
+    private async Task EnterAsync(string text, CancellationToken cancellationToken)
     {
         var moves = way.Moves;
         var rest = text;
@@ -186,13 +183,17 @@ internal sealed class PageInput(
         {
             var end = rest.AsSpan().IndexOfAny('\r', '\n');
             var line = end < 0 ? rest : rest[..end];
-            if (line.Length > 0) await TypeAsync(line, frames, cancellationToken);
+            if (line.Length > 0) await TypeAsync(line, cancellationToken);
             if (end < 0) return;
 
+            var arrivals = way.Arrivals;
             await LeadAsync(Enter, cancellationToken);
             rest = rest[(end + 1)..];
-            if (rest.Length > 0 && (way.IsLed || way.IsLeaving)) await ArriveAsync(cancellationToken);
-            if (rest.Length > 0 && way.Moves != moves) throw new PageStrayedException(PageStrayedException.LineLedAway);
+            if (rest.Length == 0) return;
+
+            // The next page may be there already, but not ready
+            if (way.IsLed || way.IsLeaving || way.Arrivals != arrivals) await ArriveAsync(cancellationToken);
+            if (way.Moves != moves) throw new PageStrayedException(PageStrayedException.LineLedAway);
         }
     }
 
@@ -201,11 +202,14 @@ internal sealed class PageInput(
             hold => CheckFocusAsync(hold, cancellationToken), () => page.Keyboard.PressAsync(key));
 
     // Or another page that comes meanwhile gets the rest of the text, or a frame that takes the focus
-    private async Task TypeAsync(string line, FramePause frames, CancellationToken cancellationToken)
+    private async Task TypeAsync(string line, CancellationToken cancellationToken)
     {
         way.Forget();
+
+        // For a line alone: the page behind a line break may wait for its frames before it is ready
+        await using var frames = new FramePause(page);
         using var hold = way.Hold();
-        await StopAsync(frames);
+        await StopAsync(hold, frames);
         await CheckFocusAsync(hold, cancellationToken);
         await page.Keyboard.TypeAsync(line);
 
@@ -215,9 +219,11 @@ internal sealed class PageInput(
             throw new PageStrayedException(PageStrayedException.FocusInFrame);
     }
 
-    private static async Task StopAsync(FramePause frames)
+    private static async Task StopAsync(PageHold hold, FramePause frames)
     {
-        if (!await frames.StopAsync()) throw new PageStrayedException(PageStrayedException.FrameReadsAlong);
+        var stopping = frames.StopAsync();
+        if (!await hold.FinishesAsync(stopping)) throw new PageStrayedException();
+        if (!await stopping) throw new PageStrayedException(PageStrayedException.FrameReadsAlong);
     }
 
     // Whether the focus is where the key belongs, asked while the page is held

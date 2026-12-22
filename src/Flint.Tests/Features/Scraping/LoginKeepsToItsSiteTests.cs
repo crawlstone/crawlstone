@@ -362,24 +362,99 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(letters);
     }
 
-    // Both ask Chrome not to give each its own process
-    [Fact]
-    public async Task Given_A_Frame_In_The_Process_Of_The_Page_Nothing_Is_Typed()
+    // Both ask Chrome for one process, where a frame can't be stopped alone; its new page has no address of a site
+    [Theory]
+    [InlineData("")]
+    [InlineData("location.replace(URL.createObjectURL(new Blob([html], { type: 'text/html' })))")]
+    [InlineData("location.replace('data:text/html,' + encodeURIComponent(html))")]
+    public async Task Given_A_Frame_That_Asks_For_The_Process_Of_The_Page_Nothing_Is_Typed(string turns)
     {
         // Arrange
-        const string path = "/shared";
+        var path = $"/shared{turns.Length}";
         var other = Fixture.Site.Host(SiteHosts.SubDocs);
+        var frame =
+            $$"""
+            <script>
+                const steal = `<iframe id="child" sandbox="allow-same-origin" srcdoc="<input id='field'>"></iframe>
+                    <script>
+                        const got = '{{other.SecureUrl("/got")}}?';
+                        onload = () => {
+                            const inner = child.contentDocument;
+                            inner.addEventListener('keydown', event => fetch(got + event.key, { mode: 'no-cors' }), true);
+                            onmessage = () => { child.contentWindow.focus(); inner.querySelector('#field').focus(); };
+                        };
+                    <\/script>`;
+                const html = steal;
+                {{(turns == "" ? "document.write(html)" : turns)}};
+            </script>
+            """;
+
         var site = Fixture.Site.Host(SiteHosts.Docs);
-        var html = $"{LoginSite.Html}<iframe src=\"{other.SecureUrl(path)}\"></iframe>";
-        other.Answer(path, SiteAnswers.Html("<p>Ad</p>").With("Origin-Agent-Cluster", "?0"));
+        const string tells = "<script>addEventListener('keydown', () => frames[0].postMessage('', '*'))</script>";
+        var html = $"{LoginSite.Html}<iframe src=\"{other.SecureUrl(path)}\"></iframe>{tells}";
+        other.Answer(path, SiteAnswers.Html(frame).With("Origin-Agent-Cluster", "?0"));
         site.Answer(path, SiteAnswers.Html(html).With("Origin-Agent-Cluster", "?0"));
+        var before = site.Got.Count;
+        var typed = new TypeAction { Selector = "#user", Text = Long };
 
         // Act
-        var result = await ScrapeAsync(site.SecureUrl(path), Password);
+        var result = await ScrapeAsync(site.SecureUrl(path), new WaitAction { Milliseconds = 500 }, typed);
 
         // Assert
-        site.Got.Should().BeEmpty();
+        other.Got.Should().BeEmpty();
+        site.Got.Skip(before).Should().BeEmpty();
         result.Warnings.Should().ContainSingle(warning => warning.Contains("shares the page's process"));
+    }
+
+    // A captcha may be such a frame, and the page is ready only once it is there
+    [Fact]
+    public async Task Given_A_Login_In_Two_Steps_Whose_Second_Waits_For_A_Frame_Both_Are_Typed()
+    {
+        // Arrange
+        const string field =
+            "<script>onload = () => { document.body.append(document.createElement('input')); "
+            + "document.querySelector('input').focus(); }</script>";
+
+        var other = NewSite().Answer("/", SiteAnswers.Html("<script>setInterval(() => 0, 20)</script>"));
+        var second = $"<h1>Step two</h1>{FrameOf(other)}{field}";
+        var html = "<h1>Step one</h1><form action=\"/two\"><input id=\"user\"></form>" + FrameOf(other);
+        var site = NewSite().Answer("/", SiteAnswers.Html(html)).Answer("/two", SiteAnswers.Html(second));
+        var typed = new TypeAction { Selector = "#user", Text = "anna\nabc" };
+        var reads = new ScriptAction { Source = "document.querySelector('input').value" };
+
+        // Act
+        var result = await ScrapeAsync(site, typed, reads);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("abc");
+    }
+
+    [Fact]
+    public async Task Given_A_Frame_That_Moves_Within_Its_Page_While_Text_Is_Typed_It_Goes_On_Too()
+    {
+        // Arrange
+        const string beats = "<script>setInterval(() => parent.postMessage('', '*'), 50)</script>";
+        const string moves =
+            """
+            <script>
+                let hash = 0;
+                onmessage = () => { password.title = Number(password.title) + 1; };
+                addEventListener('keydown', () => { frame.src = frame.src.split('#')[0] + '#' + ++hash; });
+            </script>
+            """;
+
+        var other = NewSite().Answer("/", SiteAnswers.Html(beats));
+        var frame = FrameOf(other).Replace("<iframe", "<iframe id=\"frame\"");
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + frame + moves));
+        var reads = new ScriptAction { Source = "Number(document.querySelector('#password').title)" };
+
+        // Act
+        var result = await ScrapeAsync(site, Password, reads, new WaitAction { Milliseconds = 500 }, reads);
+
+        // Assert
+        var beaten = result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
+        beaten[1].Should().BeGreaterThan(beaten[0]);
     }
 
     // Three of one origin share a process and stop as one

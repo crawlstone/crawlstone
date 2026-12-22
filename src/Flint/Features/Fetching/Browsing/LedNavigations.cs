@@ -94,13 +94,13 @@ internal sealed class LedNavigations
         if (!await hold.FinishesAsync(input())) throw new PageStrayedException();
 
         // Whatever comes behind that is no more of the input's doing
-        if (await hold.FinishesAsync(_scripts.RunAsync<bool>(WaitForForms))) _way.StopListening();
+        if (await hold.FinishesAsync(_scripts.RunNowAsync<bool>(WaitForForms))) _way.StopListening();
     }
 
     // A document has the function only once it is there
     private async Task ListenAsync()
     {
-        await _scripts.RunAsync<object>(Listen);
+        await _scripts.RunNowAsync<object>(Listen);
         await _scripts.BindAsync(Leading);
     }
 }
