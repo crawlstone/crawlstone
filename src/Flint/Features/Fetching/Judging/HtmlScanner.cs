@@ -7,7 +7,7 @@ namespace Flint.Features.Fetching.Judging;
 /// Walks markup once from start to end without building a tree, so a hostile page of a million nested tags costs no
 /// more than any other of its size.
 /// </summary>
-internal sealed partial class HtmlScanner(string html)
+internal sealed partial class HtmlScanner(string html, int enough)
 {
     /// <summary>As much visible text as any rule asks about.</summary>
     public const int EnoughText = 2_000;
@@ -48,7 +48,7 @@ internal sealed partial class HtmlScanner(string html)
 
     public HtmlOutline Read()
     {
-        while (_position < html.Length && !(_visible - _hidden.LengthAt(_visible) >= EnoughText && _main.IsDecided))
+        while (_position < html.Length && !(_visible - _hidden.LengthAt(_visible) >= enough && _main.IsDecided))
         {
             if (IsMarkup())
                 ReadMarkup();

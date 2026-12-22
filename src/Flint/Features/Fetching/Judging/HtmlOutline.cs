@@ -31,5 +31,6 @@ internal sealed record HtmlOutline
     // The content of the first `meta http-equiv=refresh`
     public string? Refresh { get; init; }
 
-    public static HtmlOutline Read(string html) => new HtmlScanner(html).Read();
+    public static HtmlOutline Read(string html, int enough = HtmlScanner.EnoughText) =>
+        new HtmlScanner(html, enough).Read();
 }

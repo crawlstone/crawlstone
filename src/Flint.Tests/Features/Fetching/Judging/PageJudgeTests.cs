@@ -279,6 +279,89 @@ public class PageJudgeTests : UnitTestBase
         verdict.State.Should().Be(PageState.Ok);
     }
 
+    [Theory]
+    [InlineData("<script type=\"application/json\" id=\"__NUXT_DATA__\">", 3)]
+    [InlineData("<script>window.__DATA__ =", 3)]
+    [InlineData("<script>", 1)]
+    public void Given_Data_Many_Times_As_Long_As_The_Page_It_May_Need_The_Script(string script, int paragraphs)
+    {
+        // Arrange
+        var text = string.Concat(Enumerable.Repeat($"<p>{Words(1)}</p>", paragraphs));
+        var data = string.Join(',', Enumerable.Range(1, 300).Select(number => $"\"{Words(number)}\""));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<h1>Shop</h1>{text}{script}[{data}]</script>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.MayNeedScript);
+    }
+
+    [Theory]
+    [InlineData(300, 60, "application/json")]
+    [InlineData(20, 1, "application/json")]
+    [InlineData(300, 1, "application/ld+json")]
+    public void Given_Data_The_Page_Mostly_Shows_Or_That_Is_Little_It_Is_Ok(int sentences, int shown, string type)
+    {
+        // Arrange
+        var data = string.Join(',', Enumerable.Range(1, sentences).Select(number => $"\"{Words(number)}\""));
+        var text = string.Concat(Enumerable.Range(1, shown).Select(number => $"<p>{Words(number)}</p>"));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(
+            $"<h1>Shop</h1>{text}<p>{Words(1)}</p><script type=\"{type}\">[{data}]</script>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_One_Sentence_Many_Times_In_The_Data_It_Counts_Once()
+    {
+        // Arrange
+        var data = string.Join(',', Enumerable.Repeat($"\"{Words(1)}\"", 300));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(
+            $"{Pages.Article}<script type=\"application/json\">[{data}]</script>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData("<app-code _ngcontent=\"1\"><!----></app-code>", 5, true)]
+    [InlineData("<app-code><!----></app-code>", 4, false)]
+    [InlineData("<app-code></app-code>", 20, false)]
+    [InlineData("<app-code><p>Code</p><!----></app-code>", 20, false)]
+    public void Given_Places_Of_Components_That_Are_Empty_Many_Of_Them_Need_The_Script(
+        string place, int count, bool needsScript)
+    {
+        // Arrange
+        var places = string.Concat(Enumerable.Repeat(place, count));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{Pages.Article}{places}<script src=\"/a.js\"></script>"));
+
+        // Assert
+        (verdict.State == PageState.MayNeedScript).Should().Be(needsScript);
+    }
+
+    [Theory]
+    [InlineData("<a-", "a-")]
+    [InlineData("<script>\"", "\\")]
+    [InlineData("<script>", "\"")]
+    [InlineData("", "<script>")]
+    [InlineData("", "<app-code><!---->")]
+    public void Given_A_Hostile_Page_It_Is_Judged_In_Time(string start, string part)
+    {
+        // Arrange
+        var html = start + string.Concat(Enumerable.Repeat(part, 4_000_000 / part.Length));
+        Action judging = () => PageJudge.Judge(FetchedPages.Html(html));
+
+        // Act & Assert
+        judging.ExecutionTime().Should().BeLessThan(Timeouts.Tracked);
+    }
+
     [Fact]
     public void Given_A_Long_Page_Behind_A_Hidden_Menu_It_Is_Ok()
     {
@@ -392,6 +475,8 @@ public class PageJudgeTests : UnitTestBase
     // Longer than the scanner reads of a page whose own part it knows
     private static string Menu { get; } =
         $"<header><nav>{string.Concat(Enumerable.Range(1, 200).Select(number => $"<a href=\"/{number}\">Abteilung {number}</a> "))}</nav></header>";
+
+    private static string Words(int number) => $"The cabin number {number} carries ten people up the mountain in all weathers.";
 
     private static string Text(int length) => string.Concat(Enumerable.Repeat("word ", length / 5));
 

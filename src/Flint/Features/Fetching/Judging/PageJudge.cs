@@ -39,6 +39,9 @@ internal static class PageJudge
         if (!page.IsRendered && outline is { HasPlaceholder: true, RunsScript: true })
             return new PageVerdict(PageState.MayNeedScript, "The main part of the page says next to nothing");
 
+        if (!page.IsRendered && HalfWritten.IsIn(text, outline))
+            return new PageVerdict(PageState.MayNeedScript, "Parts of the page are left for its script to write");
+
         if (outline is { ShownCharacters: 0, HasImage: false })
             return new PageVerdict(PageState.Empty, "The page shows no text and no image");
 
