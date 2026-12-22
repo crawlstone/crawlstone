@@ -187,7 +187,7 @@ public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fix
     }
 
     [Fact]
-    public async Task Given_A_Screenshot_And_Actions_The_Sdk_Reads_Their_Links()
+    public async Task Given_A_Screenshot_And_Actions_The_Sdk_Reads_Each_Of_Their_Results()
     {
         // Arrange
         var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Html));
@@ -200,8 +200,23 @@ public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fix
                 new() { ["type"] = "write", ["selector"] = "#name", ["text"] = "Anna" },
                 new() { ["type"] = "click", ["selector"] = "#greet" },
                 new() { ["type"] = "wait", ["milliseconds"] = 10 },
-                new() { ["type"] = "screenshot" },
-                new() { ["type"] = "executeJavascript", ["script"] = "document.title" }
+                new() { ["type"] = "press", ["key"] = "Tab" },
+                new()
+                {
+                    ["type"] = "scroll",
+                    ["direction"] = "down",
+                    ["selector"] = "#box",
+                    ["amount"] = 120
+                },
+                new() { ["type"] = "screenshot", ["fullPage"] = true, ["quality"] = 50 },
+                new() { ["type"] = "scrape" },
+                new() { ["type"] = "executeJavascript", ["script"] = "document.title" },
+                new()
+                {
+                    ["type"] = "executeJavascript",
+                    ["script"] = "document.getElementById('box').scrollTop"
+                },
+                new() { ["type"] = "pdf", ["format"] = "A4", ["landscape"] = true, ["scale"] = 0.5 }
             ]
         };
 
@@ -211,6 +226,18 @@ public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fix
         // Assert
         document.Markdown.Should().Contain("Hello Anna");
         document.Screenshot.Should().StartWith("http://localhost/files/");
-        $"{JsonSerializer.Serialize(document.Actions)}".Should().Contain("\"Actions\"");
+        var results = JsonSerializer.SerializeToNode(document.Actions)!;
+        results["screenshots"]!.AsArray().Should().ContainSingle();
+        results["screenshots"]![0]!.GetValue<string>().Should().StartWith("http://localhost/files/");
+        results["scrapes"]!.AsArray().Should().ContainSingle();
+        results["scrapes"]![0]!["url"]!.GetValue<string>().Should().Be(site.Url("/").AbsoluteUri);
+        results["scrapes"]![0]!["html"]!.GetValue<string>().Should().Contain("Hello Anna");
+        results["javascriptReturns"]!.AsArray().Should().HaveCount(2);
+        results["javascriptReturns"]![0]!["type"]!.GetValue<string>().Should().Be("string");
+        results["javascriptReturns"]![0]!["value"]!.GetValue<string>().Should().Be("Actions");
+        results["javascriptReturns"]![1]!["type"]!.GetValue<string>().Should().Be("number");
+        results["javascriptReturns"]![1]!["value"]!.GetValue<int>().Should().Be(120);
+        results["pdfs"]!.AsArray().Should().ContainSingle();
+        results["pdfs"]![0]!.GetValue<string>().Should().StartWith("http://localhost/files/");
     }
 }
