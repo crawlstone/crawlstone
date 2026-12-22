@@ -26,7 +26,7 @@ internal static class ScrapeResults
             FinalUrl = page.FinalUrl,
             StatusCode = page.StatusCode,
             ContentType = page.ContentType,
-            Markdown = content.Markdown,
+            Markdown = formats.OfType<MarkdownFormat>().Any() ? content.Markdown : null,
             Html = content.Html,
             RawHtml = content.RawHtml,
             Links = formats.OfType<LinksFormat>().Any() ? content.Links : null,
@@ -34,7 +34,7 @@ internal static class ScrapeResults
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,
-            Warnings = [.. obtained.Outcome.Warnings, .. content.Warnings, .. ModelFormats.WarningsOf(formats)]
+            Warnings = [.. obtained.Outcome.Warnings, .. content.Warnings]
         };
     }
 
@@ -51,7 +51,8 @@ internal static class ScrapeResults
     private static ContentNeeds NeedOf(FormatRequest format) =>
         format switch
         {
-            MarkdownFormat => ContentNeeds.Markdown,
+            // A model reads the page as markdown
+            MarkdownFormat or JsonFormat or SummaryFormat => ContentNeeds.Markdown,
             HtmlFormat => ContentNeeds.Html,
             RawHtmlFormat => ContentNeeds.RawHtml,
             LinksFormat => ContentNeeds.Links,

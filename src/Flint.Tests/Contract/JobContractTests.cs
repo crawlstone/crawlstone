@@ -104,6 +104,26 @@ public class JobContractTests(ContractFixture fixture) : ContractTestBase(fixtur
     }
 
     [Fact]
+    public async Task Given_A_Batch_For_A_Model_The_Sdk_Reads_What_It_Wrote_About_Each_Page()
+    {
+        // Arrange
+        var client = await ClientAsync();
+        var options = new BatchScrapeOptions
+        {
+            Options = new ScrapeOptions { Formats = ["summary", new JsonFormat { Prompt = "Prices" }] }
+        };
+
+        // Act
+        var job = await client.BatchScrapeAsync([Site().Url("/").AbsoluteUri], options, EverySecond, 60, Ct);
+
+        // Assert
+        job.Status.Should().Be("completed");
+        job.Data.Should().ContainSingle();
+        job.Data![0].Summary.Should().Be(ContractFixture.Summary);
+        JsonSerializer.Serialize(job.Data[0].Json).Should().Be("""{"price":12}""");
+    }
+
+    [Fact]
     public async Task Given_A_Long_Batch_With_Failed_Pages_The_Sdk_Gets_All_Others_Once()
     {
         // Arrange

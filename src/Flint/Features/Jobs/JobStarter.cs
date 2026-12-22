@@ -4,6 +4,7 @@ using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
+using Flint.Features.Scraping;
 using Flint.Features.Scraping.Requests;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -17,7 +18,8 @@ namespace Flint.Features.Jobs;
 /// hold secrets, which a queue would store in clear.
 /// </summary>
 public sealed class JobStarter(
-    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, RequestLog log, Ids ids, TimeProvider time)
+    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
+    TimeProvider time)
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
 
@@ -28,6 +30,7 @@ public sealed class JobStarter(
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
             BatchRules.Check(request);
+            models.EnsureServable(request.Scrape.Formats);
 
             var urls = BatchUrls.Of(request.Urls);
             var started = requests.Seal(request, urls, caller.KeyId, facade);
@@ -58,6 +61,7 @@ public sealed class JobStarter(
             };
 
             CrawlRules.Check(crawl);
+            models.EnsureServable(crawl.Scrape.Formats);
 
             var started = requests.Seal(crawl, caller.KeyId, facade);
             entry.Describe(crawl.Url, started.Request.GetRawText());

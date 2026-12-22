@@ -1,3 +1,4 @@
+using Flint.Features.Extraction;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Persistence;
 
@@ -41,6 +42,9 @@ public sealed record RequestRecord
     public string? ErrorMessage { get; init; }
 
     public RequestFetch? Fetch { get; init; }
+
+    // What a language model read and wrote for it; null when it counted nothing
+    public ModelUsage? Tokens { get; init; }
 
     public IReadOnlyList<string> Warnings { get; init; } = [];
 }

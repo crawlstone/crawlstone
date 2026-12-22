@@ -1,6 +1,7 @@
 using Flint.Features.Activity;
 using Flint.Features.ApiKeys;
 using Flint.Features.Content;
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping.Caching;
 using Flint.Features.Scraping.Requests;
@@ -12,9 +13,11 @@ namespace Flint.Features.Scraping;
 /// <summary>From a request to its result: a slot, the page, its content, all within the request's timeout.</summary>
 internal sealed partial class Scraper(
     RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
-    ResultFiles files, NetworkClock clock, ILogger<Scraper> logger)
+    ResultFiles files, ModelFormats models, NetworkClock clock, ILogger<Scraper> logger)
     : IScraper
 {
+    private const double ShareOfModels = 0.95;
+
     public Task<ScrapeResult> ScrapeAsync(
         ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
     {
@@ -69,7 +72,7 @@ internal sealed partial class Scraper(
     {
         run.Entry.Describe(run.Request.Url, LoggedOptions.Of(run.Request));
         ScrapeRequestRules.Check(run.Request);
-        ModelFormats.EnsureOthers(run.Request.Formats);
+        models.EnsureServable(run.Request.Formats);
 
         using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
 
@@ -109,14 +112,34 @@ internal sealed partial class Scraper(
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);
         var saved = await files.SaveAsync(page, deadline.Token);
-        var result = ScrapeResults.Of(run, obtained, content, duration) with
+        var written = await WriteAsync(run, page, content, deadline);
+        var result = ScrapeResults.Of(run, obtained, content, duration);
+        var whole = result with
         {
+            Json = written.Json,
+            Summary = written.Summary,
             Screenshot = saved.Screenshot,
-            Actions = saved.Actions
+            Actions = saved.Actions,
+            Warnings = [.. result.Warnings, .. written.Warnings]
         };
-        run.Entry.Succeed(result.Warnings);
+        run.Entry.Succeed(whole.Warnings);
 
-        return result;
+        return whole;
+    }
+
+    // The model gets less than all the time left, or its timeout would take the rest of the page along
+    private async Task<ModelOutputs> WriteAsync(
+        ScrapeRun run, FetchedPage page, PageContent content, Deadline deadline)
+    {
+        var text = new PageText(page.FinalUrl, content.Metadata.Title, content.Markdown ?? "");
+        var within = deadline.Remaining * ShareOfModels;
+        var written = await models.WriteAsync(run.Request.Formats, text, within, deadline.Token);
+        if (written.Usage != ModelUsage.None) run.Entry.Used(written.Usage);
+
+        // A page of a job is kept with its warning: a crawl needs its links, and a second try would cost as much again
+        return written.Failure is { } failure && run.Caller.Kind is not CallerKind.Job
+            ? throw failure
+            : written;
     }
 
     // The fetch had only what the slot left over, but the caller knows the limit of the whole request

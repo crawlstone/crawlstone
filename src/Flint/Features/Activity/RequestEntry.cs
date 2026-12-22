@@ -1,3 +1,4 @@
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -21,6 +22,8 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     private FlintError? _error;
 
     private RequestFetch? _fetch;
+
+    private ModelUsage? _tokens;
 
     private RequestOutcome? _outcome;
 
@@ -48,6 +51,8 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     }
 
     public void Fetched(RequestFetch fetch) => _fetch = fetch;
+
+    public void Used(ModelUsage tokens) => _tokens = tokens;
 
     public void Succeed(IReadOnlyList<string> warnings)
     {
@@ -91,6 +96,7 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
             ErrorCode = _error is null ? null : ErrorCatalog.Of(_error.Code).Code,
             ErrorMessage = _error is null ? null : LoggedText.Of(MessageOf(_error)),
             Fetch = _fetch is null ? null : Cleaned(_fetch),
+            Tokens = _tokens,
             Warnings = _warnings
         };
 

@@ -172,18 +172,36 @@ public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fix
             Proxy = "stealth",
             Integration = "crm",
             Parsers = [new Dictionary<string, object> { ["type"] = "pdf", ["mode"] = "ocr" }],
-            Formats = ["markdown", new JsonFormat { Prompt = "Prices", Schema = new() { ["type"] = "object" } }]
+            Formats = ["markdown"]
         };
 
         // Act
         var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
 
         // Assert
-        document.Json.Should().BeNull();
         document.Markdown.Should().Contain(Scraping.Text);
         document.Warning.Should().Contain("`proxy: stealth`");
         document.Warning.Should().Contain("`pdf.mode`");
-        document.Warning.Should().Contain("`json`");
+    }
+
+    [Fact]
+    public async Task Given_Json_And_A_Summary_The_Sdk_Reads_What_The_Model_Wrote()
+    {
+        // Arrange
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Formats = ["summary", new JsonFormat { Prompt = "Prices", Schema = new() { ["type"] = "object" } }]
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(Site().Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Warning.Should().BeNull();
+        document.Markdown.Should().BeNull();
+        document.Summary.Should().Be(ContractFixture.Summary);
+        JsonSerializer.Serialize(document.Json).Should().Be("""{"price":12}""");
     }
 
     [Fact]

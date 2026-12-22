@@ -13,6 +13,7 @@ public static class ScrapingRegistration
         public IServiceCollection AddScraping()
         {
             services.AddSingleton<PageCache>();
+            services.AddSingleton<ModelFormats>();
             services.AddSingleton<ResultFiles>();
             services.AddSingleton<PageSource>();
             services.AddSingleton<PageFlights>();

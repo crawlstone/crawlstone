@@ -1,4 +1,4 @@
-using System.Text.Json;
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 
 namespace Flint.Features.Scraping.Requests;
@@ -24,7 +24,7 @@ internal static class FormatRules
         format switch
         {
             ScreenshotFormat screenshot => ProblemOf(screenshot),
-            JsonFormat json => ProblemOf(json),
+            JsonFormat json => JsonQueryRules.ProblemOf(new JsonQuery(json.Schema, json.Prompt)),
             _ => null
         };
 
@@ -42,14 +42,6 @@ internal static class FormatRules
             ( < 1 or > 100, _) => "The quality of a screenshot must be between 1 and 100.",
             (_, { Width: < 240 or > 3_840 }) => "The viewport must be 240 to 3840 wide.",
             (_, { Height: < 240 or > 4_320 }) => "The viewport must be 240 to 4320 high.",
-            _ => null
-        };
-
-    private static string? ProblemOf(JsonFormat json) =>
-        json switch
-        {
-            { Schema: { ValueKind: not JsonValueKind.Object } } => "The schema of `json` must be an object.",
-            { Schema: null } when string.IsNullOrWhiteSpace(json.Prompt) => "`json` needs a schema or a prompt.",
             _ => null
         };
 }

@@ -1,5 +1,6 @@
 using Flint.Features.Activity;
 using Flint.Features.Fetching;
+using Flint.Features.Scraping;
 using Flint.Features.Searching.Pipeline;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -7,7 +8,8 @@ using Flint.Infrastructure.Errors;
 namespace Flint.Features.Searching;
 
 /// <summary>From a query to its hits, scraped when asked, all within the request's timeout.</summary>
-internal sealed class Searcher(RequestLog log, SourceSearch sources, HitScraper hits, NetworkClock clock) : ISearcher
+internal sealed class Searcher(
+    RequestLog log, SourceSearch sources, HitScraper hits, ModelFormats models, NetworkClock clock) : ISearcher
 {
     public Task<SearchResult> SearchAsync(SearchRequest request, Caller caller, CancellationToken cancellationToken) =>
         log.RecordAsync(
@@ -18,6 +20,8 @@ internal sealed class Searcher(RequestLog log, SourceSearch sources, HitScraper 
     {
         entry.DescribeSearch(request.Query, LoggedSearch.Of(request));
         var checkedRequest = SearchRequestRules.Check(request);
+        if (checkedRequest.Scrape is { } scrape) models.EnsureServable(scrape.Formats);
+
         using var span = SearchingTelemetry.Start(checkedRequest);
 
         try
