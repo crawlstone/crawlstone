@@ -11,7 +11,8 @@ namespace Flint.Features.Scraping;
 
 /// <summary>From a request to its result: a slot, the page, its content, all within the request's timeout.</summary>
 internal sealed class Scraper(
-    RequestLog log, ScrapeSlots slots, PageSource pages, IContentReader reader, NetworkClock clock)
+    RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
+    NetworkClock clock)
     : IScraper
 {
     public Task<ScrapeResult> ScrapeAsync(ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
@@ -60,6 +61,8 @@ internal sealed class Scraper(
         try
         {
             using var slot = await EnterAsync(run.Caller, deadline.Token);
+            using var counted = slot is null ? null : running.Add();
+
             return await ReadAsync(run, deadline);
         }
         catch (OperationCanceledException exception) when (deadline.HasPassed)

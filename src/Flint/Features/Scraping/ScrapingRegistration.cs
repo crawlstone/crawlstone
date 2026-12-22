@@ -15,6 +15,7 @@ public static class ScrapingRegistration
             services.AddSingleton<PageSource>();
             services.AddSingleton<PageFlights>();
             services.AddSingleton<IScraper, Scraper>();
+            services.AddSingleton<ScrapesInProgress>();
 
             services.Configure<OpenApiOptions>(OpenApiRegistration.Document, options =>
                 options.AddSchemaTransformer(FormatRequestSchema.DescribeAsync));
