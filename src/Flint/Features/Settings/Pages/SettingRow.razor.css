@@ -28,11 +28,6 @@
     font-size: var(--text-sm);
 }
 
-.setting-default {
-    max-block-size: var(--space-16);
-    overflow: auto;
-}
-
 .setting-elsewhere,
 .setting-problem {
     margin: 0;
@@ -40,6 +35,4 @@
 
 .setting-theirs {
     display: block;
-    max-block-size: var(--space-16);
-    overflow: auto;
 }

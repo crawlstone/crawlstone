@@ -76,10 +76,7 @@
     margin: 0;
 }
 
-/* A list or a long value stays in its place and scrolls */
 .audit-value {
-    max-block-size: var(--space-16);
-    overflow: auto;
     white-space: pre-line;
 }
 
