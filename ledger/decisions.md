@@ -292,3 +292,11 @@ from the library's IL. Paths under `Features/Content/`.
 - **D57.** Second UX look at S09: BLOCK, a new finding: fields lose letters when the server is 25 ms away or more. Ruling: fix it in the
   components with a convention test against the pattern, and prove it with `tools/qa/typing.js` at 25, 75 and 200 ms. When that script
   is clean, S09 lands without a third look. **For every UI slice:** the UX reviewer checks pages with 75 ms of added delay each way.
+
+## S10 hand-back (2026-12-22)
+
+- **D58.** Proxies as built: in-process administration, a password asked again when address or user changes, private proxy addresses
+  refused at use, `Use: always` fails rather than going direct. All confirmed. `api.ipify.org` as the default test address: owner call 8.
+- **D59 → S26.** An imported proxy that was never tested shows as "Not tested yet", not as available, and testing runs in parallel up to
+  a bounded number, so that thousands of dead lines don't take hours. S26 owns F:Proxies for it.
+- **D60 → S28.** The secrecy tests prove themselves with a planted leak; a proxy reached over TLS gets a test.

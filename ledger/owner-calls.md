@@ -11,3 +11,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 5 | Production deploy (Dokploy, Traefik, domain, Data Protection certificate) | agents never deploy | `docs/plan/HANDOVER.md`, release checklist |
 | 6 | Which `firecrawl-sdk` release does Outreach use? | contract tests run on 1.0.0 and the latest, which bracket it | add that release to `src/Flint.Tests.SdkFloor` |
 | 7 | robots.txt applies to single scrapes too, as the brief says. Firecrawl may scrape pages Flint then refuses. | respected | switch it off in Settings, Fetching, or per your taste for Outreach only through a second instance |
+| 8 | Proxies are tested against `https://api.ipify.org/`, a public service that sees their addresses | kept as the default | enter an address of your own in Settings, Proxies |

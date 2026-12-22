@@ -26,7 +26,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | landed 59e7f8a..9f4406e, 2322 tests, reviewed |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests; for R6 F:Scraping, F:Activity | S06 | risky | landed 81773cb..3bf52b9, 2572 tests, reviewed |
 | S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | |
-| S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | |
+| S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | landed 2c48a06..6c8a34d, 2778 tests |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, S10 | feature | |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping | S06, S02 | feature | |
@@ -42,7 +42,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, S09 | feature, UI | |
 | S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/` | S19, S21 | feature, UI | |
-| S26 | Proxies page | 60 §4.6 | `Features/Proxies/Pages/` + tests, `docs/qa/S26/` | S10, S21 | feature, UI | |
+| S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/` | S10, S21 | feature, UI | |
 | S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, `src/Flint/Features/Fetching/Browser*`, tests of both, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
 | S28 | Hardening: every row of 70 §6 and §7, open rulings, three green suites | 70 §6–§9 | `src/`; runs alone | S11–S27 | risky | |
 | S29 | Live smoke: public sites, SearXNG, both facades, every page; fixes what it finds | 00 §13 | any path; runs alone | S28 | feature | |
