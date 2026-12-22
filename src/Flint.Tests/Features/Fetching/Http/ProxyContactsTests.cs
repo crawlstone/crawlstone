@@ -15,6 +15,8 @@ public class ProxyContactsTests : NetworkTestBase
 
     private readonly FakeTimeProvider _time = new();
 
+    protected override TimeProvider TestabilityClock => _time;
+
     [Theory]
     [InlineData("", 119, ProxyFault.Suspect)]
     [InlineData("", 120, ProxyFault.Unreachable)]

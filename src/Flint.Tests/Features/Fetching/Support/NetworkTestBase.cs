@@ -28,7 +28,9 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
         TestUrl = ""
     });
 
-    protected ProxyTestability Testability => field ??= new ProxyTestability(ProxyOptions);
+    protected ProxyTestability Testability => field ??= new ProxyTestability(ProxyOptions, TestabilityClock);
+
+    protected virtual TimeProvider TestabilityClock => TimeProvider.System;
 
     protected FetchingTestData Pages => Data.Of<FetchingTestData>();
 
