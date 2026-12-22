@@ -239,3 +239,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   whose text is longer than about 2,700 bytes.
 - Every address a map keeps takes its length from `AddressShare`, and all maps together share one `AddressRoom`: a site
   with addresses of 2,000 characters fills the memory otherwise. Whatever finds more pages for a map asks it first.
+- A second Escape closes a dialog the page holds open, and raises `OnClosed`. A dialog that must stay, such as one
+  showing a secret, checks its `Open` there before it takes itself away, as `KeyDialogBase` does.
+- A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
+  action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
