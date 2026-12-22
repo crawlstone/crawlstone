@@ -79,12 +79,15 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         _gate.SetResult();
         await running;
         await stop;
+        var logged = await ScalarAsync<string>(
+            "select data ->> 'ErrorCode' from mt_doc_requestrecord where (data ->> 'Outcome')::int = 1");
 
         // Assert
         var body = await refused.ReadAsTextAsync();
         refused.Context.Response.StatusCode.Should().Be(503);
         refused.Context.Response.Headers.RetryAfter.ToString().Should().Be("10");
         body.Should().Contain(code);
+        logged.Should().Be("unavailable");
     }
 
     [Fact]
@@ -132,33 +135,43 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
     public async Task Given_A_Page_Of_A_Job_Under_Way_It_Is_Finished_Before_The_Host_Stops()
     {
         // Arrange
-        var site = HeldSite();
-        var job = await Host.Services
-            .GetRequiredService<JobStarter>()
-            .StartBatchAsync(new BatchRequest { Urls = [site.Url("/").AbsoluteUri] }, Member, key: null, Ct);
+        var job = await StartJobAsync(HeldSite().Url("/"));
         await _arrived.Task.WaitAsync(Ct);
 
         // Act
         var stop = Host.StopAsync(Ct);
         await StoppingAsync();
+        await GetAsync(HealthRoutes.Live);
         _gate.SetResult();
         await stop;
         var state = await StateOfPageAsync(job.Id);
 
         // Assert
+        _fixture.Watcher.JobsUnderWay.Should().Be(0);
         state.Should().Be(JobPageState.Completed);
     }
 
+    private async Task<JobPageState> StateOfPageAsync(Guid jobId) =>
+        (JobPageState)await ScalarAsync<int>(
+            $"select (data ->> 'State')::int from mt_doc_jobpage where data ->> 'JobId' = '{jobId}'");
+
     // On a connection of its own, since the host took its store with it
-    private async Task<JobPageState> StateOfPageAsync(Guid jobId)
+    private async Task<T> ScalarAsync<T>(string sql)
     {
         await using var database = NpgsqlDataSource.Create(_connectionString);
-        await using var command = database.CreateCommand(
-            "select (data ->> 'State')::int from mt_doc_jobpage where data ->> 'JobId' = $1");
-        command.Parameters.Add(new() { Value = jobId.ToString() });
-        var state = await command.ExecuteScalarAsync(Ct);
+        await using var command = database.CreateCommand(sql);
+        var value = await command.ExecuteScalarAsync(Ct);
 
-        return (JobPageState)(int)state!;
+        return (T)value!;
+    }
+
+    private Task<JobReference> StartJobAsync(params Uri[] urls)
+    {
+        var request = new BatchRequest { Urls = [.. urls.Select(url => url.AbsoluteUri)] };
+
+        return Host.Services
+            .GetRequiredService<JobStarter>()
+            .StartBatchAsync(request, Member, key: null, Ct);
     }
 
     private SiteHost HeldSite() =>

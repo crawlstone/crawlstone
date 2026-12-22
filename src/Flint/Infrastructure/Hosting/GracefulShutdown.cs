@@ -36,8 +36,12 @@ public sealed class GracefulShutdown(
 
         var work = Task.WhenAll(ended, StopMessagesAsync());
         await WaitAsync(work, options.GracePeriod);
-        await shutdown.EndGraceAsync();
-        await WaitAsync(work, ShutdownOptions.Unwinding);
+
+        if (!work.IsCompleted)
+        {
+            await shutdown.EndGraceAsync();
+            await WaitAsync(work, ShutdownOptions.Unwinding);
+        }
 
         if (work.IsCompleted) await work;
     }

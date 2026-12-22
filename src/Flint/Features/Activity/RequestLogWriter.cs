@@ -11,6 +11,8 @@ public sealed class RequestLogWriter(
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
+    private static readonly TimeSpan LastWriteLimit = TimeSpan.FromSeconds(5);
+
     private const int BatchSize = 200;
 
     // Kept until it is written, so a database that is away for a moment costs no record
@@ -21,11 +23,13 @@ public sealed class RequestLogWriter(
     // Only now has every other service stopped, and with them the last work that leaves a record
     public async Task StoppedAsync(CancellationToken cancellationToken)
     {
+        // Not the host's token: others may have used its time up, and what is not written now is lost
+        using var limit = new CancellationTokenSource(LastWriteLimit, time);
         var isWritten = true;
 
         while (isWritten && HasWork)
         {
-            isWritten = await TryWriteNextAsync(cancellationToken);
+            isWritten = await TryWriteNextAsync(limit.Token);
         }
     }
 
