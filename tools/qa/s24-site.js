@@ -1,5 +1,6 @@
 // A site with the pages the playground has to stand: huge, slow, hostile, refused, right to left.
 //   node tools/qa/s24-site.js [port]
+// It stands in for a language model too: `Flint__Llm__BaseUrl=http://127.0.0.1:<port>/v1 Flint__Llm__Model=stand-in`.
 // Flint visits it once its address is among `Flint__Fetching__AllowedPrivateHosts__0=127.0.0.1:<port>`.
 const http = require("http");
 
@@ -18,8 +19,26 @@ const pages = {
     "/empty": () => page("Empty", ""),
 };
 
+// Two seconds, so that the wait for the model can be seen
+function chat(request, response) {
+    let body = "";
+    request.on("data", part => body += part);
+    request.on("end", () => setTimeout(() => {
+        const wantsJson = JSON.parse(body).response_format?.type?.startsWith("json");
+        const content = wantsJson
+            ? JSON.stringify({ color: "green", products: [{ name: "Lärchenbrett", price: 12.5 }] })
+            : "A dealer from the Pinzgau sells sawn and dried wood.\nBoards come in lengths of four metres.";
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify({
+            id: "1", object: "chat.completion", created: 1, model: "stand-in",
+            choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content } }],
+            usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 } }));
+    }, 2000));
+}
+
 http.createServer((request, response) => {
     const path = request.url.split("?")[0];
+    if (path === "/v1/chat/completions") return chat(request, response);
     if (path === "/slow") return setTimeout(() => response.end(page("Slow", words)), 60000);
     if (path === "/robots.txt") { response.statusCode = 404; return response.end(); }
     if (path === "/refused") response.statusCode = 403;

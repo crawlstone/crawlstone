@@ -56,6 +56,9 @@ const states = {
         await page.waitForTimeout(500);
     },
     "scrape-options": page => open(page, scrape("/", `&timeout=30000&actions=${actions}`)),
+    "scrape-json": async page => { await open(page, scrape("/", "&formats=markdown,json,summary&prompt=Name%20and%20price")); await run(page);
+        await page.locator(".scraped").getByRole("tab", { name: "JSON", exact: true }).click(); await page.waitForTimeout(300); },
+    "scrape-summary": async page => { await open(page, scrape("/", "&formats=summary")); await run(page); },
     "search-empty": page => open(page, at("?tab=search")),
     "search-result": async page => { await open(page, at("?tab=search&q=dachstein%20wandern&sources=web,news,images&limit=5")); await run(page, "Search"); },
     "search-sheet": async page => {
