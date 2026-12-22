@@ -1,9 +1,9 @@
+using Flint.Components.Secrets;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
@@ -28,8 +28,6 @@ public sealed partial class SettingRow : IDisposable
     private Button? _replace;
 
     private Button? _rotate;
-
-    private NewSecret? _secret;
 
     // Null while nothing is being typed
     private string? _draft;
@@ -65,13 +63,8 @@ public sealed partial class SettingRow : IDisposable
     // The version an open question is about: the answer to it holds for no other
     private int _askedVersion;
 
-    private RotatedSecret? _newSecret;
-
-    // The new secret can't be put away before a copy of it was tried
-    private bool _copyTried;
-
-    // Set once somebody tried to leave the new secret
-    private bool _heldBack;
+    // The version that holds the new secret: a higher one has replaced it
+    private int? _rotatedVersion;
 
     // The Save button's click was the second or later of a double click
     private bool _repeatedSave;
@@ -121,13 +114,18 @@ public sealed partial class SettingRow : IDisposable
 
     private BrowserEcho Browser => field ??= new(JS);
 
+    private SecretKeeper Keeper => field ??= new(JS);
+
     // Something newer is on its way to the browser: the state itself, or the warning beside a draft
     private bool IsAhead => State.Version > (_elsewhere ? Math.Min(_shownVersion, _baseVersion) : _shownVersion);
 
     private bool IsUnsaved => _draft is not null || _replacing;
 
     // Somebody replaced the new secret while it was still on screen
-    private bool IsReplaced => State.Version > _newSecret?.Version;
+    private string? ReplacedNote =>
+        State.Version > _rotatedVersion
+            ? $"{State.ChangedBy ?? "Someone"} changed the secret again meanwhile. This one no longer works."
+            : null;
 
     // A secret Flint makes itself has nothing to go back to but none, and then nothing it signs can leave
     private bool CanReset => !IsRemoval || !Editor.CanRotate(Path);
@@ -351,21 +349,9 @@ public sealed partial class SettingRow : IDisposable
 
         try
         {
-            // The old secret would stop for a new one nobody sees
-            if (!await Browser.AnswersAsync())
-            {
-                _error = "The browser didn't answer, so nothing was rotated. Try again.";
-                return;
-            }
-
-            var secret = await Editor.RotateAsync(Path, version, By, CancellationToken.None);
-            _confirmingRotate = false;
-            _copyTried = false;
-            _heldBack = false;
-            _newSecret = secret;
-            _elsewhere = secret is null;
-            if (secret is not null) KnowOwn(secret.Version);
-            await Changed.InvokeAsync();
+            var isAnswered = await Keeper.MakeAsync(() => MakeSecretAsync(version));
+            if (isAnswered) await Changed.InvokeAsync();
+            else _error = "The browser didn't answer, so nothing was rotated. Try again.";
         }
         catch (Exception exception)
         {
@@ -381,48 +367,24 @@ public sealed partial class SettingRow : IDisposable
         }
     }
 
+    // Null for a conflict, which made none
+    private async Task<string?> MakeSecretAsync(int version)
+    {
+        var secret = await Editor.RotateAsync(Path, version, By, CancellationToken.None);
+        _rotatedVersion = secret?.Version;
+        _elsewhere = secret is null;
+        if (secret is not null) KnowOwn(secret.Version);
+
+        return secret?.Value;
+    }
+
     private void CancelRotate()
     {
         if (!_pending) _confirmingRotate = false;
     }
 
-    // A secret on its way or on screen: nobody can show it again once the page is gone
-    private bool MustStay => (_confirmingRotate && _pending) || (_newSecret is not null && !IsReplaced);
-
-    private void HoldNavigation(LocationChangingContext navigation)
-    {
-        if (!MustStay) return;
-
-        navigation.PreventNavigation();
-        _heldBack = _newSecret is not null;
-    }
-
-    private void CopyTried()
-    {
-        _copyTried = true;
-        _heldBack = false;
-    }
-
-    // One that somebody replaced is worth nothing, and may be put away in any way
-    private void OnSecretOpenChanged(bool open)
-    {
-        if (!open && IsReplaced) PutAway();
-    }
-
-    // Not by a click from before the browser told that the secret is dead: nobody would know
-    private void PutAway()
-    {
-        if (!IsReplaced || _shownVersion >= State.Version) _newSecret = null;
-    }
-
-    // The button that rotated is gone, so focus goes to what has to happen next
-    private Task FocusCopyAsync() => _secret?.FocusAsync().AsTask() ?? Task.CompletedTask;
-
-    // A second Escape closes a dialog the page holds open: a secret still to be stored opens it again
-    private Task OnSecretClosedAsync() =>
-        _newSecret is null
-            ? _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask
-            : Task.CompletedTask;
+    // The button in the dialog that made the secret is gone
+    private Task FocusRotateAsync() => _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask;
 
     private void Discard()
     {

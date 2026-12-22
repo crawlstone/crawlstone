@@ -1,9 +1,7 @@
 @using Flint.Infrastructure.Settings
-@using Microsoft.AspNetCore.Components.Routing
 
 <div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
-    <Form OnSubmit="SaveAsync" novalidate>
-    <div class="setting-form">
+    <form class="setting-form" @onsubmit="SaveAsync" novalidate>
         <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"
                    Description="@Definition.Help" Error="@_error">
             @if (Definition.IsSecret)
@@ -79,7 +77,7 @@
         @if (_draft is not null || _replacing)
         {
             <div class="setting-actions">
-                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending || (_elsewhere && IsAhead)"
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending"
                         OnClick="args => _repeatedSave = args.Detail > 1">
                     @(_elsewhere ? "Save over it" : "Save")
                 </Button>
@@ -89,8 +87,7 @@
                 </Button>
             </div>
         }
-    </div>
-    </Form>
+    </form>
 
     @if (Editor.FindTest(Path) is { } test)
     {
@@ -106,75 +103,48 @@
         }
         @if (State.IsOverridden)
         {
-            @if (CanReset)
-            {
-                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending"
-                        OnClick="AskResetAsync">
-                    @ResetVerb
-                    <span class="sr-only">@Definition.Label</span>
-                </Button>
-            }
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending" OnClick="AskResetAsync">
+                Reset to default
+                <span class="sr-only">@Definition.Label</span>
+            </Button>
             @if (State.ChangedAt is { } at)
             {
                 <span>Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</span>
             }
         }
-        <span role="status">@Outcome</span>
+        <span role="status">@(_saved ? "Saved" : "")</span>
     </div>
 </div>
 
-<Dialog Title="@(IsRemoval ? $"Remove {Definition.Label}?" : $"Reset {Definition.Label} to default?")"
-        Open="_confirmingReset"
+<Dialog Title="@($"Reset {Definition.Label} to default?")" Open="_confirmingReset"
         OpenChanged="open => _confirmingReset = open"
-        Description="@($"Flint forgets the stored value and can't show it again. {ResetEffect}")">
+        Description="Flint forgets the stored value and can't show it again. The default applies.">
     <ChildContent>@LastChange</ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
         <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ConfirmResetAsync">
-            @ResetVerb
+            Reset to default
         </Button>
     </Footer>
 </Dialog>
 
 @if (Editor.CanRotate(Path))
 {
-    <NavigationLock ConfirmExternalNavigation="MustStay" OnBeforeInternalNavigation="HoldNavigation" />
+    <SecretLock Keeper="Keeper" Asking="_confirmingRotate" />
 
-    <Dialog Title="Rotate the signing secret?" Open="_confirmingRotate" Dismissible="!_pending"
-            OpenChanged="open => _confirmingRotate = open || _pending"
-            Description="The old secret stops at once. Receivers can't verify deliveries until they have the new one.">
-        <ChildContent>@LastChange</ChildContent>
-        <Footer>
+    <SecretDialog Keeper="Keeper" Asking="_confirmingRotate" OnCancel="CancelRotate" OnClosed="FocusRotateAsync"
+                  QuestionTitle="Rotate the signing secret?" Question="LastChange"
+                  QuestionDescription="The old secret stops at once. Receivers can't verify deliveries until they have the new one."
+                  Title="New signing secret" Description="Copy it into your receivers now. It isn't shown again."
+                  Label="The new signing secret" Hooks="new-secret setting" Replaced="@ReplacedNote">
+        <QuestionActions>
             <Button Variant="ButtonVariant.Outline" OnClick="CancelRotate" Disabled="_pending">Cancel</Button>
             <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="RotateAsync"
                     Loading="_pending">
                 Rotate secret
             </Button>
-        </Footer>
-    </Dialog>
-
-    <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="IsReplaced"
-            OpenChanged="OnSecretOpenChanged"
-            Description="Copy it into your receivers now. It isn't shown again." OnClosed="OnSecretClosedAsync"
-            OnOpened="FocusCopyAsync">
-        <ChildContent>
-            @if (_newSecret is { } secret)
-            {
-                @if (IsReplaced)
-                {
-                    <p class="setting-replaced" role="alert">
-                        @(State.ChangedBy ?? "Someone") changed the secret again meanwhile. This one no longer works.
-                    </p>
-                }
-                <NewSecret @ref="_secret" Secret="@secret.Value" IsHeldBack="_heldBack" OnTried="CopyTried" />
-            }
-        </ChildContent>
-        <Footer>
-            <Button Disabled="!_copyTried && !IsReplaced" Loading="IsReplaced && IsAhead" OnClick="PutAway">
-                @(IsReplaced ? "Close" : "I have stored it")
-            </Button>
-        </Footer>
-    </Dialog>
+        </QuestionActions>
+    </SecretDialog>
 }
 
 @code {
