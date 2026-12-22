@@ -1039,3 +1039,8 @@ open and nobody owned:
   row away; `tools/qa/proxies.js` shows it (13 of 14 checks), and D125 is done when all 14 hold.
 - Enabling, disabling and removing a proxy ask for no version: left so, each says what it does and ends the same either way.
 - F:Proxies and F:Audit are free: their pages for S28D, the tests of F:Proxies for S28E.
+
+## The second live look's end (2026-12-22)
+
+- `reports/S29B.md`, all accepted and all with a lead: M4 to M6 → F22, U1, U5, U6 → F25, U2, U12, U14 → F24, U3 → S28D (D129), the other U → F26,
+  OP-1 to OP-11 → F23, O3 stays. **Owner call:** may Chrome fetch a robots.txt that a firewall refuses to HTTP? Default: no, the answer says who refused.
