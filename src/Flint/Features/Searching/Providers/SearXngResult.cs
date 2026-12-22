@@ -1,9 +1,14 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Flint.Features.Searching.Providers;
 
 internal sealed record SearXngResult
 {
+    private const string BingNews = "bing news";
+
+    private const string Separator = " | ";
+
     [JsonPropertyName("url")]
     public string? Url { get; init; }
 
@@ -13,8 +18,18 @@ internal sealed record SearXngResult
     [JsonPropertyName("content")]
     public string? Content { get; init; }
 
+    [JsonPropertyName("engine")]
+    public string? Engine { get; init; }
+
     [JsonPropertyName("publishedDate")]
     public string? PublishedDate { get; init; }
+
+    // The date in the engine's words, such as `il y a 2 jours`; an engine may put anything here and in `metadata`
+    [JsonPropertyName("pubdate")]
+    public JsonElement? DateInWords { get; init; }
+
+    [JsonPropertyName("metadata")]
+    public JsonElement? Metadata { get; init; }
 
     [JsonPropertyName("img_src")]
     public string? ImageSource { get; init; }
@@ -25,4 +40,21 @@ internal sealed record SearXngResult
     // Such as `1500×1000` or `1231x720`
     [JsonPropertyName("resolution")]
     public string? Resolution { get; init; }
+
+    /// <summary>When the page came out: a date, else the engine's own words for it.</summary>
+    [JsonIgnore]
+    public string? Date => PublishedDate ?? TextOf(DateInWords) ?? BingDate;
+
+    // `3 days ago | Fox News`. Without a digit it is the paper alone, and other engines write other things there
+    private string? BingDate =>
+        Engine is BingNews
+        && TextOf(Metadata)?.Split(Separator) is [var date, _, ..]
+        && date.Any(char.IsDigit)
+            ? date
+            : null;
+
+    private static string? TextOf(JsonElement? value) =>
+        value is { ValueKind: JsonValueKind.String } text && text.GetString() is { Length: > 0 } words
+            ? words
+            : null;
 }

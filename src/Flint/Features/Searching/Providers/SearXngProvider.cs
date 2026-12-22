@@ -134,7 +134,7 @@ internal sealed class SearXngProvider(
             Url: result.Url,
             Title: result.Title,
             Description: result.Content,
-            Date: result.PublishedDate,
+            Date: result.Date,
             ImageUrl: image,
             ImageWidth: width,
             ImageHeight: height);

@@ -101,6 +101,30 @@ public class SearXngProviderTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{"publishedDate":"2026-11-01T00:00:00","pubdate":"2026-11-01 00:00:00"}""", "2026-11-01T00:00:00")]
+    [InlineData("""{"publishedDate":null,"pubdate":"il y a 2 jours","metadata":""}""", "il y a 2 jours")]
+    [InlineData("""{"publishedDate":null,"engine":"bing news","metadata":"3 days ago | Fox News"}""", "3 days ago")]
+    [InlineData("""{"engine":"bing news","metadata":"9 時間前 | 日本経済新聞"}""", "9 時間前")]
+    [InlineData("""{"engine":"bing news","metadata":"٣ ساعات | الجزيرة"}""", "٣ ساعات")]
+    [InlineData("""{"engine":"bing news","metadata":"5 Minuten"}""", null)]
+    [InlineData("""{"engine":"bing news","metadata":"Fox News | Politics"}""", null)]
+    [InlineData("""{"engine":"google news","metadata":"KLTV 7 | East Texas"}""", null)]
+    [InlineData("""{"engine":"bing news","metadata":["odd"]}""", null)]
+    public async Task Given_News_The_Date_Is_What_The_Engine_Says_Of_It(string hit, string? date)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", SiteAnswers.Text($$"""{"results":[{{hit}}]}""", "application/json"));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query, SearchSource.News), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.Hits[0].Date.Should().Be(date);
+    }
+
+    [Theory]
     [InlineData("at", null, "SearXNG searches a country only together with a language, so `country` had no effect.")]
     [InlineData("at", "en-GB", "SearXNG took the country of `language`, so `country` had no effect.")]
     public async Task Given_A_Country_It_Can_Not_Ask_For_It_Says_So(string country, string? language, string warning)
