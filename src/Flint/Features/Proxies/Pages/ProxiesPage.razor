@@ -1,0 +1,144 @@
+@page "/proxies"
+@using Flint.Components.Ui.Primitives
+
+<PageHeader Title="Proxies">
+    <Actions>
+        <Button Variant="ButtonVariant.Outline" OnClick="OpenImport">
+            <Icon Name="IconName.Upload" />
+            Import
+        </Button>
+        <Button OnClick="OpenAdd">
+            <Icon Name="IconName.Plus" />
+            Add proxy
+        </Button>
+    </Actions>
+</PageHeader>
+
+<div class="proxies">
+    @if (IsSwitchedOff)
+    {
+        <p class="proxies-note">No page goes through a proxy. The settings say to never use them.</p>
+    }
+    @if (_failed)
+    {
+        <EmptyState Icon="IconName.CircleExclamationPoint" Text="The proxies couldn't be loaded.">
+            <Action>
+                <Button Variant="ButtonVariant.Outline" OnClick="RetryAsync">
+                    <Icon Name="IconName.RefreshCw" />
+                    Try again
+                </Button>
+            </Action>
+        </EmptyState>
+    }
+    else if (_states is { Count: 0 })
+    {
+        <EmptyState Icon="IconName.Globe" Text="No proxies yet.">
+            <Action>
+                <Button Variant="ButtonVariant.Outline" OnClick="OpenAdd">Add proxy</Button>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="proxy-filters" role="search" aria-label="Filter proxies">
+            <FilterInput Value="@Search" ValueChanged='value => Show("q", value)' Placeholder="Name, address or country"
+                         aria-label="Name, address or country" />
+            <Select TValue="string" Value="@(Filtered?.ToString() ?? "")" ValueChanged='value => Show("state", value)'
+                    Items="StatusValues" ItemText="StatusLabel" Label="State" />
+            @if (Summary is { } summary)
+            {
+                <p class="proxies-note" aria-live="polite">@summary</p>
+            }
+        </div>
+
+        <div class="proxy-table" @ref="_tableBox">
+            <DataTable TItem="ProxyState" Items="_shown" Loading="_states is null" Label="Proxies"
+                       Density="DataTableDensity.Compact">
+                <Columns>
+                    <DataTableColumn TItem="ProxyState" Title="Name">
+                        <Template Context="state">
+                            <button type="button" class="proxy-open" data-row-action title="@state.Proxy.Name"
+                                    @onclick="() => OpenEdit(state)">
+                                @state.Proxy.Name
+                            </button>
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="Address" Class="proxy-wide proxy-address"
+                                     CellClass="proxy-wide">
+                        <Template Context="state">
+                            <span title="@state.Proxy.Address">@state.Proxy.Address</span>
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="Country" Class="proxy-wider proxy-country"
+                                     CellClass="proxy-wider">
+                        <Template Context="state">@state.Proxy.Country</Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="State" Class="proxy-state">
+                        <Template Context="state">
+                            @if (_testing.Contains(state.Proxy.Id))
+                            {
+                                <StatusDot Tone="Tone.Info" Pulse="true">Testing</StatusDot>
+                            }
+                            else
+                            {
+                                var status = ProxyWords.StatusOf(state);
+
+                                <span title="@ReasonOf(state)">
+                                    <StatusDot Tone="ProxyWords.ToneOf(status)">@ProxyWords.LabelOf(status)</StatusDot>
+                                </span>
+                            }
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="Last 24 hours" Class="proxy-most proxy-day"
+                                     CellClass="proxy-most">
+                        <Template Context="state">@ProxyWords.LastDayOf(state.Health, Time.GetUtcNow())</Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="Last used" Class="proxy-wider proxy-used"
+                                     CellClass="proxy-wider">
+                        <Template Context="state">
+                            @if (state.Health?.LastUsedAt is { } used)
+                            {
+                                <RelativeTime At="used" />
+                            }
+                            else
+                            {
+                                <text>Never</text>
+                            }
+                        </Template>
+                    </DataTableColumn>
+                    <DataTableColumn TItem="ProxyState" Title="Actions" Class="proxy-actions"
+                                     Align="DataTableAlign.End">
+                        <Template Context="state">
+                            <DropdownMenu Items="ActionsOf(state)">
+                                <Trigger>
+                                    <IconButton Icon="IconName.Ellipsis" Label="@($"Actions for {state.Proxy.Name}")"
+                                                Size="ButtonSize.Small" @attributes="context" />
+                                </Trigger>
+                            </DropdownMenu>
+                        </Template>
+                    </DataTableColumn>
+                </Columns>
+                <EmptyContent>
+                    <EmptyState Text="No proxies match these filters.">
+                        <Action>
+                            <Button Variant="ButtonVariant.Outline" OnClick="ClearFilters">Clear filters</Button>
+                        </Action>
+                    </EmptyState>
+                </EmptyContent>
+            </DataTable>
+        </div>
+    }
+</div>
+
+<ProxyEditor Open="_editorOpen" Proxy="_edited" IsTesting="_edited is not null && _testing.Contains(_edited.Proxy.Id)"
+             OnClose="CloseEditor" OnSaved="ReloadAsync" OnTest="TestAsync" />
+
+<ProxyImporter Open="_importOpen" OnClose="CloseImport" OnImported="ReloadAsync" />
+
+<Dialog Title="@($"Remove {_removing?.Proxy.Name}?")" Open="_removing is not null" OpenChanged="OnRemoveChanged"
+        Description="Flint stops using this proxy and forgets its password and its health. You can't undo this.">
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _removing = null">Cancel</Button>
+        <Button Variant="ButtonVariant.Destructive" Loading="_busy" OnClick="RemoveAsync">Remove proxy</Button>
+    </Footer>
+</Dialog>

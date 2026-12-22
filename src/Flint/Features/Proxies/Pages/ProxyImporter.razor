@@ -1,0 +1,68 @@
+<Sheet Title="Import proxies" Open="Open" OpenChanged="OnOpenChangedAsync" Size="SheetSize.Large">
+    <ChildContent>
+        @* Kept while the preview shows, so Back returns to what was pasted *@
+        <div class="proxy-import" hidden="@(_import is not null)">
+            <label class="proxy-import-label" for="proxy-list">Proxies, one per line</label>
+            <textarea @ref="_list" @key="_opened" id="proxy-list" class="proxy-import-list" rows="12" spellcheck="false"
+                      autocomplete="off" placeholder="host:port:user:password"></textarea>
+            <FormField Label="Type" Description="For lines that name none">
+                <Select TValue="ProxyScheme" @bind-Value="_scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />
+            </FormField>
+            <FormField Label="Country" Description="Two letters, such as AT. Empty for none.">
+                <Input @bind-Value="_country" autocomplete="off" />
+            </FormField>
+        </div>
+        @if (_failure is not null)
+        {
+            <p class="proxy-import-failure" role="alert">@_failure</p>
+        }
+        @if (_import is { } import)
+        {
+            <div class="proxy-preview" aria-live="polite">
+                <p>@Counted(import.New.Count, "proxy", "proxies") will be added.</p>
+                @if (import.New.Count > 0)
+                {
+                    <ul class="proxy-preview-list">
+                        @foreach (var line in import.New.Take(Listed))
+                        {
+                            <li>@ProxyEndpoint.AddressOf(line.Proxy.Host, line.Proxy.Port) @line.Proxy.User</li>
+                        }
+                    </ul>
+                    @if (import.New.Count > Listed)
+                    {
+                        <p class="proxy-preview-more">And @((import.New.Count - Listed).ToString("N0")) more.</p>
+                    }
+                }
+                @if (import.Problems.Count > 0)
+                {
+                    <p>@Counted(import.Problems.Count, "line", "lines") can't be imported.</p>
+                    <ul class="proxy-preview-list proxy-preview-problems">
+                        @foreach (var problem in import.Problems.Take(MostProblems))
+                        {
+                            <li>Line @problem.Number: @problem.Message</li>
+                        }
+                    </ul>
+                    @if (import.Problems.Count > MostProblems)
+                    {
+                        <p class="proxy-preview-more">
+                            And @((import.Problems.Count - MostProblems).ToString("N0")) more.
+                        </p>
+                    }
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        @if (_import is { } previewed)
+        {
+            <Button Variant="ButtonVariant.Outline" Disabled="_busy" OnClick="Back">Back</Button>
+            <Button Disabled="previewed.New.Count == 0" Loading="_busy" OnClick="ImportAsync">
+                Import @Counted(previewed.New.Count, "proxy", "proxies")
+            </Button>
+        }
+        else
+        {
+            <Button Loading="_busy" OnClick="PreviewAsync">Preview</Button>
+        }
+    </Footer>
+</Sheet>

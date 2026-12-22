@@ -1,0 +1,52 @@
+using Bunit.TestDoubles;
+using Flint.Components.Ui.Overlays;
+using Flint.Features.Proxies;
+using Flint.Features.Proxies.Health;
+using Flint.Infrastructure.Live;
+using Flint.Tests.Testing.Options;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Flint.Tests.Features.Proxies.Pages.Support;
+
+// The page and its sheets over a stubbed administration, a live feed of their own and a held clock
+public abstract class ProxyPageTestBase : ComponentTestBase
+{
+    protected const string Member = "Anna Gruber";
+
+    protected const string Ciphertext = "CfDJ8-ciphertext";
+
+    protected StubProxies Proxies { get; } = new();
+
+    protected ProxiesOptions Settings { get; } = new();
+
+    protected LiveFeed Feed { get; } = new(NullLogger<LiveFeed>.Instance);
+
+    protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
+
+    // In the constructor, so a test may use the navigation manager before it renders
+    protected ProxyPageTestBase()
+    {
+        Services.AddSingleton<IProxyAdministration>(Proxies);
+        Services.AddSingleton<ILiveFeed>(Feed);
+        Services.AddSingleton<TimeProvider>(Clock);
+        Services.AddSingleton<IOptionsMonitor<ProxiesOptions>>(new FixedOptions<ProxiesOptions>(Settings));
+        Services.AddSingleton<ToastService>();
+        AddAuthorization().SetAuthorized(Member);
+    }
+
+    protected ToastService Toasts => Services.GetRequiredService<ToastService>();
+
+    protected static ProxyState Proxy(int number, ProxyHealth? health = null, bool isEnabled = true)
+    {
+        var id = new Guid(number, 0, 0, new byte[8]);
+
+        return new ProxyState(
+            new ProxyEndpoint(
+                id, $"Proxy {number}", ProxyScheme.Http, $"proxy{number}.example", 8080, "anna", Ciphertext, "AT",
+                null, isEnabled, DateTimeOffset.UnixEpoch),
+            health);
+    }
+}

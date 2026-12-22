@@ -1,0 +1,45 @@
+.proxy-import {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.proxy-import[hidden] {
+    display: none;
+}
+
+.proxy-import-label {
+    font-weight: var(--font-medium);
+    margin-bottom: calc(var(--space-2) * -1);
+}
+
+.proxy-import-list {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--input);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    resize: vertical;
+}
+
+.proxy-import-list:focus-visible {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}
+
+.proxy-preview-list {
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-4);
+    overflow-wrap: anywhere;
+}
+
+.proxy-preview-more {
+    color: var(--muted-foreground);
+}
+
+.proxy-import-failure {
+    color: var(--destructive);
+}

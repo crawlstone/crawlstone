@@ -13,7 +13,7 @@ namespace Flint.Features.Proxies;
 /// </summary>
 public sealed class ProxyAdministration(
     ProxyStorage storage, ProxyCatalog catalog, ProxySecrets secrets, ProxyChecks checks,
-    ProxyHealthStorage health, Ids ids, ILogger<ProxyAdministration> logger)
+    ProxyHealthStorage health, Ids ids, ILogger<ProxyAdministration> logger) : IProxyAdministration
 {
     /// <summary>Every proxy with its health, the oldest first.</summary>
     public Task<IReadOnlyList<ProxyState>> ListAsync(CancellationToken cancellationToken) =>

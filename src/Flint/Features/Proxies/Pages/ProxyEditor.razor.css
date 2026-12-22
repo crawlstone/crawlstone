@@ -1,0 +1,14 @@
+.proxy-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.proxy-check {
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+}
+
+.proxy-failure {
+    color: var(--destructive);
+}

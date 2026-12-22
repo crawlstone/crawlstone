@@ -1,0 +1,51 @@
+<Sheet Title="@(Proxy is null ? "Add proxy" : Proxy.Proxy.Name)" Open="Open" OpenChanged="OnOpenChangedAsync">
+    <ChildContent>
+        <form id="proxy-form" class="proxy-form" @onsubmit="SaveAsync" novalidate>
+            <FormField Label="Type">
+                <Select TValue="ProxyScheme" @bind-Value="_scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />
+            </FormField>
+            <FormField Label="Host" Required="true" Error="@ProblemOf("host")">
+                <Input @bind-Value="_host" autocomplete="off" />
+            </FormField>
+            <FormField Label="Port" Required="true" Error="@ProblemOf("port")">
+                <Input @bind-Value="_port" inputmode="numeric" autocomplete="off" />
+            </FormField>
+            <FormField Label="User" Error="@ProblemOf("user")">
+                <Input @bind-Value="_user" autocomplete="off" />
+            </FormField>
+            <FormField Label="Password" Error="@ProblemOf("password")" Description="@PasswordHint">
+                <Input @bind-Value="_password" Type="InputType.Password" autocomplete="new-password" />
+            </FormField>
+            <FormField Label="Country" Error="@ProblemOf("country")" Description="Two letters, such as AT">
+                <Input @bind-Value="_country" autocomplete="off" />
+            </FormField>
+            <FormField Label="Name" Error="@ProblemOf("label")" Description="Shown in place of the address">
+                <Input @bind-Value="_label" autocomplete="off" />
+            </FormField>
+            <FormField Label="Note" Error="@ProblemOf("note")">
+                <Textarea @bind-Value="_note" Rows="3" />
+            </FormField>
+        </form>
+        @if (_failure is not null)
+        {
+            <p class="proxy-failure" role="alert">@_failure</p>
+        }
+        @if (Proxy?.Health?.LastCheck is { } check)
+        {
+            <p class="proxy-check">
+                Last test <RelativeTime At="check.At" />: @check.Message
+            </p>
+        }
+    </ChildContent>
+    <Footer>
+        @if (Proxy is { } tested)
+        {
+            <Button Variant="ButtonVariant.Outline" Loading="IsTesting" OnClick="() => OnTest.InvokeAsync(tested)">
+                Test
+            </Button>
+        }
+        <Button Type="ButtonType.Submit" Loading="_saving" form="proxy-form">
+            @(Proxy is null ? "Add proxy" : "Save")
+        </Button>
+    </Footer>
+</Sheet>

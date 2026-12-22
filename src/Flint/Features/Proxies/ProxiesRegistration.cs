@@ -1,7 +1,9 @@
 using Flint.Features.Audit;
 using Flint.Features.Proxies.Checking;
+using Flint.Features.Proxies.Demo;
 using Flint.Features.Proxies.Health;
 using Flint.Features.Proxies.Selection;
+using Flint.Infrastructure.DemoData;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -27,10 +29,13 @@ public static class ProxiesRegistration
             services.AddSingleton<ProxyHealthStorage>();
             services.AddSingleton<ProxyTestability>();
             services.AddSingleton<ProxyAdministration>();
+            services.AddSingleton<IProxyAdministration>(
+                provider => provider.GetRequiredService<ProxyAdministration>());
             services.AddHostedService(provider => provider.GetRequiredService<ProxyHealthWriter>());
             services.AddSingleton<ProxyCheckWorker>();
             services.AddHostedService(provider => provider.GetRequiredService<ProxyCheckWorker>());
             services.AddAuditSource<ProxiesAuditSource>();
+            services.AddDemoData<ProxiesDemoData>();
             services.ConfigureMarten(Configure);
 
             return services;

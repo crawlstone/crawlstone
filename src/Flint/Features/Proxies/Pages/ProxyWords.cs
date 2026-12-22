@@ -1,0 +1,61 @@
+using Flint.Components.Ui.Primitives;
+using Flint.Features.Proxies.Health;
+
+namespace Flint.Features.Proxies.Pages;
+
+// The words and figures the page shows for a proxy
+internal static class ProxyWords
+{
+    private static readonly TimeSpan Day = TimeSpan.FromHours(24);
+
+    public static ProxyStatus StatusOf(ProxyState state)
+    {
+        if (!state.Proxy.Enabled) return ProxyStatus.Disabled;
+        if (state.Health is not { } health) return ProxyStatus.NotTested;
+        if (health.IsResting) return ProxyStatus.Resting;
+        if (health.FailuresInARow > 0) return ProxyStatus.Failing;
+
+        // A test that could not tell is none
+        return health.Successes == 0 && health.LastCheck?.Passed is not true
+            ? ProxyStatus.NotTested
+            : ProxyStatus.Available;
+    }
+
+    public static string LabelOf(ProxyStatus status) =>
+        status switch
+        {
+            ProxyStatus.Available => "Available",
+            ProxyStatus.NotTested => "Not tested yet",
+            ProxyStatus.Failing => "Failing",
+            ProxyStatus.Resting => "Resting",
+            _ => "Disabled"
+        };
+
+    public static Tone ToneOf(ProxyStatus status) =>
+        status switch
+        {
+            ProxyStatus.Available => Tone.Success,
+            ProxyStatus.NotTested => Tone.Info,
+            ProxyStatus.Failing or ProxyStatus.Resting => Tone.Warning,
+            _ => Tone.Neutral
+        };
+
+    public static string SchemeOf(ProxyScheme scheme) =>
+        scheme switch
+        {
+            ProxyScheme.Http => "HTTP",
+            ProxyScheme.Https => "HTTPS",
+            _ => "SOCKS5"
+        };
+
+    public static string LastDayOf(ProxyHealth? health, DateTimeOffset now)
+    {
+        var hours = health?.Hours.Where(hour => hour.Start > now - Day).ToList() ?? [];
+        var worked = hours.Sum(hour => hour.Successes);
+        var total = worked + hours.Sum(hour => hour.Failures);
+
+        return total == 0
+            ? "Not used"
+            : $"{worked:N0} of {total:N0} worked";
+    }
+}

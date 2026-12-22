@@ -1,0 +1,315 @@
+using Flint.Components.Ui.DataDisplay;
+using Flint.Components.Ui.Foundations;
+using Flint.Components.Ui.Overlays;
+using Flint.Components.Ui.Primitives;
+using Flint.Features.Proxies.Checking;
+using Flint.Infrastructure.Authentication;
+using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Live;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Options;
+using Microsoft.JSInterop;
+
+namespace Flint.Features.Proxies.Pages;
+
+/// <summary>The proxies: filtered by the query string, kept up to date while they are tested and used.</summary>
+public sealed partial class ProxiesPage : IAsyncDisposable
+{
+    // Thousands of tests end one after the other, so the list is read once a second at most
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+
+    private static readonly IReadOnlyList<string> StatusValues = ["", .. Enum.GetNames<ProxyStatus>()];
+
+    private readonly CancellationTokenSource _left = new();
+
+    private readonly HashSet<Guid> _testing = [];
+
+    private LiveRefresh _live = null!;
+
+    private ProxyRowArrows? _arrows;
+
+    private ElementReference _tableBox;
+
+    private IReadOnlyList<ProxyState>? _states;
+
+    private IReadOnlyList<ProxyState> _shown = [];
+
+    private bool _failed;
+
+    private bool _busy;
+
+    private bool _editorOpen;
+
+    private bool _importOpen;
+
+    private ProxyState? _edited;
+
+    private ProxyState? _removing;
+
+    [Inject]
+    private IProxyAdministration Proxies { get; set; } = null!;
+
+    [Inject]
+    private ILiveFeed Feed { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private IOptionsMonitor<ProxiesOptions> Options { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Search { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? State { get; set; }
+
+    private bool IsSwitchedOff => Options.CurrentValue.Use is ProxyPolicy.Never;
+
+    private ProxyStatus? Filtered =>
+        Enum.TryParse<ProxyStatus>(State, ignoreCase: true, out var status) && Enum.IsDefined(status)
+            ? status
+            : null;
+
+    // What there is to wait for after an import
+    private string? Summary
+    {
+        get
+        {
+            if (_states is not { Count: > 0 } states) return null;
+
+            var untested = states.Count(state => ProxyWords.StatusOf(state) is ProxyStatus.NotTested);
+
+            return untested == 0
+                ? null
+                : $"{untested:N0} of {states.Count:N0} not tested yet";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _live = new LiveRefresh(
+            Feed, Time, RefreshInterval, ct => InvokeAsync(() => LoadAsync(ct)), ProxyTopics.Proxies);
+
+        await ReloadAsync();
+    }
+
+    protected override void OnParametersSet() => ApplyFilters();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_states is not { Count: > 0 } || _failed) return;
+
+        _arrows ??= new ProxyRowArrows(JS);
+        await _arrows.WatchAsync(_tableBox);
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        _states = await Proxies.ListAsync(cancellationToken);
+        _failed = false;
+        ApplyFilters();
+        StateHasChanged();
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            await LoadAsync(_left.Token);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+    }
+
+    private Task RetryAsync()
+    {
+        _failed = false;
+        _states = null;
+        return ReloadAsync();
+    }
+
+    private void ApplyFilters()
+    {
+        var search = Search?.Trim();
+        var status = Filtered;
+
+        _shown =
+        [
+            .. (_states ?? [])
+                .Where(state => status is null || ProxyWords.StatusOf(state) == status)
+                .Where(state => string.IsNullOrEmpty(search) || Matches(state.Proxy, search))
+        ];
+    }
+
+    private static bool Matches(ProxyEndpoint proxy, string search) =>
+        proxy.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || proxy.Address.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(proxy.Country, search, StringComparison.OrdinalIgnoreCase);
+
+    private static string StatusLabel(string value) =>
+        Enum.TryParse<ProxyStatus>(value, out var status)
+            ? ProxyWords.LabelOf(status)
+            : "All states";
+
+    private static string? ReasonOf(ProxyState state) =>
+        ProxyWords.StatusOf(state) is ProxyStatus.Failing or ProxyStatus.Resting
+            ? state.Health?.LastError
+            : null;
+
+    private IReadOnlyList<DropdownMenuEntry> ActionsOf(ProxyState state) =>
+    [
+        new DropdownMenuItem("Edit", IconName.Pencil, OnSelect: Callback(() => OpenEdit(state))),
+        new DropdownMenuItem(
+            "Test", IconName.Activity, Disabled: _testing.Contains(state.Proxy.Id),
+            OnSelect: Callback(() => TestAsync(state))),
+        state.Proxy.Enabled
+            ? new DropdownMenuItem("Disable", IconName.Pause, OnSelect: Callback(() => SwitchAsync(state)))
+            : new DropdownMenuItem("Enable", IconName.Play, OnSelect: Callback(() => SwitchAsync(state))),
+        new DropdownMenuItem(
+            "Remove", IconName.Trash, Destructive: true, OnSelect: Callback(() => _removing = state))
+    ];
+
+    private EventCallback Callback(Action action) => EventCallback.Factory.Create(this, action);
+
+    private EventCallback Callback(Func<Task> action) => EventCallback.Factory.Create(this, action);
+
+    private void OpenAdd()
+    {
+        _edited = null;
+        _editorOpen = true;
+    }
+
+    private void OpenEdit(ProxyState state)
+    {
+        _edited = state;
+        _editorOpen = true;
+    }
+
+    private void CloseEditor() => _editorOpen = false;
+
+    private void OpenImport() => _importOpen = true;
+
+    private void CloseImport() => _importOpen = false;
+
+    private async Task TestAsync(ProxyState state)
+    {
+        var id = state.Proxy.Id;
+        if (!_testing.Add(id)) return;
+
+        try
+        {
+            var test = await Proxies.TestAsync(id, _left.Token);
+            var tone = test.Outcome is ProxyTestOutcome.Passed ? Tone.Success : Tone.Warning;
+            var title = test.Outcome switch
+            {
+                ProxyTestOutcome.Passed => "The proxy passed its test",
+                ProxyTestOutcome.Unknown => "The test couldn't tell",
+                _ => "The proxy failed its test"
+            };
+
+            Toasts.Show(title, $"{state.Proxy.Name}: {test.Message}", tone);
+        }
+        catch (FlintException exception)
+        {
+            Toasts.Show("The proxy wasn't tested", exception.Message, Tone.Warning);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Toasts.Show("The proxy wasn't tested", "Try again in a moment.", Tone.Warning);
+        }
+        finally
+        {
+            _testing.Remove(id);
+        }
+
+        await ReloadAsync();
+    }
+
+    private async Task SwitchAsync(ProxyState state)
+    {
+        var enable = !state.Proxy.Enabled;
+
+        await ChangeAsync(
+            enable ? "The proxy wasn't enabled" : "The proxy wasn't disabled",
+            async by =>
+            {
+                if (enable)
+                    await Proxies.EnableAsync(state.Proxy.Id, by, _left.Token);
+                else
+                    await Proxies.DisableAsync(state.Proxy.Id, by, _left.Token);
+            });
+    }
+
+    private void OnRemoveChanged(bool open)
+    {
+        if (!open) _removing = null;
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (_removing is not { } state || _busy) return;
+
+        _busy = true;
+        await ChangeAsync("The proxy wasn't removed", by => Proxies.RemoveAsync(state.Proxy.Id, by, _left.Token));
+        _busy = false;
+        _removing = null;
+    }
+
+    private async Task ChangeAsync(string failure, Func<Infrastructure.Callers.Caller, Task> change)
+    {
+        try
+        {
+            var authentication = await Authentication;
+            await change(authentication.User.Caller);
+        }
+        catch (FlintException exception)
+        {
+            Toasts.Show(failure, exception.Message, Tone.Warning);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Toasts.Show(failure, "Try again in a moment.", Tone.Warning);
+        }
+
+        await ReloadAsync();
+    }
+
+    private void Show(string name, string? value) =>
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameter(name, string.IsNullOrEmpty(value) ? null : value), replace: true);
+
+    private void ClearFilters()
+    {
+        var bare = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["q"] = null,
+            ["state"] = null
+        });
+
+        Navigation.NavigateTo(bare, replace: true);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _live?.Dispose();
+        await _left.CancelAsync();
+        if (_arrows is not null) await _arrows.DisposeAsync();
+        _left.Dispose();
+    }
+}

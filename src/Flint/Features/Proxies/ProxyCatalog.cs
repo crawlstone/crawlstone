@@ -1,4 +1,5 @@
 using Flint.Features.Proxies.Health;
+using Flint.Infrastructure.Live;
 using Marten;
 
 namespace Flint.Features.Proxies;
@@ -7,7 +8,7 @@ namespace Flint.Features.Proxies;
 /// All proxies with their health, read again when they changed here, and every two seconds for what other instances
 /// changed.
 /// </summary>
-public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time) : IDisposable
+public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time, ILiveFeed feed) : IDisposable
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(2);
 
@@ -33,11 +34,12 @@ public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time) : IDis
         }
     }
 
-    /// <summary>Makes the next reader load again.</summary>
+    /// <summary>Makes the next reader load again, and tells the open pages.</summary>
     public void Invalidate()
     {
         Interlocked.Increment(ref _version);
         Volatile.Write(ref _current, null);
+        feed.Publish(new LiveUpdate(ProxyTopics.Proxies));
     }
 
     private IReadOnlyList<ProxyState>? Fresh() =>

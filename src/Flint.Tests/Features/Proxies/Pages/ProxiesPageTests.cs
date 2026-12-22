@@ -1,0 +1,251 @@
+using Flint.Features.Proxies;
+using Flint.Features.Proxies.Checking;
+using Flint.Features.Proxies.Health;
+using Flint.Features.Proxies.Pages;
+using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Proxies.Pages.Support;
+using Flint.Tests.Features.Proxies.Support;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Proxies.Pages;
+
+public class ProxiesPageTests : ProxyPageTestBase
+{
+    private ProxyHealth Working => new(Guid.Empty)
+    {
+        Successes = 4,
+        LastUsedAt = Clock.GetUtcNow(),
+        Hours = [new ProxyHour(Clock.GetUtcNow().AddHours(-1), 4, 1)]
+    };
+
+    private ProxyHealth Resting => new(Guid.Empty)
+    {
+        Failures = 3,
+        FailuresInARow = 3,
+        LastError = ProxyHealth.WrongPassword,
+        RestUntil = Clock.GetUtcNow().AddHours(1)
+    };
+
+    [Fact]
+    public void Given_Proxies_Still_Loading_It_Shows_Skeleton_Rows()
+    {
+        // Arrange
+        Proxies.Held = new TaskCompletionSource().Task;
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.Find("table").GetAttribute("aria-busy").Should().Be("true");
+    }
+
+    [Fact]
+    public void Given_No_Proxy_It_Says_So_And_Offers_To_Add_One()
+    {
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.Find(".empty-state").TextContent.Should().Contain("No proxies yet.");
+        cut.Find(".empty-state").TextContent.Should().Contain("Add proxy");
+    }
+
+    [Fact]
+    public async Task Given_A_List_That_Cannot_Be_Read_It_Says_So_And_Tries_Again()
+    {
+        // Arrange
+        Proxies.Failure = new InvalidOperationException("The database is away");
+        var cut = Render<ProxiesPage>();
+        var shown = cut.Find(".empty-state").TextContent;
+        Proxies.Failure = null;
+        Proxies.States.Add(Proxy(1));
+
+        // Act
+        await cut.Find(".empty-state button").ClickAsync();
+
+        // Assert
+        shown.Should().Contain("The proxies couldn't be loaded.");
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+    }
+
+    [Fact]
+    public void Given_Proxies_Each_State_Has_Its_Words()
+    {
+        // Arrange
+        Proxies.States.AddRange(
+        [
+            Proxy(1),
+            Proxy(2, Working),
+            Proxy(3, Resting),
+            Proxy(4, Working, isEnabled: false)
+        ]);
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.FindAll("tbody .status-dot").Select(dot => dot.TextContent.Trim())
+                .Should().Equal("Not tested yet", "Available", "Resting", "Disabled"),
+            Timeouts.Render);
+
+        cut.Markup.Should().Contain("4 of 5 worked");
+        cut.Markup.Should().Contain("1 of 4 not tested yet");
+        cut.Markup.Should().Contain(ProxyHealth.WrongPassword);
+    }
+
+    [Fact]
+    public void Given_A_Proxy_With_A_Password_Neither_It_Nor_Its_Id_Is_In_The_Page()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(7, Working));
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        cut.Markup.Should().NotContain(Ciphertext);
+        cut.Markup.Should().NotContain(Proxies.States[0].Proxy.Id.ToString());
+    }
+
+    [Theory]
+    [InlineData("state=nottested", "Proxy 1")]
+    [InlineData("state=Available", "Proxy 2")]
+    [InlineData("q=proxy2.example", "Proxy 2")]
+    [InlineData("q=PROXY%201", "Proxy 1")]
+    public void Given_A_Filter_In_The_Address_Only_Its_Proxies_Show(string query, string name)
+    {
+        // Arrange
+        Proxies.States.AddRange([Proxy(1), Proxy(2, Working)]);
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/proxies?{query}");
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.FindAll(".proxy-open").Select(row => row.TextContent.Trim()).Should().Equal(name),
+            Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_Filters_Without_A_Match_They_Can_Be_Cleared()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/proxies?q=nowhere");
+        var cut = Render<ProxiesPage>();
+
+        // Act
+        await cut.Find(".empty-state button").ClickAsync();
+
+        // Assert
+        navigation.Uri.Should().EndWith("/proxies");
+    }
+
+    [Fact]
+    public void Given_Proxies_Switched_Off_It_Says_So()
+    {
+        // Arrange
+        Settings.Use = ProxyPolicy.Never;
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.Markup.Should().Contain("No page goes through a proxy.");
+    }
+
+    [Fact]
+    public void Given_A_Change_Elsewhere_The_List_Follows()
+    {
+        // Arrange
+        var cut = Render<ProxiesPage>();
+        Proxies.States.Add(Proxy(1));
+
+        // Act
+        Feed.Publish(new LiveUpdate(ProxyTopics.Proxies));
+        Clock.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_A_Test_From_The_Menu_Its_Outcome_Is_Told()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        Proxies.Outcome = new ProxyTest(ProxyTestOutcome.Failed, "It hung up", TimeSpan.FromSeconds(1));
+        var cut = Render<ProxiesPage>();
+
+        // Act
+        await ChooseAsync(cut, "Test");
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Description).Should().Equal("Proxy 1: It hung up");
+    }
+
+    [Theory]
+    [InlineData(true, "Disable", "disable")]
+    [InlineData(false, "Enable", "enable")]
+    public async Task Given_A_Proxy_The_Menu_Switches_It(bool isEnabled, string action, string asked)
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1, isEnabled: isEnabled));
+        var cut = Render<ProxiesPage>();
+
+        // Act
+        await ChooseAsync(cut, action);
+
+        // Assert
+        Proxies.Asked.Should().Equal($"{asked} by {Member}");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Change_The_Reason_Is_Told()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        Proxies.Failure = new FlintException(new FlintError(ErrorCode.NotFound, "There is no such proxy."));
+
+        // Act
+        await ChooseAsync(cut, "Disable");
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Description).Should().Equal("There is no such proxy.");
+    }
+
+    [Fact]
+    public async Task Given_A_Removal_It_Is_Confirmed_With_Its_Effect()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        await ChooseAsync(cut, "Remove");
+        var asked = cut.Find("dialog[data-state=open]").TextContent;
+
+        // Act
+        await cut.FindAll("dialog[data-state=open] button")
+            .Single(button => button.TextContent.Trim() == "Remove proxy")
+            .ClickAsync();
+
+        // Assert
+        asked.Should().Contain("Remove Proxy 1?");
+        asked.Should().Contain("You can't undo this.");
+        Proxies.Asked.Should().Equal($"remove by {Member}");
+    }
+
+    private static async Task ChooseAsync(IRenderedComponent<ProxiesPage> cut, string action)
+    {
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().NotBeEmpty(), Timeouts.Render);
+        await cut.Find("tbody button[aria-label^='Actions']").ClickAsync();
+        await cut.FindAll("[role=menuitem]").Single(item => item.TextContent.Trim() == action).ClickAsync();
+    }
+}

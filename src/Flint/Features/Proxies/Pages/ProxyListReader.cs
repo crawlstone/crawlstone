@@ -1,0 +1,16 @@
+using Flint.Components.Ui.Primitives;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Flint.Features.Proxies.Pages;
+
+// Reads a pasted list as a stream: as an event's value it would be too big for one message of the circuit
+internal sealed class ProxyListReader(IJSRuntime js)
+    : JsModule(js, "./Features/Proxies/Pages/ProxyImporter.razor.js")
+{
+    public async Task<IJSStreamReference?> ReadAsync(ElementReference textarea)
+    {
+        var (_, stream) = await InvokeAsync<IJSStreamReference>("read", textarea);
+        return stream;
+    }
+}

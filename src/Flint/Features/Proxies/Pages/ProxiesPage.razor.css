@@ -1,0 +1,101 @@
+.proxies {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.proxies-note {
+    margin: 0;
+    color: var(--muted-foreground);
+}
+
+.proxy-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.proxy-filters ::deep .select {
+    width: auto;
+}
+
+.proxy-filters ::deep input {
+    flex: 0 1 var(--popover-width);
+    width: auto;
+}
+
+.proxy-table ::deep .data-table {
+    height: var(--data-table-page-height);
+}
+
+.proxy-table ::deep .proxy-open {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.proxy-table ::deep .proxy-open:hover {
+    text-decoration: underline;
+}
+
+.proxy-table ::deep .proxy-open:focus-visible {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}
+
+/* The columns with words of a known length fit them; name and address take the rest */
+.proxy-table ::deep .proxy-country {
+    width: calc(var(--space-12) * 2);
+}
+
+.proxy-table ::deep .proxy-state {
+    width: calc(var(--space-12) * 3);
+}
+
+.proxy-table ::deep .proxy-day {
+    width: calc(var(--space-12) * 3 + var(--space-4));
+}
+
+.proxy-table ::deep .proxy-used {
+    width: calc(var(--space-12) * 2 + var(--space-4));
+}
+
+.proxy-table ::deep .proxy-actions {
+    width: calc(var(--space-12) * 2);
+}
+
+.proxy-table ::deep table:has(.data-table-message) {
+    table-layout: auto;
+}
+
+@media (max-width: 80rem) {
+    .proxy-table ::deep .proxy-wider {
+        display: none;
+    }
+
+    .proxy-table ::deep col:nth-child(3),
+    .proxy-table ::deep col:nth-child(6) {
+        display: none;
+    }
+}
+
+@media (max-width: 56rem) {
+    .proxy-table ::deep .proxy-wide,
+    .proxy-table ::deep .proxy-most {
+        display: none;
+    }
+
+    .proxy-table ::deep col:nth-child(2),
+    .proxy-table ::deep col:nth-child(5) {
+        display: none;
+    }
+}
