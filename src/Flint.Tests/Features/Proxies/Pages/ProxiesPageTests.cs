@@ -392,6 +392,29 @@ public class ProxiesPageTests : ProxyPageTestBase
         Logs.Text.Should().NotContain("secret-word");
     }
 
+    [Fact]
+    public async Task Given_A_Refused_Save_And_A_Slow_List_The_Change_Still_Takes_The_Focus()
+    {
+        // Arrange
+        var list = new TaskCompletionSource();
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        await cut.Find(".proxy-open").ClickAsync();
+        Proxies.Theirs = Proxy(1).Proxy with { Country = "DE" };
+        Proxies.Held = list.Task;
+        var saving = cut.Find("#proxy-form").SubmitAsync();
+        list.SetResult();
+        await saving.WaitAsync(Ct);
+
+        // Act
+        await cut.Find("#proxy-form").SubmitAsync();
+
+        // Assert
+        JSInterop.FocusCalls.Should().NotBeEmpty();
+        Proxies.Saved.Should().ContainSingle();
+    }
+
     private static Task ConfirmRemovalAsync(IRenderedComponent<ProxiesPage> cut) =>
         cut
             .FindAll("dialog[data-state=open] button")

@@ -180,6 +180,56 @@ public class ProxyEditorTests : ProxyPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Change_That_Was_Taken_Back_Unseen_Saving_Over_It_Saves()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+        Proxies.Theirs = Proxy(1).Proxy;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Saved.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_The_News_Of_The_Own_Save_Before_Its_Answer_It_Is_No_Change_By_Somebody_Else()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        Proxies.HeldAnswer = new TaskCompletionSource().Task;
+        _ = cut.Find("form").SubmitAsync();
+
+        // Act
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("own.example")));
+
+        // Assert
+        Proxies.Asked.Should().ContainSingle();
+        cut.FindAll("[role=alert]").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Save_Still_Under_Way_When_The_Sheet_Closed_The_Next_One_Saves()
+    {
+        // Arrange
+        Proxies.HeldAnswer = new TaskCompletionSource().Task;
+        var cut = RenderOf(Proxy(1));
+        _ = cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Open, false));
+        cut.Render(editor => editor.Add(sheet => sheet.Open, true).Add(sheet => sheet.Proxy, Proxy(2)));
+        Proxies.HeldAnswer = null;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Saved.Select(saved => saved.Host).Should().Equal("proxy2.example");
+    }
+
+    [Fact]
     public async Task Given_A_Save_Over_It_That_Fails_The_Change_Stays_On_Screen()
     {
         // Arrange

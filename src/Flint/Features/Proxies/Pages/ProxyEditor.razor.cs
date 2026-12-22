@@ -233,6 +233,7 @@ public sealed partial class ProxyEditor : IDisposable
         _warnedOf = null;
         _shown = null;
         _foundRemoved = false;
+        _saving = false;
         _saved = false;
         _opened++;
     }
@@ -273,10 +274,15 @@ public sealed partial class ProxyEditor : IDisposable
 
             if (changed is not null)
             {
+                // The list first: the notice shows once the save has ended, and the focus goes there with it
+                await OnSaved.InvokeAsync();
                 if (IsStill(sheet)) WarnOf(changed);
                 else TellNotSaved("Somebody else changed it meanwhile.");
+
+                return;
             }
-            else if (IsStill(sheet))
+
+            if (IsStill(sheet))
             {
                 _saved = true;
                 _password = null;
@@ -317,16 +323,27 @@ public sealed partial class ProxyEditor : IDisposable
         }
         finally
         {
-            _saving = false;
+            if (sheet == _opened) _saving = false;
         }
     }
 
     private async Task<ProxyEndpoint?> SendAsync(ProxyEndpoint? seen, Caller by)
     {
-        if (seen is not null) return await Proxies.ChangeAsync(seen, Entered(), by, _left.Token);
+        var entered = Entered();
 
-        await Proxies.AddAsync(Entered(), by, _left.Token);
-        return null;
+        if (seen is null)
+        {
+            await Proxies.AddAsync(entered, by, _left.Token);
+            return null;
+        }
+
+        var filledFrom = _filledFrom!;
+        var changed = await Proxies.ChangeAsync(seen, entered, by, _left.Token);
+
+        // Taken back meanwhile, it is what the form was filled from, which everybody here has seen
+        return changed?.HasFieldsOf(filledFrom) is true
+            ? await Proxies.ChangeAsync(changed, entered, by, _left.Token)
+            : changed;
     }
 
     // Nothing is sent before the notice was on screen; its focus says when
