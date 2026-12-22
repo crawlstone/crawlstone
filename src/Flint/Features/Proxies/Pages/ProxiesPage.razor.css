@@ -29,29 +29,6 @@
     height: var(--data-table-page-height);
 }
 
-.proxy-table ::deep .proxy-open {
-    max-width: 100%;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.proxy-table ::deep .proxy-open:hover {
-    text-decoration: underline;
-}
-
-.proxy-table ::deep .proxy-open:focus-visible {
-    outline: var(--ring-width) solid var(--ring);
-    outline-offset: var(--ring-offset);
-}
-
 /* The columns with words of a known length fit them; name and address take the rest */
 .proxy-table ::deep .proxy-country {
     width: calc(var(--space-12) * 2);

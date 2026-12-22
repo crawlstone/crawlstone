@@ -32,29 +32,6 @@
     height: var(--data-table-page-height);
 }
 
-.request-table ::deep .request-open {
-    max-width: 100%;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.request-table ::deep .request-open:hover {
-    text-decoration: underline;
-}
-
-.request-table ::deep .request-open:focus-visible {
-    outline: var(--ring-width) solid var(--ring);
-    outline-offset: var(--ring-offset);
-}
-
 /* The columns with words of a known length fit them; the address takes the rest */
 .request-table ::deep .request-time {
     width: calc(var(--space-12) * 2 + var(--space-4));

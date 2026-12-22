@@ -2,29 +2,6 @@
     max-height: var(--data-table-page-height);
 }
 
-.job-pages ::deep .job-page-open {
-    max-width: 100%;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.job-pages ::deep .job-page-open:hover {
-    text-decoration: underline;
-}
-
-.job-pages ::deep .job-page-open:focus-visible {
-    outline: var(--ring-width) solid var(--ring);
-    outline-offset: var(--ring-offset);
-}
-
 /* The columns with words of a known length fit them; address and problem share the rest */
 .job-pages ::deep .job-page-state {
     width: calc(var(--space-12) * 3);
