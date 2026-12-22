@@ -4,10 +4,10 @@ using Npgsql;
 
 namespace Flint.Features.Activity;
 
-/// <summary>Writes the queued records as they come, and what is left once the host has served its last call.</summary>
+/// <summary>Writes the queued records as they come, and what is left once every service has stopped.</summary>
 public sealed class RequestLogWriter(
     RequestQueue queue, IDocumentStore store, ILiveFeed live, TimeProvider time, ILogger<RequestLogWriter> logger)
-    : BackgroundService
+    : BackgroundService, IHostedLifecycleService
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
@@ -18,9 +18,9 @@ public sealed class RequestLogWriter(
 
     private bool HasWork => _batch.Count > 0 || queue.Count > 0;
 
-    public override async Task StopAsync(CancellationToken cancellationToken)
+    // Only now has every other service stopped, and with them the last work that leaves a record
+    public async Task StoppedAsync(CancellationToken cancellationToken)
     {
-        await base.StopAsync(cancellationToken);
         var isWritten = true;
 
         while (isWritten && HasWork)
@@ -28,6 +28,12 @@ public sealed class RequestLogWriter(
             isWritten = await TryWriteNextAsync(cancellationToken);
         }
     }
+
+    public Task StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StoppingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

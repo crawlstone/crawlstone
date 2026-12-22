@@ -29,6 +29,7 @@ public class RequestLogWriterTests(ActivityFixture fixture) : ActivityTestBase(f
 
         // Act
         await writer.StopAsync(Ct);
+        await writer.StoppedAsync(Ct);
 
         // Assert
         _queue.Count.Should().Be(0);
@@ -50,10 +51,27 @@ public class RequestLogWriterTests(ActivityFixture fixture) : ActivityTestBase(f
         await _logger.Warned.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         await CreateDatabaseAsync(name);
         await writer.StopAsync(Ct);
+        await writer.StoppedAsync(Ct);
 
         // Assert
         await using var session = store.QuerySession();
         (await session.LoadAsync<RequestRecord>(AggregateId, Ct)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_Work_That_Ends_While_Other_Services_Stop_Its_Record_Is_Written()
+    {
+        // Arrange
+        using var writer = WriterOn(Host.DocumentStore());
+
+        // Act
+        await writer.StartAsync(Ct);
+        await writer.StopAsync(Ct);
+        _queue.Add(RequestRecords.WithId(AggregateId));
+        await writer.StoppedAsync(Ct);
+
+        // Assert
+        (await Host.FindRecordAsync(AggregateId, Ct)).Should().NotBeNull();
     }
 
     private RequestLogWriter WriterOn(IDocumentStore store) =>
