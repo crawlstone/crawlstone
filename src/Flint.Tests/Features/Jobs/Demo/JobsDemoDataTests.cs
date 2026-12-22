@@ -1,7 +1,12 @@
 using Flint.Features.Activity;
+using Flint.Features.Jobs;
 using Flint.Features.Jobs.Demo;
+using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Running;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.DemoData;
 using Flint.Tests.Features.Activity.Support;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Jobs.Demo;
@@ -27,5 +32,61 @@ public class JobsDemoDataTests(ActivityDemoFixture fixture) : TestBase(fixture),
         // Assert
         running.Select(job => job.Kind).Should().BeEquivalentTo([RequestKind.Crawl, RequestKind.Batch]);
         running.Select(job => (job.Done, job.Total)).Should().BeEquivalentTo([(74, 128), (31, 40)]);
+    }
+
+    [Fact]
+    public async Task Has_A_Job_In_Every_State_Each_With_The_Pages_It_Counts()
+    {
+        // Act
+        await Demo.SeedAsync(Ct);
+
+        // Assert
+        await using var session = NewSession();
+        var jobs = await session.Query<Job>().ToListAsync(Ct);
+        var pages = await session.Query<JobPage>().ToListAsync(Ct);
+        var pagesOf = pages.ToLookup(page => page.JobId);
+
+        jobs.Select(job => job.Status).Should().Contain(Enum.GetValues<JobStatus>());
+        jobs.Should().Contain(job => job.ExpiresAt < Fixture.Clock.GetUtcNow());
+        jobs.Should().Contain(job => job.Total == 3_000);
+
+        jobs
+            .Where(job => job.Status is JobStatus.Completed && pagesOf[job.Id].Any())
+            .Should()
+            .OnlyContain(job => pagesOf[job.Id].Count(page => page.State == JobPageState.Failed) == job.Failed);
+    }
+
+    [Fact]
+    public async Task Has_A_Webhook_Event_In_Every_State_And_Seals_The_Requests_Like_A_Start()
+    {
+        // Act
+        await Demo.SeedAsync(Ct);
+
+        // Assert
+        await using var session = NewSession();
+        var deliveries = await session.Query<WebhookDelivery>().ToListAsync(Ct);
+        var told = await session.LoadAsync<Job>(deliveries[0].JobId, Ct);
+
+        deliveries.Select(delivery => delivery.State).Should().Contain(Enum.GetValues<WebhookDeliveryState>());
+        Host.Services.GetRequiredService<JobRequests>().WebhookOf(told!).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Sweep_The_Jobs_And_Their_Pages_Stay()
+    {
+        // Arrange
+        await Demo.SeedAsync(Ct);
+        await using var session = NewSession();
+        var pages = await session.Query<JobPage>().CountAsync(Ct);
+
+        // Act
+        await Host.Services.GetRequiredService<JobSweep>().SweepAsync(Ct);
+
+        // Assert
+        var after = await session.Query<JobPage>().CountAsync(Ct);
+        var running = await session.Query<Job>().CountAsync(job => job.Status == JobStatus.Running, Ct);
+
+        after.Should().Be(pages);
+        running.Should().Be(2);
     }
 }

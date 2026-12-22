@@ -1,56 +1,152 @@
-using System.Text.Json;
+using Flint.Features.ApiKeys;
+using Flint.Features.Jobs.Events;
+using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.DemoData;
 using Marten;
 
 namespace Flint.Features.Jobs.Demo;
 
 /// <summary>
-/// Two jobs that run, with the same ids every time. Their progress is dated ahead, so the sweep doesn't end them for a
-/// day.
+/// Jobs in every state with their pages and webhook events, with the same ids every time. What would run out is dated
+/// ahead, so the sweep neither ends nor empties them for a while, and nothing is ever fetched or sent.
 /// </summary>
-internal sealed class JobsDemoData(IDocumentStore store, TimeProvider time) : IDemoData
+internal sealed class JobsDemoData(
+    IDocumentStore store, TimeProvider time, JobRequests requests, ApiKeyAdministration keys)
+    : IDemoData
 {
+    private const string Member = "Anna Gruber";
+
+    private static readonly TimeSpan Ahead = TimeSpan.FromDays(30);
+
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        DemoJob[] running =
-        [
-            new(1, JobKind.Crawl, new Uri("https://docs.example/"), 128, 74, now.AddMinutes(-4)),
-            new(2, JobKind.Batch, null, 40, 31, now.AddMinutes(-1))
-        ];
+        var keyIds = await ReadKeysAsync(cancellationToken);
+
+        foreach (var demo in DemoJobs.All)
+        {
+            await SeedAsync(demo, now, keyIds, cancellationToken);
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<string, Guid>> ReadKeysAsync(CancellationToken cancellationToken)
+    {
+        var overviews = await keys.ListAsync(cancellationToken);
+
+        return overviews
+            .GroupBy(overview => overview.Key.Name)
+            .ToDictionary(group => group.Key, group => group.First().Key.Id);
+    }
+
+    // A session each, so the job of 3,000 pages goes on its own
+    private async Task SeedAsync(
+        DemoJob demo, DateTimeOffset now, IReadOnlyDictionary<string, Guid> keyIds,
+        CancellationToken cancellationToken)
+    {
+        var startedAt = now.AddMinutes(-demo.MinutesAgo);
+        var pages = DemoPages.Of(demo, startedAt);
+        var keyId = demo.Key is { } name && keyIds.TryGetValue(name, out var found) ? found : (Guid?)null;
+        var job = JobOf(demo, startedAt, keyId, now);
 
         await using var session = store.LightweightSession();
-        session.Store(running.Select(JobOf).ToArray());
-        session.Store(running.Select(ProgressOf).ToArray());
+        session.Store(job);
+        session.Store(ProgressOf(demo, job, now));
+        if (pages.Count > 0) session.Store(pages.ToArray());
+
+        if (demo.HasWebhook)
+            session.Store(DemoDeliveries.Of(demo, pages, startedAt, now.Add(Ahead)).ToArray());
+
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    private static Job JobOf(DemoJob job) =>
-        new()
+    private Job JobOf(DemoJob demo, DateTimeOffset startedAt, Guid? keyId, DateTimeOffset now)
+    {
+        var sealedRequest = SealedRequestOf(demo, keyId);
+        DateTimeOffset? finishedAt = demo.Status is JobStatus.Running
+            ? null
+            : startedAt.AddSeconds(Math.Min(demo.Total * 2 + 3, demo.MinutesAgo * 30));
+
+        return new Job
         {
-            Id = IdOf(job),
-            Kind = job.Kind,
-            Status = JobStatus.Running,
-            Url = job.Url,
-            Host = job.Url?.Host,
-            Request = JsonSerializer.SerializeToElement(new { }),
-            ProtectedRequest = "",
-            StartedBy = "Price monitor",
-            StartedAt = job.StartedAt
+            Id = demo.Id,
+            Kind = demo.Kind,
+            Status = demo.Status,
+            Url = sealedRequest.Url,
+            Host = sealedRequest.Host,
+            Request = sealedRequest.Request,
+            ProtectedRequest = sealedRequest.ProtectedRequest,
+            KeyId = keyId,
+            StartedBy = keyId is null ? Member : demo.Key,
+            StartedAt = startedAt,
+            FinishedAt = finishedAt,
+            ExpiresAt = finishedAt is null
+                ? null
+                : demo.IsExpired
+                    ? finishedAt.Value.AddDays(1)
+                    : now.Add(Ahead),
+            Error = demo.Error,
+            Total = demo.Total,
+            Completed = demo.Completed,
+            Failed = demo.Failed
+        };
+    }
+
+    // As a start would seal it, so the pages of the dashboard read it like any other
+    private JobStarted SealedRequestOf(DemoJob demo, Guid? keyId)
+    {
+        var webhook = demo.HasWebhook
+            ? new JobWebhook
+            {
+                Url = new Uri("https://hooks.example/flint")
+            }
+            : null;
+
+        if (demo.Kind is JobKind.Crawl)
+        {
+            var crawl = new CrawlRequest
+            {
+                Url = demo.Address,
+                Limit = Math.Max(demo.Total, 100),
+                MaxDepth = 3,
+                Webhook = webhook
+            };
+
+            return requests.Seal(crawl, keyId);
+        }
+
+        var urls = Enumerable
+            .Range(1, Math.Max(demo.Total, 1))
+            .Select(ordinal => DemoPages.AddressOf(demo, ordinal).AbsoluteUri)
+            .ToList();
+        var batch = new BatchRequest
+        {
+            Urls = urls,
+            Webhook = webhook
         };
 
-    private static JobProgress ProgressOf(DemoJob job) =>
-        new()
+        return requests.Seal(batch, BatchUrls.Of(urls), keyId);
+    }
+
+    private static JobProgress ProgressOf(DemoJob demo, Job job, DateTimeOffset now)
+    {
+        var dispatched = Math.Min(demo.Open, 4);
+
+        return new JobProgress
         {
-            Id = IdOf(job),
-            Status = JobStatus.Running,
-            Discovered = job.Total,
-            Pending = job.Total - job.Done,
-            Completed = job.Done,
-            LastProgressAt = job.StartedAt.AddDays(1)
+            Id = job.Id,
+            Status = demo.Status,
+            Discovered = demo.Total + demo.Skipped,
+            Pending = demo.Open - dispatched,
+            Dispatched = dispatched,
+            Completed = demo.Completed,
+            Failed = demo.Failed,
+            Skipped = demo.Skipped,
+            WebhookEvents = demo.HasWebhook ? Enum.GetValues<WebhookEvent>() : [],
+            WebhookCount = demo.HasWebhook ? demo.Completed + demo.Failed + 2 : 0,
+            // Ahead, so the sweep does not take a running demo job for one that stands still
+            LastProgressAt = now.Add(Ahead),
+            PagesExpireAt = job.ExpiresAt is null || demo.IsExpired ? null : job.ExpiresAt
         };
-
-    private static Guid IdOf(DemoJob job) => new(job.Number, 0x0521, 0x4001, 0x80, 0, 0, 0, 0, 0, 0, 1);
-
-    private sealed record DemoJob(int Number, JobKind Kind, Uri? Url, int Total, int Done, DateTimeOffset StartedAt);
+    }
 }
