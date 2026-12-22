@@ -75,6 +75,23 @@ public class SearchPaneTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Failed_Providers_It_Says_Only_What_Heading_And_Link_Do_Not()
+    {
+        // Arrange
+        const string reason = "SearXNG did not answer.";
+        var message = $"Search is unavailable. {reason} Check the search settings.";
+        Searcher.Failure = new FlintException(new FlintError(ErrorCode.SearchUnavailable, message));
+
+        // Act
+        var cut = await SearchAsync();
+
+        // Assert
+        cut.Find(".problem h2").TextContent.Should().Be("Search unavailable");
+        cut.Find(".problem p").TextContent.Should().Be(reason);
+        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings/search");
+    }
+
+    [Fact]
     public async Task Given_A_Scraped_Hit_Its_Page_Opens_In_A_Sheet()
     {
         // Arrange

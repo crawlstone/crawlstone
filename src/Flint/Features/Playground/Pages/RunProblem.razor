@@ -16,7 +16,7 @@
         }
         else
         {
-            <p>@PlaygroundWords.Sentence(Error.Message)</p>
+            <p>@PlaygroundWords.Sentence(PlaygroundWords.MessageOf(Error))</p>
         }
         @if (PlaygroundWords.AdviceOn(Error.Code) is { } advice)
         {

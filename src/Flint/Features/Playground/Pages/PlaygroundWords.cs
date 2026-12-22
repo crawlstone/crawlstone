@@ -97,6 +97,20 @@ internal static class PlaygroundWords
             : $"{text}.";
     }
 
+    /// <summary>A failure's message without what the heading above it and the link below it say already.</summary>
+    public static string MessageOf(FlintError error) =>
+        error.Code is ErrorCode.SearchUnavailable
+            ? WithoutFrame(error.Message, "Search is unavailable. ", " Check the search settings.")
+            : error.Message;
+
+    private static string WithoutFrame(string message, string opening, string closing)
+    {
+        var start = message.StartsWith(opening, StringComparison.Ordinal) ? opening.Length : 0;
+        var end = message.EndsWith(closing, StringComparison.Ordinal) ? message.Length - closing.Length : message.Length;
+
+        return message[start..end];
+    }
+
     /// <summary>What to do about a failure, or null where its message says all there is.</summary>
     public static string? AdviceOn(ErrorCode code) =>
         code switch
