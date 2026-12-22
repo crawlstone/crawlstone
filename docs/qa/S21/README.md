@@ -1,63 +1,53 @@
 # S21 UX QA: Activity and request log
 
-Result: **BLOCK**. Checked on `d4b4dfe`, slot 2 (ports 5120 and 5122), Chrome, demo data (`--seed-demo`, about 100,000
-records in `flint_s2`). Empty, loading, long content, outage and error states ran on a throwaway database.
+## Second review, at `f4dc364`: BLOCK (one finding)
 
-## Checklist
+Slot 2 (port 5120, database `flint_s2`, demo data), Chrome, 75 ms added each way for typing and menus.
+
+### The first review's findings
+
+| Finding | State | Seen |
+|---|---|---|
+| UX21-1 filters lose letters | Closed | host and URL text kept at 60 to 500 ms a key; clear and leave while a pause is pending stay cleared. Only two programmatic changes with no time between them bring the first value back |
+| UX21-2 blank result filter | Closed | `failed`, `FAILED`, `fAiLeD`, `kind=SEARCH`, the Activity failure link |
+| UX21-3 long sheet title | Closed | two lines, whole address in the body |
+| UX21-4 clipped cells | Closed | at 1440, 1024, 768 only the address is cut, with a title and the sheet |
+| UX21-5 prerendering | Closed | skeleton then data; chosen dark theme is in the served HTML, no light frame; reconnect banner and recovery; not-found, no-access, sign-in failed, `/dev/ui` |
+| UX21-6 notes | Closed | No host filter and chip, Reason chip, Try again recovers, visible skeleton, footer aligned, "Request ID copied", no "page was cut" on searches, no 404 on page loads |
+
+### Blocking
+
+1. **Request log, "Show N new requests" counts one too many.** Open `/request-log?outcome=succeeded`, send one scrape
+   that fails: the button says "Show 1 new request" and showing it adds nothing. Unfiltered, one request has shown as
+   "2". The newest row's time has 100 ns digits, the database compares microseconds, so `RequestLogReader.CountSinceAsync`
+   (`At > since`) can count the row already shown. Fix: leave the newest shown row out of the count by its id (or
+   compare at the stored precision), with a test whose time has a seventh digit of 5 or more.
+
+### Notes
+
+- The new-requests button takes its own line, so the table and the rows being read move down by about 44 px when it
+  appears (plan §3: new rows do not move what the reader looks at). Overlaying it or reserving the line would fix it.
+- At 1440 the address column is cut while "Fetched" has room to spare.
+- The "Request ID copied" toast covers the sheet's footer buttons while it shows.
+- `height: 70vh` in `RequestLogPage.razor.css` is still a raw size.
+- From the first review: a running job links to `/jobs` (S25); the references are from memory.
+
+### Checklist
 
 | Item | Result |
 |---|---|
-| 1. Screenshots 1440 and 1024, light and dark | Taken. 390 and 768 as extras (ui-rules does not ask phone width here) |
-| 2. States | Fail: long content, loading on a full load, clipped cells. Empty, filtered to nothing, populated, many items, error with retry, search outage pass. Not checked: no permission, proxy outage |
-| 3. Keyboard | Pass for tab order, arrows, Enter, Escape, menu, focus return, palette. The log's arrow keys are not in the `?` sheet |
-| 4. axe-core 4.10.3 | Pass: 0 violations of any impact, pages, sheet, menu, palette and every state |
+| 1. Screenshots | Changed pages retaken |
+| 2. States | Proxy outage (new), loading, error with retry, long content pass. Live update fails (above). Empty and filtered-empty not retaken. No permission: the page seen at `/access-denied`; a real non-member sign-in not checked (no Authentik) |
+| 3. Keyboard | Pass: tab order, arrows, Enter, Escape, menu, focus return, palette |
+| 4. axe-core | Pass, 0 violations on the pages, sheet, new-requests button, proxy notice, loading |
 | 5. Content rules | Pass |
-| 6. References | Partial: `references.md` is from memory, no page opened, no side-by-side notes |
-| 7. Tokens | Pass for colors and spacing. `height: 70vh` in `RequestLogPage.razor.css` |
-| Slow line (75 ms each way) | Fail: the filters lose letters |
+| 6. References | As in the first review (partial) |
+| 7. Tokens | Not rechecked beyond the `70vh` above |
 
-## Blocking findings
+New screenshots: `activity-proxy-down-*`, `request-log-new-1440-light`, `request-log-reconnect-1440-dark`,
+`request-log-populated-768-dark`. `*-long-sheet-*` show a 2,000 character address.
 
-1. **Request log, Host and URL filters lose typed letters.** At one key every 320 to 400 ms, "status.example" ends as
-   "sau.xml" or "sau.xmpl". 40 to 200 ms and 500 ms keep it. The navigation after the 300 ms pause reaches
-   `OnParametersSet`, which overwrites `_hostText` with the older query value. Set the field from the query only when
-   the query changed by something other than this typing.
-2. **Request log, the Result filter is blank** after any failure link of Activity (`outcome=failed`). The filter
-   applies, the select matches `Failed` only. Pass the parsed name to the select, for `kind` too
-   (`request-log-filtered-*`).
-3. **Request sheet, long content.** The title is the whole target and is not limited. A 2,000 character URL pushes
-   every fact out of view. Clamp the title and show the full target in the body (`request-log-long-sheet-*`).
-4. **Request log, clipped cells.** At 1440 "Cache" reads "Not cac…" and "From ca…", "Fetched" and "Caller" are cut too,
-   with no title. At 768 times read "8 mi…" and results "Succeede" (`request-log-populated-768-light`).
-5. **Full page load of Activity shows data, then the skeleton, then data.** Prerendering is on in `App.razor` (from
-   bootstrap, against plan §1). The first response also waits for the queries, so the skeleton appears only on in-app
-   navigation. Turn prerendering off for the routes.
+## First review, at `d4b4dfe`: BLOCK
 
-## Notes
-
-- A "No host" failure group links without a host filter, so the log shows that reason for every host.
-- The reason filter is bare grey text ("Timed out") with no label and no way to remove it alone.
-- "Retry" on Activity, "Try again" on the request log.
-- The Activity skeleton is three faint lines that do not resemble the page.
-- Sheet footer: "Open in playground" sits higher than the overflow button.
-- "Copy request ID" gives no feedback.
-- A running job links to `/jobs`, not to the job.
-- At 390 px the table is unreadable.
-- Demo data puts "The page was cut at its size limit." on a search.
-- One 404 in the console on the pages. The resource was not identified.
-
-Not rechecked: the "Show new requests" button, the reconnect banner.
-
-## Screenshots
-
-Names are `<page>-<state>-<width>-<theme>.png`.
-
-| Page | States (1440 and 1024, light and dark) |
-|---|---|
-| activity | populated (also 390), table (also 390), empty, loading, long (with the search outage), error |
-| request-log | populated (also 390), sheet (also 390), filtered, filtered-empty (also 390), empty, loading, long, long-sheet, error |
-| extras | `request-log-menu-1440-*`, `activity-populated-768-light`, `request-log-populated-768-light` |
-
-The files without this pattern (`activity-1440-light.png`, `requests-*`, `sheet-*`) are the builder's.
-
-Scripts: `tools/qa/s21.js`, `s21-states.js`, `s21-use.js`, `s21-recover.js`. `tools/qa/hover.js`: 34 ok, 0 fail.
+Its findings are UX21-1 to UX21-6 in `ledger/decisions.md`; the full text is in this file at commit `c5432ba`.
+Scripts: `tools/qa/s21.js`, `s21-states.js`, `s21-use.js`, `s21-recover.js`.
