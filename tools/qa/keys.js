@@ -57,6 +57,7 @@ async function run() {
 
     await press(page, "?");
     expect("? opens the shortcut sheet", await page.locator(".shortcuts").isVisible(), "no sheet");
+    expect("the sheet opens on its close button", (await active(page)).includes("Close"), await active(page));
     await press(page, "Escape");
 
     await page.getByRole("button", { name: "Account" }).focus();
@@ -89,10 +90,33 @@ async function run() {
     expect("arrows move between radios",
         await page.getByRole("radio", { name: "Directly only" }).isChecked(), await active(page));
 
-    await page.getByRole("combobox", { name: "Country" }).focus();
-    await press(page, "Enter", "ArrowDown", "Enter");
-    const country = await page.getByRole("combobox", { name: "Country" }).textContent();
-    expect("a select picks by keyboard", !country.includes("Choose"), country);
+    const select = page.getByRole("combobox", { name: "Country" });
+    const chosen = async () => (await select.textContent()).trim();
+    const pointedAt = () => select.evaluate(e =>
+        document.getElementById(e.getAttribute("aria-activedescendant") || "")?.textContent.trim() || "");
+    const expanded = () => select.getAttribute("aria-expanded");
+    await select.focus();
+    await press(page, "Enter");
+    expect("a select opens on its first item", await pointedAt() === "Austria", await pointedAt());
+    await press(page, "End");
+    expect("End goes to the last item", await pointedAt() === "United States", await pointedAt());
+    await press(page, "Home", "ArrowDown", "Enter");
+    expect("a select picks by keyboard", await chosen() === "Germany" && await expanded() === "false",
+        await chosen());
+    await press(page, " ", "ArrowDown", "Escape");
+    expect("Escape keeps the value", await chosen() === "Germany" && await expanded() === "false", await chosen());
+    await page.keyboard.type("sw", { delay: 50 });
+    await page.waitForTimeout(600);
+    expect("typed letters find an item", await pointedAt() === "Switzerland", await pointedAt());
+    await press(page, "Tab");
+    expect("Tab picks and moves on", await chosen() === "Switzerland" && !(await active(page)).includes("Switz"),
+        await chosen());
+    await select.focus();
+    await page.keyboard.press("g");
+    await page.keyboard.press("j");
+    await page.waitForTimeout(600);
+    expect("letters on a select jump nowhere", path() === "/dev/ui", path());
+    await press(page, "Escape");
 
     await page.getByRole("combobox", { name: "Host" }).focus();
     await page.keyboard.type("docs");
@@ -107,6 +131,22 @@ async function run() {
         await active(page));
     await press(page, "Escape");
     expect("a dialog returns focus", (await active(page)).includes("Open dialog"), await active(page));
+
+    await press(page, "Enter");
+    const reason = page.getByRole("combobox", { name: "Reason" });
+    await reason.focus();
+    await press(page, "Enter", "ArrowDown");
+    expect("a select opens inside a dialog",
+        await page.locator(".dialog[open] .select-content:popover-open").count() === 1, await active(page));
+    await press(page, "Escape");
+    expect("Escape closes the list and not the dialog",
+        await reason.getAttribute("aria-expanded") === "false" && await page.locator(".dialog[open]").count() === 1,
+        await active(page));
+    await press(page, "Enter", "ArrowDown", "Enter");
+    expect("a select picks inside a dialog", (await reason.textContent()).trim() === "No longer used",
+        await reason.textContent());
+    await press(page, "Escape");
+    expect("the next Escape closes the dialog", await page.locator(".dialog[open]").count() === 0, await active(page));
 
     await page.getByRole("button", { name: "Open sheet" }).focus();
     await press(page, "Enter", "Escape");

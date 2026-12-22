@@ -1,5 +1,6 @@
 // Screenshots of the gallery, the shell and the access documents for a UX pass, against a running Flint.
 //   NODE_PATH=$(npm root -g) node tools/qa/shots.js [baseUrl] [outDir]
+// ERROR_PATH is a page that throws, for the error document with "Try again"; /error alone offers none.
 // Set AXE_PATH to axe.min.js to run axe-core on every shot; serious and critical violations are listed.
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -7,6 +8,7 @@ const fs = require("fs");
 const base = process.argv[2] || "http://127.0.0.1:5080";
 const out = process.argv[3] || "docs/qa/S09";
 const axe = process.env.AXE_PATH;
+const failing = process.env.ERROR_PATH || "/error";
 const sizes = { 1440: [1440, 900], 1024: [1024, 768], phone: [390, 844] };
 const problems = [];
 
@@ -47,6 +49,14 @@ async function tall(page, width, name) {
     await shot(page, name);
 }
 
+async function documents(page, open, name) {
+    for (const [document, path] of [["access-denied", "/access-denied"], ["sign-in-failed", "/sign-in-failed"],
+        ["error", failing]]) {
+        await open(path);
+        await shot(page, name(document));
+    }
+}
+
 async function run() {
     fs.mkdirSync(out, { recursive: true });
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
@@ -65,10 +75,7 @@ async function run() {
                 await page.getByRole("button", { name: "Open navigation" }).click();
                 await shot(page, name("navigation"));
                 await page.keyboard.press("Escape");
-                for (const document of ["access-denied", "sign-in-failed", "error"]) {
-                    await open(`/${document}`);
-                    await shot(page, name(document));
-                }
+                await documents(page, open, name);
             } else {
                 await page.keyboard.press("Control+k");
                 await page.waitForSelector(".command-palette[open]");
@@ -83,8 +90,7 @@ async function run() {
                 await page.getByRole("button", { name: "Account" }).click();
                 await shot(page, name("account"));
                 await page.keyboard.press("Escape");
-                await open("/access-denied");
-                await shot(page, name("access-denied"));
+                await documents(page, open, name);
                 await open("/dev/ui");
                 await tall(page, width, name("gallery"));
             }
