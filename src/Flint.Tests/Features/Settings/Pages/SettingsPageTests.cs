@@ -1,6 +1,6 @@
 using AngleSharp.Dom;
-using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Settings;
 using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Live;
@@ -200,6 +200,44 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("There is no such settings section."));
+    }
+
+    [Fact]
+    public async Task Given_The_Signing_Secret_A_Rotation_Shows_The_New_One_Once()
+    {
+        // Arrange
+        var cut = Render("webhooks");
+
+        // Act
+        await Click(cut, WebhookSecret.Path, "Rotate secret");
+        await cut.InvokeAsync(() => cut.Find("dialog[data-state=open] .setting-confirm").Click());
+        cut.WaitForAssertion(() => cut.Find("dialog[data-state=open] code"));
+        var shown = cut.Find("dialog[data-state=open] code").TextContent.Trim();
+        await cut.InvokeAsync(() => cut.FindAll("button")
+            .First(button => button.TextContent.Trim() == "I have stored it")
+            .Click());
+
+        // Assert
+        shown.Should().HaveLength(64);
+        cut.WaitForAssertion(() => cut.Markup.Should().NotContain(shown));
+        Runtime.Get(WebhookSecret.Path).ChangedBy.Should().Be(Me);
+    }
+
+    [Fact]
+    public async Task Given_A_Change_From_Elsewhere_The_Page_Shows_It()
+    {
+        // Arrange
+        var cut = Render();
+        cut.WaitForAssertion(() => cut.Find($"{Row(SampleOptions.DelayPath)} input"));
+
+        // Act
+        await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value")
+                .Should().Be($"{Settings.Delay.Default}"),
+            Timeouts.Projection);
     }
 
     public override async ValueTask DisposeAsync()
