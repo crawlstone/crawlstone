@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
 using Flint.Infrastructure.Errors;
 
@@ -14,9 +15,12 @@ public static class WordParser
     // Characters of one part; a page of text with its formatting takes 10,000
     private const long MaxPartCharacters = 60_000_000;
 
+    // Ten tables within each other take 40; the SDK calls itself for each level
+    private const int MaxDepth = 1_000;
+
     public static ParsedDocument Parse(Stream body)
     {
-        CheckSize(body);
+        CheckParts(body);
 
         var settings = new OpenSettings
         {
@@ -33,14 +37,30 @@ public static class WordParser
         return new ParsedDocument(html.ToString(), MetadataOf(document, main), []);
     }
 
-    private static void CheckSize(Stream body)
+    private static void CheckParts(Stream body)
     {
         using var zip = new ZipArchive(body, ZipArchiveMode.Read, leaveOpen: true);
         var isLong = zip.Entries.Any(entry => IsXml(entry) && entry.Length > MaxPartCharacters);
         if (isLong || zip.Entries.Sum(entry => entry.Length) > MaxUnpackedBytes)
             throw Failed(ErrorCode.TooLarge, "The document is too large once it is unpacked.");
 
+        foreach (var entry in zip.Entries.Where(IsXml))
+        {
+            CheckDepth(entry);
+        }
+
         body.Position = 0;
+    }
+
+    private static void CheckDepth(ZipArchiveEntry entry)
+    {
+        using var part = entry.Open();
+        using var xml = XmlReader.Create(part);
+
+        while (xml.Read())
+        {
+            if (xml.Depth > MaxDepth) throw Failed(ErrorCode.Unprocessable, "The document is nested too deeply.");
+        }
     }
 
     private static bool IsXml(ZipArchiveEntry entry) => entry.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
