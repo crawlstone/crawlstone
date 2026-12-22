@@ -57,7 +57,7 @@
 }
 
 .request-table ::deep .request-type {
-    width: calc(var(--space-12) * 2);
+    width: calc(var(--space-12) * 2 + var(--space-6));
 }
 
 .request-table ::deep .request-result {
