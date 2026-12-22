@@ -6,7 +6,9 @@ namespace Flint.Tests.Features.Fetching.Support;
 // The processes this test run has started, read from Linux
 public static class ProcessTree
 {
-    public static IReadOnlySet<int> Descendants()
+    public static IReadOnlySet<int> Descendants() => DescendantsOf(Environment.ProcessId);
+
+    public static IReadOnlySet<int> DescendantsOf(int ancestor)
     {
         var parents = Directory
             .EnumerateDirectories("/proc")
@@ -22,7 +24,7 @@ public static class ProcessTree
         {
             while (parents.TryGetValue(id, out var parent) && parent != 0)
             {
-                if (parent == Environment.ProcessId) return true;
+                if (parent == ancestor) return true;
                 id = parent;
             }
 

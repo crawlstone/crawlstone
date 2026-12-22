@@ -36,11 +36,12 @@ public class BrowserFailureTests(BrowserFixture fixture) : BrowserTestBase(fixtu
     public async Task Given_A_Page_That_Takes_Its_Tab_Down_Only_That_Page_Fails()
     {
         // Arrange
+        using var other = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page + "<script src='/crash.js'></script>")).Answer(
             "/crash.js",
             context =>
             {
-                KillTabs();
+                KillTabsOf(other.Chrome.Identity);
                 return SiteAnswers.Held(new TaskCompletionSource().Task, SiteAnswers.Status(200))(context);
             });
 
@@ -114,9 +115,10 @@ public class BrowserFailureTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         await Loading(PageAt(host.Url($"/{path}"))).Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
     }
 
-    private static void KillTabs()
+    // Not those of the other hosts with a Chrome, whose tests run beside these
+    private static void KillTabsOf(ProcessIdentity chrome)
     {
-        foreach (var id in ProcessTree.Descendants().Where(ProcessTree.IsTab))
+        foreach (var id in ProcessTree.DescendantsOf(chrome.Id).Where(ProcessTree.IsTab))
         {
             using var process = Process.GetProcessById(id);
             process.Kill();
