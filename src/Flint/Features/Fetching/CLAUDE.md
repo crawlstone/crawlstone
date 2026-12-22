@@ -31,3 +31,9 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`, whose words Chrome
   shuffles with each version.
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
+- A wall that answers 200 is known by `OkFragments` alone, on a page with little text. A mark that good pages carry too, such
+  as a vendor's script, needs a second one: try it on many real pages first. The browser shows the text of a refusal's
+  frame, plain HTTP doesn't.
+- Playwright waits for a page's fonts without an end before a picture. `ChromeProcess` switches that off with a variable of
+  Playwright's own, and `PageFonts` waits with a limit: whatever shows a page to somebody calls it first.
+- A warning about the page itself, not its picture, stands in `ContentWarnings`, or the cached copy loses it.
