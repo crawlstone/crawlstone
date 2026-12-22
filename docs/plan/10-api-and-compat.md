@@ -32,6 +32,7 @@ SDK and Firecrawl's v2 come from `research/firecrawl.md` (R-fc); read its §1 (S
 | `rate_limited` | key limit or full queue | 429 + `Retry-After` | 429 + `Retry-After` |
 | `dns_failed`, `connection_failed`, `tls_failed` | the site cannot be reached | 502 | 422, since a retry by the SDK repeats the whole ladder |
 | `llm_unavailable`, `search_unavailable` | not configured, or the provider failed | 503 | 503 with a configured provider, 400 without one |
+| `unavailable` | Flint is stopping and takes no new work; `Retry-After` says when to try again | 503 | 503 |
 | `internal` | a bug | 500 | 500 |
 
 ## 2. Native API, `/api/v1`
