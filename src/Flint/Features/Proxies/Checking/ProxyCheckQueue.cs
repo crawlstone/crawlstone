@@ -5,7 +5,8 @@ namespace Flint.Features.Proxies.Checking;
 
 /// <summary>
 /// The proxies that wait for a test, each of them once, those of an import behind all others. One that is handed out
-/// stays known until it is released, so no second test of it runs beside the first.
+/// stays known until it is released, and one whose turn comes during a test waits for its end, so no second test of it
+/// runs beside the first.
 /// </summary>
 internal sealed class ProxyCheckQueue
 {
@@ -21,6 +22,9 @@ internal sealed class ProxyCheckQueue
 
     // Changed while their test ran, which may have begun with the old fields
     private readonly HashSet<Guid> _again = [];
+
+    // Their turn came while a test of them ran that did not wait here
+    private readonly HashSet<Guid> _held = [];
 
     private long _turn;
 
@@ -64,6 +68,7 @@ internal sealed class ProxyCheckQueue
             if (--_running[id] > 0) return;
 
             _running.Remove(id);
+            if (_held.Remove(id)) TakeTurn(id, _waiting[id].Lane);
             if (_again.Remove(id)) Put(id, ProxyCheckReason.Changed);
         }
     }
@@ -77,16 +82,25 @@ internal sealed class ProxyCheckQueue
         var isSuspicion = reason is ProxyCheckReason.Suspected && (!isKnown || known.IsSuspicion);
 
         _waiting[id] = (isEarlier ? lane : known.Lane, isSuspicion);
-        if (isEarlier) _entries.Writer.TryWrite((lane, ++_turn, id));
+        if (isEarlier) TakeTurn(id, lane);
     }
+
+    private void TakeTurn(Guid id, int lane) => _entries.Writer.TryWrite((lane, ++_turn, id));
 
     // One that moved to the other lane has two entries, of which the first counts
     private WaitingCheck? TryTake(Guid id)
     {
         lock (_changing)
         {
-            if (!_waiting.Remove(id, out var waiting)) return null;
+            if (!_waiting.TryGetValue(id, out var waiting)) return null;
 
+            if (_running.ContainsKey(id))
+            {
+                _held.Add(id);
+                return null;
+            }
+
+            _waiting.Remove(id);
             CountIn(id);
 
             return new WaitingCheck(id, waiting.IsSuspicion);

@@ -273,6 +273,30 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         waiting.Should().Equal(_second);
     }
 
+    [Fact]
+    public async Task Given_A_Proxy_That_Waits_When_A_Member_Tests_It_Its_Turn_Comes_After_That_Test()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        SetTestPage();
+        var tester = new HeldTester(expected: 1);
+        var checks = CreateChecks(tester);
+        checks.Enqueue(id);
+        checks.Enqueue(_second);
+        var testing = checks.RunAsync(id, Ct);
+        await tester.Reached.WaitAsync(Ct);
+
+        // Act
+        var during = await WaitingAsync(checks, 1);
+        tester.Release();
+        await testing;
+        var after = await WaitingAsync(checks, 1);
+
+        // Assert
+        during.Should().Equal(_second);
+        after.Should().Equal(id);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
