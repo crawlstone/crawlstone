@@ -307,3 +307,5 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   `ChromeStarter` alone decides, and tests of it take `ScriptedChrome`.
 - A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`, whose words Chrome
   shuffles with each version.
+- bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
+  itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.
