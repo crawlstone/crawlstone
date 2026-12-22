@@ -8,6 +8,8 @@ public abstract class ComponentTestBase : BunitContext
 {
     private bool _servicesInitialized;
 
+    static ComponentTestBase() => DefaultWaitTimeout = Timeouts.Render;
+
     public TestDataCollection Data { get; } = new(TestFaker.ForCurrentTest());
 
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
