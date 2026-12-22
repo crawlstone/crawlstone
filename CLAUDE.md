@@ -166,6 +166,15 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - PdfPig runs only in `DocumentWorker`, a process `DocumentProcess` starts through `StartupHook`: a PDF of 800 bytes
   overflows its stack, and `PdfDocument.Open` takes no token. Nothing in that process may expect the host, its settings
   or its secrets. Only the parser tests, on documents they made, call `PdfParser` in their own process.
+- PdfPig swallows what a font or a table of its own fails with, memory included, and takes the page for a scanned one.
+  A limit in a parser throws `FlintException` with `TooLarge`: `DocumentWorker` notes it, and every
+  `OutOfMemoryException`, where it is thrown. A filter of a new PdfPig needs its size in `PdfUnpackedSize`.
+- .NET ends with code 134 for a stack overflow in PdfPig and for a missing ICU alike. `DocumentExit` reads the first
+  words of stderr, and only what a document can do is "damaged".
+- The Open XML SDK reads the main part under any name, in pieces, and with any content type. `WordParser` checks every
+  part, never by its name.
+- PostgreSQL refuses U+0000 in jsonb. The text of a page and its metadata lose it in `ContentReader` and `MetadataText`;
+  what comes into a result another way must lose it too.
 - `scripts/dev-services.sh` run in a worktree recreates the shared SearXNG with that worktree's settings. To try other
   settings, start a container of your own on a port of your slot.
 - SearXNG answers 200 without a hit when its engines are refused (`unresponsive_engines`): that is a failure, and an
