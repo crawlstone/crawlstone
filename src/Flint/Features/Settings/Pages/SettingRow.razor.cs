@@ -230,7 +230,7 @@ public sealed partial class SettingRow
 
         try
         {
-            var secret = await Editor.RotateAsync(State.Version, By, CancellationToken.None);
+            var secret = await Editor.RotateAsync(Path, State.Version, By, CancellationToken.None);
             _confirmingRotate = false;
             _copyTried = false;
             _newSecret = secret;

@@ -1,11 +1,11 @@
-using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 
 namespace Flint.Features.Settings.Pages;
 
 public sealed class SettingsEditor(
-    SettingsCatalog catalog, RuntimeSettings settings, StoredSettings stored, WebhookSecret webhookSecret)
+    SettingsCatalog catalog, RuntimeSettings settings, StoredSettings stored,
+    IEnumerable<ISecretRotation> rotations)
     : ISettingsEditor
 {
     public IReadOnlyList<SettingsSection> Sections => catalog.Sections;
@@ -25,8 +25,11 @@ public sealed class SettingsEditor(
         string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
         settings.ResetAsync(path, expectedVersion, by, cancellationToken);
 
-    public bool CanRotate(string path) => path == WebhookSecret.Path;
+    public bool CanRotate(string path) => rotations.Any(rotation => rotation.SettingPath == path);
 
-    public Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken) =>
-        webhookSecret.RotateAsync(expectedVersion, by, cancellationToken);
+    public Task<string?> RotateAsync(
+        string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
+        rotations
+            .Single(rotation => rotation.SettingPath == path)
+            .RotateAsync(expectedVersion, by, cancellationToken);
 }

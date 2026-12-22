@@ -6,6 +6,7 @@ using Flint.Features.Jobs.Demo;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
+using Flint.Features.Settings;
 using Flint.Infrastructure.DemoData;
 using JasperFx.Events.Projections;
 using Marten;
@@ -51,6 +52,7 @@ public static class JobsRegistration
             services.AddSingleton<WebhookBodies>();
             services.AddSingleton<WebhookClient>();
             services.AddSingleton<WebhookSecret>();
+            services.AddSingleton<ISecretRotation>(provider => provider.GetRequiredService<WebhookSecret>());
             services.AddSingleton<IWebhookAddresses>(provider => provider.GetRequiredService<WebhookClient>());
             services.AddSingleton<RunningPages>();
             services.AddSingleton<PageFinisher>();

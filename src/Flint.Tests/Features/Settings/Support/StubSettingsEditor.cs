@@ -53,7 +53,8 @@ public sealed class StubSettingsEditor : ISettingsEditor
 
     public bool CanRotate(string path) => Rotates;
 
-    public Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken)
+    public Task<string?> RotateAsync(
+        string path, int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         var rotation = new TaskCompletionSource<string?>();
         Rotations.Add(rotation);

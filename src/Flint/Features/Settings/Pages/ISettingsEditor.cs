@@ -20,5 +20,5 @@ public interface ISettingsEditor
     bool CanRotate(string path);
 
     /// <summary>The new secret, shown this once; null when the setting changed since `expectedVersion`.</summary>
-    Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken);
+    Task<string?> RotateAsync(string path, int expectedVersion, Caller by, CancellationToken cancellationToken);
 }

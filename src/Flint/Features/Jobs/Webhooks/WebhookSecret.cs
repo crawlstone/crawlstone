@@ -5,7 +5,8 @@ using Flint.Infrastructure.Callers;
 namespace Flint.Features.Jobs.Webhooks;
 
 /// <summary>Makes the secret that signs the deliveries: the first one when Flint starts without any.</summary>
-public sealed class WebhookSecret(RuntimeSettings settings, ILogger<WebhookSecret> logger) : IHostedService
+public sealed class WebhookSecret(RuntimeSettings settings, ILogger<WebhookSecret> logger)
+    : IHostedService, ISecretRotation
 {
     public const string Path = $"Webhooks:{nameof(WebhooksOptions.SigningSecret)}";
 
@@ -13,10 +14,8 @@ public sealed class WebhookSecret(RuntimeSettings settings, ILogger<WebhookSecre
 
     private static readonly Caller Flint = new(CallerKind.User, null, "Flint");
 
-    /// <summary>
-    /// Replaces the secret by a new one, which nobody can read again. Null when the setting changed since
-    /// `expectedVersion`.
-    /// </summary>
+    public string SettingPath => Path;
+
     public async Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         var secret = RandomNumberGenerator.GetHexString(Length, lowercase: true);
