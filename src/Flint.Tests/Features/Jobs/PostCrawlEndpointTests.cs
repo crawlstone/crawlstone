@@ -4,6 +4,7 @@ using Flint.Features.Jobs;
 using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
 using Flint.Tests.Features.Jobs.Support;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Flint.Tests.Features.Jobs;
 
@@ -27,6 +28,26 @@ public class PostCrawlEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
         Body(result)["status"]!.GetValue<string>().Should().Be("running");
         result.Context.Response.Headers.Location.ToString().Should().Be($"/api/v1/jobs/{id}");
         job.Completed.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Body_It_May_Hold_A_Megabyte()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var limit = new BodySizeLimit();
+
+        // Act
+        await Host.Scenario(scenario =>
+        {
+            scenario.ConfigureHttpContext(http => http.Features.Set<IHttpMaxRequestBodySizeFeature>(limit));
+            scenario.Post.Json(new { url = NewSite().Url("/") }).ToUrl(PostCrawlEndpoint.Route);
+            scenario.WithBearer(key.Secret);
+            scenario.StatusCodeShouldBe(202);
+        });
+
+        // Assert
+        limit.MaxRequestBodySize.Should().Be(1_000_000);
     }
 
     [Fact]

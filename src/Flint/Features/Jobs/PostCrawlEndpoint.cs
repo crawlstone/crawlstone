@@ -16,7 +16,10 @@ public static class PostCrawlEndpoint
 {
     public const string Route = "/api/v1/crawls";
 
+    private const int MaxBodyBytes = 1_000_000;
+
     [RecordedRequest(RequestKind.Crawl)]
+    [RequestSizeLimit(MaxBodyBytes)]
     [Authorize(Policies.Api)]
     [WolverinePost(Route, OperationId = "startCrawl")]
     public static async Task<Accepted<JobReference>> Post(

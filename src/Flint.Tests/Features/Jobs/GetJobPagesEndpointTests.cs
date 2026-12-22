@@ -108,6 +108,7 @@ public class GetJobPagesEndpointTests(JobsFixture fixture) : JobsTestBase(fixtur
 
     [Theory]
     [InlineData("?limit=201")]
+    [InlineData("?limit=ten")]
     [InlineData("?after=nonsense")]
     [InlineData("?state=broken")]
     [InlineData("?include=everything")]
