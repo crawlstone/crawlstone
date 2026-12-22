@@ -882,3 +882,8 @@ bUnit tests hold, S23 lands without a third look; its code reviewer looks at the
 - **UX23-10.** After "I have stored it" the focus is on "Rotate secret".
 - **UX23-11.** After the last "Show older" the focus is on the first entry that came.
 - **UX23-12.** An unknown `area` in the address counts as no filter.
+
+## S22 landed (2026-12-22)
+
+UX passed on the second look. Two notes, with F16: **UX22-7**, after "Try again" the focus goes to the new "Try again", or to "Issue key" when it helped;
+**UX22-8**, a rename or limit dialog whose key was revoked elsewhere leaves the focus on "Issue key" when it closes.

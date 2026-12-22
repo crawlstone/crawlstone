@@ -131,13 +131,13 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
+- Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, S22, S29A, F1 to F12. All reviewed but S22; RF12-1 to 3 were sent to the
   running F13.
 - S23 in slot 3: UX23-9 to 12 being fixed, then land without a third look, then its code reviewer (feature, medium).
 - S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX BLOCK, UX26-1 to 8 being fixed; then a second UX
   look, land, and its code reviewer (risky, high).
-- Running: eleven slices with leads. Locally F13 (slot 1) and S22 (slot 2), UX22-1 to 6 fixed,
-  in its second UX look, then land, then its code reviewer (feature, medium).
+- Running: eleven slices with leads. Locally F13 (slot 1) and the fixes of S23.
+- S22 has landed; its code reviewer (`dee2600^..e04f654`, feature, medium) runs.
 - Next, locally: F15 after F13, F14 and S26. F14, F16 and the rest have leads ("Slice leads"). S29A is done.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the

@@ -30,3 +30,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
   the receivers.
 - **S15:** `POST /v2/search`; an unknown path under `/api` answers a problem with 404 for every method.
 - **S18:** `POST /api/v1/map`; index `mt_doc_cachedpage_idx_host`, built at start.
+- **S22:** page `/api-keys`. No setting, table or package.
