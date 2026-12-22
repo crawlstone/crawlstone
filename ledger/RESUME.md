@@ -138,7 +138,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and S22 (slot 2), UX22-1 to 6 fixed,
   in its second UX look, then land, then its code reviewer (feature, medium).
-- Next, locally: F15 after F13, F14 and S26; F16 after S20 and S22. F14 and the rest have leads ("Slice leads"). S29A is done.
+- Next, locally: F15 after F13, F14 and S26. F14, F16 and the rest have leads ("Slice leads"). S29A is done.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
