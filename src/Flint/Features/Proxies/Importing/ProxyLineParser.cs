@@ -7,10 +7,6 @@ namespace Flint.Features.Proxies.Importing;
 /// <summary>Reads one line of a list. A problem never quotes the line.</summary>
 internal static partial class ProxyLineParser
 {
-    private const string Unknown = "Write it as host:port or host:port:user:password.";
-
-    private const string Ambiguous = "The address and the login can't be told apart. Add this proxy by itself.";
-
     private static readonly char[] Separators = ['\t', ';', ',', ' '];
 
     public static (ProxyDetails? Proxy, string? Problem) Parse(string line, ProxyScheme scheme)
@@ -34,9 +30,9 @@ internal static partial class ProxyLineParser
     }
 
     private static (ProxyDetails? Proxy, string? Problem) ResultOf(
-        (Fields? Fields, string? Problem) reading, ProxyScheme scheme)
+        (Fields? Fields, bool IsAmbiguous) reading, ProxyScheme scheme)
     {
-        if (reading.Fields is not { } fields) return (null, reading.Problem);
+        if (reading.Fields is not { } fields) return (null, ProblemOf(reading.IsAmbiguous, scheme));
 
         var proxy = new ProxyDetails(scheme, fields.Host, fields.Port)
         {
@@ -47,28 +43,38 @@ internal static partial class ProxyLineParser
         return (proxy, null);
     }
 
+    // Names the form that a password of digits can't upset, with the scheme the line would have had
+    private static string ProblemOf(bool isAmbiguous, ProxyScheme scheme)
+    {
+        var form = $"{scheme.ToString().ToLowerInvariant()}://user:password@host:port";
+
+        return isAmbiguous
+            ? $"The address and the login can't be told apart. Write it as {form} or add this proxy by itself."
+            : $"Write it as host:port or {form}.";
+    }
+
     // A password of digits reads like a port, and a port is stored and shown in clear: better no proxy than that one
-    private static (Fields? Fields, string? Problem) ReadLine(string text)
+    private static (Fields? Fields, bool IsAmbiguous) ReadLine(string text)
     {
         var readings = ReadingsOf(text);
-        if (readings.Count == 0) return (null, Unknown);
+        if (readings.Count == 0) return (null, false);
 
         var certain = readings.FirstOrDefault(
             reading => readings.All(other => other == reading || other.YieldsTo(reading)));
 
         return certain is { MayMissItsPort: false }
-            ? (certain, null)
-            : (null, Ambiguous);
+            ? (certain, false)
+            : (null, true);
     }
 
     // Behind a scheme the address follows the last @, and a special character of a password is written as its code
-    private static (Fields? Fields, string? Problem) ReadUrl(string text)
+    private static (Fields? Fields, bool IsAmbiguous) ReadUrl(string text)
     {
-        if (ReadBehindAt(text) is not { } fields) return (null, Unknown);
+        if (ReadBehindAt(text) is not { } fields) return (null, false);
 
         return IsLoginLikeAnAddress(text[..text.LastIndexOf('@')], fields)
-            ? (null, Ambiguous)
-            : (fields.Decoded(), null);
+            ? (null, true)
+            : (fields.Decoded(), false);
     }
 
     // Some write `http://host:port@user:password`, where a password would become the port

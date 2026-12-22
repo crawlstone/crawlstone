@@ -180,12 +180,26 @@ public class ProxyListTests : UnitTestBase
     public void Given_A_Password_That_Could_Be_The_Port_The_Line_Is_Refused_Without_Its_Text(string line)
     {
         // Act
-        var list = ProxyList.Parse(line, ProxyScheme.Socks5);
+        var list = ProxyList.Parse(line);
 
         // Assert
         list.Lines.Should().BeEmpty();
-        list.Problems.Should().Equal(
-            new ProxyLineProblem(1, "The address and the login can't be told apart. Add this proxy by itself."));
+        list.Problems.Should().Equal(new ProxyLineProblem(
+            1,
+            "The address and the login can't be told apart. "
+            + "Write it as http://user:password@host:port or add this proxy by itself."));
+    }
+
+    [Theory]
+    [InlineData(ProxyScheme.Http, "Write it as host:port or http://user:password@host:port.")]
+    [InlineData(ProxyScheme.Socks5, "Write it as host:port or socks5://user:password@host:port.")]
+    public void Given_A_Line_That_Is_No_Proxy_The_Form_That_Works_Is_Named(ProxyScheme scheme, string expected)
+    {
+        // Act
+        var list = ProxyList.Parse("anna", scheme);
+
+        // Assert
+        list.Problems.Should().Equal(new ProxyLineProblem(1, expected));
     }
 
     [Fact]
