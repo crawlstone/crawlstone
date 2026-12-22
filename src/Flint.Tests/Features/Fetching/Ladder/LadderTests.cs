@@ -192,6 +192,7 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 
         // Assert
         outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Attempts[0].Duration.Should().BeGreaterThanOrEqualTo(request.Timeout * 0.25);
         outcome.Attempts[0].Duration.Should().BeLessThanOrEqualTo(request.Timeout * 0.4 + TimeSpan.FromSeconds(1));
         outcome.Attempts[0].Reason.Should().StartWith("The page did not arrive within ");
     }
