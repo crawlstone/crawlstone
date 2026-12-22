@@ -18,8 +18,6 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private static readonly TimeSpan NewsInterval = TimeSpan.FromMilliseconds(500);
 
-    private static readonly TimeSpan TypingPause = TimeSpan.FromMilliseconds(300);
-
     private static readonly IReadOnlyList<string> Ranges = ["1h", "24h", DefaultRange, "30d", "all"];
 
     private static readonly IReadOnlyList<string> Kinds = ["", .. Enum.GetNames<RequestKind>()];
@@ -43,10 +41,6 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     private LiveRefresh? _live;
 
     private RowArrows? _arrows;
-
-    private string? _hostText;
-
-    private string? _searchText;
 
     // Where the rows shown begin; null while none are
     private DateTimeOffset? _newest;
@@ -136,8 +130,6 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         if (_provider is not null && filter == _filter) return;
 
         _filter = filter;
-        _hostText = Host;
-        _searchText = Search;
         _newest = null;
         _newCount = 0;
         _provider = (request, ct) => LoadAsync(filter, request, ct);
@@ -221,17 +213,6 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(name, chosen), replace: true);
         return Task.CompletedTask;
-    }
-
-    // Waits for a pause in the typing, so a word costs one query
-    private async Task TypeAsync(string name, string? value)
-    {
-        if (name == "host") _hostText = value;
-        else _searchText = value;
-
-        await Task.Delay(TypingPause, Time, _left.Token);
-        var typed = name == "host" ? _hostText : _searchText;
-        if (typed == value) await ShowAsync(name, value);
     }
 
     private Task ClearAsync()

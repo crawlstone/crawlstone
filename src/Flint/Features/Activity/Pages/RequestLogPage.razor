@@ -17,10 +17,10 @@
             <Select TValue="string" Value="@(Key ?? "")" ValueChanged='value => ShowAsync("key", value)'
                     Items="KeyValues" ItemText="KeyLabel" Label="API key" />
         }
-        <Input Value="@_hostText" ValueChanged='value => TypeAsync("host", value)' Type="InputType.Search"
-               Placeholder="Host" aria-label="Host" />
-        <Input Value="@_searchText" ValueChanged='value => TypeAsync("q", value)' Type="InputType.Search"
-               Placeholder="URL or host starts with" aria-label="URL or host starts with" />
+        <FilterInput Value="@Host" ValueChanged='value => ShowAsync("host", value)' Placeholder="Host"
+                     aria-label="Host" />
+        <FilterInput Value="@Search" ValueChanged='value => ShowAsync("q", value)' Placeholder="URL or host starts with"
+                     aria-label="URL or host starts with" />
         @if (ErrorReason is not null)
         {
             <span class="request-reason">@ErrorReason</span>
