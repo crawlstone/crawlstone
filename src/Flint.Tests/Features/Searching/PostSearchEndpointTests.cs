@@ -156,7 +156,7 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     public async Task Records_The_Query_And_No_Secret_Of_The_Scrape_Options()
     {
         // Arrange
-        var headers = new Dictionary<string, string> { ["Authorization"] = Searching.Text };
+        var headers = new Dictionary<string, string> { ["X-Api-Key"] = Searching.Text };
         var request = new { query = Searching.Query, scrape = new { request = new { headers } } };
 
         // Act
@@ -204,6 +204,29 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
         site.Requests.Should().BeEmpty();
         Body(result)["errors"]!["scrape.browser.actions"]![0]!.GetValue<string>().Should()
             .Be("A search takes no actions: they would run on every site it finds.");
+    }
+
+    [Theory]
+    [InlineData("Authorization")]
+    [InlineData("cookie")]
+    [InlineData("PROXY-AUTHORIZATION")]
+    public async Task Given_Credentials_For_The_Hits_It_Is_Refused_Before_A_Site_Is_Asked(string header)
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<p>{Searching.Text}</p>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+        var headers = new Dictionary<string, string> { [header] = Searching.Key };
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, scrape = new { request = new { headers } } }, 400);
+
+        // Assert
+        site.Requests.Should().BeEmpty();
+        Body(result)["errors"]!["scrape.request.headers"]![0]!.GetValue<string>().Should().Be(
+            "A search takes no `Authorization`, `Cookie` or `Proxy-Authorization`: "
+            + "they would go to every site it finds.");
+        result.ReadAsText().Should().NotContain(Searching.Key);
     }
 
     [Fact]

@@ -20,6 +20,9 @@ internal static partial class SearchRequestRules
 
     private const int MaxTimeoutMs = 300_000;
 
+    private static readonly HashSet<string> Credentials =
+        new(["Authorization", "Cookie", "Proxy-Authorization"], StringComparer.OrdinalIgnoreCase);
+
     private static readonly Uri AnyPage = new("https://example.org/");
 
     /// <summary>The request as searched: one line of query, each source once, domains as URLs hold them.</summary>
@@ -37,7 +40,8 @@ internal static partial class SearchRequestRules
             ("includeDomains", ProblemOfDomains(request.IncludeDomains)),
             ("excludeDomains", ProblemOfDomains(request.ExcludeDomains)),
             ("timeoutMs", ProblemOfTimeout(request.TimeoutMs)),
-            ("scrape.browser.actions", ProblemOf(request.Scrape))
+            ("scrape.browser.actions", ProblemOfActions(request.Scrape)),
+            ("scrape.request.headers", ProblemOfHeaders(request.Scrape))
         );
 
         if (request.Scrape is { } scrape) Check(scrape);
@@ -106,9 +110,16 @@ internal static partial class SearchRequestRules
         };
 
     // A form of one site is none of the next, and nobody chose the sites a search finds
-    private static string? ProblemOf(ScrapeOptions? scrape) =>
+    private static string? ProblemOfActions(ScrapeOptions? scrape) =>
         scrape?.Browser is { Actions.Count: > 0 }
             ? "A search takes no actions: they would run on every site it finds."
+            : null;
+
+    // For the same reason: a password would go to whatever sites the search finds. Never quotes a value
+    private static string? ProblemOfHeaders(ScrapeOptions? scrape) =>
+        scrape is { Request.Headers: { } headers } && headers.Keys.Any(Credentials.Contains)
+            ? "A search takes no `Authorization`, `Cookie` or `Proxy-Authorization`: "
+                + "they would go to every site it finds."
             : null;
 
     private static string? ProblemOfCountry(string? country) =>

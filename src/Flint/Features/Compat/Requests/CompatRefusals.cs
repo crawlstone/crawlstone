@@ -26,7 +26,8 @@ internal static class CompatRefusals
             // And those of a search
             ["timeRange"] = "tbs",
             ["timeoutMs"] = "timeout",
-            ["scrape.browser.actions"] = "scrapeOptions.actions"
+            ["scrape.browser.actions"] = "scrapeOptions.actions",
+            ["scrape.request.headers"] = "scrapeOptions.headers"
         };
 
     public static FlintException Of(string message, Exception? inner = null) =>

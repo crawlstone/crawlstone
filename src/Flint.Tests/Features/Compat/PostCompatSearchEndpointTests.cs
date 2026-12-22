@@ -95,6 +95,12 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     [InlineData(
         """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "actions": [{ "type": "scrape" }] } }""",
         "scrapeOptions.actions")]
+    [InlineData(
+        """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "headers": { "Cookie": "a=b" } } }""",
+        "scrapeOptions.headers")]
+    [InlineData(
+        """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "headers": { "authorization": "a" } } }""",
+        "scrapeOptions.headers")]
     public async Task Given_A_Broken_Request_The_Refusal_Names_The_Field(string request, string field)
     {
         // Act
