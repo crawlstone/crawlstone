@@ -202,10 +202,10 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
     }
 
     [Theory]
-    [InlineData(false, JobPageState.Dispatched)]
-    [InlineData(true, JobPageState.Completed)]
+    [InlineData(false, JobPageState.Dispatched, 1)]
+    [InlineData(true, JobPageState.Completed, 0)]
     public async Task Given_A_Crawl_That_Reads_Sitemaps_Its_Start_Is_Tried_Again_Unless_Its_Actions_Have_Run(
-        bool hasActions, JobPageState expected)
+        bool hasActions, JobPageState expected, int again)
     {
         // Arrange
         var site = _fixture.Site
@@ -218,9 +218,11 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         // Act
         await Host.StopAsync(Ct);
         var state = await StateOfPageAsync(job.Id);
+        var messages = await ScalarAsync<long>(SentAgain);
 
         // Assert
         state.Should().Be(expected);
+        messages.Should().Be(again);
     }
 
     private async Task<JobPageState> StateOfPageAsync(Guid jobId) =>
