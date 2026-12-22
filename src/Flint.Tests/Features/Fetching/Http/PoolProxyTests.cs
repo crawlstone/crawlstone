@@ -320,6 +320,46 @@ public class PoolProxyTests : NetworkTestBase
     }
 
     [Theory]
+    [InlineData(403)]
+    [InlineData(407)]
+    public async Task Given_A_Proxy_Without_Tunnels_To_The_Site_Its_Own_429_Is_Not_The_Sites(int refusal)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            ForbidTunnelsWith = refusal,
+            RefuseWith = 429
+        };
+
+        // Act
+        var fault = await FaultOfAsync(Site.NewHost().Url("/"), proxy.Address);
+
+        // Assert
+        fault.Should().Be(ProxyFault.RefusedSite);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Without_Tunnels_And_A_Site_Whose_Https_Never_Answers_Its_429_Stands()
+    {
+        // Arrange
+        using var full = new FullListener();
+        await using var proxy = new TestProxy
+        {
+            ForbidTunnelsWith = 403,
+            SecurePort = full.Port
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Status(429));
+        var visit = VisitTo(host.Url("/"), Egress.Through(EgressProxies.At(proxy.Address)));
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(429);
+    }
+
+    [Theory]
     [MemberData(nameof(Refused))]
     public async Task Given_A_Refused_Host_A_Proxy_Of_The_Pool_Is_Not_Asked(string host)
     {

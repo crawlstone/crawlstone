@@ -15,7 +15,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
         if (visit.Carrier is not { } proxy) return;
 
         if (answer.StatusCode is 429 or 502 or 503 or 504)
-            await EnsureSiteIsReachedAsync(visit, cancellationToken);
+            await EnsureSiteIsReachedAsync(visit, answer.StatusCode, cancellationToken);
         else
             network.NoteCarried(proxy);
     }
@@ -35,10 +35,21 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     }
 
     // A proxy that does not reach the site, or has too many requests, opens no tunnel to it either
-    private async Task EnsureSiteIsReachedAsync(HttpVisit visit, CancellationToken cancellationToken)
+    private async Task EnsureSiteIsReachedAsync(HttpVisit visit, int status, CancellationToken cancellationToken)
     {
         var failure = await FindFailureAsync(visit, cancellationToken);
-        if (failure is not null && !HasRuleAgainstTunnels(failure)) throw failure;
+        if (failure is null) return;
+        if (!HasRuleAgainstTunnels(failure)) throw failure;
+        if (status is 429) await EnsureProxyIsNotBusyAsync(visit, cancellationToken);
+    }
+
+    // The rule hides that it has too many requests; anything but a clear word leaves the answer with the site
+    private async Task EnsureProxyIsNotBusyAsync(HttpVisit visit, CancellationToken cancellationToken)
+    {
+        var failure = await network.FindSecureFailureAsync(
+            visit.Url.IdnHost, visit.Egress, ProxyLogins.QuestionLimit, cancellationToken);
+
+        if (failure is not null && NetworkFailures.IsBusy(failure)) throw failure;
     }
 
     // It took the password with the request, so one it refuses for a tunnel is a rule as well

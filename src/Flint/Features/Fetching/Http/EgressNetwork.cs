@@ -16,6 +16,8 @@ internal sealed class EgressNetwork(
 {
     private const string Socks5 = "socks5";
 
+    private const int SecurePort = 443;
+
     private readonly ProxyContacts _contacts = new(clock, testability);
 
     private readonly Uri? _systemProxy = egressOptions.Value.SystemProxyAddress;
@@ -81,6 +83,14 @@ internal sealed class EgressNetwork(
             return failure;
         }
     }
+
+    /// <summary>
+    /// The same for the port of https, for a proxy with a rule against others. The site may have none there, so only
+    /// what the proxy says of itself counts.
+    /// </summary>
+    public Task<FlintException?> FindSecureFailureAsync(
+        string host, Egress egress, TimeSpan limit, CancellationToken cancellationToken) =>
+        FindFailureAsync(new DnsEndPoint(host, SecurePort), egress, cancellationToken, limit);
 
     /// <summary>A connection to a site: to an address just checked, or through the system proxy.</summary>
     public Task<Stream> DialSiteAsync(

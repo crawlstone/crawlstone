@@ -57,6 +57,10 @@ internal static class NetworkFailures
     public static bool IsForbidden(FlintException failure) =>
         Chain(failure).OfType<ProxyFaultException>().Any(exception => exception.IsForbidden);
 
+    /// <summary>Whether the proxy says itself that it has too many requests.</summary>
+    public static bool IsBusy(FlintException failure) =>
+        Chain(failure).OfType<ProxyFaultException>().Any(exception => exception.IsBusy);
+
     // The check of a certificate throws by itself, an alert of the other side arrives as the cause
     private static bool IsUntrusted(FlintException failure) =>
         Chain(failure).OfType<AuthenticationException>().Any(exception => exception.InnerException is null);

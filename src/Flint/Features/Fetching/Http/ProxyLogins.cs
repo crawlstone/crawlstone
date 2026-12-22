@@ -17,9 +17,7 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
     private static readonly TimeSpan LongestMemory = TimeSpan.FromHours(1);
 
     // For each step of a question, since whoever waits for a robots.txt gives up after five seconds
-    private static readonly TimeSpan QuestionLimit = TimeSpan.FromSeconds(2);
-
-    private const int SecurePort = 443;
+    public static readonly TimeSpan QuestionLimit = TimeSpan.FromSeconds(2);
 
     private const int MostProxies = 10_000;
 
@@ -62,12 +60,10 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         var egress = Egress.Through(proxy);
         var site = new DnsEndPoint(url.IdnHost, url.Port);
         var failure = await network.FindFailureAsync(site, egress, cancellationToken, QuestionLimit);
-        if (failure is null || !NetworkFailures.IsForbidden(failure)) return failure;
 
-        // Many proxies open tunnels to this port alone
-        var secureSite = new DnsEndPoint(url.IdnHost, SecurePort);
-
-        return await network.FindFailureAsync(secureSite, egress, cancellationToken, QuestionLimit);
+        return failure is not null && NetworkFailures.IsForbidden(failure)
+            ? await network.FindSecureFailureAsync(url.IdnHost, egress, QuestionLimit, cancellationToken)
+            : failure;
     }
 
     // One that wants a password for tunnels may take pages without, and hand it to the site if it got it

@@ -8,4 +8,7 @@ internal sealed class ProxyFaultException(ProxyFault fault, string message, Exce
 
     /// <summary>Whether it turned the connection down by a rule of its own, without having tried the site.</summary>
     public bool IsForbidden { get; init; }
+
+    /// <summary>Whether it has too many requests, so that it would have turned down any site.</summary>
+    public bool IsBusy { get; init; }
 }
