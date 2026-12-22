@@ -3,6 +3,9 @@
 Result: **BLOCK** (one finding: typed letters get lost on a slow line). Second look, only at what changed since
 85c1359, on `slice/S09` at 71e2f24. Chromium only, app in Development on 5110 with database `flint_s1`.
 
+Builder's fix, not yet reviewed: finding 1 is fixed, `typing.js` at 25, 75 and 200 ms kept all 120 tries whole and
+`keys.js` passed on three fresh starts.
+
 History: the first review (fd4a0d6) was **BLOCK**: No access named no group, and the error document had no retry.
 
 ## Blocking
