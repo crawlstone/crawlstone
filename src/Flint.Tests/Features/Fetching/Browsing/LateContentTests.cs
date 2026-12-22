@@ -37,6 +37,10 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData(Veil + "<div id=\"__nuxt\"><div>Loading...</div></div>")]
     [InlineData("<nav><a href=\"/\">Home</a></nav><main>Loading\n            this page\n            for you\n"
         + "            in a moment\n            please wait\n            a little</main>")]
+    [InlineData("<header><site-menu><template shadowrootmode=\"open\"><a href=\"/\">Home</a></template></site-menu></header>"
+        + "<main>Loading...</main>")]
+    [InlineData("<main>Loading...</main><form role=\"dialog\">Cookies <button>OK</button></form>")]
+    [InlineData("<nav>Home</nav><main>Loading...</main><form class=\"cookie-banner\"><input type=\"checkbox\"></form>")]
     [InlineData("<main id=\"content\">Einen Moment noch</main>")]
     [InlineData("<h1>Shop</h1><main aria-busy=\"true\"></main>")]
     [InlineData("<h1>Shop</h1><progress></progress>")]
@@ -112,12 +116,13 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<div>", "</div><a href=\"/a\"><h2>Kabine</h2></a><a href=\"/b\"><h2>Sessel</h2></a>")]
     [InlineData("<div>", "</div><a href=\"/a\"><img src=\"/a.png\"></a><a href=\"/b\"><img src=\"/b.png\"></a>")]
     [InlineData("<div>", "</div><article class=\"category-cookies cookie-post\">" + Imprint + "</article>")]
+    [InlineData("<nav>", "</nav><form role=\"search\"><input name=\"q\"><button>Suche</button></form>")]
     [InlineData("<nav>", "</nav><form><h1>Suche</h1><select name=\"matches\"></select><input name=\"localName\"></form>")]
     [InlineData("<aside>", "</aside><section><header><h1>todos</h1><input></header><main></main></section>")]
     [InlineData("<main>", "</main>")]
     [InlineData("<body class=\"nav menu\"><p>" + Imprint + "</p><div>", "</div>")]
     [InlineData("<nav>" + Spinner, "</nav><main><h1>Shop</h1><p>Geschlossen</p></main>")]
-    public async Task Given_A_Menu_Beside_A_Short_Part_That_Is_Finished_It_Is_Not_Waited_For(string start, string end)
+    public async Task Given_A_Menu_Beside_A_Short_Finished_Part_It_Is_Not_Waited_For(string start, string end)
     {
         // Act
         var page = await LoadAsync(PageAt(Late($"{start}{Links}{end}", 3_000)));

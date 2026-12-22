@@ -62,8 +62,10 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             return isLoaded && isShown(element) && box.width * box.height > innerWidth * innerHeight / 8;
           };
 
+          const boxOf = element => Element.prototype.getBoundingClientRect.call(element);
+          const hasRoom = element => boxOf(element).width * boxOf(element).height > 0;
           const isPinned = element => {
-            const box = element.getBoundingClientRect();
+            const box = boxOf(element);
             return getComputedStyle(element).position === 'fixed'
               && box.width * box.height < innerWidth * innerHeight / 2;
           };
@@ -85,6 +87,11 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               || (!inMain && isNamedFrame(element)))
             && !element.querySelector(mains);
 
+          const isFormOfFrame = form => {
+            const names = (Element.prototype.getAttribute.call(form, 'class') ?? '').split(/\s+/);
+            return is(form, menus) || isPinned(form) || names.some(name => consentName.test(name));
+          };
+
           // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
           const readOwn = () => {
             const own = { text: 0, hasMain: false, hasFrame: false, isPart: false, inMain: [], beside: [] };
@@ -92,10 +99,13 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             while (waiting.length > 0 && own.text < enough) {
               const [node, inMain, inLink] = waiting.pop();
               if (isForm(node)) {
-                const isLeftOut = !isShown(node) || is(node, inMain ? menus : frames);
-                const fields = isLeftOut ? [] : [...childrenOf.call(node)];
-                if (!isLeftOut) (inMain ? own.inMain : own.beside).push(node);
-                for (const field of fields.reverse()) waiting.push([field, inMain, inLink]);
+                if (!isShown(node)) continue;
+                if (isFormOfFrame(node)) {
+                  own.hasFrame ||= hasRoom(node);
+                  continue;
+                }
+                (inMain ? own.inMain : own.beside).push(node);
+                for (const field of [...childrenOf.call(node)].reverse()) waiting.push([field, inMain, inLink]);
                 continue;
               }
               if (node.nodeType === Node.TEXT_NODE) {
@@ -107,7 +117,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               if (node.nodeType === Node.ELEMENT_NODE) {
                 if (node.matches(silent) || !isShown(node)) continue;
                 if (isFrame(node, inMain)) {
-                  own.hasFrame ||= textIn(node) > 0;
+                  own.hasFrame ||= hasRoom(node);
                   continue;
                 }
               }
