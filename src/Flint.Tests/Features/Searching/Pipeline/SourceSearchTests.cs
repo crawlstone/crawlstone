@@ -254,7 +254,7 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
         // Assert
         outcome.Hits.Should().ContainSingle();
         outcome.Warnings.Should().Equal(
-            "SearXNG gave no further page: it found nothing new, since engines it asked did not answer.");
+            "SearXNG gave no further page: it found nothing new, and some engines it asked did not answer.");
     }
 
     [Fact]

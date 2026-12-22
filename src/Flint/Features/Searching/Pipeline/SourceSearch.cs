@@ -109,8 +109,8 @@ internal sealed class SourceSearch(
             // Without a failure these were simply all
             if (page > 1 && result.HasFailedEngines)
                 warnings.Add(
-                    $"{ProviderNames.Of(provider.Kind)} gave no further page: it found nothing new, since engines it "
-                    + "asked did not answer.");
+                    $"{ProviderNames.Of(provider.Kind)} gave no further page: it found nothing new, and some "
+                    + "engines it asked did not answer.");
             break;
         }
 
