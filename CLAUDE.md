@@ -160,6 +160,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A page's words for an enum come from `Components/Words/EnumLabels.cs`; a new value needs its label there.
 - `value="@..."` beside `@oninput` loses typed letters when the server is away: an older render overwrites newer
   typing. Bind with `@bind:get`, `@bind:set` and `@bind:event="oninput"`; `tools/qa/typing.js` shows it.
+- A filter the query string holds is a `FilterInput`: a page that writes its own navigation back into a field
+  overwrites newer typing.
+- Pages are not prerendered, so a host test sees no page content: test a page's content with bUnit.
 - PdfPig runs only in `DocumentWorker`, a process `DocumentProcess` starts through `StartupHook`: a PDF of 800 bytes
   overflows its stack, and `PdfDocument.Open` takes no token. Nothing in that process may expect the host, its settings
   or its secrets. Only the parser tests, on documents they made, call `PdfParser` in their own process.
