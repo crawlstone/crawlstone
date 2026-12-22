@@ -89,9 +89,7 @@ internal sealed class HitScraper(IScraper scraper, IOptionsMonitor<SearchOptions
         catch (Exception exception) when (
             exception is not OperationCanceledException || !deadline.Token.IsCancellationRequested)
         {
-            logger.LogError(
-                "The scrape of a search hit at {Host} failed with {Exception}",
-                new Uri(address).Host, exception.GetType().Name);
+            logger.LogError("The scrape of a search hit failed with {Exception}", exception.GetType().Name);
             scraped.Failures[address] = "It failed unexpectedly.";
         }
     }
