@@ -83,10 +83,10 @@ public static class PdfFurniture
     {
         var regions = page.Regions
             .Select(region => region with { Lines = [.. region.Lines.Where(line => !IsFurniture(line, region))] })
+            .Where(region => region.Table is not null || region.Lines.Count > 0)
             .ToList();
-        var isEmpty = regions.All(region => region.Table is null && region.Lines.Count == 0);
 
-        return isEmpty
+        return regions.Count == 0
             ? page
             : page with { Regions = regions };
 

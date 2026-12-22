@@ -33,7 +33,7 @@ public static class PdfTables
         return
         [
             .. tables
-                .Select(table => Taken(table, words))
+                .Select(table => Taken(table, words, page))
                 .OfType<PdfTable>()
         ];
     }
@@ -53,7 +53,7 @@ public static class PdfTables
     }
 
     // The words in its cells leave the text around it; one between the cells stays there
-    private static PdfTable? Taken(Table table, List<PdfWord> words)
+    private static PdfTable? Taken(Table table, List<PdfWord> words, Page page)
     {
         // Tabula fills its rows up with cells of no size
         var cells = table.Rows
@@ -61,11 +61,18 @@ public static class PdfTables
             .Select(cell => cell.BoundingBox)
             .Where(cell => cell.Width > 0 && cell.Height > 0)
             .ToList();
-        if (PdfGrid.Of(cells) is not { } grid) return null;
+        if (PdfGrid.Of(cells) is not { } level) return null;
 
-        var held = words
-            .Where(word => grid.PlaceOf(word.Place) is not null)
-            .ToLookup(word => grid.PlaceOf(word.Place)!);
+        // Its rows run as the words in most of its cells do
+        var angle = AngleOf(HeldBy(level, words, word => word.Place));
+        var axes = new PdfAxes(angle, page);
+        var grid = angle == 0 ? level : PdfGrid.Of([.. cells.Select(axes.Turned)]);
+        if (grid is null) return null;
+
+        var held = HeldBy(grid, words, word => axes.Turned(word.Place));
+        var area = axes.Turned(table.BoundingBox);
+        if (IsWithinText(area, words.Where(word => word.Angle == angle), held)) return null;
+
         var rows = held
             .Select(cell => cell.Key.Row)
             .ToHashSet();
@@ -84,8 +91,54 @@ public static class PdfTables
             .Select(row => LinesOf(row, columns.Order(), held))
             .ToList();
 
-        return new PdfTable(table.BoundingBox.Top, [lines[0], .. lines.Skip(1).SelectMany(PdfStackedRows.Of)]);
+        return new PdfTable(area.Top, [lines[0], .. lines.Skip(1).SelectMany(PdfStackedRows.Of)])
+        {
+            Angle = angle
+        };
     }
+
+    // Lines that begin left of the cells and go on between them have boxes to fill in at their end
+    private static bool IsWithinText(
+        PdfRectangle table, IEnumerable<PdfWord> words, ILookup<PdfPlace, PdfWord> held)
+    {
+        var taken = held
+            .SelectMany(cell => cell)
+            .ToHashSet<PdfWord>(ReferenceEqualityComparer.Instance);
+        var lines = words
+            .Where(word => word.Baseline > table.Bottom && word.Baseline < table.Top && !taken.Contains(word))
+            .GroupBy(word => Math.Round(word.Baseline));
+
+        return lines.Any(IsCut);
+
+        bool IsCut(IEnumerable<PdfWord> line)
+        {
+            var ordered = line
+                .OrderBy(word => word.Left)
+                .ToList();
+            var inside = ordered.FindIndex(word => word.Left > table.Left);
+
+            return inside > 0
+                && ordered[inside].Left < table.Right
+                && ordered[inside].Left - ordered[inside - 1].Right < ordered[inside].Size;
+        }
+    }
+
+    private static ILookup<PdfPlace, PdfWord> HeldBy(
+        PdfGrid grid, List<PdfWord> words, Func<PdfWord, PdfPoint> pointOf) =>
+        words
+            .Select(word => (Word: word, Place: grid.PlaceOf(pointOf(word))))
+            .Where(found => found.Place is not null)
+            .ToLookup(found => found.Place!, found => found.Word);
+
+    // Rules stand along the page, so a table in any other direction is a drawing
+    private static double AngleOf(ILookup<PdfPlace, PdfWord> held) =>
+        held
+            .CountBy(cell => cell.MaxBy(word => word.Text.Length)!.Angle)
+            .Where(angle => angle.Key % 90 == 0)
+            .OrderBy(angle => angle.Key)
+            .DefaultIfEmpty()
+            .MaxBy(angle => angle.Value)
+            .Key;
 
     // A cell that goes on below or to the right stands once, where it starts
     private static IReadOnlyList<IReadOnlyList<PdfLine>> LinesOf(

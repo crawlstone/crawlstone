@@ -40,6 +40,24 @@ public static class RawPdf
             [Catalog, $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {count} >>", "null", Stream(Text), Font, .. pages]);
     }
 
+    /// <summary>A page for each of the contents.</summary>
+    public static byte[] Pages(params string[] contents)
+    {
+        var kids = contents.Select((_, index) => $"{6 + 2 * index} 0 R");
+        var pages = contents.SelectMany((content, index) => new[]
+        {
+            $"{Page.Replace("/Contents 4", $"/Contents {7 + 2 * index}")} >> >>",
+            Stream(content)
+        });
+
+        return Of(
+            "",
+            [
+                Catalog, $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {contents.Length} >>",
+                "null", "null", Font, .. pages
+            ]);
+    }
+
     /// <summary>Nodes of the page tree, each of which holds the next and the last the first.</summary>
     public static byte[] LoopingPageTree(int nodes)
     {

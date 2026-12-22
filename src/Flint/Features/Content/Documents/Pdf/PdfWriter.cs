@@ -8,6 +8,12 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     // Longer than this, or a sentence, is no heading
     private const int MaxHeading = 200;
 
+    // Turned text of fewer lines is a stamp, however large it is
+    private const int MinAside = 3;
+
+    // In sizes of the font, more than a stretched space
+    private const double MinCellGap = 2;
+
     // A line that ends before this part of the width is the last one of its paragraph
     private const double ShortLine = 0.8;
 
@@ -15,8 +21,8 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
 
     private readonly PdfLists _lists = new(html);
 
-    // Turned text of the last page, which waits until the sentence there has ended
-    private IReadOnlyList<PdfRegion> _asides = [];
+    // Turned text of the pages so far, which waits until the sentence or the list there has ended
+    private List<PdfRegion> _asides = [];
 
     public void Write(PdfPage page)
     {
@@ -28,9 +34,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
                 WriteText(region.Lines);
         }
 
-        // Those of the page before have waited for as long as a page
-        if (_asides.Count > 0) EndText();
-        _asides = [.. page.Regions.Where(region => region.IsAside)];
+        _asides.AddRange(page.Regions.Where(region => region.IsAside));
     }
 
     /// <summary>Ends what the last page left open.</summary>
@@ -110,13 +114,49 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
         var asides = _asides;
         _asides = [];
 
-        foreach (var line in asides.SelectMany(region => region.Lines))
+        foreach (var aside in asides)
         {
-            _paragraph.Add(line.Words);
+            WriteAside(aside);
+        }
+    }
+
+    private void WriteAside(PdfRegion aside)
+    {
+        if (aside.Table is { } table)
+        {
+            WriteTable(table);
+        }
+        else if (aside.Lines.Count(IsLabel) * 2 > aside.Lines.Count)
+        {
+            // The names below the columns of a figure make one paragraph, or there would be one for each
+            foreach (var line in aside.Lines)
+            {
+                _paragraph.Add(line.Words);
+            }
+        }
+        else if (aside.Lines.Count >= MinAside && aside.Lines.Count(HasCells) * 2 <= aside.Lines.Count)
+        {
+            WriteText(aside.Lines);
+        }
+        else
+        {
+            foreach (var line in aside.Lines)
+            {
+                StartParagraph(line);
+            }
         }
 
-        EndParagraph();
+        EndText();
     }
+
+    // A row of a table without rules
+    private static bool HasCells(PdfLine line) =>
+        line.Words
+            .Zip(line.Words.Skip(1))
+            .Any(pair => pair.Second.Left - pair.First.Right > MinCellGap * line.Size);
+
+    // One word, or the same one below each of the figures beside each other
+    private static bool IsLabel(PdfLine line) => line.Words.All(word => word.Text == line.Words[0].Text);
 
     private void EndParagraph()
     {

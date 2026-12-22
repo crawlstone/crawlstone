@@ -36,18 +36,23 @@ public static class PdfPageReader
         }
 
         var main = MainAngleOf(words);
-        var tables = main == 0 ? PdfTables.Of(page, words) : [];
-        var turned = words
-            .Where(word => word.Angle != main)
-            .GroupBy(word => word.Angle)
-            .OrderBy(others => others.Key);
+        var tables = PdfTables
+            .Of(page, words)
+            .ToLookup(table => table.Angle);
+        var texts = words.ToLookup(word => word.Angle);
+        var turned = texts
+            .Select(text => text.Key)
+            .Union(tables.Select(found => found.Key))
+            .Where(angle => angle != main)
+            .Order();
 
-        return new PdfPage(
-            number,
-            [
-                .. RegionsOf(words.Where(word => word.Angle == main), tables, new PdfAxes(main, page)),
-                .. turned.SelectMany(others => AsidesOf(others, page))
-            ]);
+        return new PdfPage(number, [.. RegionsAt(main), .. turned.SelectMany(AsidesAt)]);
+
+        IReadOnlyList<PdfRegion> RegionsAt(double angle) =>
+            RegionsOf(texts[angle], tables[angle], new PdfAxes(angle, page));
+
+        IEnumerable<PdfRegion> AsidesAt(double angle) =>
+            RegionsAt(angle).Select(region => region with { IsAside = true });
     }
 
     // The names of what a figure shows can have more letters than the text below it
@@ -61,10 +66,6 @@ public static class PdfPageReader
             ? 0
             : letters.MaxBy(counted => counted.Value).Key;
     }
-
-    private static IEnumerable<PdfRegion> AsidesOf(IGrouping<double, PdfWord> turned, Page page) =>
-        RegionsOf(turned, [], new PdfAxes(turned.Key, page))
-            .Select(region => region with { IsAside = true });
 
     // On one thread, the others are for the documents beside it
     private static NearestNeighbourWordExtractor.NearestNeighbourWordExtractorOptions WordOptions() =>
@@ -135,7 +136,7 @@ public static class PdfPageReader
 
     // The text above a table is read, then the table, then the text below it
     private static IReadOnlyList<PdfRegion> RegionsOf(
-        IEnumerable<PdfWord> words, IReadOnlyList<PdfTable> tables, PdfAxes axes)
+        IEnumerable<PdfWord> words, IEnumerable<PdfTable> tables, PdfAxes axes)
     {
         var regions = new List<PdfRegion>();
         var rest = words.ToList();

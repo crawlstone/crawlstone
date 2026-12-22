@@ -79,6 +79,85 @@ public class PdfPageReaderTests : UnitTestBase
         document.Markdown.Should().Be("The community, and its members\n");
     }
 
+    [Theory]
+    [InlineData("0 1 -1 0 30 300")]
+    [InlineData("0.707 0.707 -0.707 0.707 200 300")]
+    public void Given_A_Turned_Stamp_On_Each_Page_A_Sentence_Goes_On_Over_Their_Ends(string stamp)
+    {
+        // Arrange
+        var pdf = RawPdf.Pages(
+            Text(stamp, "Draft") + Text("1 0 0 1 72 400", "The motor turns the wheel, and the wheel moves the wa-"),
+            Text(stamp, "Draft") + Text("1 0 0 1 72 400", "ter from the well into the tank, from where it runs to"),
+            Text(stamp, "Draft") + Text("1 0 0 1 72 400", "the house and the garden."));
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().StartWith(
+            "The motor turns the wheel, and the wheel moves the water from the well into the tank, from where it runs"
+            + " to the house and the garden.\n");
+    }
+
+    [Fact]
+    public void Given_A_Turned_Stamp_On_Each_Page_A_List_Goes_On_Over_Their_Ends()
+    {
+        // Arrange
+        var pages = new[] { "one", "two", "three" }
+            .Select(item => Text("0.707 0.707 -0.707 0.707 200 300", "Draft") + Text("1 0 0 1 72 400", $"- {item}"));
+
+        // Act
+        var document = Parse(RawPdf.Pages([.. pages]));
+
+        // Assert
+        document.Markdown.Should().StartWith("- one\n- two\n- three\n");
+    }
+
+    [Fact]
+    public void Given_A_Turned_Table_Below_Level_Text_It_Keeps_Its_Rows_And_Columns()
+    {
+        // Arrange
+        var pdf = RawPdf.OnePage(
+            Text("1 0 0 1 72 100", "The table shows the parts.")
+            + "q 0 1 -1 0 500 200 cm 0 40 200 20 re 200 40 100 20 re 0 20 200 20 re 200 20 100 20 re"
+            + " 0 0 200 20 re 200 0 100 20 re S "
+            + Text("1 0 0 1 6 46", "Name of the part") + Text("1 0 0 1 206 46", "Price")
+            + Text("1 0 0 1 6 26", "Motor of the pump") + Text("1 0 0 1 206 26", "120")
+            + Text("1 0 0 1 6 6", "Wheel of the pump") + Text("1 0 0 1 206 6", "35") + "Q");
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be(
+            """
+            The table shows the parts.
+
+            | Name of the part | Price |
+            | --- | --- |
+            | Motor of the pump | 120 |
+            | Wheel of the pump | 35 |
+
+            """);
+    }
+
+    [Fact]
+    public void Given_Turned_Rows_Without_Rules_Each_Is_A_Paragraph()
+    {
+        // Arrange
+        var pdf = RawPdf.OnePage(
+            Text("1 0 0 1 72 100", "The table shows the parts.")
+            + Text("0 1 -1 0 400 200", "Motor") + Text("0 1 -1 0 400 400", "120")
+            + Text("0 1 -1 0 420 200", "Wheel") + Text("0 1 -1 0 420 400", "35")
+            + Text("0 1 -1 0 440 200", "Valve") + Text("0 1 -1 0 440 400", "7"));
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be("The table shows the parts.\n\nMotor 120\n\nWheel 35\n\nValve 7\n");
+    }
+
     private static string Text(string matrix, string text) => $"BT /F1 12 Tf {matrix} Tm ({text}) Tj ET ";
 
     private static ParsedDocument Parse(byte[] pdf) => PdfParser.Parse(pdf, int.MaxValue);
