@@ -35,7 +35,7 @@
         <ul class="scraped-warnings" aria-label="Warnings">
             @foreach (var warning in Result.Warnings)
             {
-                <li><Icon Name="IconName.TriangleExclamationPoint" /><span>@warning</span></li>
+                <li><Icon Name="IconName.TriangleExclamationPoint" /><span>@PlaygroundWords.Sentence(warning)</span></li>
             }
         </ul>
     }
@@ -132,13 +132,14 @@
         @if (Result.Screenshot is { } screenshot)
         {
             <TabItem Value="screenshot" Title="Screenshot">
-                <Screenshot File="screenshot" Alt="@($"Screenshot of {Result.FinalUrl.Host}")" />
+                <Screenshot File="screenshot" Alt="@($"Screenshot of {Result.FinalUrl.Host}")"
+                            FileName="@FileNameOf("screenshot")" />
             </TabItem>
         }
         @if (Result.Actions is { } actions)
         {
             <TabItem Value="actions" Title="Actions">
-                <ActionOutputsView Outputs="actions" />
+                <ActionOutputsView Outputs="actions" Host="@FileHost" />
             </TabItem>
         }
     </Tabs>

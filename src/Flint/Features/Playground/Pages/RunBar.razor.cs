@@ -1,5 +1,4 @@
 using Flint.Components.Ui.DataDisplay;
-using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Playground.Snippets;
@@ -14,8 +13,6 @@ public sealed partial class RunBar
     private const string Curl = "cURL";
 
     private const string CSharp = "C#";
-
-    private Input? _input;
 
     private Button? _start;
 
@@ -71,8 +68,6 @@ public sealed partial class RunBar
             $"Copy as {CSharp}", IconName.Code,
             OnSelect: EventCallback.Factory.Create(this, () => CopyAsync(CSharp, snippet => snippet.CSharp)))
     ];
-
-    public ValueTask FocusFieldAsync() => _input?.FocusAsync() ?? ValueTask.CompletedTask;
 
     // The button shows it is busy, but Enter in the field submits all the same
     private Task StartAsync() =>

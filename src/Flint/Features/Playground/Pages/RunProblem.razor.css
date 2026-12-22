@@ -18,6 +18,11 @@
     overflow-wrap: anywhere;
 }
 
+.problem ::deep .problem-retry {
+    justify-self: start;
+    margin-block-start: var(--space-2);
+}
+
 .problem h2 {
     font-size: var(--text-base);
     line-height: var(--leading-base);

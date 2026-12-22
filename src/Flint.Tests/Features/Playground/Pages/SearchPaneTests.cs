@@ -1,6 +1,8 @@
+using Bunit.TestDoubles;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Playground.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Playground.Pages;
 
@@ -102,9 +104,12 @@ public class SearchPaneTests : PlaygroundPageTestBase
 
         // Act
         await cut.Button("Scrape this page").ClickAsync();
+        var history = Services.GetRequiredService<BunitNavigationManager>().History;
 
         // Assert
         cut.Labelled("Address").GetAttribute("value").Should().Be(Playground.Address);
+        FocusedLast.Should().Be(".bar input");
+        history.First().Options.ReplaceHistoryEntry.Should().BeFalse();
         Scraper.Asked.Should().BeEmpty();
     }
 }

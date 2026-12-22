@@ -11,6 +11,6 @@ internal static class PlaygroundErrors
     /// <summary>The refusal's messages by field, none for a failure of another kind.</summary>
     public static IReadOnlyDictionary<string, string> Of(Exception? failure) =>
         failure is FlintException { Error: { Code: ErrorCode.InvalidRequest, Details: { } details } }
-            ? details.ToDictionary(field => field.Key, field => string.Join(' ', field.Value))
+            ? details.ToDictionary(field => field.Key, field => PlaygroundWords.Sentence(string.Join(' ', field.Value)))
             : None;
 }

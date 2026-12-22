@@ -5,11 +5,12 @@ using Flint.Features.Playground.Snippets;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Callers;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Playground.Pages;
 
 /// <summary>The tab that searches. Its draft and run are the page's, so they outlive a change of tab.</summary>
-public sealed partial class SearchPane
+public sealed partial class SearchPane : IAsyncDisposable
 {
     private const string Example = "postgres full text search";
 
@@ -22,7 +23,8 @@ public sealed partial class SearchPane
 
     private IReadOnlyDictionary<string, string> _errors = PlaygroundErrors.None;
 
-    private RunBar? _bar;
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private PlaygroundRunner Runner { get; set; } = null!;
@@ -47,6 +49,8 @@ public sealed partial class SearchPane
     [Parameter]
     public EventCallback<string> OnScrape { get; set; }
 
+    private PageFocus Focus => field ??= new(JS);
+
     private string Doing =>
         Draft.ReadPages
             ? "Searching and scraping the pages found"
@@ -56,10 +60,24 @@ public sealed partial class SearchPane
 
     private async Task StartAsync()
     {
-        if (await ReadAsync() is not { } request) return;
+        if (Read() is not { } request) return;
 
         await Run.StartAsync((_, token) => SearchAsync(request, token));
-        _errors = PlaygroundErrors.Of(Run.Failure);
+        ShowErrors(PlaygroundErrors.Of(Run.Failure));
+    }
+
+    // The button that was pressed goes with the failure
+    private Task RetryAsync()
+    {
+        Focus.Request(PageFocus.StartButton);
+        return StartAsync();
+    }
+
+    // Wrong options may be far down or closed away, so the focus goes to the first
+    private void ShowErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        _errors = errors;
+        if (errors.Count > 0) Focus.Request(PageFocus.FirstWrongField);
     }
 
     private async Task<AnsweredSearch> SearchAsync(SearchRequest request, CancellationToken cancellationToken)
@@ -74,20 +92,12 @@ public sealed partial class SearchPane
             ? RequestSnippet.Of(request, new Uri(Navigation.BaseUri))
             : null;
 
-    private async Task<SearchRequest?> ReadAsync()
-    {
-        var request = Read();
-        if (request is null && _errors.ContainsKey("query") && _bar is not null) await _bar.FocusFieldAsync();
-
-        return request;
-    }
-
     // Null for a draft that is no request yet, whose fields then say why
     private SearchRequest? Read()
     {
         var problems = new DraftProblems();
         var request = Draft.Read(problems);
-        _errors = problems.ByField;
+        ShowErrors(problems.ByField);
         StateHasChanged();
 
         return _errors.Count > 0
@@ -98,7 +108,7 @@ public sealed partial class SearchPane
     private async Task UseExampleAsync()
     {
         await SetAsync(() => Draft.Query = Example);
-        if (_bar is not null) await _bar.FocusFieldAsync();
+        Focus.Request(PageFocus.MainField);
     }
 
     private Task SetAsync(Action set)
@@ -113,4 +123,8 @@ public sealed partial class SearchPane
         _errors = PlaygroundErrors.None;
         return OnChanged.InvokeAsync();
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.ApplyAsync();
+
+    public ValueTask DisposeAsync() => Focus.DisposeAsync();
 }

@@ -70,11 +70,20 @@ public sealed partial class PlaygroundRun<TResult>(
         changed();
     }
 
-    private Attempt Begin()
+    /// <summary>Forgets the last run, and gives up one under way: the page shows another request now.</summary>
+    public void Clear()
     {
+        if (_current is { } attempt) Abandon(attempt);
+
+        _current = null;
         Result = null;
         Failure = null;
         IsCancelled = false;
+    }
+
+    private Attempt Begin()
+    {
+        Clear();
         _current = new Attempt(time.GetTimestamp());
         changed();
 

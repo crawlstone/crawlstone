@@ -8,6 +8,7 @@ using Flint.Infrastructure.Callers;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Playground.Pages;
 
@@ -15,7 +16,7 @@ namespace Flint.Features.Playground.Pages;
 /// Tries a scrape or a search as the signed-in person. The page's address holds the request, but opening one never
 /// runs it: a link somebody sends must not make Flint visit a site.
 /// </summary>
-public sealed partial class PlaygroundPage : IDisposable
+public sealed partial class PlaygroundPage : IAsyncDisposable
 {
     private static readonly TimeSpan WritingPause = TimeSpan.FromMilliseconds(400);
 
@@ -49,8 +50,15 @@ public sealed partial class PlaygroundPage : IDisposable
     [Inject]
     private ILogger<PlaygroundPage> Logger { get; set; } = null!;
 
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private PageFocus Focus => field ??= new(JS);
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.ApplyAsync();
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,8 +77,25 @@ public sealed partial class PlaygroundPage : IDisposable
         var loaded = PlaygroundAddress.Read(address);
         _tab = loaded.Tab;
 
-        if (loaded.Tab is PlaygroundTab.Search) _search = loaded.Search;
-        else _scrape = loaded.Scrape;
+        // The same request again, as the way back brings it, keeps its result
+        var current = loaded with
+        {
+            Scrape = _scrape,
+            Search = _search
+        };
+
+        if (current.Write(out _) == loaded.Write(out _)) return;
+
+        if (loaded.Tab is PlaygroundTab.Search)
+        {
+            _search = loaded.Search;
+            _searchRun.Clear();
+        }
+        else
+        {
+            _scrape = loaded.Scrape;
+            _scrapeRun.Clear();
+        }
     }
 
     // "New scrape", the way back or a link within the dashboard, while the page is already open
@@ -83,6 +108,7 @@ public sealed partial class PlaygroundPage : IDisposable
         {
             StopWriting();
             Load(address);
+            Focus.Request(PageFocus.MainField);
             StateHasChanged();
         });
     }
@@ -105,14 +131,18 @@ public sealed partial class PlaygroundPage : IDisposable
         WriteAddress();
     }
 
+    // A step of its own in the history, so the way back leads to the hits
     private void ScrapeHit(string address)
     {
+        _tab = PlaygroundTab.Scrape;
         _scrape = new ScrapeDraft
         {
             Url = address
         };
 
-        ShowTab(nameof(PlaygroundTab.Scrape));
+        _scrapeRun.Clear();
+        Focus.Request(PageFocus.MainField);
+        WriteAddress(isStep: true);
     }
 
     // Once the typing pauses: each write is a navigation
@@ -120,12 +150,12 @@ public sealed partial class PlaygroundPage : IDisposable
     {
         StopWriting();
         _writing = Time.CreateTimer(
-            _ => _ = InvokeAsync(WriteAddress), state: null, WritingPause, Timeout.InfiniteTimeSpan);
+            _ => _ = InvokeAsync(() => WriteAddress()), state: null, WritingPause, Timeout.InfiniteTimeSpan);
 
         return Task.CompletedTask;
     }
 
-    private void WriteAddress()
+    private void WriteAddress(bool isStep = false)
     {
         StopWriting();
 
@@ -139,7 +169,7 @@ public sealed partial class PlaygroundPage : IDisposable
         if (address != Navigation.Uri)
         {
             _written.Enqueue(address);
-            Navigation.NavigateTo(address, replace: true);
+            Navigation.NavigateTo(address, replace: !isStep);
         }
 
         StateHasChanged();
@@ -151,12 +181,14 @@ public sealed partial class PlaygroundPage : IDisposable
         _writing = null;
     }
 
-    public void Dispose()
+    public ValueTask DisposeAsync()
     {
         _isLeft = true;
         Navigation.LocationChanged -= FollowAddress;
         StopWriting();
         _scrapeRun?.Dispose();
         _searchRun?.Dispose();
+
+        return Focus.DisposeAsync();
     }
 }

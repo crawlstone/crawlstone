@@ -70,6 +70,34 @@ public class RunStateTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Failure_Try_Again_Runs_The_Same_Request()
+    {
+        // Arrange
+        var cut = await FailAsync(new FlintException(new FlintError(ErrorCode.Timeout, Playground.Text)));
+
+        // Act
+        await cut.Button("Try again").ClickAsync();
+
+        // Assert
+        Scraper.Asked.Should().HaveCount(2);
+        Scraper.Asked[1].Request.Url.Should().Be(Scraper.Asked[0].Request.Url);
+    }
+
+    [Theory]
+    [InlineData("actions[0] (click `#a`) failed", "Step 1, Click (“#a”) failed.")]
+    [InlineData("It happened during actions[1] (script).", "It happened during step 2, Run a script.")]
+    [InlineData("actions[2] (wait `.b`) timed out.", "Step 3, Wait for an element (“.b”) timed out.")]
+    [InlineData("actions[0]: `press` needs a key.", "Step 1: “press” needs a key.")]
+    public async Task Given_A_Failed_Action_It_Is_Named_As_In_The_List(string message, string shown)
+    {
+        // Act
+        var cut = await FailAsync(new FlintException(new FlintError(ErrorCode.Unprocessable, message)));
+
+        // Assert
+        cut.Find(".problem p").TextContent.Should().Be(shown);
+    }
+
+    [Fact]
     public async Task Given_An_Unexpected_Failure_Its_Own_Words_Stay_In_The_Log()
     {
         // Act
@@ -113,6 +141,7 @@ public class RunStateTests : PlaygroundPageTestBase
 
         // Assert
         await cut.WaitForAssertionAsync(
-            () => cut.Find(".more .form-field-error").TextContent.Trim().Should().Be(Playground.Text));
+            () => cut.Find(".more .form-field-error").TextContent.Trim().Should().Be($"{Playground.Text}."));
+        await cut.WaitForAssertionAsync(() => FocusedLast.Should().Be(".pane [aria-invalid=\"true\"]"));
     }
 }

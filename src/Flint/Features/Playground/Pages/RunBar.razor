@@ -1,7 +1,7 @@
 @* The line that starts, stops and copies a request; Enter in its field starts it *@
 <form class="bar" @onsubmit="StartAsync" aria-label="@Verb">
     <FormField Class="bar-field" Label="@Label" Error="@Error">
-        <Input @ref="_input" Value="@Value" ValueChanged="text => ValueChanged.InvokeAsync(text ?? string.Empty)"
+        <Input Value="@Value" ValueChanged="text => ValueChanged.InvokeAsync(text ?? string.Empty)"
                Placeholder="@Placeholder" maxlength="@MaxLength" autocomplete="off" spellcheck="false" />
     </FormField>
     <Button @ref="_start" Class="bar-start" Type="ButtonType.Submit" Loading="IsRunning">@Verb</Button>

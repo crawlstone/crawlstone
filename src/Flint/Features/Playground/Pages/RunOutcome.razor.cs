@@ -19,6 +19,9 @@ public sealed partial class RunOutcome<TResult>
     public string? AfterCancel { get; set; }
 
     [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter, EditorRequired]
     public RenderFragment<TResult> ChildContent { get; set; } = null!;
 
     /// <summary>What stands here before the first run.</summary>

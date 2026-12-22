@@ -1,11 +1,12 @@
 <div class="pane">
-    <RunBar @ref="_bar" Label="Address" Verb="Scrape" Placeholder="example.com" MaxLength="FieldLimits.Address"
+    <RunBar Label="Address" Verb="Scrape" Placeholder="example.com" MaxLength="FieldLimits.Address"
             Value="@Draft.Url" ValueChanged="SetUrlAsync" Error="@_errors.GetValueOrDefault("url")"
             IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel" Snippet="CreateSnippet" />
 
     <ScrapeOptionsForm Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
 
-    <RunOutcome TResult="ScrapeResult" Run="Run" Doing="@PlaygroundWords.Doing(Run.Rung)" AfterCancel="@AfterCancel">
+    <RunOutcome TResult="ScrapeResult" Run="Run" OnRetry="RetryAsync"
+                Doing="@PlaygroundWords.Doing(Run.Rung)" AfterCancel="@AfterCancel">
         <ChildContent Context="result">
             <ScrapeResultView Result="result" />
         </ChildContent>

@@ -14,14 +14,15 @@ else
             var name = $"Screenshot {index + 1}";
             <section>
                 <h3>@name</h3>
-                <Screenshot File="Outputs.Screenshots[index]" Alt="@name" />
+                <Screenshot File="Outputs.Screenshots[index]" Alt="@name" FileName="@($"{Host}.{name}")" />
             </section>
         }
         @for (var index = 0; index < Outputs.Pdfs.Count; index++)
         {
+            var name = $"PDF {index + 1}";
             <section>
-                <h3>PDF @(index + 1)</h3>
-                <p><a href="@Outputs.Pdfs[index].Url" download>Download the PDF</a></p>
+                <h3>@name</h3>
+                <p><a href="@Outputs.Pdfs[index].Url" download="@($"{Host}.{name}.pdf")">Download the PDF</a></p>
             </section>
         }
         @for (var index = 0; index < Outputs.Scripts.Count; index++)
@@ -29,7 +30,7 @@ else
             var name = $"Result of script {index + 1}";
             <section>
                 <h3>@name</h3>
-                <ResultText Text="@Written(Outputs.Scripts[index].Value)" Label="@name" FileName="script.json" />
+                <ResultText Text="@Written(Outputs.Scripts[index].Value)" Label="@name" FileName="@($"{Host}.{name}.json")" />
             </section>
         }
         @for (var index = 0; index < Outputs.Scrapes.Count; index++)
@@ -38,7 +39,7 @@ else
             <section>
                 <h3>@name</h3>
                 <p class="text-secondary"><OutsideLink Address="@Outputs.Scrapes[index].Url.AbsoluteUri" /></p>
-                <ResultText Text="@Outputs.Scrapes[index].Html" Label="@name" FileName="page.html" />
+                <ResultText Text="@Outputs.Scrapes[index].Html" Label="@name" FileName="@($"{Host}.{name}.html")" />
             </section>
         }
     </div>
@@ -47,6 +48,10 @@ else
 @code {
     [Parameter, EditorRequired]
     public ActionOutputs Outputs { get; set; } = null!;
+
+    /// <summary>The page's host, which every download is named after.</summary>
+    [Parameter, EditorRequired]
+    public string Host { get; set; } = "";
 
     private bool IsEmpty =>
         Outputs is { Screenshots.Count: 0, Pdfs.Count: 0, Scripts.Count: 0, Scrapes.Count: 0 };

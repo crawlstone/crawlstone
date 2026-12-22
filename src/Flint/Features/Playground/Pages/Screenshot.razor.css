@@ -1,4 +1,10 @@
 .screenshot {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.screenshot figure {
     max-height: var(--data-table-page-height);
     overflow: auto;
     border: var(--border-width) solid var(--border);

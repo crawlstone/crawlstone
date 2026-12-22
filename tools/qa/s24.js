@@ -183,6 +183,37 @@ async function use(browser) {
     await page.reload();
     await page.waitForSelector(".actions h3");
     say("a reload brings them back", (await page.locator(".actions h3").count()) === 2);
+    // A wrong option far down is found
+    await open(page, scrape("/"));
+    await page.getByRole("button", { name: "More options" }).click();
+    await page.getByLabel("Headers").fill("nonsense");
+    await page.getByRole("button", { name: /More options/ }).click();
+    await page.getByRole("button", { name: "Scrape", exact: true }).click();
+    await page.waitForTimeout(500);
+    const wrong = await page.evaluate(() => {
+        const { tagName, value } = document.activeElement;
+        const { top, bottom } = document.activeElement.getBoundingClientRect();
+        return `${tagName} ${value} ${top > 0 && bottom < innerHeight}`;
+    });
+    say("a wrong header gets the focus, in view", wrong === "TEXTAREA nonsense true", wrong);
+
+    // A failed step is named as in the list
+    const missing = encodeURIComponent(JSON.stringify([{ type: "press", key: "Tab" }, { type: "click", selector: "#none" }]));
+    await open(page, scrape("/", `&timeout=9000&actions=${missing}`));
+    await run(page);
+    const told = await page.locator(".problem").innerText();
+    say("a failed step is named", /[Ss]tep 2, Click/.test(told) && !/[`[]/.test(told), told.replace(/\s+/g, " "));
+
+    // From a hit to its scrape and back
+    await open(page, at("?tab=search&q=dachstein&limit=3"));
+    await run(page, "Search");
+    await page.getByRole("button", { name: /^Scrape this page/ }).first().click();
+    await page.waitForTimeout(600);
+    say("the hit's address has the focus", await page.evaluate(() => document.activeElement.matches(".bar input")));
+    await page.goBack();
+    await page.waitForTimeout(600);
+    say("back leads to the hits", await page.locator(".found-hits li").count() > 0);
+
     say("nothing in the console", problems.length === 0, problems.slice(0, 3).join(" | "));
     await context.close();
 }

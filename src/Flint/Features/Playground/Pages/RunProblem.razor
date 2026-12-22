@@ -26,6 +26,12 @@
         {
             <p><a href="/settings">Open settings</a></p>
         }
+        @if (Error.Code is not ErrorCode.InvalidRequest)
+        {
+            <Button Class="problem-retry" Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="OnRetry">
+                Try again
+            </Button>
+        }
     </div>
 </div>
 
@@ -37,6 +43,9 @@
 @code {
     [Parameter, EditorRequired]
     public Exception Failure { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
 
     // An exception's own words may quote a secret, and the server's log has them
     private FlintError Error =>

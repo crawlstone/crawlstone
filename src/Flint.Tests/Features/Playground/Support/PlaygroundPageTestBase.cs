@@ -22,6 +22,8 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
 
     protected PlaygroundTestData Playground => Data.Of<PlaygroundTestData>();
 
+    protected object? FocusedLast => JSInterop.Invocations["focusFirst"].Last().Arguments[0];
+
     protected NavigationManager Navigation => Services.GetRequiredService<NavigationManager>();
 
     // In the constructor, so a test may use the navigation manager before it renders
@@ -55,6 +57,7 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
         var cut = await StartScrapeAsync(query);
         Scraper.Answer(result);
         await cut.WaitForElementAsync(".scraped");
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".scraped .skeleton").Should().BeEmpty());
 
         return cut;
     }

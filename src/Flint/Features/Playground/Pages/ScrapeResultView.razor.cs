@@ -49,5 +49,8 @@ public sealed partial class ScrapeResultView
         _isTooComplex = rendered is null;
     }
 
-    private string FileNameOf(string extension) => $"{Result.FinalUrl.IdnHost.Replace(':', '-')}.{extension}";
+    // An IPv6 address has colons, which not every system takes in a name
+    private string FileHost => Result.FinalUrl.IdnHost.Replace(':', '-');
+
+    private string FileNameOf(string extension) => $"{FileHost}.{extension}";
 }

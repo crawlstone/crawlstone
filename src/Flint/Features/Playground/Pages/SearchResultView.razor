@@ -9,7 +9,7 @@
         <ul class="found-warnings" aria-label="Warnings">
             @foreach (var warning in Result.Warnings)
             {
-                <li><Icon Name="IconName.TriangleExclamationPoint" /><span>@warning</span></li>
+                <li><Icon Name="IconName.TriangleExclamationPoint" /><span>@PlaygroundWords.Sentence(warning)</span></li>
             }
         </ul>
     }

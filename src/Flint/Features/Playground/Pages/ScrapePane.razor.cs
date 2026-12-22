@@ -4,17 +4,19 @@ using Flint.Features.Playground.Snippets;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Playground.Pages;
 
 /// <summary>The tab that scrapes one page. Its draft and run are the page's, so they outlive a change of tab.</summary>
-public sealed partial class ScrapePane
+public sealed partial class ScrapePane : IAsyncDisposable
 {
     private const string Example = "https://example.com";
 
     private IReadOnlyDictionary<string, string> _errors = PlaygroundErrors.None;
 
-    private RunBar? _bar;
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private PlaygroundRunner Runner { get; set; } = null!;
@@ -35,6 +37,8 @@ public sealed partial class ScrapePane
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    private PageFocus Focus => field ??= new(JS);
+
     private string? AfterCancel =>
         Draft.Actions.Count > 0
             ? "What the actions had done on the site by then stays."
@@ -42,10 +46,24 @@ public sealed partial class ScrapePane
 
     private async Task StartAsync()
     {
-        if (await ReadAsync() is not { } request) return;
+        if (Read() is not { } request) return;
 
         await Run.StartAsync((onRung, token) => Runner.ScrapeAsync(request, Caller, onRung, token));
-        _errors = PlaygroundErrors.Of(Run.Failure);
+        ShowErrors(PlaygroundErrors.Of(Run.Failure));
+    }
+
+    // The button that was pressed goes with the failure
+    private Task RetryAsync()
+    {
+        Focus.Request(PageFocus.StartButton);
+        return StartAsync();
+    }
+
+    // Wrong options may be far down or closed away, so the focus goes to the first
+    private void ShowErrors(IReadOnlyDictionary<string, string> errors)
+    {
+        _errors = errors;
+        if (errors.Count > 0) Focus.Request(PageFocus.FirstWrongField);
     }
 
     private RequestSnippet? CreateSnippet() =>
@@ -53,20 +71,12 @@ public sealed partial class ScrapePane
             ? RequestSnippet.Of(request, new Uri(Navigation.BaseUri))
             : null;
 
-    private async Task<ScrapeRequest?> ReadAsync()
-    {
-        var request = Read();
-        if (request is null && _errors.ContainsKey("url") && _bar is not null) await _bar.FocusFieldAsync();
-
-        return request;
-    }
-
     // Null for a draft that is no request yet, whose fields then say why
     private ScrapeRequest? Read()
     {
         var problems = new DraftProblems();
         var request = Draft.Read(problems);
-        _errors = problems.ByField;
+        ShowErrors(problems.ByField);
         StateHasChanged();
 
         return _errors.Count > 0
@@ -83,7 +93,7 @@ public sealed partial class ScrapePane
     private async Task UseExampleAsync()
     {
         await SetUrlAsync(Example);
-        if (_bar is not null) await _bar.FocusFieldAsync();
+        Focus.Request(PageFocus.MainField);
     }
 
     // What was wrong may be right now; the next run finds out
@@ -92,4 +102,8 @@ public sealed partial class ScrapePane
         _errors = PlaygroundErrors.None;
         return OnChanged.InvokeAsync();
     }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.ApplyAsync();
+
+    public ValueTask DisposeAsync() => Focus.DisposeAsync();
 }

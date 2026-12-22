@@ -1,5 +1,5 @@
 <div class="pane">
-    <RunBar @ref="_bar" Label="Search for" Verb="Search" Placeholder="Words, as in any search engine"
+    <RunBar Label="Search for" Verb="Search" Placeholder="Words, as in any search engine"
             MaxLength="FieldLimits.Query" Value="@Draft.Query" ValueChanged="text => SetAsync(() => Draft.Query = text)"
             Error="@ErrorOf("query")" IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel"
             Snippet="CreateSnippet" />
@@ -63,7 +63,8 @@
         </MoreOptions>
     </div>
 
-    <RunOutcome TResult="AnsweredSearch" Run="Run" Doing="@Doing">
+    <RunOutcome TResult="AnsweredSearch" Run="Run" OnRetry="RetryAsync"
+                Doing="@Doing">
         <ChildContent Context="answered">
             <SearchResultView Answered="answered" Duration="Run.Duration" OnScrape="OnScrape" />
         </ChildContent>

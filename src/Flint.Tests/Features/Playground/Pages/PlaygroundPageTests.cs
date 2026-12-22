@@ -116,6 +116,44 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Another_Request_From_Outside_The_Old_Result_Goes()
+    {
+        // Arrange
+        var cut = await ScrapeAsync(Playground.Result);
+
+        // Act
+        await cut.InvokeAsync(() => Navigation.NavigateTo("/playground"));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.FindAll(".scraped").Should().BeEmpty());
+        FocusedLast.Should().Be(".bar input");
+    }
+
+    [Fact]
+    public async Task Given_Files_Of_Actions_Their_Downloads_Are_Named_After_The_Host()
+    {
+        // Arrange
+        var file = new BlobLink("/files/abc", Clock.GetUtcNow().AddHours(1));
+        var result = Playground.Result with
+        {
+            Actions = new ActionOutputs
+            {
+                Pdfs = [file],
+                Screenshots = [file]
+            }
+        };
+        var host = new Uri(Playground.Address).Host;
+
+        // Act
+        var cut = await ScrapeAsync(result);
+        await cut.Button("Actions").ClickAsync();
+        var names = cut.FindAll("a[download]").Select(link => link.GetAttribute("download"));
+
+        // Assert
+        names.Should().Equal($"{host}.Screenshot 1", $"{host}.PDF 1.pdf");
+    }
+
+    [Fact]
     public async Task Given_A_Change_Of_Tab_And_Back_The_Result_Is_Still_There()
     {
         // Arrange

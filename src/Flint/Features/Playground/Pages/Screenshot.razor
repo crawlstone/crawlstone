@@ -1,8 +1,13 @@
-<figure class="screenshot">
-    <a href="@File.Url" target="_blank" rel="noopener">
-        <img src="@File.Url" alt="@Alt" loading="lazy" />
-    </a>
-</figure>
+<div class="screenshot">
+    <p>
+        <a href="@File.Url" download="@FileName">Download the screenshot</a>
+    </p>
+    <figure>
+        <a href="@File.Url" target="_blank" rel="noopener" aria-label="@($"Open: {Alt}")">
+            <img src="@File.Url" alt="@Alt" loading="lazy" />
+        </a>
+    </figure>
+</div>
 
 @code {
     [Parameter, EditorRequired]
@@ -10,4 +15,8 @@
 
     [Parameter, EditorRequired]
     public string Alt { get; set; } = "";
+
+    /// <summary>What a download is called, without an ending: the browser adds the one of the picture.</summary>
+    [Parameter, EditorRequired]
+    public string FileName { get; set; } = "";
 }

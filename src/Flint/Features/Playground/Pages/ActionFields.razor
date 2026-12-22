@@ -48,7 +48,7 @@
 
     case ActionKind.Script:
         <FormField Label="JavaScript" Error="@Error"
-                   Description="It stays out of the page's address and the request log.">
+                   Description="One expression or statements, without return: the last value is the result. It stays out of the page's address and the request log.">
             <Textarea Value="@Action.Text" ValueChanged="text => SetAsync(() => Action.Text = text!)" Rows="3"
                       Class="mono" maxlength="@FieldLimits.LongText" spellcheck="false" />
         </FormField>
