@@ -24,6 +24,8 @@ public sealed class PdfSources
 
     private readonly PdfDocumentBuilder.AddedFont _fixed;
 
+    private readonly List<string> _words = [];
+
     private PdfPageBuilder _page = null!;
 
     public PdfSources()
@@ -33,6 +35,9 @@ public sealed class PdfSources
         _fixed = _document.AddStandard14Font(Standard14Font.Courier);
         Page();
     }
+
+    /// <summary>Every word written so far, however often.</summary>
+    public IReadOnlyList<string> Words => _words;
 
     public PdfSources Page()
     {
@@ -77,6 +82,12 @@ public sealed class PdfSources
         return this;
     }
 
+    public PdfSources Box(double left, double top, double right, double bottom) =>
+        Rule(top, left, right)
+            .Rule(bottom, left, right)
+            .Stroke(left, top, bottom)
+            .Stroke(right, top, bottom);
+
     public PdfSources Link(string address, double top, double left, double right)
     {
         _page.AddLink(address, new PdfRectangle(At(left, top + 3), At(right, top - Body)));
@@ -97,6 +108,7 @@ public sealed class PdfSources
     private PdfSources Write(string text, double top, double left, double size, PdfDocumentBuilder.AddedFont font)
     {
         _page.AddText(text, size, At(left, top), font);
+        _words.AddRange(text.Split(' '));
         return this;
     }
 }

@@ -35,33 +35,42 @@ public static class PdfTables
         ];
     }
 
-    // The words of the table leave the text around it
+    // The words in its cells leave the text around it; one between the cells stays there
     private static PdfTable? Taken(Table table, List<PdfWord> words)
     {
-        var inside = words
-            .Where(word => Holds(table.BoundingBox, word))
+        // Tabula fills its rows up with cells of no size
+        var cells = table.Rows
+            .SelectMany(row => row)
+            .Select(cell => cell.BoundingBox)
+            .Where(cell => cell.Width > 0 && cell.Height > 0)
             .ToList();
-        var rows = table.Rows
-            .Select(row => LinesOf(row, inside))
-            .Where(row => row.Any(cell => cell.Count > 0))
-            .ToList();
+        if (PdfGrid.Of(cells) is not { } grid) return null;
 
-        var cells = rows.Sum(row => row.Count);
-        var filled = rows.Sum(row => row.Count(cell => cell.Count > 0));
-        if (rows.Count < 2 || filled < MinFilled * cells) return null;
+        var held = words
+            .Where(word => grid.PlaceOf(word.Center) is not null)
+            .ToLookup(word => grid.PlaceOf(word.Center)!);
+        var rows = held
+            .Select(cell => cell.Key.Row)
+            .ToHashSet();
+        var columns = held
+            .Select(cell => cell.Key.Column)
+            .ToHashSet();
 
-        words.RemoveAll(new HashSet<PdfWord>(inside, ReferenceEqualityComparer.Instance).Contains);
-        return new PdfTable(table.BoundingBox.Top, rows);
+        var cellsInRows = grid.Places.Count(place => rows.Contains(place.Row));
+        if (rows.Count < 2 || columns.Count < 2 || held.Count < MinFilled * cellsInRows) return null;
+
+        var taken = held.SelectMany(cell => cell);
+        words.RemoveAll(new HashSet<PdfWord>(taken, ReferenceEqualityComparer.Instance).Contains);
+
+        return new PdfTable(
+            table.BoundingBox.Top,
+            [.. rows.Order().Select(row => LinesOf(row, columns.Order(), held))]);
     }
 
-    private static IReadOnlyList<IReadOnlyList<PdfLine>> LinesOf(IReadOnlyList<Cell> row, List<PdfWord> words) =>
+    // A cell that goes on below or to the right stands once, where it starts
+    private static IReadOnlyList<IReadOnlyList<PdfLine>> LinesOf(
+        int row, IEnumerable<int> columns, ILookup<PdfPlace, PdfWord> held) =>
     [
-        .. row.Select(cell => PdfLines.Joined(PdfLines.Of(words.Where(word => Holds(cell.BoundingBox, word)))))
+        .. columns.Select(column => PdfLines.Joined(PdfLines.Of(held[new PdfPlace(row, column)])))
     ];
-
-    private static bool Holds(PdfRectangle area, PdfWord word) =>
-        word.Center.X > area.Left
-        && word.Center.X <= area.Right
-        && word.Center.Y > area.Bottom
-        && word.Center.Y <= area.Top;
 }

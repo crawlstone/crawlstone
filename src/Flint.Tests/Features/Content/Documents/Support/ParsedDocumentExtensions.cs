@@ -1,10 +1,12 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Flint.Features.Content;
 using Flint.Features.Content.Documents;
 using Flint.Tests.Features.Content.Support;
 
 namespace Flint.Tests.Features.Content.Documents.Support;
 
-public static class ParsedDocumentExtensions
+public static partial class ParsedDocumentExtensions
 {
     extension(ParsedDocument document)
     {
@@ -16,5 +18,14 @@ public static class ParsedDocumentExtensions
                 new PageBudget(CancellationToken.None));
 
         public string Markdown => document.ToContent().Markdown!;
+
+        /// <summary>The words of the HTML, each as often as it stands there.</summary>
+        public IReadOnlyList<string> Words =>
+            WebUtility
+                .HtmlDecode(Markup().Replace(document.Html, " "))
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     }
+
+    [GeneratedRegex("<[^>]*>")]
+    private static partial Regex Markup();
 }

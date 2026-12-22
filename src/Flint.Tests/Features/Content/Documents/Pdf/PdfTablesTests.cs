@@ -1,0 +1,77 @@
+using Flint.Features.Content.Documents;
+using Flint.Features.Content.Documents.Pdf;
+using Flint.Tests.Features.Content.Documents.Support;
+
+namespace Flint.Tests.Features.Content.Documents.Pdf;
+
+public class PdfTablesTests : UnitTestBase
+{
+    [Fact]
+    public void Given_Words_Beside_The_Cells_They_Stay_In_The_Text()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(372, 100, 422, 120).Box(422, 100, 522, 120)
+            .Box(372, 120, 422, 140).Box(422, 120, 522, 140)
+            .Box(422, 140, 522, 160)
+            .Line("The price of the motor", 114, 78).Line("1a", 114, 378).Line("120", 114, 428)
+            .Line("The price of the wheel", 134, 78).Line("1b", 134, 378).Line("35", 134, 428)
+            .Line("Both of them and the box they come in", 154, 78).Line("sum", 154, 378).Line("155", 154, 428);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Words.Should().BeEquivalentTo(pdf.Words);
+        document.Markdown.Should().Contain("| 1a | 120 |");
+        document.Markdown.Should().Contain("Both of them and the box they come in sum");
+    }
+
+    [Fact]
+    public void Given_A_Cell_That_Goes_On_Below_The_Next_Row_Keeps_Its_Columns()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(72, 100, 172, 120).Box(172, 100, 272, 120).Box(272, 100, 372, 120)
+            .Box(72, 120, 172, 160).Box(172, 120, 272, 140).Box(272, 120, 372, 140)
+            .Box(172, 140, 272, 160).Box(272, 140, 372, 160)
+            .Line("Part", 114, 78).Line("Size", 114, 178).Line("Price", 114, 278)
+            .Line("Motor", 134, 78).Line("small", 134, 178).Line("120", 134, 278)
+            .Line("large", 154, 178).Line("180", 154, 278);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be(
+            """
+            | Part | Size | Price |
+            | --- | --- | --- |
+            | Motor | small | 120 |
+            |  | large | 180 |
+
+            """);
+    }
+
+    [Fact]
+    public void Given_Boxes_Within_Boxes_They_Are_A_Drawing_Whose_Words_Come_Once()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(72, 100, 372, 260)
+            .Box(90, 130, 170, 150).Box(230, 130, 310, 150)
+            .Box(130, 180, 250, 200)
+            .Line("Pump", 114, 78)
+            .Line("Motor", 144, 96).Line("Wheel", 144, 236)
+            .Line("Housing", 194, 136);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Html.Should().NotContain("<table>");
+        document.Words.Should().BeEquivalentTo(pdf.Words);
+    }
+
+    private static ParsedDocument Parse(PdfSources pdf) => PdfParser.Parse(pdf.Build(), int.MaxValue);
+}
