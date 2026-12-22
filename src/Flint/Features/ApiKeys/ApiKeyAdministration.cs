@@ -72,7 +72,10 @@ public sealed class ApiKeyAdministration(
         var key = Unrevoked(stream.Aggregate!);
         if (key.RequestsPerMinute == limit) return;
         if (key.RequestsPerMinute != seen.RequestsPerMinute)
-            throw Refused("Someone changed the limit in the meantime. Change it again to replace theirs.");
+        {
+            var theirs = key.RequestsPerMinute is { } perMinute ? $"{perMinute} per minute" : "the default";
+            throw Refused($"Someone changed the limit to {theirs} in the meantime. Change it again to replace it.");
+        }
 
         stream.AppendOne(new ApiKeyLimitChanged(key.RequestsPerMinute, limit));
         await storage.SaveAsync(session, cancellationToken);

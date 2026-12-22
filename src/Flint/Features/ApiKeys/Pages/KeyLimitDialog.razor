@@ -6,7 +6,7 @@
         OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>
         <form id="limit-key" class="key-form" @onsubmit="ChangeAsync" novalidate>
-            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
             <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
                        Description="@($"Leave empty for the default of {KeyWords.PerMinute(Default)}.")">
                 <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />

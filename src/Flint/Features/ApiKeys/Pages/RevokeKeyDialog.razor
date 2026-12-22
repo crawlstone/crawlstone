@@ -18,7 +18,7 @@
         {
             <p class="key-note">The old key from the last rotation stops too.</p>
         }
-        <KeyChanged Revoked="IsRevokedMeanwhile" Note="@RotatedNote" />
+        <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? RotatedNote : null)" />
         @if (Failure is not null)
         {
             <p class="key-failure" role="alert">@Failure</p>

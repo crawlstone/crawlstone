@@ -159,6 +159,19 @@ public sealed partial class ApiKeysPage : IDisposable
         StateHasChanged();
     }
 
+    // For a dialog that was refused, which goes on beside the list there is when no newer one comes
+    private async Task CatchUpAsync()
+    {
+        try
+        {
+            await ReloadAsync(_left.Token);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The next change brings another one
+        }
+    }
+
     private async Task ChangedAsync()
     {
         _hasChanged = true;

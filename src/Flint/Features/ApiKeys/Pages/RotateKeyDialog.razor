@@ -7,13 +7,14 @@
     <ChildContent>
         @if (Issued is { } issued)
         {
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ReplacedNote" />
             <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" OnCopyTried="CopyTried" />
             <p class="key-note">@OldKeyAfter(issued.OldExpiresAt)</p>
         }
         else
         {
             <form id="rotate-key" class="key-form" @onsubmit="RotateAsync">
-                <KeyChanged Revoked="IsRevokedMeanwhile" Note="@RotatedNote" />
+                <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? RotatedNote : null)" />
                 <FormField Label="Stop the old key" Description="@OldKeyBefore">
                     <Select TValue="TimeSpan" @bind-Value="_grace" Items="Graces" ItemText="GraceLabel" />
                 </FormField>
@@ -47,6 +48,9 @@
     private static readonly IReadOnlyList<TimeSpan> Graces =
         [TimeSpan.Zero, TimeSpan.FromHours(1), ApiKeyAdministration.DefaultGrace, TimeSpan.FromDays(7)];
 
+    // The key this dialog replaced, which the list may go on holding for a moment
+    private string? _replacedHash;
+
     private TimeSpan _grace = ApiKeyAdministration.DefaultGrace;
 
     [Inject]
@@ -55,6 +59,11 @@
     // The browser's zone, which the shell cascades
     [CascadingParameter]
     private TimeZoneInfo? Zone { get; set; }
+
+    private string? ReplacedNote =>
+        Key.Hash == Issued!.Secret.Hash || Key.Hash == _replacedHash
+            ? null
+            : "Someone rotated this key again in the meantime, so this one stops working. Ask them for theirs.";
 
     private string? Description =>
         Issued is null
@@ -94,6 +103,8 @@
     private Task RotateAsync()
     {
         var seen = Seen;
+        if (CanChange) _replacedHash = seen.Hash;
+
         return MakeKeyAsync(() => Keys.RotateAsync(seen, _grace, By, CancellationToken.None));
     }
 }

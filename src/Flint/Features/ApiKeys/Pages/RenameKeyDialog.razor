@@ -4,7 +4,7 @@
         Dismissible="!IsBusy">
     <ChildContent>
         <form id="rename-key" class="key-form" @onsubmit="RenameAsync" novalidate>
-            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
             <FormField Label="Name" Required="true" Error="@ProblemOf("name")">
                 <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
             </FormField>

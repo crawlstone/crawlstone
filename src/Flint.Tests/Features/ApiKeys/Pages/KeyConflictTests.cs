@@ -88,7 +88,7 @@ public class KeyConflictTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
 
         // Assert
         (await StoredAsync(issued.Id)).Name.Should().Be("Theirs");
-        cut.Dialog().Should().Contain("Someone renamed it to Theirs in the meantime.");
+        cut.Dialog().Split("Someone renamed it to Theirs in the meantime.").Should().HaveCount(2, "it says so once");
     }
 
     [Fact]
@@ -107,6 +107,74 @@ public class KeyConflictTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
         // Assert
         (await StoredAsync(issued.Id)).RequestsPerMinute.Should().Be(77);
         cut.Dialog().Should().Contain("Someone changed the limit to 77 per minute in the meantime.");
+    }
+
+    [Theory]
+    [InlineData("Rename")]
+    [InlineData("Change limit")]
+    public async Task Given_A_Change_Sent_Before_The_News_Was_Seen_It_Is_Refused_And_The_Next_One_Counts(string action)
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var cut = await RenderListAsync();
+        await cut.ChooseAsync(action);
+        await cut.TypeAsync(0, "88");
+        var answer = JSInterop.SetupVoid("Date.now", _ => true);
+        await Keys.RenameAsync(issued.Id, "77", Member, Ct);
+        await Keys.ChangeLimitAsync(issued.Id, 77, Member, Ct);
+        var theirs = await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct);
+        await NewsAsync(cut, theirs);
+
+        // Act
+        await cut.SubmitAsync();
+        var kept = await StoredAsync(issued.Id);
+        await cut.InvokeAsync(() => answer.SetVoidResult());
+        await cut.SubmitAsync();
+        var changed = await StoredAsync(issued.Id);
+
+        // Assert
+        (kept.Name, kept.RequestsPerMinute).Should().Be(("77", 77));
+        (changed.Name, changed.RequestsPerMinute).Should().Be(action is "Rename" ? ("88", 77) : ("77", 88));
+    }
+
+    [Fact]
+    public async Task Given_A_Browser_That_Did_Not_Answer_It_Is_Asked_Again()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var cut = await RenderListAsync();
+        await cut.ChooseAsync("Revoke key");
+        var lost = JSInterop.SetupVoid("Date.now", _ => true);
+        var theirs = await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct);
+        await NewsAsync(cut, theirs);
+        await cut.InvokeAsync(() => lost.SetCanceled());
+        JSInterop.SetupVoid("Date.now", _ => true).SetVoidResult();
+        await cut.ConfirmAsync("Revoke key");
+
+        // Act
+        await cut.ConfirmAsync("Revoke key");
+
+        // Assert
+        (await StoredAsync(issued.Id)).RevokedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_New_Key_On_Screen_That_Somebody_Rotates_The_Dialog_Says_So()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var cut = await RenderListAsync();
+        await cut.ChooseAsync("Rotate key");
+        await cut.SubmitAsync();
+        await cut.WaitForStateAsync(() => cut.FindAll(".key-secret-value").Count == 1, Timeouts.Render);
+        var before = cut.Dialog();
+
+        // Act
+        await NewsAsync(cut, await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct));
+
+        // Assert
+        before.Should().NotContain("rotated this key");
+        cut.Dialog().Should().Contain("Someone rotated this key again in the meantime, so this one stops working.");
     }
 
     // The page has the news and has sent it, but the browser has not answered yet
