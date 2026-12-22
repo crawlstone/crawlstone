@@ -1,5 +1,7 @@
 using Flint.Features.ApiKeys;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Health;
 using Flint.Infrastructure.Persistence;
@@ -26,6 +28,11 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
     private const string Untouched =
         "select count(*) from mt_doc_jobpage where (data ->> 'State')::int = 1 "
         + "and data ->> 'ErrorCode' is null and (data ->> 'Starts')::int = 0";
+
+    // A message of its own for each page, as fresh as the first
+    private const string SentAgain =
+        "select count(*) from wolverine_incoming_envelopes "
+        + "where status = 'Scheduled' and attempts = 0 and message_type like '%ScrapeJobPage'";
 
     private string _key = "";
 
@@ -187,9 +194,33 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         // Act
         await Host.StopAsync(Ct);
         var left = await ScalarAsync<long>(Untouched);
+        var messages = await ScalarAsync<long>(SentAgain);
 
         // Assert
         left.Should().Be(1);
+        messages.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false, JobPageState.Dispatched)]
+    [InlineData(true, JobPageState.Completed)]
+    public async Task Given_A_Crawl_That_Reads_Sitemaps_Its_Start_Is_Tried_Again_Unless_Its_Actions_Have_Run(
+        bool hasActions, JobPageState expected)
+    {
+        // Arrange
+        var site = _fixture.Site
+            .NewHost()
+            .Answer("/", SiteAnswers.Html(Page))
+            .Answer("/sitemap.xml", SiteAnswers.Tells(_arrived, SiteAnswers.Held(_gate.Task, SiteAnswers.Status(404))));
+        var job = await StartCrawlAsync(site.Url("/"), hasActions);
+        await _arrived.Task.WaitAsync(Ct);
+
+        // Act
+        await Host.StopAsync(Ct);
+        var state = await StateOfPageAsync(job.Id);
+
+        // Assert
+        state.Should().Be(expected);
     }
 
     private async Task<JobPageState> StateOfPageAsync(Guid jobId) =>
@@ -213,6 +244,29 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         return Host.Services
             .GetRequiredService<JobStarter>()
             .StartBatchAsync(request, Member, key: null, Ct);
+    }
+
+    private Task<JobReference> StartCrawlAsync(Uri url, bool hasActions)
+    {
+        var browser = new BrowserOptions
+        {
+            Actions = hasActions ? [new ClickAction { Selector = "#more" }] : []
+        };
+
+        var scrape = new ScrapeOptions
+        {
+            Browser = browser
+        };
+
+        var request = new CrawlRequest
+        {
+            Url = url,
+            Scrape = scrape
+        };
+
+        return Host.Services
+            .GetRequiredService<JobStarter>()
+            .StartCrawlAsync(request, Member, key: null, Ct);
     }
 
     private SiteHost HeldSite() =>

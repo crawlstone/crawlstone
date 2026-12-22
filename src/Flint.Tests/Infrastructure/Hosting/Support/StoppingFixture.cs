@@ -1,4 +1,5 @@
 using Flint.Features.Jobs;
+using Flint.Features.Scraping;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,8 @@ public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<FirstToStop>();
+            services.AddSingleton<IScraper>(provider =>
+                new ActingScraper(ActivatorUtilities.CreateInstance<Scraper>(provider)));
             services.AddHostedService(provider => provider.GetRequiredService<FirstToStop>());
         });
     }

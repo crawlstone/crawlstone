@@ -1,0 +1,21 @@
+using Flint.Features.Fetching;
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Callers;
+using Flint.Tests.Features.Jobs.Support;
+
+namespace Flint.Tests.Infrastructure.Hosting.Support;
+
+// Runs actions without a browser: they have begun, and the page is there at once
+public sealed class ActingScraper(IScraper real) : IScraper
+{
+    public Task<ScrapeResult> ScrapeAsync(
+        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
+    {
+        if (request.Browser.Actions.Count == 0)
+            return real.ScrapeAsync(request, caller, progress, cancellationToken);
+
+        progress.Begin("click", 0, 1);
+
+        return Task.FromResult(ScriptedSite.PageOf(request.Url));
+    }
+}

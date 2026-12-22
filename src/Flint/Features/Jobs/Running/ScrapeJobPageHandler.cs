@@ -1,3 +1,4 @@
+using Flint.Infrastructure.Hosting;
 using JasperFx.Core;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -16,10 +17,18 @@ public static class ScrapeJobPageHandler
 
     // Any number of pages may wait for slow hosts, and the queue of all jobs has only so many places
     public static async Task<RoutedToEndpointMessage<ScrapeJobPage>?> HandleAsync(
-        ScrapeJobPage message, IPageRunner runner, CancellationToken ct)
+        ScrapeJobPage message, IPageRunner runner, ShutdownSignal shutdown, CancellationToken ct)
     {
-        var isDone = await runner.RunAsync(message, ct);
-        if (isDone) return null;
+        try
+        {
+            var isDone = await runner.RunAsync(message, ct);
+            if (isDone) return null;
+        }
+        catch (OperationCanceledException)
+            when (shutdown.Stopping.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+            return ForNextStart(message);
+        }
 
         var waiting = message with
         {
@@ -27,6 +36,17 @@ public static class ScrapeJobPageHandler
         };
 
         return waiting.ToEndpoint(WaitingQueue);
+    }
+
+    // A message of its own: a retry would count as a failure of the page, and three stops would use them up
+    private static RoutedToEndpointMessage<ScrapeJobPage> ForNextStart(ScrapeJobPage message)
+    {
+        var options = new DeliveryOptions
+        {
+            ScheduleDelay = RetryAfterStop
+        };
+
+        return message.ToEndpoint(message.Waits ? WaitingQueue : JobsRegistration.PageQueue, options);
     }
 
     public static void Configure(HandlerChain chain)

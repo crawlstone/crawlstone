@@ -6,6 +6,7 @@ using Flint.Features.Jobs.Running;
 using Flint.Features.Mapping;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Jobs.Crawling;
@@ -13,7 +14,7 @@ namespace Flint.Features.Jobs.Crawling;
 /// <summary>Finds out where a crawl goes on from a page. It changes nothing: the finisher adds what it found.</summary>
 internal sealed class CrawlExplorer(
     JobRequests requests, SitemapReader sitemaps, CrawlPatterns patterns, Visits visits,
-    IOptionsMonitor<JobsOptions> options, NetworkClock clock)
+    IOptionsMonitor<JobsOptions> options, NetworkClock clock, ShutdownSignal shutdown)
 {
     private const string SlowPatterns = "The path patterns take too long to match.";
 
@@ -127,7 +128,16 @@ internal sealed class CrawlExplorer(
             Enter = EnterAsync
         };
 
-        await sitemaps.ReadAsync(scope.Site, reading, cancellationToken);
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.GraceOver);
+
+        try
+        {
+            await sitemaps.ReadAsync(scope.Site, reading, ending.Token);
+        }
+        catch (OperationCanceledException) when (HasActed(request) && !cancellationToken.IsCancellationRequested)
+        {
+            // The host stops, and a start whose actions have run gets no second try: what was found has to do
+        }
 
         return reading.Pages;
 
@@ -140,6 +150,8 @@ internal sealed class CrawlExplorer(
             return visit;
         }
     }
+
+    private static bool HasActed(CrawlRequest request) => request.Scrape.Browser.Actions.Count > 0;
 
     private static IEnumerable<FoundPage> Admitted(
         IEnumerable<Uri> urls, CrawlRequest request, CrawlScope scope, int depth) =>

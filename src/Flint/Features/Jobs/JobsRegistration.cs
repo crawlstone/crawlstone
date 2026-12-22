@@ -16,7 +16,7 @@ namespace Flint.Features.Jobs;
 
 public static class JobsRegistration
 {
-    private const string PageQueue = "job-pages";
+    internal const string PageQueue = "job-pages";
 
     // Far more pages than there are workers, so a robots.txt that is slow to come keeps nobody out
     private const int MostStarting = 512;
