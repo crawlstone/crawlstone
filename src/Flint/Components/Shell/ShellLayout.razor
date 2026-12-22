@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.Components.Sections
 @inherits LayoutComponentBase
 @implements IAsyncDisposable
 @using Flint.Components.Shell.Commands
@@ -52,7 +53,9 @@
                 }
                 else
                 {
-                    <BreadcrumbItem>Flint</BreadcrumbItem>
+                    <BreadcrumbItem>
+                        <SectionOutlet SectionName="@PageHeader.CrumbSection" />
+                    </BreadcrumbItem>
                 }
             </Breadcrumbs>
             <Button Class="shell-command"

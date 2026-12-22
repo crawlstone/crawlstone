@@ -26,12 +26,15 @@ public abstract class ShellTestBase : ComponentTestBase
         Services.GetRequiredService<NavigationManager>().NavigateTo(_path);
     }
 
-    protected IRenderedComponent<ShellLayout> RenderShellAt(string path)
+    protected IRenderedComponent<ShellLayout> RenderShellAt(string path) =>
+        RenderShellAt(path, Text(Data.Overlays.Paragraph));
+
+    protected IRenderedComponent<ShellLayout> RenderShellAt(string path, RenderFragment body)
     {
         _path = path;
 
         return Render<ShellLayout>(layout => layout
-            .Add(shell => shell.Body, Text(Data.Overlays.Paragraph))
+            .Add(shell => shell.Body, body)
             .AddCascadingValue(Theme.System));
     }
 }

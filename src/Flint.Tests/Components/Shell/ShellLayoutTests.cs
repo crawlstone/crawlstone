@@ -82,6 +82,21 @@ public class ShellLayoutTests : ShellTestBase
     }
 
     [Fact]
+    public void Given_A_Page_Without_An_Entry_The_Top_Bar_Shows_Its_Heading()
+    {
+        // Act
+        var cut = RenderShellAt("/nowhere", builder =>
+        {
+            builder.OpenComponent<PageHeader>(0);
+            builder.AddComponentParameter(1, nameof(PageHeader.Title), "Page not found");
+            builder.CloseComponent();
+        });
+
+        // Assert
+        cut.Find(".shell-breadcrumbs li").TextContent.Trim().Should().Be("Page not found");
+    }
+
+    [Fact]
     public void Shows_The_Configuration_Pages_In_A_Group_Of_Their_Own()
     {
         // Act

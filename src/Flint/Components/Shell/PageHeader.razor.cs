@@ -5,6 +5,8 @@ namespace Flint.Components.Shell;
 /// <summary>The head of every page: its heading and the browser tab's title.</summary>
 public partial class PageHeader
 {
+    public const string CrumbSection = "page-crumb";
+
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
