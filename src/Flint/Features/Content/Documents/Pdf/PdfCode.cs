@@ -10,10 +10,14 @@ public static class PdfCode
 
     public static string TextOf(IReadOnlyList<PdfLine> lines)
     {
-        var left = lines.Min(line => line.Left);
-        var width = lines
+        var words = lines
             .SelectMany(line => line.Words)
-            .Average(word => (word.Right - word.Left) / word.Text.Length);
+            .ToList();
+        var left = words.Min(word => word.Start);
+        var width = words
+            .GroupBy(word => Math.Round(word.Advance, 1))
+            .MaxBy(widths => widths.Sum(word => word.Text.Length))!
+            .Average(word => word.Advance);
         var text = new StringBuilder();
 
         for (var index = 0; index < lines.Count; index++)
@@ -31,8 +35,8 @@ public static class PdfCode
 
         foreach (var word in line.Words)
         {
-            var column = Math.Min((int)Math.Round((word.Left - left) / width), MaxColumn);
-            if (text.Length > 0 && column <= text.Length) column = text.Length + 1;
+            var column = Math.Min((int)Math.Round((word.Start - left) / width), MaxColumn);
+            if (text.Length > 0 && column < text.Length) column = text.Length + 1;
 
             text.Append(' ', Math.Max(0, column - text.Length)).Append(word.Text);
         }

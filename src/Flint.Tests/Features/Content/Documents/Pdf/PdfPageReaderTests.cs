@@ -66,6 +66,19 @@ public class PdfPageReaderTests : UnitTestBase
             "Figure 4: All of the motors\n\nmotor1 motor2 motor3 motor4 motor5 motor6 motor7 motor8\n");
     }
 
+    [Fact]
+    public void Given_A_Comma_Under_The_Letter_Before_It_It_Stands_Without_A_Space()
+    {
+        // Arrange
+        var pdf = RawPdf.OnePage("BT /F1 12 Tf 72 700 Td [(The community) 200 (, and its members)] TJ ET");
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be("The community, and its members\n");
+    }
+
     private static string Text(string matrix, string text) => $"BT /F1 12 Tf {matrix} Tm ({text}) Tj ET ";
 
     private static ParsedDocument Parse(byte[] pdf) => PdfParser.Parse(pdf, int.MaxValue);

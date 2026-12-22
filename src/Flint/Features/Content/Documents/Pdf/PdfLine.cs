@@ -8,7 +8,11 @@ public sealed class PdfLine
         var ordered = words
             .OrderBy(word => word.Left)
             .ToList();
-        if (ordered.Count(word => PdfText.IsRightToLeft(word.Text)) * 2 > ordered.Count) ordered.Reverse();
+
+        if (ordered.Count(word => PdfText.IsRightToLeft(word.Text)) * 2 > ordered.Count)
+            ordered.Reverse();
+        else
+            ordered = Joined(ordered);
 
         Words = ordered;
         Text = string.Join(' ', Words.Select(word => word.Text));
@@ -40,4 +44,19 @@ public sealed class PdfLine
     public bool IsFixed { get; }
 
     public double Width => Right - Left;
+
+    private static List<PdfWord> Joined(List<PdfWord> words)
+    {
+        List<PdfWord> joined = [words[0]];
+
+        foreach (var word in words.Skip(1))
+        {
+            if (joined[^1].GoesOnIn(word))
+                joined[^1] = joined[^1].JoinedWith(word);
+            else
+                joined.Add(word);
+        }
+
+        return joined;
+    }
 }

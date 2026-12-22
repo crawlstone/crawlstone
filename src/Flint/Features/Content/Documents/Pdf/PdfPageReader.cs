@@ -101,16 +101,28 @@ public static class PdfPageReader
         var letter = word.Letters[0];
         var font = letter.FontName ?? "";
         var text = PdfText.Of(word.Letters, axes);
-        var baseline = axes.Turned(letter.StartBaseLine).Y;
+        var start = axes.Turned(letter.StartBaseLine);
         var place = word.BoundingBox.Centroid;
 
-        return new PdfWord(text, axes.Turned(word.BoundingBox), baseline, letter.PointSize)
+        return new PdfWord(text, axes.Turned(word.BoundingBox), start.Y, letter.PointSize)
         {
             Place = place,
+            Start = start.X,
+            End = axes.Turned(word.Letters[^1].EndBaseLine).X,
+            Advance = AdvanceOf(word),
             IsBold = letter.FontDetails.IsBold || BoldFonts.Any(name => Names(font, name)),
             IsFixed = FixedFonts.Any(name => Names(font, name)),
             Link = links.FirstOrDefault(link => IsOn(link, place))?.Uri
         };
+    }
+
+    // Measured where it can be: a program may set each character on its own, further apart than the font says
+    private static double AdvanceOf(PigWord word)
+    {
+        if (word.Letters.Count == 1) return word.Letters[0].Width;
+
+        var (first, last) = (word.Letters[0].StartBaseLine, word.Letters[^1].StartBaseLine);
+        return Math.Sqrt(Math.Pow(last.X - first.X, 2) + Math.Pow(last.Y - first.Y, 2)) / (word.Letters.Count - 1);
     }
 
     private static bool Names(string font, string part) => font.Contains(part, StringComparison.OrdinalIgnoreCase);
