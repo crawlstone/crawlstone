@@ -23,6 +23,9 @@ public sealed record ProxyHealthChange(Guid Id)
 
     public ProxyCheck? Check { get; init; }
 
+    /// <summary>When the test of `Check` began.</summary>
+    public DateTimeOffset? TestedSince { get; init; }
+
     public IReadOnlyList<ProxyHour> Hours { get; init; } = [];
 
     public static ProxyHealthChange Success(Guid id, DateTimeOffset at) =>
@@ -57,6 +60,7 @@ public sealed record ProxyHealthChange(Guid Id)
             LastUsedAt = next.LastUsedAt ?? LastUsedAt,
             LastError = next.LastSuccessAt is null ? next.LastError ?? LastError : next.LastError,
             Check = next.Check ?? Check,
+            TestedSince = next.TestedSince ?? TestedSince,
             Hours = [.. ProxyHealth.Merge(Hours, next.Hours)]
         };
 

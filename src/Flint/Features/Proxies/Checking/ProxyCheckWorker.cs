@@ -32,11 +32,11 @@ public sealed class ProxyCheckWorker(
         await Parallel.ForEachAsync(checks.WaitingAsync(stoppingToken), parallel, TryTestAsync);
     }
 
-    private async ValueTask TryTestAsync(Guid id, CancellationToken cancellationToken)
+    private async ValueTask TryTestAsync(WaitingCheck check, CancellationToken cancellationToken)
     {
         try
         {
-            await checks.RunAsync(id, cancellationToken);
+            await checks.RunWaitingAsync(check, cancellationToken);
         }
         catch (FlintException)
         {
@@ -44,7 +44,7 @@ public sealed class ProxyCheckWorker(
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning(exception, "The proxy {ProxyId} can't be tested", id);
+            logger.LogWarning(exception, "The proxy {ProxyId} can't be tested", check.Id);
         }
     }
 

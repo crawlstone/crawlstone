@@ -78,17 +78,30 @@ public sealed class ProxyHealthStorage(
             };
     }
 
-    /// <summary>Ends a rest whose test said nothing about the proxy; the next pages will show.</summary>
-    public async Task EndRestAsync(Guid id, ProxyCheck check, CancellationToken cancellationToken)
+    /// <summary>Whether the proxy rests, whichever instance saw it fail.</summary>
+    public async Task<bool> IsRestingAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var health = await session.LoadAsync<ProxyHealth>(id, cancellationToken);
+
+        return health?.IsResting is true;
+    }
+
+    /// <summary>
+    /// Ends a rest whose test said nothing about the proxy, but not one that began after `start`, the test's own; the
+    /// next pages will show.
+    /// </summary>
+    public async Task EndRestAsync(
+        Guid id, ProxyCheck check, DateTimeOffset start, CancellationToken cancellationToken)
     {
         await using var session = await OpenAsync(cancellationToken);
         var proxy = await session.LoadAsync<ProxyEndpoint>(id, cancellationToken);
         if (proxy is null) return;
 
-        var known = await session.LoadAsync<ProxyHealth>(id, cancellationToken);
-        var health = (known ?? new ProxyHealth(id)) with
+        var known = await session.LoadAsync<ProxyHealth>(id, cancellationToken) ?? new ProxyHealth(id);
+        var health = known with
         {
-            RestUntil = null,
+            RestUntil = start < known.RestingSince ? known.RestUntil : null,
             LastCheck = check
         };
 

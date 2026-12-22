@@ -48,11 +48,16 @@ public class ProxyHealthTests : UnitTestBase
         // Arrange
         var health = AfterFailures(new ProxyHealth(Id), 3, Now);
         var rests = new List<double>();
+        var failed = Failed(Now) with
+        {
+            Check = FailedCheck(),
+            TestedSince = Now
+        };
 
         // Act
         for (var test = 0; test < 5; test++)
         {
-            health = health.Plus(Failed(Now) with { Check = FailedCheck() }, _options, Now);
+            health = health.Plus(failed, _options, Now);
             rests.Add((health.RestUntil!.Value - Now).TotalMinutes);
         }
 
@@ -72,6 +77,27 @@ public class ProxyHealthTests : UnitTestBase
         // Assert
         health.Rests.Should().Be(1);
         health.RestUntil.Should().Be(resting.RestUntil);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(1, 2)]
+    public void Given_A_Failed_Test_Only_One_Begun_After_The_Rest_Makes_It_Longer(int minutes, int rests)
+    {
+        // Arrange
+        var resting = AfterFailures(new ProxyHealth(Id), 3, Now);
+        var failed = Failed(Now.AddMinutes(2)) with
+        {
+            Check = FailedCheck(),
+            TestedSince = Now.AddMinutes(minutes)
+        };
+
+        // Act
+        var health = resting.Plus(failed, _options, Now.AddMinutes(2));
+
+        // Assert
+        health.Failures.Should().Be(4);
+        health.Rests.Should().Be(rests);
     }
 
     [Fact]

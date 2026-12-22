@@ -23,6 +23,26 @@ public class ProxyHealthStorageTests(ProxiesFixture fixture) : ProxiesTestBase(f
         left.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    public async Task Given_A_Test_Without_A_Result_Only_A_Rest_Begun_Before_It_Ends(int minutes, bool isResting)
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        await FailAsync(id, times: 3);
+        var start = Now.AddMinutes(minutes);
+        var check = new ProxyCheck(start, null, "The test page does not answer", TimeSpan.Zero);
+
+        // Act
+        await Service<ProxyHealthStorage>().EndRestAsync(id, check, start, Ct);
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.Health!.IsResting.Should().Be(isResting);
+        state.Health.LastCheck!.Passed.Should().BeNull();
+    }
+
     private async Task StoreRestedAsync(Guid id)
     {
         var health = new ProxyHealth(id)

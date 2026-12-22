@@ -89,17 +89,22 @@ public sealed record ProxyHealth(Guid Id)
     private TimeSpan? RestAfter(ProxyHealthChange change, ProxiesOptions options)
     {
         if (change.FailuresInARow == 0) return null;
+        if (!IsDue(change, options)) return null;
         if (change.IsWrongPassword) return RestOfWrongPassword;
-
-        // Requests that were on their way when the rest began don't make it longer, a failed test does
-        var isDue = change.Check is not null || (!IsResting && FailuresInARow >= options.FailuresToRest);
-        if (!isDue) return null;
 
         var rest = TimeSpan.FromMinutes(options.RestMinutes) * Math.Pow(2, Math.Min(Rests, 10));
 
         return rest < LongestRest
             ? rest
             : LongestRest;
+    }
+
+    private bool IsDue(ProxyHealthChange change, ProxiesOptions options)
+    {
+        // What was on its way when the rest began doesn't make it longer, a test of the resting proxy does
+        if (IsResting) return change.TestedSince is { } start && !(start < RestingSince);
+
+        return change.IsWrongPassword || change.Check is not null || FailuresInARow >= options.FailuresToRest;
     }
 
     private ProxyHealth Rest(TimeSpan rest, DateTimeOffset now) =>

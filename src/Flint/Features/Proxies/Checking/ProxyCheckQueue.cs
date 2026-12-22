@@ -3,7 +3,10 @@ using System.Threading.Channels;
 
 namespace Flint.Features.Proxies.Checking;
 
-/// <summary>The proxies that wait for a test, each of them once, those of an import behind all others.</summary>
+/// <summary>
+/// The proxies that wait for a test, each of them once, those of an import behind all others. One that is handed out
+/// stays known until it is released, so no second test of it runs beside the first.
+/// </summary>
 internal sealed class ProxyCheckQueue
 {
     private readonly Lock _changing = new();
@@ -12,41 +15,83 @@ internal sealed class ProxyCheckQueue
     private readonly Channel<(int Lane, long Turn, Guid Id)> _entries =
         Channel.CreateUnboundedPrioritized<(int Lane, long Turn, Guid Id)>();
 
-    private readonly Dictionary<Guid, int> _laneOf = [];
+    private readonly Dictionary<Guid, (int Lane, bool IsSuspicion)> _waiting = [];
+
+    private readonly Dictionary<Guid, int> _running = [];
+
+    // Changed while their test ran, which may have begun with the old fields
+    private readonly HashSet<Guid> _again = [];
 
     private long _turn;
 
-    public void Add(Guid id, bool isImported)
+    public void Add(Guid id, ProxyCheckReason reason)
     {
-        var lane = isImported ? 1 : 0;
-
         lock (_changing)
         {
-            if (_laneOf.TryGetValue(id, out var known) && known <= lane) return;
-
-            _laneOf[id] = lane;
-            _entries.Writer.TryWrite((lane, ++_turn, id));
+            if (!_running.ContainsKey(id))
+                Put(id, reason);
+            else if (reason is ProxyCheckReason.Changed)
+                _again.Add(id);
         }
     }
 
     /// <summary>How many wait ahead of every import.</summary>
     public int CountAhead()
     {
-        lock (_changing) return _laneOf.Values.Count(lane => lane == 0);
+        lock (_changing) return _waiting.Values.Count(waiting => waiting.Lane == 0);
     }
 
-    /// <summary>The waiting proxies as they come in; one that is handed out can be added again.</summary>
-    public async IAsyncEnumerable<Guid> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>The waiting proxies as they come in. Whoever takes one releases it, whatever became of it.</summary>
+    public async IAsyncEnumerable<WaitingCheck> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var (_, _, id) in _entries.Reader.ReadAllAsync(cancellationToken))
         {
-            if (TryTake(id)) yield return id;
+            if (TryTake(id) is { } check) yield return check;
         }
     }
 
-    // One that moved to the other lane has two entries, of which the first counts
-    private bool TryTake(Guid id)
+    /// <summary>Notes a test that did not wait here, until it is released like the others.</summary>
+    public void Begin(Guid id)
     {
-        lock (_changing) return _laneOf.Remove(id);
+        lock (_changing) CountIn(id);
     }
+
+    /// <summary>Lets the proxy be queued again, and queues it when it changed meanwhile.</summary>
+    public void Release(Guid id)
+    {
+        lock (_changing)
+        {
+            if (--_running[id] > 0) return;
+
+            _running.Remove(id);
+            if (_again.Remove(id)) Put(id, ProxyCheckReason.Changed);
+        }
+    }
+
+    // A suspicion beside another reason changes nothing, that test takes place in any case
+    private void Put(Guid id, ProxyCheckReason reason)
+    {
+        var lane = reason is ProxyCheckReason.Imported ? 1 : 0;
+        var isKnown = _waiting.TryGetValue(id, out var known);
+        var isEarlier = !isKnown || lane < known.Lane;
+        var isSuspicion = reason is ProxyCheckReason.Suspected && (!isKnown || known.IsSuspicion);
+
+        _waiting[id] = (isEarlier ? lane : known.Lane, isSuspicion);
+        if (isEarlier) _entries.Writer.TryWrite((lane, ++_turn, id));
+    }
+
+    // One that moved to the other lane has two entries, of which the first counts
+    private WaitingCheck? TryTake(Guid id)
+    {
+        lock (_changing)
+        {
+            if (!_waiting.Remove(id, out var waiting)) return null;
+
+            CountIn(id);
+
+            return new WaitingCheck(id, waiting.IsSuspicion);
+        }
+    }
+
+    private void CountIn(Guid id) => _running[id] = _running.GetValueOrDefault(id) + 1;
 }

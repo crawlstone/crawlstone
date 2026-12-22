@@ -64,7 +64,7 @@ public sealed class ProxyPool(
 
             case ProxyOutcome.Suspect:
                 activity.Leave(host, id);
-                checks.Enqueue(id);
+                checks.Suspect(id);
                 break;
 
             default:
@@ -84,7 +84,7 @@ public sealed class ProxyPool(
         hosts[host] = 0;
         if (hosts.Count < options.CurrentValue.FailuresToRest) return;
 
-        if (_unreached.TryRemove(id, out _)) checks.Enqueue(id);
+        if (_unreached.TryRemove(id, out _)) checks.Suspect(id);
     }
 
     private async Task<IReadOnlySet<Guid>> RefusedByAsync(string host, CancellationToken cancellationToken)

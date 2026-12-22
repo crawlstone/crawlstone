@@ -170,7 +170,7 @@ public class ProxyPoolTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
 
         // Assert
         isTestedEarly.Should().BeFalse();
-        waiting.Current.Should().Be(id);
+        waiting.Current.Id.Should().Be(id);
         (await StateOfAsync(id)).IsAvailable.Should().BeTrue();
     }
 
@@ -189,7 +189,7 @@ public class ProxyPoolTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         var tested = await checks.WaitingAsync(Ct).FirstAsync(Ct);
 
         // Assert
-        tested.Should().Be(id);
+        tested.Id.Should().Be(id);
         (await StateOfAsync(id)).Health.Should().BeNull();
     }
 
