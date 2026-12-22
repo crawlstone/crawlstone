@@ -30,10 +30,10 @@ internal sealed class CarriedAnswers(EgressNetwork network)
         var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
         if (failure is null || NetworkFailures.IsForbidden(failure)) return;
 
-        // It took a connection a moment ago, so whatever else it says now is no proof against it
-        throw NetworkFailures.FaultOf(failure) is ProxyFault.RefusedSite or null
-            ? failure
-            : HttpTunnel.BrokenOff(failure);
+        // It took a connection a moment ago, so whatever it says now is no proof against it
+        throw NetworkFailures.IsOfProxy(failure)
+            ? HttpTunnel.BrokenOff(failure)
+            : failure;
     }
 
     private async Task EnsurePasswordIsRightAsync(HttpVisit visit, CancellationToken cancellationToken)

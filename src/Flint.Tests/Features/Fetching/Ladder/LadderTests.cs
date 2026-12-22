@@ -521,6 +521,28 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Suspect, ProxyOutcome.Worked);
     }
 
+    [Fact]
+    public async Task Given_Two_Proxies_That_Break_Off_The_Third_Still_Gets_Its_Turn()
+    {
+        // Arrange
+        await using var good = new TestProxy();
+        await using var broken = new TestProxy
+        {
+            HangsUp = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var aliases = new[] { "/a", "/b" }.Select(path => new Uri(broken.Address, path));
+        Proxies.Add(host.Name, [.. aliases, good.Address]);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Attempts.Should().HaveCount(3);
+        outcome.Page.StatusCode.Should().Be(200);
+    }
+
     [Theory]
     [InlineData(BrowserMode.Never)]
     [InlineData(BrowserMode.Always)]

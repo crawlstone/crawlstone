@@ -26,7 +26,7 @@ internal static class StepResults
 
         if (failure.Error.Code is ErrorCode.Timeout) return StepResult.TimedOut;
 
-        if (NetworkFailures.IsOfProxy(failure) && IsProxied(rung)) return StepResult.ProxyDown;
+        if (NetworkFailures.IsLikelyOfProxy(failure) && IsProxied(rung)) return StepResult.ProxyDown;
 
         return NetworkFailures.StageOf(failure) switch
         {
@@ -43,9 +43,9 @@ internal static class StepResults
         {
             StepResult.Ok or StepResult.Empty or StepResult.EmptyFile => ProxyOutcome.Worked,
             StepResult.NeedsScript or StepResult.MayNeedScript or StepResult.Download => ProxyOutcome.Worked,
-            StepResult.Unreachable when Has(report, ProxyFault.Suspect) => ProxyOutcome.Suspect,
             StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut => ProxyOutcome.SiteUnreachable,
             StepResult.ProxyDown when Has(report, ProxyFault.WrongPassword) => ProxyOutcome.WrongPassword,
+            StepResult.ProxyDown when Has(report, ProxyFault.Suspect) => ProxyOutcome.Suspect,
             StepResult.ProxyDown => ProxyOutcome.Unreachable,
             _ => null
         };
