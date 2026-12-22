@@ -26,12 +26,14 @@ public class SecretConflictTests : ComponentTestBase
     private static readonly SettingDefinition Robots = new(
         "Fetching:RespectRobots", [], typeof(FetchingOptions).GetProperty(nameof(FetchingOptions.RespectRobots))!);
 
+    private readonly FakeTimeProvider _time = new();
+
     private readonly StubSettingsEditor _editor = new() { Rotates = true };
 
     public SecretConflictTests()
     {
         Services.AddSingleton<ISettingsEditor>(_editor);
-        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<ToastService>();
     }
 
@@ -77,6 +79,7 @@ public class SecretConflictTests : ComponentTestBase
         // Arrange
         var cut = RenderRow();
         Change(cut, Newer);
+        await ReadAsync(cut);
         await ClickAsync(cut, "Rotate secret");
 
         // Act
@@ -146,6 +149,7 @@ public class SecretConflictTests : ComponentTestBase
         _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer + 1));
         var cut = await RenderReplacingAsync(changed => Change(changed, Newer));
         await cut.Find("form").SubmitAsync();
+        await ReadAsync(cut);
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -198,6 +202,7 @@ public class SecretConflictTests : ComponentTestBase
         // Arrange
         var cut = await RotateAsync();
         Change(cut, isReplaced ? Newer + 1 : Newer);
+        await ReadAsync(cut);
 
         // Act
         await cut.Find("dialog:has(.new-secret)").TriggerEventAsync("onclose", EventArgs.Empty);
@@ -220,6 +225,7 @@ public class SecretConflictTests : ComponentTestBase
 
         // Assert
         cut.FindAll(".new-secret").Should().ContainSingle();
+        Button(cut, "Close").GetAttribute("aria-busy").Should().Be("true");
     }
 
     [Fact]
@@ -255,6 +261,7 @@ public class SecretConflictTests : ComponentTestBase
 
         // Act
         first.SetVoidResult();
+        await ReadAsync(cut);
         await ClickAsync(cut, "Reset to default");
         await ConfirmAsync(cut);
 
@@ -311,6 +318,109 @@ public class SecretConflictTests : ComponentTestBase
         cut.Find(".form-field-error").TextContent.Should().Contain("nothing was rotated");
     }
 
+    [Fact]
+    public async Task Given_A_Warning_That_Came_Under_The_Finger_A_Save_Is_A_Conflict()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Conflict, Newer));
+        var cut = await RenderReplacingAsync();
+        Change(cut, Newer);
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Old);
+        cut.Find(".setting-elsewhere").TextContent.Should().Contain("Ben Moser changed this just now.");
+    }
+
+    [Fact]
+    public async Task Given_A_Switch_That_Turned_Under_The_Finger_A_Click_Is_A_Conflict()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Conflict, Newer));
+        var cut = RenderRow(definition: Robots);
+        Change(cut, Newer, Robots);
+
+        // Act
+        await cut.Find("[role=switch]").ClickAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Old);
+    }
+
+    [Fact]
+    public async Task Given_A_Warning_Its_Save_Is_Ready_Once_It_Can_Have_Been_Read()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer + 1));
+        var cut = await RenderReplacingAsync();
+        Change(cut, Newer);
+        var before = Button(cut, "Save over it").GetAttribute("aria-busy");
+
+        // Act
+        await ReadAsync(cut);
+        var after = Button(cut, "Save over it").GetAttribute("aria-busy");
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        before.Should().Be("true");
+        after.Should().BeNull();
+        _editor.Versions.Should().Equal(Newer);
+    }
+
+    [Fact]
+    public async Task Given_Newer_News_While_The_First_Is_Read_It_Takes_Its_Own_Time()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Conflict, Newer + 1));
+        var cut = await RenderReplacingAsync();
+        Change(cut, Newer);
+        Change(cut, Newer + 1);
+
+        // Act
+        await ReadAsync(cut);
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Newer);
+    }
+
+    [Fact]
+    public async Task Given_Typing_That_Starts_As_The_News_Comes_It_Warns()
+    {
+        // Arrange
+        var cut = RenderRow();
+        Change(cut, Newer);
+
+        // Act
+        await ClickAsync(cut, "Replace");
+
+        // Assert
+        cut.Find(".setting-elsewhere").TextContent.Should().Contain("Ben Moser changed this just now.");
+    }
+
+    [Fact]
+    public async Task Given_An_Own_Change_That_Somebody_Replaced_The_Row_No_Longer_Says_Saved()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer));
+        var cut = await RenderReplacingAsync(changed => Change(changed, Newer));
+        await cut.Find("form").SubmitAsync();
+        var before = cut.Find("[role=status]").TextContent;
+
+        // Act
+        Change(cut, Newer + 1);
+
+        // Assert
+        before.Should().Be("Saved");
+        cut.Find("[role=status]").TextContent.Should().Be("Ben Moser changed it after you");
+    }
+
+    // As long as a warning needs to be read, after which a click is meant
+    private Task ReadAsync(IRenderedComponent<SettingRow> cut) =>
+        cut.InvokeAsync(() => _time.Advance(SettingRow.ReadingTime));
+
     private IRenderedComponent<SettingRow> RenderRow(
         Action<IRenderedComponent<SettingRow>>? onChanged = null, SettingDefinition? definition = null)
     {
@@ -353,6 +463,7 @@ public class SecretConflictTests : ComponentTestBase
         {
             IsSet = true,
             IsOverridden = true,
+            HasDefault = true,
             ChangedAt = new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero),
             ChangedBy = "Ben Moser"
         };

@@ -14,6 +14,9 @@ public sealed record SettingState(SettingDefinition Definition, int Version)
     // The bootstrap value a reset goes back to
     public string? Default { get; init; }
 
+    // Whether a reset leaves a value in force; the one thing that is told of a secret's default
+    public bool HasDefault { get; init; }
+
     public bool IsSet { get; init; }
 
     public bool IsOverridden { get; init; }

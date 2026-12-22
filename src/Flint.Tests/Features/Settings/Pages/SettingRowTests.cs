@@ -291,6 +291,44 @@ public class SettingRowTests : ComponentTestBase
         AsksBeforeAReload(cut).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(true, true, "Reset to default")]
+    [InlineData(false, true, "Reset to default")]
+    [InlineData(false, false, "Remove")]
+    [InlineData(true, false, null)]
+    public void Given_A_Stored_Secret_It_Can_Only_Go_Back_To_What_There_Is(
+        bool rotates, bool hasDefault, string? button)
+    {
+        // Arrange
+        _editor.Rotates = rotates;
+
+        // Act
+        var cut = RenderStoredSecretRow(hasDefault);
+
+        // Assert
+        cut.FindAll(".setting-meta button")
+            .Select(found => found.FirstChild!.TextContent.Trim())
+            .Should().Equal(button is null ? [] : [button]);
+    }
+
+    [Theory]
+    [InlineData(true, "Reset to default", "Reset Brave API key to default?", "The one Flint was started with applies.")]
+    [InlineData(false, "Remove", "Remove Brave API key?", "Nothing takes its place.")]
+    public async Task Given_The_Question_About_A_Secret_It_Names_The_Effect(
+        bool hasDefault, string button, string title, string effect)
+    {
+        // Arrange
+        _editor.Rotates = false;
+        var cut = RenderStoredSecretRow(hasDefault);
+
+        // Act
+        await ClickAsync(cut, button);
+
+        // Assert
+        cut.Find("dialog[data-state=open]").TextContent.Should().ContainAll(title, effect);
+        cut.Find(".setting-confirm").TextContent.Trim().Should().Be(button);
+    }
+
     [Fact]
     public async Task Given_A_Test_Its_Button_Stands_In_The_Row_And_Is_Off_While_Something_Is_Unsaved()
     {
@@ -343,10 +381,21 @@ public class SettingRowTests : ComponentTestBase
     private static SettingResult ResultOf(SettingOutcome outcome) =>
         new(outcome, new SettingState(Secret, 2), []);
 
-    private IRenderedComponent<SettingRow> RenderSecretRow() =>
-        Render<SettingRow>(parameters => parameters
-            .Add(row => row.State, new SettingState(Secret, 1) { IsSet = true, IsOverridden = true })
+    private IRenderedComponent<SettingRow> RenderSecretRow() => RenderStoredSecretRow(hasDefault: true);
+
+    private IRenderedComponent<SettingRow> RenderStoredSecretRow(bool hasDefault)
+    {
+        var state = new SettingState(Secret, 1)
+        {
+            HasDefault = hasDefault,
+            IsSet = true,
+            IsOverridden = true
+        };
+
+        return Render<SettingRow>(parameters => parameters
+            .Add(row => row.State, state)
             .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber")));
+    }
 
     private static IElement Button(IRenderedComponent<SettingRow> cut, string text) =>
         cut.FindAll("button").First(button => button.TextContent.Trim().StartsWith(text, StringComparison.Ordinal));

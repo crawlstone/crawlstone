@@ -55,7 +55,7 @@ async function save(page, path, value) {
     await page.locator(row(path)).getByText("Saved", { exact: true }).waitFor();
 }
 async function reset(page, path) {
-    const button = page.locator(row(path)).getByRole("button", { name: /^Reset to default/ });
+    const button = page.locator(row(path)).getByRole("button", { name: /^(Reset to default|Remove)/ });
     if (!await button.count()) return;
     await button.click();
     await page.waitForTimeout(700);

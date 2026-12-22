@@ -99,7 +99,7 @@ public class ChangeSettingTests(SettingsFixture fixture) : SettingsTestBase(fixt
     [InlineData(SampleOptions.ModePath, "Sometimes", "Mode must be one of Auto, Always, Never.")]
     [InlineData(SampleOptions.UrlPath, "x", "The Base URL field is not a valid fully-qualified http, https, or ftp URL.")]
     [InlineData(SampleOptions.LowPath, "21", "Low must not be above High.")]
-    [InlineData(SampleOptions.ApiKeyPath, " ", "API key needs a value. Reset it to remove the stored one.")]
+    [InlineData(SampleOptions.ApiKeyPath, " ", "API key needs a value.")]
     public async Task Given_A_Value_Not_Accepted_Nothing_Is_Stored(string path, string value, string problem)
     {
         // Arrange

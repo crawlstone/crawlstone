@@ -33,6 +33,7 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
         result.State.IsSet.Should().BeTrue();
         result.State.Value.Should().BeNull();
         result.State.Default.Should().BeNull();
+        result.State.HasDefault.Should().BeFalse();
         result.ToString().Should().NotContain(Settings.Secret.Default);
     }
 

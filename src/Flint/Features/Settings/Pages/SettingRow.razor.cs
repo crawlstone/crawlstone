@@ -16,6 +16,9 @@ namespace Flint.Features.Settings.Pages;
 /// </summary>
 public sealed partial class SettingRow : IDisposable
 {
+    /// <summary>How long news stands on screen before a click counts as given on it.</summary>
+    public static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(1);
+
     private Input? _input;
 
     private Textarea? _textarea;
@@ -44,6 +47,9 @@ public sealed partial class SettingRow : IDisposable
     // Something was rendered while the browser was asked, which a lost answer says nothing about
     private bool _mustAskAgain;
 
+    // News is on its way to the screen, or too fresh there to have been read
+    private bool _isReading;
+
     private bool _isGone;
 
     private bool _toldUnsaved;
@@ -55,7 +61,8 @@ public sealed partial class SettingRow : IDisposable
 
     private bool _pending;
 
-    private bool _saved;
+    // The version the last change left behind, until the next one begins
+    private int? _savedVersion;
 
     private bool _confirmingReset;
 
@@ -85,6 +92,9 @@ public sealed partial class SettingRow : IDisposable
 
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
 
     [Inject]
     private ILogger<SettingRow> Logger { get; set; } = null!;
@@ -124,6 +134,23 @@ public sealed partial class SettingRow : IDisposable
 
     // Somebody replaced the new secret while it was still on screen
     private bool IsReplaced => State.Version > _newSecret?.Version;
+
+    // A secret Flint makes itself has nothing to go back to but none, and then nothing it signs can leave
+    private bool CanReset => !IsRemoval || !Editor.CanRotate(Path);
+
+    private bool IsRemoval => Definition.IsSecret && !State.HasDefault;
+
+    private string ResetVerb => IsRemoval ? "Remove" : "Reset to default";
+
+    private string ResetEffect =>
+        IsRemoval ? "Nothing takes its place." : "The one Flint was started with applies.";
+
+    private string Outcome =>
+        State.Version > _savedVersion
+            ? $"{State.ChangedBy ?? "Someone"} changed it after you"
+            : _savedVersion is null
+                ? ""
+                : "Saved";
 
     private string Shown => _draft ?? State.Value ?? "";
 
@@ -165,6 +192,7 @@ public sealed partial class SettingRow : IDisposable
         if (_asksBrowser) return;
 
         _asksBrowser = true;
+        if (IsAhead && !_pending) ShowReading(true);
 
         try
         {
@@ -179,6 +207,9 @@ public sealed partial class SettingRow : IDisposable
                 _mustAskAgain = false;
                 if (!isAnswered) continue;
 
+                // Shown is not seen: a finger on its way to "Save" would meet "Save over it"
+                await Task.Delay(ReadingTime, Time);
+
                 _shownVersion = Math.Max(_shownVersion, version);
                 if (isWarned) _baseVersion = Math.Max(_baseVersion, version);
             }
@@ -186,15 +217,31 @@ public sealed partial class SettingRow : IDisposable
         finally
         {
             _asksBrowser = false;
+            ShowReading(false);
         }
+    }
+
+    private void ShowReading(bool isReading)
+    {
+        if (_isReading == isReading || _isGone) return;
+
+        _isReading = isReading;
+        StateHasChanged();
+    }
+
+    // Beside news too fresh to have been read it starts with a warning
+    private void Begin()
+    {
+        _baseVersion = _shownVersion;
+        _elsewhere = IsAhead;
     }
 
     private void Type(string? text)
     {
-        if (_draft is null && !_replacing) _baseVersion = _shownVersion;
+        if (_draft is null && !_replacing) Begin();
 
         _draft = text ?? "";
-        _saved = false;
+        _savedVersion = null;
         _error = null;
         if (!Definition.IsSecret && _draft == State.Value && !_elsewhere) _draft = null;
     }
@@ -203,8 +250,8 @@ public sealed partial class SettingRow : IDisposable
     {
         _replacing = true;
         _draft = "";
-        _baseVersion = _shownVersion;
-        _saved = false;
+        Begin();
+        _savedVersion = null;
         _focus = () => _input?.FocusAsync() ?? ValueTask.CompletedTask;
     }
 
@@ -268,7 +315,7 @@ public sealed partial class SettingRow : IDisposable
         if (_pending) return;
 
         _pending = true;
-        _saved = false;
+        _savedVersion = null;
         _error = null;
 
         try
@@ -303,7 +350,7 @@ public sealed partial class SettingRow : IDisposable
             default:
                 Discard();
                 if (result.SavedVersion is { } version) KnowOwn(version);
-                _saved = true;
+                _savedVersion = result.SavedVersion ?? result.State.Version;
                 break;
         }
     }

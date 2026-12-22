@@ -107,6 +107,8 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         cut.WaitForAssertion(() => cut.Find(".setting-elsewhere"));
         var kept = cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value");
         var theirs = Runtime.Get(SampleOptions.DelayPath).Value;
+        cut.WaitForAssertion(
+            () => cut.FindAll($"{Row(SampleOptions.DelayPath)} [aria-busy]").Should().BeEmpty(), Timeouts.Render);
         await Submit(cut, SampleOptions.DelayPath);
 
         // Assert
@@ -141,7 +143,7 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         var cut = Render();
 
         // Act
-        await Click(cut, SampleOptions.ApiKeyPath, "Reset to default");
+        await Click(cut, SampleOptions.ApiKeyPath, "Remove");
         var whileAsked = Runtime.Get(SampleOptions.ApiKeyPath).IsOverridden;
         await cut.InvokeAsync(() => cut.Find("dialog[data-state=open] .setting-confirm").Click());
 

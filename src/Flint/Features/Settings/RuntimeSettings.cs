@@ -28,7 +28,7 @@ public sealed class RuntimeSettings(
         var setting = Find(path);
         var text = value.Trim();
         if (setting.IsSecret && text.Length == 0)
-            return Refused(setting, [$"{setting.Label} needs a value. Reset it to remove the stored one."]);
+            return Refused(setting, [$"{setting.Label} needs a value."]);
 
         return await SaveAsync(setting, expectedVersion, by, Decide, cancellationToken);
 
@@ -104,11 +104,13 @@ public sealed class RuntimeSettings(
         var stored = loaded.Stored.Settings.GetValueOrDefault(setting.Path);
         var composition = SectionOf(setting).Compose(loaded.Readable.Items);
         var value = setting.Read(composition.Options);
+        var bootstrap = decisions.DefaultOf(setting);
 
         return new(setting, stored?.Version ?? 0)
         {
             Value = setting.IsSecret ? null : value,
-            Default = setting.IsSecret ? null : decisions.DefaultOf(setting),
+            Default = setting.IsSecret ? null : bootstrap,
+            HasDefault = bootstrap.Length > 0,
             IsSet = value.Length > 0,
             IsOverridden = stored?.Value is not null,
             Problem = ProblemOf(setting.Path, loaded, composition),
