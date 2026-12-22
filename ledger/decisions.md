@@ -431,3 +431,16 @@ All accepted, for S21 before its own work; it owns the paths for them. Paths und
 - **RF4-4.** `wwwroot/js/pointer.js:35`: an option that didn't become active may be told again.
 - **RF4-5.** `CommandPaletteTests.cs:640`: the expected command is not the first available one.
 - **RF4-6.** `CLAUDE.md` (Traps): a change of `pointer.js` runs `tools/qa/hover.js`, since no suite test runs the script.
+- **RF4-7 → S21, first.** `JsModuleTests.Given_Calls_While_The_Import_Is_Pending_They_Share_It` failed once in 14 runs, under load: two calls
+  that wait for one import came in the other order. Decide whether callers on a circuit need the order: then `JsModule` keeps it; if not, the
+  test asserts only what its name says.
+
+## S16 hand-back (2026-12-22)
+
+- **D75.** A key sees and cancels only its own jobs, others answer 404; pages of an expired job answer 404 with the reason;
+  `X-Idempotency-Key` works on the native batch for 24 h; concurrency above the setting is lowered: all confirmed.
+- **D76 → S17.** A page that kills the process is fetched again after every start. A page gets a bounded number of starts, then fails with a
+  reason, so that a job always ends. S17 also tests two instances on one database, and a cancel that comes in on the other one.
+- **D77 → S28.** Two flakes seen by S16, causes open: `ApiKeyUsageTests.Given_Two_Instances_That_Stop_The_Uses_Of_Both_Add_Up`, where a write
+  that fails during disposal after its commit may count uses twice, and `PageThroughProxyTests`, 15 red in one run ("proxy refused the
+  connection").
