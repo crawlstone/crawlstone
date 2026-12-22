@@ -381,3 +381,13 @@ All accepted, for S15 before its own work; it owns F:Searching for them.
 - **R14-4.** `Pipeline/ProviderCooldowns.cs`: a failure of a call made with an old key doesn't rest the provider with the new one.
 - **R14-5.** On 429 a provider rests for its `Retry-After`, or 5 s without one; other failures as today.
 - Also tests for the 8 MB cap and for `ScrapeConcurrency`.
+
+## F3 hand-back (2026-12-22)
+
+- **D70 → S27.** The VM's own Chrome moved to 159, Flint's stays 158 (`Dockerfile`, `ChromeIdentity`), so one `BrowserRequestTests` test is
+  red on any commit with the VM's Chrome; seen on main at 40029a3. Suites run with `CHROME_PATH` at the Dockerfile's version (`RESUME.md`,
+  Machine facts). The test stays as it is. S27 moves both versions together.
+- **D71.** A proxy that breaks off is suspected and tested at once instead of counted as failed, since a site can cause the same: confirmed,
+  with 50 tests at once and 100 claims per instance. Without a test page a suspicion has no effect: confirmed.
+- **D72 → S28.** An instance that ends in the middle of an import loses its queued tests. Whether a site's 407 makes .NET send a stored
+  password through a proxy that never asked for one is open; the F3 review looks at it.
