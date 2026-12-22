@@ -1,0 +1,93 @@
+using System.Text.Json;
+using Flint.Features.Compat.Responses;
+using Flint.Features.Fetching;
+using Flint.Features.Scraping;
+using Flint.Tests.Features.Compat.Support;
+using Microsoft.AspNetCore.Http;
+
+namespace Flint.Tests.Features.Compat.Responses;
+
+public class CompatDocumentsTests : UnitTestBase
+{
+    private CompatTestData Compat => Data.Of<CompatTestData>();
+
+    private BlobLink File => new(Compat.Token, DateTimeOffset.UnixEpoch);
+
+    private string FileUrl => $"https://flint.example:8443/files/{Compat.Token}";
+
+    [Fact]
+    public void Given_A_Screenshot_It_Is_Linked_At_The_Callers_Address()
+    {
+        // Act
+        var document = DocumentOf(Compat.Result with { Screenshot = File });
+
+        // Assert
+        document.Screenshot.Should().Be(FileUrl);
+    }
+
+    [Fact]
+    public void Given_Outputs_Of_Actions_They_Have_Firecrawls_Names()
+    {
+        // Arrange
+        var outputs = new ActionOutputs
+        {
+            Pdfs = [File],
+            Screenshots = [File],
+            Scripts = [new ScriptResult("string", JsonSerializer.SerializeToElement("Zirbe"))],
+            Scrapes = [new PageScrape(Compat.Result.Url, "<p>Zirbe</p>")]
+        };
+
+        // Act
+        var document = DocumentOf(Compat.Result with { Actions = outputs });
+
+        // Assert
+        document.Actions!.Pdfs.Should().Equal(FileUrl);
+        document.Actions.Screenshots.Should().Equal(FileUrl);
+        document.Actions.Scrapes.Should().Equal(outputs.Scrapes);
+        document.Actions.JavascriptReturns.Should().Equal(outputs.Scripts);
+    }
+
+    [Theory]
+    [InlineData(FetchRung.Http, "basic")]
+    [InlineData(FetchRung.Browser, "basic")]
+    [InlineData(FetchRung.ProxyHttp, "enhanced")]
+    [InlineData(FetchRung.ProxyBrowser, "enhanced")]
+    public void Given_A_Rung_The_Proxy_Has_Firecrawls_Name(FetchRung rung, string proxy)
+    {
+        // Arrange
+        var fetch = Compat.Result.Fetch with { Rung = rung };
+
+        // Act
+        var document = DocumentOf(Compat.Result with { Fetch = fetch });
+
+        // Assert
+        document.Metadata["proxyUsed"].Should().Be(proxy);
+    }
+
+    [Theory]
+    [InlineData(404, "Not Found")]
+    [InlineData(599, "HTTP 599")]
+    public void Given_An_Error_Page_The_Metadata_Name_The_Error(int status, string error)
+    {
+        // Act
+        var document = DocumentOf(Compat.Result with { StatusCode = status });
+
+        // Assert
+        document.Metadata["error"].Should().Be(error);
+        document.Metadata["statusCode"].Should().Be(status);
+    }
+
+    private CompatDocument DocumentOf(ScrapeResult result)
+    {
+        var context = new DefaultHttpContext
+        {
+            Request =
+            {
+                Scheme = "https",
+                Host = new HostString("flint.example", 8443)
+            }
+        };
+
+        return new CompatDocuments(context.Request).Of(result, result.Url.OriginalString, []);
+    }
+}

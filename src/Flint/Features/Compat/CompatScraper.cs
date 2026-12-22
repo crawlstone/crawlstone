@@ -1,0 +1,46 @@
+using Flint.Features.Compat.Requests;
+using Flint.Features.Compat.Responses;
+using Flint.Features.Scraping;
+using Flint.Features.Scraping.Requests;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Compat;
+
+/// <summary>Translates both ways; the scrape itself is the same one the native API runs.</summary>
+internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper options) : ICompatScraper
+{
+    public async Task<CompatScrapeResponse> ScrapeAsync(
+        HttpRequest request, Caller caller, CancellationToken cancellationToken)
+    {
+        var sent = await CompatJson.ReadBodyAsync<CompatScrapeRequest>(request, cancellationToken);
+        var url = UrlOf(sent);
+        var mapped = await options.MapAsync(sent, url, cancellationToken);
+        var result = await ScrapeAsync(mapped.Options.For(url), caller, cancellationToken);
+        var document = new CompatDocuments(request).Of(result, sent.Url!, mapped.Warnings);
+
+        return new CompatScrapeResponse(Success: true, document);
+    }
+
+    private static Uri UrlOf(CompatScrapeRequest sent)
+    {
+        if (string.IsNullOrWhiteSpace(sent.Url)) throw CompatRefusals.Of("url", "`url` is required.");
+
+        return Uri.TryCreate(sent.Url, UriKind.RelativeOrAbsolute, out var url)
+            ? TargetUrl.Complete(url)
+            : throw CompatRefusals.Of("url", "The URL is not a web address.");
+    }
+
+    private async Task<ScrapeResult> ScrapeAsync(
+        ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await scraper.ScrapeAsync(request, caller, cancellationToken);
+        }
+        catch (FlintException refusal) when (refusal.Error.Details is not null)
+        {
+            throw CompatRefusals.Translate(refusal);
+        }
+    }
+}

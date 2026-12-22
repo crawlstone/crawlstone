@@ -1,10 +1,19 @@
+using Flint.Features.Compat.Requests;
+
 namespace Flint.Features.Compat;
 
 public static class CompatRegistration
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddCompat() => services;
+        public IServiceCollection AddCompat()
+        {
+            services.AddSingleton<CompatProxies>();
+            services.AddSingleton<CompatOptionsMapper>();
+            services.AddSingleton<ICompatScraper, CompatScraper>();
+
+            return services;
+        }
     }
 
     extension(WebApplication app)

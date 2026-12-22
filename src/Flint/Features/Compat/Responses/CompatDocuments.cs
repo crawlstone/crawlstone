@@ -1,0 +1,45 @@
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Blobs;
+
+namespace Flint.Features.Compat.Responses;
+
+/// <summary>From a result of the scraper to Firecrawl's document, with files linked at the caller's address.</summary>
+internal sealed class CompatDocuments(HttpRequest request)
+{
+    /// <summary>The source is the URL as the caller wrote it, by which clients find their pages again.</summary>
+    public CompatDocument Of(ScrapeResult result, string sourceUrl, IReadOnlyList<string> warnings) =>
+        new()
+        {
+            Markdown = result.Markdown,
+            Html = result.Html,
+            RawHtml = result.RawHtml,
+            Summary = result.Summary,
+            Links = result.Links?.Select(link => link.Url).Distinct().ToList(),
+            Images = result.Images?.Select(image => image.Url).Distinct().ToList(),
+            Screenshot = LinkTo(result.Screenshot),
+            Json = result.Json,
+            Actions = OutputsOf(result.Actions),
+            Metadata = CompatMetadata.Of(result, sourceUrl),
+            Warning = Join([.. warnings, .. result.Warnings])
+        };
+
+    private CompatActionOutputs? OutputsOf(ActionOutputs? outputs) =>
+        outputs is null
+            ? null
+            : new CompatActionOutputs(
+                Screenshots: [.. outputs.Screenshots.Select(LinkTo)!],
+                Scrapes: outputs.Scrapes,
+                JavascriptReturns: outputs.Scripts,
+                Pdfs: [.. outputs.Pdfs.Select(LinkTo)!]);
+
+    private string? LinkTo(BlobLink? blob) =>
+        blob is null
+            ? null
+            : $"{request.Scheme}://{request.Host}{GetFileEndpoint.PathOf(blob.Token)}";
+
+    // The SDK has room for one
+    private static string? Join(IReadOnlyList<string> warnings) =>
+        warnings is []
+            ? null
+            : string.Join(" ", warnings);
+}
