@@ -8,6 +8,9 @@ namespace Flint.Features.Content.Documents.Pdf;
 /// <summary>How much a filter of PdfPig makes of a stream, counted without keeping it until it is enough.</summary>
 public sealed class PdfUnpackedSize(long enough)
 {
+    // What a single "z" stands for
+    private const int ZeroBytes = 4;
+
     private const int LzwClear = 256;
 
     private const int LzwEnd = 257;
@@ -28,7 +31,9 @@ public sealed class PdfUnpackedSize(long enough)
             CcittFaxDecodeFilter => OfFax(parameters, stream),
             RunLengthFilter => OfRuns(packed.Span),
 
-            // Text filters make four bytes of one at most, those of pictures leave a stream as it is
+            Ascii85Filter => packed.Length + ZeroBytes * (long)packed.Span.Count((byte)'z'),
+
+            // Hexadecimal text only shrinks, the filters of pictures leave a stream as it is
             _ => 0
         };
     }

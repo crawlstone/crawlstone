@@ -40,6 +40,22 @@ public class PdfUnpackedSizeTests : UnitTestBase
         };
 
     [Fact]
+    public void Given_Text_That_Stands_For_Four_Zeros_A_Sign_It_Counts_As_That_Much()
+    {
+        // Arrange
+        var packed = Encoding.ASCII.GetBytes(new string('z', 1_000) + "~>");
+        var filter = new Ascii85Filter();
+
+        // Act
+        var size = new PdfUnpackedSize(long.MaxValue).Of(filter, packed, StreamOf([]), 0);
+        var unpacked = filter.Decode(packed, StreamOf([]), DefaultFilterProvider.Instance, 0);
+
+        // Assert
+        unpacked.Length.Should().Be(4_000);
+        size.Should().BeInRange(4_000, 5_100);
+    }
+
+    [Fact]
     public void Given_Enough_The_Count_Ends()
     {
         // Act
