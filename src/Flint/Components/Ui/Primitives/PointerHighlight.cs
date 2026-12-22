@@ -22,8 +22,10 @@ internal sealed class PointerHighlight(IJSRuntime js, PointerTarget target) : Js
         if (_list?.Id == list.Id) return;
 
         _target ??= DotNetObjectReference.Create(target);
-        var watched = await InvokeVoidAsync("watch", list, _target, target.Left is not null);
-        if (watched) _list = list;
+        var previous = _list;
+        // Set before the call, so a disposal while it runs still releases the list
+        _list = list;
+        if (!await InvokeVoidAsync("watch", list, _target, target.Left is not null)) _list = previous;
     }
 
     protected override async ValueTask ReleaseAsync(IJSObjectReference module)

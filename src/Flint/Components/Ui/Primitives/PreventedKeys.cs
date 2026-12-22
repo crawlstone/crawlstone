@@ -8,11 +8,9 @@ namespace Flint.Components.Ui.Primitives;
 /// keyboard.js: Blazor's <c>@onkeydown:preventDefault</c> cannot depend on the key. A component calls
 /// <see cref="SetAsync"/> after rendering and disposes this with itself.
 /// </summary>
-internal sealed class PreventedKeys(IJSRuntime js) : IAsyncDisposable
+internal sealed class PreventedKeys(IJSRuntime js) : JsModule(js, ModulePath)
 {
     public const string ModulePath = "./js/keyboard.js";
-
-    private IJSObjectReference? _module;
 
     private ElementReference? _element;
 
@@ -24,32 +22,14 @@ internal sealed class PreventedKeys(IJSRuntime js) : IAsyncDisposable
         var joined = string.Join(' ', keys);
         if (_element?.Id == element.Id && _keys == joined) return;
 
-        try
-        {
-            _module ??= await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            await _module.InvokeVoidAsync("preventKeys", element, keys);
-
-            _element = element;
-            _keys = joined;
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
-        {
-            // Best effort: the widget works without it, only the page scrolls along with its keys
-        }
+        // Set before the call, so a disposal while it runs still releases the element
+        _element = element;
+        _keys = joined;
+        if (!await InvokeVoidAsync("preventKeys", element, keys)) _keys = null;
     }
 
-    public async ValueTask DisposeAsync()
+    protected override async ValueTask ReleaseAsync(IJSObjectReference module)
     {
-        if (_module is null) return;
-
-        try
-        {
-            if (_element is { } element) await _module.InvokeVoidAsync("release", element);
-            await _module.DisposeAsync();
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
-        {
-            // Best effort, the listener is gone with the page either way
-        }
+        if (_element is { } element) await CallOnReleaseAsync(module, "release", element);
     }
 }

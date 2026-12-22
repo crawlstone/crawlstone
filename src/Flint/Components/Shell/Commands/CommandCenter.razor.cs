@@ -16,10 +16,6 @@ public partial class CommandCenter
 
     private DotNetObjectReference<CommandCenter>? _self;
 
-    private IJSObjectReference? _module;
-
-    private IJSObjectReference? _listener;
-
     private bool _paletteOpen;
 
     private bool _shortcutsOpen;
@@ -31,6 +27,8 @@ public partial class CommandCenter
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    private CommandKeysModule Keys => field ??= new(Js);
 
     private IReadOnlyList<CommandEntry> Commands =>
     [
@@ -82,17 +80,12 @@ public partial class CommandCenter
             .Select(entry => entry.Shortcut.ToString())
             .ToArray();
 
-        try
-        {
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            _listener = await _module.InvokeAsync<IJSObjectReference>("start", _self, letters);
-            _singleKeys = await _module.InvokeAsync<bool>("singleKeysEnabled");
-            StateHasChanged();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page left with its circuit, so there is nothing to listen to
-        }
+        await Keys.StartAsync(_self, letters);
+        var (ran, enabled) = await Keys.InvokeAsync<bool>("singleKeysEnabled");
+        if (!ran) return;
+
+        _singleKeys = enabled;
+        StateHasChanged();
     }
 
     private void OpenShortcuts() => _shortcutsOpen = true;
@@ -100,16 +93,7 @@ public partial class CommandCenter
     private async Task SetSingleKeysAsync(bool enabled)
     {
         _singleKeys = enabled;
-        if (_module is null) return;
-
-        try
-        {
-            await _module.InvokeVoidAsync("setSingleKeys", enabled);
-        }
-        catch (JSDisconnectedException)
-        {
-            // Nothing is left to remember it in
-        }
+        await Keys.InvokeVoidAsync("setSingleKeys", enabled);
     }
 
     private CommandItem PageCommand(NavEntry entry)
@@ -131,21 +115,7 @@ public partial class CommandCenter
 
     public async ValueTask DisposeAsync()
     {
-        try
-        {
-            if (_listener is not null)
-            {
-                await _listener.InvokeVoidAsync("stop");
-                await _listener.DisposeAsync();
-            }
-
-            if (_module is not null) await _module.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The listener died with its page
-        }
-
+        await Keys.DisposeAsync();
         _self?.Dispose();
     }
 }

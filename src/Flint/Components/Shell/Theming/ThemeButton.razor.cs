@@ -1,4 +1,5 @@
 using Flint.Components.Ui.Foundations;
+using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -39,14 +40,7 @@ public partial class ThemeButton
     {
         _current = _current.Next();
 
-        try
-        {
-            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            await module.InvokeVoidAsync("setTheme", _current.DataTheme);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page left with its circuit, so there is nothing to show the theme on
-        }
+        await using var module = new JsModule(Js, ModulePath);
+        await module.InvokeVoidAsync("setTheme", _current.DataTheme);
     }
 }

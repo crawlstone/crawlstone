@@ -31,20 +31,21 @@ internal class JsModule(IJSRuntime js, string path) : IAsyncDisposable
         }
     }
 
-    /// <summary>What a function of the module returned, or <paramref name="fallback"/> when it did not run.</summary>
-    public async Task<T> InvokeAsync<T>(T fallback, string identifier, params object?[] arguments)
+    /// <summary>What a function of the module returned; <c>Ran</c> is false when it did not run.</summary>
+    public async Task<(bool Ran, T? Value)> InvokeAsync<T>(string identifier, params object?[] arguments)
     {
         try
         {
             var module = await ImportAsync();
-            if (_disposed) return fallback;
+            if (_disposed) return (false, default);
 
-            return await module.InvokeAsync<T>(identifier, arguments);
+            var value = await module.InvokeAsync<T>(identifier, arguments);
+            return (true, value);
         }
         catch (Exception exception) when (IsGone(exception))
         {
             // Best effort: the element left with its component or the page with its circuit
-            return fallback;
+            return (false, default);
         }
     }
 

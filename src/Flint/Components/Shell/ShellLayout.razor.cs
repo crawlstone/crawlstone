@@ -1,5 +1,6 @@
 using Flint.Components.Shell.Commands;
 using Flint.Components.Shell.Navigation;
+using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -20,8 +21,6 @@ public partial class ShellLayout
 
     private CommandCenter? _commands;
 
-    private IJSObjectReference? _browser;
-
     // Null until the browser told it, and then every relative time of the page reads in it
     private TimeZoneInfo? _timeZone;
 
@@ -35,6 +34,8 @@ public partial class ShellLayout
 
     [Inject]
     private IJSRuntime Js { get; set; } = null!;
+
+    private JsModule Browser => field ??= new(Js, BrowserModulePath);
 
     private string CurrentPath => new Uri(Navigation.Uri).AbsolutePath;
 
@@ -52,19 +53,11 @@ public partial class ShellLayout
     {
         if (!firstRender) return;
 
-        try
-        {
-            _browser = await Js.InvokeAsync<IJSObjectReference>("import", BrowserModulePath);
-            var name = await _browser.InvokeAsync<string?>("timeZone");
-            if (!TimeZoneInfo.TryFindSystemTimeZoneById(name ?? "", out var zone)) return;
+        var (_, name) = await Browser.InvokeAsync<string?>("timeZone");
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(name ?? "", out var zone)) return;
 
-            _timeZone = zone;
-            StateHasChanged();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The page left with its circuit, so no time is left to show
-        }
+        _timeZone = zone;
+        StateHasChanged();
     }
 
     private void OpenCommands() => _commands?.OpenPalette();
@@ -75,17 +68,5 @@ public partial class ShellLayout
 
     private async Task SkipToContentAsync() => await _main.FocusAsync();
 
-    public async ValueTask DisposeAsync()
-    {
-        if (_browser is null) return;
-
-        try
-        {
-            await _browser.DisposeAsync();
-        }
-        catch (JSDisconnectedException)
-        {
-            // The module died with its page
-        }
-    }
+    public ValueTask DisposeAsync() => Browser.DisposeAsync();
 }

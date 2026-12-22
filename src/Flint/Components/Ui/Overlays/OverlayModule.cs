@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Flint.Components.Ui.Primitives;
 
 namespace Flint.Components.Ui.Overlays;
 
@@ -10,11 +11,9 @@ namespace Flint.Components.Ui.Overlays;
 /// already in the asked state. The close and toggle events need no script, the component handles them as
 /// <c>@onclose</c> and <c>@ontoggle</c> on the element.
 /// </summary>
-internal sealed class OverlayModule(IJSRuntime js) : IAsyncDisposable
+internal sealed class OverlayModule(IJSRuntime js) : JsModule(js, ModulePath)
 {
     public const string ModulePath = "./js/overlay.js";
-
-    private IJSObjectReference? _module;
 
     /// <summary>Opens a <c>dialog</c> element modally: in the top layer, the page inert, Escape closing it.</summary>
     public Task ShowModalAsync(ElementReference dialog) => InvokeVoidAsync("showModal", dialog);
@@ -38,16 +37,10 @@ internal sealed class OverlayModule(IJSRuntime js) : IAsyncDisposable
     /// </summary>
     public async Task<bool?> IsPopoverOpenAsync(ElementReference popover)
     {
-        try
-        {
-            _module ??= await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            return await _module.InvokeAsync<bool>("isPopoverOpen", popover);
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
-        {
-            // Best effort: the popover left with its component or the page with its circuit
-            return null;
-        }
+        var (ran, open) = await InvokeAsync<bool>("isPopoverOpen", popover);
+        return ran
+            ? open
+            : null;
     }
 
     /// <summary>
@@ -72,31 +65,4 @@ internal sealed class OverlayModule(IJSRuntime js) : IAsyncDisposable
     /// second call does nothing.
     /// </summary>
     public Task DismissTooltipsOnEscapeAsync() => InvokeVoidAsync("dismissTooltipsOnEscape");
-
-    private async Task InvokeVoidAsync(string identifier, params object[] arguments)
-    {
-        try
-        {
-            _module ??= await js.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            await _module.InvokeVoidAsync(identifier, arguments);
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
-        {
-            // Best effort: the element left with its component or the page with its circuit, so nothing is to change
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_module is null) return;
-
-        try
-        {
-            await _module.DisposeAsync();
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
-        {
-            // Best effort, the module is gone with the page either way
-        }
-    }
 }
