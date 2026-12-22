@@ -29,3 +29,6 @@ Addresses and sitemaps of a crawl stand in `../Mapping/CLAUDE.md`.
   error. `JobSecrecyTests` looks.
 - A completed page's `Place` comes from `JobChange.Move` alone, under the job's lock, and `state=completed` and the
   facade's `skip` count by it: a page completed any other way is in neither list. Other lists stand by `Ordinal`.
+- `ModelRoom` bounds the pages of jobs in memory before the model. Never wait for it with the turn at a slow host in hand:
+  `TryEnterFromSlowHost`, or give the turn back. What a page waits for the model counts against no timeout: after
+  `LeaveSiteAsync` use the caller's token, never the scrape's `Deadline`.
