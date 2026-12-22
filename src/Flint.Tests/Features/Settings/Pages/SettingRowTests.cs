@@ -141,6 +141,26 @@ public class SettingRowTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_A_New_Secret_The_Copy_Button_Has_The_Focus()
+    {
+        // Arrange
+        var cut = RenderSecretRow();
+        await ClickAsync(cut, "Rotate secret");
+        var confirm = ConfirmOf(cut);
+        var rotation = cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+
+        var copy = "";
+        cut.OnMarkupUpdated += (_, _) => copy = CreatedCopyButton(cut) ?? copy;
+
+        // Act
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await rotation;
+
+        // Assert
+        cut.WaitForAssertion(() => ((ElementReference)JSInterop.FocusCalls[^1].Arguments[0]!).Id.Should().Be(copy));
+    }
+
+    [Fact]
     public async Task Given_A_Stored_Secret_Closing_It_Focuses_The_Rotate_Button()
     {
         // Arrange
@@ -224,6 +244,12 @@ public class SettingRowTests : ComponentTestBase
 
         return cut;
     }
+
+    // Only the render that creates the button holds its reference id
+    private static string? CreatedCopyButton(IRenderedComponent<SettingRow> cut) =>
+        cut.FindAll(".new-secret button").FirstOrDefault()?.ReferenceId is { Length: > 0 } id
+            ? id
+            : null;
 
     private static SettingResult ResultOf(SettingOutcome outcome) =>
         new(outcome, new SettingState(Secret, 2), []);

@@ -23,6 +23,8 @@ public sealed partial class SettingRow
 
     private Button? _rotate;
 
+    private NewSecret? _secret;
+
     // Null while nothing is being typed
     private string? _draft;
 
@@ -251,6 +253,9 @@ public sealed partial class SettingRow
     {
         if (!_pending) _confirmingRotate = false;
     }
+
+    // The button that rotated is gone, so focus goes to what has to happen next
+    private Task FocusCopyAsync() => _secret?.FocusAsync().AsTask() ?? Task.CompletedTask;
 
     // A second Escape closes a dialog the page holds open: a secret still to be stored opens it again
     private Task OnSecretClosedAsync() =>

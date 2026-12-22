@@ -137,11 +137,12 @@
     </Dialog>
 
     <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="false"
-            Description="Copy it into your receivers now. It isn't shown again." OnClosed="OnSecretClosedAsync">
+            Description="Copy it into your receivers now. It isn't shown again." OnClosed="OnSecretClosedAsync"
+            OnOpened="FocusCopyAsync">
         <ChildContent>
             @if (_newSecret is { } secret)
             {
-                <NewSecret Secret="@secret" OnTried="() => _copyTried = true" />
+                <NewSecret @ref="_secret" Secret="@secret" OnTried="() => _copyTried = true" />
             }
         </ChildContent>
         <Footer>
