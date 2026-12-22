@@ -1,7 +1,9 @@
 using Flint.Features.ApiKeys;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Webhooks;
+using Flint.Features.Scraping;
 using Flint.Infrastructure.DemoData;
 using Marten;
 
@@ -110,6 +112,8 @@ internal sealed class JobsDemoData(
                 Url = demo.Address,
                 Limit = Math.Max(demo.Total, 100),
                 MaxDepth = 3,
+                ExternalLinks = demo.WithoutActions > 0,
+                Scrape = ScrapeOf(demo),
                 Webhook = webhook
             };
 
@@ -128,6 +132,17 @@ internal sealed class JobsDemoData(
 
         return requests.Seal(batch, BatchUrls.Of(urls), keyId);
     }
+
+    private static ScrapeOptions ScrapeOf(DemoJob demo) =>
+        new()
+        {
+            Browser = new BrowserOptions
+            {
+                Actions = demo.WithoutActions > 0
+                    ? [new ClickAction { Selector = "#accept-cookies" }]
+                    : []
+            }
+        };
 
     private static JobProgress ProgressOf(DemoJob demo, Job job, DateTimeOffset now)
     {

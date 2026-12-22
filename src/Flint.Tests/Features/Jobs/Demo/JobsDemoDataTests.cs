@@ -80,6 +80,24 @@ public class JobsDemoDataTests(ActivityDemoFixture fixture) : TestBase(fixture),
             .All(isNext => isNext);
 
     [Fact]
+    public async Task Has_A_Job_With_Actions_That_Warns_Of_Its_Pages_On_Another_Site()
+    {
+        // Act
+        await Demo.SeedAsync(Ct);
+
+        // Assert
+        await using var session = NewSession();
+        var jobs = await session.Query<Job>().ToListAsync(Ct);
+        var warned = jobs.Single(job => job.WithoutActions > 0);
+        var pages = await session.Query<JobPage>().Where(page => page.JobId == warned.Id).ToListAsync(Ct);
+        var request = Host.Services.GetRequiredService<JobRequests>().Open<CrawlRequest>(warned);
+
+        pages.Count(page => page.Url.Host != warned.Host).Should().Be(warned.WithoutActions);
+        request.Scrape.Browser.Actions.Should().NotBeEmpty();
+        request.ExternalLinks.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Has_A_Webhook_Event_In_Every_State_And_Seals_The_Requests_Like_A_Start()
     {
         // Act

@@ -40,6 +40,7 @@ internal static class DemoPages
         [
             .. pages[true]
                 .Select(WithPlace)
+                .Select(page => WithSite(page, job))
                 .Concat(pages[false])
                 .OrderBy(page => page.Ordinal)
         ];
@@ -51,6 +52,20 @@ internal static class DemoPages
         {
             Place = index + 1
         };
+
+    // The first ones after the start lie on a site its links lead to
+    private static JobPage WithSite(JobPage page, DemoJob job)
+    {
+        if (page.Place is not { } place || place < 2 || place > job.WithoutActions + 1) return page;
+
+        var url = new Uri($"https://partner.example/pages/{page.Ordinal}");
+
+        return page with
+        {
+            Url = url,
+            UrlKey = PageKey.Of(url)
+        };
+    }
 
     public static Uri AddressOf(DemoJob job, int ordinal) =>
         ordinal == 1
