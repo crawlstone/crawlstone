@@ -94,3 +94,42 @@ sections above describe `f97dc5f`.
 - Screenshots: those four states were replaced or added, plus `scrape-new-1440-light.png`.
 - Unchecked: no permission (Development signs everybody in as admin), the slow line, the 768 px width, a script with
   `return`, an unknown country.
+
+## The model's formats and the settings tests
+
+Result: **PASS**. Checked on 2026-12-22 at `618cdeb` with `tools/qa/s24-llm.js` (parts `play`, `nomodel`, `tests`,
+`brave`, `after`, `secret`, `slow`), `tools/qa/s24-site.js` as the model and `tools/qa/secret-conflict.js 5225 75`.
+Only what is new was checked: the JSON and Summary formats, the Test buttons, the signing secret's questions.
+
+| Item | Result |
+|---|---|
+| 1 Screenshots 1440 and 1024, light and dark | Pass: 23 states |
+| 2 States | Pass. Unchecked: no permission, a Serper test, a change by somebody else under a shown result |
+| 3 Keyboard | Pass: Test keeps focus while it runs; Rotate asks with focus on Cancel and Esc returns to the button |
+| 4 axe-core | Pass: no violation on any of the new states |
+| 5 Content rules | Pass, with a note |
+| 6 References | Not reopened: `references.md` |
+| 7 Tokens | Pass: no raw color or spacing value in the changed styles |
+| Slow line, 75 ms each way | Typed prompt, schema and model name kept; a double click on Test shows one result |
+
+A test's result leaves once a setting of its section is saved or reset. Unsaved input, in the same row or another,
+disables the button and says why. `secret-conflict.js` passed all nine checks.
+
+### Notes
+
+- A refused schema is told in the API's words ("The schema of “json” is not valid: “#” has a “type” that is not
+  allowed."), twice: under the field and in the result pane.
+- Without a model, the warning after a run names "Settings, LLM" without a link. The form's note has one.
+- A replaced signing secret still has its Copy button, although the text says it no longer works.
+- Brave could not be made unreachable here: it refused the key with and without `HTTPS_PROXY`. The wording for an
+  unreachable service was seen with SearXNG and the model.
+
+### Screenshots
+
+Each as `<state>-<width>-<theme>.png` in all four:
+
+- Playground: `json-words`, `json-schema`, `json-both`, `json-neither`, `json-broken`, `json-refused`, `summary`,
+  `model-running`, `no-model`, `no-model-run`.
+- Settings: `tests-none`, `search-ready`, `search-works`, `search-refused`, `search-unreachable`, `llm-running`,
+  `llm-works`, `llm-refused`, `llm-unreachable`, `llm-unsaved-same`, `llm-unsaved-other`, `secret-ask`,
+  `secret-replaced`.
