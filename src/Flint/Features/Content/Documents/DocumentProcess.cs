@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
+using Flint.Features.Content.Reading;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Content.Documents;
@@ -10,7 +12,7 @@ namespace Flint.Features.Content.Documents;
 /// Reads a document in a process of its own: one made to break its reader overflows the stack or loops where no token
 /// is asked, which nothing in this process could stop.
 /// </summary>
-public sealed partial class DocumentProcess(ILogger logger)
+public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger logger)
 {
     // The largest document tried took 0.3 GB
     private const long MaxHeapBytes = 1024L * 1024 * 1024;
@@ -18,24 +20,19 @@ public sealed partial class DocumentProcess(ILogger logger)
     // The text of a document has its own limit, below this in any alphabet
     private const int MaxAnswerBytes = 256 * 1024 * 1024;
 
+    // .NET names its reason first, the frames of an overflowing stack follow for megabytes
+    private const int MaxComplaintBytes = 2_000;
+
     // Nothing else of the environment is handed on, it holds the secrets of the app
     private static readonly string[] Inherited =
     [
         "PATH", "HOME", "TMPDIR", "LANG", "LD_LIBRARY_PATH", "DOTNET_ROOT", "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"
     ];
 
-    // The one the app runs on, whether it was started by `dotnet` or by an executable of its own
-    private static readonly string Runtime = Path.GetFullPath(
-        Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet"));
-
-    private static readonly string App = Path.Combine(AppContext.BaseDirectory, "Flint.dll");
-
     public async Task<ParsedDocument> ReadAsync(
         byte[] body, DocumentKind kind, int maxPages, CancellationToken cancellationToken)
     {
-        using var process = new Process();
-        process.StartInfo = StartOf(kind, maxPages);
-        process.Start();
+        using var process = Start(kind, maxPages);
 
         // A read of a pipe does not end with its token, but with the process at its other end
         await using var stopping = cancellationToken.Register(process.Kill);
@@ -43,13 +40,14 @@ public sealed partial class DocumentProcess(ILogger logger)
         try
         {
             var writing = WriteAsync(process, body, cancellationToken);
-            var ignoring = process.StandardError.BaseStream.CopyToAsync(Stream.Null, cancellationToken);
+            var complaining = ReadComplaintAsync(process, cancellationToken);
             var answer = await ReadAnswerAsync(process, cancellationToken);
-            await Task.WhenAll(writing, ignoring);
+            await Task.WhenAll(writing, complaining);
             await process.WaitForExitAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
 
-            return DocumentOf(process, answer);
+            var complaint = await complaining;
+            return DocumentOf(new DocumentExit(process.ExitCode, complaint), answer);
         }
         finally
         {
@@ -57,10 +55,23 @@ public sealed partial class DocumentProcess(ILogger logger)
         }
     }
 
-    private static ProcessStartInfo StartOf(DocumentKind kind, int maxPages)
+    private Process Start(DocumentKind kind, int maxPages)
+    {
+        try
+        {
+            return Process.Start(StartOf(kind, maxPages))!;
+        }
+        catch (Win32Exception exception)
+        {
+            LogNotStarted(exception);
+            throw Failed(ErrorCode.Internal, "Flint could not start to read the document, its log says why.");
+        }
+    }
+
+    private ProcessStartInfo StartOf(DocumentKind kind, int maxPages)
     {
         var pages = maxPages.ToString(CultureInfo.InvariantCulture);
-        var start = new ProcessStartInfo(Runtime, [App, DocumentWorker.Command, kind.ToString(), pages])
+        var start = new ProcessStartInfo(runtime.Host, [runtime.App, DocumentWorker.Command, kind.ToString(), pages])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
@@ -71,14 +82,14 @@ public sealed partial class DocumentProcess(ILogger logger)
         return start;
     }
 
-    private static void SetEnvironment(IDictionary<string, string?> environment)
+    private void SetEnvironment(IDictionary<string, string?> environment)
     {
         foreach (var name in environment.Keys.Except(Inherited).ToList())
         {
             environment.Remove(name);
         }
 
-        environment["DOTNET_STARTUP_HOOKS"] = App;
+        environment["DOTNET_STARTUP_HOOKS"] = runtime.App;
         environment["DOTNET_gcServer"] = "0";
         environment["DOTNET_gcConcurrent"] = "0";
         environment["DOTNET_EnableDiagnostics"] = "0";
@@ -115,12 +126,28 @@ public sealed partial class DocumentProcess(ILogger logger)
         return answer.ToArray();
     }
 
-    private ParsedDocument DocumentOf(Process process, byte[] json)
+    // To its end, or the process would wait for a reader
+    private static async Task<string?> ReadComplaintAsync(Process process, CancellationToken cancellationToken)
     {
-        if (process.ExitCode != 0)
+        using var complaint = new MemoryStream();
+        var buffer = new byte[4_096];
+        var errors = process.StandardError.BaseStream;
+
+        while (await errors.ReadAsync(buffer, cancellationToken) is > 0 and var read)
         {
-            LogBroken(process.ExitCode);
-            throw Failed(ErrorCode.Unprocessable, "The document is damaged and can't be read.");
+            var room = MaxComplaintBytes - (int)complaint.Length;
+            complaint.Write(buffer, 0, Math.Min(read, room));
+        }
+
+        return MetadataText.Clean(Encoding.UTF8.GetString(complaint.ToArray()));
+    }
+
+    private ParsedDocument DocumentOf(DocumentExit exit, byte[] json)
+    {
+        if (exit.Code != 0)
+        {
+            LogBroken(exit.Code, exit.Complaint);
+            throw new FlintException(exit.Error);
         }
 
         var answer = JsonSerializer.Deserialize<DocumentAnswer>(json, DocumentJson.Options);
@@ -137,6 +164,11 @@ public sealed partial class DocumentProcess(ILogger logger)
 
     private static FlintException Failed(ErrorCode code, string message) => new(new FlintError(code, message));
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The process that read a document ended with code {ExitCode}")]
-    private partial void LogBroken(int exitCode);
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "The process that read a document ended with code {ExitCode}, it said: {Complaint}")]
+    private partial void LogBroken(int exitCode, string? complaint);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The process that reads documents could not be started")]
+    private partial void LogNotStarted(Exception exception);
 }

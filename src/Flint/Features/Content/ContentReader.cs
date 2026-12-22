@@ -27,7 +27,7 @@ public sealed class ContentReader(
 
     private readonly ReadingPlaces _places = new(limits, time, logger);
 
-    private readonly DocumentProcess _documents = new(logger);
+    private readonly DocumentProcess _documents = new(DocumentRuntime.Current, logger);
 
     public async Task<PageContent> ReadAsync(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)

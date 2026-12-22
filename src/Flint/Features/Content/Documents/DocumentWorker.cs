@@ -50,7 +50,7 @@ public static class DocumentWorker
         }
         catch (Exception exception) when (IsOutOfMemory(exception))
         {
-            return Failed(ErrorCode.TooLarge, "The document takes more memory than Flint gives it.");
+            return new DocumentAnswer(null, DocumentExit.TooLarge);
         }
         catch (Exception)
         {
