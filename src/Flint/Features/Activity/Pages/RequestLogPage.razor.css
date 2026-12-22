@@ -55,14 +55,79 @@
     outline-offset: var(--ring-offset);
 }
 
+/* A hidden cell leaves its column to the cells after it, so each width is set anew for the columns that stay */
 @media (max-width: 80rem) {
     .request-table ::deep .request-wider {
         display: none;
     }
+
+    .request-table ::deep col:nth-child(1) {
+        width: 13% !important;
+    }
+
+    .request-table ::deep col:nth-child(2) {
+        width: 31% !important;
+    }
+
+    .request-table ::deep col:nth-child(3) {
+        width: 12% !important;
+    }
+
+    .request-table ::deep col:nth-child(4) {
+        width: 14% !important;
+    }
+
+    .request-table ::deep col:nth-child(5) {
+        width: 18% !important;
+    }
+
+    .request-table ::deep col:nth-child(6) {
+        width: 12% !important;
+    }
+
+    .request-table ::deep col:nth-child(7) {
+        display: none;
+    }
+
+    .request-table ::deep col:nth-child(8) {
+        display: none;
+    }
 }
 
-@media (max-width: 64rem) {
+@media (max-width: 68rem) {
     .request-table ::deep .request-wide {
+        display: none;
+    }
+
+    .request-table ::deep col:nth-child(1) {
+        width: 15% !important;
+    }
+
+    .request-table ::deep col:nth-child(2) {
+        width: 38% !important;
+    }
+
+    .request-table ::deep col:nth-child(3) {
+        width: 13% !important;
+    }
+
+    .request-table ::deep col:nth-child(4) {
+        width: 20% !important;
+    }
+
+    .request-table ::deep col:nth-child(5) {
+        width: 14% !important;
+    }
+
+    .request-table ::deep col:nth-child(6) {
+        display: none;
+    }
+
+    .request-table ::deep col:nth-child(7) {
+        display: none;
+    }
+
+    .request-table ::deep col:nth-child(8) {
         display: none;
     }
 }

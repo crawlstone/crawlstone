@@ -122,7 +122,7 @@ internal sealed class ActivityDemoData(
             Host = host,
             Options = """{"formats":[{"type":"markdown"}],"onlyMainContent":true}""",
             ErrorCode = error is { } code ? ErrorCatalog.Of(code).Code : null,
-            ErrorMessage = error is { } reason ? ErrorCatalog.Of(reason).Title : null,
+            ErrorMessage = error is null ? null : "The site gave no answer the request could use.",
             Fetch = fetch,
             Warnings = number % 17 == 0 ? ["The page was cut at its size limit."] : []
         };

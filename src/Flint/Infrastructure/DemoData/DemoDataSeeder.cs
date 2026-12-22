@@ -11,9 +11,10 @@ internal sealed class DemoDataSeeder(
 {
     public const string Setting = "seed-demo";
 
-    // A flag without a value never reaches the configuration, `--seed-demo=true` does
+    // A bare flag never reaches the configuration, or takes the next flag as its value; `--seed-demo=true` does neither
     private bool IsAsked =>
-        configuration.GetValue<bool>(Setting) || Environment.GetCommandLineArgs().Contains($"--{Setting}");
+        Environment.GetCommandLineArgs().Contains($"--{Setting}")
+        || (bool.TryParse(configuration[Setting], out var asked) && asked);
 
     public async Task StartedAsync(CancellationToken cancellationToken)
     {
