@@ -103,14 +103,15 @@ internal static class PlaygroundWords
             ? WithoutFrame(error.Message, "Search is unavailable. ", " Check the search settings.")
             : error.Message;
 
+    // The opening first, then the closing from what is left: without a reason between them the two overlap
     private static string WithoutFrame(string message, string opening, string closing)
     {
-        var start = message.StartsWith(opening, StringComparison.Ordinal) ? opening.Length : 0;
-        var end = message.EndsWith(closing, StringComparison.Ordinal)
-            ? message.Length - closing.Length
-            : message.Length;
+        var rest = message.StartsWith(opening, StringComparison.Ordinal) ? message[opening.Length..] : message;
+        if (rest.EndsWith(closing, StringComparison.Ordinal)) rest = rest[..^closing.Length];
 
-        return message[start..end];
+        return string.IsNullOrWhiteSpace(rest)
+            ? message
+            : rest;
     }
 
     /// <summary>What to do about a failure, or null where its message says all there is.</summary>
