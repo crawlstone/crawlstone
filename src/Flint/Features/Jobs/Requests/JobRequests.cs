@@ -93,7 +93,7 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
             ? number.GetInt32()
             : null;
 
-    // What the caller sends to the site, a password maybe, is not for the others a crawl passes
+    // What the caller sends to the site or types there, a password maybe, is not for the others a crawl passes
     private static ScrapeRequest RequestOf(CrawlRequest crawl, Uri page)
     {
         var request = crawl.Scrape.For(page);
@@ -105,8 +105,14 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
             Headers = new Dictionary<string, string>()
         };
 
+        var browser = request.Browser with
+        {
+            Actions = []
+        };
+
         return request with
         {
+            Browser = browser,
             Request = options
         };
     }

@@ -99,6 +99,67 @@ public class JobRequestsTests : UnitTestBase
         (thrown is FlintException { Error.Code: ErrorCode.InvalidRequest }).Should().Be(isRefused);
     }
 
+    [Theory]
+    [InlineData("https://shop.example/a", true)]
+    [InlineData("https://www.shop.example/a", true)]
+    [InlineData("http://shop.example/a", false)]
+    [InlineData("https://shop.example:8443/a", false)]
+    [InlineData("https://login.shop.example/a", false)]
+    [InlineData("https://other.example/a", false)]
+    public void Given_A_Crawl_Only_The_Pages_Of_Its_Site_Get_What_The_Caller_Sends_And_Types(string page, bool isOfSite)
+    {
+        // Arrange
+        var job = JobOf(_requests.Seal(CrawlWithSecrets(), keyId: null));
+
+        // Act
+        var request = _requests.RequestOf(job, new Uri(page));
+
+        // Assert
+        request.Browser.Mobile.Should().BeTrue();
+        request.Browser.Actions.Should().HaveCount(isOfSite ? 1 : 0);
+        request.Request.Headers.Should().HaveCount(isOfSite ? 1 : 0);
+    }
+
+    [Theory]
+    [InlineData("https://login.shop.example/a", true)]
+    [InlineData("http://login.shop.example/a", false)]
+    [InlineData("https://shop.example.other.example/a", false)]
+    public void Given_A_Crawl_Of_All_Subdomains_Their_Pages_Get_It_Too(string page, bool isOfSite)
+    {
+        // Arrange
+        var crawl = CrawlWithSecrets() with
+        {
+            Subdomains = true
+        };
+
+        // Act
+        var request = _requests.RequestOf(JobOf(_requests.Seal(crawl, keyId: null)), new Uri(page));
+
+        // Assert
+        request.Browser.Actions.Should().HaveCount(isOfSite ? 1 : 0);
+        request.Request.Headers.Should().HaveCount(isOfSite ? 1 : 0);
+    }
+
+    private CrawlRequest CrawlWithSecrets()
+    {
+        var headers = new Dictionary<string, string>
+        {
+            ["Authorization"] = Job.Secret
+        };
+
+        var scrape = new ScrapeOptions
+        {
+            Request = new RequestOptions { Headers = headers },
+            Browser = new BrowserOptions { Mobile = true, Actions = [new TypeAction { Text = Job.Secret }] }
+        };
+
+        return new CrawlRequest
+        {
+            Url = new Uri("https://shop.example/"),
+            Scrape = scrape
+        };
+    }
+
     private static BatchRequest Batch() =>
         new()
         {
