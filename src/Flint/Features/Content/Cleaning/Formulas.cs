@@ -15,7 +15,7 @@ public sealed class Formulas(PageElements elements)
 
     public string? TextOf(IElement element) =>
         TexOf(element) is { Length: > 0 } tex
-            ? $"${tex}$"
+            ? $"${SpacedText.Of(tex)}$"
             : null;
 
     private string? TexOf(IElement element) =>

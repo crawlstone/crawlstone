@@ -25,6 +25,11 @@ public class PageCleanerTests : UnitTestBase
         "<p><span class=\"math\">$x^3$</span></p>")]
     [InlineData("<p><math data-mw='[1' alttext=\"x^4\"><mi>x</mi></math></p>",
         "<p><span class=\"math\">$x^4$</span></p>")]
+    [InlineData("<h2>Pumps <button>Copy link</button></h2>", "<h2>Pumps </h2>")]
+    [InlineData("<table><tbody><tr><td>a long visible text</td></tr></tbody><tbody hidden=\"\"><tr><td>x</td></tr></tbody></table>",
+        "<table><tbody><tr><td>a long visible text</td></tr></tbody><tbody hidden=\"\"><tr><td>x</td></tr></tbody></table>")]
+    [InlineData("<p><i aria-hidden=\"true\">Art. 8, <a href=\"/l\">No. 210</a></i><i class=\"sr-only\">Article 8</i> The law</p>",
+        "<p><i>Art. 8, <a href=\"/l\">No. 210</a></i> The law</p>")]
     [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
     [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
     [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",

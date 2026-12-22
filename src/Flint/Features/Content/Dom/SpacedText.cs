@@ -9,6 +9,17 @@ public static class SpacedText
     public static string Of(string? text) =>
         string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>The same with a space at an end where the text has some, since other text stands beside it.</summary>
+    public static string WithEdges(string text)
+    {
+        var spaced = Of(text);
+        if (spaced.Length == 0) return text.Length == 0 ? "" : " ";
+
+        var start = char.IsWhiteSpace(text[0]) ? " " : "";
+        var end = char.IsWhiteSpace(text[^1]) ? " " : "";
+        return start + spaced + end;
+    }
+
     /// <summary>The first text of the element, so elements around the same text cost little.</summary>
     public static string StartOf(IElement element, int length, CancellationToken cancellationToken)
     {

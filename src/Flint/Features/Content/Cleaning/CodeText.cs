@@ -32,6 +32,7 @@ public static class CodeText
                     break;
 
                 case IElement element:
+                    if (IsBlock(element) && text.Length > 0 && text[^1] != '\n') text.Append('\n');
                     pending.Push((element, text.Length));
                     PushChildren(element, pending);
                     break;
@@ -58,8 +59,10 @@ public static class CodeText
         text.Append('\n');
     }
 
+    private static bool IsBlock(IElement element) => element.LocalName is "div" or "li" or "tr" or "p";
+
     private static bool IsLine(IElement element) =>
-        element.LocalName is "div" or "li" or "tr" or "p"
+        IsBlock(element)
         || element.ClassList.Contains("line")
         || element.ClassList.Contains("code-line");
 }

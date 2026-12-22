@@ -12,6 +12,9 @@ public static class HiddenElements
     private static readonly string[] Spoken =
         ["sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screen-reader-only"];
 
+    // What a sentence may hold and still be one
+    private static readonly string[] Marked = ["a", "abbr", "b", "strong", "i", "em"];
+
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
         SilenceSpoken(body, cancellationToken);
@@ -24,7 +27,7 @@ public static class HiddenElements
         {
             var isWholePage = half > 0 && sizes[element] > half;
             if (isWholePage || IsShownByAClick(element, panels)) continue;
-            if (IsHidden(element) || IsTooltip(element)) element.Remove();
+            if ((IsHidden(element) && !IsListed(element)) || IsTooltip(element)) element.Remove();
         }
 
         // One with a link in it is a badge or a card, not a hint
@@ -35,7 +38,7 @@ public static class HiddenElements
     private static void SilenceSpoken(IElement body, CancellationToken cancellationToken)
     {
         var elements = body.Elements(cancellationToken);
-        var holders = Descendants.Of(elements);
+        var holders = Descendants.Of(elements.Where(element => !Marked.Contains(element.LocalName)));
         var previous = new Dictionary<IElement, IElement>();
 
         foreach (var element in elements)
@@ -85,6 +88,10 @@ public static class HiddenElements
 
     private static bool IsDisclosure(string name) =>
         Disclosures.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    // "Show more" shows the other rows of a table and items of a list, which stand in the page already
+    private static bool IsListed(IElement element) =>
+        element.LocalName is "tr" or "tbody" or "li" && element.GetAttribute("aria-hidden") != "true";
 
     private static bool HasNoDisplay(string? style) =>
         style is not null
