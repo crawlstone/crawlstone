@@ -690,3 +690,14 @@ All accepted, for S26 before its own work. Paths under `Features/`.
 - **D101 → S19.** A script's result can hold U+0000, which jsonb refuses: it must not fail the save of a job's page. If S19 leaves D94 out, S20.
 - **D102 → S28.** A flood of `console.log` by any page took Playwright's process to 696 MB: bound it. A script's own `fetch` POST over https can be
   sent again by Chrome when a reused connection breaks: a line in the docs (S30), no code.
+
+## Review of F11 (2026-12-22)
+
+RF11-1 to RF11-3 go to escalation F12 (strong, xhigh), a small run beside S19. Paths under `Features/Fetching/Browsing/`.
+
+- **RF11-1, high.** `CallerScript.cs:77,103`: after a click to another site a script can be answered as done although it never ran. The runner belongs to
+  one document, not to a context's number, and `undefined` is answered only when the script has started. Test: script, click to another site, script.
+- **RF11-2.** `CallerScript.cs:193`: an unpaired surrogate is found however it is written (`JSON.rawJSON`, capitals), before the answer is built.
+- **RF11-3.** `RequestHook.cs:85`: tunnels are renewed only for a scrape with actions, so that ordinary pages lose no streams.
+- **RF11-4 → S30, words only.** Beside a page with other traffic Chrome can still send a form again when a connection breaks; the docs say so with
+  D102. A selector, up to 100 characters, stands in error messages and the request log: left so, the docs advise against secrets in it.
