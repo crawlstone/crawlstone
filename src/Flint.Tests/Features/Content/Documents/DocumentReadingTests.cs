@@ -42,6 +42,22 @@ public class DocumentReadingTests : UnitTestBase
         content.Warnings.Should().Equal("A document has no raw HTML.");
     }
 
+    [Fact]
+    public async Task Given_A_Pdf_With_A_Nul_In_Its_Title_The_Title_Holds_None()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Information("Pump\0 manual", "Jo Example")
+            .Line("Read the guide.", 80)
+            .Build();
+
+        // Act
+        var content = await ReadAsync(pdf);
+
+        // Assert
+        content.Metadata.Title.Should().Be("Pump manual");
+    }
+
     [Theory]
     [InlineData("text/html")]
     [InlineData("application/octet-stream")]

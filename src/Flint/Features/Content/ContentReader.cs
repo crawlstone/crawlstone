@@ -78,7 +78,8 @@ public sealed class ContentReader(
         if (kind == DocumentKind.OldOffice) throw Failed(ErrorCode.Unprocessable, OldOffice);
         if (kind == DocumentKind.Unsupported) throw Unreadable(page);
 
-        var text = TextDecoder.Decode(page);
+        // PostgreSQL takes no U+0000 in JSON, and no part of a page may hold one
+        var text = TextDecoder.Decode(page).Replace("\0", "", StringComparison.Ordinal);
         var content = kind == DocumentKind.Html
             ? HtmlContent.Read(page, text, request, budget)
             : ReadText(kind, text, request.Needs, budget);

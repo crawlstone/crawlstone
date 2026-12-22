@@ -125,6 +125,35 @@ public class ContentReaderTests : UnitTestBase
         content.Markdown.Should().Be(expected);
     }
 
+    [Fact]
+    public async Task Given_A_Page_With_A_Nul_No_Part_Of_It_Holds_One()
+    {
+        // Arrange
+        var source = ContentSources.Html("<title>Pu\0mps</title><main><p>A pu\0mp.</p></main>");
+
+        // Act
+        var content = await ReadAsync(source, new ContentOptions(), Everything);
+
+        // Assert
+        content.Html.Should().Be("<main><p>A pump.</p></main>");
+        content.RawHtml.Should().Be("<title>Pumps</title><main><p>A pump.</p></main>");
+        content.Markdown.Should().Be("A pump.\n");
+        content.Metadata.Title.Should().Be("Pumps");
+    }
+
+    [Fact]
+    public async Task Given_Text_With_A_Nul_Its_Markdown_Holds_None()
+    {
+        // Arrange
+        var source = ContentSources.Of("one\0 two"u8.ToArray(), "text/plain");
+
+        // Act
+        var content = await ReadAsync(source, new ContentOptions());
+
+        // Assert
+        content.Markdown.Should().Be("one two\n");
+    }
+
     [Theory]
     [InlineData("application/pdf", 8, ErrorCode.Unprocessable)]
     [InlineData("image/png", 8, ErrorCode.Unprocessable)]
