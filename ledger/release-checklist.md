@@ -19,3 +19,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S06:** `POST /api/v1/scrape`, `GET /openapi/v1.json` (key); tables of `RequestRecord`, `CachedPage`; settings `Cache:*`.
 - **S08:** `/v2/scrape`, `/v2/concurrency-check`, `/v2/team/*`; Outreach changes the base URL and the key only.
 - **S10:** tables of `ProxyEndpoint`, `ProxyHealth`, `ProxyHostRest`; settings `Proxies:*`; the server must reach `Proxies:TestUrl`.
+- **S12:** setting `Content:ParallelDocuments`; documents are read by a child process of up to 1 GB, so plan at least 4 GB; no single-file build.

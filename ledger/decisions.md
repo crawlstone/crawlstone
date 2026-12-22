@@ -343,3 +343,13 @@ All accepted, for fix slice F4 (feature; owns `src/Flint/Components/`, `src/Flin
 - **D62 → S21.** The request log's `Target` shows a search's query (`RequestEntry` gets a way to describe a search), redacted like a URL.
 - **D63.** SearXNG's `general.contact_url` stays unset; the operator may set it to enable Wikipedia. Fallback per source: confirmed.
 - **D64.** `scripts/dev-services.sh` runs from the main checkout only.
+
+## S12 hand-back (2026-12-22)
+
+- **D65 → S16.** `Scraper.ReadAsync` passes `run.Request.Content with { Documents = run.Request.Documents }`; until then `documents.parse` and
+  `documents.maxPages` have no effect. The patch is in `ledger/reports/S12.md`; add an Alba test with a PDF.
+- **D66.** PDF and DOCX are read in a child process with a 1 GB heap and no secrets: confirmed, since a 781-byte PDF ends PdfPig's
+  process with a stack overflow. S27 checks it inside the image, counts its memory in the sizing, and documents 4 GB as the least.
+- **D67.** Limits of 50 MB and 60 s per document, heads and feet dropped from 60 % of the pages on, no page limit for Word: confirmed.
+- **D68 → S28.** 500 to 1,000 formatting blocks that a parser opens again still take up to 18 s and 1.8 GB within the budget: lower their
+  charge limit, if real pages allow it.
