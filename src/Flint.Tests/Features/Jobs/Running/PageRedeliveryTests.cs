@@ -1,6 +1,7 @@
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Running;
+using Flint.Infrastructure.Persistence;
 using Flint.Tests.Features.Jobs.Support;
 
 namespace Flint.Tests.Features.Jobs.Running;
@@ -23,6 +24,26 @@ public class PageRedeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         after.Should().Be(before);
         site.Visits.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Under_Way_Its_Second_Message_Waits_For_The_First_And_Then_Goes_On()
+    {
+        // Arrange
+        var running = new RunningPages();
+        var message = new ScrapeJobPage(AggregateId, Service<Ids>().New());
+        var first = await running.BeginAsync(message, Ct);
+
+        // Act
+        var beginning = running.BeginAsync(message, Ct);
+        var isEarly = beginning.IsCompleted;
+        first.Dispose();
+        using var second = await beginning.WaitAsync(Ct);
+
+        // Assert
+        isEarly.Should().BeFalse();
+        second.Should().NotBeSameAs(first);
+        second.PageId.Should().Be(message.PageId);
     }
 
     [Fact]
