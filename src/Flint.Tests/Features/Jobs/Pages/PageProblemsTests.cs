@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Primitives;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Pages;
 
@@ -18,6 +19,25 @@ public class PageProblemsTests : UnitTestBase
 
         // Assert
         label.Should().Be(words);
+    }
+
+    [Theory]
+    [InlineData(200, null, Tone.Success)]
+    [InlineData(404, "The site has no such page. It answered HTTP 404.", Tone.Warning)]
+    [InlineData(403, "The site refused access. It answered HTTP 403.", Tone.Warning)]
+    [InlineData(500, "The site had an error. It answered HTTP 500.", Tone.Warning)]
+    [InlineData(429, "The site answered HTTP 429.", Tone.Warning)]
+    public void Given_A_Fetched_Page_The_Sites_Error_Is_Said(int status, string? words, Tone tone)
+    {
+        // Arrange
+        var page = new JobPageRow(
+            Guid.Empty, 1, new Uri("https://shop.example/a"), JobPageState.Completed, status, null, null, null, null);
+
+        // Act
+        var said = (PageProblems.Of(page), PageLooks.ToneOf(page));
+
+        // Assert
+        said.Should().Be((words, tone));
     }
 
     [Fact]

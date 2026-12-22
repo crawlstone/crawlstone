@@ -25,7 +25,7 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="State" Class="job-page-state">
                     <Template Context="row">
-                        <StatusDot Tone="PageLooks.ToneOf(row.State)">@row.State.Label</StatusDot>
+                        <StatusDot Tone="PageLooks.ToneOf(row)">@row.State.Label</StatusDot>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="Fetched" Class="job-page-wide job-page-fetched"

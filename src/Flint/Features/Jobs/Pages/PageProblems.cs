@@ -22,9 +22,20 @@ internal static class PageProblems
     public static string? Of(JobPageRow page) =>
         (LabelOf(page.ErrorCode), page.Error) switch
         {
-            (null, null) => null,
+            (null, null) => AnswerOf(page.StatusCode),
             (null, var error) => error,
             (var label, null) => label,
             var (label, error) => $"{label}. {error}"
+        };
+
+    // The page counts as fetched, but what came is the site's error page
+    private static string? AnswerOf(int? status) =>
+        status switch
+        {
+            404 or 410 => $"The site has no such page. It answered HTTP {status}.",
+            401 or 403 => $"The site refused access. It answered HTTP {status}.",
+            >= 500 => $"The site had an error. It answered HTTP {status}.",
+            >= 400 => $"The site answered HTTP {status}.",
+            _ => null
         };
 }
