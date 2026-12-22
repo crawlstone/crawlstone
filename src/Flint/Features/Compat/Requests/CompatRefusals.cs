@@ -64,7 +64,6 @@ internal static class CompatRefusals
         return new FlintException(translated, refusal);
     }
 
-    /// <summary>A name the caller sent, short enough to send back.</summary>
     /// <summary>Runs a step whose refusals name Flint's fields.</summary>
     public static async Task<T> Translated<T>(Func<Task<T>> step)
     {
@@ -95,6 +94,7 @@ internal static class CompatRefusals
         }
     }
 
+    /// <summary>A name the caller sent, short enough to send back.</summary>
     public static string Quote(string name) =>
         name.Length > MaxQuoted
             ? $"`{name[..MaxQuoted]}…`"
