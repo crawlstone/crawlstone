@@ -7,6 +7,18 @@ public sealed class RunningPages
 
     private readonly Dictionary<Guid, RunningPage> _pages = [];
 
+    /// <summary>The jobs those pages belong to.</summary>
+    public IReadOnlyCollection<Guid> Jobs
+    {
+        get
+        {
+            lock (_changing)
+            {
+                return [.. _pages.Values.Select(page => page.JobId).Distinct()];
+            }
+        }
+    }
+
     /// <summary>
     /// The page until the result is disposed. A second message for it waits until the first is done with: it may be the
     /// page's next try, which is sent a moment before this one ends. Begin first and read the job's state then, or a

@@ -29,7 +29,7 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
 
     protected PageFinisher Finisher => Service<PageFinisher>();
 
-    protected ScriptedSite NewSite() => Fixture.Scraper.NewSite();
+    protected ScriptedSite NewSite() => Fixture.Sites.New();
 
     protected T Service<T>() where T : notnull => Host.Services.GetRequiredService<T>();
 

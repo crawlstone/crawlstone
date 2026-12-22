@@ -26,6 +26,7 @@ public static class JobsRegistration
             services.AddSingleton<RunningPages>();
             services.AddSingleton<PageFinisher>();
             services.AddSingleton<IPageRunner, PageRunner>();
+            services.AddHostedService<JobWatch>();
             services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
             services.AddAuditSource<JobsAuditSource>();
             services.ConfigureMarten(Configure);
