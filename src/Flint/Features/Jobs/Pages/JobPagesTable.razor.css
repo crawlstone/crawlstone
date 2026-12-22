@@ -1,0 +1,55 @@
+.job-pages ::deep .data-table {
+    max-height: var(--data-table-page-height);
+}
+
+.job-pages ::deep .job-page-open {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.job-pages ::deep .job-page-open:hover {
+    text-decoration: underline;
+}
+
+.job-pages ::deep .job-page-open:focus-visible {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}
+
+/* The columns with words of a known length fit them; address and problem share the rest */
+.job-pages ::deep .job-page-state {
+    width: calc(var(--space-12) * 2 + var(--space-6));
+}
+
+.job-pages ::deep .job-page-fetched {
+    width: calc(var(--space-12) * 4 - var(--space-2));
+}
+
+.job-pages ::deep .job-page-duration {
+    width: calc(var(--space-12) * 2);
+}
+
+/* A message spans the hidden columns too, which in a fixed layout would take their share of the header */
+.job-pages ::deep table:has(.data-table-message) {
+    table-layout: auto;
+}
+
+/* The colgroup keeps a column for every hidden cell, which would take a share of the address's width */
+@media (max-width: 56rem) {
+    .job-pages ::deep .job-page-wide {
+        display: none;
+    }
+
+    .job-pages ::deep col:nth-child(n+3) {
+        display: none;
+    }
+}

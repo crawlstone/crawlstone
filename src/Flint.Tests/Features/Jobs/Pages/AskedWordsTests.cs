@@ -73,6 +73,6 @@ public class AskedWordsTests : UnitTestBase
         var said = () => AskedWords.Of(JobKind.Crawl, Json(json));
 
         // Assert
-        said.Should().NotThrow().Which.Should().BeEmpty();
+        said().Should().BeEmpty();
     }
 }

@@ -1,0 +1,100 @@
+<Dialog Title="@Title" Description="@Description" Open="Open" OpenChanged="ChangeAsync" Dismissible="!_pending">
+    <ChildContent>
+        @if (_failed)
+        {
+            <p role="alert">The job couldn't be cancelled. Try again.</p>
+        }
+    </ChildContent>
+    <Footer>
+        @if (IsOver)
+        {
+            <Button Variant="ButtonVariant.Outline" OnClick="() => ChangeAsync(false)">Close</Button>
+        }
+        else
+        {
+            <Button Variant="ButtonVariant.Outline" Disabled="_pending" OnClick="() => ChangeAsync(false)">
+                Keep running
+            </Button>
+            <Button Variant="ButtonVariant.Destructive" Loading="_pending" OnClick="CancelAsync">Cancel job</Button>
+        }
+    </Footer>
+</Dialog>
+
+@code {
+    private bool _pending;
+
+    private bool _failed;
+
+    [Parameter, EditorRequired]
+    public JobDetails Job { get; set; } = null!;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>Cancels and reports how it went.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task> Confirmed { get; set; } = null!;
+
+    // Ended while the dialog was open, and not by its button
+    private bool IsOver => !Job.IsRunning && !_pending;
+
+    private string Title =>
+        IsOver
+            ? "The job has already ended"
+            : "Cancel this job?";
+
+    private string Description
+    {
+        get
+        {
+            if (IsOver) return "Nothing was cancelled.";
+
+            var unfetched = Job.ToGo == 1 ? "1 page won't be fetched." : $"{Job.ToGo:N0} pages won't be fetched.";
+            var search = Job.Kind is JobKind.Crawl ? " No further pages are looked for." : "";
+            var kept = Job.Completed switch
+            {
+                0 => "No page has been fetched yet.",
+                1 => $"The 1 page already fetched stays readable for {KeptFor}.",
+                var done => $"The {done:N0} pages already fetched stay readable for {KeptFor}."
+            };
+            var told = Job.HasWebhook ? " Its webhook hears nothing of this." : "";
+
+            return $"{unfetched}{search} {kept}{told}";
+        }
+    }
+
+    private string KeptFor =>
+        Job.KeptFor.TotalHours == 1
+            ? "1 hour"
+            : $"{Job.KeptFor.TotalHours:0} hours";
+
+    protected override void OnParametersSet()
+    {
+        if (!Open) _failed = false;
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_pending) return;
+
+        _pending = true;
+        _failed = false;
+        try
+        {
+            await Confirmed();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+        finally
+        {
+            _pending = false;
+        }
+    }
+
+    private Task ChangeAsync(bool open) => _pending ? Task.CompletedTask : OpenChanged.InvokeAsync(open);
+}

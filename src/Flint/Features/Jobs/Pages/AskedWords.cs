@@ -3,8 +3,7 @@ using Flint.Components.Words;
 
 namespace Flint.Features.Jobs.Pages;
 
-// What a job was asked for, from its readable request: only what differs from the defaults. A field that is missing,
-// new or of another kind says nothing, so an old request reads too
+// What a job was asked for, where it differs from the defaults; a field it doesn't know says nothing
 internal static class AskedWords
 {
     private const int DefaultLimit = 1_000;

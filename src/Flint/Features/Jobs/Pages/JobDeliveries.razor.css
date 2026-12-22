@@ -1,0 +1,30 @@
+.job-deliveries ::deep .data-table {
+    max-height: var(--data-table-page-height);
+}
+
+.job-deliveries p {
+    margin: 0 0 var(--space-2);
+}
+
+.job-deliveries ::deep .job-delivery-state {
+    width: calc(var(--space-12) * 2 + var(--space-6));
+}
+
+.job-deliveries ::deep .job-delivery-tries {
+    width: calc(var(--space-12) + var(--space-6));
+}
+
+.job-deliveries ::deep .job-delivery-next {
+    width: calc(var(--space-12) * 2 + var(--space-4));
+}
+
+@media (max-width: 56rem) {
+    .job-deliveries ::deep .job-page-wide {
+        display: none;
+    }
+
+    .job-deliveries ::deep col:nth-child(3),
+    .job-deliveries ::deep col:nth-child(5) {
+        display: none;
+    }
+}

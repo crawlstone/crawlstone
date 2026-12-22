@@ -37,6 +37,11 @@ internal sealed class JobDetail(
         var progress = await session.LoadAsync<JobProgress>(jobId, cancellationToken);
         var summary = JobReader.SummaryOf(job, progress);
 
+        // Only the events say who cancelled
+        var events = job.Status is JobStatus.Cancelled
+            ? await session.Events.FetchStreamAsync(jobId, token: cancellationToken)
+            : [];
+
         return new JobDetails
         {
             Id = job.Id,
@@ -52,9 +57,11 @@ internal sealed class JobDetail(
             ExpiresAt = job.ExpiresAt,
             IsExpired = job.ExpiresAt <= time.GetUtcNow(),
             Error = job.Error,
-            CancelledBy = job.Status is JobStatus.Cancelled
-                ? await FindCancellerAsync(session, jobId, cancellationToken)
-                : null,
+            CancelledBy = events
+                .Select(recorded => recorded.Data)
+                .OfType<JobCancelled>()
+                .LastOrDefault()?
+                .By,
             Total = summary.Total,
             Completed = summary.Completed,
             Failed = summary.Failed,
@@ -68,7 +75,7 @@ internal sealed class JobDetail(
         Guid jobId, JobPageState? state, int? after, int count, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
-        var query = PagesOf(session, jobId, state);
+        var query = Filtered(session.Query<JobPage>(), jobId, state);
         if (after is { } last) query = query.Where(page => page.Ordinal > last);
 
         var pages = await query
@@ -88,7 +95,7 @@ internal sealed class JobDetail(
     {
         await using var session = store.QuerySession();
         var ids = shown.Ids.ToArray();
-        var query = PagesOf(session, jobId, state).Where(page => !page.Id.IsOneOf(ids));
+        var query = Filtered(session.Query<JobPage>(), jobId, state).Where(page => !page.Id.IsOneOf(ids));
 
         if (shown is { UpTo: { } upTo, ReadEnd: { } end })
             query = query.Where(page => page.Ordinal <= upTo || page.Ordinal > end);
@@ -278,21 +285,9 @@ internal sealed class JobDetail(
             HasWebhook = webhook is not null
         };
 
-    private static async Task<string?> FindCancellerAsync(
-        IQuerySession session, Guid jobId, CancellationToken cancellationToken)
+    private static IQueryable<JobPage> Filtered(IQueryable<JobPage> pages, Guid jobId, JobPageState? state)
     {
-        var events = await session.Events.FetchStreamAsync(jobId, token: cancellationToken);
-
-        return events
-            .Select(recorded => recorded.Data)
-            .OfType<JobCancelled>()
-            .LastOrDefault()?
-            .By;
-    }
-
-    private static IQueryable<JobPage> PagesOf(IQuerySession session, Guid jobId, JobPageState? state)
-    {
-        var pages = session.Query<JobPage>().Where(page => page.JobId == jobId);
+        pages = pages.Where(page => page.JobId == jobId);
         if (state is { } wanted) pages = pages.Where(page => page.State == wanted);
 
         return pages;

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Pages;
@@ -124,8 +125,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         var failed = await Detail.ListPagesAsync(id, JobPageState.Failed, after: null, 10, Ct);
 
         // Assert
-        failed.Pages.Should().ContainSingle().Which.Url.AbsolutePath.Should().Be("/2");
-        failed.Pages[0].ErrorCode.Should().Be("internal");
+        failed.Pages.Select(page => (page.Url.AbsolutePath, page.ErrorCode)).Should().Equal(("/2", "internal"));
     }
 
     [Fact]
@@ -186,10 +186,8 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         var content = await Detail.ReadPageAsync(id, pages[0].Id, Ct);
 
         // Assert
-        var markdown = content!.Texts.Should().ContainSingle().Which;
-        markdown.Text.Should().HaveLength(100_000);
-        markdown.IsCut.Should().BeTrue();
-        content.Links.Should().ContainSingle().Which.ToString().Should().Be("https://example.org/a");
+        content!.Texts.Select(text => (text.Text.Length, text.IsCut)).Should().Equal((100_000, true));
+        content.Links.Select(link => link.ToString()).Should().Equal("https://example.org/a");
         content.Title.Should().Be("Preisliste");
         content.IsContentGone.Should().BeFalse();
     }
@@ -232,12 +230,12 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         list.Total.Should().Be(1);
-        var delivery = list.Latest.Should().ContainSingle().Which;
-        delivery.Event.Should().Be(WebhookEvent.Started);
-        delivery.State.Should().Be(WebhookDeliveryState.Pending);
-        delivery.Answer.Should().Be("Answered HTTP 500");
-        delivery.NextTryAt.Should().NotBeNull();
-        list.ToString().Should().NotContain(receiver.Url.Host);
+        list.Latest
+            .Select(row => (row.Event, row.State, row.Answer, row.NextTryAt is not null))
+            .Should()
+            .Equal((WebhookEvent.Started, WebhookDeliveryState.Pending, "Answered HTTP 500", true));
+        var sent = JsonSerializer.Serialize(list);
+        sent.Should().NotContain(receiver.Url.Host);
     }
 
     [Fact]

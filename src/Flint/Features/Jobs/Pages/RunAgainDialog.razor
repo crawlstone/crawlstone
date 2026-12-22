@@ -1,0 +1,22 @@
+<Dialog Title="Run this job again?" Description="@Description" Open="Open" OpenChanged="ChangeAsync"
+        Dismissible="!_pending">
+    <ChildContent>
+        @if (_problem is { } problem)
+        {
+            <p role="alert">@problem</p>
+        }
+        else if (_plan is null)
+        {
+            <Skeleton />
+        }
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" Disabled="_pending" OnClick="() => ChangeAsync(false)">
+            @(_plan is { Problem: not null } ? "Close" : "Not now")
+        </Button>
+        @if (_plan is { Problem: null })
+        {
+            <Button Loading="_pending" OnClick="StartAsync">Run again</Button>
+        }
+    </Footer>
+</Dialog>

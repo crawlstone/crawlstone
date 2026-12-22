@@ -1,0 +1,69 @@
+.job {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+.job-head,
+.job-progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.job p {
+    margin: 0;
+}
+
+.job-started {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+}
+
+.job-asked,
+.job-progress-words {
+    overflow-wrap: anywhere;
+}
+
+.job-request summary {
+    width: fit-content;
+    color: var(--muted-foreground);
+    cursor: pointer;
+}
+
+.job-request[open] summary {
+    margin-block-end: var(--space-2);
+}
+
+.job-request ::deep .code-block-pre {
+    max-height: var(--data-table-page-height);
+    overflow: auto;
+}
+
+.job ::deep .job-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+}
+
+.job ::deep .job-section-head h2 {
+    margin: 0;
+    font-size: var(--text-md);
+}
+
+.job ::deep .job-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.job ::deep .job-section-actions .select {
+    width: auto;
+}
