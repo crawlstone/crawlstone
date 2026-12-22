@@ -12,7 +12,7 @@ namespace Flint.Features.Jobs;
 /// The pages of a job in order of discovery, with what was scraped when `include` says `content`. With
 /// `state=completed` they come in the order they were completed, so a running job adds pages at the end of the list
 /// alone. `next` is null at the end of what there is now: while the job runs, ask for the last part again to see what
-/// came since.
+/// came since. A list of another state can grow in its middle: read it from the start once the job has ended.
 /// </summary>
 public static class GetJobPagesEndpoint
 {
