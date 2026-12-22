@@ -3,6 +3,7 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
 using Flint.Features.Fetching.Addresses;
+using Flint.Features.Proxies;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
@@ -11,11 +12,11 @@ namespace Flint.Features.Fetching.Http;
 /// <summary>Opens every connection of a fetch, and only to what the guard let through.</summary>
 internal sealed class EgressNetwork(
     AddressGuard guard, NetworkClock clock, IOptions<EgressOptions> egressOptions,
-    IOptionsMonitor<FetchingOptions> options)
+    IOptionsMonitor<FetchingOptions> options, IOptionsMonitor<ProxiesOptions> proxiesOptions)
 {
     private const string Socks5 = "socks5";
 
-    private readonly ProxyContacts _contacts = new(clock);
+    private readonly ProxyContacts _contacts = new(clock, proxiesOptions);
 
     private readonly Uri? _systemProxy = egressOptions.Value.SystemProxyAddress;
 

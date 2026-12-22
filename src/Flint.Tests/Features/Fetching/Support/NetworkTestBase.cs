@@ -2,6 +2,7 @@ using Flint.Features.Fetching;
 using Flint.Features.Fetching.Addresses;
 using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Politeness;
+using Flint.Features.Proxies;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
 
@@ -18,6 +19,12 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
     {
         HostDelayMs = 0,
         AllowedPrivateHosts = [.. SiteHosts.All]
+    });
+
+    // Without a test page, as the tests with a host
+    protected FixedOptions<ProxiesOptions> ProxyOptions { get; } = new(new ProxiesOptions
+    {
+        TestUrl = ""
     });
 
     protected FetchingTestData Pages => Data.Of<FetchingTestData>();
@@ -65,7 +72,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
 
         var guard = new AddressGuard(Site.Resolver, new FixedMachine(), Options);
 
-        return new EgressNetwork(guard, clock, egress, Options);
+        return new EgressNetwork(guard, clock, egress, Options, ProxyOptions);
     }
 
     public virtual async ValueTask DisposeAsync()

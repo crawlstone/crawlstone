@@ -1,5 +1,6 @@
 using Flint.Features.Fetching;
 using Flint.Features.Proxies;
+using Flint.Features.Proxies.Checking;
 using Flint.Features.Proxies.Health;
 using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
@@ -157,6 +158,83 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         (state.Health?.Failures ?? 0).Should().Be(failures);
     }
 
+    // As proxies do that say nothing about a site they can't reach
+    [Theory]
+    [InlineData("http")]
+    [InlineData("https")]
+    public async Task Given_A_Dead_Site_Behind_Idle_Proxies_That_Close_Connections_None_Rests(string scheme)
+    {
+        // Arrange
+        await using var first = new TestProxy();
+        await using var second = new TestProxy();
+        await using var third = new TestProxy();
+        var ids = new List<Guid>();
+        foreach (var proxy in new[] { first, second, third })
+        {
+            ids.Add(await AddAsync(DetailsOf(proxy.Address)));
+        }
+
+        var url = new Uri($"{scheme}://{Site.NewHost().Name}:{DeadPorts.Next()}/");
+        SetTestPage();
+
+        // Act
+        for (var page = 0; page < 3; page++)
+        {
+            await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+        }
+
+        // Assert
+        var states = await Task.WhenAll(ids.Select(StateOfAsync));
+        third.Requests.Should().Contain(line => line.StartsWith("CONNECT"));
+        states.Should().AllSatisfy(state => state.IsAvailable.Should().BeTrue());
+        states.Should().AllSatisfy(state => (state.Health?.Failures ?? 0).Should().Be(0));
+    }
+
+    [Fact]
+    public async Task Given_No_Test_Page_A_Proxy_That_Closes_Every_Connection_Rests_After_Three_Pages()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            ClosesAtOnce = true
+        };
+
+        var url = Site.NewHost().Url("/");
+        var id = await AddAsync(DetailsOf(proxy.Address));
+
+        // Act
+        for (var page = 0; page < 3; page++)
+        {
+            await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+        }
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Test_Page_A_Proxy_That_Closes_Every_Connection_Rests_After_One_Page()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            ClosesAtOnce = true
+        };
+
+        var url = Site.NewHost().Url("/");
+        var id = await AddAsync(DetailsOf(proxy.Address));
+        SetTestPage();
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+        await WaitForRestAsync(id);
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.Health!.Failures.Should().BeGreaterThanOrEqualTo(3);
+    }
+
     [Theory]
     [InlineData("http", BrowserMode.Never)]
     [InlineData("http", BrowserMode.Always)]
@@ -248,6 +326,18 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         $"{failure}".Should().NotContainAny(secrets);
         Logs.Text.Should().Contain("Added the proxy");
         Logs.Text.Should().NotContainAny(secrets);
+    }
+
+    // Each round of the worker tests a suspected proxy again; fails with the proxy still in use
+    private async Task WaitForRestAsync(Guid id)
+    {
+        using var patience = new CancellationTokenSource(Timeouts.Projection, TimeProvider.System);
+
+        while ((await StateOfAsync(id)).IsAvailable)
+        {
+            patience.Token.ThrowIfCancellationRequested();
+            Fixture.Clock.Advance(ProxyCheckWorker.Interval);
+        }
     }
 
     private Task<Guid> AddGostAsync(string scheme, bool withLogin)

@@ -48,7 +48,7 @@ internal static class HttpTunnel
     public static FlintException BrokenOff(Exception? cause) =>
         Suspect("The proxy took the connection and broke it off", cause);
 
-    /// <summary>For a proxy that broke off and let nothing through for a while, whatever the site.</summary>
+    /// <summary>For a proxy that broke off, let nothing through for a while and can't be tested.</summary>
     public static FlintException Broken(FlintException suspicion) =>
         Failure(new ProxyFaultException(ProxyFault.Unreachable, suspicion.Error.Message, suspicion));
 
