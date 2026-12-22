@@ -121,6 +121,9 @@ public partial class CommandPalette() : ModalBase("command-palette")
         var moved = _moved?.IndexIn(Texts) ?? -1;
         if (moved >= 0 && IsShown(moved)) return moved;
 
+        // One of several commands of this text left: nothing is active, so Enter never runs its namesake
+        if (_moved is { } choice && choice.IsInDoubtIn(Texts)) return null;
+
         return Places
             .Cast<int?>()
             .FirstOrDefault(IsAvailable);

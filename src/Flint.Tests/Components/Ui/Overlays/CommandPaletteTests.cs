@@ -643,6 +643,7 @@ public class CommandPaletteTests : OverlaysTestBase
         List<string> ran = [];
         var cut = RenderPalette(RecordingCommands(Overlays.PaletteCommands, ran));
         await cut.Find("input").KeyDownAsync(Key.Down);
+        await cut.Find("input").KeyDownAsync(Key.Down);
         cut.Render(palette => palette.Add(
             commands => commands.Items, RecordingCommands([.. Overlays.PaletteCommands.Skip(1)], ran)));
 
@@ -650,6 +651,24 @@ public class CommandPaletteTests : OverlaysTestBase
         await cut.Find("input").KeyDownAsync(Key.Enter);
 
         // Assert
-        ran.Should().Equal(Overlays.PaletteCommands[1].Text);
+        ran.Should().Equal(Overlays.PaletteCommands[2].Text);
+    }
+
+    [Fact]
+    public async Task Given_One_Of_Two_Commands_Of_The_Same_Text_Left_Enter_Runs_Nothing()
+    {
+        // Arrange
+        List<string> ran = [];
+        var command = Overlays.PaletteCommands[0];
+        var cut = RenderPalette(RecordingCommands([command, command, Overlays.PaletteCommands[1]], ran));
+        await cut.Find("input").KeyDownAsync(Key.Down);
+        cut.Render(palette => palette.Add(
+            commands => commands.Items, RecordingCommands([command, Overlays.PaletteCommands[1]], ran)));
+
+        // Act
+        await cut.Find("input").KeyDownAsync(Key.Enter);
+
+        // Assert
+        ran.Should().BeEmpty();
     }
 }
