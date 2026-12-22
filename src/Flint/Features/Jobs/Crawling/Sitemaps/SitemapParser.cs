@@ -6,7 +6,8 @@ namespace Flint.Features.Jobs.Crawling.Sitemaps;
 
 /// <summary>
 /// Reads the forms a sitemap comes in: url sets and indexes, RSS and Atom, lists of plain text, each also packed with
-/// gzip. A broken file counts as far as it can be read.
+/// gzip. A broken file counts as far as it can be read, and so does one that is made to fill the memory: a few packed
+/// kilobytes can hold millions of elements, attributes or names.
 /// </summary>
 internal sealed class SitemapParser(Uri address)
 {
@@ -19,21 +20,24 @@ internal sealed class SitemapParser(Uri address)
 
     private const int Preview = 1_024;
 
-    // No address is longer, and a text in a million parts would take forever to join
+    // No address is longer
     private const int LongestText = 10_000;
 
-    private static readonly XmlReaderSettings Settings = new()
-    {
-        XmlResolver = null,
-        IgnoreComments = true,
-        IgnoreWhitespace = true,
-        DtdProcessing = DtdProcessing.Prohibit,
-        MaxCharactersInDocument = MostCharacters
-    };
+    // A feed with whole pages in it goes deeper than a sitemap
+    private const int Deepest = 64;
+
+    // Of all addresses together: a short one that is relative to a long one is as long as both
+    private const int MostUrlCharacters = 25_000_000;
 
     private readonly List<Uri> _pages = [];
 
     private readonly List<Uri> _files = [];
+
+    private readonly char[] _part = new char[LongestText];
+
+    private long _urlCharacters;
+
+    private bool IsFull => _pages.Count + _files.Count >= MostEntries || _urlCharacters >= MostUrlCharacters;
 
     /// <summary>`address` is that of the file, which the ones it lists can be relative to.</summary>
     public static SitemapFile Parse(byte[] body, Uri address) => new SitemapParser(address).Parse(body);
@@ -87,33 +91,36 @@ internal sealed class SitemapParser(Uri address)
     private void ReadXml(Stream content, int start)
     {
         content.ReadExactly(new byte[start]);
-        using var reader = XmlReader.Create(content, Settings);
+        using var limited = new NodeLimitStream(content);
+        using var reader = XmlReader.Create(limited, CreateSettings());
 
         // The names of the elements around the reader, the outermost first, and the text of the innermost
         var names = new List<string>();
-        var text = "";
+        var text = new StringBuilder();
 
-        while (_pages.Count + _files.Count < MostEntries && reader.Read())
+        while (!IsFull && reader.Read() && reader.Depth < Deepest)
         {
+            limited.StartNode();
+
             switch (reader.NodeType)
             {
                 case XmlNodeType.Element:
-                    text = "";
+                    text.Clear();
                     names.RemoveRange(reader.Depth, names.Count - reader.Depth);
                     names.Add(reader.LocalName);
                     if (IsLinkOfEntry()) Add(_pages, reader.GetAttribute("href"));
                     break;
 
                 case XmlNodeType.Text or XmlNodeType.CDATA when text.Length < LongestText:
-                    text += reader.Value;
+                    text.Append(_part, 0, reader.ReadValueChunk(_part, 0, LongestText - text.Length));
                     break;
 
                 // Only here, since the text of a file that is cut off may be half an address
                 case XmlNodeType.EndElement:
                     names.RemoveRange(reader.Depth + 1, names.Count - reader.Depth - 1);
-                    if (names is [.., "url", "loc"] or [.., "item", "link"]) Add(_pages, text);
-                    if (names is [.., "sitemap", "loc"]) Add(_files, text);
-                    text = "";
+                    if (names is [.., "url", "loc"] or [.., "item", "link"]) Add(_pages, text.ToString());
+                    if (names is [.., "sitemap", "loc"]) Add(_files, text.ToString());
+                    text.Clear();
                     break;
             }
         }
@@ -121,6 +128,18 @@ internal sealed class SitemapParser(Uri address)
         bool IsLinkOfEntry() =>
             names is [.., "entry", "link"] && reader.GetAttribute("rel") is null or "alternate";
     }
+
+    private static XmlReaderSettings CreateSettings() =>
+        new()
+        {
+            XmlResolver = null,
+            IgnoreComments = true,
+            IgnoreWhitespace = true,
+            NameTable = new FewNames(),
+            IgnoreProcessingInstructions = true,
+            DtdProcessing = DtdProcessing.Prohibit,
+            MaxCharactersInDocument = MostCharacters
+        };
 
     private void ReadText(Stream content)
     {
@@ -130,7 +149,7 @@ internal sealed class SitemapParser(Uri address)
 
         foreach (var line in text.AsSpan(0, length).EnumerateLines())
         {
-            if (_pages.Count == MostEntries) return;
+            if (IsFull) return;
 
             // Anything else is no list of addresses, but some page the site answers with
             if (line.TrimStart().StartsWith("http")) Add(_pages, line.ToString());
@@ -139,6 +158,9 @@ internal sealed class SitemapParser(Uri address)
 
     private void Add(List<Uri> urls, string? text)
     {
-        if (Uri.TryCreate(address, text?.Trim(), out var url)) urls.Add(url);
+        if (!Uri.TryCreate(address, text?.Trim(), out var url)) return;
+
+        urls.Add(url);
+        _urlCharacters += url.AbsoluteUri.Length;
     }
 }
