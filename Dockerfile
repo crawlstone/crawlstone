@@ -15,6 +15,9 @@ COPY src/Flint/ src/Flint/
 # For one platform, so Playwright brings the Node of that one alone. It comes with mode 744, and the app is not its owner.
 RUN dotnet publish src/Flint -c Release -r linux-x64 --self-contained false --no-restore -o /app \
     && chmod a+x /app/.playwright/node/linux-x64/node
+# Without this script every page of the dashboard stays blank, and nothing else would say so
+RUN test -s /app/wwwroot/_framework/blazor.web.js \
+    || { echo "blazor.web.js is missing: see RequiresAspNetWebAssets in Flint.csproj" >&2; exit 1; }
 
 
 # Chrome for Testing, whose versions stay available. Change the version and the checksum together.
