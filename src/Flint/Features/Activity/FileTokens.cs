@@ -10,7 +10,7 @@ public static partial class FileTokens
             ? Token().Replace(text, "redacted")
             : text;
 
-    // Longer than any name of a folder, shorter than the 43 characters of a token
-    [GeneratedRegex(@"(?<=/files/)[^/?#\s]{20,}", RegexOptions.IgnoreCase)]
+    // Longer than any name of a folder, shorter than the 43 characters of a token; within JSON it ends at the quote
+    [GeneratedRegex(@"(?<=/files/)[^/?#\s""\\]{20,}", RegexOptions.IgnoreCase)]
     private static partial Regex Token();
 }

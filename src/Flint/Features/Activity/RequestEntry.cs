@@ -32,9 +32,11 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     {
         _host = LoggedText.HostOf(url);
         _target = LoggedText.Of(url);
-        _options = options.Length > MaxOptionsLength
+
+        var redacted = FileTokens.Redact(options);
+        _options = redacted.Length > MaxOptionsLength
             ? null
-            : options;
+            : redacted;
     }
 
     public void Fetched(RequestFetch fetch) => _fetch = fetch;
