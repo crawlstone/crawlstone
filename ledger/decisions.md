@@ -989,3 +989,8 @@ RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26
 - **RS23-5.** `SettingRow.razor.cs:186`: after a refused or failed "Save over it" the conflict stays on screen, and the button keeps its name.
 - **RS23-3 → F20.** `Audit/AuditLog.cs`: "Who: Flint" also finds the entries without an actor.
 - **RS23-4 → F20.** `Audit/Pages/AuditLogPage.razor.cs:122`: a failing list of names neither holds back nor marks the entries as failed.
+
+## Left open by F19 (2026-12-22)
+
+- **F19-1 → S28C, before its other work.** `ApiKeyAdministration.RotateAsync` takes no expected version: two people who rotate one API key end each
+  other's new secret, the class F19 closed for the signing secret. Details: `reports/F19.md`.
