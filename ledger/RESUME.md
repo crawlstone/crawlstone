@@ -43,11 +43,11 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 ## Remote builders
 
 The owner allowed them on 2026-12-22 (D109): cloud sessions of their own, one slice each, on a VM of their own. They
-don't count against the cap. Now three: **S15, S23, S26**. Never build these locally and give their paths to nobody.
+don't count against the cap. Three were started, still out: **S26**. Never build these locally and give their paths to nobody.
 Start no further ones; the owner said three.
 
 - They push `slice/<slice>` to origin and nothing else. You alone review, land and write the ledger.
-- `ledger/tools/remote.sh status S15 S23 S26` after each hand-back of a local builder. While one is out, keep
+- `ledger/tools/remote.sh status S26` after each hand-back of a local builder. While one is out, keep
   `ledger/tools/remote.sh wait <slices still out>` running in the background: it wakes you, also when nothing local runs.
   Don't end the session only because remote slices are still out while you have local slices to launch.
 - **Handed back:** `ledger/tools/remote.sh open <slice> 3`, then "After a hand-back" as for a local slice, in slot 3:
@@ -120,7 +120,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   certificate is in the system store; plain-http sites do not answer from here. Never bypass the proxy.
 - `dotnet build` servers keep a `flock` alive: always `flock -o`.
 - Docker Hub rate-limits this address (429). Pull the official copy and tag it: `docker pull
-  public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`. When that says "Data limit exceeded", `mirror.gcr.io/library/postgres:18` has it.
+  public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`. When that says "Data limit exceeded", `mirror.gcr.io/library/postgres:18` has it, and `mirror.gcr.io/gogost/gost:3.3.3` the proxy
+  image of `PageThroughProxyTests` (tag it `gogost/gost:3.3.3`).
 - Run `scripts/dev-services.sh` from the main checkout only: elsewhere it recreates the shared SearXNG.
 - Everything runs as root here, so file modes prove nothing.
 - The VM's Chrome can be newer than Flint's, which turns one `BrowserRequestTests` test red (D70). Unzip the version of the `Dockerfile`
@@ -128,9 +129,11 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
+- Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed but S15
+  (`2f7f770^..6f70bf1`, feature, medium); RF12-1 to 3 were sent to the
   running F13.
-- Running: S15, S23, S26 in cloud sessions of their own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
+- Handed back: S23, opened in slot 3, in UX review.
+- Running: S26 in a cloud session of its own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
 - Next: S13, S18, S25, S20.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the

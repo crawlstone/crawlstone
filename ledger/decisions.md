@@ -758,3 +758,10 @@ No high finding. All three go to F13, which owns the paths and is running, as it
 - **RF12-2.** Tests: the binding is gone on the first page and after a click; a page that leaves at every start ends in the 422 after five starts.
 - **RF12-3.** `CallerScript.cs:120`: the action's token is checked before each attempt and before the start, so that no script begins after its
   action was answered as failed. Test: cancelled during `Prepare`, no start.
+
+## S15 hand-back (2026-12-22)
+
+- **D110.** Confirmed: `/v2` answers the object form alone; a site category beside the caller's own `includeDomains` is a 400; two categories with
+  `pdf` narrow to both, with a warning; `creditsUsed` is 1 plus one per scraped page. R14, D46 and D47 are closed.
+- **D111 → S28.** `ProviderQuery` gets a place for `location`, and Serper is given it (50 §6). Until then only the country counts, and the answer
+  says so.
