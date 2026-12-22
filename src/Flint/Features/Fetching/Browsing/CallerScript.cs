@@ -82,7 +82,10 @@ internal sealed class CallerScript
                 try {
                     evaluate(`if (0) {\n${source}\n}`);
                     return false;
-                } catch { return true; }
+                } catch (error) {
+                    // With both, the parser may stumble over an `await` of the script first
+                    return apply(test, /^(Illegal return|await is only valid)/, [error.message]);
+                }
             };
 
             // The kind and the line alone: the words may hold what the script was given
