@@ -25,6 +25,9 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
     // Every read by id waits for this gate while it is set, and answers with the rows as they were when it was asked
     public TaskCompletionSource? ReadGate { get; set; }
 
+    // Every page waits for this gate while it is set, and answers with the rows as they were when it was asked
+    public TaskCompletionSource? PageGate { get; set; }
+
     public bool ReadFails { get; set; }
 
     public int Newer { get; set; }
@@ -37,7 +40,7 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
 
     public void Delete(int index) => _jobs.RemoveAt(index);
 
-    public ValueTask<DataTablePage<LiveJob>> ProvideAsync(DataTableRequest request, CancellationToken ct)
+    public async ValueTask<DataTablePage<LiveJob>> ProvideAsync(DataTableRequest request, CancellationToken ct)
     {
         Requests.Add(request);
 
@@ -53,7 +56,9 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
             ? page[^1].Host
             : null;
 
-        return ValueTask.FromResult(new DataTablePage<LiveJob>(page, next));
+        if (PageGate is { } gate) await gate.Task;
+
+        return new DataTablePage<LiveJob>(page, next);
     }
 
     private async Task<IReadOnlyList<LiveJob>> ReadAsync(IReadOnlyList<Guid> ids, CancellationToken ct)

@@ -4,12 +4,17 @@ namespace Flint.Infrastructure.Live;
 /// Calls `refresh` after updates of the topics, one call at a time with the interval before each, however many updates
 /// come: a busy instance asks a page for no more than a quiet one, and a slow answer is never joined by a second
 /// question. Updates that come during a call are answered together by the next one. The call's token ends it after
-/// <see cref="Limit"/> and when the page is gone.
+/// <see cref="Limit"/> and when the page is gone. One that fails is asked again on its own, ever later and
+/// <see cref="MostRetries"/> times at most: the update it missed may have been the last.
 /// </summary>
 public sealed class LiveRefresh : IDisposable
 {
     /// <summary>How long one refresh may take, so no open page keeps the database busy.</summary>
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
+
+    public const int MostRetries = 20;
+
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(30);
 
     private readonly ILiveFeed _feed;
 
@@ -25,8 +30,14 @@ public sealed class LiveRefresh : IDisposable
 
     private readonly List<IDisposable> _subscriptions;
 
+    // Set by a failure, stopped by the next refresh that succeeds
+    private readonly ITimer _retry;
+
     // The updates no finished refresh has answered; whoever makes it more than none runs them all
     private int _unanswered;
+
+    // Since the last success or update
+    private int _retries;
 
     public LiveRefresh(
         ILiveFeed feed, TimeProvider time, TimeSpan interval, Func<CancellationToken, Task> refresh,
@@ -37,7 +48,14 @@ public sealed class LiveRefresh : IDisposable
         _time = time;
         _interval = interval;
         _refresh = refresh;
-        _subscriptions = [.. topics.Select(topic => feed.Subscribe(topic, _ => RequestAsync()))];
+        _retry = time.CreateTimer(_ => Request(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _subscriptions = [.. topics.Select(topic => feed.Subscribe(topic, _ => HearAsync()))];
+    }
+
+    private Task HearAsync()
+    {
+        Volatile.Write(ref _retries, 0);
+        return RequestAsync();
     }
 
     /// <summary>Asks for a refresh as an update does, for one the page couldn't make use of when it came.</summary>
@@ -69,15 +87,27 @@ public sealed class LiveRefresh : IDisposable
         try
         {
             await RefreshAsync();
+            Volatile.Write(ref _retries, 0);
+            _retry.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
         catch
         {
             // Whatever came during the failure still gets its turn, whose own failure needs no second report
             if (Interlocked.Exchange(ref _unanswered, 0) > answered) Request();
+            else AskAgainLater();
             throw;
         }
 
         return Interlocked.Add(ref _unanswered, -answered) > 0;
+    }
+
+    private void AskAgainLater()
+    {
+        var retry = Interlocked.Increment(ref _retries);
+        if (retry > MostRetries) return;
+
+        var seconds = Math.Min(Math.Pow(2, retry - 1), LongestWait.TotalSeconds);
+        _retry.Change(TimeSpan.FromSeconds(seconds), Timeout.InfiniteTimeSpan);
     }
 
     private async Task RefreshAsync()
@@ -99,5 +129,6 @@ public sealed class LiveRefresh : IDisposable
     {
         _subscriptions.ForEach(subscription => subscription.Dispose());
         _stopped.Cancel();
+        _retry.Dispose();
     }
 }

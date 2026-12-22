@@ -20,6 +20,9 @@ public sealed class LiveRefreshTests : UnitTestBase, IDisposable
 
     private int _running;
 
+    // How many of the next refreshes fail
+    private int _failures;
+
     private int _mostRunning;
 
     private CancellationToken _token;
@@ -145,6 +148,49 @@ public sealed class LiveRefreshTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public void Given_The_Last_Refresh_Fails_It_Is_Asked_Again_Ever_Later_Until_It_Succeeds()
+    {
+        // Arrange
+        _failures = 2;
+        Publish(1);
+
+        // Act
+        _time.Advance(Interval);
+        var first = _refreshes;
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _time.Advance(Interval);
+        var second = _refreshes;
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _time.Advance(Interval);
+        var early = _refreshes;
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _time.Advance(Interval);
+        var third = _refreshes;
+        PassTime(TimeSpan.FromHours(1));
+
+        // Assert
+        new[] { first, second, early, third, _refreshes }.Should().Equal(1, 2, 2, 3, 3);
+    }
+
+    [Fact]
+    public void Given_Refreshes_That_Always_Fail_It_Gives_Up_Until_The_Next_Update()
+    {
+        // Arrange
+        _failures = int.MaxValue;
+        Publish(1);
+        PassTime(TimeSpan.FromHours(1));
+        var givenUpAt = _refreshes;
+
+        // Act
+        Publish(1);
+        PassTime(TimeSpan.FromHours(1));
+
+        // Assert
+        givenUpAt.Should().Be(1 + LiveRefresh.MostRetries);
+        _refreshes.Should().Be(2 * givenUpAt);
+    }
+
+    [Fact]
     public void Given_A_Page_That_Is_Gone_Its_Refresh_Ends_And_None_Follows()
     {
         // Arrange
@@ -166,6 +212,14 @@ public sealed class LiveRefreshTests : UnitTestBase, IDisposable
         _token.IsCancellationRequested.Should().BeTrue();
     }
 
+    private void PassTime(TimeSpan time)
+    {
+        for (var passed = TimeSpan.Zero; passed < time; passed += Interval)
+        {
+            _time.Advance(Interval);
+        }
+    }
+
     private void Publish(int times)
     {
         for (var time = 0; time < times; time++)
@@ -182,6 +236,12 @@ public sealed class LiveRefreshTests : UnitTestBase, IDisposable
 
         try
         {
+            if (_failures > 0)
+            {
+                _failures--;
+                throw new InvalidOperationException("The database is away.");
+            }
+
             if (_gate is { } gate) await gate.Task.WaitAsync(cancellationToken);
         }
         finally

@@ -179,6 +179,50 @@ public sealed class LiveTableTests : DataDisplayTestBase
     }
 
     [Fact]
+    public async Task Given_The_Last_Read_Fails_The_Rows_Are_Read_Again_Without_An_Update()
+    {
+        // Arrange
+        var source = new LiveJobSource(LiveJobSource.RunningJobs(3))
+        {
+            ReadFails = true
+        };
+
+        Show(source);
+        source.Finish(0);
+        await PublishAsync();
+        source.ReadFails = false;
+
+        // Act
+        await _cut.InvokeAsync(() => _clock.Advance(TimeSpan.FromSeconds(1)));
+        await AdvanceAsync();
+
+        // Assert
+        States().Should().Equal("done", "running", "running");
+    }
+
+    [Fact]
+    public async Task Given_An_Update_While_The_First_Page_Loads_Its_Rows_Are_Read_Again()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var source = new LiveJobSource(LiveJobSource.RunningJobs(3))
+        {
+            PageGate = gate
+        };
+
+        Show(source);
+        source.Finish(0);
+        await PublishAsync();
+
+        // Act
+        await _cut.InvokeAsync(gate.SetResult);
+        await AdvanceAsync();
+
+        // Assert
+        States().Should().Equal("done", "running", "running");
+    }
+
+    [Fact]
     public async Task Given_An_Update_During_A_Read_The_Rows_Get_Another()
     {
         // Arrange
