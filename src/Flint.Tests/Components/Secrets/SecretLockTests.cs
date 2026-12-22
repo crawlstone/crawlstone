@@ -1,0 +1,132 @@
+using Flint.Components.Secrets;
+using Flint.Tests.Components.Secrets.Support;
+using Microsoft.AspNetCore.Components.Routing;
+
+namespace Flint.Tests.Components.Secrets;
+
+public class SecretLockTests : SecretTestBase
+{
+    [Fact]
+    public async Task Given_No_Secret_Leaving_Is_Free()
+    {
+        // Arrange
+        var cut = RenderLock(Keeper);
+        var asks = AsksBeforeAReload(cut);
+
+        // Act
+        await LeaveAsync(cut);
+
+        // Assert
+        asks.Should().BeFalse();
+        Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public void Given_An_Open_Question_A_Reload_Asks()
+    {
+        // Act
+        var cut = Render<SecretLock>(parameters => parameters
+            .Add(held => held.Keeper, Keeper)
+            .Add(held => held.Asking, true));
+
+        // Assert
+        AsksBeforeAReload(cut).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_On_Its_Way_Leaving_Is_Held()
+    {
+        // Arrange
+        var made = new TaskCompletionSource<string?>();
+        var cut = RenderLock(Keeper);
+        var before = Navigation.Uri;
+        var making = cut.InvokeAsync(() => Keeper.MakeAsync(() => made.Task));
+
+        // Act
+        await LeaveAsync(cut);
+        var asks = AsksBeforeAReload(cut);
+        made.SetResult(Secret);
+        await making;
+
+        // Assert
+        asks.Should().BeTrue();
+        Navigation.Uri.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_On_Screen_Leaving_Is_Held_And_The_Note_Asked_For()
+    {
+        // Arrange
+        var cut = RenderLock(Keeper);
+        var before = Navigation.Uri;
+        await MakeAsync(cut);
+
+        // Act
+        await LeaveAsync(cut);
+
+        // Assert
+        Keeper.IsHeldBack.Should().BeTrue();
+        Navigation.Uri.Should().Be(before);
+        AsksBeforeAReload(cut).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Stored_Secret_Leaving_Is_Free()
+    {
+        // Arrange
+        var cut = RenderLock(Keeper);
+        await MakeAsync(cut);
+        await cut.InvokeAsync(Keeper.CopyTried);
+        await cut.InvokeAsync(Keeper.PutAway);
+        var asks = AsksBeforeAReload(cut);
+
+        // Act
+        await LeaveAsync(cut);
+
+        // Assert
+        asks.Should().BeFalse();
+        Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Known_To_Be_Replaced_Leaving_Is_Free()
+    {
+        // Arrange
+        var cut = RenderLock(Keeper);
+        await MakeAsync(cut);
+        await cut.InvokeAsync(() => Keeper.Replaced(true));
+        await cut.InvokeAsync(Keeper.ConfirmReplacedAsync);
+
+        // Act
+        await LeaveAsync(cut);
+
+        // Assert
+        Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public async Task Given_A_Keeper_That_Comes_Later_Its_Secret_Is_Held_Too()
+    {
+        // Arrange
+        var cut = RenderLock(null);
+        cut.Render(parameters => parameters.Add(held => held.Keeper, Keeper));
+
+        // Act
+        await MakeAsync(cut);
+
+        // Assert
+        AsksBeforeAReload(cut).Should().BeTrue();
+    }
+
+    private IRenderedComponent<SecretLock> RenderLock(SecretKeeper? keeper) =>
+        Render<SecretLock>(parameters => parameters.Add(held => held.Keeper, keeper));
+
+    private Task MakeAsync(IRenderedComponent<SecretLock> cut) =>
+        cut.InvokeAsync(() => Keeper.MakeAsync(() => Task.FromResult<string?>(Secret)));
+
+    private Task LeaveAsync(IRenderedComponent<SecretLock> cut) =>
+        cut.InvokeAsync(() => Navigation.NavigateTo("/jobs"));
+
+    private static bool AsksBeforeAReload(IRenderedComponent<SecretLock> cut) =>
+        cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;
+}
