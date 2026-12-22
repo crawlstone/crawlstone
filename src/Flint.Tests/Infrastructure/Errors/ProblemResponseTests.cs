@@ -38,6 +38,30 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
         problem.GetProperty("requestId").GetString().Should().Be(requestId);
     }
 
+    [Theory]
+    [InlineData(400)]
+    [InlineData(401)]
+    [InlineData(403)]
+    [InlineData(404)]
+    [InlineData(405)]
+    [InlineData(413)]
+    [InlineData(415)]
+    [InlineData(429)]
+    [InlineData(500)]
+    public async Task Given_A_Status_Without_A_Body_Its_Problem_Has_A_Sentence(int status)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url($"/api/test/bare/{status}");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("detail").GetString().Should().EndWith(".");
+    }
+
     [Fact]
     public async Task Given_A_FlintException_With_A_Cause_The_Cause_Stays_Inside()
     {

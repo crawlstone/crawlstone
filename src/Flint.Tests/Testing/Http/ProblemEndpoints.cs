@@ -9,6 +9,8 @@ public static class ProblemEndpoints
 {
     public const string Failing = "/api/test/problem/{code}";
 
+    public const string Bare = "/api/test/bare/{status}";
+
     public const string Body = "/api/test/body";
 
     public const string OtherContentType = "/api/test/content-type";
@@ -36,6 +38,10 @@ public static class ProblemEndpoints
     // What an unread content type gets, before the error handling writes the body
     [WolverineGet(OtherContentType)]
     public static IResult Refuse() => Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+
+    // As the framework refuses: a status and nothing else
+    [WolverineGet(Bare)]
+    public static IResult RefuseBare(int status) => Results.StatusCode(status);
 
     [WolverinePost(Body)]
     public static ProblemBody Echo(ProblemBody body) => body;

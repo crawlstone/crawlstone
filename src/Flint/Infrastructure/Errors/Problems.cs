@@ -41,9 +41,7 @@ public static class Problems
         var status = context.HttpContext.Response.StatusCode;
 
         // What the framework says about a failure may quote an exception
-        problem.Detail = status is StatusCodes.Status415UnsupportedMediaType
-            ? OtherContentType
-            : null;
+        problem.Detail = SentenceOf(status);
 
         if (ErrorCatalog.ForStatus(status) is not { } code) return;
 
@@ -52,4 +50,19 @@ public static class Problems
         problem.Title = mapping.Title;
         problem.Extensions[CodeKey] = mapping.Code;
     }
+
+    private static string SentenceOf(int status) =>
+        status switch
+        {
+            401 => "The API key is missing or not valid. Send it with the header `Authorization: Bearer <key>`.",
+            403 => "This API key may not do that.",
+            404 => "There is nothing at this address.",
+            405 => "This address does not take this method.",
+            408 => "The request took too long.",
+            413 => "The request body is too large.",
+            415 => OtherContentType,
+            429 => "This API key has used up its requests for now. The header `Retry-After` says when to try again.",
+            >= 500 => "Something went wrong in Flint.",
+            _ => "The request cannot be read."
+        };
 }
