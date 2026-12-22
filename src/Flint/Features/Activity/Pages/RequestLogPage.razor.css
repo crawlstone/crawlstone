@@ -24,12 +24,8 @@
     color: var(--muted-foreground);
 }
 
-.request-news:empty {
-    display: none;
-}
-
 .request-table ::deep .data-table {
-    height: 70vh;
+    height: var(--data-table-page-height);
 }
 
 .request-table ::deep .request-open {
@@ -69,7 +65,7 @@
 }
 
 .request-table ::deep .request-fetched {
-    width: calc(var(--space-12) * 4 + var(--space-4));
+    width: calc(var(--space-12) * 4 - var(--space-2));
 }
 
 .request-table ::deep .request-cache {

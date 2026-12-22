@@ -2,7 +2,19 @@
 @using Flint.Components.Words
 @using Flint.Infrastructure.Errors
 
-<PageHeader Title="Request log" />
+@* In the header, so that news never moves the rows being read *@
+<PageHeader Title="Request log">
+    <Actions>
+        <div class="request-news" role="status">
+            @if (_newCount > 0)
+            {
+                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="ShowNewAsync">
+                    @NewLabel
+                </Button>
+            }
+        </div>
+    </Actions>
+</PageHeader>
 
 <div class="request-log">
     <div class="request-filters" role="search" aria-label="Filter requests">
@@ -40,15 +52,6 @@
         @if (_filter.IsNarrowed)
         {
             <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
-        }
-    </div>
-
-    <div class="request-news" role="status">
-        @if (_newCount > 0)
-        {
-            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="ShowNewAsync">
-                @NewLabel
-            </Button>
         }
     </div>
 

@@ -191,6 +191,7 @@
     --toast-width: 360px;
     --row-height: 40px;
     --row-height-compact: 32px;
+    --data-table-page-height: 70vh;
     --tree-indent: 16px;
     --separator-hit: 8px;
     --timeline-marker: 24px;
