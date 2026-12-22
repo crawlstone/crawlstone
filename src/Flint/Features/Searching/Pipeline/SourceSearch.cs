@@ -96,13 +96,22 @@ internal sealed class SourceSearch(
             }
             catch (OperationCanceledException) when (page > 1 && deadline.HasPassed)
             {
+                warnings.Add($"{ProviderNames.Of(provider.Kind)} gave no further page: the search ran out of time.");
                 break;
             }
 
-            if (result.Warning is { } warning) warnings.Add(warning);
+            warnings.AddRange(result.Warnings);
 
             var added = collector.Add(result.Hits);
-            if (collector.IsFull || added == 0) break;
+            if (collector.IsFull) break;
+            if (added > 0) continue;
+
+            // Without a failure these were simply all
+            if (page > 1 && result.HasFailedEngines)
+                warnings.Add(
+                    $"{ProviderNames.Of(provider.Kind)} gave no further page: it found nothing new, since engines it "
+                    + "asked did not answer.");
+            break;
         }
 
         return new SourceOutcome(source)

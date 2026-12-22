@@ -78,7 +78,8 @@ public class SearXngProviderTests : UnitTestBase
         var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query) with { TimeRange = range }, Ct);
 
         // Assert
-        result.Warning.Should().Contain(asked);
+        result.Warnings.Should().ContainSingle();
+        result.Warnings[0].Should().Contain(asked);
     }
 
     [Fact]
@@ -97,6 +98,50 @@ public class SearXngProviderTests : UnitTestBase
         result.Hits[0].ImageUrl.Should().Be("https://a.test/a.jpg");
         result.Hits[0].ImageWidth.Should().Be(1500);
         result.Hits[0].ImageHeight.Should().Be(1000);
+    }
+
+    [Theory]
+    [InlineData("at", null, "SearXNG searches a country only together with a language, so `country` had no effect.")]
+    [InlineData("at", "en-GB", "SearXNG took the country of `language`, so `country` had no effect.")]
+    public async Task Given_A_Country_It_Can_Not_Ask_For_It_Says_So(string country, string? language, string warning)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXng());
+        var query = ProviderQueries.Of(Searching.Query) with
+        {
+            Country = country,
+            Language = language
+        };
+
+        // Act
+        var result = await site.SearXng.SearchAsync(query, Ct);
+
+        // Assert
+        result.Warnings.Should().Equal(warning);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(null, "de-AT")]
+    [InlineData("at", "de")]
+    [InlineData("AT", "de-at")]
+    public async Task Given_A_Country_It_Asks_For_There_Is_No_Warning(string? country, string? language)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXng());
+        var query = ProviderQueries.Of(Searching.Query) with
+        {
+            Country = country,
+            Language = language
+        };
+
+        // Act
+        var result = await site.SearXng.SearchAsync(query, Ct);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
     }
 
     [Fact]

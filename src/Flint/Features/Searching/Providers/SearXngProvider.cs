@@ -42,7 +42,7 @@ internal sealed class SearXngProvider(
         return new(hits)
         {
             HasFailedEngines = answer.UnresponsiveEngines is { Count: > 0 },
-            Warning = range.Warning
+            Warnings = [.. WarningsOf(query, range.Warning)]
         };
     }
 
@@ -86,6 +86,19 @@ internal sealed class SearXngProvider(
         query.Language is { } language && query.Country is { } country && !language.Contains('-')
             ? $"{language}-{country.ToUpperInvariant()}"
             : query.Language;
+
+    private static IEnumerable<string> WarningsOf(ProviderQuery query, string? range)
+    {
+        if (range is not null) yield return range;
+
+        var hasCountry = query.Country is not { } country
+            || LanguageOf(query)?.EndsWith($"-{country}", StringComparison.OrdinalIgnoreCase) is true;
+        if (hasCountry) yield break;
+
+        yield return query.Language is null
+            ? "SearXNG searches a country only together with a language, so `country` had no effect."
+            : "SearXNG took the country of `language`, so `country` had no effect.";
+    }
 
     // SearXNG knows the last day, week, month and year, but no days of the calendar
     private (TimeRangePreset? Preset, string? Warning) RangeOf(TimeRange? range)

@@ -237,6 +237,60 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
         outcome.Warnings.Should().Equal("SearXNG gave no further page: it could not be reached.");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("https://a.test/")]
+    public async Task Given_A_Later_Page_Whose_Engines_Failed_A_Warning_Tells(string? repeated)
+    {
+        // Arrange
+        string[] later = repeated is null ? [] : [repeated];
+        _searches.SearXng.Answer = (query, _) => Task.FromResult(query.Page == 1
+            ? FakeProvider.ResultOf("https://a.test/")
+            : FakeProvider.ResultOf(later) with { HasFailedEngines = true });
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Warnings.Should().Equal(
+            "SearXNG gave no further page: it found nothing new, since engines it asked did not answer.");
+    }
+
+    [Fact]
+    public async Task Given_A_Later_Page_Past_The_Time_A_Warning_Tells()
+    {
+        // Arrange
+        _searches.SearXng.Answer = async (query, token) =>
+        {
+            if (query.Page > 1) await new TaskCompletionSource().Task.WaitAsync(token);
+            return FakeProvider.ResultOf("https://a.test/");
+        };
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request with { TimeoutMs = 200 }, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Warnings.Should().Equal("SearXNG gave no further page: the search ran out of time.");
+    }
+
+    [Fact]
+    public async Task Given_Hits_That_Just_End_There_Is_No_Warning()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (query, _) => Task.FromResult(query.Page == 1
+            ? FakeProvider.ResultOf("https://a.test/") with { HasFailedEngines = true }
+            : FakeProvider.ResultOf());
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Warnings.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Given_One_Page_In_Several_Spellings_It_Is_One_Hit()
     {

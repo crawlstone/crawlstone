@@ -45,9 +45,9 @@ internal sealed class SerperProvider(
 
         return new([.. (results ?? []).OfType<SerperResult>().Select(HitOf)])
         {
-            Warning = query.SafeSearch
-                ? "Serper promises no safe search, so results may not be filtered."
-                : null
+            Warnings = query.SafeSearch
+                ? ["Serper promises no safe search, so results may not be filtered."]
+                : []
         };
     }
 
