@@ -497,3 +497,10 @@ A fresh builder fixes these in the S21 worktree (`docs/qa/S21/README.md` there h
 - **UX21-6,** from the notes: the "No host" link filters to entries without a host; the reason filter gets its label; "Try again" everywhere;
   a visible skeleton; the sheet's footer aligned; copying says so; no false "page was cut" in the demo data; the console's 404 found.
 - Not fixed on purpose: a running job links to `/jobs` until S25; phone width is not required.
+
+## F6 hand-back (2026-12-22)
+
+- **D82.** A proxy gets its password on plain-http pages only after it asked itself, for a probe of `http://nobody.invalid/`: confirmed. NTLM and
+  Negotiate challenges no longer get it. A proxy that asks and forwards every header stays owner call 9.
+- **D83.** D79 was a fault of the product: a second stop returned before the first had written. Closed. The rest of D77, 15 red
+  `PageThroughProxyTests` in one run, may come from ports two tests share (`DeadPorts.Next()`): S28 checks its other callers.
