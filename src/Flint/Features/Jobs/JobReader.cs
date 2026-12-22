@@ -64,7 +64,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
         await using var session = store.QuerySession();
         var stored = await session.LoadAsync<Job>(id, cancellationToken);
         var job = EnsureVisible(stored, caller);
-        if (job.ExpiresAt <= time.GetUtcNow()) throw NotFound("The pages of this job have expired.");
+        EnsureNotExpired(job);
 
         var pages = await Filtered(session.Query<JobPage>(), id, filter)
             .OrderBy(page => page.Ordinal)
@@ -81,7 +81,15 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
             ? ListRules.CursorOf(pages[items.Count - 1].Ordinal)
             : null;
 
+        // The sweep may have taken pages while they were read, and a list that lacks some would pass for a whole one
+        EnsureNotExpired(job);
+
         return new ItemPage<JobPageResult>(items, next);
+    }
+
+    private void EnsureNotExpired(Job job)
+    {
+        if (job.ExpiresAt <= time.GetUtcNow()) throw Expired();
     }
 
     private static Job EnsureVisible(Job? job, Caller caller) =>
@@ -126,7 +134,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
         foreach (var page in pages)
         {
             await using var blob = page.ResultBlob is { } token
-                ? await blobs.OpenAsync(token, cancellationToken)
+                ? await blobs.OpenAsync(token, cancellationToken) ?? throw Expired()
                 : null;
 
             size += blob?.Size ?? 0;
@@ -180,6 +188,8 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
             ExpiresAt: job.ExpiresAt,
             Error: job.Error);
     }
+
+    private static FlintException Expired() => NotFound("The pages of this job have expired.");
 
     private static FlintException NotFound(string message) => new(new FlintError(ErrorCode.NotFound, message));
 }
