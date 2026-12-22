@@ -108,7 +108,9 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
         // Act
         await Sweep.SweepAsync(Ct);
         await using var session = NewSession();
-        var entries = await session.Query<AuditEntry>().CountAsync(entry => entry.Actor == Id && entry.Area == Area, Ct);
+        var entries = await session
+            .Query<AuditEntry>()
+            .CountAsync(entry => entry.Actor == Id && entry.Area == Area, Ct);
 
         // Assert
         entries.Should().Be(left);
@@ -229,8 +231,10 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
 
     private static async Task RenewAsync(IDocumentSession session, string id, DateTimeOffset expiresAt)
     {
-        await using var command = new NpgsqlCommand(
-            "update mt_doc_cachedpage set data = jsonb_set(data, '{ExpiresAt}', to_jsonb($2::text)) where id = $1", session.Connection);
+        const string renew =
+            "update mt_doc_cachedpage set data = jsonb_set(data, '{ExpiresAt}', to_jsonb($2::text)) where id = $1";
+
+        await using var command = new NpgsqlCommand(renew, session.Connection);
         command.Parameters.Add(new() { Value = id });
         command.Parameters.Add(new() { Value = expiresAt.ToString("O") });
         await command.ExecuteNonQueryAsync(Ct);

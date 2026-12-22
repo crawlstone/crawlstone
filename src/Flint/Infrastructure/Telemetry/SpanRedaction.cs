@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using OpenTelemetry;
 
 namespace Flint.Infrastructure.Telemetry;
@@ -9,6 +10,14 @@ namespace Flint.Infrastructure.Telemetry;
 /// </summary>
 public sealed class SpanRedaction : BaseProcessor<Activity>
 {
+    private const string ExceptionEvent = "exception";
+
+    private const string TypeTag = "exception.type";
+
+    // .NET has no other way to take an event back
+    private static readonly FieldInfo? Events =
+        typeof(Activity).GetField("_events", BindingFlags.Instance | BindingFlags.NonPublic);
+
     private static readonly string[] Private =
     [
         "url.full",
@@ -25,21 +34,6 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
         "net.peer.name"
     ];
 
-    private readonly ActivityListener _exceptions = new()
-    {
-        ShouldListenTo = source => source.Name == "System.Net.Http",
-        ExceptionRecorder = HideText
-    };
-
-    public SpanRedaction() => ActivitySource.AddActivityListener(_exceptions);
-
-    // What a listener has set is not set again; the type of the exception stays
-    private static void HideText(Activity activity, Exception exception, ref TagList tags)
-    {
-        tags.Add("exception.message", "");
-        tags.Add("exception.stacktrace", "");
-    }
-
     // Runs before the exporters' processors; setting a tag to null removes it
     public override void OnEnd(Activity data)
     {
@@ -50,11 +44,31 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
 
         // Free text, which names a host as often as not
         if (data.StatusDescription is not null) data.SetStatus(data.Status);
+        HideExceptions(data);
     }
 
-    protected override void Dispose(bool disposing)
+    // Their messages quote hosts and the values Postgres refuses. An event can't be changed, only replaced
+    private static void HideExceptions(Activity data)
     {
-        if (disposing) _exceptions.Dispose();
-        base.Dispose(disposing);
+        var types = data.Events
+            .Where(happened => happened.Name == ExceptionEvent)
+            .Select(happened => happened.Tags.FirstOrDefault(tag => tag.Key == TypeTag))
+            .ToList();
+
+        if (types.Count == 0) return;
+
+        Clear(data);
+
+        foreach (var type in types)
+        {
+            data.AddEvent(new ActivityEvent(ExceptionEvent, data.StartTimeUtc + data.Duration, [type]));
+        }
+    }
+
+    private static void Clear(Activity data)
+    {
+        // Without the field no exporter gets the span
+        if (Events is null) data.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;
+        else Events.SetValue(data, null);
     }
 }

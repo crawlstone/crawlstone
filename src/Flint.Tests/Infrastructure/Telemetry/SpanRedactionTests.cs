@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Flint.Infrastructure.Telemetry;
-using Flint.Tests.Features.Proxies.Support;
 
 namespace Flint.Tests.Infrastructure.Telemetry;
 
@@ -27,22 +26,23 @@ public class SpanRedactionTests : UnitTestBase
     }
 
     [Fact]
-    public async Task Given_A_Request_That_Fails_Its_Exception_Names_No_Host()
+    public void Given_An_Exception_Only_Its_Type_Stays()
     {
         // Arrange
-        using var redaction = new SpanRedaction();
-        using var spans = new SpanRecorder();
-        using var client = new HttpClient(new SocketsHttpHandler { ConnectCallback = Refuse });
+        using var span = new Activity("flint");
+        var written = new ActivityTagsCollection
+        {
+            ["exception.type"] = "PostgresException",
+            ["exception.message"] = "invalid input syntax for type integer: \"intranet.example\""
+        };
+        span.AddEvent(new ActivityEvent("exception", tags: written));
 
         // Act
-        await Record.ExceptionAsync(() => client.GetAsync("http://intranet.example/", Ct));
+        new SpanRedaction().OnEnd(span);
 
         // Assert
-        spans.Text.Should().Contain("exception.type=");
-        spans.Text.Should().NotContain("(intranet.example");
-
-        static ValueTask<Stream> Refuse(SocketsHttpConnectionContext context, CancellationToken cancellationToken) =>
-            throw new IOException("No way to (intranet.example:80)");
+        var tags = span.Events.Single().Tags.Select(tag => $"{tag.Key}={tag.Value}");
+        tags.Should().Equal("exception.type=PostgresException");
     }
 
     [Fact]
