@@ -32,6 +32,12 @@ public static class Boilerplate
         }
     }
 
+    public static IReadOnlySet<IElement> In(IElement root, CancellationToken cancellationToken) =>
+        root
+            .Elements(cancellationToken)
+            .Where(IsBoilerplate)
+            .ToHashSet();
+
     private static bool IsBoilerplate(IElement element) =>
         Tags.Contains(element.LocalName)
         || Roles.Contains(element.GetAttribute("role"))

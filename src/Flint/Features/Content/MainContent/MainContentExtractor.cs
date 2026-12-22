@@ -6,6 +6,9 @@ namespace Flint.Features.Content.MainContent;
 // Replaces the body of a cleaned page with its main content
 public static class MainContentExtractor
 {
+    // More than that is a page inside a heading, and no title to compare
+    private const int LongestHeading = 2_000;
+
     public static void Extract(IDocument document, Uri baseUrl, string? title, CancellationToken cancellationToken)
     {
         var body = document.Body!;
@@ -17,10 +20,10 @@ public static class MainContentExtractor
 
         foreach (var part in parts)
         {
-            body.AppendChild(document.Import(part));
+            body.AppendChild(part);
         }
 
-        Restore(heading, body, title);
+        Restore(heading, body, title, cancellationToken);
     }
 
     private static IReadOnlyList<IElement> PartsOf(
@@ -34,7 +37,7 @@ public static class MainContentExtractor
         if (MainContentRule.TakesBody(shape.Text, TextSizes.Of(body, cancellationToken)[body])) return [body];
 
         var (marked, text) = MarkedContent.Of(body, cancellationToken);
-        if (MainContentRule.TakesMarked(text, shape.Text)) return marked;
+        if (MainContentRule.TakesMarked(text, shape.Text)) return Stripped(marked, cancellationToken);
 
         return ReadableContent.Of(document, baseUrl, cancellationToken) is { } readable
             && MainContentRule.TakesReadable(
@@ -43,14 +46,28 @@ public static class MainContentExtractor
                 : [stripped];
     }
 
-    // The page's first heading goes in front when the chosen part lost it and the title names it
-    private static void Restore(IElement? heading, IElement body, string? title)
+    private static IReadOnlyList<IElement> Stripped(
+        IReadOnlyList<IElement> parts, CancellationToken cancellationToken)
     {
-        var text = Spaced(heading?.TextContent);
-        if (text.Length == 0 || !Matches(text, Spaced(title))) return;
-        if (body.QuerySelectorAll("h1,h2").Any(present => Matches(text, Spaced(present.TextContent)))) return;
+        foreach (var part in parts)
+        {
+            Boilerplate.Strip(part, cancellationToken);
+        }
 
-        body.Prepend(heading!);
+        return parts;
+    }
+
+    // The page's first heading goes in front when the chosen part lost it and the title names it
+    private static void Restore(IElement? heading, IElement body, string? title, CancellationToken cancellationToken)
+    {
+        var text = SpacedText.Of(heading?.TextContent);
+        if (text.Length is 0 or > LongestHeading || !Matches(text, SpacedText.Of(title))) return;
+
+        var isPresent = body
+            .Elements(cancellationToken)
+            .Where(element => element.LocalName is "h1" or "h2")
+            .Any(present => Matches(text, SpacedText.StartOf(present, LongestHeading, cancellationToken)));
+        if (!isPresent) body.Prepend(heading!);
     }
 
     private static bool Matches(string first, string second) =>
@@ -58,7 +75,4 @@ public static class MainContentExtractor
         && second.Length > 0
         && (first.Contains(second, StringComparison.OrdinalIgnoreCase)
             || second.Contains(first, StringComparison.OrdinalIgnoreCase));
-
-    private static string Spaced(string? text) =>
-        string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

@@ -33,12 +33,12 @@ public static class HtmlContent
         if ((request.Needs & OfCleanedPage) == 0 || document.Body is null) return content;
 
         var rules = new CleaningRules(page.IsRendered, request.Options.RemoveBase64Images);
-        PageCleaner.Clean(document, rules, cancellationToken);
-        var isSelected = TrySelect(document.Body!, request.Options, budget);
+        var cleaned = PageCleaner.Clean(document, rules, cancellationToken);
+        var isSelected = TrySelect(cleaned.Body!, request.Options, budget);
         if (!isSelected && request.Options.MainOnly)
-            MainContentExtractor.Extract(document, baseUrl, content.Metadata.Title, cancellationToken);
+            MainContentExtractor.Extract(cleaned, baseUrl, content.Metadata.Title, cancellationToken);
 
-        return Write(document.Body!, content, request.Needs, budget);
+        return Write(cleaned.Body!, content, request.Needs, budget);
     }
 
     // Whether the caller's selectors say what of the page is kept

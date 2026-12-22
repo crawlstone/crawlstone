@@ -8,11 +8,16 @@ public static class FormControls
 {
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
-        foreach (var element in body.Elements(cancellationToken))
+        var elements = body.Elements(cancellationToken);
+        var inHeadings = elements.Within("h1", "h2", "h3", "h4", "h5", "h6", "summary", "dt");
+        var inForms = elements.Within("form");
+        var boxes = Descendants.Of(elements.Where(IsCheckbox));
+
+        foreach (var element in elements)
         {
             switch (element.LocalName)
             {
-                case "button" when element.Closest("h1,h2,h3,h4,h5,h6,summary,dt") is not null:
+                case "button" when inHeadings.Contains(element):
                     element.Unwrap();
                     break;
 
@@ -20,17 +25,17 @@ public static class FormControls
                     element.Remove();
                     break;
 
-                case "input" when element.GetAttribute("type") != "checkbox":
+                case "input" when !IsCheckbox(element):
                     element.Remove();
                     break;
 
-                case "label" when IsControlLabel(element):
+                case "label" when inForms.Contains(element) && !boxes.AnyIn(element):
                     element.Remove();
                     break;
             }
         }
     }
 
-    private static bool IsControlLabel(IElement label) =>
-        label.Closest("form") is not null && label.QuerySelector("input[type='checkbox']") is null;
+    private static bool IsCheckbox(IElement element) =>
+        element.LocalName == "input" && element.GetAttribute("type") == "checkbox";
 }

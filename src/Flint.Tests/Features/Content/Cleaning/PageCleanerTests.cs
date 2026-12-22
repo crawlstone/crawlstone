@@ -15,6 +15,7 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<p>a <svg><title>star</title><path/></svg></p>", "<p>a star</p>")]
     [InlineData("<form><label>Name</label><input><button>Go</button><p>kept</p></form>",
         "<form><p>kept</p></form>")]
+    [InlineData("<p>text</p><video>Your browser plays no video.</video>", "<p>text</p>Your browser plays no video.")]
     [InlineData("<h3><button>Why?</button></h3>", "<h3>Why?</h3>")]
     [InlineData("<h2>Title<a class=\"headerlink\" href=\"#t\">¶</a><span class=\"mw-editsection\">[edit]</span></h2>",
         "<h2>Title</h2>")]
@@ -100,6 +101,8 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<img src=\"data:image/gif;base64,AA\" data-src=\"/real.png\">", "<img src=\"/real.png\" data-src=\"/real.png\">")]
     [InlineData("<img srcset=\"/s.png 100w, /l.png 900w\">", "<img srcset=\"/s.png 100w, /l.png 900w\" src=\"/l.png\">")]
     [InlineData("<img src=\"/spacer.gif\" data-lazy-src=\"/real.png\">", "<img src=\"/real.png\" data-lazy-src=\"/real.png\">")]
+    [InlineData("<picture><source srcset=\"/a.png\"><img><img></picture>",
+        "<picture><source srcset=\"/a.png\"><img src=\"/a.png\"><img></picture>")]
     [InlineData("<img src=\"/t.gif\" width=\"1\">", "")]
     [InlineData("<img src=\"data:image/png;base64,AA\" alt=\"Logo\">", "Logo")]
     public void Given_An_Image_Its_Real_Source_Is_Taken(string html, string expected)
@@ -114,8 +117,8 @@ public class PageCleanerTests : UnitTestBase
     private string Cleaned(string html, bool rendered = false)
     {
         var document = HtmlDom.Parse("<body>" + html, Ct);
-        PageCleaner.Clean(document, new CleaningRules(IsRendered: rendered, RemoveBase64Images: true), Ct);
+        var rules = new CleaningRules(IsRendered: rendered, RemoveBase64Images: true);
 
-        return document.Body!.InnerHtml;
+        return PageCleaner.Clean(document, rules, Ct).Body!.InnerHtml;
     }
 }

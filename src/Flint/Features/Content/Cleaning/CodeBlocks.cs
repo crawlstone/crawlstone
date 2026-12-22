@@ -14,11 +14,12 @@ public static class CodeBlocks
         var blocks = body
             .Elements(cancellationToken)
             .Where(element => element.LocalName == "pre")
-            .ToList();
+            .Outermost();
+        var languages = new CodeLanguage();
 
         foreach (var block in blocks)
         {
-            Normalize(block, CodeLanguage.Of(block), cancellationToken);
+            Normalize(block, languages.Of(block), cancellationToken);
         }
     }
 

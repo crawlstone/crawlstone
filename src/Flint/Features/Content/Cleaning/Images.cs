@@ -13,17 +13,33 @@ public static class Images
 
     public static void Resolve(IElement body, bool removeBase64, CancellationToken cancellationToken)
     {
-        foreach (var image in body.Elements(cancellationToken).Where(element => element.LocalName == "img"))
+        var elements = body.Elements(cancellationToken);
+        var sources = Descendants.Of(elements.Where(IsSource));
+        var pictures = new HashSet<IElement>();
+
+        foreach (var image in elements.Where(element => element.LocalName == "img"))
         {
-            if (IsPlaceholder(image.GetAttribute("src")) && RealSourceOf(image) is { } source)
-                image.SetAttribute("src", source);
+            if (SourceOf(image) is { } source) image.SetAttribute("src", source);
 
             if (IsPixel(image))
                 image.Remove();
             else if (removeBase64 && IsData(image.GetAttribute("src")))
                 ReplaceWithAlt(image);
         }
+
+        string? SourceOf(IElement image) =>
+            IsPlaceholder(image.GetAttribute("src"))
+                ? OwnSourceOf(image) ?? PictureSourceOf(image)
+                : null;
+
+        // A picture shows one image, the others in it have no source from it
+        string? PictureSourceOf(IElement image) =>
+            image.Closest("picture") is { } picture && pictures.Add(picture)
+                ? LargestOf(sources.FirstIn(picture)?.GetAttribute("srcset"))
+                : null;
     }
+
+    private static bool IsSource(IElement element) => element.LocalName == "source" && element.HasAttribute("srcset");
 
     private static bool IsPlaceholder(string? source) =>
         string.IsNullOrEmpty(source)
@@ -33,7 +49,7 @@ public static class Images
     private static bool IsData(string? source) =>
         source?.StartsWith("data:", StringComparison.OrdinalIgnoreCase) is true;
 
-    private static string? RealSourceOf(IElement image)
+    private static string? OwnSourceOf(IElement image)
     {
         var lazy = LazySources
             .Select(image.GetAttribute)
@@ -41,8 +57,7 @@ public static class Images
 
         return lazy
             ?? LargestOf(image.GetAttribute("data-srcset"))
-            ?? LargestOf(image.GetAttribute("srcset"))
-            ?? LargestOf(image.Closest("picture")?.QuerySelector("source[srcset]")?.GetAttribute("srcset"));
+            ?? LargestOf(image.GetAttribute("srcset"));
     }
 
     private static string? LargestOf(string? set) =>

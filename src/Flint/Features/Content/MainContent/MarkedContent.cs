@@ -10,13 +10,14 @@ public static class MarkedContent
 
     private const int MaxCandidates = 8;
 
+    /// <summary>The elements as they stand in the page, and their text without its boilerplate.</summary>
     public static (IReadOnlyList<IElement> Parts, int Text) Of(IElement body, CancellationToken cancellationToken)
     {
         var sizes = TextSizes.Of(body, cancellationToken);
+        var boilerplate = Boilerplate.In(body, cancellationToken);
         var articles = body
             .QuerySelectorAll("article")
-            .Where(article => article.ParentElement?.Closest("article") is null)
-            .ToList();
+            .Outermost();
 
         return body
             .QuerySelectorAll(Marks)
@@ -24,23 +25,34 @@ public static class MarkedContent
             .Take(MaxCandidates)
             .Select(element => (IReadOnlyList<IElement>)[element])
             .Append(articles)
-            .Select(parts => Stripped(parts, cancellationToken))
-            .MaxBy(candidate => candidate.Text);
+            .Select(parts => (parts, parts.Sum(part => TextBeside(boilerplate, part, sizes, cancellationToken))))
+            .MaxBy(candidate => candidate.Item2);
     }
 
-    // Copies, so what is stripped here stays for the other candidates
-    private static (IReadOnlyList<IElement> Parts, int Text) Stripped(
-        IReadOnlyList<IElement> parts, CancellationToken cancellationToken)
+    // Counted as Boilerplate.Strip would leave it, without a copy of the page for each candidate
+    private static int TextBeside(
+        IReadOnlySet<IElement> boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
     {
-        var copies = parts.Select(part => (IElement)part.Clone()).ToList();
-        var text = 0;
+        var half = sizes[part] / 2;
+        var text = sizes[part];
+        var pending = new Stack<IElement>(part.Children);
 
-        foreach (var copy in copies)
+        while (pending.TryPop(out var next))
         {
-            Boilerplate.Strip(copy, cancellationToken);
-            text += TextSizes.Of(copy, cancellationToken)[copy];
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (boilerplate.Contains(next) && sizes[next] <= half)
+            {
+                text -= sizes[next];
+                continue;
+            }
+
+            foreach (var child in next.Children)
+            {
+                pending.Push(child);
+            }
         }
 
-        return (copies, text);
+        return text;
     }
 }

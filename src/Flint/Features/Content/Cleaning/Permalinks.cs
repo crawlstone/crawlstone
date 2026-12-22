@@ -6,6 +6,8 @@ namespace Flint.Features.Content.Cleaning;
 // "¶" beside a heading and "[edit]" behind it are controls, not text
 public static class Permalinks
 {
+    private const int LongestMark = 2;
+
     private static readonly string[] AnchorClasses =
         ["headerlink", "anchor", "anchor-link", "header-anchor", "hash-link"];
 
@@ -13,15 +15,21 @@ public static class Permalinks
 
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
-        foreach (var element in body.Elements(cancellationToken))
+        var elements = body.Elements(cancellationToken);
+        var sizes = TextSizes.Of(body, cancellationToken);
+        var inHeadings = elements.Within("h1", "h2", "h3", "h4", "h5", "h6", "dt");
+        var images = Descendants.Of(elements.Where(element => element.LocalName == "img"));
+
+        foreach (var element in elements)
         {
             if (element.HasClass("mw-editsection") || IsPermalink(element)) element.Remove();
         }
-    }
 
-    private static bool IsPermalink(IElement element) =>
-        element.LocalName == "a"
-        && Marks.Contains(element.TextContent.Trim())
-        && element.QuerySelector("img") is null
-        && (AnchorClasses.Any(element.HasClass) || element.Closest("h1,h2,h3,h4,h5,h6,dt") is not null);
+        bool IsPermalink(IElement element) =>
+            element.LocalName == "a"
+            && sizes[element] <= LongestMark
+            && Marks.Contains(element.TextContent.Trim())
+            && !images.AnyIn(element)
+            && (AnchorClasses.Any(element.HasClass) || inHeadings.Contains(element));
+    }
 }

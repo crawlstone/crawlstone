@@ -3,8 +3,8 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Cleaning;
 
-// The many ways a page names the language of a code block
-public static class CodeLanguage
+// The many ways a page names the language of a code block; a wrapper of many blocks is read once
+public sealed class CodeLanguage
 {
     private const int Wrappers = 3;
 
@@ -12,7 +12,9 @@ public static class CodeLanguage
 
     private static readonly string[] NoLanguage = ["default", "none", "source", "text", "plaintext"];
 
-    public static string? Of(IElement block)
+    private readonly Dictionary<IElement, string?> _named = [];
+
+    public string? Of(IElement block)
     {
         var code = block.Children.FirstOrDefault(child => child.LocalName == "code");
 
@@ -30,11 +32,17 @@ public static class CodeLanguage
         }
     }
 
-    private static string? NamedOn(IElement element) =>
-        Valid(element.GetAttribute("data-lang"))
-        ?? Valid(element.GetAttribute("data-language"))
-        ?? element.WrapperClasses.Select(FromClass).FirstOrDefault(language => language is not null)
-        ?? FromBrush(string.Join(' ', element.WrapperClasses));
+    private string? NamedOn(IElement element)
+    {
+        if (_named.TryGetValue(element, out var known)) return known;
+
+        var language = Valid(element.GetAttribute("data-lang"))
+            ?? Valid(element.GetAttribute("data-language"))
+            ?? element.WrapperClasses.Select(FromClass).FirstOrDefault(name => name is not null)
+            ?? FromBrush(string.Join(' ', element.WrapperClasses));
+        _named[element] = language;
+        return language;
+    }
 
     private static string? FromClass(string name) =>
         Prefixes

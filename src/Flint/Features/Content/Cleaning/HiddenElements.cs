@@ -12,11 +12,12 @@ public static class HiddenElements
     {
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
+        var panels = new Dictionary<IElement, bool>();
 
         foreach (var element in body.Elements(cancellationToken))
         {
             var isWholePage = half > 0 && sizes[element] > half;
-            if (IsHidden(element) && !IsShownByAClick(element) && !isWholePage) element.Remove();
+            if (IsHidden(element) && !IsShownByAClick(element, panels) && !isWholePage) element.Remove();
         }
     }
 
@@ -26,10 +27,20 @@ public static class HiddenElements
         || HasNoDisplay(element.GetAttribute("style"));
 
     // The other panes of tabbed code and the closed answers of an accordion are content
-    private static bool IsShownByAClick(IElement element) =>
+    private static bool IsShownByAClick(IElement element, Dictionary<IElement, bool> panels) =>
         element.GetAttribute("role") == "tabpanel"
         || element.ClassList.Any(IsDisclosure)
-        || element.ParentElement?.WrapperClasses.Any(IsDisclosure) is true;
+        || (element.ParentElement is { } parent && HoldsPanels(parent, panels));
+
+    // Remembered, since a parent has as many children as a page likes
+    private static bool HoldsPanels(IElement parent, Dictionary<IElement, bool> panels)
+    {
+        if (panels.TryGetValue(parent, out var known)) return known;
+
+        var holds = parent.WrapperClasses.Any(IsDisclosure);
+        panels[parent] = holds;
+        return holds;
+    }
 
     private static bool IsDisclosure(string name) =>
         Disclosures.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
