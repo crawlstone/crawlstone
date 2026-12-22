@@ -101,7 +101,8 @@ public class ActivityPageTests : ActivityPageTestBase
     public void Given_A_Running_Job_And_An_Outage_Both_Show()
     {
         // Arrange
-        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Crawl, "docs.example", 74, 128)];
+        var job = new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Crawl, "docs.example", 74, 128);
+        Stubbed.Jobs = [job];
         Stubbed.Notices = [new ActivityNotice("All proxies are unavailable.", "/proxies", "Open proxies")];
 
         // Act
@@ -109,6 +110,7 @@ public class ActivityPageTests : ActivityPageTestBase
 
         // Assert
         cut.Find(".activity-list").TextContent.Should().Contain("74 of 128 pages");
+        cut.Find(".activity-list a").GetAttribute("href").Should().Be($"/jobs/{job.Id}");
         cut.Find(".activity-notice a").GetAttribute("href").Should().Be("/proxies");
     }
 

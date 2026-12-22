@@ -49,7 +49,7 @@ else
                     @foreach (var job in _jobs)
                     {
                         <li @key="job.Id">
-                            <a href="/jobs">@(job.Host ?? job.Kind.Label)</a>
+                            <a href="@($"/jobs/{job.Id}")">@(job.Host ?? job.Kind.Label)</a>
                             <Progress Label="@(job.Host ?? job.Kind.Label)" Value="job.Done"
                                       Max="Math.Max(job.Total, 1)" ValueText="@ProgressOf(job)" />
                             <span class="text-secondary">@ProgressOf(job)</span>
