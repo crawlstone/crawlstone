@@ -57,7 +57,7 @@ public sealed class ProxyHealthStorage(
         var ids = rested.Select(health => health.Id).ToList();
         var proxies = await session.LoadManyAsync<ProxyEndpoint>(cancellationToken, ids);
 
-        // A removal doesn't wait for a write under way, which can leave the health of a proxy that is gone
+        // Removals did not always wait for a write under way, which could leave the health of a proxy that is gone
         var existing = proxies.Select(proxy => proxy.Id).ToHashSet();
         var kept = rested.Where(health => existing.Contains(health.Id)).ToList();
         session.DeleteObjects(rested.Except(kept));
@@ -95,6 +95,16 @@ public sealed class ProxyHealthStorage(
         session.Store(health);
         await session.SaveChangesAsync(cancellationToken);
         catalog.Invalidate();
+    }
+
+    /// <summary>Drops the health of a proxy with the session's changes, and lets no write run beside them.</summary>
+    public async Task DeleteAsync(IDocumentSession session, Guid id, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand(LockHealth, session.Connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+
+        session.Delete<ProxyHealth>(id);
+        session.DeleteWhere<ProxyHostRest>(rest => rest.ProxyId == id);
     }
 
     public async Task RestAtHostAsync(ProxyHostRest rest, CancellationToken cancellationToken)

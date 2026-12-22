@@ -12,8 +12,8 @@ namespace Flint.Features.Proxies;
 /// a queue would store in clear.
 /// </summary>
 public sealed class ProxyAdministration(
-    ProxyStorage storage, ProxyCatalog catalog, ProxySecrets secrets, ProxyChecks checks, Ids ids,
-    ILogger<ProxyAdministration> logger)
+    ProxyStorage storage, ProxyCatalog catalog, ProxySecrets secrets, ProxyChecks checks,
+    ProxyHealthStorage health, Ids ids, ILogger<ProxyAdministration> logger)
 {
     /// <summary>Every proxy with its health, the oldest first.</summary>
     public Task<IReadOnlyList<ProxyState>> ListAsync(CancellationToken cancellationToken) =>
@@ -100,8 +100,7 @@ public sealed class ProxyAdministration(
         var stream = await storage.LoadAsync(session, id, cancellationToken);
         stream.AppendOne(new ProxyRemoved());
 
-        session.Delete<ProxyHealth>(id);
-        session.DeleteWhere<ProxyHostRest>(rest => rest.ProxyId == id);
+        await health.DeleteAsync(session, id, cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
         logger.LogInformation("Removed the proxy {ProxyId}", id);
     }

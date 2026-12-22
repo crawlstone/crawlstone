@@ -11,19 +11,23 @@ public sealed class ProxyHealthWriter(
     private readonly SemaphoreSlim _writing = new(1, 1);
 
     /// <summary>
-    /// Writes what is pending once no other flush runs, or keeps it for the next time; never throws.
+    /// Writes what is pending once no other flush runs, or keeps it for the next time; never throws. A caller that
+    /// gives up stops waiting, the write goes on.
     /// </summary>
     public async Task FlushAsync(CancellationToken cancellationToken)
     {
         if (!await TryWaitForTurnAsync(cancellationToken)) return;
 
+        // Without the caller's token: cut off as it commits, a write would be counted once more
+        var writing = WriteInTurnAsync();
+
         try
         {
-            await WritePendingAsync(cancellationToken);
+            await writing.WaitAsync(cancellationToken);
         }
-        finally
+        catch (OperationCanceledException)
         {
-            _writing.Release();
+            // Whoever flushes next waits for it
         }
     }
 
@@ -41,14 +45,26 @@ public sealed class ProxyHealthWriter(
         }
     }
 
-    private async Task WritePendingAsync(CancellationToken cancellationToken)
+    private async Task WriteInTurnAsync()
+    {
+        try
+        {
+            await WritePendingAsync();
+        }
+        finally
+        {
+            _writing.Release();
+        }
+    }
+
+    private async Task WritePendingAsync()
     {
         var changes = log.Take();
         if (changes.Count == 0) return;
 
         try
         {
-            await storage.WriteAsync(changes, cancellationToken);
+            await storage.WriteAsync(changes, CancellationToken.None);
         }
         catch (Exception exception)
         {
@@ -82,7 +98,7 @@ public sealed class ProxyHealthWriter(
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            // Not the stopping token: a write cut off as it commits would be counted once more
+            // Without the stopping token, so that a stop waits for the write
             await FlushAsync(CancellationToken.None);
         }
     }

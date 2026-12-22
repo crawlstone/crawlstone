@@ -21,6 +21,19 @@ public sealed class HealthWriteGate : IAsyncDisposable
 
     public Task OpenAsync(CancellationToken ct) => ExecuteAsync($"select pg_advisory_unlock({Key})", ct);
 
+    // Until so many wait at the gate; fails with the command's own timeout
+    public Task WaitForWaitersAsync(int count, CancellationToken ct) =>
+        ExecuteAsync(
+            $"""
+            do $$ begin
+                while (select count(*) from pg_locks
+                    where locktype = 'advisory' and not granted
+                    and database = (select oid from pg_database where datname = current_database())) < {count}
+                loop perform pg_sleep(0.01); end loop;
+            end $$
+            """,
+            ct);
+
     // Going back to the pool unlocks too, for a test that failed with the gate closed
     public ValueTask DisposeAsync() => _connection.DisposeAsync();
 

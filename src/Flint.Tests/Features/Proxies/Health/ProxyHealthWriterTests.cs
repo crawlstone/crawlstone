@@ -84,6 +84,51 @@ public class ProxyHealthWriterTests(ProxiesFixture fixture) : ProxiesTestBase(fi
         (await StateOfAsync(id)).Health!.Failures.Should().Be(2);
     }
 
+    [Fact]
+    public async Task Given_A_Caller_That_Gives_Up_During_Its_Write_The_Write_Goes_On()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        await using var gate = await CloseGateAsync();
+        using var givenUp = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        _log.Add(Failure(id));
+        var running = Writer.FlushAsync(givenUp.Token);
+
+        // Act
+        await givenUp.CancelAsync();
+        await running.WaitAsync(Ct);
+        var pending = _log.Take();
+
+        await gate.OpenAsync(Ct);
+        await Writer.FlushAsync(Ct);
+        await Writer.StopAsync(Ct);
+
+        // Assert
+        pending.Should().BeEmpty();
+        (await StateOfAsync(id)).Health!.Failures.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Write_Under_Way_A_Removal_Of_Its_Proxy_Waits_And_Leaves_No_Health()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        await using var gate = await CloseGateAsync();
+        _log.Add(Failure(id));
+        var writing = Writer.FlushAsync(Ct);
+        await gate.WaitForWaitersAsync(1, Ct);
+
+        // Act
+        var removal = Proxies.RemoveAsync(id, Member, Ct);
+        await gate.WaitForWaitersAsync(2, Ct);
+        await gate.OpenAsync(Ct);
+        await writing;
+        await removal;
+
+        // Assert
+        (await LoadAsync<ProxyHealth>(id)).Should().BeNull();
+    }
+
     private Task<HealthWriteGate> CloseGateAsync() =>
         HealthWriteGate.CloseAsync(Service<NpgsqlDataSource>(), Ct);
 
