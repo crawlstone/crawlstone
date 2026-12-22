@@ -21,3 +21,10 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S10:** tables of `ProxyEndpoint`, `ProxyHealth`, `ProxyHostRest`; settings `Proxies:*`; the server must reach `Proxies:TestUrl`.
 - **S12:** setting `Content:ParallelDocuments`; documents are read by a child process of up to 1 GB, so plan at least 4 GB; no single-file build.
 - **S14:** `POST /api/v1/search`; settings `Search:*` (`SearXng:BaseUrl` must name the SearXNG service); keys of Brave and Serper optional.
+- **S16, F8:** `POST /api/v1/batches`, `GET /api/v1/jobs`, `GET` and `DELETE /api/v1/jobs/{id}`, `GET /api/v1/jobs/{id}/pages`; tables of `Job`, `JobProgress`, `JobPage`,
+  `JobStartFingerprint`; settings `Jobs:Workers`, `DefaultConcurrency`, `MaxConcurrency`, `RetentionHours`; durable queue `job-pages-waiting`.
+- **S17:** `POST /api/v1/crawls`; setting `Jobs:MaxPagesPerCrawl`.
+- **S11:** screenshots and PDFs under `/files` without a key until they expire; setting `Browser:ActionTimeoutSeconds`.
+- **S21, F10:** pages `/` and `/request-log`; six indexes on the request log, built at start. Demo data exists in Development only.
+- **S19:** tables of `WebhookDelivery`, `WebhookLane`; settings `Webhooks:SigningSecret` (made at the first start) and `Webhooks:AllowHttp`; the server must reach
+  the receivers.
