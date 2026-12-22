@@ -43,6 +43,19 @@ public class ContentReaderTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Page_Without_Marked_Content_The_Html_Holds_No_Body()
+    {
+        // Arrange
+        var source = ContentSources.Html("<nav>Menu</nav><div><p>A short page.</p></div>");
+
+        // Act
+        var content = await ReadAsync(source, new ContentOptions(), Everything);
+
+        // Assert
+        content.Html.Should().Be("<div><p>A short page.</p></div>");
+    }
+
+    [Fact]
     public async Task Given_Nothing_Wanted_Only_Metadata_And_Discovered_Links_Are_Made()
     {
         // Act

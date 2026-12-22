@@ -66,6 +66,16 @@ public class MainContentExtractorTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Whole_Body_Taken_The_Content_Holds_No_Body_Of_Its_Own()
+    {
+        // Act
+        var content = Extracted("<nav><a href=/>Home</a></nav><div><p>A short page.</p></div>");
+
+        // Assert
+        content.Should().Be("<div><p>A short page.</p></div>");
+    }
+
+    [Fact]
     public void Given_The_Heading_Outside_The_Content_It_Goes_In_Front()
     {
         // Arrange

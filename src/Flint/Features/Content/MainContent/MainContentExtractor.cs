@@ -20,7 +20,11 @@ public static class MainContentExtractor
 
         foreach (var part in parts)
         {
-            body.AppendChild(part);
+            // A candidate that is a body gives its children, or the content would hold a body of its own
+            if (part.LocalName == "body")
+                part.MoveChildrenTo(body);
+            else
+                body.AppendChild(part);
         }
 
         Restore(heading, body, title, cancellationToken);
