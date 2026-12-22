@@ -1,3 +1,4 @@
+using Flint.Features.ApiKeys;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 
 namespace Flint.Tests.Features.ApiKeys.Pages;
@@ -17,7 +18,27 @@ public class RevokeKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         cut.Dialog().Should().Contain("Requests with this key are refused from then on.");
         cut.Dialog().Should().Contain("It has never been used.");
-        cut.Dialog().Should().Contain("Jobs it started go on.");
+        cut.Dialog().Should().NotContain("Jobs it started");
+    }
+
+    [Fact]
+    public async Task Given_A_Used_Key_It_Says_What_Happens_To_Its_Jobs()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        await using (var session = Store.LightweightSession())
+        {
+            session.Store(new ApiKeyUsage(issued.Id, Fixture.Clock.GetUtcNow(), 1));
+            await session.SaveChangesAsync(Ct);
+        }
+
+        var cut = await RenderListAsync();
+
+        // Act
+        await cut.ChooseAsync("Revoke key");
+
+        // Assert
+        cut.Dialog().Should().Contain("Jobs it started keep running.");
     }
 
     [Fact]
