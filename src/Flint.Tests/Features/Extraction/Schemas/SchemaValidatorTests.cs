@@ -23,6 +23,8 @@ public class SchemaValidatorTests : UnitTestBase
     [InlineData("""{"pattern":"^[\\d$]+$"}""", "\"1$\"", "\"１\"")]
     [InlineData("""{"pattern":"^\\w\\$$"}""", "\"a$\"", "\"ä$\"")]
     [InlineData("""{"pattern":"^[\\w-.]+@[\\d-.]+$"}""", "\"a.b-c@1.2\"", "\"a+b@1\"")]
+    [InlineData("""{"pattern":"^[.-\\w]+$"}""", "\".-a\"", "\"/\"")]
+    [InlineData("""{"pattern":"^[x\\-\\d]+$"}""", "\"x-1\"", "\"y\"")]
     [InlineData("""{"pattern":"^[\\w-~]$"}""", "\"~\"", "\"{\"")]
     [InlineData("""{"required":["a"]}""", """{"a":null}""", "{}")]
     [InlineData("""{"properties":{"a":{"type":"string"}}}""", """{"b":1}""", """{"a":1}""")]

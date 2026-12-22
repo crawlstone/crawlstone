@@ -12,6 +12,7 @@ internal static class EcmaPattern
     {
         var translated = new StringBuilder(pattern.Length);
         var isInClass = false;
+        var isAfterHyphen = false;
 
         for (var index = 0; index < pattern.Length; index++)
         {
@@ -19,10 +20,17 @@ internal static class EcmaPattern
             if (character is '\\' && index + 1 < pattern.Length)
             {
                 index++;
+
+                // Before a short form it means itself, but before the range that one becomes it would make another
+                if (isInClass && isAfterHyphen && pattern[index] is ('d' or 'w'))
+                    translated.Insert(translated.Length - 1, '\\');
+
+                isAfterHyphen = false;
                 translated.Append(Escaped(pattern[index], isInClass));
                 continue;
             }
 
+            isAfterHyphen = character is '-';
             if (character is '[') isInClass = true;
             if (character is ']') isInClass = false;
             translated.Append(character is '$' && !isInClass ? @"\z" : character.ToString());
