@@ -10,11 +10,13 @@ public static class MarkdownPreparation
     {
         var cancellationToken = budget.Token;
         DecorationPreparation.Prepare(body, cancellationToken);
+        SpacingPreparation.Prepare(body, cancellationToken);
         DefinitionPreparation.Prepare(body, cancellationToken);
         TablePreparation.Prepare(body, budget);
         LinkPreparation.Prepare(body, cancellationToken);
         InlinePreparation.Prepare(body, cancellationToken);
         ListPreparation.Prepare(body, cancellationToken);
+        LiteralText.Prepare(body, cancellationToken);
         DropClasses(body, cancellationToken);
     }
 

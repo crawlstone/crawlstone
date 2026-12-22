@@ -8,7 +8,9 @@ A shallow well is only as clean as the ground around it. Rain carries whatever l
 
 Raise the casing at least **thirty centimetres** above the ground and slope the concrete collar *away* from it. A cracked collar is the most common fault we find.
 
-![A collar that sheds water.](https://www.example.test/img/collar.jpg)
+![A sloped concrete collar](https://www.example.test/img/collar.jpg)
+
+A collar that sheds water.
 
 ## Test twice a year
 

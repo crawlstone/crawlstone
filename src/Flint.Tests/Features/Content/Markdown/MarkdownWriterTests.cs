@@ -16,6 +16,13 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p>x<a href=\"https://e.test/a\"></a></p>", "x\n")]
     [InlineData("<a href=\"https://e.test/a\"><h3>Title</h3><p>Words</p></a>",
         "### [Title](https://e.test/a)\n\nWords\n")]
+    [InlineData("<p>in<a href=\"https://e.test/a\"> copies </a>or</p>", "in [copies](https://e.test/a) or\n")]
+    [InlineData("<p><a href=\"https://e.test/a\">A</a><a href=\"https://e.test/b\">B</a></p>",
+        "[A](https://e.test/a) [B](https://e.test/b)\n")]
+    [InlineData("<a href=\"https://e.test/a\"><div><img src=\"https://e.test/i.png\" alt=\"Pump\"></div></a>",
+        "[![Pump](https://e.test/i.png)](https://e.test/a)\n")]
+    [InlineData("<figure><img src=\"https://e.test/i.png\" alt=\"Pump\"><figcaption>By <a href=\"https://e.test/a\">A</a>"
+        + "</figcaption></figure>", "![Pump](https://e.test/i.png)\n\nBy [A](https://e.test/a)\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
     public void Given_Headings_Links_And_Images_They_Are_Written(string html, string expected)
     {
@@ -49,6 +56,11 @@ public class MarkdownWriterTests : UnitTestBase
         "| head |  |\n| --- | --- |\n| 1 | 2 |\n")]
     [InlineData("<table><tr><th>A</th><th>B</th></tr><tr><td><p>one</p><p>two</p></td><td><pre>x\ny</pre></td></tr></table>",
         "| A | B |\n| --- | --- |\n| one<br>two | `x`<br>`y` |\n")]
+    [InlineData("<table><tr><th>A</th><th>B</th></tr><tr><td> </td><td></td></tr><tr><td><code>\nx\n</code></td><td></td></tr>"
+        + "</table>", "| A | B |\n| --- | --- |\n| `x` |  |\n")]
+    [InlineData("<table><tr><td>Note</td><td>Mind the step.</td></tr></table>", "Note\n\nMind the step.\n")]
+    [InlineData("<table><tr><th>Area</th><td>604 km</td></tr><tr><td colspan=2><h3>More</h3></td></tr></table>",
+        "**Area** 604 km\n\n### More\n")]
     [InlineData("<table role=presentation><tr><td><p>left</p></td><td><p>right</p></td></tr></table>",
         "left\n\nright\n")]
     [InlineData("<table><tr><td><table><tr><th>A</th></tr><tr><td>1</td></tr></table></td><td>side</td></tr></table>",
@@ -83,7 +95,14 @@ public class MarkdownWriterTests : UnitTestBase
 
     [Theory]
     [InlineData("<blockquote><p>q</p></blockquote>", "> q\n")]
-    [InlineData("<p>H<sub>2</sub>O, <kbd>Esc</kbd>, <mark>new</mark></p>", "H2O, Esc, new\n")]
+    [InlineData("<p>H<sub>2</sub>O, <kbd>Esc</kbd>, <mark>new</mark></p>", "H₂O, Esc, new\n")]
+    [InlineData("<p>10<sup>-6</sup> m, 1<sup>st</sup>, x<sup><a href=\"https://e.test/#1\">[1]</a></sup></p>",
+        "10⁻⁶ m, 1st, x[\\[1\\]](https://e.test/#1)\n")]
+    [InlineData("<p>a < b, Map&lt;K>, c > d</p><p>> no quote</p>", "a < b, Map\\<K>, c > d\n\n\\> no quote\n")]
+    [InlineData("<p>snake_case_name, _x_, https://e.test/a_b_*c*</p>", "snake_case_name, \\_x\\_, https://e.test/a_b_*c*\n")]
+    [InlineData("<p><span class=\"math\">$a_1*b_2$</span></p>", "$a_1*b_2$\n")]
+    [InlineData("<p>a \uFDD0 b <code>\uFDD1</code></p>", "a b ``\n")]
+    [InlineData("<p>two<span class=\"n\">1</span><span class=\"t\">Choose</span></p>", "two1 Choose\n")]
     [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
     [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]
     public void Given_Quotes_Emphasis_And_Text_They_Read_As_Written(string html, string expected)

@@ -31,6 +31,6 @@ Call `client.close()` yourself when you don't use `with`.
 
 Warning
 
-Keep the token out of your code. Read it from LUMEN\_TOKEN.
+Keep the token out of your code. Read it from LUMEN_TOKEN.
 
 [Next: signing in →](https://docs.example.test/en/auth#tokens)

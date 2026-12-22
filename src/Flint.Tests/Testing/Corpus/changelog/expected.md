@@ -16,7 +16,7 @@
 
 ## 2.0.0
 
-~~Python 3.8~~ is no longer supported. Use a\_b\_c names, not \*stars\*.
+~~Python 3.8~~ is no longer supported. Use a_b_c names, not \*stars\*.
 
 ```
 - old: client.get()

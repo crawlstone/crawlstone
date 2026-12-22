@@ -50,14 +50,14 @@ public sealed class LinkPreparation
         if (link.GetAttribute("href") is not { } href)
             link.Unwrap();
         else if (_blocks.AnyIn(link))
-            MoveInside(link, href);
+            MoveInside(link, href, cancellationToken);
         else if (_sizes[link] == 0 && !_images.AnyIn(link))
             Label(link);
         else
             TextMarks.Strip(link, cancellationToken);
     }
 
-    private void MoveInside(IElement link, string href)
+    private void MoveInside(IElement link, string href, CancellationToken cancellationToken)
     {
         if ((_headings.FirstIn(link) ?? _leaves.FirstIn(link)) is { } target)
         {
@@ -66,8 +66,29 @@ public sealed class LinkPreparation
             return;
         }
 
+        if (_images.AnyIn(link))
+        {
+            KeepImages(link, cancellationToken);
+            return;
+        }
+
         // Nothing inside can carry it, so the text of it all is the link
         link.TextContent = SpacedText.Of(link.TextContent);
+    }
+
+    // `<a><div><img></div></a>`, a picture of a product
+    private static void KeepImages(IElement link, CancellationToken cancellationToken)
+    {
+        var images = link
+            .Elements(cancellationToken)
+            .Where(element => element.LocalName == "img")
+            .ToList();
+        link.TextContent = "";
+
+        foreach (var image in images)
+        {
+            link.AppendChild(image);
+        }
     }
 
     private static bool IsBlock(IElement element) => Blocks.Contains(element.LocalName);

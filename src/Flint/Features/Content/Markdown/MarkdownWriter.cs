@@ -28,7 +28,7 @@ public static class MarkdownWriter
 
         var markdown = converter.Render(document);
         return budget.Fits(Part, markdown.Length)
-            ? MarkdownText.Tidy(markdown)
+            ? MarkdownText.Tidy(LiteralText.Restore(markdown))
             : null;
     }
 

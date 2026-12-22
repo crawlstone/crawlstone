@@ -25,8 +25,17 @@ public static class InlinePreparation
                     element.Unwrap();
                     break;
 
-                case "sup" or "sub" or "kbd" or "mark":
+                case "sup" or "sub":
+                    if (RaisedText.Of(element) is { } raised) element.TextContent = raised;
                     element.Unwrap();
+                    break;
+
+                case "kbd" or "mark":
+                    element.Unwrap();
+                    break;
+
+                case "code" when element.ParentElement?.LocalName != "pre":
+                    JoinLines(element);
                     break;
 
                 case "h1" or "h2" or "h3" or "h4" or "h5" or "h6" when sizes[element] == 0 && !images.AnyIn(element):
@@ -48,6 +57,12 @@ public static class InlinePreparation
         {
             line.Parent!.ReplaceChild(line.Owner!.CreateTextNode(" "), line);
         }
+    }
+
+    // Line breaks of the markup, which would end the code or stand in a table cell as `<br>`
+    private static void JoinLines(IElement code)
+    {
+        if (code.ChildNodes is [IText text] && text.Data.Contains('\n')) text.Data = SpacedText.Of(text.Data);
     }
 
     private static bool IsCheckbox(IElement element) =>

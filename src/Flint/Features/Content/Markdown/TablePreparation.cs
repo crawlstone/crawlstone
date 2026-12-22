@@ -24,7 +24,8 @@ public static class TablePreparation
 
     private static bool IsLayout(IHtmlTableElement table) =>
         table.GetAttribute("role") is "presentation" or "none"
-        || table.Rows.Sum(row => row.Cells.Length) <= 1;
+        || table.Rows.Sum(row => row.Cells.Length) <= 1
+        || (table.Rows.Length == 1 && table.Rows[0].Cells.All(cell => cell.LocalName == "td"));
 
     private static bool IsStructure(IElement element) =>
         element.LocalName is "table" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6";
@@ -33,15 +34,43 @@ public static class TablePreparation
     private static void Unwrap(IHtmlTableElement table)
     {
         var blocks = table.Owner!.CreateElement("div");
-        var parts = table.Rows.SelectMany(row => row.Cells.OfType<IElement>()).ToList();
-        if (table.Caption is { } caption) parts.Insert(0, caption);
+        if (table.Caption is { } caption) blocks.AppendChild(caption.Rename("div"));
 
-        foreach (var part in parts)
+        foreach (var row in table.Rows.ToList())
         {
-            blocks.AppendChild(part.Rename("div"));
+            AppendRow(row, blocks);
         }
 
         table.Parent?.ReplaceChild(blocks, table);
+    }
+
+    private static void AppendRow(IHtmlTableRowElement row, IElement blocks)
+    {
+        var cells = row.Cells.OfType<IElement>().ToList();
+        var isLabelled = cells is [{ LocalName: "th" }, { LocalName: "td" }];
+
+        foreach (var cell in cells)
+        {
+            blocks.AppendChild(cell.Rename("div"));
+        }
+
+        if (isLabelled) JoinLabel(blocks);
+    }
+
+    // "Area" and "604 km²" of an infobox are one line, its label in bold
+    private static void JoinLabel(IElement blocks)
+    {
+        var value = blocks.LastElementChild!;
+        var label = value.PreviousElementSibling!;
+        var line = blocks.Owner!.CreateElement("div");
+        var name = blocks.Owner!.CreateElement("strong");
+        name.TextContent = SpacedText.Of(label.TextContent);
+        label.Remove();
+
+        line.AppendChild(name);
+        line.AppendChild(blocks.Owner!.CreateTextNode(" "));
+        value.MoveChildrenTo(line);
+        blocks.ReplaceChild(line, value);
     }
 
     private static bool TryRebuild(IHtmlTableElement table, PageBudget budget)
@@ -57,7 +86,7 @@ public static class TablePreparation
 
         head.AppendChild(CreateRow(owner, "th", hasHeader ? grid[0] : new INode?[grid[0].Count], budget));
 
-        foreach (var cells in grid.Skip(hasHeader ? 1 : 0))
+        foreach (var cells in grid.Skip(hasHeader ? 1 : 0).Where(cells => !cells.All(IsBlank)))
         {
             body.AppendChild(CreateRow(owner, "td", cells, budget));
         }
@@ -68,6 +97,11 @@ public static class TablePreparation
         table.AppendChild(body);
         return true;
     }
+
+    // A whole row of these only keeps others apart
+    private static bool IsBlank(INode? cell) =>
+        cell is null
+        || (string.IsNullOrWhiteSpace(cell.TextContent) && ((IElement)cell).QuerySelector("img,input") is null);
 
     private static bool IsHeader(IElement row) =>
         row.ParentElement?.LocalName == "thead" || row.Children.All(cell => cell.LocalName == "th");

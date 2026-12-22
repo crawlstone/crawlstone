@@ -10,6 +10,53 @@ public static class ListPreparation
 
     public static void Prepare(IElement body, CancellationToken cancellationToken)
     {
+        DropEmptyItems(body, cancellationToken);
+        MoveIntoItems(body, cancellationToken);
+        JoinDeepLevels(body, cancellationToken);
+    }
+
+    // Items that held a control or a decoration; those of a numbered list count
+    private static void DropEmptyItems(IElement body, CancellationToken cancellationToken)
+    {
+        var elements = body.Elements(cancellationToken);
+        var sizes = TextSizes.Of(body, cancellationToken);
+        var shown = Descendants.Of(elements.Where(element => element.LocalName is "img" or "input"));
+
+        foreach (var list in elements.Where(element => element.LocalName is "ul" or "ol"))
+        {
+            if (IsEmpty(list)) list.Remove();
+        }
+
+        foreach (var item in elements.Where(element => element.LocalName == "li"))
+        {
+            if (item.ParentElement?.LocalName == "ul" && IsEmpty(item)) item.Remove();
+        }
+
+        bool IsEmpty(IElement element) => sizes[element] == 0 && !shown.AnyIn(element);
+    }
+
+    // `<ol><li>…</li><ol>` belongs to the item before it, or is the list itself when there is none
+    private static void MoveIntoItems(IElement body, CancellationToken cancellationToken)
+    {
+        var items = new Dictionary<IElement, IElement>();
+
+        foreach (var element in body.Elements(cancellationToken))
+        {
+            if (element.ParentElement is not { LocalName: "ul" or "ol" } list) continue;
+
+            if (element.LocalName == "li")
+                items[list] = element;
+            else if (element.LocalName is not ("ul" or "ol"))
+                continue;
+            else if (items.TryGetValue(list, out var item))
+                item.AppendChild(element);
+            else
+                element.Unwrap();
+        }
+    }
+
+    private static void JoinDeepLevels(IElement body, CancellationToken cancellationToken)
+    {
         var deep = body
             .Elements(cancellationToken)
             .Where(element => IsNesting(element) && LevelOf(element) > MaxLevels)

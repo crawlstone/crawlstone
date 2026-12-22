@@ -241,7 +241,7 @@ public class ContentReaderTests : UnitTestBase
     {
         // Arrange
         var lines = string.Concat(Enumerable.Repeat("w\n", PageBudget.MaxAddedNodes / 2));
-        var html = $"<table><tr><td>a</td><td><pre>{lines}</pre></td></tr></table>";
+        var html = $"<table><tr><th>A</th><th>B</th></tr><tr><td>a</td><td><pre>{lines}</pre></td></tr></table>";
 
         // Act
         var content = await ReadAsync(ContentSources.Html(html), new ContentOptions());

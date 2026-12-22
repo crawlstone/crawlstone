@@ -16,6 +16,12 @@ public static class DecorationPreparation
             var hasCaption = image.Closest("figure") is { } figure && captions.AnyIn(figure);
             if (!hasCaption) image.Remove();
         }
+
+        // The converter would put the caption with its links into the image's text
+        foreach (var element in elements.Where(element => element.LocalName is "figure" or "figcaption"))
+        {
+            element.Rename(element.LocalName == "figure" ? "div" : "p");
+        }
     }
 
     private static bool IsUnnamed(IElement element) =>

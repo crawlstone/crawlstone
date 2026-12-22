@@ -13,7 +13,7 @@ An **artesian well** is a [well](https://www.example.test/wiki/Water_well "Water
 
 ## Principle
 
-Water is held between layers of rock or clay. Where the recharge area lies higher than the well head, pressure pushes the water up (H2O does not care how it got there).
+Water is held between layers of rock or clay. Where the recharge area lies higher than the well head, pressure pushes the water up (H₂O does not care how it got there).
 
 ## References
 
