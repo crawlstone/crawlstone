@@ -1,0 +1,17 @@
+@inherits FormValueControlBase<string?>
+
+<textarea @ref="_control"
+          @attributes="AdditionalAttributes"
+          class="@ClassNames("textarea")"
+          id="@ControlId"
+          rows="@Rows"
+          style="@RowsStyle"
+          value="@Value"
+          placeholder="@Placeholder"
+          disabled="@IsDisabled"
+          readonly="@ReadOnly"
+          required="@IsRequired"
+          aria-invalid="@InvalidValue"
+          aria-describedby="@DescribedBy"
+          @oninput="HandleInputAsync"
+          @onchange="NotifyValueCommitted"></textarea>

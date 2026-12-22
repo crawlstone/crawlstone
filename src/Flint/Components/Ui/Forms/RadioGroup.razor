@@ -1,0 +1,23 @@
+@typeparam TValue
+@inherits FormValueControlBase<TValue>
+@attribute [CascadingTypeParameter(nameof(TValue))]
+
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("radio-group")"
+     role="radiogroup"
+     id="@ControlId"
+     aria-orientation="@Orientation.DataValue"
+     aria-labelledby="@LabelId"
+     aria-describedby="@DescribedBy"
+     aria-invalid="@InvalidValue"
+     aria-required="@RequiredValue">
+    @if (Label is not null)
+    {
+        <span class="radio-group-label" id="@_labelId">@Label</span>
+    }
+    <div class="radio-group-items">
+        <CascadingValue Value="this">
+            @ChildContent
+        </CascadingValue>
+    </div>
+</div>

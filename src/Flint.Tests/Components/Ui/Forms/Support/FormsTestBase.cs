@@ -26,4 +26,21 @@ public abstract class FormsTestBase : ComponentTestBase
             Disabled = true,
             Required = true
         };
+
+    // One item per postage, each labelled with its name
+    protected IRenderedComponent<RadioGroup<Postage>> RenderPostage(
+        Action<ComponentParameterCollectionBuilder<RadioGroup<Postage>>> parameters)
+    {
+        return Render<RadioGroup<Postage>>(group =>
+        {
+            parameters(group);
+
+            foreach (var postage in Enum.GetValues<Postage>())
+            {
+                group.AddChildContent<RadioGroupItem<Postage>>(item => item
+                    .Add(radio => radio.Value, postage)
+                    .AddChildContent(postage.ToString()));
+            }
+        });
+    }
 }

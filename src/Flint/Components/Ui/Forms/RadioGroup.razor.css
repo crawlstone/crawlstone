@@ -1,0 +1,19 @@
+.radio-group {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.radio-group-label {
+    font-weight: var(--font-medium);
+}
+
+.radio-group-items {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.radio-group[aria-orientation="horizontal"] > .radio-group-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+}

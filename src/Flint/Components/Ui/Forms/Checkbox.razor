@@ -1,0 +1,24 @@
+@inherits FormControlBase
+
+<span class="@ClassNames("checkbox")">
+    <button @attributes="AdditionalAttributes"
+            class="checkbox-control"
+            type="button"
+            role="checkbox"
+            id="@ControlId"
+            aria-checked="@CheckedValue"
+            aria-required="@RequiredValue"
+            aria-invalid="@InvalidValue"
+            aria-describedby="@DescribedBy"
+            disabled="@IsDisabled"
+            @onclick="ToggleAsync">
+        @if (Mark is { } mark)
+        {
+            <Icon Name="mark" />
+        }
+    </button>
+    @if (ChildContent is not null)
+    {
+        <label class="checkbox-label" for="@ControlId">@ChildContent</label>
+    }
+</span>

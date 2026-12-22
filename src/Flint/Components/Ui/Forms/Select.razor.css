@@ -1,0 +1,59 @@
+.select {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+}
+
+.select:has(> .select-control:disabled) {
+    opacity: var(--opacity-disabled);
+}
+
+.select-control {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-md);
+    padding-block: 0;
+    padding-inline: var(--space-3) calc(var(--space-3) + var(--icon-sm) + var(--space-2));
+    appearance: none;
+    border: var(--border-width) solid var(--input);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    box-shadow: var(--shadow-xs);
+    text-overflow: ellipsis;
+    transition-property: border-color, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+}
+
+.select-control[data-placeholder] {
+    color: var(--muted-foreground);
+}
+
+.select-control option {
+    background: var(--popover);
+    color: var(--popover-foreground);
+}
+
+.select-control:focus-visible {
+    border-color: var(--ring);
+}
+
+.select-control[aria-invalid="true"] {
+    border-color: var(--destructive);
+}
+
+.select-control:disabled {
+    cursor: not-allowed;
+}
+
+.select ::deep .icon {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--space-3);
+    translate: 0 -50%;
+    color: var(--muted-foreground);
+}

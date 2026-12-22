@@ -1,0 +1,13 @@
+@typeparam TValue
+
+<div class="@ClassNames("radio-item")">
+    <input @attributes="AdditionalAttributes"
+           class="radio-item-control"
+           type="radio"
+           id="@_id"
+           name="@Group.Name"
+           checked="@Group.IsChecked(Value)"
+           disabled="@(Disabled || Group.ItemsDisabled)"
+           @onchange="SelectAsync" />
+    <label class="radio-item-label" for="@_id">@ChildContent</label>
+</div>

@@ -1,0 +1,26 @@
+@typeparam TValue
+@inherits FormValueControlBase<TValue>
+
+<div class="@ClassNames("select")">
+    <select @ref="_control"
+            @attributes="AdditionalAttributes"
+            class="select-control"
+            id="@ControlId"
+            value="@SelectedOption"
+            disabled="@IsDisabled"
+            required="@IsRequired"
+            aria-invalid="@InvalidValue"
+            aria-describedby="@DescribedBy"
+            data-placeholder="@(ShowsPlaceholder ? "true" : null)"
+            @onchange="HandleChangeAsync">
+        @if (ShowsPlaceholder)
+        {
+            <option value="" disabled>@Placeholder</option>
+        }
+        @for (var index = 0; index < Items.Count; index++)
+        {
+            <option value="@OptionValue(index)">@ItemText(Items[index])</option>
+        }
+    </select>
+    <Icon Name="IconName.ChevronsUpDown" />
+</div>

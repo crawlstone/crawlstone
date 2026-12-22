@@ -1,0 +1,21 @@
+@inherits FormControlBase
+
+<span class="@ClassNames("switch")">
+    <button @attributes="AdditionalAttributes"
+            class="switch-control"
+            type="button"
+            role="switch"
+            id="@ControlId"
+            aria-checked="@(Checked ? "true" : "false")"
+            aria-required="@RequiredValue"
+            aria-invalid="@InvalidValue"
+            aria-describedby="@DescribedBy"
+            disabled="@IsDisabled"
+            @onclick="ToggleAsync">
+        <span class="switch-thumb"></span>
+    </button>
+    @if (ChildContent is not null)
+    {
+        <label class="switch-label" for="@ControlId">@ChildContent</label>
+    }
+</span>
