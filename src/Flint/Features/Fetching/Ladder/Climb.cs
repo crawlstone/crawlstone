@@ -1,3 +1,4 @@
+using Flint.Features.Fetching.Judging;
 using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 
@@ -7,6 +8,8 @@ namespace Flint.Features.Fetching.Ladder;
 internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline deadline)
 {
     private const string Refused = "The site refused automated access.";
+
+    private const string Consent = "The site showed its consent page instead of the page asked for.";
 
     private const string Empty = "The page shows no text and no image.";
 
@@ -116,9 +119,12 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     {
         if (_best is not var (page, step)) throw new FetchException(_failure ?? UnreadFile(), _attempts);
 
+        string[] ofContent = [.. WarningsAboutContent(page, step)];
+
         return new FetchOutcome(page with { RequestedUrl = original.Url }, step.Rung, _attempts)
         {
-            Warnings = [.. page.Warnings, .. WarningsAbout(page, step)]
+            ContentWarnings = ofContent,
+            Warnings = [.. page.Warnings, .. ofContent, .. WarningsAboutExtras(page)]
         };
     }
 
@@ -139,13 +145,18 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
             _ => 0
         };
 
-    private IEnumerable<string> WarningsAbout(FetchedPage page, LadderStep step)
+    private IEnumerable<string> WarningsAboutContent(FetchedPage page, LadderStep step)
     {
+        if (step.Result is StepResult.Ok && PageJudge.IsConsent(original.Url, page)) yield return Consent;
         if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
         if (step.Result is StepResult.Unfinished) yield return Unfinished;
         if (step.Result is StepResult.NeedsScript) yield return NoScript;
         if (step.Result is StepResult.MayNeedScript) yield return MayLackParts;
         if (step.Result is StepResult.Empty) yield return Empty;
+    }
+
+    private IEnumerable<string> WarningsAboutExtras(FetchedPage page)
+    {
         if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
         if (original.Needs.Actions.Count > 0 && page.Actions is null) yield return NoActions;
     }

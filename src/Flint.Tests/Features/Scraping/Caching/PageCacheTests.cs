@@ -221,6 +221,67 @@ public class PageCacheTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
         cached!.Outcome.Warnings.Should().Equal(Scraping.Changed);
     }
 
+    [Fact]
+    public async Task Given_A_Page_Fetched_For_Its_Picture_The_Cached_One_Tells_What_Is_Wrong_With_Its_Content()
+    {
+        // Arrange
+        const string ofPicture = "The screenshot was cut.";
+        var request = PageOf(Site()) with { Formats = [new MarkdownFormat(), new ScreenshotFormat()] };
+        var cache = Host.Services.GetRequiredService<PageCache>();
+        var page = FetchedPages.Html(Scraping.Page) with { RequestedUrl = request.Url, FinalUrl = request.Url };
+        var outcome = new FetchOutcome(page, FetchRung.Browser, [new FetchAttempt(
+            FetchRung.Browser, AttemptOutcome.Ok, Reason: null, StatusCode: 200, Duration: TimeSpan.Zero)])
+        {
+            Warnings = [ofPicture, Scraping.Changed],
+            ContentWarnings = [Scraping.Changed]
+        };
+
+        // Act
+        await cache.StoreAsync(QueryOf(request), outcome);
+        var cached = await cache.FindAsync(QueryOf(request with { Formats = [new MarkdownFormat()] }), Ct);
+
+        // Assert
+        cached!.Outcome.Warnings.Should().Equal(Scraping.Changed);
+    }
+
+    [Fact]
+    public async Task Given_A_Wall_That_Comes_As_A_Success_The_Result_Warns_And_It_Is_Not_Kept()
+    {
+        // Arrange
+        const string wall = "<h4>Weiter</h4><form action=\"/errors/validateCaptcha\"><button>Weiter</button></form>";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(wall));
+
+        // Act
+        var result = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        result.Fetch.Attempts.Should().OnlyContain(attempt => attempt.Outcome == AttemptOutcome.Blocked);
+        result.Warnings.Should().Contain("The site refused automated access.");
+        site.Paths.Should().NotContain("/errors/validateCaptcha");
+        (await EntryOfAsync(site)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Consent_Page_The_Result_And_The_Cached_One_Warn_And_Nothing_Is_Clicked()
+    {
+        // Arrange
+        const string warning = "The site showed its consent page instead of the page asked for.";
+        const string consent = "<p>Welcome</p><form action=\"/agree\"><button>Accept cookies</button></form>";
+        var site = Fixture.Site.NewHost()
+            .Answer("/", SiteAnswers.Redirect("/consent/"))
+            .Answer("/consent/", SiteAnswers.Html(consent));
+
+        // Act
+        var first = await ScrapeAsync(PageOf(site));
+        var second = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        first.Warnings.Should().Equal(warning);
+        second.Fetch.Cache.Should().Be(CacheStatus.Hit);
+        second.Warnings.Should().Equal(warning);
+        site.Paths.Should().NotContain("/agree");
+    }
+
     private SiteHost Changing() =>
         Fixture.Site.NewHost().Answer("/", SiteAnswers.InTurn(
             SiteAnswers.Html(Scraping.Page),

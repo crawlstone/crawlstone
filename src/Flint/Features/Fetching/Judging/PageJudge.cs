@@ -44,6 +44,18 @@ internal static class PageJudge
             : PageVerdict.Ok;
     }
 
+    /// <summary>Whether a site that was asked for one page showed the one that asks for consent instead.</summary>
+    public static bool IsConsent(Uri asked, FetchedPage page) =>
+        IsHtml(page)
+        && page.StatusCode is >= 200 and < 300
+        && ConsentAddress.IsMarked(page.FinalUrl)
+        && !ConsentAddress.IsMarked(asked)
+        && (ConsentAddress.LeadsBackTo(asked, page.FinalUrl) || HasLittleText(page));
+
+    // A chapter about consent has more to say
+    private static bool HasLittleText(FetchedPage page) =>
+        HtmlOutline.Read(PageText.Decode(page.Body, page.DeclaredEncoding)).VisibleCharacters < HtmlScanner.EnoughText;
+
     /// <summary>Whether the markup of a page has text, whatever the content makes of it.</summary>
     public static bool HasText(FetchedPage page) =>
         IsHtml(page) && HtmlOutline.Read(PageText.Decode(page.Body, page.DeclaredEncoding)).VisibleCharacters > 0;

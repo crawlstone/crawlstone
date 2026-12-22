@@ -165,7 +165,7 @@ internal sealed class PageCache(
             BodyBlob = token,
             Headers = SafeHeadersOf(page),
             // Those of a request with a screenshot are about the picture, which is not kept
-            Warnings = query.Screenshot is null ? outcome.Warnings : []
+            Warnings = query.Screenshot is null ? outcome.Warnings : outcome.ContentWarnings
         });
 
         await session.SaveChangesAsync(cancellationToken);
