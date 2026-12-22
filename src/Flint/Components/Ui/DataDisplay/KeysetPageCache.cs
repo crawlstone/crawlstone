@@ -6,8 +6,8 @@ namespace Flint.Components.Ui.DataDisplay;
 /// A keyset source's pages, walked in order, so Virtualize's index ranges map onto whole pages. A keyset source only
 /// walks forward, so one request walks at most <see cref="MaxWalk"/> new pages and the table asks again for rows
 /// still short, unless a newer request cancelled it. The cache keeps every walked page's cursor and size, but the rows
-/// of about <see cref="MaxLoadedRows"/> only, those nearest the rows asked for last; a dropped page comes back from
-/// its cursor.
+/// of about <see cref="MaxLoadedRows"/> only, the first page and those nearest the rows asked for last; a dropped page
+/// comes back from its cursor.
 /// </summary>
 internal sealed class KeysetPageCache<TItem> : IDisposable
 {
@@ -182,9 +182,10 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         }
     }
 
+    // The first page has no cursor to come back from: a source that grew meanwhile would answer with other rows
     private Page? FarthestLoaded() =>
         _loaded
-            .Where(page => DistanceToAsked(page) > 0)
+            .Where(page => page.Request.Cursor is not null && DistanceToAsked(page) > 0)
             .MaxBy(DistanceToAsked);
 
     // Above zero for a page outside the rows: one that ends where they start is 1 away

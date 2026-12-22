@@ -123,8 +123,8 @@ public class KeysetPageCacheTests : DataDisplayTestBase
         await cache.EnsureAsync(start: jobs.Count - 1, count: 1, Ct);
 
         // Assert
-        cache.Slice(0, FullWalkPageSize * 2).Should().BeEmpty();
-        cache.Slice(FullWalkPageSize * 2, 1).Should().Equal(jobs[FullWalkPageSize * 2]);
+        cache.Slice(FullWalkPageSize, FullWalkPageSize * 2).Should().BeEmpty();
+        cache.Slice(FullWalkPageSize * 3, 1).Should().Equal(jobs[FullWalkPageSize * 3]);
         cache.Slice(jobs.Count - 1, 1).Should().Equal(jobs[^1]);
     }
 
@@ -138,12 +138,35 @@ public class KeysetPageCacheTests : DataDisplayTestBase
         await WalkToEndAsync(cache, jobs.Count);
 
         // Act
+        await cache.EnsureAsync(start: FullWalkPageSize, count: 1, Ct);
+
+        // Assert
+        source.Requests[^1].Cursor.Should().Be($"{FullWalkPageSize}");
+        cache.Slice(FullWalkPageSize, FullWalkPageSize)
+            .Should().Equal(jobs.Skip(FullWalkPageSize).Take(FullWalkPageSize));
+        cache.Slice(jobs.Count - 1, 1).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Source_That_Grew_The_First_Page_Still_Holds_The_Rows_Before_The_Second()
+    {
+        // Arrange
+        var jobs = DataDisplay
+            .ManyJobs(MaxLoadedRows + FullWalkPageSize * 2)
+            .ToList();
+        var first = jobs
+            .Take(FullWalkPageSize)
+            .ToList();
+
+        using var cache = CacheOf(new JobSource(jobs), FullWalkPageSize);
+        await WalkToEndAsync(cache, jobs.Count);
+        jobs.InsertRange(0, DataDisplay.Jobs);
+
+        // Act
         await cache.EnsureAsync(start: 0, count: 1, Ct);
 
         // Assert
-        source.Requests[^1].Cursor.Should().BeNull();
-        cache.Slice(0, FullWalkPageSize).Should().Equal(jobs.Take(FullWalkPageSize));
-        cache.Slice(jobs.Count - 1, 1).Should().BeEmpty();
+        cache.Slice(0, FullWalkPageSize).Should().Equal(first);
     }
 
     [Fact]
@@ -156,14 +179,14 @@ public class KeysetPageCacheTests : DataDisplayTestBase
 
         using var cache = CacheOf(new JobSource(jobs), FullWalkPageSize);
         await WalkToEndAsync(cache, jobs.Count);
-        jobs.RemoveRange(FullWalkPageSize / 2, jobs.Count - FullWalkPageSize / 2);
+        jobs.RemoveRange(FullWalkPageSize * 3 / 2, jobs.Count - FullWalkPageSize * 3 / 2);
 
         // Act
-        await cache.EnsureAsync(start: 0, count: 1, Ct);
+        await cache.EnsureAsync(start: FullWalkPageSize, count: 1, Ct);
 
         // Assert
         cache.Failed.Should().BeTrue();
-        cache.Slice(0, 1).Should().BeEmpty();
+        cache.Slice(FullWalkPageSize, 1).Should().BeEmpty();
     }
 
     private static KeysetPageCache<JobRow> CacheOf(JobSource source, int pageSize) =>
