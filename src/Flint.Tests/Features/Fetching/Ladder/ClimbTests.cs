@@ -46,7 +46,7 @@ public class ClimbTests : UnitTestBase
 
     [Theory]
     [InlineData(StepResult.Ok, null)]
-    [InlineData(StepResult.MayNeedScript, null)]
+    [InlineData(StepResult.MayNeedScript, "Parts of the page may be missing, since its script did not run.")]
     [InlineData(StepResult.Empty, "The page shows no text and no image.")]
     [InlineData(StepResult.NeedsScript, "The page is filled by its script, which did not run.")]
     [InlineData(StepResult.Unfinished,

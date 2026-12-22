@@ -378,6 +378,21 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_A_Click_That_Leads_To_A_Pdf_The_Request_Fails_And_Is_Not_Tried_Again()
+    {
+        // Arrange
+        var site = ActionSite().Answer("/file", SiteAnswers.Text("%PDF-1.7", "application/pdf"));
+
+        // Act
+        var scrape = () => ScrapeAsync(With(site, new ClickAction { Selector = "#file" }));
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be("The actions led to a file, which Flint does not download. 1 of 1 actions had run.");
+        site.Paths.Should().ContainSingle(path => path == "/file");
+    }
+
+    [Fact]
     public async Task Given_A_Page_That_Turns_Into_A_Download_After_The_Actions_The_Request_Fails()
     {
         // Arrange

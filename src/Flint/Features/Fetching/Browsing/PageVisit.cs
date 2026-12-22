@@ -30,6 +30,8 @@ internal sealed class PageVisit
 
     private readonly IPage _page;
 
+    private readonly long _created;
+
     private readonly PageLimits _limits;
 
     private readonly NetworkClock _clock;
@@ -58,6 +60,7 @@ internal sealed class PageVisit
         _limits = plan.Limits;
         _gateway = gateway;
         _request = plan.Request;
+        _created = clock.Now;
         _site = new NamedSite(plan.Request.Url);
         _activity = new PageActivity(page);
         _scripts = new PageScripts(session);
@@ -117,7 +120,14 @@ internal sealed class PageVisit
             };
         }
 
-        if (!IsAtHome) return await ReadWithoutActionsAsync(response, cancellationToken);
+        if (!IsAtHome)
+        {
+            var elsewhere = await ReadWithoutActionsAsync(response, cancellationToken);
+            return elsewhere with
+            {
+                IsUnfinished = isUnfinished
+            };
+        }
 
         var hadDownload = HasStartedDownload;
         var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits, _request.Progress);
@@ -127,7 +137,7 @@ internal sealed class PageVisit
 
         return page with
         {
-            IsUnfinished = CanFill() && await IsUnwrittenAsync(),
+            IsUnfinished = await IsUnwrittenAsync(),
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
@@ -316,11 +326,7 @@ internal sealed class PageVisit
         var seen = await ReadReadinessAsync();
         if (!seen.IsWaiting) return true;
 
-        // The rest of the time is for reading the page, and for the rungs before this one
-        var share = _request.Timeout / 3;
-        var longest = share < _limits.LongestSettle ? share : _limits.LongestSettle;
-
-        while (longest - _clock.Since(start) is var left && left > TimeSpan.Zero)
+        while (TimeToFill(start) is var left && left > TimeSpan.Zero)
         {
             var started = _activity.Started;
             await Task.Delay(left < _limits.Quiet ? left : _limits.Quiet, _clock.Provider, cancellationToken);
@@ -335,11 +341,31 @@ internal sealed class PageVisit
         return !seen.IsUnwritten;
     }
 
+    // Half of the caller's time is for the rungs before this one and for reading the page
+    private TimeSpan TimeToFill(long start)
+    {
+        var ofSettle = _limits.LongestSettle - _clock.Since(start);
+        var ofRequest = _request.Timeout / 2 - _clock.Since(_created);
+
+        return ofSettle < ofRequest
+            ? ofSettle
+            : ofRequest;
+    }
+
     private async Task<bool> IsUnwrittenAsync()
     {
-        var readiness = await ReadReadinessAsync();
+        try
+        {
+            if (!CanFill()) return false;
 
-        return readiness.IsUnwritten;
+            var readiness = await ReadReadinessAsync();
+            return readiness.IsUnwritten;
+        }
+        catch (Exception exception) when (exception is PlaywrightException or FlintException)
+        {
+            // The page is read already, and its actions can't run again
+            return false;
+        }
     }
 
     // A caller's selector says better what to wait for, and a refusal or a file has nothing more to come

@@ -55,7 +55,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
 
           const some = (selector, test) =>
             roots.some(root => [...root.querySelectorAll(selector)].some(test));
-          const runs = script => ['', 'module'].includes(script.type) || script.type.endsWith('javascript');
+          const runs = script => ['', 'module'].includes(script.type) || !!script.type?.endsWith('javascript');
           if (all >= enough || !some('script', runs)) return written(all);
 
           const isLarge = element => {
@@ -64,7 +64,9 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             return isLoaded && isShown(element) && box.width * box.height > innerWidth * innerHeight / 8;
           };
           const isBlank = element =>
-            !(element.innerText ?? '').trim() && ![...element.querySelectorAll(pictures)].some(isLarge);
+            isShown(element)
+            && !(element.innerText ?? '').trim()
+            && ![...element.querySelectorAll(pictures)].some(isLarge);
           const says = element =>
             isShown(element) && (element.matches('input, select, textarea') || (element.innerText ?? '').trim() !== '');
 

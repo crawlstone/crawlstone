@@ -3,6 +3,8 @@ using Flint.Features.ApiKeys;
 using Flint.Features.Content;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
+using Flint.Features.Scraping.Caching;
+using Flint.Infrastructure.Blobs;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.Scraping.Support;
@@ -157,10 +159,13 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
 
         // Act
         await ScrapeAsync(links);
+        var blob = await BodyBlobOfAsync(site);
         var cached = await ScrapeAsync(PageOf(site));
+        var isKept = await HasBlobAsync(blob);
         var fetched = await ScrapeAsync(PageOf(site));
 
         // Assert
+        isKept.Should().BeFalse();
         cached.Fetch.Cache.Should().Be(CacheStatus.Hit);
         cached.Warnings.Should().Equal("The page has content, but no text was found in it.");
         fetched.Fetch.Cache.Should().Be(CacheStatus.Miss);
@@ -290,5 +295,23 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
         }
 
         return taken;
+    }
+
+    private async Task<string> BodyBlobOfAsync(SiteHost site)
+    {
+        var id = PageQuery.Of(PageOf(site), new PageCacheOptions())!.CacheId;
+        await using var session = NewSession();
+        var entry = await session.LoadAsync<CachedPage>(id, Ct);
+
+        return entry!.BodyBlob;
+    }
+
+    private async Task<bool> HasBlobAsync(string token)
+    {
+        await using var blob = await Host.Services
+            .GetRequiredService<IBlobStore>()
+            .OpenAsync(token, Ct);
+
+        return blob is not null;
     }
 }

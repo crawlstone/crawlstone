@@ -61,6 +61,8 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<h1>Shop</h1><div style=\"opacity: 0\">" + Spinner + "</div>")]
     [InlineData("<canvas width=\"800\" height=\"600\"></canvas>")]
     [InlineData("<app-shop><template shadowrootmode=\"open\"><h1>Shop</h1></template></app-shop>")]
+    [InlineData("<h1>Shop</h1><div id=\"app\" style=\"display: none\"></div>")]
+    [InlineData("<h1>Shop</h1><math><script></script></math>")]
     [InlineData("<iframe srcdoc=\"<h1>Shop</h1>\"></iframe>")]
     public async Task Given_A_Short_Page_That_Is_Finished_It_Is_Not_Waited_For(string body)
     {

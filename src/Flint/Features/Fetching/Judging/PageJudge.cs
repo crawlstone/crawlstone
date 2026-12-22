@@ -98,6 +98,8 @@ internal static partial class PageJudge
             || outline is { Scripts: > ShellScripts, HasParagraph: false });
 
     // How React streams what comes late, behind the page it belongs into
-    [GeneratedRegex("""<[a-z]+ hidden(?:="")? id="[^"<>]{0,64}S:[0-9a-f]+">""")]
+    [GeneratedRegex(
+        """<(?:[a-z]+ hidden(?:="")?(?:><[a-z]+)?|(?:svg|math) [^<>]{0,64}display:none") """
+        + """id="[^"<>]{0,64}S:[0-9a-f]+">""")]
     private static partial Regex StreamedPart();
 }

@@ -249,6 +249,8 @@ public class PageJudgeTests : UnitTestBase
     [Theory]
     [InlineData("<div hidden id=\"S:0\">")]
     [InlineData("<table hidden=\"\" id=\":R1:S:1f\">")]
+    [InlineData("<table hidden><tbody id=\"S:2\">")]
+    [InlineData("<svg aria-hidden=\"true\" style=\"display:none\" id=\"S:3\">")]
     public void Given_Parts_That_React_Streamed_Behind_The_Page_It_May_Need_The_Script(string part)
     {
         // Act

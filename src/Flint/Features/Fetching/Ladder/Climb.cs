@@ -12,6 +12,8 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private const string NoScript = "The page is filled by its script, which did not run.";
 
+    private const string MayLackParts = "Parts of the page may be missing, since its script did not run.";
+
     private const string Unfinished =
         "The page still waited for its script when it was read, so its content may be missing.";
 
@@ -142,6 +144,7 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
         if (step.Result is StepResult.Unfinished) yield return Unfinished;
         if (step.Result is StepResult.NeedsScript) yield return NoScript;
+        if (step.Result is StepResult.MayNeedScript) yield return MayLackParts;
         if (step.Result is StepResult.Empty) yield return Empty;
         if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
         if (original.Needs.Actions.Count > 0 && page.Actions is null) yield return NoActions;
