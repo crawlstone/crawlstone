@@ -253,3 +253,13 @@ All accepted, for the next slice that owns F:Compat (S11 or S15, whichever start
 - **R8-4.** `Requests/CompatProxies.cs:41`: no proxy is picked before the request is validated. S10 makes the picker tolerate unchecked
   values as well.
 - **R8-5.** `AccountContractTests.cs:31` asserts the concurrency while a scrape is held, so a renamed field fails.
+
+## F2 hand-back (2026-12-22)
+
+- **D49.** Caps as F2 built them: 600,000 nodes (a 5 MB manual holds 326,000), `too_large` above, warnings for parts left out. R5-3 and the
+  sibling part of R5-4 and R5-5 were wrong; the cause was AngleSharp's rescan at each removal, fixed.
+- **D50 → S12.** A page can take 1.5 GB, and one page per core is read. The number of documents read at once becomes a runtime
+  setting, `Content:ParallelDocuments`, default the smaller of the cores and one per 2 GB of the memory limit
+  (`GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`), at least 1. PDF and DOCX share it. Work a library goes on with after its
+  timeout keeps its place until it ends.
+- **D51 → S10.** A cached robots.txt failure does not outlive a change of the proxy settings (with R7-6).
