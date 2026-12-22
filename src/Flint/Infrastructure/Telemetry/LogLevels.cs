@@ -15,7 +15,8 @@ public static class LogLevels
             if (isLevel) continue;
 
             var levels = string.Join(", ", Enum.GetNames<LogLevel>());
-            throw new InvalidOperationException($"{Section}:{category.Key} is `{category.Value}`. Write one of {levels}");
+            throw new InvalidOperationException(
+                $"{Section}:{category.Key} is `{category.Value}`. Write one of {levels}");
         }
     }
 }

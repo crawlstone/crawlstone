@@ -17,3 +17,9 @@
   before any of them. Work of another kind takes `ShutdownSignal`: `Stopping` begins nothing new, `GraceOver` gives up.
 - The `Dockerfile` restores with `Flint.csproj` alone. What the SDK adds only when it sees a source file, as it does
   `blazor.web.js` for a `.razor` file, is missing in the image and nowhere else: name it in the project file.
+- The binder takes `30` for 30 days. A bootstrap setting is read and checked by hand, throws or fails its validation with
+  the setting's name and what to write, and gets its row in `WrongSettingTests`.
+- The log's `Flint did not start.` comes from `FlintStart`, which the tests' hosts pass by (`HostStart`): they start
+  through JasperFx and hand their exceptions to the test.
+- The settings read their secrets in `StartingAsync`, before any service starts. What has to come before that, as
+  `KeyRingRotation` does, is a lifecycle service registered ahead of the features.
