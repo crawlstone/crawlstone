@@ -70,7 +70,7 @@ public class ActivityPageTests : ActivityPageTestBase
     }
 
     [Fact]
-    public void Given_The_Hours_Of_A_Day_The_Last_One_Has_No_Label_Beyond_The_Edge()
+    public void Given_The_Hours_Of_A_Day_The_Ends_Are_Named_As_Parts_And_No_Label_Leaves_The_Chart()
     {
         // Arrange
         var hours = Enumerable.Range(0, 25).Select(number => new HourCount(Hour.AddHours(number), 1, 0, 0));
@@ -82,6 +82,8 @@ public class ActivityPageTests : ActivityPageTestBase
         // Assert
         var labels = cut.FindAll(".chart-times span").Select(label => label.TextContent != "").ToList();
         labels.Index().Where(label => label.Item).Select(label => label.Index).Should().Equal(0, 6, 12, 18);
+        var parts = cut.FindAll(".chart-table th[scope=row]").Index().Where(row => row.Item.TextContent.Contains("part"));
+        parts.Select(row => row.Index).Should().Equal(0, 24);
     }
 
     [Fact]

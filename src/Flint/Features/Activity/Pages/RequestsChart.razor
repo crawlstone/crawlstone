@@ -40,7 +40,7 @@
             @foreach (var hour in Hours.Reverse())
             {
                 <tr>
-                    <th scope="row">@Local(hour.Start)</th>
+                    <th scope="row">@NameOf(hour)</th>
                     <td>@hour.Succeeded.ToString("N0", CultureInfo.CurrentCulture)</td>
                     <td>@hour.Failed.ToString("N0", CultureInfo.CurrentCulture)</td>
                     <td>@hour.Cancelled.ToString("N0", CultureInfo.CurrentCulture)</td>
@@ -67,6 +67,12 @@
     private string Local(DateTimeOffset at) =>
         TimeZoneInfo.ConvertTime(at, Zone ?? TimeZoneInfo.Utc).ToString("t", CultureInfo.CurrentCulture);
 
+    // The day ends within an hour, and so began within one: a short bar there is no drop
+    private string NameOf(HourCount hour) =>
+        hour == Hours[0] || hour == Hours[^1]
+            ? $"{Local(hour.Start)}, part of the hour"
+            : Local(hour.Start);
+
     private string TitleOf(HourCount hour) =>
-        $"{Local(hour.Start)}: {hour.Succeeded} succeeded, {hour.Failed} failed, {hour.Cancelled} cancelled";
+        $"{NameOf(hour)}: {hour.Succeeded} succeeded, {hour.Failed} failed, {hour.Cancelled} cancelled";
 }
