@@ -363,8 +363,97 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         verdict.IsAllowed.Should().BeFalse();
     }
 
-    private Task<RobotsVerdict> CheckAsync(Uri url) =>
+    [Fact]
+    public async Task Given_A_Failure_Without_A_Proxy_A_Proxy_Asks_Again()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.InTurn(
+            SiteAnswers.Status(503),
+            SiteAnswers.Status(404)));
+
+        await CheckAsync(host.Url("/"));
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Assert
+        verdict.IsAllowed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Failure_Through_A_Proxy_The_Next_Fetch_Asks_Again()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            RefuseWith = 500
+        };
+
+        var host = Site.NewHost();
+        var refused = await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"));
+
+        // Assert
+        verdict.IsAllowed.Should().BeTrue();
+        refused.IsAllowed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Robots_Txt_Read_Through_A_Proxy_The_Next_Fetch_Knows_It()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Robots(Everything);
+        await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"));
+
+        // Assert
+        verdict.IsAllowed.Should().BeFalse();
+        host.Paths.Should().Equal("/robots.txt");
+    }
+
+    [Fact]
+    public async Task Given_A_Failure_It_Does_Not_Outlive_A_Restart()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.InTurn(
+            SiteAnswers.Status(503),
+            SiteAnswers.Status(404)));
+
+        await CheckAsync(host.Url("/"));
+        var restarted = ActivatorUtilities.CreateInstance<RobotsPolicy>(Host.Services);
+
+        // Act
+        var verdict = await restarted.CheckAsync(host.Url("/"), new RobotsAccess(Egress.Direct, SkipTls: false), Ct);
+
+        // Assert
+        verdict.IsAllowed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_That_Does_Not_Answer_The_Caller_Learns_It_Was_The_Proxy()
+    {
+        // Arrange
+        using var full = new FullListener();
+        var egress = Through(new Uri($"http://127.0.0.1:{full.Port}"));
+        var check = () => CheckAsync(Site.NewHost().Url("/"), egress) as Task;
+
+        // Act
+        var error = await check.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        error.Message.Should().Be("The proxy did not accept a connection in time");
+    }
+
+    private static Egress Through(Uri proxy) => Egress.Through(EgressProxies.At(proxy));
+
+    private Task<RobotsVerdict> CheckAsync(Uri url, Egress? egress = null) =>
         Host.Services
             .GetRequiredService<RobotsPolicy>()
-            .CheckAsync(url, new RobotsAccess(Egress.Direct, SkipTls: false), Ct);
+            .CheckAsync(url, new RobotsAccess(egress ?? Egress.Direct, SkipTls: false), Ct);
 }

@@ -38,7 +38,7 @@ internal sealed class RobotsPolicy(
     private readonly ExpiringCache<KnownRobots> _known = new(KnownFiles, time);
 
     // One request per file, however many pages of a site start together
-    private readonly ConcurrentDictionary<string, Lazy<Task<KnownRobots>>> _pending = new();
+    private readonly ConcurrentDictionary<(string Id, Egress Egress), Lazy<Task<KnownRobots>>> _pending = new();
 
     /// <summary>
     /// Allows everything while robots.txt is switched off, without asking for it. Throws what keeps the site itself
@@ -80,19 +80,21 @@ internal sealed class RobotsPolicy(
             ? origin + Unverified
             : origin;
 
-        if (Remembered(id) is { } known) return known;
+        if (Remembered(id, access) is { } known) return known;
 
         // Shared, so it runs on its own limit and a caller that gives up leaves the others their answer
         var file = new Uri($"{origin}/robots.txt");
         var pending = _pending.GetOrAdd(
-            id, key => new Lazy<Task<KnownRobots>>(() => LoadOrFetchAsync(key, file, access)));
+            (id, access.Egress), _ => new Lazy<Task<KnownRobots>>(() => LoadOrFetchAsync(id, file, access)));
 
         return await pending.Value.WaitAsync(cancellationToken);
     }
 
-    // Rules read for the agent of a changed setting are of no use
-    private KnownRobots? Remembered(string id) =>
-        _known.Find(id) is { } known && known.Agent == options.CurrentValue.RobotsAgent
+    // Neither rules read for the agent of a changed setting are of use, nor, through a proxy, what failed without one
+    private KnownRobots? Remembered(string id, RobotsAccess access) =>
+        _known.Find(id) is { } known
+        && known.Agent == options.CurrentValue.RobotsAgent
+        && (known.Failure is null || access.Egress.Proxy is null)
             ? known
             : null;
 
@@ -101,28 +103,35 @@ internal sealed class RobotsPolicy(
     {
         try
         {
-            if (Remembered(id) is { } known) return known;
+            if (Remembered(id, access) is { } known) return known;
 
             var agent = options.CurrentValue.RobotsAgent;
             var entry = await LoadOrFetchEntryAsync(id, url, access);
             var robots = new KnownRobots(agent, entry.Failure, RobotsFile.Parse(entry.Content, agent));
-            _known.Store(id, robots, entry.ExpiresAt);
+            if (IsForAll(entry, access)) _known.Store(id, robots, entry.ExpiresAt);
 
             return robots;
         }
         finally
         {
-            _pending.TryRemove(id, out _);
+            _pending.TryRemove((id, access.Egress), out _);
         }
     }
+
+    // What failed behind a proxy may be the proxy's fault, and the next one may do better
+    private static bool IsForAll(RobotsEntry entry, RobotsAccess access) =>
+        entry.Failure is null || access.Egress.Proxy is null;
 
     private async Task<RobotsEntry> LoadOrFetchEntryAsync(string id, Uri url, RobotsAccess access)
     {
         await using var session = store.LightweightSession();
         var known = await session.LoadAsync<RobotsEntry>(id);
-        if (known is not null && known.ExpiresAt > time.GetUtcNow()) return known;
+        if (known is { Failure: null } && known.ExpiresAt > time.GetUtcNow()) return known;
 
+        // A failure stays in memory: stored, it would outlive a restart that corrects the way out
         var entry = await FetchAsync(id, url, access);
+        if (entry.Failure is not null) return entry;
+
         session.Store(entry);
         await session.SaveChangesAsync();
 
@@ -151,7 +160,7 @@ internal sealed class RobotsPolicy(
         }
         catch (OperationCanceledException)
         {
-            await EnsureReachableAsync(asked);
+            await EnsureReachableAsync(asked, access.Egress);
             return Failed(id, $"did not answer within {FetchLimit.TotalSeconds:0} seconds");
         }
 
@@ -168,14 +177,12 @@ internal sealed class RobotsPolicy(
         exception.Error.Code is ErrorCode.TlsFailed or ErrorCode.DnsFailed
         || NetworkFailures.StageOf(exception) is FailureStage.Unreachable;
 
-    private async Task EnsureReachableAsync(Uri url)
+    private async Task EnsureReachableAsync(Uri url, Egress egress)
     {
-        using var timeout = new CancellationTokenSource(DialLimit, clock.Provider);
-
         try
         {
             var site = new DnsEndPoint(url.IdnHost, url.Port);
-            await using var connection = await network.DialSiteAsync(site, timeout.Token);
+            await using var connection = await network.DialAsync(site, egress, CancellationToken.None, DialLimit);
         }
         catch (Exception exception)
         {
