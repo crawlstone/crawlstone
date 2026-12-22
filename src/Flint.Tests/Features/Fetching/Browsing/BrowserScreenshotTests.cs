@@ -212,6 +212,25 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Leaves_While_It_Is_Scrolled_The_Next_One_Is_In_The_Picture()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/next", SiteAnswers.Html("<body style='margin:0'><div style='height:3000px'>Next</div></body>"))
+            .Answer("/", SiteAnswers.Html(
+                """
+                <body style='margin:0'><div style='height:9000px'>First</div>
+                <script>addEventListener('scroll', () => location = '/next', { once: true })</script></body>
+                """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        SizeOf(page.Screenshot!).Height.Should().Be(3_000);
+    }
+
+    [Fact]
     public async Task Given_A_Font_Inside_The_Network_Nothing_Asks_For_It()
     {
         // Arrange

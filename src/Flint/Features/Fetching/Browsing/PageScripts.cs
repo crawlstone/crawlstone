@@ -64,9 +64,10 @@ internal sealed class PageScripts(ICDPSession session)
             : default;
     }
 
+    // Chrome says "navigated or closed" of a page that left; of one that is closed, the next attempt tells
     private static bool IsInterruption(PlaywrightException exception) =>
-        !exception.Message.Contains("closed", StringComparison.OrdinalIgnoreCase)
-        && (exception.Message.Contains("context", StringComparison.OrdinalIgnoreCase)
-            || exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
-            || exception.Message.Contains("No frame", StringComparison.OrdinalIgnoreCase));
+        exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
+        || (!exception.Message.Contains("closed", StringComparison.OrdinalIgnoreCase)
+            && (exception.Message.Contains("context", StringComparison.OrdinalIgnoreCase)
+                || exception.Message.Contains("No frame", StringComparison.OrdinalIgnoreCase)));
 }
