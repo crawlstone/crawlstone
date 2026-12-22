@@ -36,3 +36,11 @@
 .setting-theirs {
     display: block;
 }
+
+.setting-last {
+    color: var(--muted-foreground);
+}
+
+.setting-replaced {
+    margin-block-end: var(--space-3);
+}

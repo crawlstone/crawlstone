@@ -9,5 +9,5 @@ public interface ISecretRotation
     string SettingPath { get; }
 
     /// <summary>The new secret, shown this once; null when the setting changed since `expectedVersion`.</summary>
-    Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken);
+    Task<RotatedSecret?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken);
 }

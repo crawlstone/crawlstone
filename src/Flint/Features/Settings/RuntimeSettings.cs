@@ -49,36 +49,38 @@ public sealed class RuntimeSettings(
         SettingDefinition setting, int expectedVersion, Caller by, Func<SettingOverrides, SettingDecision> decide,
         CancellationToken cancellationToken)
     {
-        var (outcome, problems) = await StoreAsync(setting, expectedVersion, by, decide, cancellationToken);
+        var (outcome, version, problems) =
+            await StoreAsync(setting, expectedVersion, by, decide, cancellationToken);
 
         return outcome is SettingOutcome.Refused
             ? Refused(setting, problems)
-            : await ResultAsync(outcome, setting);
+            : await ResultAsync(outcome, setting, version);
     }
 
     // Checked and saved under the session's lock, which no listener may run under, so no reload belongs in here
-    private async Task<(SettingOutcome Outcome, IReadOnlyList<string> Problems)> StoreAsync(
+    private async Task<(SettingOutcome Outcome, int? Version, IReadOnlyList<string> Problems)> StoreAsync(
         SettingDefinition setting, int expectedVersion, Caller by, Func<SettingOverrides, SettingDecision> decide,
         CancellationToken cancellationToken)
     {
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
         var stored = await storage.LoadAsync(session, cancellationToken);
-        if (stored.VersionOf(setting.Path) != expectedVersion) return (SettingOutcome.Conflict, []);
+        if (stored.VersionOf(setting.Path) != expectedVersion) return (SettingOutcome.Conflict, null, []);
 
         var decision = decide(stored);
-        if (decision.Problems.Count > 0) return (SettingOutcome.Refused, decision.Problems);
-        if (decision.Change is null) return (SettingOutcome.Unchanged, []);
+        if (decision.Problems.Count > 0) return (SettingOutcome.Refused, null, decision.Problems);
+        if (decision.Change is null) return (SettingOutcome.Unchanged, null, []);
 
         await storage.SaveAsync(session, decision.Change, cancellationToken);
 
-        return (SettingOutcome.Saved, []);
+        // As the projection counts, under the lock that keeps every other change out
+        return (SettingOutcome.Saved, stored.Revision + 1, []);
     }
 
     private SettingResult Refused(SettingDefinition setting, IReadOnlyList<string> problems) =>
         new(SettingOutcome.Refused, StateOf(setting), problems);
 
     // With the state as it is now, so the caller sees its own change or the one that came before it
-    private async Task<SettingResult> ResultAsync(SettingOutcome outcome, SettingDefinition setting)
+    private async Task<SettingResult> ResultAsync(SettingOutcome outcome, SettingDefinition setting, int? version)
     {
         try
         {
@@ -90,7 +92,10 @@ public sealed class RuntimeSettings(
             logger.LogWarning(exception, "The settings can't be read right now, the watcher tries again");
         }
 
-        return new(outcome, StateOf(setting), []);
+        return new(outcome, StateOf(setting), [])
+        {
+            SavedVersion = version
+        };
     }
 
     private SettingState StateOf(SettingDefinition setting)

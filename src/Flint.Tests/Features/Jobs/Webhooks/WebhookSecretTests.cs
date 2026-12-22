@@ -51,7 +51,8 @@ public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         tooLate.Should().BeNull();
-        revealed.Should().NotBe(before);
-        Current.Should().Be(revealed);
+        revealed!.Value.Should().NotBe(before);
+        Current.Should().Be(revealed.Value);
+        Settings.Get(WebhookSecret.Path).Version.Should().Be(revealed.Version);
     }
 }

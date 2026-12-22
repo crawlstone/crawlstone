@@ -26,7 +26,7 @@
                         @if (Editor.CanRotate(Path))
                         {
                             <Button @ref="_rotate" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
-                                    Disabled="_pending" OnClick="() => _confirmingRotate = true">
+                                    Disabled="_pending" OnClick="AskRotate">
                                 Rotate secret
                             </Button>
                         }
@@ -115,6 +115,7 @@
 <Dialog Title="@($"Reset {Definition.Label} to default?")" Open="_confirmingReset"
         OpenChanged="open => _confirmingReset = open"
         Description="Flint forgets the stored value and can't show it again. The default applies.">
+    <ChildContent>@LastChange</ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
         <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ConfirmResetAsync">
@@ -130,6 +131,7 @@
     <Dialog Title="Rotate the signing secret?" Open="_confirmingRotate" Dismissible="!_pending"
             OpenChanged="open => _confirmingRotate = open || _pending"
             Description="The old secret stops at once. Receivers can't verify deliveries until they have the new one.">
+        <ChildContent>@LastChange</ChildContent>
         <Footer>
             <Button Variant="ButtonVariant.Outline" OnClick="CancelRotate" Disabled="_pending">Cancel</Button>
             <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="RotateAsync"
@@ -139,17 +141,37 @@
         </Footer>
     </Dialog>
 
-    <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="false"
+    <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="IsReplaced"
+            OpenChanged="OnSecretOpenChanged"
             Description="Copy it into your receivers now. It isn't shown again." OnClosed="OnSecretClosedAsync"
             OnOpened="FocusCopyAsync">
         <ChildContent>
             @if (_newSecret is { } secret)
             {
-                <NewSecret @ref="_secret" Secret="@secret" IsHeldBack="_heldBack" OnTried="CopyTried" />
+                @if (IsReplaced)
+                {
+                    <p class="setting-replaced" role="alert">
+                        @(State.ChangedBy ?? "Someone") changed the secret again meanwhile. This one no longer works.
+                    </p>
+                }
+                <NewSecret @ref="_secret" Secret="@secret.Value" IsHeldBack="_heldBack" OnTried="CopyTried" />
             }
         </ChildContent>
         <Footer>
-            <Button Disabled="!_copyTried" OnClick="() => _newSecret = null">I have stored it</Button>
+            <Button Disabled="!_copyTried && !IsReplaced" OnClick="() => _newSecret = null">
+                @(IsReplaced ? "Close" : "I have stored it")
+            </Button>
         </Footer>
     </Dialog>
+}
+
+@code {
+    // Under a question about a secret: a change by somebody else a moment ago is a reason to ask them first
+    private RenderFragment LastChange =>
+        @<text>
+            @if (State.ChangedAt is { } at)
+            {
+                <p class="setting-last">Last changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone").</p>
+            }
+        </text>;
 }

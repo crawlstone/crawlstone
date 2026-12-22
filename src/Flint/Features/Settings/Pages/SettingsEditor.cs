@@ -27,7 +27,7 @@ public sealed class SettingsEditor(
 
     public bool CanRotate(string path) => rotations.Any(rotation => rotation.SettingPath == path);
 
-    public Task<string?> RotateAsync(
+    public Task<RotatedSecret?> RotateAsync(
         string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
         rotations
             .Single(rotation => rotation.SettingPath == path)

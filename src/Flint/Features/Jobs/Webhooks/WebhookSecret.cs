@@ -16,13 +16,14 @@ public sealed class WebhookSecret(RuntimeSettings settings, ILogger<WebhookSecre
 
     public string SettingPath => Path;
 
-    public async Task<string?> RotateAsync(int expectedVersion, Caller by, CancellationToken cancellationToken)
+    public async Task<RotatedSecret?> RotateAsync(
+        int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         var secret = RandomNumberGenerator.GetHexString(Length, lowercase: true);
         var result = await settings.ChangeAsync(Path, secret, expectedVersion, by, cancellationToken);
 
-        return result.Outcome is SettingOutcome.Saved
-            ? secret
+        return result.SavedVersion is { } version
+            ? new RotatedSecret(secret, version)
             : null;
     }
 

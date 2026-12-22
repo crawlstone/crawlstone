@@ -20,6 +20,9 @@ public sealed class StubSettingsEditor : ISettingsEditor
     // What changes and resets answer, in the order asked
     public Queue<SettingResult> Results { get; } = [];
 
+    // The version each change, reset and rotation was sent with
+    public List<int> Versions { get; } = [];
+
     public int Changes { get; private set; }
 
     public int Resets { get; private set; }
@@ -39,6 +42,7 @@ public sealed class StubSettingsEditor : ISettingsEditor
         string path, string value, int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         Changes++;
+        Versions.Add(expectedVersion);
 
         return Task.FromResult(Results.Dequeue());
     }
@@ -47,18 +51,22 @@ public sealed class StubSettingsEditor : ISettingsEditor
         string path, int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         Resets++;
+        Versions.Add(expectedVersion);
 
         return Task.FromResult(Results.Dequeue());
     }
 
     public bool CanRotate(string path) => Rotates;
 
-    public Task<string?> RotateAsync(
+    public async Task<RotatedSecret?> RotateAsync(
         string path, int expectedVersion, Caller by, CancellationToken cancellationToken)
     {
         var rotation = new TaskCompletionSource<string?>();
         Rotations.Add(rotation);
+        Versions.Add(expectedVersion);
 
-        return rotation.Task;
+        return await rotation.Task is { } secret
+            ? new RotatedSecret(secret, expectedVersion + 1)
+            : null;
     }
 }

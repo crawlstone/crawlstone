@@ -5,14 +5,16 @@ using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Settings.Pages;
 
 /// <summary>
 /// One setting and its control. A switch or choice saves as it changes; typed values keep a draft, which a change
-/// from elsewhere never takes away.
+/// from elsewhere never takes away. Whatever is sent goes with the version the browser is known to have shown, so
+/// a click that was on its way as somebody else's change came is a conflict, and never undoes it unseen.
 /// </summary>
-public sealed partial class SettingRow
+public sealed partial class SettingRow : IDisposable
 {
     private Input? _input;
 
@@ -31,8 +33,15 @@ public sealed partial class SettingRow
 
     private bool _replacing;
 
-    // The version the draft was started on, or the newest one the person was told of
+    // The version the draft was started on, or the newest one the person saw a warning of
     private int _baseVersion;
+
+    // The newest version the browser has shown for certain
+    private int _shownVersion;
+
+    private bool _asksBrowser;
+
+    private bool _isGone;
 
     // Null before the first parameters, since a setting never changed has version 0
     private int? _seenVersion;
@@ -47,7 +56,10 @@ public sealed partial class SettingRow
 
     private bool _confirmingRotate;
 
-    private string? _newSecret;
+    // The version an open question is about: the answer to it holds for no other
+    private int _askedVersion;
+
+    private RotatedSecret? _newSecret;
 
     // The new secret can't be put away before a copy of it was tried
     private bool _copyTried;
@@ -67,6 +79,9 @@ public sealed partial class SettingRow
     private ISettingsEditor Editor { get; set; } = null!;
 
     [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    [Inject]
     private ILogger<SettingRow> Logger { get; set; } = null!;
 
     [Parameter, EditorRequired]
@@ -83,7 +98,18 @@ public sealed partial class SettingRow
 
     private string Path => Definition.Path;
 
+    private BrowserEcho Browser => field ??= new(JS);
+
+    // Something newer is on its way to the browser: the state itself, or the warning beside a draft
+    private bool IsAhead => State.Version > (_elsewhere ? Math.Min(_shownVersion, _baseVersion) : _shownVersion);
+
+    // Somebody replaced the new secret while it was still on screen
+    private bool IsReplaced => State.Version > _newSecret?.Version;
+
     private string Shown => _draft ?? State.Value ?? "";
+
+    // Nothing can be clicked before the first render
+    protected override void OnInitialized() => _shownVersion = State.Version;
 
     protected override void OnParametersSet()
     {
@@ -94,20 +120,48 @@ public sealed partial class SettingRow
         if (!isNews || _pending || (_draft is null && !_replacing) || State.Version <= _baseVersion) return;
 
         _elsewhere = true;
-        _baseVersion = State.Version;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focus is not { } focus) return;
+        if (_focus is { } focus)
+        {
+            _focus = null;
+            await focus();
+        }
 
-        _focus = null;
-        await focus();
+        await CatchUpAsync();
+    }
+
+    // Moves the versions on to what the browser shows, as soon as it is certain that it does
+    private async Task CatchUpAsync()
+    {
+        if (_asksBrowser) return;
+
+        _asksBrowser = true;
+
+        try
+        {
+            while (IsAhead && !_pending && !_isGone)
+            {
+                // What was on its way when it was asked: a warning that came later has not been seen by the answer
+                var version = State.Version;
+                var isWarned = _elsewhere;
+                if (!await Browser.AnswersAsync()) return;
+
+                _shownVersion = Math.Max(_shownVersion, version);
+                if (isWarned) _baseVersion = Math.Max(_baseVersion, version);
+            }
+        }
+        finally
+        {
+            _asksBrowser = false;
+        }
     }
 
     private void Type(string? text)
     {
-        if (_draft is null && !_replacing) _baseVersion = State.Version;
+        if (_draft is null && !_replacing) _baseVersion = _shownVersion;
 
         _draft = text ?? "";
         _saved = false;
@@ -119,7 +173,7 @@ public sealed partial class SettingRow
     {
         _replacing = true;
         _draft = "";
-        _baseVersion = State.Version;
+        _baseVersion = _shownVersion;
         _saved = false;
         _focus = () => _input?.FocusAsync() ?? ValueTask.CompletedTask;
     }
@@ -137,9 +191,9 @@ public sealed partial class SettingRow
             ? CancelAsync()
             : Task.CompletedTask;
 
-    private Task ToggleAsync(bool on) => SaveAsync(on ? "true" : "false", State.Version);
+    private Task ToggleAsync(bool on) => SaveAsync(on ? "true" : "false", _shownVersion);
 
-    private Task ChooseAsync(string? choice) => SaveAsync(choice ?? "", State.Version);
+    private Task ChooseAsync(string? choice) => SaveAsync(choice ?? "", _shownVersion);
 
     private async Task SaveAsync()
     {
@@ -152,15 +206,17 @@ public sealed partial class SettingRow
     private Task SaveAsync(string value, int version) =>
         ApplyAsync(() => Editor.ChangeAsync(Path, value, version, By, CancellationToken.None));
 
+    private void AskRotate()
+    {
+        _askedVersion = _shownVersion;
+        _confirmingRotate = true;
+    }
+
     private async Task AskResetAsync()
     {
-        if (Definition.IsSecret)
-        {
-            _confirmingReset = true;
-            return;
-        }
-
-        await ResetAsync();
+        _askedVersion = _shownVersion;
+        if (Definition.IsSecret) _confirmingReset = true;
+        else await ResetAsync();
     }
 
     // One question, one reset: a second click can arrive after the dialog's answer
@@ -172,9 +228,9 @@ public sealed partial class SettingRow
     private Task ResetAsync()
     {
         _confirmingReset = false;
-        Discard();
+        var version = _askedVersion;
 
-        return ApplyAsync(() => Editor.ResetAsync(Path, State.Version, By, CancellationToken.None));
+        return ApplyAsync(() => Editor.ResetAsync(Path, version, By, CancellationToken.None));
     }
 
     private async Task ApplyAsync(Func<Task<SettingResult>> change)
@@ -183,7 +239,6 @@ public sealed partial class SettingRow
 
         _pending = true;
         _saved = false;
-        _elsewhere = false;
         _error = null;
 
         try
@@ -211,17 +266,20 @@ public sealed partial class SettingRow
         {
             case SettingOutcome.Conflict:
                 _elsewhere = true;
-                _baseVersion = result.State.Version;
                 break;
             case SettingOutcome.Refused:
                 _error = string.Join(' ', result.Problems);
                 break;
             default:
                 Discard();
+                if (result.SavedVersion is { } version) KnowOwn(version);
                 _saved = true;
                 break;
         }
     }
+
+    // Whoever made a version needs no browser to have seen it
+    private void KnowOwn(int version) => _shownVersion = Math.Max(_shownVersion, version);
 
     private async Task RotateAsync()
     {
@@ -230,16 +288,24 @@ public sealed partial class SettingRow
 
         _pending = true;
         _error = null;
-        _elsewhere = false;
+        var version = _askedVersion;
 
         try
         {
-            var secret = await Editor.RotateAsync(Path, State.Version, By, CancellationToken.None);
+            // The old secret would stop for a new one nobody sees
+            if (!await Browser.AnswersAsync())
+            {
+                _error = "The browser didn't answer, so nothing was rotated. Try again.";
+                return;
+            }
+
+            var secret = await Editor.RotateAsync(Path, version, By, CancellationToken.None);
             _confirmingRotate = false;
             _copyTried = false;
             _heldBack = false;
             _newSecret = secret;
             _elsewhere = secret is null;
+            if (secret is not null) KnowOwn(secret.Version);
             await Changed.InvokeAsync();
         }
         catch (Exception exception)
@@ -260,7 +326,7 @@ public sealed partial class SettingRow
     }
 
     // A secret on its way or on screen: nobody can show it again once the page is gone
-    private bool MustStay => (_confirmingRotate && _pending) || _newSecret is not null;
+    private bool MustStay => (_confirmingRotate && _pending) || (_newSecret is not null && !IsReplaced);
 
     private void HoldNavigation(LocationChangingContext navigation)
     {
@@ -274,6 +340,12 @@ public sealed partial class SettingRow
     {
         _copyTried = true;
         _heldBack = false;
+    }
+
+    // One that somebody replaced is worth nothing, and may be put away in any way
+    private void OnSecretOpenChanged(bool open)
+    {
+        if (!open && IsReplaced) _newSecret = null;
     }
 
     // The button that rotated is gone, so focus goes to what has to happen next
@@ -303,6 +375,8 @@ public sealed partial class SettingRow
             { Kind: SettingKind.Switch } => ValueTask.CompletedTask,
             _ => _input?.FocusAsync() ?? ValueTask.CompletedTask
         };
+
+    public void Dispose() => _isGone = true;
 
     private static string? InputModeOf(SettingKind kind) =>
         kind switch
