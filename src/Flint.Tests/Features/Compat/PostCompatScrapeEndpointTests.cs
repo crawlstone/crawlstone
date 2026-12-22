@@ -54,6 +54,26 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         data["images"].Deserialize<string[]>().Should().Equal(site.Url("/a.png").AbsoluteUri);
     }
 
+    [Theory]
+    [InlineData(""" "formats": ["branding"] """)]
+    [InlineData(""" "actions": [{ "type": "hover" }] """)]
+    [InlineData(""" "timeout": 1 """)]
+    public async Task Given_Options_That_Are_Refused_The_Record_Names_The_Page(string options)
+    {
+        // Arrange
+        var url = $"{Unvisited}/refused";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{url}}", {{options}} }""", 400);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Target.Should().Be(url);
+        record.Host.Should().Be("example.org");
+        record.Outcome.Should().Be(RequestOutcome.Failed);
+        record.ErrorCode.Should().Be("invalid_request");
+    }
+
     [Fact]
     public async Task Describes_The_Scrape_In_Flat_Metadata()
     {
