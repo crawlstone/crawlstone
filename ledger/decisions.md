@@ -289,3 +289,6 @@ from the library's IL. Paths under `Features/Content/`.
   builders were measured at under 4 GB together, and the slice blocks a slot until it lands.
 - **D56.** UX review of S09: BLOCK, once (no group named, error without retry). A fresh builder fixes both and the notes, a new `Select`
   among them; then a short second UX look at what changed.
+- **D57.** Second UX look at S09: BLOCK, a new finding: fields lose letters when the server is 25 ms away or more. Ruling: fix it in the
+  components with a convention test against the pattern, and prove it with `tools/qa/typing.js` at 25, 75 and 200 ms. When that script
+  is clean, S09 lands without a third look. **For every UI slice:** the UX reviewer checks pages with 75 ms of added delay each way.
