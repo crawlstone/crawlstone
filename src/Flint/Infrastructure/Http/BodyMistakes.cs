@@ -79,6 +79,8 @@ internal sealed class BodyMistakes
 
         foreach (var member in json.EnumerateObject().Where(member => member.Name != tag))
         {
+            if (IsFull) return;
+
             var place = Join(path, member.Name);
 
             if (fields.Find(field => IsNamed(field, member.Name)) is { } field)
@@ -158,6 +160,8 @@ internal sealed class BodyMistakes
         var items = _options.GetTypeInfo(type.ElementType!);
         foreach (var (index, item) in json.EnumerateArray().Index())
         {
+            if (IsFull) return;
+
             Check(item, items, $"{path}[{index}]");
         }
     }
@@ -173,6 +177,8 @@ internal sealed class BodyMistakes
         var values = _options.GetTypeInfo(type.ElementType!);
         foreach (var member in json.EnumerateObject())
         {
+            if (IsFull) return;
+
             Check(member.Value, values, Join(path, member.Name));
         }
     }
