@@ -45,7 +45,7 @@ A rejected one gets its reason, a postponed one its scenario, both in the report
 
 ## Landing
 
-You land it yourself (D112). `main` moves often, so keep the last part short:
+You land it yourself (D115). `main` moves often, so keep the last part short:
 
 1. Write `ledger/reports/<slice>.md`: what was built, checks with results, findings and rulings, deviations, owner calls
    with their default, new settings, routes, tables and packages, what is left open. Commit it last.

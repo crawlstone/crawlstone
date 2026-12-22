@@ -799,3 +799,10 @@ BLOCK, two findings. A fresh builder in the same worktree fixes UX23-1 to 7 (D55
   Settings. S24 runs after S13 and S14 and owns those paths for it.
 - **D113 → S25.** The breadcrumb says the section's name, not "Details" (`Components/Shell/ShellLayout.razor`); jobs need the same.
 - **D114.** Confirmed for S23: "Show older" instead of a virtualized list, no live updates of the audit log, `Settings/Pages` names `WebhookSecret`.
+
+## Slice leads (2026-12-22)
+
+- **D115.** The owner's word in the bootstrap session: many more agents, top-level ones that lead their slice with sub-agents rather than one chain. So
+  every slice that can start has a lead of its own, which also has it reviewed and lands it (`ledger/LEAD.md`); one orchestrator would be the queue
+  for all of them. S27, S28 and S29 are split so that most of them runs now. This replaces D109's "you alone land", for leads only.
+- **D112's test buttons:** S24 waits with them until S13 and S20 have landed, since those own F:Extraction and F:Searching until then.

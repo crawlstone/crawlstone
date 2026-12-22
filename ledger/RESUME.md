@@ -18,7 +18,7 @@ Method: skill `long-horizon-delegation`
    4 hours.
 4. The session branch the harness may name (`claude/...`) is not used. The owner ordered: everything lands on `main`
    and is pushed to `origin main`. No PRs, never a force-push, and no remote branches but the `slice/...`
-   ones of remote builders (below, D109).
+   ones of slice leads (below, D109, D115).
 
 ## On resume, first
 
@@ -40,22 +40,24 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 `flint_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
 /tmp/flint-suite.lock`.
 
-## Remote builders
+## Slice leads
 
-The owner allowed them on 2026-12-22 (D109): cloud sessions of their own, one slice each, on a VM of their own. They
-don't count against the cap. Three were started, still out: **S26**. Never build these locally and give their paths to nobody.
-Start no further ones; the owner said three.
+The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
+session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-- They push `slice/<slice>` to origin and nothing else. You alone review, land and write the ledger.
-- `ledger/tools/remote.sh status S26` after each hand-back of a local builder. While one is out, keep
-  `ledger/tools/remote.sh wait <slices still out>` running in the background: it wakes you, also when nothing local runs.
-  Don't end the session only because remote slices are still out while you have local slices to launch.
-- **Handed back:** `ledger/tools/remote.sh open <slice> 3`, then "After a hand-back" as for a local slice, in slot 3:
-  check, UX review for S23 and S26, land, ledger, close. A conflict or a `BLOCK` goes to a local builder in that worktree, which then
-  counts as D55 says.
-- **A progress file instead of a report:** the slice is unfinished. Open it and launch a local builder with "Continue from that file".
-- **No push for 4 hours:** the session is taken for dead. Open what it pushed, or start the slice afresh without a branch.
-- Once landed: take the slice out of the list above. Deleting the branch on origin is refused (403), an owner call.
+**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, S29A**
+
+- Never build, brief or review these locally, and give their paths to nobody.
+- Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
+  findings that a lead's report leaves open. Then what is left of S28, S29 and S30, which run alone once the leads are done.
+- `main` now moves without you: `git pull --rebase origin main` before each landing, and build after it when code came in.
+- Keep `ledger/tools/remote.sh wait <slices still out>` running in the background. It wakes you when one landed. Then read its report, write the status
+  row, decisions, owner calls and release checklist from it, and take the slice out of the list above. No second review, unless the report
+  itself names a doubt.
+- **"handed back (progress)":** the lead stopped unfinished. `ledger/tools/remote.sh open <slice> 3` and continue it locally.
+- **No push for 4 hours:** the session is taken for dead. Open what it pushed, or start afresh without a branch.
+- S26 is an older remote builder: it hands back `slice/S26` with its report, and you have it reviewed and land it as you did S15.
+- Deleting a branch on origin is refused (403), an owner call.
 
 ## Launching
 
@@ -132,8 +134,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
 - Running in slot 3: the UX fixes of S23 (UX23-1 to 8), then a second UX look, then land.
-- Running: S26 in a cloud session of its own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
-- Next: S13, S18, S25, S20.
+- Running: S26 in a cloud session of its own ("Slice leads"), and eleven slices with leads. Locally F13 (slot 1) and S22 (slot 2).
+- Next: nothing new to launch from the sequence: all that could start has a lead ("Slice leads").
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
