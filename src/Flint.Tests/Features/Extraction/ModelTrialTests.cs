@@ -54,6 +54,6 @@ public class ModelTrialTests : UnitTestBase
 
         // Assert
         result.Works.Should().BeFalse();
-        result.Message.Should().Contain("does not fit");
+        result.Message.Should().Contain("not in the form it was asked for");
     }
 }

@@ -50,7 +50,7 @@ internal sealed partial class ModelTrial(
         }
         catch (FlintException failure)
         {
-            return new SettingsTestResult(false, failure.Error.Message);
+            return new SettingsTestResult(false, SentenceOf(failure.Error));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -59,6 +59,12 @@ internal sealed partial class ModelTrial(
                 false, "The model could not be tried. The log of the server tells more.");
         }
     }
+
+    // What didn't fit is about a page and a schema nobody here has seen
+    private static string SentenceOf(FlintError error) =>
+        error.Code is ErrorCode.Unprocessable
+            ? "The model answered, but not in the form it was asked for. Try another structured output or model."
+            : error.Message;
 
     // The type alone: a message can quote the key or the answer
     [LoggerMessage(Level = LogLevel.Warning, Message = "The test of the language model failed with {Exception}")]

@@ -26,7 +26,7 @@ function chat(request, response) {
     request.on("end", () => setTimeout(() => {
         const wantsJson = JSON.parse(body).response_format?.type?.startsWith("json");
         const content = wantsJson
-            ? JSON.stringify({ color: "green", products: [{ name: "Lärchenbrett", price: 12.5 }] })
+            ? JSON.stringify(body.includes("apple") ? { color: "green" } : { products: [{ name: "Lärchenbrett", price: 12.5 }] })
             : "A dealer from the Pinzgau sells sawn and dried wood.\nBoards come in lengths of four metres.";
         response.setHeader("Content-Type", "application/json");
         response.end(JSON.stringify({
