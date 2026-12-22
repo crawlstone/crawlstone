@@ -49,6 +49,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         await client.EnsureAllowedAsync(Fixture.Site.NewHost().SecureUrl("/hook"), Ct);
 
         // Assert
+        result.IsSilence.Should().BeFalse();
         result.IsAnswered.Should().BeFalse();
         receiver.Received.Should().BeEmpty();
         refusal.Should().BeOfType<FlintException>();
@@ -65,6 +66,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, Content, Ct);
 
         // Assert
+        result.IsSilence.Should().BeFalse();
         receiver.Received.Should().BeEmpty();
         result.Error.Should().Contain("secret");
     }

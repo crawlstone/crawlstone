@@ -24,10 +24,14 @@ internal sealed class WebhookClient(
 
     private const string UserAgent = "Flint-Webhooks/1.0";
 
+    private const string HttpsOnly = "The settings allow webhooks to https addresses only.";
+
+    private const string NoSecret = "The secret that signs the webhooks is missing or can't be read.";
+
     public async Task EnsureAllowedAsync(Uri url, CancellationToken cancellationToken)
     {
         using var deadline = new Deadline(Timeout, clock, cancellationToken);
-        EnsureScheme(url);
+        if (IsRefusedScheme(url)) throw new FlintException(new FlintError(ErrorCode.BlockedAddress, HttpsOnly));
 
         try
         {
@@ -46,15 +50,20 @@ internal sealed class WebhookClient(
     public async Task<WebhookResult> SendAsync(
         JobWebhook webhook, JobFacade facade, byte[] body, CancellationToken cancellationToken)
     {
+        // Flint's own problems, so the receiver must not count as silent for them
+        var secret = options.CurrentValue.SigningSecret;
+        if (IsRefusedScheme(webhook.Url)) return WebhookResult.Unsent(HttpsOnly);
+        if (secret.Length == 0) return WebhookResult.Unsent(NoSecret);
+
         var start = clock.Now;
+        using var message = MessageOf(webhook, facade, body, secret);
         using var span = JobsTelemetry.StartWebhook(webhook.Url);
         using var deadline = new Deadline(Timeout, clock, cancellationToken);
 
         try
         {
-            EnsureScheme(webhook.Url);
             await network.EnsureAllowedAsync(webhook.Url, Egress.Direct, deadline.Token);
-            var statusCode = await PostAsync(webhook, facade, body, deadline.Token);
+            var statusCode = await PostAsync(message, deadline.Token);
 
             return WebhookResult.Answered(statusCode, clock.Since(start));
         }
@@ -71,18 +80,11 @@ internal sealed class WebhookClient(
         }
     }
 
-    private void EnsureScheme(Uri url)
-    {
-        if (url.Scheme != Uri.UriSchemeHttps && !options.CurrentValue.AllowHttp)
-            throw new FlintException(new FlintError(
-                ErrorCode.BlockedAddress, "The settings allow webhooks to https addresses only."));
-    }
+    private bool IsRefusedScheme(Uri url) => url.Scheme != Uri.UriSchemeHttps && !options.CurrentValue.AllowHttp;
 
-    private async Task<int> PostAsync(
-        JobWebhook webhook, JobFacade facade, byte[] body, CancellationToken cancellationToken)
+    private async Task<int> PostAsync(HttpRequestMessage message, CancellationToken cancellationToken)
     {
         using var egress = pool.Rent(Egress.Direct, skipTls: false);
-        using var message = MessageOf(webhook, facade, body);
 
         // At the headers: whatever follows them is not for Flint
         using var response = await egress.SendAsync(message, cancellationToken);
@@ -90,7 +92,7 @@ internal sealed class WebhookClient(
         return (int)response.StatusCode;
     }
 
-    private HttpRequestMessage MessageOf(JobWebhook webhook, JobFacade facade, byte[] body)
+    private static HttpRequestMessage MessageOf(JobWebhook webhook, JobFacade facade, byte[] body, string secret)
     {
         var content = new ByteArrayContent(body);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json", "utf-8");
@@ -107,22 +109,16 @@ internal sealed class WebhookClient(
 
         if (!message.Headers.Contains("User-Agent")) message.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
 
-        var signature = SignatureOf(body);
+        var signature = SignatureOf(body, secret);
         message.Headers.Add(SignatureHeader, signature);
         if (facade is JobFacade.Compat) message.Headers.Add(CompatSignatureHeader, signature);
 
         return message;
     }
 
-    private string SignatureOf(byte[] body)
+    // An empty secret signs too, and anyone could do the same
+    private static string SignatureOf(byte[] body, string secret)
     {
-        var secret = options.CurrentValue.SigningSecret;
-
-        // An empty key signs too, and anyone could do the same
-        if (secret.Length == 0)
-            throw new FlintException(new FlintError(
-                ErrorCode.Internal, "The secret that signs the webhooks is missing or can't be read."));
-
         var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), body);
 
         return $"sha256={Convert.ToHexStringLower(hash)}";
