@@ -1,0 +1,211 @@
+using System.Text.RegularExpressions;
+
+namespace Flint.Features.Content.Documents.Pdf;
+
+// Pages as HTML: headings, paragraphs, lists, code and tables
+public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
+{
+    // Longer than this, or a sentence, is no heading
+    private const int MaxHeading = 200;
+
+    // A line that ends before this part of the width is the last one of its paragraph
+    private const double ShortLine = 0.8;
+
+    private readonly PdfParagraph _paragraph = new(style.Hyphenated);
+
+    private readonly PdfLists _lists = new(html);
+
+    public void Write(PdfPage page)
+    {
+        foreach (var region in page.Regions)
+        {
+            if (region.Table is { } table)
+                WriteTable(table);
+            else
+                WriteText(region.Lines);
+        }
+    }
+
+    /// <summary>Ends what the last page left open.</summary>
+    public void End() => EndText();
+
+    private void WriteText(IReadOnlyList<PdfLine> lines)
+    {
+        if (lines.Count == 0) return;
+
+        var flow = new PdfFlow(lines);
+
+        for (var index = 0; index < lines.Count;)
+        {
+            var isNext = !_paragraph.IsEmpty && IsNext(flow, lines[index], index);
+
+            if (HeadingAt(lines, index) is { } heading)
+                index = WriteHeading(lines, heading);
+            else if (IsCode(lines[index]) && !isNext)
+                index = WriteCode(lines, index);
+            else
+                WriteLine(lines[index++], isNext);
+        }
+    }
+
+    // The text of an item stands further in than its bullet, or as far
+    private bool IsNext(PdfFlow flow, PdfLine line, int index)
+    {
+        // A sentence goes on in the next column or on the next page
+        if (index == 0) return !_paragraph.EndsSentence && char.IsLower(line.Text[0]);
+
+        return _lists.IsOpen
+            ? flow.IsClose(index) && line.Left >= _lists.TextLeft - 2 * line.Size
+            : flow.Continues(index);
+    }
+
+    private void WriteLine(PdfLine line, bool isNext)
+    {
+        if (Leaders().IsMatch(line.Text))
+        {
+            EndText();
+            html.Element("p", Leaders().Replace(line.Text, " … "));
+            return;
+        }
+
+        var marker = PdfMarker.Of(line);
+
+        // A number in the middle of a sentence may come to stand at the start of a line
+        if (marker is not null && (marker.IsBullet || !isNext || _lists.IsOpen || _paragraph.EndsSentence))
+            StartItem(line, marker);
+        else if (isNext)
+            _paragraph.Add(line.Words);
+        else
+            StartParagraph(line);
+    }
+
+    private void StartItem(PdfLine line, PdfMarker marker)
+    {
+        EndParagraph();
+        _lists.Item(line, marker);
+        _paragraph.Add(line.Words.Skip(marker.IsBullet || marker.Number is not null ? 1 : 0));
+    }
+
+    private void StartParagraph(PdfLine line)
+    {
+        EndText();
+        _paragraph.Add(line.Words);
+    }
+
+    private void EndText()
+    {
+        EndParagraph();
+        _lists.Close();
+    }
+
+    private void EndParagraph()
+    {
+        if (_paragraph.IsEmpty) return;
+
+        if (_lists.IsOpen)
+        {
+            _paragraph.WriteTo(html);
+            return;
+        }
+
+        html.Raw("<p>");
+        _paragraph.WriteTo(html);
+        html.Raw("</p>\n");
+    }
+
+    // The lines of a heading, which goes on in the next line when it filled the first one
+    private Range? HeadingAt(IReadOnlyList<PdfLine> lines, int start)
+    {
+        if (style.HeadingLevelOf(lines[start]) is not { } level) return null;
+
+        var (end, length) = (start + 1, lines[start].Text.Length);
+
+        while (end < lines.Count && GoesOn(lines[end - 1], lines[end], level))
+        {
+            length += lines[end++].Text.Length + 1;
+        }
+
+        var isSentence = lines[end - 1].Text.EndsWith('.');
+        return length <= MaxHeading && !isSentence
+            ? start..end
+            : null;
+
+        bool GoesOn(PdfLine line, PdfLine next, int of) =>
+            style.HeadingLevelOf(next) == of
+            && Math.Abs(next.Size - line.Size) < 0.5
+            && line.Baseline - next.Baseline < 2 * line.Size
+            && !Section().IsMatch(next.Text)
+            && (of < 3 || line.Width > ShortLine * lines.Max(other => other.Width));
+    }
+
+    private int WriteHeading(IReadOnlyList<PdfLine> lines, Range heading)
+    {
+        EndText();
+        var level = style.HeadingLevelOf(lines[heading.Start.Value]);
+
+        foreach (var line in lines.Take(heading))
+        {
+            _paragraph.Add(line.Words);
+        }
+
+        html.Raw($"<h{level}>");
+        _paragraph.WriteTo(html);
+        html.Raw($"</h{level}>\n");
+        return heading.End.Value;
+    }
+
+    private bool IsCode(PdfLine line) => line.IsFixed && !style.IsFixed;
+
+    private int WriteCode(IReadOnlyList<PdfLine> lines, int start)
+    {
+        EndText();
+        var code = lines
+            .Skip(start)
+            .TakeWhile(IsCode)
+            .ToList();
+
+        html.Raw("<pre><code>").Text(PdfCode.TextOf(code)).Raw("</code></pre>\n");
+        return start + code.Count;
+    }
+
+    private void WriteTable(PdfTable table)
+    {
+        EndText();
+        html.Raw("<table>");
+
+        for (var index = 0; index < table.Rows.Count; index++)
+        {
+            var name = index == 0 ? "th" : "td";
+            html.Raw("<tr>");
+
+            foreach (var cell in table.Rows[index])
+            {
+                WriteCell(cell, name);
+            }
+
+            html.Raw("</tr>\n");
+        }
+
+        html.Raw("</table>\n");
+    }
+
+    private void WriteCell(IReadOnlyList<PdfLine> lines, string name)
+    {
+        foreach (var line in lines)
+        {
+            _paragraph.Add(line.Words);
+        }
+
+        html.Raw($"<{name}>");
+        _paragraph.WriteTo(html);
+        html.Raw($"</{name}>");
+    }
+
+    // The dots between an entry of a table of contents and its page
+    [GeneratedRegex(@"( ?[.·…]){4,} ?")]
+    private static partial Regex Leaders();
+
+    // The number a heading starts with
+    [GeneratedRegex(@"^([0-9]+|[A-Z])(\.[0-9]+)*\.? ")]
+    private static partial Regex Section();
+}

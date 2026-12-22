@@ -1,0 +1,87 @@
+using System.Text;
+
+namespace Flint.Features.Content.Documents.Pdf;
+
+// Running heads, footers and page numbers: lines that come again at the same height on most pages
+public static class PdfFurniture
+{
+    private const double MinShare = 0.6;
+
+    // Only what stands in the outer part of a page is asked, a table goes on at one height too
+    private const double Margin = 0.15;
+
+    // Lines this far apart, in points, are at the same height
+    private const double Tolerance = 4;
+
+    public static IReadOnlyList<PdfPage> Without(IReadOnlyList<PdfPage> pages)
+    {
+        // The left and the right pages of a book differ
+        var repeated = new[] { 0, 1 }
+            .Select(side => pages.Where(page => page.Number % 2 == side).ToList())
+            .Append(pages)
+            .SelectMany(RepeatedIn)
+            .ToHashSet();
+
+        return
+        [
+            .. pages.Select(page => page with
+            {
+                Regions = [.. page.Regions.Select(region => Without(region, page, repeated))]
+            })
+        ];
+    }
+
+    private static PdfRegion Without(PdfRegion region, PdfPage page, HashSet<(string, int)> repeated) =>
+        region with
+        {
+            Lines =
+            [
+                .. region.Lines.Where(line =>
+                    !IsInMargin(line, page) || !KeysOf(line, page).Any(repeated.Contains))
+            ]
+        };
+
+    private static IEnumerable<(string, int)> RepeatedIn(IReadOnlyList<PdfPage> pages)
+    {
+        if (pages.Count < 2) return [];
+
+        return pages
+            .SelectMany(page => page.Lines
+                .Where(line => IsInMargin(line, page))
+                .SelectMany(line => KeysOf(line, page))
+                .Distinct())
+            .CountBy(key => key)
+            .Where(counted => counted.Value >= 2 && counted.Value >= MinShare * pages.Count)
+            .Select(counted => counted.Key);
+    }
+
+    private static bool IsInMargin(PdfLine line, PdfPage page) =>
+        line.Baseline < Margin * page.Height || line.Baseline > (1 - Margin) * page.Height;
+
+    // Two bands that overlap, so a small shift never falls between them
+    private static IEnumerable<(string Text, int Height)> KeysOf(PdfLine line, PdfPage page)
+    {
+        var text = WithoutNumbers(line.Text);
+        var band = (page.Height - line.Baseline) / Tolerance;
+
+        return
+        [
+            (text, 2 * (int)band),
+            (text, 2 * (int)(band + 0.5) + 1)
+        ];
+    }
+
+    private static string WithoutNumbers(string text)
+    {
+        var plain = new StringBuilder();
+
+        foreach (var word in text.Split(' '))
+        {
+            plain.Append(word.Any(char.IsAsciiDigit) || IsRoman(word) ? "#" : word).Append(' ');
+        }
+
+        return plain.ToString();
+    }
+
+    private static bool IsRoman(string word) => word.Length <= 6 && word.All(character => "ivxlc".Contains(character));
+}

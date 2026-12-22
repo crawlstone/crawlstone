@@ -41,8 +41,8 @@ public static class HtmlContent
         return Write(cleaned.Body!, content, request.Needs, budget);
     }
 
-    // Whether the caller's selectors say what of the page is kept
-    private static bool TrySelect(IElement body, ContentOptions options, PageBudget budget)
+    /// <summary>Whether the caller's selectors say what of the page is kept.</summary>
+    public static bool TrySelect(IElement body, ContentOptions options, PageBudget budget)
     {
         SelectorFilter.Exclude(body, options.Exclude, budget.Token);
         if (options.Include.Count == 0) return false;
@@ -52,7 +52,8 @@ public static class HtmlContent
         return true;
     }
 
-    private static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
+    /// <summary>The parts that were asked for, of what is left of the page.</summary>
+    public static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
         content with
         {
             Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],

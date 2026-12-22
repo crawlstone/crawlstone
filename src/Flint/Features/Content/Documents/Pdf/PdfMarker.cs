@@ -1,0 +1,36 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Flint.Features.Content.Documents.Pdf;
+
+// What a line of a list starts with: a bullet, a number or a letter
+public sealed partial record PdfMarker(string Text, int? Number)
+{
+    // The last ones are bullets of the fonts Symbol and Wingdings, which have no character of their own
+    private const string Bullets = "•‣◦▪▫●○■□➢➤✓–—-*·∙\uf0b7\uf0a7\uf0d8\uf0fc\uf076";
+
+    /// <summary>The marker of a line, or null when it is no item.</summary>
+    public static PdfMarker? Of(PdfLine line)
+    {
+        if (line.Words.Count < 2) return null;
+
+        var text = line.Words[0].Text;
+        if (text.Length == 1 && Bullets.Contains(text)) return new PdfMarker("", null);
+        if (Digits().Match(text) is { Success: true } digits) return new PdfMarker(text, NumberOf(digits));
+
+        return Letters().IsMatch(text)
+            ? new PdfMarker(text, null)
+            : null;
+    }
+
+    public bool IsBullet => Text.Length == 0;
+
+    private static int NumberOf(Match digits) =>
+        int.Parse(digits.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);
+
+    [GeneratedRegex(@"^\(?(?<number>[0-9]{1,3})[.)]$")]
+    private static partial Regex Digits();
+
+    [GeneratedRegex(@"^(\([a-z]{1,4}\)|[a-z]\)|[ivx]{2,4}[.)])$")]
+    private static partial Regex Letters();
+}
