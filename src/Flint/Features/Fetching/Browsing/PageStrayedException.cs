@@ -1,4 +1,11 @@
 namespace Flint.Features.Fetching.Browsing;
 
-/// <summary>The page left the caller's site by itself, and the action was meant for that site.</summary>
-internal sealed class PageStrayedException() : Exception("The page left the site that was asked for");
+/// <summary>What the action was meant for is not there: the page, or its focus, is with another site.</summary>
+internal sealed class PageStrayedException(string why = PageStrayedException.LeftBySelf) : Exception(why)
+{
+    public const string LeftBySelf = "The page left its site by itself";
+
+    public const string FocusInFrame = "The focus was in a frame of another site";
+
+    public const string LineLedAway = "A line break in the text led to another site";
+}

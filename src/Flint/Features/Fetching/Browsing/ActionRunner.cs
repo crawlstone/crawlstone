@@ -10,11 +10,9 @@ namespace Flint.Features.Fetching.Browsing;
 /// site.
 /// </summary>
 internal sealed class ActionRunner(
-    PageVisit visit, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock, PageLimits limits,
-    ActionProgress progress)
+    PageVisit visit, PageWay way, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock,
+    PageLimits limits, ActionProgress progress)
 {
-    private const int MostClicks = 100;
-
     private const int MostQuoted = 100;
 
     // As Playwright and Chrome put it
@@ -63,8 +61,11 @@ internal sealed class ActionRunner(
 
     private readonly CallerScript _callerScript = new(page, session, clock)
     {
+        Lead = way.Lead,
         Check = visit.Bounds.Check
     };
+
+    private readonly PageInput _input = new(visit, way, page, scripts, session);
 
     // All results together, so that fifty screenshots are not fifty times the limit of one
     private long _bytes;
@@ -76,9 +77,9 @@ internal sealed class ActionRunner(
 
         for (var index = 0; index < actions.Count; index++)
         {
-            if (!await TryRunAsync(index, actions, cancellationToken))
+            if (await TryRunAsync(index, actions, cancellationToken) is { } warning)
             {
-                _warnings.Add($"The page left its site by itself, so {NameOf(index, actions[index])} did not run.");
+                _warnings.Add(warning);
                 break;
             }
 
@@ -101,22 +102,34 @@ internal sealed class ActionRunner(
         return new PerformedActions(results, _warnings);
     }
 
-    // False when the page is on another site by then, for which the action was not meant
-    private async Task<bool> TryRunAsync(
+    // Why it didn't run when the page is on another site by then, for which the action was not meant
+    private async Task<string?> TryRunAsync(
         int index, IReadOnlyList<PageAction> actions, CancellationToken cancellationToken)
     {
-        if (visit.Bounds.HasStrayed) return false;
-        progress.Begin(NameOf(index, actions[index]), index, actions.Count);
+        visit.Bounds.Begin();
+        var name = NameOf(index, actions[index]);
+        if (visit.Bounds.HasStrayed) return Refusal(name, PageStrayedException.LeftBySelf);
+
+        progress.Begin(name, index, actions.Count);
 
         try
         {
             await RunWithinLimitAsync(index, actions[index], cancellationToken);
-            return true;
+            return null;
         }
-        catch (PageStrayedException)
+        catch (PageStrayedException exception)
         {
-            return false;
+            return Refusal(name, exception.Message);
         }
+    }
+
+    private string Refusal(string name, string why)
+    {
+        var what = visit.Bounds.HasActed
+            ? "was given up on the way"
+            : "did not run";
+
+        return $"{why}, so {name} {what}, nor did any after it. {ActionBounds.Advice}";
     }
 
     private async Task RunWithinLimitAsync(int index, PageAction action, CancellationToken cancellationToken)
@@ -134,7 +147,9 @@ internal sealed class ActionRunner(
         }
         catch (OperationCanceledException) when (limit.HasPassed)
         {
-            if (visit.Bounds.HasStrayed) throw new PageStrayedException();
+            // The page is on its way to a slow site by itself, where nothing of the action is waited for
+            if (visit.Bounds is { IsDone: true, HasStrayed: true }) return;
+            if (!visit.Bounds.HasActed && visit.Bounds.HasStrayed) throw new PageStrayedException();
 
             throw Failure(index, action, TimedOut(action));
         }
@@ -158,11 +173,11 @@ internal sealed class ActionRunner(
         {
             WaitAction wait => WaitAsync(wait, cancellationToken),
 
-            ClickAction click => ClickAsync(click, cancellationToken),
+            ClickAction click => _input.ClickAsync(click, cancellationToken),
 
-            TypeAction type => TypeAsync(type, cancellationToken),
+            TypeAction type => _input.TypeAsync(type, cancellationToken),
 
-            PressAction press => PressAsync(press, cancellationToken),
+            PressAction press => _input.PressAsync(press, cancellationToken),
 
             ScrollAction scroll => ScrollAsync(scroll, cancellationToken),
 
@@ -193,112 +208,6 @@ internal sealed class ActionRunner(
 
         await FirstOf(wait.Selector).WaitForAsync(options);
     }
-
-    private async Task ClickAsync(ClickAction click, CancellationToken cancellationToken)
-    {
-        var options = new LocatorClickOptions
-        {
-            Timeout = 0
-        };
-
-        if (click.All)
-            await ClickAllAsync(click.Selector, options, cancellationToken);
-        else
-            await ClickAsync(FirstOf(click.Selector), options, cancellationToken);
-
-        await SettleAsync(cancellationToken);
-    }
-
-    // The page rests only behind the last one or a new page, or a hundred clicks would never fit into the limit
-    private async Task ClickAllAsync(string selector, LocatorClickOptions options, CancellationToken cancellationToken)
-    {
-        var all = page.Locator($"css={selector}");
-        await WaitUntilThereAsync(selector);
-        var next = 0;
-
-        for (var clicks = 0; clicks < MostClicks; clicks++)
-        {
-            var count = await CountAsync(all, next, cancellationToken);
-            if (next >= count) return;
-
-            var shown = visit.PageRequest;
-            await ClickAsync(all.Nth(next), options, cancellationToken);
-            if (visit.PageRequest != shown) await SettleAsync(cancellationToken);
-
-            // A click may take its own element away, which moves the others up
-            var gone = Math.Max(0, count - await all.CountAsync());
-            next = Math.Max(0, next + 1 - gone);
-        }
-    }
-
-    // The page may stray while the click waits for its element, and the next site may have one like it
-    private async Task ClickAsync(ILocator target, LocatorClickOptions options, CancellationToken cancellationToken)
-    {
-        if (!visit.Bounds.IsLifted)
-        {
-            var onlyWait = new LocatorClickOptions(options)
-            {
-                Trial = true
-            };
-
-            await target.ClickAsync(onlyWait);
-        }
-
-        visit.Bounds.Check(cancellationToken);
-        visit.Bounds.Lift();
-        await target.ClickAsync(options);
-    }
-
-    // What the last click brings may take a moment
-    private async Task<int> CountAsync(ILocator all, int next, CancellationToken cancellationToken)
-    {
-        var count = await all.CountAsync();
-        if (next < count) return count;
-
-        await SettleAsync(cancellationToken);
-
-        return await all.CountAsync();
-    }
-
-    private async Task TypeAsync(TypeAction type, CancellationToken cancellationToken)
-    {
-        if (type.Selector is { } selector)
-        {
-            var options = new LocatorFocusOptions
-            {
-                Timeout = 0
-            };
-
-            await FirstOf(selector).FocusAsync(options);
-        }
-
-        await EnterAsync(type.Text, cancellationToken);
-        await SettleAsync(cancellationToken);
-    }
-
-    private async Task EnterAsync(string text, CancellationToken cancellationToken)
-    {
-        // It is typed as Enter, which sends a form
-        var hasLineBreak = text.AsSpan().ContainsAny('\r', '\n');
-
-        // Or another page that comes meanwhile gets the rest of the text
-        using var hold = visit.Bounds.IsLifted || hasLineBreak ? null : visit.Hold();
-
-        visit.Bounds.Check(cancellationToken);
-        if (hasLineBreak) visit.Bounds.Lift();
-        await page.Keyboard.TypeAsync(text);
-    }
-
-    private async Task PressAsync(PressAction press, CancellationToken cancellationToken)
-    {
-        visit.Bounds.Check(cancellationToken);
-        if (!IsTab(press)) visit.Bounds.Lift();
-        await page.Keyboard.PressAsync(press.Key);
-        await SettleAsync(cancellationToken);
-    }
-
-    // From one field to the next, as in a login. Any other key may send a form
-    private static bool IsTab(PressAction press) => press.Key is "Tab" or "Shift+Tab";
 
     private async Task ScrollAsync(ScrollAction scroll, CancellationToken cancellationToken)
     {
@@ -355,11 +264,13 @@ internal sealed class ActionRunner(
 
     private async Task RunScriptAsync(ScriptAction script, CancellationToken cancellationToken)
     {
+        way.Listen();
         var output = await _callerScript.RunAsync(script.Source, cancellationToken);
-        visit.Bounds.Lift();
         Count(output.Value is { } value ? Encoding.UTF8.GetByteCount(value.GetRawText()) : 0);
         _outputs.Add(output);
-        await SettleAsync(cancellationToken);
+        visit.Bounds.Finish();
+        await visit.ArriveAsync(cancellationToken);
+        await scripts.WaitForElementsAsync();
     }
 
     private async Task PrintAsync(PdfAction pdf)

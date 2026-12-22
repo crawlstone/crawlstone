@@ -14,6 +14,9 @@ internal sealed class CallerScript
     // Tells Flint at once that a script begins, even when the page leaves before it can answer
     private const string Beginning = "flintBegins";
 
+    // Tells Flint what the script itself begins to load, as opposed to the page
+    private const string Leading = "flintScriptLeads";
+
     // A page that keeps on navigating never has a world to run in
     private const int Attempts = 5;
 
@@ -38,13 +41,30 @@ internal sealed class CallerScript
         () => {
             'use strict';
             const begins = globalThis.{{Beginning}};
+            const leads = globalThis.{{Leading}};
             delete globalThis.{{Beginning}};
+            delete globalThis.{{Leading}};
             const evaluate = eval;
             const { stringify } = JSON;
             const { is } = Object;
             const { apply } = Reflect;
             const { isWellFormed } = String.prototype;
+            const { test } = RegExp.prototype;
             let outcome = null;
+            let form = null;
+
+            // Whatever the script runs, also later, has this function's name on the stack
+            const Trace = Error;
+            Trace.stackTraceLimit = 200;
+            const isOwn = () => apply(test, /eval at perform /, [new Trace().stack]);
+
+            // A form is sent only after the script has gone on
+            addEventListener('formdata', event => { if (isOwn()) form = event.target; }, true);
+            navigation.addEventListener('navigate', event => {
+                const source = event.sourceElement;
+                const isOfForm = form && source && (source === form || source.form === form);
+                if (isOwn() || isOfForm) leads(event.destination.url);
+            });
 
             const perform = async (source, most) => {
                 try {
@@ -90,12 +110,30 @@ internal sealed class CallerScript
         _clock = clock;
         _session = session;
 
-        session.Event("Runtime.bindingCalled").OnEvent += (_, call) =>
-            _begun = call?.GetProperty("payload").GetString();
+        session.Event("Runtime.bindingCalled").OnEvent += (_, call) => OnCalled(call!.Value);
+    }
+
+    private void OnCalled(JsonElement call)
+    {
+        var told = call.GetProperty("payload").GetString()!;
+
+        switch (call.GetProperty("name").GetString())
+        {
+            case Beginning:
+                _begun = told;
+                break;
+
+            case Leading:
+                Lead(told);
+                break;
+        }
     }
 
     /// <summary>Asked on each page right before a script starts there; it throws when the script must not.</summary>
     public Action<CancellationToken> Check { private get; init; } = token => token.ThrowIfCancellationRequested();
+
+    /// <summary>Told each address a script begins to load, in the page itself.</summary>
+    public Action<string> Lead { private get; init; } = _ => { };
 
     // Told ahead of whatever becomes of the call that started it
     private bool HasBegun => _begun == $"{_run}";
@@ -166,14 +204,9 @@ internal sealed class CallerScript
     // Null when the page left meanwhile, and a world of the next one that has the same number changed the language
     private async Task<string?> MakeRunnerAsync()
     {
-        var binding = new Dictionary<string, object>
-        {
-            ["name"] = Beginning,
-            ["executionContextName"] = World
-        };
-
         var world = await IsolatedWorld.CreateAsync(_session, World);
-        await _session.SendAsync("Runtime.addBinding", binding);
+        await IsolatedWorld.BindAsync(_session, World, Beginning);
+        await IsolatedWorld.BindAsync(_session, World, Leading);
 
         var call = new Dictionary<string, object>
         {

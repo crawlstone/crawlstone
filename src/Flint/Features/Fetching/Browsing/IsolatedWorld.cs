@@ -24,4 +24,12 @@ internal static class IsolatedWorld
 
         return world!.Value.GetProperty("executionContextId").GetInt32();
     }
+
+    /// <summary>Gives every world of the name a function that tells Flint a text, unseen by the page.</summary>
+    public static Task BindAsync(ICDPSession session, string name, string function) =>
+        session.SendAsync("Runtime.addBinding", new Dictionary<string, object>
+        {
+            ["name"] = function,
+            ["executionContextName"] = name
+        });
 }

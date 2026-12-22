@@ -24,6 +24,9 @@ internal sealed class PageScripts(ICDPSession session)
     /// <summary>Waits until the elements of the page are there.</summary>
     public Task WaitForElementsAsync() => RunAsync<bool>(Elements);
 
+    /// <summary>Gives these scripts a function that tells Flint a text.</summary>
+    public Task BindAsync(string function) => IsolatedWorld.BindAsync(session, World, function);
+
     /// <summary>
     /// The function's result once the elements are there; one that a navigation interrupts runs again on the next
     /// page.

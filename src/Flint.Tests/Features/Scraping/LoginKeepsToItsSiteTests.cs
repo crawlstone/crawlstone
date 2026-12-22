@@ -1,0 +1,412 @@
+using Flint.Features.Fetching;
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Scraping.Support;
+using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Scraping;
+
+// A page that leaves by itself, whatever the caller did before, takes nothing along that is typed later
+public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture), IClassFixture<ActionFixture>
+{
+    private const int Letters = 100;
+
+    // Some time after whatever the caller does first
+    private const string LeavesLater =
+        """
+        <button id="other">Show</button>
+        <script>
+            const go = () => setTimeout(() => location.href = 'TARGET', 700);
+            for (const type of ['click', 'keydown', 'caller']) addEventListener(type, go, { once: true });
+        </script>
+        """;
+
+    private const string LeavesInTime =
+        "new Promise(done => setTimeout(done, 300)).then(() => location.href = 'TARGET')";
+
+    private const string FocusFrame = "document.querySelector('iframe')?.focus()";
+
+    private static Caller Member => new(CallerKind.User, null, "Anna Gruber");
+
+    private static PageAction Password => new TypeAction { Selector = "#password", Text = "abc" };
+
+    private static PageAction Send => new ClickAction { Selector = "#send" };
+
+    private static PageAction Typed(string text) => new TypeAction { Text = text };
+
+    private static string Long => new('a', Letters);
+
+    [Theory]
+    [InlineData("a field")]
+    [InlineData("a button")]
+    [InlineData("a letter")]
+    [InlineData("enter")]
+    [InlineData("a line")]
+    [InlineData("a script")]
+    public async Task Given_An_Action_That_Led_Nowhere_A_Page_That_Leaves_Later_Takes_No_Text_Along(string first)
+    {
+        // Arrange
+        var wait = new WaitAction { Milliseconds = 1_500 };
+        var other = NewSite().WithLogin();
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + Leading(LeavesLater, other)));
+
+        // Act
+        var result = await ScrapeAsync(site, FirstOf(first), wait, Password, Send);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.FinalUrl.Should().Be(other.Url("/"));
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[2] (type `#password`)"));
+    }
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\nabc")]
+    [InlineData("\r\nabc\nabc")]
+    public async Task Given_A_Page_That_Leaves_At_A_Key_No_Line_Of_The_Text_Follows_It(string rest)
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + LeavingAtKey(other)));
+        var typed = new TypeAction { Selector = "#user", Text = Long + rest };
+
+        // Act
+        var result = await ScrapeAsync(site, typed, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
+        result.FinalUrl.Should().Be(other.Url("/"));
+        result.Warnings.Should().ContainSingle();
+    }
+
+    // Behind the gateway Chrome does that for hosts of one domain alone, which are two sites to Flint
+    [Fact]
+    public async Task Given_A_Page_Chrome_Fetched_Ahead_The_Text_Does_Not_Reach_It_Either()
+    {
+        // Arrange
+        var other = Fixture.Site.Host(SiteHosts.TrustedLogin).WithLogin();
+        var target = other.Url("/").AbsoluteUri;
+        var ahead = $$"""{"prefetch":[{"urls":["{{target}}"],"eagerness":"immediate"}]}""";
+        var html = $"{LoginSite.Html}<script type=\"speculationrules\">{ahead}</script>{LeavingAtKey(target)}";
+        var site = Fixture.Site.Host(SiteHosts.TrustedShop).Answer("/", SiteAnswers.Html(html));
+        var typed = new TypeAction { Selector = "#user", Text = Long };
+        var wait = new WaitAction { Milliseconds = 500 };
+
+        // Act
+        await ScrapeAsync(site, wait, typed, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        other.Requests.Should().Contain(request => request.Header("Sec-Purpose") == "prefetch");
+        site.Got.Count(key => key == "a").Should().Be(Letters);
+    }
+
+    [Theory]
+    [InlineData("location.href = 'TARGET'; new Promise(() => {})")]
+    [InlineData("setTimeout(() => location.href = 'TARGET', 200); new Promise(() => {})")]
+    public async Task Given_A_Script_That_Leaves_And_Never_Ends_The_Request_Fails(string source)
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var other = NewSite().Answer("/", SiteAnswers.Held(gate.Task, SiteAnswers.Html("<p>Late</p>")));
+        var site = NewSite().WithLogin();
+
+        // Act
+        var scrape = () => ScrapeAsync(site, new ScriptAction { Source = Leading(source, other) });
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().StartWith("actions[0] (script) did not finish within");
+    }
+
+    [Fact]
+    public async Task Given_A_Frame_Of_Another_Site_With_The_Focus_It_Gets_No_Key()
+    {
+        // Arrange
+        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + "<script>password.focus()</script>"));
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{FrameOf(other)}"));
+
+        // Act
+        var result = await ScrapeAsync(site, new TypeAction { Text = "aü" }, new PressAction { Key = "Enter" });
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type)"));
+    }
+
+    [Fact]
+    public async Task Given_A_Frame_Of_Another_Site_That_Takes_The_Focus_While_Text_Is_Typed_It_Gets_No_Key()
+    {
+        // Arrange
+        const string takes = "<script>onmessage = () => password.focus()</script>";
+        const string tells = "<script>addEventListener('keydown', () => frames[0].postMessage('', '*'))</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + takes));
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + FrameOf(other) + tells));
+        var typed = new TypeAction { Selector = "#user", Text = Long };
+
+        // Act
+        var result = await ScrapeAsync(site, typed, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        site.Got.Should().NotBeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type `#user`)"));
+    }
+
+    [Fact]
+    public async Task Given_A_Frame_Of_The_Same_Site_It_Gets_The_Text()
+    {
+        // Arrange
+        var site = NewSite().Answer("/login", SiteAnswers.Html(LoginSite.Html + "<script>password.focus()</script>"));
+        site.Answer("/", SiteAnswers.Html($"<h1>Shop</h1><iframe src=\"{site.Url("/login")}\"></iframe>"));
+
+        // Act
+        var result = await ScrapeAsync(site, new TypeAction { Text = "abc" });
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        site.Got.Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Theory]
+    [InlineData("<script>addEventListener('click', () => setTimeout(() => location.href = 'TARGET', 700))</script>")]
+    [InlineData("<iframe src=\"TARGET\"></iframe>")]
+    public async Task Given_Another_Host_Of_The_Same_Site_The_Text_Goes_There(string way)
+    {
+        // Arrange
+        var www = Fixture.Site.Host(SiteHosts.WithWww);
+        www.Answer("/", SiteAnswers.Html(LoginSite.Html + "<script>password.focus()</script>"));
+        var site = Fixture.Site.Host(SiteHosts.Bare).Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{Leading(way, www)}"));
+        var before = www.Got.Count;
+        var wait = new WaitAction { Milliseconds = 1_500 };
+
+        // Act
+        var result = await ScrapeAsync(
+            site, new ClickAction { Selector = "h1" }, wait, new ScriptAction { Source = FocusFrame }, Typed("abc"));
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        www.Got.Skip(before).Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Fact]
+    public async Task Given_A_Text_Of_Several_Lines_All_Of_Them_Are_Typed()
+    {
+        // Arrange
+        const string shows = "<script>onkeyup = () => seen.textContent = JSON.stringify(area.value)</script>";
+        var area = $"<textarea id=\"area\"></textarea><p id=\"seen\"></p>{shows}";
+        var site = NewSite().Answer("/", SiteAnswers.Html(area));
+
+        // Act
+        var result = await ScrapeAsync(site, new TypeAction { Selector = "#area", Text = "one\ntwö\nthree" });
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        result.Markdown.Should().Contain("one\\ntwö\\nthree");
+    }
+
+    // Its script takes the element away and puts a new one there, as many frameworks do
+    [Fact]
+    public async Task Given_A_Button_That_Is_Replaced_All_The_Time_It_Is_Clicked_Once()
+    {
+        // Arrange
+        const string replaces = "<script>setInterval(() => { go.outerHTML = go.outerHTML }, 200)</script>";
+        const string button = "<button id=\"go\" onclick=\"fetch('/clicked')\">Go</button>";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{button}{replaces}"));
+
+        // Act
+        await ScrapeAsync(site, new ClickAction { Selector = "#go" });
+
+        // Assert
+        site.Paths.Count(path => path == "/clicked").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_New_Tab_That_Opens_While_Text_Is_Typed_It_Gets_No_Key()
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var opens = $"<script>addEventListener('keydown', () => open('{other.Url("/")}'), {{ once: true }})</script>";
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + opens));
+        var typed = new TypeAction { Selector = "#user", Text = Long };
+
+        // Act
+        var result = await ScrapeAsync(site, typed);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
+    }
+
+    [Theory]
+    [InlineData("<a id=\"go\" href=\"TARGET\">Login</a>")]
+    [InlineData("<button id=\"go\" onclick=\"location.href = 'TARGET'\">Login</button>")]
+    [InlineData("<form action=\"TARGET\"><button id=\"go\">Login</button></form>")]
+    [InlineData("<form id=\"f\" method=\"post\" action=\"TARGET\"></form><button id=\"go\" onclick=\"f.submit()\">Login</button>")]
+    public async Task Given_A_Click_That_Begins_To_Load_Another_Site_The_Text_Goes_There(string link)
+    {
+        // Arrange
+        var other = NewSite().WithLogin("/login");
+        other.Answer("/", SiteAnswers.Redirect("/login"));
+        var between = NewSite().Answer("/", SiteAnswers.Redirect(other.Url("/")));
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{Leading(link, between)}"));
+
+        // Act
+        var result = await ScrapeAsync(site, new ClickAction { Selector = "#go" }, Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        other.Got.Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Theory]
+    [InlineData("enter")]
+    [InlineData("a line")]
+    [InlineData("a script")]
+    [InlineData("a script that waits")]
+    public async Task Given_A_Key_Or_A_Script_That_Begins_To_Load_Another_Site_The_Text_Goes_There(string way)
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var form = $"<form action=\"{other.Url("/")}\"><input id=\"user\" name=\"user\" autofocus></form>";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{form}<script>user.focus()</script>"));
+
+        // Act
+        var result = await ScrapeAsync(site, LeadingOf(way, other), Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        other.Got.Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Theory]
+    [InlineData("<meta http-equiv=\"refresh\" content=\"0; url=TARGET\"><p>Moved</p>")]
+    [InlineData("<p>Moved</p><script>location.href = 'TARGET'</script>")]
+    [InlineData("<p>Moved</p><script>setTimeout(() => location.href = 'TARGET', 200)</script>")]
+    public async Task Given_A_Page_In_Between_That_Leaves_By_Itself_No_Text_Goes_On(string between)
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var second = NewSite().Answer("/", SiteAnswers.Html(Leading(between, other)));
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1><a id=\"go\" href=\"{second.Url("/")}\">Go</a>"));
+
+        // Act
+        var result = await ScrapeAsync(site, new ClickAction { Selector = "#go" }, Password, Send);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#password`)"));
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Comes_Back_From_Another_Site_The_Text_Is_Typed_At_Home()
+    {
+        // Arrange
+        var other = NewSite();
+        var site = NewSite().WithLogin("/login");
+        other.Answer("/", SiteAnswers.Html($"<p>Moved</p><script>location.href = '{site.Url("/login")}'</script>"));
+        site.Answer("/", SiteAnswers.Html($"<h1>Shop</h1><a id=\"go\" href=\"{other.Url("/")}\">Login</a>"));
+
+        // Act
+        var result = await ScrapeAsync(site, new ClickAction { Selector = "#go" }, Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        site.Got.Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Goes_Back_In_Its_History_To_Another_Site_No_Text_Goes_Along()
+    {
+        // Arrange
+        var isBack = false;
+        var other = NewSite();
+        var site = NewSite();
+        var leaves = SiteAnswers.Html($"<p>Moved</p><script>location.href = '{site.Url("/login")}'</script>");
+        var back = "<script>addEventListener('click', () => setTimeout(() => history.back(), 700))</script>";
+        site.Answer("/", SiteAnswers.Html($"<p>Moved</p><script>location.href = '{other.Url("/")}'</script>"));
+        site.Answer("/login", SiteAnswers.Html(LoginSite.Html + back));
+
+        other.Answer("/", context =>
+        {
+            var answer = isBack ? SiteAnswers.Html(LoginSite.Html) : leaves;
+            isBack = true;
+            return answer.With("Cache-Control", "no-store")(context);
+        });
+
+        // Act
+        await ScrapeAsync(
+            site, new ClickAction { Selector = "#user" }, new WaitAction { Milliseconds = 1_500 }, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_An_Action_Refused_On_Another_Site_The_Answer_Says_What_To_Do()
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var signIn = $"fetch('/ready').then(() => location.href = '{other.Url("/")}')";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<button id=\"go\" onclick=\"{signIn}\">Login</button>"));
+
+        // Act
+        var result = await ScrapeAsync(site, new ClickAction { Selector = "#go" }, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle();
+        result.Warnings[0].Should().Contain("actions[1] (type `#password`) did not run");
+        result.Warnings[0].Should().Contain("request its address");
+    }
+
+    private static PageAction FirstOf(string way) =>
+        way switch
+        {
+            "a field" => new ClickAction { Selector = "#user" },
+            "a button" => new ClickAction { Selector = "#other" },
+            "a letter" => new PressAction { Key = "x" },
+            "enter" => new PressAction { Key = "Enter" },
+            "a line" => new TypeAction { Selector = "#user", Text = "x\n" },
+            _ => new ScriptAction { Source = "document.dispatchEvent(new Event('caller', { bubbles: true }))" }
+        };
+
+    private static PageAction LeadingOf(string way, SiteHost target) =>
+        way switch
+        {
+            "a script" => new ScriptAction { Source = "document.forms[0].submit()" },
+            "a script that waits" => new ScriptAction { Source = Leading(LeavesInTime, target) },
+            _ => FirstOf(way)
+        };
+
+    private static string Leading(string html, SiteHost target) => html.Replace("TARGET", $"{target.Url("/")}");
+
+    private static string FrameOf(SiteHost host) => $"<iframe src=\"{host.Url("/")}\"></iframe>";
+
+    private static string LeavingAtKey(SiteHost target) => LeavingAtKey(target.Url("/").AbsoluteUri);
+
+    private static string LeavingAtKey(string target) =>
+        $"<script>addEventListener('keydown', () => {{ location.href = '{target}' }}, {{ once: true }})</script>";
+
+    private SiteHost NewSite() => Fixture.Site.NewHost();
+
+    private Task<ScrapeResult> ScrapeAsync(SiteHost site, params PageAction[] actions) =>
+        ScrapeAsync(site.Url("/"), actions);
+
+    private Task<ScrapeResult> ScrapeAsync(Uri url, params PageAction[] actions)
+    {
+        var request = new ScrapeRequest
+        {
+            Url = url,
+            Browser = new BrowserOptions { Actions = actions },
+            Request = new RequestOptions { SkipTlsVerification = true }
+        };
+
+        return Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);
+    }
+}

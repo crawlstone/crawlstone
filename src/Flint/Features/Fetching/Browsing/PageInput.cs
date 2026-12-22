@@ -1,0 +1,222 @@
+using Microsoft.Playwright;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>
+/// Clicks and types for the caller, on the site it is meant for. While an input is under way the page can't leave for
+/// another site by itself, so nothing comes between a check and the key it allowed.
+/// </summary>
+internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageScripts scripts, ICDPSession session)
+{
+    private const int MostClicks = 100;
+
+    private const string Enter = "Enter";
+
+    // How Playwright says that the element went away before it clicked; behind the click it asks the page nothing
+    private static readonly string[] Gone = ["not attached", "context was destroyed"];
+
+    // Their effect can be the way to another page, as a form's or a link's. Any other key only edits or moves about
+    private static readonly HashSet<string> LeadingKeys = [Enter, "NumpadEnter", "Space", " "];
+
+    // Playwright would wait for the page a click begins to load, which the hold may keep back
+#pragma warning disable CS0612
+    private static readonly ElementHandleClickOptions ClickOnly = new()
+    {
+        Timeout = 0,
+        NoWaitAfter = true
+    };
+#pragma warning restore CS0612
+
+    private static readonly LocatorClickOptions OnlyWait = new()
+    {
+        Timeout = 0,
+        Trial = true
+    };
+
+    private static readonly LocatorElementHandleOptions AnyTime = new()
+    {
+        Timeout = 0
+    };
+
+    private readonly LedNavigations _navigations = new(session, scripts, way);
+
+    public async Task ClickAsync(ClickAction click, CancellationToken cancellationToken)
+    {
+        if (click.All)
+            await ClickAllAsync(click.Selector, cancellationToken);
+        else
+            await ClickAsync(FirstOf(click.Selector), cancellationToken);
+
+        await RestAsync(cancellationToken);
+    }
+
+    public async Task TypeAsync(TypeAction type, CancellationToken cancellationToken)
+    {
+        if (type.Selector is { } selector)
+        {
+            var options = new LocatorFocusOptions
+            {
+                Timeout = 0
+            };
+
+            await FirstOf(selector).FocusAsync(options);
+        }
+
+        await EnterAsync(type.Text, cancellationToken);
+        await RestAsync(cancellationToken);
+    }
+
+    public async Task PressAsync(PressAction press, CancellationToken cancellationToken)
+    {
+        if (IsLeading(press.Key))
+            await LeadAsync(press.Key, cancellationToken);
+        else
+            await TypeAsync(() => page.Keyboard.PressAsync(press.Key), cancellationToken);
+
+        await RestAsync(cancellationToken);
+    }
+
+    // With whatever is held down beside it
+    private static bool IsLeading(string key) => LeadingKeys.Contains(key == " " ? key : key.Split('+')[^1]);
+
+    // The page rests only behind the last one or a new page, or a hundred clicks would never fit into the limit
+    private async Task ClickAllAsync(string selector, CancellationToken cancellationToken)
+    {
+        var all = page.Locator($"css={selector}");
+        await WaitUntilThereAsync(selector);
+        var moves = way.Moves;
+        var next = 0;
+
+        for (var clicks = 0; clicks < MostClicks; clicks++)
+        {
+            var count = await CountAsync(all, next, cancellationToken);
+            if (next >= count) return;
+
+            await ClickAsync(all.Nth(next), cancellationToken);
+            if (way.IsLeaving) await ArriveAsync(cancellationToken);
+
+            // The others were on the site it has left
+            if (way.Moves != moves) return;
+
+            // A click may take its own element away, which moves the others up
+            var gone = Math.Max(0, count - await all.CountAsync());
+            next = Math.Max(0, next + 1 - gone);
+        }
+    }
+
+    // For one element of the page that is checked, since the selector may find one on the next site too
+    private async Task ClickAsync(ILocator target, CancellationToken cancellationToken)
+    {
+        while (!await TryClickAsync(target, cancellationToken))
+        {
+            // The page has put another element in its place
+        }
+    }
+
+    private async Task<bool> TryClickAsync(ILocator target, CancellationToken cancellationToken)
+    {
+        await target.ClickAsync(OnlyWait);
+        var element = await target.ElementHandleAsync(AnyTime);
+
+        try
+        {
+            await _navigations.PerformAsync(CheckAsync, () => element.ClickAsync(ClickOnly));
+            return true;
+        }
+        catch (PlaywrightException exception) when (IsGone(exception))
+        {
+            return false;
+        }
+
+        Task CheckAsync(PageHold hold)
+        {
+            visit.Bounds.Check(cancellationToken);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static bool IsGone(PlaywrightException exception) => Gone.Any(exception.Message.Contains);
+
+    // What the last click brings may take a moment
+    private async Task<int> CountAsync(ILocator all, int next, CancellationToken cancellationToken)
+    {
+        var count = await all.CountAsync();
+        if (next < count) return count;
+
+        await ArriveAsync(cancellationToken);
+
+        return await all.CountAsync();
+    }
+
+    // A line break is typed as Enter, which sends a form. What follows it is for the same site as what came before
+    private async Task EnterAsync(string text, CancellationToken cancellationToken)
+    {
+        var moves = way.Moves;
+        var rest = text;
+
+        while (rest.Length > 0)
+        {
+            var end = rest.AsSpan().IndexOfAny('\r', '\n');
+            var line = end < 0 ? rest : rest[..end];
+            if (line.Length > 0) await TypeAsync(() => page.Keyboard.TypeAsync(line), cancellationToken);
+            if (end < 0) return;
+
+            await LeadAsync(Enter, cancellationToken);
+            rest = rest[(end + 1)..];
+            if (rest.Length > 0 && way.IsLeaving) await ArriveAsync(cancellationToken);
+            if (rest.Length > 0 && way.Moves != moves) throw new PageStrayedException(PageStrayedException.LineLedAway);
+        }
+    }
+
+    private Task LeadAsync(string key, CancellationToken cancellationToken) =>
+        _navigations.PerformAsync(
+            hold => CheckFocusAsync(hold, cancellationToken), () => page.Keyboard.PressAsync(key));
+
+    // Or another page that comes meanwhile gets the rest of the text; of a frame `FrameGuard` takes care
+    private async Task TypeAsync(Func<Task> type, CancellationToken cancellationToken)
+    {
+        using var hold = way.Hold();
+        await CheckFocusAsync(hold, cancellationToken);
+        await type();
+
+        var asking = FrameGuard.HasFocusAsync(page);
+        if (await hold.FinishesAsync(asking) && await asking)
+            throw new PageStrayedException(PageStrayedException.FocusInFrame);
+    }
+
+    private async Task CheckFocusAsync(PageHold hold, CancellationToken cancellationToken)
+    {
+        if (visit.Bounds.HasStrayed) throw new PageStrayedException();
+
+        var asking = FrameGuard.HasFocusAsync(page);
+        if (!await hold.FinishesAsync(asking)) throw new PageStrayedException();
+        if (await asking) throw new PageStrayedException(PageStrayedException.FocusInFrame);
+
+        visit.Bounds.Check(cancellationToken);
+    }
+
+    private Task WaitUntilThereAsync(string selector)
+    {
+        var options = new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Attached,
+            Timeout = 0
+        };
+
+        return FirstOf(selector).WaitForAsync(options);
+    }
+
+    private async Task RestAsync(CancellationToken cancellationToken)
+    {
+        visit.Bounds.Finish();
+        await ArriveAsync(cancellationToken);
+    }
+
+    private async Task ArriveAsync(CancellationToken cancellationToken)
+    {
+        await visit.ArriveAsync(cancellationToken);
+        await scripts.WaitForElementsAsync();
+    }
+
+    private ILocator FirstOf(string selector) => page.Locator($"css={selector}").First;
+}

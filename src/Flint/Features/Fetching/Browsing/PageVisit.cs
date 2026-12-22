@@ -18,7 +18,7 @@ internal sealed class PageVisit
 
     private const int LongestFrame = 1024 * 1024;
 
-    private const string LedElsewhere = "The address led to another site, so no action ran.";
+    private const string LedElsewhere = $"The address led to another site, so no action ran. {ActionBounds.Advice}";
 
     // Chrome shows it in a viewer, unlike Playwright's headless shell, which downloads it
     private const string Pdf = "application/pdf";
@@ -38,7 +38,7 @@ internal sealed class PageVisit
 
     private readonly FetchRequest _request;
 
-    private readonly NamedSite _site;
+    private readonly PageWay _way;
 
     private readonly GatewaySession _gateway;
 
@@ -53,21 +53,22 @@ internal sealed class PageVisit
     private readonly ICDPSession _session;
 
     private PageVisit(
-        IPage page, ICDPSession session, RequestHook hook, GatewaySession gateway, VisitPlan plan, NetworkClock clock)
+        IPage page, ICDPSession session, PageActivity activity, PageWay way, RequestHook hook, GatewaySession gateway,
+        VisitPlan plan, NetworkClock clock)
     {
+        _way = way;
         _page = page;
         _session = session;
         _hook = hook;
         _clock = clock;
         _limits = plan.Limits;
         _gateway = gateway;
+        _activity = activity;
         _request = plan.Request;
         _created = clock.Now;
-        _site = new NamedSite(plan.Request.Url);
-        _activity = new PageActivity(page);
         _work = new PageWork(session);
         _scripts = new PageScripts(session);
-        Bounds = new ActionBounds(this);
+        Bounds = new ActionBounds(way);
         page.Crash += (_, _) => _crash.TrySetResult();
     }
 
@@ -78,10 +79,13 @@ internal sealed class PageVisit
     {
         var page = await lease.Context.NewPageAsync();
         var session = await lease.Context.NewCDPSessionAsync(page);
-        var hook = await RequestHook.AttachAsync(session, lease.Session, plan);
+        var activity = new PageActivity(page);
+        var way = new PageWay(plan.Request.Url, activity.HasStayedFrom);
+        var hook = await RequestHook.AttachAsync(session, lease.Session, plan, way);
+        if (plan.Request.Needs.Actions.Count > 0) await FrameGuard.AttachAsync(page);
         lease.Context.Page += (_, popup) => _ = CloseAsync(popup);
 
-        return new PageVisit(page, session, hook, lease.Session, plan, clock);
+        return new PageVisit(page, session, activity, way, hook, lease.Session, plan, clock);
     }
 
     private static async Task CloseAsync(IPage popup)
@@ -123,7 +127,7 @@ internal sealed class PageVisit
             };
         }
 
-        if (!IsAtHome)
+        if (!_way.IsAtHome)
         {
             var elsewhere = await ReadWithoutActionsAsync(response, cancellationToken);
             return elsewhere with
@@ -133,7 +137,8 @@ internal sealed class PageVisit
         }
 
         var hadDownload = HasStartedDownload;
-        var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits, _request.Progress);
+        var runner = new ActionRunner(
+            this, _way, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
 
         var page = await ReadReachedAsync(hadDownload, cancellationToken);
@@ -204,17 +209,7 @@ internal sealed class PageVisit
     /// <summary>Whether the page has started a download, which the browser refuses.</summary>
     public bool HasStartedDownload => _activity.Download.IsCompleted;
 
-    /// <summary>The last request for the page itself, another one once the page leaves.</summary>
-    public IRequest? PageRequest => _activity.Request;
-
     public ActionBounds Bounds { get; }
-
-    /// <summary>Whether the page stands on the site the caller named and is not on its way to another one.</summary>
-    public bool IsAtHome =>
-        _site.Covers(_page.Url) && (_site.Covers(_hook.Heading) || _activity.HasStayedFrom(_hook.Heading));
-
-    /// <summary>Keeps the page on that site until the result is disposed.</summary>
-    public IDisposable Hold() => _hook.Hold();
 
     /// <summary>Fails when the page stands on an address Flint refused or never reached.</summary>
     public void EnsureArrived() => Arrived();
@@ -323,6 +318,22 @@ internal sealed class PageVisit
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Rests like `SettleAsync`, but not before the page an action has begun to load is there, however slow it is.
+    /// </summary>
+    public async Task ArriveAsync(CancellationToken cancellationToken)
+    {
+        await SettleAsync(cancellationToken);
+        if (!_way.IsLeaving) return;
+
+        while (_way.IsLeaving)
+        {
+            await Task.Delay(_limits.Quiet, _clock.Provider, cancellationToken);
+        }
+
+        await SettleAsync(cancellationToken);
     }
 
     // A script that waits for a timer or a socket asks the network nothing; false when it never wrote

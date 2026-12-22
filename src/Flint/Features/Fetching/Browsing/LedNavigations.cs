@@ -1,0 +1,88 @@
+using Microsoft.Playwright;
+
+namespace Flint.Features.Fetching.Browsing;
+
+/// <summary>
+/// Tells what a click or a key of Flint begins to load apart from what the page loads by itself. Only a script beside
+/// the page's own can: handlers and links run in the same task as the input, and the task it posts then comes right
+/// behind, ahead of any timer. A form is sent in a later one, but asks for its data in this one. A click that only puts
+/// the cursor into a field leads nowhere, whatever the page makes of it.
+/// </summary>
+internal sealed class LedNavigations
+{
+    private const string Leading = "flintLeads";
+
+    private const string Listen =
+        $$"""
+        () => {
+            if (globalThis.isListening) return;
+            globalThis.isListening = true;
+
+            const leads = globalThis.{{Leading}};
+            const fields = 'input:not([type=submit], [type=button], [type=image], [type=reset], [type=checkbox], '
+                + '[type=radio], [type=file], [type=color]), textarea';
+            let input = null;
+            let form = null;
+
+            const isField = node => node instanceof HTMLElement && (node.matches(fields) || node.isContentEditable);
+            const begin = event => {
+                if (!event.isTrusted) return;
+                const isCursor = event instanceof MouseEvent && isField(event.composedPath()[0]);
+                input = isCursor ? null : event;
+                scheduler.postTask(() => { if (input === event) input = null; }, { priority: 'user-blocking' });
+            };
+
+            const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keypress', 'keyup'];
+            for (const type of types) addEventListener(type, begin, true);
+            addEventListener('formdata', event => { if (input) form = event.target; }, true);
+            navigation.addEventListener('navigate', event => {
+                const source = event.sourceElement;
+                const isOfForm = form && source && (source === form || source.form === form);
+                if (input || isOfForm) leads(event.destination.url);
+            });
+        }
+        """;
+
+    // A form is on its way by then, and Chrome tells of it before it answers this
+    private const string WaitForForms = "() => new Promise(done => setTimeout(() => setTimeout(() => done(true))))";
+
+    private readonly PageScripts _scripts;
+
+    private readonly PageWay _way;
+
+    private bool _isBound;
+
+    public LedNavigations(ICDPSession session, PageScripts scripts, PageWay way)
+    {
+        _way = way;
+        _scripts = scripts;
+
+        session.Event("Runtime.bindingCalled").OnEvent += (_, call) =>
+        {
+            if (call!.Value.GetProperty("name").GetString() == Leading)
+                _way.Lead(call.Value.GetProperty("payload").GetString()!);
+        };
+    }
+
+    /// <summary>
+    /// Performs an input on the page that stands there now: until it is over, the page goes to no other site but the
+    /// one the input leads to. `check` is asked once nothing can come in between any more.
+    /// </summary>
+    public async Task PerformAsync(Func<PageHold, Task> check, Func<Task> input)
+    {
+        if (!_isBound) await _scripts.BindAsync(Leading);
+        _isBound = true;
+
+        using var hold = _way.Hold();
+        var isHere = _way.IsAtHome && await hold.FinishesAsync(_scripts.RunAsync<object>(Listen));
+        if (!isHere) throw new PageStrayedException();
+
+        await check(hold);
+        _way.Listen();
+
+        // A page that leaves in the middle of a click takes the element along, and with it the rest of the click
+        if (!await hold.FinishesAsync(input())) throw new PageStrayedException();
+
+        await hold.FinishesAsync(_scripts.RunAsync<bool>(WaitForForms));
+    }
+}

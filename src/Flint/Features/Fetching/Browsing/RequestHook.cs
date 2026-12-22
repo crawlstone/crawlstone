@@ -26,51 +26,26 @@ internal sealed class RequestHook
 
     private readonly string _languages;
 
-    private readonly NamedSite _site;
+    private readonly PageWay _way;
 
-    private readonly Lock _changing = new();
-
-    private Uri _heading;
-
-    // Ends with whatever keeps the page where it is
-    private Task _held = Task.CompletedTask;
-
-    private RequestHook(ICDPSession session, GatewaySession gateway, string frame, VisitPlan plan)
+    private RequestHook(
+        ICDPSession session, GatewaySession gateway, string frame, VisitPlan plan, PageWay way)
     {
+        _way = way;
         _frame = frame;
         _gateway = gateway;
         _session = session;
         _admit = plan.Admit;
         _request = plan.Request;
         _languages = plan.Languages;
-        _heading = plan.Request.Url;
-        _site = new NamedSite(plan.Request.Url);
         _headers = RequestHeaders.ForBrowser(plan.Request.Headers);
-    }
-
-    /// <summary>Where the page itself went last, known before Chrome sends the request.</summary>
-    public Uri Heading
-    {
-        get
-        {
-            lock (_changing) return _heading;
-        }
-    }
-
-    /// <summary>Keeps the page from leaving for another site than the caller's until the result is disposed.</summary>
-    public IDisposable Hold()
-    {
-        var hold = new PageHold();
-        lock (_changing) _held = hold.Ended;
-
-        return hold;
     }
 
     /// <summary>Why the last hop was not allowed, or null.</summary>
     public FlintException? Failure { get; private set; }
 
     public static async Task<RequestHook> AttachAsync(
-        ICDPSession session, GatewaySession gateway, VisitPlan plan)
+        ICDPSession session, GatewaySession gateway, VisitPlan plan, PageWay way)
     {
         var tree = await session.SendAsync("Page.getFrameTree");
         var frame = tree!.Value
@@ -79,8 +54,17 @@ internal sealed class RequestHook
             .GetProperty("id")
             .GetString()!;
 
-        var hook = new RequestHook(session, gateway, frame, plan);
+        var hook = new RequestHook(session, gateway, frame, plan, way);
         session.Event("Fetch.requestPaused").OnEvent += (_, paused) => _ = hook.HandleAsync(paused!.Value);
+        session.Event("Page.frameNavigated").OnEvent += (_, arrived) => hook.OnArrived(arrived!.Value);
+
+        await session.SendAsync("Page.enable");
+
+        // One rendered ahead is shown without a request, too
+        await session.SendAsync("Page.setPrerenderingAllowed", new Dictionary<string, object>
+        {
+            ["isAllowed"] = false
+        });
 
         await session.SendAsync("Fetch.enable", new Dictionary<string, object>
         {
@@ -108,7 +92,7 @@ internal sealed class RequestHook
         {
             var target = paused.GetProperty("request");
             if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url)) return;
-            if (IsPageItself(paused)) await LetGoAsync(url);
+            if (IsPageItself(paused)) await LetGoAsync(TripOf(paused), url);
 
             var headers = HeadersFor(url, target.GetProperty("headers"), IsDocument(paused));
             if (IsFormOfActions(paused)) _gateway.Renew(url);
@@ -118,6 +102,7 @@ internal sealed class RequestHook
         catch (FlintException failure)
         {
             Failure = failure;
+            _way.Refuse(TripOf(paused));
             await RefuseAsync(id);
         }
         catch (Exception exception) when (exception is PlaywrightException or OperationCanceledException)
@@ -126,28 +111,28 @@ internal sealed class RequestHook
         }
     }
 
-    private async Task LetGoAsync(Uri url)
+    private async Task LetGoAsync(string trip, Uri url)
     {
+        _way.Begin(trip, url);
         await _admit(url);
 
-        while (!HasLetGo(url, out var held))
+        while (!_way.TryLeave(trip, url, out var held))
         {
             await held;
         }
     }
 
-    // One step, so whoever holds the page either sees where it goes or has it wait
-    private bool HasLetGo(Uri url, out Task held)
+    private void OnArrived(JsonElement arrived)
     {
-        lock (_changing)
-        {
-            held = _held;
-            if (!held.IsCompleted && !_site.Covers(url)) return false;
+        var frame = arrived.GetProperty("frame");
+        if (frame.GetProperty("id").GetString() != _frame) return;
 
-            _heading = url;
-            return true;
-        }
+        if (Uri.TryCreate(frame.GetProperty("url").GetString(), UriKind.Absolute, out var url))
+            _way.Arrive(frame.GetProperty("loaderId").GetString()!, url);
     }
+
+    // The same for every redirect, and what Chrome names the page by that comes of it
+    private static string TripOf(JsonElement paused) => paused.GetProperty("networkId").GetString()!;
 
     private bool IsPageItself(JsonElement paused) =>
         IsDocument(paused) && paused.GetProperty("frameId").GetString() == _frame;

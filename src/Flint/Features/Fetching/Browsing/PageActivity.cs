@@ -18,8 +18,8 @@ internal sealed class PageActivity
     // What answered with the page Chrome shows now
     private IResponse? _shown;
 
-    // The last one the page didn't follow: it brought nothing, a file, or was broken off
-    private IRequest? _idle;
+    // Those the page didn't follow: they brought nothing, a file, or were broken off
+    private readonly ConcurrentDictionary<string, byte> _idle = new();
 
     private int _started;
 
@@ -47,18 +47,17 @@ internal sealed class PageActivity
     /// <summary>The last answer for the page itself that was no redirect.</summary>
     public IResponse? Response { get; private set; }
 
-    /// <summary>Whether the page stayed where it was when it was told to go there.</summary>
-    public bool HasStayedFrom(Uri address) =>
-        _idle is { } idle
-        && Uri.TryCreate(idle.Url, UriKind.Absolute, out var url)
-        && Uri.Compare(
-            url, address, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0;
+    /// <summary>Whether the page stayed where it was when it last went there.</summary>
+    public bool HasStayedFrom(Uri address) => _idle.ContainsKey(KeyOf(address));
 
     private void OnStarted(IRequest request)
     {
         Interlocked.Increment(ref _started);
         if (Relevant.Contains(request.ResourceType)) _loading[request] = 0;
-        if (IsPageItself(request)) Request = request;
+        if (!IsPageItself(request)) return;
+
+        Request = request;
+        if (Uri.TryCreate(request.Url, UriKind.Absolute, out var url)) _idle.TryRemove(KeyOf(url), out _);
     }
 
     private void OnAnswered(IResponse response)
@@ -67,7 +66,7 @@ internal sealed class PageActivity
         if (IsEventStream(response)) OnEnded(response.Request);
         if (!IsPageItself(response.Request) || IsRedirect(response)) return;
 
-        if (StaysOnPage(response)) _idle = response.Request;
+        if (StaysOnPage(response)) OnStayed(response.Request);
         else Response = response;
     }
 
@@ -80,7 +79,7 @@ internal sealed class PageActivity
     private void OnDownload()
     {
         Response = _shown;
-        _idle = Request;
+        if (Request is { } request) OnStayed(request);
         _download.TrySetResult();
     }
 
@@ -88,8 +87,15 @@ internal sealed class PageActivity
     private void OnFailed(IRequest request)
     {
         OnEnded(request);
-        if (IsPageItself(request)) _idle = request;
+        if (IsPageItself(request)) OnStayed(request);
     }
+
+    private void OnStayed(IRequest request)
+    {
+        if (Uri.TryCreate(request.Url, UriKind.Absolute, out var url)) _idle[KeyOf(url)] = 0;
+    }
+
+    private static string KeyOf(Uri url) => url.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
 
     private void OnEnded(IRequest request) => _loading.TryRemove(request, out _);
 

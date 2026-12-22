@@ -11,6 +11,16 @@ public static class SiteHosts
 
     public const string SubDocs = "sub.docs.test";
 
+    // Two of one domain that Chrome trusts without a certificate, which some of its features ask for
+    public const string TrustedShop = "shop.site.localhost";
+
+    public const string TrustedLogin = "login.site.localhost";
+
+    // One site to Flint, with and without the prefix
+    public const string Bare = "one.site.localhost";
+
+    public const string WithWww = $"www.{Bare}";
+
     private const int NumberedHosts = 500;
 
     public static IReadOnlyList<string> All { get; } =
@@ -19,6 +29,10 @@ public static class SiteHosts
         Docs,
         Other,
         SubDocs,
+        TrustedShop,
+        TrustedLogin,
+        Bare,
+        WithWww,
         .. Enumerable.Range(1, NumberedHosts).Select(Numbered)
     ];
 

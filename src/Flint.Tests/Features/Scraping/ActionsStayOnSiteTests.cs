@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Flint.Tests.Features.Scraping.Support;
@@ -11,7 +12,7 @@ namespace Flint.Tests.Features.Scraping;
 // What a request's actions type can be a password, which is for the site the caller named and for nobody else
 public class ActionsStayOnSiteTests(ActionFixture fixture) : TestBase(fixture), IClassFixture<ActionFixture>
 {
-    private const string NoneRan = "The address led to another site, so no action ran.";
+    private const string NoneRan = "The address led to another site, so no action ran. " + ActionBounds.Advice;
 
     private static Caller Member => new(CallerKind.User, null, "Anna Gruber");
 
