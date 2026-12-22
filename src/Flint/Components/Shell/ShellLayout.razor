@@ -48,7 +48,9 @@
                     else
                     {
                         <BreadcrumbItem Href="@entry.Href">@entry.Title</BreadcrumbItem>
-                        <BreadcrumbItem>Details</BreadcrumbItem>
+                        <BreadcrumbItem>
+                            <SectionOutlet SectionName="@PageHeader.CrumbSection" />
+                        </BreadcrumbItem>
                     }
                 }
                 else

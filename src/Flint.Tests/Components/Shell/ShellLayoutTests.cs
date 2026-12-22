@@ -3,6 +3,7 @@ using Flint.Components.Shell.Navigation;
 using Flint.Components.Shell.Theming;
 using Flint.Tests.Components.Shell.Support;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Tests.Components.Shell;
@@ -74,23 +75,28 @@ public class ShellLayoutTests : ShellTestBase
     public void Given_A_Page_Below_An_Entry_The_Trail_Leads_Back_To_The_Entry()
     {
         // Act
-        var cut = RenderShellAt("/jobs/42");
+        var cut = RenderShellAt("/jobs/42", builder => AddHeader(builder, "Crawl of docs.example"));
 
         // Assert
-        cut.FindAll(".shell-breadcrumbs li").Select(item => item.TextContent.Trim()).Should().Equal("Jobs", "Details");
+        TrailOf(cut).Should().Equal("Jobs", "Crawl of docs.example");
         cut.Find(".shell-breadcrumbs a").GetAttribute("href").Should().Be("/jobs");
+    }
+
+    [Fact]
+    public void Given_A_Section_Under_The_Heading_Of_Its_Entry_The_Trail_Says_The_Sections_Name()
+    {
+        // Act
+        var cut = RenderShellAt("/settings/fetching", builder => AddHeader(builder, "Settings", crumb: "Fetching"));
+
+        // Assert
+        TrailOf(cut).Should().Equal("Settings", "Fetching");
     }
 
     [Fact]
     public void Given_A_Page_Without_An_Entry_The_Top_Bar_Shows_Its_Heading()
     {
         // Act
-        var cut = RenderShellAt("/nowhere", builder =>
-        {
-            builder.OpenComponent<PageHeader>(0);
-            builder.AddComponentParameter(1, nameof(PageHeader.Title), "Page not found");
-            builder.CloseComponent();
-        });
+        var cut = RenderShellAt("/nowhere", builder => AddHeader(builder, "Page not found"));
 
         // Assert
         cut.Find(".shell-breadcrumbs li").TextContent.Trim().Should().Be("Page not found");
@@ -133,5 +139,18 @@ public class ShellLayoutTests : ShellTestBase
         // Assert
         cut.Find("main [role=alert] button").TextContent.Trim().Should().Be("Try again");
         cut.FindAll(".shell-sidebar a").Should().NotBeEmpty();
+    }
+
+    private static IEnumerable<string> TrailOf(IRenderedComponent<IComponent> cut) =>
+        cut
+            .FindAll(".shell-breadcrumbs li")
+            .Select(item => item.TextContent.Trim());
+
+    private static void AddHeader(RenderTreeBuilder builder, string title, string? crumb = null)
+    {
+        builder.OpenComponent<PageHeader>(0);
+        builder.AddComponentParameter(1, nameof(PageHeader.Title), title);
+        builder.AddComponentParameter(2, nameof(PageHeader.Crumb), crumb);
+        builder.CloseComponent();
     }
 }
