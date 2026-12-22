@@ -46,11 +46,15 @@ internal static class BlockSignatures
         {
             HintHeaders = [("x-iinfo", "")],
             HintCookies = ["incap_ses_"],
-            Fragments = [["Incapsula incident ID"]],
 
             // Good pages load it too
             OkFragments = [["_Incapsula_Resource"]],
             MostOkText = 0
+        },
+        new("Imperva")
+        {
+            // The browser shows what the frame of the refusal says
+            OkFragments = [["Incapsula incident ID"]]
         },
         new("Anubis")
         {
@@ -71,6 +75,10 @@ internal static class BlockSignatures
                 ["um mit dem Einkauf fortzufahren", "Amazon.com"],
                 ["Click the button below to continue shopping", "Amazon.com"]
             ]
+        },
+        new("a browser check")
+        {
+            OkFragments = [["checking your browser before"], ["checking your browser", "<script"]]
         },
         new("DuckDuckGo")
         {

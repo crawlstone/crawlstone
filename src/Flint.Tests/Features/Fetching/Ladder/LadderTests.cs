@@ -72,6 +72,39 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Refusal_In_A_Frame_The_Browser_S_Page_Is_One_Too()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html("<iframe src=\"/_Incapsula_Resource\" width=600 height=400></iframe>"))
+            .Answer("/_Incapsula_Resource", SiteAnswers.Html("Request unsuccessful. Incapsula incident ID: 877000-123"));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        TextOf(outcome.Page).Should().Contain("incident ID");
+        outcome.HasPage.Should().BeFalse();
+        outcome.Warnings.Should().Equal("The site refused automated access.");
+    }
+
+    [Fact]
+    public async Task Given_A_Consent_Page_Whose_Dialog_Is_Of_Another_Site_The_Warning_Is_About_Consent()
+    {
+        // Arrange
+        var service = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Redirect("/consent/"))
+            .Answer("/consent/", SiteAnswers.Html($"<iframe src=\"{service.Url("/")}\" width=600 height=400></iframe>"));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.Warnings.Should().Equal("The site showed its consent page instead of the page asked for.");
+    }
+
+    [Fact]
     public async Task Given_A_Page_With_Its_Text_In_The_Script_The_Browser_Gets_It_And_The_Host_Is_Not_Remembered()
     {
         // Arrange

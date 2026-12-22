@@ -147,7 +147,14 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private IEnumerable<string> WarningsAboutContent(FetchedPage page, LadderStep step)
     {
-        if (step.Result is StepResult.Ok && PageJudge.IsConsent(original.Url, page)) yield return Consent;
+        // Its dialog often is a frame of another site, so the page itself may look empty
+        var mayBeConsent = step.Result is StepResult.Ok or StepResult.Empty or StepResult.Unfinished;
+        if (mayBeConsent && PageJudge.IsConsent(original.Url, page))
+        {
+            yield return Consent;
+            yield break;
+        }
+
         if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
         if (step.Result is StepResult.Unfinished) yield return Unfinished;
         if (step.Result is StepResult.NeedsScript) yield return NoScript;

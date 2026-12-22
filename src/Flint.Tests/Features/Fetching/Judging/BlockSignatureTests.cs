@@ -21,6 +21,7 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("HUMAN", 403, "<div id=\"px-captcha\"></div>")]
     [InlineData("HUMAN", 403, "<script src=\"https://captcha.px-cdn.net/PX1/captcha.js\"></script>")]
     [InlineData("Imperva", 200, "<iframe src=\"/_Incapsula_Resource?x=1\"></iframe>")]
+    [InlineData("Imperva", 200, "<div>Request unsuccessful. Incapsula incident ID: 1-2</div>")]
     [InlineData("Imperva", 403, "Request unsuccessful. Incapsula incident ID: 1-2")]
     [InlineData("Anubis", 200, "<script id=\"anubis_challenge\" type=\"application/json\">{}</script>")]
     [InlineData("Fastly", 200, "<title>Client Challenge</title><script src=\"/_fs-ch-1T1/script.js\"></script>")]
@@ -31,6 +32,8 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("Amazon", 200, "<form method=\"get\" action=\"/errors/validateCaptcha\"><button></button></form>")]
     [InlineData("Amazon", 200, "<h4>Klicke auf die Schaltfläche unten, um mit dem Einkauf fortzufahren</h4> © Amazon.com, Inc.")]
     [InlineData("Amazon", 503, "<h4>Click the button below to continue shopping</h4> © Amazon.com, Inc.")]
+    [InlineData("a browser check", 200, "<h1>Checking your browser before accessing forum.example</h1>")]
+    [InlineData("a browser check", 200, "<p>Checking your browser ...</p><script>go()</script>")]
     [InlineData("DuckDuckGo", 202, "<script src=\"/anomaly.js\"></script>")]
     [InlineData("DuckDuckGo", 202, "<form id=\"challenge-form\"></form>")]
     [InlineData("a network filter", 403, "We detected automated queries from your network")]
@@ -53,6 +56,7 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("<p>Sign in to go on</p><script src=\"/_fs-ch-1T1/script.js\"></script>")]
     [InlineData("<title>Client Challenge</title><p>Our coaches welcome every client to the winter challenge.</p>")]
     [InlineData("<h1>Access Denied</h1><p>A film of 1998</p>")]
+    [InlineData("<p>Trouble with a page? Start by checking your browser and its version.</p>")]
     [InlineData("<p>We have seen unusual traffic on the A1 today.</p>")]
     public void Given_A_Short_Page_With_Something_Of_A_Wall_It_Is_No_Refusal(string body)
     {
