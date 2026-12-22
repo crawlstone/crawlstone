@@ -1,3 +1,4 @@
+using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Features.ApiKeys.Support;
 using System.Text.Json.Nodes;
 using Alba;
@@ -139,8 +140,8 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var scrape = () => ScrapeAsync(With(site, new ClickAction { Selector = selector }));
 
         // Assert
-        var failure = await scrape.Should().ThrowAsync<FlintException>();
-        failure.Which.Error.Message.Should().Be(message);
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be(message);
         var next = await ScrapeAsync(With(site, new WaitAction { Milliseconds = 1 }));
         next.Markdown.Should().Contain("Order form");
     }
@@ -159,8 +160,8 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var scrape = () => ScrapeAsync(With(site, new ScriptAction { Source = source }));
 
         // Assert
-        var failure = await scrape.Should().ThrowAsync<FlintException>();
-        failure.Which.Error.Message.Should().Be($"actions[0] (script) {why}");
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be($"actions[0] (script) {why}");
     }
 
     [Fact]
@@ -173,8 +174,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var scrape = () => ScrapeAsync(request);
 
         // Assert
-        var failure = await scrape.Should().ThrowAsync<FlintException>();
-        failure.Which.Error.Code.Should().Be(ErrorCode.BlockedAddress);
+        await scrape.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
     }
 
     [Fact]
@@ -188,9 +188,8 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var scrape = () => ScrapeAsync(With(site, new ClickAction { Selector = "#file" }));
 
         // Assert
-        var failure = await scrape.Should().ThrowAsync<FlintException>();
-        failure.Which.Error.Message.Should()
-            .Be("actions[0] (click `#file`) started a download, which Flint refuses.");
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be("actions[0] (click `#file`) started a download, which Flint refuses.");
     }
 
     [Fact]
@@ -263,8 +262,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var scrape = () => ScrapeAsync(request);
 
         // Assert
-        var failure = await scrape.Should().ThrowAsync<FlintException>();
-        failure.Which.Error.Code.Should().Be(ErrorCode.NotCached);
+        await scrape.Assert.FailsWithAsync(ErrorCode.NotCached);
     }
 
     private SiteHost ActionSite() => Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Html));
