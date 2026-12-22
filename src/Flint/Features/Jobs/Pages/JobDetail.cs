@@ -19,6 +19,11 @@ internal sealed class JobDetail(
 
     internal const int MostLinks = 500;
 
+    // Longer ones are no address anybody opens, and a site can fill a sheet with them
+    private const int MostOfAddress = 2_000;
+
+    private const int MostOfTitle = 500;
+
     internal const int MostDeliveries = 100;
 
     private const string NoSuchJob = "This job no longer exists.";
@@ -135,7 +140,7 @@ internal sealed class JobDetail(
         var content = new JobPageContent
         {
             Page = RowOf(page),
-            Title = page.Title,
+            Title = page.Title is { } title ? Cut(title, MostOfTitle) : null,
             FetchedAt = page.FetchedAt,
             IsContentGone = result is null && page.State is JobPageState.Completed
         };
@@ -257,23 +262,38 @@ internal sealed class JobDetail(
         var request = requests.Open<BatchRequest>(job);
         if (job.ExpiresAt <= time.GetUtcNow()) return (RunAgainPlan.Impossible(PagesDeleted), null);
 
-        var urls = await session
-            .Query<JobPage>()
-            .Where(page => page.JobId == job.Id)
-            .OrderBy(page => page.Ordinal)
-            .ToListAsync(cancellationToken);
-        if (urls.Count == 0) return (RunAgainPlan.Impossible("This batch had no address that could be scraped."), null);
+        var count = await session.Query<JobPage>().CountAsync(page => page.JobId == job.Id, cancellationToken);
+        if (count == 0) return (RunAgainPlan.Impossible("This batch had no address that could be scraped."), null);
 
-        var again = request with
-        {
-            Urls = [.. urls.Select(page => page.Url.AbsoluteUri)]
-        };
         var plan = PlanOf(job, request.Scrape, request.Webhook) with
         {
-            Addresses = urls.Count
+            Addresses = count
         };
 
-        return (plan, (caller, ct) => starter.StartBatchAsync(again, caller, key: null, ct, job.Facade));
+        return (plan, StartAsync);
+
+        async Task<JobReference> StartAsync(Caller caller, CancellationToken ct)
+        {
+            var again = request with
+            {
+                Urls = await AddressesOfAsync(job.Id, ct)
+            };
+
+            return await starter.StartBatchAsync(again, caller, key: null, ct, job.Facade);
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> AddressesOfAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var urls = await session
+            .Query<JobPage>()
+            .Where(page => page.JobId == jobId)
+            .OrderBy(page => page.Ordinal)
+            .Select(page => page.Url)
+            .ToListAsync(cancellationToken);
+
+        return [.. urls.Select(url => url.AbsoluteUri)];
     }
 
     private static RunAgainPlan PlanOf(Job job, ScrapeOptions scrape, JobWebhook? webhook) =>
@@ -307,7 +327,7 @@ internal sealed class JobDetail(
         return content with
         {
             Texts = TextsOf(result),
-            Links = [.. links.Take(MostLinks)],
+            Links = Shown(links),
             LinkCount = links.Count,
             Screenshots =
             [
@@ -317,6 +337,19 @@ internal sealed class JobDetail(
             Pdfs = [.. result.Actions?.Pdfs.Select(file => file.Url) ?? []],
             Warnings = result.Warnings
         };
+    }
+
+    private static List<Uri> Shown(IReadOnlyList<Uri> links)
+    {
+        var length = 0;
+
+        return
+        [
+            .. links
+                .Where(link => link.AbsoluteUri.Length <= MostOfAddress)
+                .Take(MostLinks)
+                .TakeWhile(link => (length += link.AbsoluteUri.Length) <= MostCharacters)
+        ];
     }
 
     private static Uri? HttpAddressOf(string? address) =>
@@ -343,16 +376,16 @@ internal sealed class JobDetail(
         {
             if (string.IsNullOrEmpty(text)) return;
 
-            texts.Add(new PageText(title, language, Cut(text), text.Length > MostCharacters));
+            texts.Add(new PageText(title, language, Cut(text, MostCharacters), text.Length > MostCharacters));
         }
     }
 
-    private static string Cut(string text)
+    private static string Cut(string text, int most)
     {
-        if (text.Length <= MostCharacters) return text;
+        if (text.Length <= most) return text;
 
         // Not between the halves of a pair, which would leave a character nobody can read
-        var length = char.IsHighSurrogate(text[MostCharacters - 1]) ? MostCharacters - 1 : MostCharacters;
+        var length = char.IsHighSurrogate(text[most - 1]) ? most - 1 : most;
 
         return text[..length];
     }

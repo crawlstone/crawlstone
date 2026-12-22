@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Flint.Features.Content;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Pages;
@@ -190,6 +191,32 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         content.Links.Select(link => link.ToString()).Should().Equal("https://example.org/a");
         content.Title.Should().Be("Preisliste");
         content.IsContentGone.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_Links_Without_End_Only_As_Many_As_A_Sheet_Holds_Come_With_Their_True_Count()
+    {
+        // Arrange
+        var site = NewSite();
+        var path = new string('a', 1_000);
+        site.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url) with
+        {
+            Links =
+            [
+                new($"https://example.org/{new string('b', 2_000)}", "Long"),
+                .. Enumerable.Range(1, 300).Select(number => new PageLink($"https://example.org/{path}{number}", "A"))
+            ]
+        });
+        var id = await EndedBatchAsync(site, 1);
+        var pages = await PagesOfAsync(id);
+
+        // Act
+        var content = await Detail.ReadPageAsync(id, pages[0].Id, Ct);
+
+        // Assert
+        content!.LinkCount.Should().Be(301);
+        content.Links.Sum(link => link.AbsoluteUri.Length).Should().BeInRange(98_000, 100_000);
+        content.Links.Should().OnlyContain(link => link.AbsoluteUri.Length <= 2_000);
     }
 
     [Fact]

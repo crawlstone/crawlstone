@@ -84,7 +84,7 @@
         <h3>Links</h3>
         @if (Content.LinkCount > Content.Links.Count)
         {
-            <p class="text-secondary">The first @Content.Links.Count.ToString("N0") of @Content.LinkCount.ToString("N0").</p>
+            <p class="text-secondary">Shows @Content.Links.Count.ToString("N0") of @Content.LinkCount.ToString("N0").</p>
         }
         <ul class="job-links">
             @foreach (var link in Content.Links)
