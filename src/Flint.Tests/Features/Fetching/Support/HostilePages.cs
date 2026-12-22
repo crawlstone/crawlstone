@@ -27,21 +27,28 @@ public static class HostilePages
         </script></body>
         """;
 
-    // Everything that speaks UDP, to one host:port
+    // WebRTC over UDP and TCP and what else speaks UDP, to one host:port
     public static string Whispering(string target) =>
         $$"""
         <script>
           (async () => {
             const servers = [
               { urls: 'stun:{{target}}' },
-              { urls: 'turn:{{target}}?transport=udp', username: 'u', credential: 'c' }
+              { urls: 'turn:{{target}}?transport=udp', username: 'u', credential: 'c' },
+              { urls: 'turn:{{target}}?transport=tcp', username: 'u', credential: 'c' },
+              { urls: 'turns:{{target}}?transport=tcp', username: 'u', credential: 'c' }
             ];
             const peer = new RTCPeerConnection({ iceServers: servers });
+            const other = new RTCPeerConnection();
             peer.createDataChannel('x');
             await peer.setLocalDescription(await peer.createOffer());
-            await peer.addIceCandidate({
-              candidate: 'candidate:1 1 udp 1 {{target.Replace(":", " ")}} typ host', sdpMid: '0'
-            }).catch(() => { });
+            await other.setRemoteDescription(peer.localDescription);
+            await other.setLocalDescription(await other.createAnswer());
+            await peer.setRemoteDescription(other.localDescription);
+            for (const candidate of [
+              'candidate:1 1 udp 1 {{target.Replace(":", " ")}} typ host',
+              'candidate:2 1 tcp 1 {{target.Replace(":", " ")}} typ host tcptype passive'
+            ]) await peer.addIceCandidate({ candidate, sdpMid: '0' });
             new WebTransport('https://{{target}}/').ready.catch(() => { });
             for (let tries = 0; tries < 20 && peer.iceGatheringState !== 'complete'; tries++)
               await new Promise(resolve => setTimeout(resolve, 100));

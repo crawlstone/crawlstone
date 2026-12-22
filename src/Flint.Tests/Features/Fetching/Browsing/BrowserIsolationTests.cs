@@ -32,11 +32,14 @@ public class BrowserIsolationTests : BrowserPoolTestBase
     }
 
     [Fact]
-    public async Task Given_Protocols_Over_Udp_Nothing_Leaves_Chrome()
+    public async Task Given_Protocols_That_Are_No_Http_Nothing_Leaves_Chrome()
     {
         // Arrange
-        using var listener = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
-        var target = $"127.0.0.1:{((IPEndPoint)listener.Client.LocalEndPoint!).Port}";
+        using var overTcp = new TcpListener(IPAddress.Loopback, 0);
+        overTcp.Start();
+        var port = ((IPEndPoint)overTcp.LocalEndpoint).Port;
+        var target = $"127.0.0.1:{port}";
+        using var overUdp = new UdpClient(new IPEndPoint(IPAddress.Loopback, port));
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(HostilePages.Whispering(target)));
 
         var insecure = new BrowserNewContextOptions
@@ -50,7 +53,8 @@ public class BrowserIsolationTests : BrowserPoolTestBase
         await RunAsync(lease.Context, host.SecureUrl("/"));
 
         // Assert
-        listener.Available.Should().Be(0);
+        overUdp.Available.Should().Be(0);
+        overTcp.Pending().Should().BeFalse();
     }
 
     [Fact]
