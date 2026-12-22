@@ -77,6 +77,25 @@ public class ScrapeDraftTests : UnitTestBase
             "actions[0]");
     }
 
+    [Theory]
+    [InlineData("", "Enter how long to wait.")]
+    [InlineData("1s", "Enter a whole number.")]
+    public void Given_A_Wait_Without_A_Number_It_Says_So_And_Its_Address_Has_None(string typed, string problem)
+    {
+        // Arrange
+        var problems = new DraftProblems();
+        var wait = new ActionDraft(ActionKind.Wait) { Milliseconds = typed };
+
+        // Act
+        wait.Read(problems, "field");
+        var read = ActionDraft.Of(wait.WithoutSecrets())!;
+
+        // Assert
+        problems.ByField["field"].Should().Be(problem);
+        read.Kind.Should().Be(ActionKind.Wait);
+        read.Milliseconds.Should().BeEmpty();
+    }
+
     [Fact]
     public void Given_A_Screenshot_Without_The_Browser_The_Mode_Is_Named()
     {

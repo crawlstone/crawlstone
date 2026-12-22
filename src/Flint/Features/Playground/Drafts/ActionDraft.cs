@@ -27,7 +27,7 @@ public sealed class ActionDraft(ActionKind kind)
         {
             ActionKind.Wait => new WaitAction
             {
-                Milliseconds = problems.Number(field, Milliseconds) ?? 0
+                Milliseconds = ReadWait(problems, field)
             },
             ActionKind.WaitFor => new WaitAction
             {
@@ -91,9 +91,9 @@ public sealed class ActionDraft(ActionKind kind)
             {
                 Selector = selector
             },
-            WaitAction { Milliseconds: { } milliseconds } => new(ActionKind.Wait)
+            WaitAction wait => new(ActionKind.Wait)
             {
-                Milliseconds = DraftProblems.Written(milliseconds)
+                Milliseconds = wait.Milliseconds is { } milliseconds ? DraftProblems.Written(milliseconds) : ""
             },
             ClickAction click => new(ActionKind.Click)
             {
@@ -130,6 +130,13 @@ public sealed class ActionDraft(ActionKind kind)
             ScrapeAction => new(ActionKind.Scrape),
             _ => null
         };
+
+    private int? ReadWait(DraftProblems problems, string field)
+    {
+        problems.Text(field, Milliseconds, "Enter how long to wait.");
+
+        return problems.Number(field, Milliseconds);
+    }
 
     private static string? OrNull(string text) =>
         string.IsNullOrWhiteSpace(text)
