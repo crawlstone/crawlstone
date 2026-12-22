@@ -20,7 +20,8 @@ public class NavigationFailuresTests : UnitTestBase
 
         // Assert
         failure.Error.Code.Should().Be(expected);
-        failure.Error.Message.Should().Contain(Url.Host).And.NotContain("ERR_");
+        failure.Error.Message.Should().Contain(Url.Host);
+        failure.Error.Message.Should().NotContain("ERR_");
     }
 
     [Theory]

@@ -140,11 +140,8 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         // Arrange
         var answer = SiteAnswers.Bytes(await File.ReadAllBytesAsync(Font, Ct), "font/woff2");
         var prompt = Lettered(answer);
-        var slow = Lettered(async context =>
-        {
-            await Task.Delay(LateFont, TimeProvider.System, context.RequestAborted);
-            await answer(context);
-        });
+        var release = new TaskCompletionSource();
+        var slow = Lettered(SiteAnswers.Held(release.Task, answer)).Answer("/release", SiteAnswers.Opens(release));
 
         // Act
         var expected = await LoadAsync(PageAt(prompt.Url("/"), needs => needs with { Screenshot = FullPage }));
@@ -162,7 +159,6 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         var host = Lettered(SiteAnswers.HeadersOf("font/woff2", never.Task));
 
         // Act
-        // Well before the gateway would end the silent connection
         var loading = LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
         var page = await loading.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
 
@@ -219,10 +215,10 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     public async Task Given_A_Font_Inside_The_Network_Nothing_Asks_For_It()
     {
         // Arrange
-        const string inside = "/inside.woff2";
+        var inside = new UriBuilder("http", "127.0.0.1", Site.Port, "/inside.woff2").Uri;
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(
             $$"""
-            <style>@font-face { font-family: own; src: url(http://127.0.0.1:{{Site.Port}}{{inside}}) }
+            <style>@font-face { font-family: own; src: url({{inside}}) }
             body { font-family: own }</style>{{Pages.Article}}
             """));
 
@@ -231,17 +227,17 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
 
         // Assert
         page.Screenshot.Should().NotBeNull();
-        Site.Requests.Should().NotContain(request => request.Path == inside);
+        Site.Requests.Should().NotContain(request => request.Path == inside.AbsolutePath);
     }
 
-    // A page in letters of its own
+    // A page in letters of its own, which tells the site once it was quiet for a while
     private SiteHost Lettered(RequestDelegate font) =>
         Site.NewHost()
             .Answer(FontPath, font)
             .Answer("/", SiteAnswers.Html(
                 $$"""
                 <style>@font-face { font-family: own; src: url({{FontPath}}) } body { font-family: own, serif }</style>
-                {{Pages.Article}}
+                {{Pages.Article}}<script>setTimeout(() => fetch('/release'), {{LateFont.TotalMilliseconds}})</script>
                 """));
 
     private async Task<FetchedPage> ShootAsync(ScreenshotSpec spec, int height)
