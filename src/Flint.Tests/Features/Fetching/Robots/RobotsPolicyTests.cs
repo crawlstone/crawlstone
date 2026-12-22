@@ -456,6 +456,98 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         host.Paths.Should().Equal("/robots.txt");
     }
 
+    [Theory]
+    [InlineData(402)]
+    [InlineData(403)]
+    [InlineData(451)]
+    public async Task Given_A_Refusal_That_A_Proxy_Carried_The_Rules_Of_The_Site_Still_Count(int status)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            RefuseWith = status
+        };
+
+        var host = Site.NewHost().Robots(Everything);
+        await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"));
+
+        // Assert
+        verdict.IsAllowed.Should().BeFalse();
+    }
+
+    // As when a proxy sends everybody to a page of its own that asks for money
+    [Fact]
+    public async Task Given_A_Carried_Redirect_To_A_Refusal_The_Rules_Of_The_Site_Still_Count()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var refusal = Site.NewHost().Answer("/", SiteAnswers.Status(402));
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.InTurn(
+            SiteAnswers.Redirect(refusal.SecureUrl("/")),
+            SiteAnswers.Text(Everything)));
+
+        await CheckAsync(host.Url("/"), Through(proxy.Address), skipTls: true);
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"), skipTls: true);
+
+        // Assert
+        verdict.IsAllowed.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(404)]
+    [InlineData(410)]
+    public async Task Given_No_Robots_Txt_Behind_A_Proxy_The_Next_Fetch_Knows_It(int status)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(status));
+        await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Act
+        await CheckAsync(host.Url("/"));
+
+        // Assert
+        host.Paths.Should().Equal("/robots.txt");
+    }
+
+    [Fact]
+    public async Task Given_A_Refusal_Through_A_Tunnel_The_Next_Fetch_Knows_It()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(403));
+        await CheckAsync(host.SecureUrl("/"), Through(proxy.Address), skipTls: true);
+
+        // Act
+        await CheckAsync(host.SecureUrl("/"), skipTls: true);
+
+        // Assert
+        host.Paths.Should().Equal("/robots.txt");
+    }
+
+    [Theory]
+    [InlineData(59, 1)]
+    [InlineData(61, 2)]
+    public async Task Given_A_Refusal_That_A_Proxy_Carried_It_Asks_Again_After_A_Minute(int seconds, int asked)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(403));
+        await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(seconds));
+        await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Assert
+        host.Paths.Should().HaveCount(asked);
+    }
+
     [Fact]
     public async Task Given_A_Failure_It_Does_Not_Outlive_A_Restart()
     {
@@ -550,8 +642,8 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
 
     private static Egress Through(Uri proxy) => Egress.Through(EgressProxies.At(proxy));
 
-    private Task<RobotsVerdict> CheckAsync(Uri url, Egress? egress = null) =>
+    private Task<RobotsVerdict> CheckAsync(Uri url, Egress? egress = null, bool skipTls = false) =>
         Host.Services
             .GetRequiredService<RobotsPolicy>()
-            .CheckAsync(url, new RobotsAccess(egress ?? Egress.Direct, SkipTls: false), Ct);
+            .CheckAsync(url, new RobotsAccess(egress ?? Egress.Direct, skipTls), Ct);
 }

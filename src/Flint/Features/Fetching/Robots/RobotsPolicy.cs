@@ -31,6 +31,9 @@ internal sealed class RobotsPolicy(
 
     private static readonly TimeSpan FailureLifetime = TimeSpan.FromMinutes(10);
 
+    // Long enough to spare a crawl a request per page, and soon over when it was the proxy that refused
+    private static readonly TimeSpan DoubtLifetime = TimeSpan.FromMinutes(1);
+
     // How long a site may take to accept a connection once it left robots.txt unanswered
     private static readonly TimeSpan DialLimit = TimeSpan.FromSeconds(2);
 
@@ -90,9 +93,15 @@ internal sealed class RobotsPolicy(
         return await pending.Value.WaitAsync(cancellationToken);
     }
 
-    // Neither rules read for the agent of a changed setting are of use, nor, through a proxy, what failed without one
     private KnownRobots? Remembered(string id, RobotsAccess access) =>
-        _known.Find(id) is { } known
+        FindUsable(id, access)
+        ?? (access.Egress.Proxy is { } proxy
+            ? FindUsable(KeyOf(id, proxy), access)
+            : null);
+
+    // Neither rules read for the agent of a changed setting are of use, nor, through a proxy, what failed without one
+    private KnownRobots? FindUsable(string key, RobotsAccess access) =>
+        _known.Find(key) is { } known
         && known.Agent == options.CurrentValue.RobotsAgent
         && (known.Failure is null || access.Egress.Proxy is null)
             ? known
@@ -106,9 +115,9 @@ internal sealed class RobotsPolicy(
             if (Remembered(id, access) is { } known) return known;
 
             var agent = options.CurrentValue.RobotsAgent;
-            var entry = await LoadOrFetchEntryAsync(id, url, access);
-            var robots = new KnownRobots(agent, entry.Failure, RobotsFile.Parse(entry.Content, agent));
-            if (IsForAll(entry, access)) _known.Store(id, robots, entry.ExpiresAt);
+            var reading = await LoadOrFetchEntryAsync(id, url, access);
+            var robots = new KnownRobots(agent, reading.Entry.Failure, RobotsFile.Parse(reading.Entry.Content, agent));
+            Remember(id, access, reading, robots);
 
             return robots;
         }
@@ -118,27 +127,35 @@ internal sealed class RobotsPolicy(
         }
     }
 
-    // What failed behind a proxy may be the proxy's fault, and the next one may do better
-    private static bool IsForAll(RobotsEntry entry, RobotsAccess access) =>
-        entry.Failure is null || access.Egress.Proxy is null;
+    // What a proxy may have said itself holds for that proxy alone, and a failure not even there
+    private void Remember(string id, RobotsAccess access, Reading reading, KnownRobots robots)
+    {
+        if (reading.IsOfSite)
+            _known.Store(id, robots, reading.Entry.ExpiresAt);
+        else if (robots.Failure is null && access.Egress.Proxy is { } proxy)
+            _known.Store(KeyOf(id, proxy), robots, reading.Entry.ExpiresAt);
+    }
 
-    private async Task<RobotsEntry> LoadOrFetchEntryAsync(string id, Uri url, RobotsAccess access)
+    // The user as well, since a seller may have one address for all its customers
+    private static string KeyOf(string id, EgressProxy proxy) => $"{id} {proxy.Address} {proxy.User}";
+
+    private async Task<Reading> LoadOrFetchEntryAsync(string id, Uri url, RobotsAccess access)
     {
         await using var session = store.LightweightSession();
         var known = await session.LoadAsync<RobotsEntry>(id);
-        if (known is { Failure: null } && known.ExpiresAt > time.GetUtcNow()) return known;
+        if (known is { Failure: null } && known.ExpiresAt > time.GetUtcNow()) return new Reading(known, IsOfSite: true);
 
         // A failure stays in memory: stored, it would outlive a restart that corrects the way out
-        var entry = await FetchAsync(id, url, access);
-        if (entry.Failure is not null) return entry;
+        var reading = await FetchAsync(id, url, access);
+        if (reading.Entry.Failure is not null || !reading.IsOfSite) return reading;
 
-        session.Store(entry);
+        session.Store(reading.Entry);
         await session.SaveChangesAsync();
 
-        return entry;
+        return reading;
     }
 
-    private async Task<RobotsEntry> FetchAsync(string id, Uri url, RobotsAccess access)
+    private async Task<Reading> FetchAsync(string id, Uri url, RobotsAccess access)
     {
         var visit = new HttpVisit(url, access.Egress, Limit)
         {
@@ -147,27 +164,30 @@ internal sealed class RobotsPolicy(
         };
 
         var asked = url;
+        var isCarried = false;
         using var timeout = new CancellationTokenSource(FetchLimit, clock.Provider);
 
         try
         {
             var answer = await redirects.FollowAsync(visit, EnterFreely, timeout.Token);
-            return EntryOf(id, answer);
+            return ReadingOf(id, answer, isCarried, access);
         }
         catch (FlintException exception) when (IsOfFile(exception, asked, url))
         {
-            return Failed(id, $"could not be read: {exception.Message}");
+            return Failed(id, $"could not be read: {exception.Message}", access);
         }
         catch (OperationCanceledException)
         {
             await EnsureReachableAsync(asked, access.Egress);
-            return Failed(id, $"did not answer within {FetchLimit.TotalSeconds:0} seconds");
+            return Failed(id, $"did not answer within {FetchLimit.TotalSeconds:0} seconds", access);
         }
 
         // Outside the gate: a page that waits for this answer would otherwise wait behind the pages that wait for it
         Task<IDisposable?> EnterFreely(Uri hop, bool isNewOrigin, CancellationToken cancellationToken)
         {
             asked = hop;
+            isCarried |= access.Egress.Proxy?.Carries(hop) ?? false;
+
             return Task.FromResult<IDisposable?>(null);
         }
     }
@@ -195,28 +215,41 @@ internal sealed class RobotsPolicy(
         }
     }
 
-    private RobotsEntry EntryOf(string id, HttpAnswer answer)
+    private Reading ReadingOf(string id, HttpAnswer answer, bool isCarried, RobotsAccess access)
     {
-        if (answer.StatusCode is 429 or >= 500) return Failed(id, $"answered {answer.StatusCode}");
+        if (answer.StatusCode is 429 or >= 500) return Failed(id, $"answered {answer.StatusCode}", access);
 
         // Postgres stores no NUL character, and a file with one is broken anyway
         var content = answer.IsSuccess
             ? Encoding.UTF8.GetString(answer.Body).Replace("\0", "", StringComparison.Ordinal)
             : "";
 
-        return new RobotsEntry
+        var isOfSite = !isCarried || IsWordOfSite(answer);
+        var entry = new RobotsEntry
         {
             Id = id,
             Content = content,
-            ExpiresAt = time.GetUtcNow() + Lifetime
+            ExpiresAt = time.GetUtcNow() + (isOfSite ? Lifetime : DoubtLifetime)
         };
+
+        return new Reading(entry, isOfSite);
     }
 
-    private RobotsEntry Failed(string id, string what) =>
-        new()
+    // A proxy refuses with a status of its own, a 402 or a 403 for example, also behind a redirect of its own
+    private static bool IsWordOfSite(HttpAnswer answer) => answer.IsSuccess || answer.StatusCode is 404 or 410;
+
+    // What failed behind a proxy may be the proxy's fault, and the next one may do better
+    private Reading Failed(string id, string what, RobotsAccess access)
+    {
+        var entry = new RobotsEntry
         {
             Id = id,
             Failure = $"robots.txt {what}, so the page may not be fetched",
             ExpiresAt = time.GetUtcNow() + FailureLifetime
         };
+
+        return new Reading(entry, IsOfSite: access.Egress.Proxy is null);
+    }
+
+    private sealed record Reading(RobotsEntry Entry, bool IsOfSite);
 }
