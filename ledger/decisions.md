@@ -391,3 +391,23 @@ All accepted, for S15 before its own work; it owns F:Searching for them.
   with 50 tests at once and 100 claims per instance. Without a test page a suspicion has no effect: confirmed.
 - **D72 → S28.** An instance that ends in the middle of an import loses its queued tests. Whether a site's 407 makes .NET send a stored
   password through a proxy that never asked for one is open; the F3 review looks at it.
+
+## Review of F3 (2026-12-22)
+
+RF3-1, 2, 3, 5 and 6 go to fix slice F5 (strong, xhigh) in the next free slot; RF3-4 and RF3-7 to S11 before its own work. Paths under `Features/`.
+
+- **RF3-1, high.** `Proxies/Checking/ProxyCheckQueue.cs:50`, `Proxies/Health/ProxyHealth.cs:95`: an id leaves the queue when its test starts,
+  so tests of one proxy overlap and each failure doubles the rest. An id stays known until its result is written; a suspicion tests no
+  proxy that is resting, on any instance; claimed wake tests still run. Test: many suspicions at once give one test and one rest.
+- **RF3-2.** A failed test after a suspicion counts toward `FailuresToRest` instead of resting at once, since a site can use up a proxy's
+  connections. A flood of suspicions costs a bounded number of tests per proxy and time.
+- **RF3-3.** `Proxies/Importing/ProxyLineParser.cs:22,50`: with a scheme, the address is what stands behind the last `@`. A bare line whose
+  sides both read as an address is refused without quoting it, dotted names included; this changes R10-3. Never store what may be a password as
+  host or port.
+- **RF3-4 → S11.** `Fetching/Judging/ScriptText.cs:77`: literals in scripts written without spaces (Chinese, Japanese, Thai) count too.
+- **RF3-5.** `Fetching/Http/PoolWebProxy.cs:13`: over a plain-http proxy to a plain-http page, a site's 407 can make .NET resend with the
+  proxy's password, which reaches the site if the proxy forwards the header. Reproduce it first with the test proxy. Then a site must never
+  receive it: the smallest fix that proves it, without breaking proxies that ask for a password. No such fix: say so, keep the finding for S28.
+- **RF3-6.** `Fetching/Http/HttpTunnel.cs:24`: a proxy that accepts and closes counts as failed once no tunnel has opened within `Memory`,
+  as D71 assumed.
+- **RF3-7 → S11.** `Fetching/Judging/ScriptText.cs:34`: an escaped slash in a regex, or a quote in one, doesn't hide the rest of a script.

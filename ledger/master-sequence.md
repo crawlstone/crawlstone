@@ -28,8 +28,9 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | landed 32054ee..c8e2552, 3216 tests, UX passed by D57, reviewed |
 | F4 | Fixes R9-1 to R9-7: pointer events, chosen items, JS modules | `decisions.md` | `src/Flint/Components/`, `src/Flint/wwwroot/`, tests of them, `tools/qa/` | S09 | feature | |
 | S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | landed 2c48a06..6c8a34d, 2778 tests, reviewed |
-| F3 | Fixes R10-1 to R10-10: a site can rest a proxy, import, health | `decisions.md` | F:Proxies, F:Fetching | S10 | escalated defect | landed a94b80b..e382fd2, 3480 tests |
-| S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, F3 | feature | |
+| F3 | Fixes R10-1 to R10-10: a site can rest a proxy, import, health | `decisions.md` | F:Proxies, F:Fetching | S10 | escalated defect | landed a94b80b..e382fd2, 3480 tests, reviewed |
+| F5 | Fixes RF3-1 to RF3-3, RF3-5, RF3-6: overlapping proxy tests, import, credentials | `decisions.md` | F:Proxies, `src/Flint/Features/Fetching/Http/`, `src/Flint.Tests/Features/Fetching/Http/` | F3 | escalated defect | |
+| S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching without `Http/` while F5 runs, F:Compat, F:Scraping | S08, F3 | feature | |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping; for R12 F:Content | S06, S02 | feature | |
 | S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
