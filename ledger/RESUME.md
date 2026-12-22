@@ -134,15 +134,16 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   image of `PageThroughProxyTests` (tag it `gogost/gost:3.3.3`).
 - Run `scripts/dev-services.sh` from the main checkout only: elsewhere it recreates the shared SearXNG.
 - Everything runs as root here, so file modes prove nothing.
-- The VM's Chrome can be newer than Flint's, which turns one `BrowserRequestTests` test red (D70). Unzip the version of the `Dockerfile`
-  (`ARG CHROME_VERSION`, its URL and checksum) into the session's scratchpad and name it in every brief as `CHROME_PATH`.
+- Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
+  `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
 ## Latest state (2026-12-22)
 
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, S22, S29A, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
-- S23 in slot 3: UX23-9 to 12 being fixed, then land without a third look, then its code reviewer (feature, medium).
-- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX BLOCK, UX26-1 to 8 being fixed; then a second UX
+- S23 in slot 3: UX23-9 to 12 fixed. D121 and UX23-13 in a small run once F13 has landed; then rebase, whole suite, land without a third UX look, then
+  its code reviewer (feature, medium).
+- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX26-1 to 8 fixed (`c9b2cac`); then a second UX
   look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and the fixes of S23.
 - S22 has landed and is reviewed: four high findings, F17.

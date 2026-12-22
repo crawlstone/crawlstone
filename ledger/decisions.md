@@ -905,3 +905,11 @@ three builders run here. Paths under `Features/ApiKeys/Pages/`.
 - **RS22-6.** Revoke, rename and limit stay open while they run, so that a failure is told.
 - **RS22-7 → F16.** `KeyLimit.cs:16`: "1,5" is refused, not read as 15.
 - The same two traps (RS22-2, RS22-4) were sent to the running fixes of S23, for the signing secret.
+
+## S26 and S23 handed back again (2026-12-22)
+
+- UX26-1 to 8 and UX23-9 to 12 are fixed, the forms of RS22-2 and RS22-4 for the signing secret too. S26 waits for its second UX look.
+- **D121.** This replaces the last part of D114: `Features/Settings` names no feature above it (S28A's `FeatureLayerTests` is right). Settings gets a contract
+  for rotating a secret, `WebhookSecret` implements it, Jobs registers it. A small run in S23's worktree does it once F13 has landed; no exemption
+  in the test. **UX23-13** goes with it: leaving the page with a new signing secret on screen asks first, as RS22-5.
+- **D122.** Since S27A the image has Chrome 159: `CHROME_PATH=/opt/pw-browsers/chromium`. This closes D70.
