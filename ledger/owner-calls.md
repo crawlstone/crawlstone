@@ -20,3 +20,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 14 | Branches `slice/S99` (a probe), `slice/S15`, `slice/S23`, `slice/S26` on origin | left: agents may push but not delete a branch here | delete them on GitHub once those slices are landed |
 | 15 | A search whose hits are scraped with a caller's `Authorization` or `Cookie` header | refused with a 400, since the headers would go to every site found (S20 builds it) | say so if a client needs them; other headers pass |
 | 16 | Should the dashboard issue keys with an end date? | no, as the plan has only name and limit; the model knows one | say so, and the dialog gets the field |
+| 17 | Remove many proxies at once, for example all dead ones after an import | no, one by one, as planned | say so, and the page gets it |

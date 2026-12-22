@@ -829,3 +829,14 @@ From `ledger/reports/S29A-1.md`: two ways a full page comes back empty as a succ
   text, though its HTML has some, is never cached and carries a warning.
 - **L2 → S28B:** the parts React streams (`S:n` into `B:n`) go back to their place before cleaning. Whether the judge should go on to the browser
   for such a page is F14's.
+
+## S26 hand-back, and the first live findings (2026-12-22)
+
+- **D118.** Confirmed for S26: a login that looks like an address is refused on import, the URL form works; the import's textarea is plain markup;
+  words and the live topic stay in F:Proxies. No bulk removal: owner call 17.
+- **L1 and L2 → F14** (strong, xhigh), after F13 and S26 have landed. Details: `reports/S29A-1.md`. Both give an empty page as a success and cache it.
+  - **L1, high.** `Fetching/Browsing/PageVisit.cs`: a quiet network alone doesn't end the wait while the page came as a shell and has little text;
+    the longest wait does. Test pages: content after 1.5 s and 3 s, with an image, with "Loading, please wait".
+  - **L2, high.** `Fetching/Judging/`: a page with parts streamed by React (`<div hidden id="S:n">`) needs the browser. F:Content stays with S28B.
+  - **The net.** In F:Scraping a 200 whose markdown is empty although its HTML isn't gets a warning and is not cached. S13 works in F:Scraping too:
+    F14 changes only what this needs.
