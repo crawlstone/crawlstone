@@ -14,7 +14,7 @@ public sealed record DocumentExit(int Code, string? Complaint)
     private static readonly string[] OutOfMemory =
         ["Out of memory", "Unhandled exception. System.OutOfMemoryException"];
 
-    /// <summary>Blames the document only for what a document can do: a kill, a missing runtime and the like are Flint's.</summary>
+    /// <summary>Blames the document only for what one can do; a kill or a missing runtime is a fault of Flint's.</summary>
     public FlintError Error
     {
         get
