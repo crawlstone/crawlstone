@@ -26,3 +26,5 @@ Addresses and sitemaps of a crawl stand in `../Mapping/CLAUDE.md`.
 - In a test, patch a `Job` once it has ended: its end writes the document anew from what it loaded before.
 - A webhook's address can be a password: it stands in the encrypted request alone, never in a row, a log, a span or an
   error. `JobSecrecyTests` looks.
+- A completed page's `Place` comes from `JobChange.Move` alone, under the job's lock, and `state=completed` and the
+  facade's `skip` count by it: a page completed any other way is in neither list. Other lists stand by `Ordinal`.
