@@ -40,6 +40,9 @@ internal sealed class RobotsPolicy(
     // Parsed, since a crawl asks for each of its pages
     private readonly ExpiringCache<KnownRobots> _known = new(KnownFiles, time);
 
+    // Apart from them, since the first to end would leave a full cache: each doubt would drop the one before
+    private readonly ExpiringCache<KnownRobots> _doubted = new(KnownFiles, time);
+
     // One request per file, however many pages of a site start together
     private readonly ConcurrentDictionary<(string Id, Egress Egress), Lazy<Task<KnownRobots>>> _pending = new();
 
@@ -94,14 +97,14 @@ internal sealed class RobotsPolicy(
     }
 
     private KnownRobots? Remembered(string id, RobotsAccess access) =>
-        FindUsable(id, access)
+        FindUsable(_known, id, access)
         ?? (access.Egress.Proxy is { } proxy
-            ? FindUsable(KeyOf(id, proxy), access)
+            ? FindUsable(_doubted, KeyOf(id, proxy), access)
             : null);
 
     // Neither rules read for the agent of a changed setting are of use, nor, through a proxy, what failed without one
-    private KnownRobots? FindUsable(string key, RobotsAccess access) =>
-        _known.Find(key) is { } known
+    private KnownRobots? FindUsable(ExpiringCache<KnownRobots> cache, string key, RobotsAccess access) =>
+        cache.Find(key) is { } known
         && known.Agent == options.CurrentValue.RobotsAgent
         && (known.Failure is null || access.Egress.Proxy is null)
             ? known
@@ -133,7 +136,7 @@ internal sealed class RobotsPolicy(
         if (reading.IsOfSite)
             _known.Store(id, robots, reading.Entry.ExpiresAt);
         else if (robots.Failure is null && access.Egress.Proxy is { } proxy)
-            _known.Store(KeyOf(id, proxy), robots, reading.Entry.ExpiresAt);
+            _doubted.Store(KeyOf(id, proxy), robots, reading.Entry.ExpiresAt);
     }
 
     // The user as well, since a seller may have one address for all its customers

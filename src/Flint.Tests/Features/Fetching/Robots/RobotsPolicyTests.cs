@@ -7,6 +7,7 @@ using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Fetching.Robots;
@@ -548,6 +549,41 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         host.Paths.Should().HaveCount(asked);
     }
 
+    // A seller may have one address for all its customers
+    [Fact]
+    public async Task Given_A_Refusal_For_One_User_Of_A_Proxy_Address_Another_One_Asks_Again()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(403));
+        await CheckAsync(host.Url("/"), Egress.Through(EgressProxies.At(proxy.Address, "anna", Pages.Secret)));
+
+        // Act
+        await CheckAsync(host.Url("/"), Egress.Through(EgressProxies.At(proxy.Address, "berta", Pages.Secret)));
+
+        // Assert
+        host.Paths.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Cache_Full_Of_Sites_The_Refusals_Of_A_Proxy_Are_Still_Kept()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        await GivenStoredAsync(Enumerable.Range(0, 500).Select(number => $"http://site{number}.example:80"));
+
+        var first = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(403));
+        var second = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(403));
+        await CheckAsync(first.Url("/"), Through(proxy.Address));
+        await CheckAsync(second.Url("/"), Through(proxy.Address));
+
+        // Act
+        await CheckAsync(first.Url("/"), Through(proxy.Address));
+
+        // Assert
+        first.Paths.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task Given_A_Failure_It_Does_Not_Outlive_A_Restart()
     {
@@ -638,6 +674,19 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
 
         // Assert
         error.Message.Should().Be($"The proxy opened no connection to {host.Name}");
+    }
+
+    // Read from the database, so that no site has to be asked
+    private async Task GivenStoredAsync(IEnumerable<string> origins)
+    {
+        var expiresAt = Fixture.Clock.GetUtcNow().AddHours(1);
+        var entries = origins.Select(origin => new RobotsEntry { Id = origin, ExpiresAt = expiresAt }).ToList();
+
+        await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Store<RobotsEntry>(entries);
+        await session.SaveChangesAsync(Ct);
+
+        foreach (var entry in entries) await CheckAsync(new Uri(entry.Id));
     }
 
     private static Egress Through(Uri proxy) => Egress.Through(EgressProxies.At(proxy));
