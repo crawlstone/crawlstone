@@ -2,12 +2,16 @@
 @if (Test.IsReady)
 {
     <div class="setting-test">
-        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Loading="_running" Disabled="Disabled"
+        <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Loading="_running" Disabled="HasUnsaved"
                 OnClick="RunAsync">
             Test @Test.Name
         </Button>
         <span class="setting-test-result" role="status">
-            @if (_result is { } result)
+            @if (HasUnsaved)
+            {
+                <text>Save your changes to test them.</text>
+            }
+            else if (_result is { } result)
             {
                 <StatusDot Tone="@(result.Works ? Tone.Success : Tone.Danger)">@result.Message</StatusDot>
             }

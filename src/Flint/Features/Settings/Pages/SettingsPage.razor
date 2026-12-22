@@ -63,6 +63,8 @@
                         @foreach (var state in states)
                         {
                             <SettingRow @key="state.Definition.Path" State="state" By="_by" SectionVersion="VersionOf(section)"
+                                        SectionHasUnsaved="HasUnsaved(section)"
+                                        UnsavedChanged="isUnsaved => NoteUnsaved(state.Definition.Path, isUnsaved)"
                                         Changed="LoadAsync" />
                         }
                     </section>

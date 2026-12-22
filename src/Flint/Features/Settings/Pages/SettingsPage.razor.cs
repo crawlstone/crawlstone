@@ -18,6 +18,9 @@ public sealed partial class SettingsPage : IDisposable
 
     private IReadOnlyList<SettingState>? _states;
 
+    // The paths of the rows that hold something typed and not saved
+    private readonly HashSet<string> _unsaved = [];
+
     private Caller? _by;
 
     private bool _failed;
@@ -71,6 +74,18 @@ public sealed partial class SettingsPage : IDisposable
         await LoadAsync();
     }
 
+    // A row that isn't shown any more has lost what was typed in it
+    protected override void OnParametersSet()
+    {
+        if (_states is null) return;
+
+        var shown = Shown
+            .SelectMany(section => section.States)
+            .Select(state => state.Definition.Path);
+
+        _unsaved.IntersectWith(shown);
+    }
+
     private async Task LoadAsync()
     {
         try
@@ -110,6 +125,15 @@ public sealed partial class SettingsPage : IDisposable
         _states!
             .Where(state => section.Settings.Contains(state.Definition))
             .Max(state => state.Version);
+
+    private bool HasUnsaved(SettingsSection section) =>
+        section.Settings.Any(setting => _unsaved.Contains(setting.Path));
+
+    private void NoteUnsaved(string path, bool isUnsaved)
+    {
+        if (isUnsaved) _unsaved.Add(path);
+        else _unsaved.Remove(path);
+    }
 
     private bool Matches(SettingsSection section, SettingDefinition setting)
     {

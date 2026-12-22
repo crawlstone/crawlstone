@@ -9,11 +9,11 @@ public class SettingTestTests : ComponentTestBase
 
     private readonly StubSettingsTest _test = new("Search:Brave:ApiKey");
 
-    private IRenderedComponent<SettingTest> RenderTest(bool disabled = false) =>
+    private IRenderedComponent<SettingTest> RenderTest(bool hasUnsaved = false) =>
         Render<SettingTest>(parameters => parameters
             .Add(part => part.Test, _test)
             .Add(part => part.Revision, 1)
-            .Add(part => part.Disabled, disabled));
+            .Add(part => part.HasUnsaved, hasUnsaved));
 
     [Theory]
     [InlineData(true, "success")]
@@ -66,10 +66,11 @@ public class SettingTestTests : ComponentTestBase
     public void Given_Unsaved_Input_The_Button_Is_Off()
     {
         // Act
-        var cut = RenderTest(disabled: true);
+        var cut = RenderTest(hasUnsaved: true);
 
         // Assert
         cut.Find("button").HasAttribute("disabled").Should().BeTrue();
+        cut.Find("[role=status]").TextContent.Trim().Should().Be("Save your changes to test them.");
     }
 
     [Fact]
@@ -102,5 +103,23 @@ public class SettingTestTests : ComponentTestBase
 
         // Assert
         cut.Find("[role=status]").TextContent.Trim().Should().Be(Found);
+    }
+
+    [Fact]
+    public async Task Given_A_Late_Result_Found_With_Old_Settings_It_Is_Not_Shown()
+    {
+        // Arrange
+        _test.IgnoresItsToken = true;
+        var cut = RenderTest();
+        var running = cut.Find("button").ClickAsync();
+        cut.Render(parameters => parameters.Add(part => part.Revision, 2));
+
+        // Act
+        _test.Finds(true, Found);
+        await running;
+
+        // Assert
+        cut.Find("[role=status]").TextContent.Trim().Should().BeEmpty();
+        cut.Find("button").HasAttribute("aria-busy").Should().BeFalse();
     }
 }

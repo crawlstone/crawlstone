@@ -229,6 +229,25 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
     }
 
     [Fact]
+    public async Task Given_Unsaved_Input_In_Another_Row_The_Test_Of_The_Section_Is_Off_Until_It_Is_Dropped()
+    {
+        // Arrange
+        await ChangeAsync("Llm:BaseUrl", $"http://127.0.0.1:{Fixture.Site.Port}/v1");
+        await ChangeAsync("Llm:Model", "stand-in");
+        var cut = Render("llm");
+        cut.WaitForAssertion(() => cut.Find(".setting-test button"));
+
+        // Act
+        await Type(cut, "Llm:BaseUrl", "http://127.0.0.1:1/v1");
+        var whileTyping = cut.Find(".setting-test button").HasAttribute("disabled");
+        await Click(cut, "Llm:BaseUrl", "Cancel");
+
+        // Assert
+        whileTyping.Should().BeTrue();
+        cut.Find(".setting-test button").HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Fact]
     public void Given_An_Unknown_Section_It_Says_So()
     {
         // Act

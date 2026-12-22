@@ -46,6 +46,8 @@ public sealed partial class SettingRow : IDisposable
 
     private bool _isGone;
 
+    private bool _toldUnsaved;
+
     // Null before the first parameters, since a setting never changed has version 0
     private int? _seenVersion;
 
@@ -97,6 +99,14 @@ public sealed partial class SettingRow : IDisposable
     [Parameter]
     public int SectionVersion { get; set; }
 
+    /// <summary>Whether any row of the section holds something typed and not saved.</summary>
+    [Parameter]
+    public bool SectionHasUnsaved { get; set; }
+
+    /// <summary>Raised with whether this row holds something unsaved, each time that changes.</summary>
+    [Parameter]
+    public EventCallback<bool> UnsavedChanged { get; set; }
+
     /// <summary>Raised after a change, so the page reads every setting again.</summary>
     [Parameter]
     public EventCallback Changed { get; set; }
@@ -109,6 +119,8 @@ public sealed partial class SettingRow : IDisposable
 
     // Something newer is on its way to the browser: the state itself, or the warning beside a draft
     private bool IsAhead => State.Version > (_elsewhere ? Math.Min(_shownVersion, _baseVersion) : _shownVersion);
+
+    private bool IsUnsaved => _draft is not null || _replacing;
 
     // Somebody replaced the new secret while it was still on screen
     private bool IsReplaced => State.Version > _newSecret?.Version;
@@ -131,6 +143,12 @@ public sealed partial class SettingRow : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_toldUnsaved != IsUnsaved)
+        {
+            _toldUnsaved = IsUnsaved;
+            await UnsavedChanged.InvokeAsync(_toldUnsaved);
+        }
+
         if (_focus is { } focus)
         {
             _focus = null;

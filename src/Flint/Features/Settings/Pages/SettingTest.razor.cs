@@ -20,9 +20,9 @@ public sealed partial class SettingTest : IDisposable
     [Parameter, EditorRequired]
     public int Revision { get; set; }
 
-    /// <summary>While something typed is not saved, since only saved settings are tried.</summary>
+    /// <summary>While something typed in the section is not saved, since only saved settings are tried.</summary>
     [Parameter]
-    public bool Disabled { get; set; }
+    public bool HasUnsaved { get; set; }
 
     protected override void OnInitialized() => _shownRevision = Revision;
 

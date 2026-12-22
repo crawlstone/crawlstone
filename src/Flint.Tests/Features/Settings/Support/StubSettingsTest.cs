@@ -15,6 +15,8 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
 
     public bool IsReady { get; set; } = true;
 
+    public bool IgnoresItsToken { get; set; }
+
     public int Runs => Volatile.Read(ref _runs);
 
 
@@ -24,6 +26,8 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
     {
         Interlocked.Increment(ref _runs);
 
-        return _found.Task.WaitAsync(cancellationToken);
+        return IgnoresItsToken
+            ? _found.Task
+            : _found.Task.WaitAsync(cancellationToken);
     }
 }
