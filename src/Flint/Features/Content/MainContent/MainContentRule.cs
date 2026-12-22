@@ -8,20 +8,7 @@ public static class MainContentRule
 
     public const double MarkedShare = 0.5;
 
-    public const double ReadableShare = 0.6;
-
-    public const double KeptStructures = 0.8;
-
     public static bool TakesBody(int stripped, int body) => stripped < TooSmall && body >= TooSmall;
 
     public static bool TakesMarked(int marked, int stripped) => marked > 0 && marked >= MarkedShare * stripped;
-
-    public static bool TakesReadable(bool isReadable, ContentShape readable, ContentShape stripped) =>
-        isReadable
-        && readable.Text >= ReadableShare * stripped.Text
-        && Keeps(readable.Tables, stripped.Tables)
-        && Keeps(readable.CodeBlocks, stripped.CodeBlocks)
-        && Keeps(readable.Lists, stripped.Lists);
-
-    private static bool Keeps(int kept, int present) => kept >= KeptStructures * present;
 }

@@ -29,26 +29,4 @@ public class MainContentRuleTests : UnitTestBase
         // Assert
         takes.Should().Be(taken);
     }
-
-    [Theory]
-    [InlineData(true, 600, 5, 5, 5, true)]
-    [InlineData(false, 600, 5, 5, 5, false)]
-    [InlineData(true, 599, 5, 5, 5, false)]
-    [InlineData(true, 900, 4, 5, 5, true)]
-    [InlineData(true, 900, 3, 5, 5, false)]
-    [InlineData(true, 900, 5, 3, 5, false)]
-    [InlineData(true, 900, 5, 5, 3, false)]
-    public void Given_A_Readable_Part_It_Is_Taken_When_It_Keeps_The_Page(
-        bool readable, int text, int tables, int codeBlocks, int lists, bool taken)
-    {
-        // Arrange
-        var stripped = new ContentShape(Text: 1000, Tables: 5, CodeBlocks: 5, Lists: 5);
-        var candidate = new ContentShape(Text: text, Tables: tables, CodeBlocks: codeBlocks, Lists: lists);
-
-        // Act
-        var takes = MainContentRule.TakesReadable(readable, candidate, stripped);
-
-        // Assert
-        takes.Should().Be(taken);
-    }
 }

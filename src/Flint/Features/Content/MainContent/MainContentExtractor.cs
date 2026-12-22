@@ -9,11 +9,11 @@ public static class MainContentExtractor
     // More than that is a page inside a heading, and no title to compare
     private const int LongestHeading = 2_000;
 
-    public static void Extract(IDocument document, Uri baseUrl, string? title, CancellationToken cancellationToken)
+    public static void Extract(IDocument document, string? title, CancellationToken cancellationToken)
     {
         var body = document.Body!;
         var heading = body.QuerySelector("h1")?.Clone() as IElement;
-        var parts = PartsOf(document, baseUrl, cancellationToken);
+        var parts = PartsOf(document.Body!, cancellationToken);
         if (parts is [var only] && only == body) return;
 
         body.TextContent = "";
@@ -30,24 +30,18 @@ public static class MainContentExtractor
         Restore(heading, body, title, cancellationToken);
     }
 
-    private static IReadOnlyList<IElement> PartsOf(
-        IDocument document, Uri baseUrl, CancellationToken cancellationToken)
+    private static IReadOnlyList<IElement> PartsOf(IElement body, CancellationToken cancellationToken)
     {
-        var body = document.Body!;
         var stripped = (IElement)body.Clone();
         Boilerplate.Strip(stripped, cancellationToken);
-        var shape = ContentShapes.Of(stripped, cancellationToken);
+        var size = TextSizes.Of(stripped, cancellationToken)[stripped];
 
-        if (MainContentRule.TakesBody(shape.Text, TextSizes.Of(body, cancellationToken)[body])) return [body];
+        if (MainContentRule.TakesBody(size, TextSizes.Of(body, cancellationToken)[body])) return [body];
 
         var (marked, text) = MarkedContent.Of(body, cancellationToken);
-        if (MainContentRule.TakesMarked(text, shape.Text)) return Stripped(marked, cancellationToken);
-
-        return ReadableContent.Of(document, baseUrl, cancellationToken) is { } readable
-            && MainContentRule.TakesReadable(
-                readable.IsReadable, ContentShapes.Of(readable.Body, cancellationToken), shape)
-                ? [readable.Body]
-                : [stripped];
+        return MainContentRule.TakesMarked(text, size)
+            ? Stripped(marked, cancellationToken)
+            : [stripped];
     }
 
     private static IReadOnlyList<IElement> Stripped(
@@ -70,8 +64,18 @@ public static class MainContentExtractor
         var isPresent = body
             .Elements(cancellationToken)
             .Where(element => element.LocalName is "h1" or "h2")
-            .Any(present => Matches(text, SpacedText.StartOf(present, LongestHeading, cancellationToken)));
+            .Any(IsTheHeading);
         if (!isPresent) body.Prepend(heading!);
+
+        // "Basic routing" further down is not the heading "Routing"
+        bool IsTheHeading(IElement present)
+        {
+            var other = SpacedText.StartOf(present, LongestHeading, cancellationToken);
+
+            return present.LocalName == "h1"
+                ? Matches(text, other)
+                : text.Equals(other, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static bool Matches(string first, string second) =>

@@ -88,10 +88,38 @@ public class MainContentExtractorTests : UnitTestBase
         content.Should().StartWith("<h1>Well pumps</h1>");
     }
 
+    [Fact]
+    public void Given_The_Heading_Inside_Another_Of_The_Content_It_Still_Goes_In_Front()
+    {
+        // Arrange
+        var html = $"<header><h1>Pumps</h1></header><main><h2>Basic pumps</h2><p>{Prose}</p></main>";
+
+        // Act
+        var content = Extracted(html, "Pumps - Example");
+
+        // Assert
+        content.Should().StartWith("<h1>Pumps</h1>");
+    }
+
+    [Fact]
+    public void Given_A_Menu_Longer_Than_The_Article_Beside_It_The_Menu_Is_Left_Out()
+    {
+        // Arrange
+        var links = string.Concat(Enumerable.Repeat("<li><a href=/part>Another part of the manual</a></li>", 100));
+        var html = $"<aside><ul>{links}</ul></aside><main><p>{Prose}</p><p>{Prose}</p></main>";
+
+        // Act
+        var content = Extracted(html);
+
+        // Assert
+        content.Should().Contain("lifts water");
+        content.Should().NotContain("Another part");
+    }
+
     private string Extracted(string html, string? title = null)
     {
         var document = HtmlDom.Parse(html, Ct);
-        MainContentExtractor.Extract(document, new Uri("https://example.test/a"), title, Ct);
+        MainContentExtractor.Extract(document, title, Ct);
 
         return document.Body!.InnerHtml;
     }

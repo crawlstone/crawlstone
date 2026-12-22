@@ -36,7 +36,7 @@ public static class HtmlContent
         var cleaned = PageCleaner.Clean(document, rules, cancellationToken);
         var isSelected = TrySelect(cleaned.Body!, request.Options, budget);
         if (!isSelected && request.Options.MainOnly)
-            MainContentExtractor.Extract(cleaned, baseUrl, content.Metadata.Title, cancellationToken);
+            MainContentExtractor.Extract(cleaned, content.Metadata.Title, cancellationToken);
 
         return Write(cleaned.Body!, content, request.Needs, budget);
     }
