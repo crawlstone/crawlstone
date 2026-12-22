@@ -177,12 +177,12 @@ internal sealed class RobotsPolicy(
         }
         catch (FlintException exception) when (IsOfFile(exception, asked, url))
         {
-            return Failed(id, $"could not be read: {exception.Message}", access);
+            return Failed(id, Unread($"could not be read: {exception.Message}"), access);
         }
         catch (OperationCanceledException)
         {
             await EnsureReachableAsync(asked, access.Egress);
-            return Failed(id, $"did not answer within {FetchLimit.TotalSeconds:0} seconds", access);
+            return Failed(id, Unread($"did not answer within {FetchLimit.TotalSeconds:0} seconds"), access);
         }
 
         // Outside the gate: a page that waits for this answer would otherwise wait behind the pages that wait for it
@@ -220,7 +220,7 @@ internal sealed class RobotsPolicy(
 
     private Reading ReadingOf(string id, HttpAnswer answer, bool isCarried, RobotsAccess access)
     {
-        if (answer.StatusCode is 429 or >= 500) return Failed(id, $"answered {answer.StatusCode}", access);
+        if (answer.StatusCode is 429 or >= 500) return Failed(id, RefusedWith(answer.StatusCode), access);
 
         // Postgres stores no NUL character, and a file with one is broken anyway
         var content = answer.IsSuccess
@@ -241,13 +241,20 @@ internal sealed class RobotsPolicy(
     // A proxy refuses with a status of its own, a 402 or a 403 for example, also behind a redirect of its own
     private static bool IsWordOfSite(HttpAnswer answer) => answer.IsSuccess || answer.StatusCode is 404 or 410;
 
+    private static string Unread(string what) => $"robots.txt {what}, so the page may not be fetched";
+
+    // Mostly a firewall that keeps Flint out, while the file itself may allow the page
+    private static string RefusedWith(int status) =>
+        $"The site refused Flint's request for its robots.txt with HTTP {status}. "
+        + "What the file allows is not known, so the page was not fetched.";
+
     // What failed behind a proxy may be the proxy's fault, and the next one may do better
-    private Reading Failed(string id, string what, RobotsAccess access)
+    private Reading Failed(string id, string failure, RobotsAccess access)
     {
         var entry = new RobotsEntry
         {
             Id = id,
-            Failure = $"robots.txt {what}, so the page may not be fetched",
+            Failure = failure,
             ExpiresAt = time.GetUtcNow() + FailureLifetime
         };
 

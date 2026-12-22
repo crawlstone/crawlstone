@@ -97,7 +97,7 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
 
         // Assert
         host.Paths.Should().Equal("/robots.txt");
-        error.Message.Should().Contain($"robots.txt answered {status}");
+        error.Message.Should().StartWith($"The site refused Flint's request for its robots.txt with HTTP {status}.");
     }
 
     [Fact]
