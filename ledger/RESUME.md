@@ -133,7 +133,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
-- S23 in slot 3: UX23-1 to 8 fixed, second UX look running, then land, then its code reviewer (feature, medium).
+- S23 in slot 3: UX23-9 to 12 being fixed, then land without a third look, then its code reviewer (feature, medium).
 - S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX BLOCK, UX26-1 to 8 being fixed; then a second UX
   look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and S22 (slot 2), UX22-1 to 6 fixed,

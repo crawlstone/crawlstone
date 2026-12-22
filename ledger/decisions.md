@@ -880,3 +880,14 @@ Findings L1 to L21 stand in `reports/S29A.md`. L1, L2, L3: F14, above.
 - **L12 → S28:** a job stands still for about 80 s after a hard kill. Shorten it if Wolverine lets a dead node be noticed sooner without a false alarm.
 - **L17, L18 → S28,** in F:Activity after S22.
 - **L5,** default: a consent page gets a warning, nothing is clicked. **L11,** default: 408 stays, as Firecrawl has it. Both are owner calls.
+
+## Second UX look at S23 (2026-12-22)
+
+UX23-1 to 8 are closed. BLOCK, on a new finding. A small run in the same worktree fixes UX23-9 to 12. When its double click on the running app and the
+bUnit tests hold, S23 lands without a third look; its code reviewer looks at the same place.
+
+- **UX23-9, blocks.** A double click on the confirmation rotates the signing secret and never shows it, while the old one stops at once. One question
+  gives one rotation, and a secret being shown is never replaced or lost. Test: two confirmations at once; the same for a secret's reset and save.
+- **UX23-10.** After "I have stored it" the focus is on "Rotate secret".
+- **UX23-11.** After the last "Show older" the focus is on the first entry that came.
+- **UX23-12.** An unknown `area` in the address counts as no filter.
