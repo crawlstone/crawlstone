@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/Flint/Flint.csproj" />
   <Project Path="src/Flint.Tests/Flint.Tests.csproj" />
+  <Project Path="src/Flint.Tests.SdkFloor/Flint.Tests.SdkFloor.csproj" />
 </Solution>

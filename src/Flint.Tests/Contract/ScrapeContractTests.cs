@@ -1,0 +1,187 @@
+using Firecrawl.Models;
+using Flint.Tests.Contract.Support;
+using Flint.Tests.Testing.Site;
+
+namespace Flint.Tests.Contract;
+
+public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fixture)
+{
+    [Fact]
+    public async Task Given_No_Options_The_Document_Is_Markdown()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, cancellationToken: Ct);
+
+        // Assert
+        document.Markdown.Should().Contain(Scraping.Text);
+        document.Html.Should().BeNull();
+        document.Links.Should().BeNull();
+        document.Warning.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_Every_Format_Each_Property_Is_Filled()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Formats = ["markdown", "html", "rawHtml", "links", "images"]
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Markdown.Should().Contain(Scraping.Text);
+        document.Html.Should().Contain(Scraping.Text);
+        document.RawHtml.Should().Be(Scraping.Page);
+        document.Links.Should().Equal(site.Url("/next").AbsoluteUri);
+        document.Images.Should().Equal(site.Url("/a.png").AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Describes_The_Page_In_The_Metadata()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, cancellationToken: Ct);
+
+        // Assert
+        var metadata = document.Metadata!.ToDictionary(entry => entry.Key, entry => $"{entry.Value}");
+        metadata["title"].Should().Be(Scraping.Title);
+        metadata["statusCode"].Should().Be("200");
+        metadata["sourceURL"].Should().Be(site.Url("/").AbsoluteUri);
+        metadata["url"].Should().Be(site.Url("/").AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task Given_An_Error_Page_Of_The_Site_The_Sdk_Returns_It()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Page, 404));
+        var client = await ClientAsync();
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, cancellationToken: Ct);
+
+        // Assert
+        $"{document.Metadata!["statusCode"]}".Should().Be("404");
+    }
+
+    [Fact]
+    public async Task Given_Headers_And_Languages_The_Site_Receives_Them()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Headers = new() { ["X-Campaign"] = Scraping.Text },
+            Location = new LocationConfig { Country = "AT", Languages = ["de-AT"] }
+        };
+
+        // Act
+        await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        var visit = site.Requests.Single(request => request.Path == "/");
+        visit.Header("X-Campaign").Should().Be(Scraping.Text);
+        visit.Header("Accept-Language").Should().StartWith("de-AT");
+    }
+
+    [Fact]
+    public async Task Given_Tags_Only_Those_Are_Kept()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            OnlyMainContent = false,
+            IncludeTags = ["main"],
+            ExcludeTags = ["h1"]
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Markdown.Should().Contain(Scraping.Text);
+        document.Markdown.Should().NotContain(Scraping.Title);
+    }
+
+    [Theory]
+    [InlineData(null, true, 1)]
+    [InlineData(0L, true, 2)]
+    [InlineData(null, false, 2)]
+    public async Task Given_Cache_Options_The_Site_Is_Visited_As_Asked(long? maxAge, bool stores, int visits)
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            MaxAge = maxAge,
+            StoreInCache = stores
+        };
+
+        // Act
+        await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+        await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        site.Paths.Count(path => path == "/").Should().Be(visits);
+    }
+
+    [Fact]
+    public async Task Given_An_Untrusted_Certificate_It_Is_Skipped_When_Asked()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            SkipTlsVerification = true
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(site.SecureUrl("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Markdown.Should().Contain(Scraping.Text);
+    }
+
+    [Fact]
+    public async Task Given_Options_Flint_Lacks_The_Document_Carries_The_Warning()
+    {
+        // Arrange
+        var site = Site();
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Proxy = "stealth",
+            Integration = "crm",
+            Parsers = [new Dictionary<string, object> { ["type"] = "pdf", ["mode"] = "ocr" }],
+            Formats = ["markdown", new JsonFormat { Prompt = "Prices", Schema = new() { ["type"] = "object" } }]
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Json.Should().BeNull();
+        document.Markdown.Should().Contain(Scraping.Text);
+        document.Warning.Should().Contain("`proxy: stealth`");
+        document.Warning.Should().Contain("`pdf.mode`");
+        document.Warning.Should().Contain("`json`");
+    }
+}
