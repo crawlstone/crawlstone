@@ -417,6 +417,45 @@ public class SecretConflictTests : ComponentTestBase
         cut.Find("[role=status]").TextContent.Should().Be("Ben Moser changed it after you");
     }
 
+    [Fact]
+    public async Task Given_A_Saved_Secret_An_Own_Rotation_Is_Not_Told_As_Somebody_Else_s()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer));
+        var cut = await RenderReplacingAsync(changed => Change(changed, _editor.Rotations.Count + Newer));
+        await cut.Find("form").SubmitAsync();
+        await ClickAsync(cut, "Rotate secret");
+        var confirming = ConfirmAsync(cut);
+
+        // Act
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await confirming;
+
+        // Assert
+        cut.Find("[role=status]").TextContent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Lost_Answer_The_Browser_Is_Asked_Again_After_A_While()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved, Newer + 1));
+        JSInterop.SetupVoid("Date.now").SetException(new TaskCanceledException());
+        var cut = await RenderReplacingAsync();
+        Change(cut, Newer);
+        var askedAtOnce = JSInterop.Invocations["Date.now"].Count;
+
+        // Act
+        JSInterop.SetupVoid("Date.now").SetVoidResult();
+        await ReadAsync(cut);
+        await ReadAsync(cut);
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        askedAtOnce.Should().Be(1);
+        _editor.Versions.Should().Equal(Newer);
+    }
+
     // As long as a warning needs to be read, after which a click is meant
     private Task ReadAsync(IRenderedComponent<SettingRow> cut) =>
         cut.InvokeAsync(() => _time.Advance(SettingRow.ReadingTime));

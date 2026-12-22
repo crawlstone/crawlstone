@@ -44,12 +44,6 @@ public sealed partial class SettingRow : IDisposable
 
     private bool _asksBrowser;
 
-    // Something was rendered while the browser was asked, which a lost answer says nothing about
-    private bool _mustAskAgain;
-
-    // News is on its way to the screen, or too fresh there to have been read
-    private bool _isReading;
-
     private bool _isGone;
 
     private bool _toldUnsaved;
@@ -185,14 +179,12 @@ public sealed partial class SettingRow : IDisposable
         await CatchUpAsync();
     }
 
-    // Moves the versions on to what the browser shows, as soon as it is certain that it does
+    // Moves the versions on to what the browser shows, once it is certain that it does and could be read
     private async Task CatchUpAsync()
     {
-        _mustAskAgain = _asksBrowser;
         if (_asksBrowser) return;
 
         _asksBrowser = true;
-        if (IsAhead && !_pending) ShowReading(true);
 
         try
         {
@@ -202,31 +194,20 @@ public sealed partial class SettingRow : IDisposable
                 var version = State.Version;
                 var isWarned = _elsewhere;
                 var isAnswered = await Browser.AnswersAsync();
-                if (!isAnswered && !_mustAskAgain) return;
-
-                _mustAskAgain = false;
-                if (!isAnswered) continue;
 
                 // Shown is not seen: a finger on its way to "Save" would meet "Save over it"
                 await Task.Delay(ReadingTime, Time);
+                if (!isAnswered) continue;
 
                 _shownVersion = Math.Max(_shownVersion, version);
                 if (isWarned) _baseVersion = Math.Max(_baseVersion, version);
+                if (!_isGone) StateHasChanged();
             }
         }
         finally
         {
             _asksBrowser = false;
-            ShowReading(false);
         }
-    }
-
-    private void ShowReading(bool isReading)
-    {
-        if (_isReading == isReading || _isGone) return;
-
-        _isReading = isReading;
-        StateHasChanged();
     }
 
     // Beside news too fresh to have been read it starts with a warning
@@ -364,6 +345,7 @@ public sealed partial class SettingRow : IDisposable
         if (!_confirmingRotate || _pending) return;
 
         _pending = true;
+        _savedVersion = null;
         _error = null;
         var version = _askedVersion;
 
