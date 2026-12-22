@@ -85,6 +85,47 @@ public class PageStartsTests(JobsFixture fixture) : JobsTestBase(fixture)
         stopped[0].Starts.Should().Be(1);
     }
 
+    [Fact]
+    public async Task Given_A_Page_That_Was_Under_Way_When_Flint_Ended_It_Runs_Without_Others_Beside_It()
+    {
+        // Arrange
+        var isAlone = false;
+        var isOtherDone = false;
+        var held = new HeldPages(1);
+        var site = NewSite();
+        site.Answer = (request, ct) =>
+        {
+            isAlone = Volatile.Read(ref isOtherDone);
+            return held.AnswerAsync(request, ct);
+        };
+
+        var id = await StartAsync(Batch(site.Urls(2)) with { Concurrency = 1 });
+        await held.Arrived.WaitAsync(Ct);
+        var waiting = (await PagesOfAsync(id))[1];
+        await GivenStartsAsync(waiting.Id, 1);
+        var other = await Service<PageSlots>().EnterAsync(Ct);
+
+        // Act
+        held.Open();
+        await WaitForAsync(id, job => job.Completed == 1);
+        await GivenAJobOnTheOtherInstanceAsync();
+        Volatile.Write(ref isOtherDone, true);
+        other.Dispose();
+        var job = await WaitForEndAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(2);
+        isAlone.Should().BeTrue();
+    }
+
+    // It takes longer than a page that doesn't wait for anything
+    private async Task GivenAJobOnTheOtherInstanceAsync()
+    {
+        var starter = Fixture.Other.Services.GetRequiredService<JobStarter>();
+        var job = await starter.StartBatchAsync(Batch(NewSite().Urls(20)), Member, key: null, Ct);
+        await WaitForEndAsync(job.Id);
+    }
+
     private async Task GivenStartsAsync(Guid pageId, int starts)
     {
         await using var session = NewSession();

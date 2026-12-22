@@ -83,7 +83,7 @@ internal sealed class PageRunner(
     {
         // The turn first, or a few slow hosts would keep every worker
         using var turn = await pace.EnterAsync(request.Url, request.Request, cancellationToken);
-        using var slot = await slots.EnterAsync(cancellationToken);
+        using var slot = await EnterAsync(work, cancellationToken);
         await starts.CountAsync(work.Page.Id, cancellationToken);
 
         try
@@ -103,6 +103,11 @@ internal sealed class PageRunner(
             throw;
         }
     }
+
+    private Task<IDisposable> EnterAsync(PageWork work, CancellationToken cancellationToken) =>
+        work.IsSuspect
+            ? slots.EnterAloneAsync(cancellationToken)
+            : slots.EnterAsync(cancellationToken);
 
     // The page before this one has just ended, as a job with a delay works on one at a time
     private async Task RestAsync(PageWork work, CancellationToken cancellationToken)
