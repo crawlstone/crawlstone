@@ -18,9 +18,18 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   https, in a scrape with actions alone: a page's other streams end with them.
 - A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
   Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
-- What actions type is for the site the caller named (`NamedSite`). Whatever reaches the page calls `ActionBounds.Check`
-  right before, behind every wait: the page may have left by itself meanwhile, and the next one has fields too. Only an
-  action that can lead elsewhere lifts it.
+- What actions type is for the site the caller named (`NamedSite`), and for one an action of theirs led to directly
+  (`PageWay`): `LedNavigations` and `CallerScript` tell which navigation an input or a script began itself. Whatever
+  reaches the page takes a `PageWay.Hold` and then asks `ActionBounds.Check`; never lift the bounds for what comes later.
+- While a navigation is on its way, held back ones too, Chrome answers no script call to the page. Within a hold wait
+  through `PageHold.FinishesAsync`, or the hold waits for itself.
+- A key goes to whatever has the focus, and a frame of another site can take it at any moment: hidden, `inert`, or through
+  a child that runs no script. `FramePause` stops the scripts of those frames while text is typed; `FrameGuard` inside
+  them alone fails. Text goes through `PageInput`, never through `Keyboard` directly.
+- `Debugger.pause` holds a frame at its next statement only, and a timer bound to a native function has none:
+  `FramePause` gives it one and waits. A frame in the page's own process can't be stopped (`ChromeLaunch` keeps them apart).
+- A page Chrome fetched or rendered ahead is shown without a request `RequestHook` sees, so both are off: `ChromeLaunch`.
+  Its `--enable-features` replaces Playwright's own, whose features stand there too and follow its updates.
 - A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for
   passes an object made there, which Chrome refuses anywhere else.
 - A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page
