@@ -527,3 +527,21 @@ All accepted, for escalation F7 (strong, xhigh), launched before anything else i
 - **D86 → S18.** `SitemapReader` and `PublicSuffixes` are ready for the map; what both need moves to `Infrastructure` or a contract, so that
   F:Mapping doesn't reach into F:Jobs. S18 gets the paths for it.
 - **D87 → S20.** Pages that robots.txt closes are `Skipped` in a crawl and `Failed` in a batch; the facade tells both the way Firecrawl does.
+
+## Review of S17 (2026-12-22)
+
+RS17-1 to RS17-8 go to escalation F8 (strong, xhigh), after F7 and before S19. Paths under `Features/Jobs/`.
+
+- **RS17-1, high.** `Running/HostPace.cs:26`, `Running/PageRunner.cs:70`: one scrape per slow host at a time, its turn held from the start to the end of
+  the scrape, so that redirects and the wait for a slot don't pile pages up at the fetcher's gate. Pages that wait for slow hosts don't fill the
+  queue for other jobs. Test: a crawl delay, a window of 5 and URLs that redirect once; no page times out unfetched.
+- **RS17-2, high.** `Crawling/Sitemaps/SitemapParser.cs:96`: reading stops below a small depth, before memory grows with it. Test: a small gzip of
+  deeply nested elements costs little memory and time.
+- **RS17-3.** `Crawling/Sitemaps/SitemapReader.cs:53`: files read plus files waiting stay under `MostFiles`.
+- **RS17-4.** `Running/PageRunner.cs:50`: a page that was under way when the process ended runs alone, so that only the killer keeps counting.
+- **RS17-5.** `Crawling/CrawlScope.cs:16`: the roots go through the same normalization as the links.
+- **RS17-6.** `Crawling/CrawlExplorer.cs:67`, `Crawling/PathPatterns.cs:20,74`: patterns are built once per job; a large sitemap alone fails no crawl.
+- **RS17-7.** `Crawling/Sitemaps/SitemapReader.cs:69`: sitemap requests keep the host's crawl delay.
+- **RS17-8.** `Running/JobMessages.cs:15`: only the page messages count as open, so S19's deliveries don't hold up the sweep.
+- **RS17-9.** The default of `ignoreQueryParameters` stays as plan 10 §5.2 implies: owner call 10.
+- **RS17-10, rejected.** `maxDepth` can depend on which way is found first. Exact depths need a crawl level by level; the docs say so (S30).

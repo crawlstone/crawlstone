@@ -38,9 +38,10 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
 | S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/`; for R14 F:Searching; for D47 `src/Flint/Infrastructure/Http/` | S14, S08 | feature | |
 | S16 | Job engine and batch, native | 40 §1–§3 | F:Jobs; for D65 one line in `src/Flint/Features/Scraping/Scraper.cs` | S06 | risky | landed db8e138..47c4a71, 3584 tests before the rebase, reviewed |
-| S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | landed 5bc8412..e69ee5b, 3829 tests |
+| S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | landed 5bc8412..e69ee5b, 3829 tests, reviewed |
+| F8 | Fixes RS17-1 to RS17-8: slow hosts with redirects, hostile sitemaps, killer pages | `decisions.md` | F:Jobs | S17 | escalated defect | |
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
-| S19 | Webhooks | 40 §8 | F:Jobs | S17 | risky | |
+| S19 | Webhooks | 40 §8 | F:Jobs | F8 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
 | S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | |
 | S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
