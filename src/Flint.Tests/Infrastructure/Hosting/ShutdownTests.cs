@@ -22,6 +22,11 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
 
     private readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    // On their way to a worker, without a failure and without a start that never ended
+    private const string Untouched =
+        "select count(*) from mt_doc_jobpage where (data ->> 'State')::int = 1 "
+        + "and data ->> 'ErrorCode' is null and (data ->> 'Starts')::int = 0";
+
     private string _key = "";
 
     private string _connectionString = "";
@@ -149,6 +154,42 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         // Assert
         _fixture.Watcher.JobsUnderWay.Should().Be(0);
         state.Should().Be(JobPageState.Completed);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Waits_For_Its_Turn_It_Is_Left_For_The_Next_Start()
+    {
+        // Arrange
+        var site = HeldSite();
+        await StartJobAsync(site.Url("/"), site.Url("/next"));
+        await _arrived.Task.WaitAsync(Ct);
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        await GetAsync(HealthRoutes.Live);
+        _gate.SetResult();
+        await stop;
+        var left = await ScalarAsync<long>(Untouched);
+
+        // Assert
+        left.Should().Be(1);
+        site.Paths.Should().NotContain("/next");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Outlasts_The_Grace_Period_It_Is_Left_For_The_Next_Start()
+    {
+        // Arrange
+        await StartJobAsync(HeldSite().Url("/"));
+        await _arrived.Task.WaitAsync(Ct);
+
+        // Act
+        await Host.StopAsync(Ct);
+        var left = await ScalarAsync<long>(Untouched);
+
+        // Assert
+        left.Should().Be(1);
     }
 
     private async Task<JobPageState> StateOfPageAsync(Guid jobId) =>

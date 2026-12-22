@@ -1,3 +1,5 @@
+using Flint.Features.Jobs;
+using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,10 +17,15 @@ public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
         Watcher = Host.Services.GetRequiredService<FirstToStop>();
     }
 
-    protected override void Configure(IWebHostBuilder builder) =>
+    protected override void Configure(IWebHostBuilder builder)
+    {
+        // So the second page of a job waits for the first
+        builder.UseSetting(RuntimeSettingsRegistration.KeyOf($"Jobs:{nameof(JobsOptions.Workers)}"), "1");
+
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<FirstToStop>();
             services.AddHostedService(provider => provider.GetRequiredService<FirstToStop>());
         });
+    }
 }

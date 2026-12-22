@@ -1,6 +1,7 @@
 using Flint.Features.Fetching;
 using Flint.Features.Jobs.Requests;
 using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Hosting;
 
 namespace Flint.Features.Jobs.Webhooks;
 
@@ -10,7 +11,7 @@ namespace Flint.Features.Jobs.Webhooks;
 /// </summary>
 internal sealed class WebhookSender(
     WebhookLanes lanes, WebhookCalls calls, WebhookBodies bodies, WebhookClient client, JobRequests requests,
-    NetworkClock clock, TimeProvider time, ILogger<WebhookSender> logger)
+    NetworkClock clock, ShutdownSignal shutdown, TimeProvider time, ILogger<WebhookSender> logger)
     : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
@@ -33,7 +34,9 @@ internal sealed class WebhookSender(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await Task.WhenAll(ListenAsync(stoppingToken), LookAsync(stoppingToken));
+        // With the first word of the stop, so the last answers come while the pages end
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken, shutdown.Stopping);
+        await Task.WhenAll(ListenAsync(ending.Token), LookAsync(ending.Token));
 
         // What is on its way gets its answer, or the receiver has it twice
         await Task.WhenAll(ListWorking());

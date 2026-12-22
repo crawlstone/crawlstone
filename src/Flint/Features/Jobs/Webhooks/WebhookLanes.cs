@@ -112,8 +112,8 @@ internal sealed class WebhookLanes(
     {
         foreach (var delivery in settled.Where(delivery => delivery.State is WebhookDeliveryState.GivenUp))
         {
-            logger.LogWarning(
-                "Gave up delivery {DeliveryId} of job {JobId}: {Error}", delivery.Id, jobId, delivery.Error);
+            // Why stands in the row, since it can name the receiver
+            logger.LogWarning("Gave up delivery {DeliveryId} of job {JobId}", delivery.Id, jobId);
         }
     }
 }

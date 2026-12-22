@@ -4,13 +4,15 @@ using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
+using Flint.Infrastructure.Hosting;
 using Marten;
 
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
     RunningPages running, HostPace pace, Visits visits, PageActions actions, JobRequests requests, IScraper scraper,
-    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock)
+    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock,
+    ShutdownSignal shutdown)
     : IPageRunner
 {
     public async Task<bool> RunAsync(ScrapeJobPage message, CancellationToken cancellationToken)
@@ -71,7 +73,9 @@ internal sealed class PageRunner(
 
         if (!mayWait && await HasToWaitAsync(work, request, cancellationToken)) return false;
 
-        await RestAsync(work, cancellationToken);
+        // A stopping host begins no page any more; the message comes back after the next start
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.Stopping);
+        await RestAsync(work, waiting.Token);
         await VisitAsync(work, request, cancellationToken);
         return true;
     }
@@ -83,8 +87,9 @@ internal sealed class PageRunner(
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.Stopping);
         await using var visit = await visits.EnterAsync(
-            work, request.Url, request.Request, work.IsSuspect, cancellationToken);
+            work, request.Url, request.Request, work.IsSuspect, waiting.Token);
         var attempt = new PageAttempt(scraper, clock, request, work.Caller);
 
         // Another instance has begun with them, and finishes the page
@@ -134,12 +139,14 @@ internal sealed class PageRunner(
     private async Task<PageOutcome> ScrapeAsync(
         PageWork work, PageAttempt attempt, CancellationToken cancellationToken)
     {
+        // Only the scrape: what it brought is saved all the same
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.GraceOver);
         var start = clock.Now;
         using var span = JobsTelemetry.StartPage(work.Page.Url);
 
         try
         {
-            var result = await attempt.RunAsync(cancellationToken);
+            var result = await attempt.RunAsync(ending.Token);
 
             return new PageOutcome(result, Error: null, clock.Since(start));
         }
