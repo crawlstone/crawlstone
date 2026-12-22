@@ -55,37 +55,38 @@
     outline-offset: var(--ring-offset);
 }
 
-/* A hidden cell leaves its column to the cells after it, so each width is set anew for the columns that stay */
-@media (max-width: 80rem) {
+/* The columns with words of a known length fit them; the address takes the rest */
+.request-table ::deep .request-time {
+    width: calc(var(--space-12) * 2 + var(--space-4));
+}
+
+.request-table ::deep .request-type {
+    width: calc(var(--space-12) * 2);
+}
+
+.request-table ::deep .request-result {
+    width: calc(var(--space-12) * 2 + var(--space-6));
+}
+
+.request-table ::deep .request-fetched {
+    width: calc(var(--space-12) * 4 + var(--space-4));
+}
+
+.request-table ::deep .request-cache {
+    width: calc(var(--space-12) * 2 + var(--space-4));
+}
+
+.request-table ::deep .request-duration {
+    width: calc(var(--space-12) * 2);
+}
+
+.request-table ::deep .request-caller {
+    width: calc(var(--space-12) * 3);
+}
+
+/* The colgroup keeps a column for every hidden cell, which would take a share of the address's width */
+@media (max-width: 85rem) {
     .request-table ::deep .request-wider {
-        display: none;
-    }
-
-    .request-table ::deep col:nth-child(1) {
-        width: 13% !important;
-    }
-
-    .request-table ::deep col:nth-child(2) {
-        width: 31% !important;
-    }
-
-    .request-table ::deep col:nth-child(3) {
-        width: 12% !important;
-    }
-
-    .request-table ::deep col:nth-child(4) {
-        width: 14% !important;
-    }
-
-    .request-table ::deep col:nth-child(5) {
-        width: 18% !important;
-    }
-
-    .request-table ::deep col:nth-child(6) {
-        width: 12% !important;
-    }
-
-    .request-table ::deep col:nth-child(7) {
         display: none;
     }
 
@@ -94,40 +95,22 @@
     }
 }
 
-@media (max-width: 68rem) {
+@media (max-width: 80rem) {
     .request-table ::deep .request-wide {
         display: none;
     }
 
-    .request-table ::deep col:nth-child(1) {
-        width: 15% !important;
+    .request-table ::deep col:nth-child(n+6) {
+        display: none;
     }
+}
 
-    .request-table ::deep col:nth-child(2) {
-        width: 38% !important;
-    }
-
-    .request-table ::deep col:nth-child(3) {
-        width: 13% !important;
-    }
-
-    .request-table ::deep col:nth-child(4) {
-        width: 20% !important;
-    }
-
-    .request-table ::deep col:nth-child(5) {
-        width: 14% !important;
-    }
-
-    .request-table ::deep col:nth-child(6) {
+@media (max-width: 56rem) {
+    .request-table ::deep .request-most {
         display: none;
     }
 
-    .request-table ::deep col:nth-child(7) {
-        display: none;
-    }
-
-    .request-table ::deep col:nth-child(8) {
+    .request-table ::deep col:nth-child(n+4) {
         display: none;
     }
 }

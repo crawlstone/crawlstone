@@ -56,10 +56,10 @@
         <DataTable @ref="_table" TItem="RequestRecord" ItemsProvider="_provider" Label="Requests"
                    Density="DataTableDensity.Compact">
             <Columns>
-                <DataTableColumn TItem="RequestRecord" Title="Time" Width="11">
+                <DataTableColumn TItem="RequestRecord" Title="Time" Class="request-time">
                     <Template Context="record"><RelativeTime At="record.At" /></Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Address or query" Width="31">
+                <DataTableColumn TItem="RequestRecord" Title="Address or query">
                     <Template Context="record">
                         <button type="button" class="request-open" data-row-action title="@record.Target"
                                 @onclick="() => Open(record)">
@@ -67,28 +67,32 @@
                         </button>
                     </Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Type" Width="10">
+                <DataTableColumn TItem="RequestRecord" Title="Type" Class="request-most request-type"
+                                 CellClass="request-most">
                     <Template Context="record">@record.Kind.Label</Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Result" Width="13">
+                <DataTableColumn TItem="RequestRecord" Title="Result" Class="request-result">
                     <Template Context="record">
                         <StatusDot Tone="RequestDetails.ToneOf(record.Outcome)">@record.Outcome.Label</StatusDot>
                     </Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Fetched" Width="15" Class="request-wide"
+                <DataTableColumn TItem="RequestRecord" Title="Fetched" Class="request-wide request-fetched"
                                  CellClass="request-wide">
-                    <Template Context="record">@RequestWords.FetchedBy(record)</Template>
+                    <Template Context="record">
+                        <span title="@RequestWords.FetchedBy(record)">@RequestWords.FetchedBy(record)</span>
+                    </Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Cache" Width="9" Class="request-wider"
+                <DataTableColumn TItem="RequestRecord" Title="Cache" Class="request-wider request-cache"
                                  CellClass="request-wider">
                     <Template Context="record">@RequestWords.CacheOf(record.Fetch?.Cache)</Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Duration" Width="10" Align="DataTableAlign.End">
+                <DataTableColumn TItem="RequestRecord" Title="Duration" Class="request-most request-duration"
+                                 CellClass="request-most" Align="DataTableAlign.End">
                     <Template Context="record">@RequestWords.DurationOf(record.DurationMs)</Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Caller" Width="11" Class="request-wide"
+                <DataTableColumn TItem="RequestRecord" Title="Caller" Class="request-wide request-caller"
                                  CellClass="request-wide">
-                    <Template Context="record">@record.CallerName</Template>
+                    <Template Context="record"><span title="@record.CallerName">@record.CallerName</span></Template>
                 </DataTableColumn>
             </Columns>
             <EmptyContent>
