@@ -86,7 +86,13 @@ internal sealed class Scraper(
 
         var needs = ScrapeResults.NeedsOf(run.Request.Formats);
         var page = obtained.Outcome.Page;
-        var content = await reader.ReadAsync(page, run.Request.Content, needs, deadline.Token);
+
+        var options = run.Request.Content with
+        {
+            Documents = run.Request.Documents
+        };
+
+        var content = await reader.ReadAsync(page, options, needs, deadline.Token);
         var result = ScrapeResults.Of(run, obtained, content, duration);
         run.Entry.Succeed(result.Warnings);
 

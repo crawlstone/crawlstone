@@ -4,6 +4,7 @@ using Flint.Features.Activity;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
+using Flint.Tests.Features.Content.Documents.Support;
 using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.TestHost;
@@ -119,6 +120,40 @@ public class PostScrapeEndpointTests(ScrapingFixture fixture) : ScrapingTestBase
         Body(result)["code"]!.GetValue<string>().Should().Be("blocked_address");
         record.Outcome.Should().Be(RequestOutcome.Failed);
         record.ErrorCode.Should().Be("blocked_address");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Limit_A_Pdf_Is_Read_Up_To_It()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Line(Scraping.Text, top: 700)
+            .Page()
+            .Line(Scraping.Changed, top: 700)
+            .Build();
+        var site = Fixture.Site.NewHost().Answer("/a.pdf", SiteAnswers.Bytes(pdf, "application/pdf"));
+
+        // Act
+        var result = await PostAsync(new { url = site.Url("/a.pdf"), documents = new { maxPages = 1 } }, 200);
+
+        // Assert
+        var markdown = Body(result)["markdown"]!.GetValue<string>();
+        markdown.Should().Contain(Scraping.Text);
+        markdown.Should().NotContain(Scraping.Changed);
+    }
+
+    [Fact]
+    public async Task Given_A_Pdf_That_Is_Not_To_Be_Parsed_The_Answer_Says_So()
+    {
+        // Arrange
+        var pdf = new PdfSources().Line(Scraping.Text, top: 700).Build();
+        var site = Fixture.Site.NewHost().Answer("/a.pdf", SiteAnswers.Bytes(pdf, "application/pdf"));
+
+        // Act
+        var result = await PostAsync(new { url = site.Url("/a.pdf"), documents = new { parse = false } }, 422);
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("unprocessable");
     }
 
     [Fact]
