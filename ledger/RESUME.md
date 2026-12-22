@@ -103,12 +103,14 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - `dotnet build` servers keep a `flock` alive: always `flock -o`.
 - Docker Hub rate-limits this address (429). Pull the official copy and tag it: `docker pull
   public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`.
+- Run `scripts/dev-services.sh` from the main checkout only: elsewhere it recreates the shared SearXNG.
 - Everything runs as root here, so file modes prove nothing.
 
 ## Latest state (2026-12-21)
 
 - Landed: bootstrap, plan, S01 to S10, F1, F2 (all reviewed).
-- Running: S12 (slot 3, with the rulings on F2 first), S14 (slot 2).
+- Running: S12 (slot 3, with the rulings on F2 first), S14 (slot 2, second run: a race in the proxy health writer, D61;
+  it lands when the suite is green).
 - Next: F3 (proxies, one high finding) and S16, F4 (UI components, one high finding), then S11, S21.
 - The orchestrator of this session works in `/home/user/flint-S06`, on the branch of that landed slice, and moves local `main`
   along after each push. A new session can remove that worktree.

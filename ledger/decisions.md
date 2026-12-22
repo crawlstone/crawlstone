@@ -335,3 +335,11 @@ All accepted, for fix slice F4 (feature; owns `src/Flint/Components/`, `src/Flin
 - **R9-5, R9-6, R9-7.** One shared base for JS modules: caches the import task, tolerates `JSException`, `JSDisconnectedException` and
   `TaskCanceledException`, releases everything on dispose, also during a pending import. `PreventedKeys`, `ClipboardModule`,
   `OverlayModule`, `CommandCenter` and `ShellLayout` use it.
+
+## S14 hand-back (2026-12-22)
+
+- **D61.** S14 came back with one red test, a race in S10's `ProxyHealthWriter.FlushAsync`. It is fixed in the product code before S14
+  lands; nothing lands on a red suite.
+- **D62 → S21.** The request log's `Target` shows a search's query (`RequestEntry` gets a way to describe a search), redacted like a URL.
+- **D63.** SearXNG's `general.contact_url` stays unset; the operator may set it to enable Wikipedia. Fallback per source: confirmed.
+- **D64.** `scripts/dev-services.sh` runs from the main checkout only.
