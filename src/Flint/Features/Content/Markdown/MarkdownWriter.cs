@@ -1,7 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Features.Content.Dom;
 using ReverseMarkdown;
-using ReverseMarkdown.Dom;
 
 namespace Flint.Features.Content.Markdown;
 
@@ -19,13 +18,6 @@ public static class MarkdownWriter
 
         var converter = CreateConverter(budget.Token);
         var document = converter.Parse(html);
-
-        // A list whose items hold blank lines between them reads as paragraphs, not as a list
-        foreach (var list in document.Descendants().OfType<MdList>())
-        {
-            list.Tight = true;
-        }
-
         var markdown = converter.Render(document);
         return budget.Fits(Part, markdown.Length)
             ? MarkdownText.Tidy(LiteralText.Restore(markdown))
@@ -45,6 +37,9 @@ public static class MarkdownWriter
 
         // The converter takes no token: it asks this filter about every element, which is where it stops
         config.Html.ElementFilters.Add(_ => Excluded(cancellationToken));
+
+        converter.RegisterReader("ul", new TightListReader(isOrdered: false));
+        converter.RegisterReader("ol", new TightListReader(isOrdered: true));
 
         return converter;
     }

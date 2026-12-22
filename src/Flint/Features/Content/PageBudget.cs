@@ -5,10 +5,17 @@ namespace Flint.Features.Content;
 // What reading one page may cost: too many nodes are refused, any other part past its limit is left out with a warning
 public sealed class PageBudget(CancellationToken cancellationToken)
 {
-    // Elements, texts and comments of the page as it was sent
+    // Elements, texts and comments of the page as it was sent; an element that costs more to read counts for several
     public const int MaxNodes = 600_000;
 
     public const int AttributesPerNode = 8;
+
+    // Elements the parser opens again in each block since their tag was left open, and their attributes: an ordinary
+    // page has none of them, and a page of 14 KB made half a million
+    public const int MaxReopened = 100_000;
+
+    // Characters AngleSharp goes through again, all of the page for each `<meta>`
+    public const long MaxSearched = 20_000_000_000;
 
     // What tables and code in their cells add to make every row a full line
     public const int MaxAddedNodes = 500_000;
@@ -25,6 +32,10 @@ public sealed class PageBudget(CancellationToken cancellationToken)
 
     private int _nodes;
 
+    private int _reopened;
+
+    private long _searched;
+
     private long _added;
 
     private long _addresses;
@@ -33,19 +44,28 @@ public sealed class PageBudget(CancellationToken cancellationToken)
 
     public IReadOnlyList<string> Warnings => _warnings;
 
-    public void TakeNode() => Take(1);
-
-    /// <summary>Few attributes come with their element, many count as nodes.</summary>
-    public void TakeAttributes(int attributes) => Take(attributes / AttributesPerNode);
-
-    private void Take(int nodes)
+    public void TakeNode(int weight = 1)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _nodes += nodes;
-        if (_nodes <= MaxNodes) return;
+        _nodes += weight;
+        if (_nodes > MaxNodes) throw TooLarge($"The page holds more than {MaxNodes} elements, texts and comments.");
+    }
 
-        var message = $"The page holds more than {MaxNodes} elements, texts and comments.";
-        throw new FlintException(new FlintError(ErrorCode.TooLarge, message));
+    /// <summary>Few attributes come with their element, many count as nodes.</summary>
+    public void TakeAttributes(int attributes) => TakeNode(attributes / AttributesPerNode);
+
+    /// <summary>An element that is in the page once and that the parser opened again in a later block.</summary>
+    public void TakeReopened(int attributes)
+    {
+        _reopened += 1 + attributes;
+        if (_reopened > MaxReopened)
+            throw TooLarge("The page leaves tags such as <b> or <font> open, and each later block repeats them.");
+    }
+
+    public void TakeSearch(int characters)
+    {
+        _searched += characters;
+        if (_searched > MaxSearched) throw TooLarge("The page holds too many <meta> tags for its length.");
     }
 
     /// <summary>Whether a table may add this many nodes; the warning says what became of one that may not.</summary>
@@ -104,4 +124,6 @@ public sealed class PageBudget(CancellationToken cancellationToken)
     {
         if (!_warnings.Contains(warning)) _warnings.Add(warning);
     }
+
+    private static FlintException TooLarge(string message) => new(new FlintError(ErrorCode.TooLarge, message));
 }

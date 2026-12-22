@@ -11,6 +11,7 @@ public static class SelectorMatcher
         var chains = selectors.SelectMany(SelectorParser.Parse).ToList();
         if (chains.Count == 0) return [];
 
+        var work = new SelectorWork(chains);
         var found = new List<IElement>();
         var pending = new Stack<(IElement Element, int[] Met, SelectorContext Context)>();
         var none = new int[chains.Count];
@@ -27,11 +28,13 @@ public static class SelectorMatcher
                 Above: Union(next.Context.Above, next.Met),
                 Previous: none,
                 Earlier: none);
+            var neighbours = next.Element.ChildElementCount;
             var children = new List<(IElement, int[], SelectorContext)>();
 
             foreach (var child in next.Element.Children)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                work.Take(child, neighbours);
                 var met = Meet(child, chains, context);
                 children.Add((child, met, context));
                 context = context with
