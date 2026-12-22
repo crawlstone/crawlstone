@@ -9,10 +9,12 @@ WORKDIR /source
 # The restore is a layer of its own, so a change of the code alone reuses it
 COPY global.json Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
 COPY src/Flint/Flint.csproj src/Flint/
-RUN dotnet restore src/Flint
+RUN dotnet restore src/Flint -r linux-x64
 
 COPY src/Flint/ src/Flint/
-RUN dotnet publish src/Flint -c Release --no-restore -o /app
+# For one platform, so Playwright brings the Node of that one alone. It comes with mode 744, and the app is not its owner.
+RUN dotnet publish src/Flint -c Release -r linux-x64 --self-contained false --no-restore -o /app \
+    && chmod a+x /app/.playwright/node/linux-x64/node
 
 
 # Chrome for Testing, whose versions stay available. Change the version and the checksum together.
@@ -30,16 +32,19 @@ RUN apt-get update \
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
-# curl for the health check, the fonts for screenshots, the rest is what Chrome links against (its deb.deps)
+# curl for the health check, the fonts for screenshots, libatomic1 for Playwright's Node, the rest is what Chrome links
+# against (its deb.deps)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
         fonts-liberation \
+        fonts-noto-cjk \
         fonts-noto-color-emoji \
         libasound2t64 \
         libatk-bridge2.0-0t64 \
         libatk1.0-0t64 \
+        libatomic1 \
         libatspi2.0-0t64 \
         libcairo2 \
         libcups2t64 \
