@@ -1019,3 +1019,8 @@ open and nobody owned:
   crawl of over 2,000 pages reads small parts; PDF tables without rules stay text; warnings of the playground name settings without a link.
 - **Closed since:** the guide on index builds (S28C-2), `unavailable` in 10 §1.1 (S27B), `extract.llm` (S27B), RS20-6 and L18 are S28E's by its row.
 - Owner call 20 stood twice: the consent pages are 23 now.
+
+## Outreach's SDK against Flint (2026-12-22)
+
+- `reports/S29B-2.md`: **O1 and O4 → S28E, first** (told already). O5 is owner call 18. O2 (credits count lower than Firecrawl's) and O3 (the SDK hides the
+  warnings of search and map) stay as they are; O2 is an owner call.
