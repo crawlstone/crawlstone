@@ -116,6 +116,7 @@ public class ErrorContractTests(ContractFixture fixture) : ContractTestBase(fixt
         var site = Fixture.Site.NewHost()
             .Answer("/", SiteAnswers.Html(FormPage.Html))
             .Answer("/order", SiteAnswers.Html(FormPage.Sent));
+        await StartChromeAsync();
         var client = await ClientAsync();
         var options = new ScrapeOptions
         {
@@ -127,13 +128,23 @@ public class ErrorContractTests(ContractFixture fixture) : ContractTestBase(fixt
             ]
         };
 
+        var before = Calls.Attempts;
+
         // Act
         var failure = await Record.ExceptionAsync(() => client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct));
 
         // Assert
         site.Forms.Should().Be(1);
-        Calls.Attempts.Should().Be(1);
+        Calls.Attempts.Should().Be(before + 1);
         failure.Assert.Failed<FirecrawlException>(422, "UNPROCESSABLE");
         failure!.Message.Should().Contain("1 of 2 actions had run.");
+    }
+
+    // Its start would count against the time of the first scrape that needs it, and take most of it on a busy machine
+    private async Task StartChromeAsync()
+    {
+        var client = await ClientAsync(keyName: "warm-up");
+        var options = new ScrapeOptions { Actions = [new() { ["type"] = "wait", ["milliseconds"] = 1 }] };
+        await client.ScrapeAsync(Site().Url("/").AbsoluteUri, options, Ct);
     }
 }
