@@ -14,5 +14,8 @@ internal sealed class SearchProviderException(SearchFailureReason reason, string
     /// <summary>The provider asked to be left alone for a moment, with a 429.</summary>
     public bool IsThrottled { get; init; }
 
+    /// <summary>The provider did not take the query as it was sent, with a 400.</summary>
+    public bool IsRefusedQuery { get; init; }
+
     public RetryConditionHeaderValue? RetryAfter { get; init; }
 }

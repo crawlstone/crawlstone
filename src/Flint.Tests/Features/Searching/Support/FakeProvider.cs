@@ -30,6 +30,9 @@ internal sealed class FakeProvider(SearchProviderKind kind) : ISearchProvider
     public void Finds(params string[] urls) =>
         Answer = (_, _) => Task.FromResult(ResultOf(urls));
 
+    public void FindsAtLocation(params string[] urls) =>
+        Answer = (_, _) => Task.FromResult(ResultOf(urls) with { SearchedAtLocation = true });
+
     public void Fails(SearchFailureReason reason) =>
         Answer = (_, _) => throw new SearchProviderException(reason, $"failed with {reason}");
 

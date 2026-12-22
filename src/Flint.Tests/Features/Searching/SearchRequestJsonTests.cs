@@ -20,6 +20,34 @@ public class SearchRequestJsonTests : UnitTestBase
         request.Scrape.Should().BeNull();
     }
 
+    [Fact]
+    public void Given_A_Location_The_Native_Request_Refuses_It()
+    {
+        // Act
+        var read = () => JsonSerializer.Deserialize<SearchRequest>(
+            """{ "query": "flint", "location": "Vienna" }""", FlintJson.Options);
+
+        // Assert
+        read.Should().Throw<JsonException>();
+    }
+
+    [Fact]
+    public void Given_A_Location_Of_The_Facade_The_Native_Contract_Does_Not_Show_It()
+    {
+        // Arrange
+        var request = new SearchRequest
+        {
+            Query = "flint",
+            Location = "Vienna"
+        };
+
+        // Act
+        var json = JsonSerializer.Serialize(request, FlintJson.Options);
+
+        // Assert
+        json.Should().NotContain("Vienna");
+    }
+
     [Theory]
     [InlineData("\"week\"")]
     [InlineData("{\"from\":\"2026-01-01\",\"to\":\"2026-02-01\"}")]

@@ -13,6 +13,13 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
     private SearchRequest Request => new() { Query = Searching.Query };
 
+    private SearchRequest RequestAt(string location) =>
+        Request with
+        {
+            Country = "AT",
+            Location = location
+        };
+
     public void Dispose() => _searches.Dispose();
 
     [Fact]
@@ -75,6 +82,57 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
         // Assert
         outcome.Provider.Should().Be(SearchProviderKind.Brave);
+    }
+
+    [Fact]
+    public async Task Given_A_Location_Only_The_Provider_That_Answered_Warns_Of_It()
+    {
+        // Arrange
+        _searches.SearXng.Fails(SearchFailureReason.RateLimited);
+        _searches.Brave.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(RequestAt("Vienna,Austria"), Ct);
+
+        // Assert
+        outcome.Warnings.Should().Equal(
+            "Brave searched by country alone, so of `location` and `country` just `AT` counted.");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_And_Resting_Providers_The_Next_One_Still_Gets_It()
+    {
+        // Arrange
+        _searches.SearXng.Fails(SearchFailureReason.RateLimited);
+        _searches.Brave.Fails(SearchFailureReason.RateLimited);
+        _searches.Serper.FindsAtLocation("https://a.test/");
+        await _searches.SearchAsync(RequestAt("Vienna,Austria"), Ct);
+
+        // Act
+        var outcome = await _searches.SearchAsync(RequestAt("Linz,Austria"), Ct);
+
+        // Assert
+        outcome.Warnings.Should().BeEmpty();
+        _searches.Serper.Queries[^1].Location.Should().Be("Linz,Austria");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_Every_Further_Page_Is_Asked_With_It()
+    {
+        // Arrange
+        _searches.Options.Change(new() { Order = ["Serper"] });
+        _searches.Serper.Answer = (query, _) =>
+        {
+            var found = FakeProvider.ResultOf($"https://a.test/{query.Page}");
+            return Task.FromResult(found with { SearchedAtLocation = true });
+        };
+
+        // Act
+        await _searches.SearchAsync(RequestAt("Vienna,Austria") with { Limit = 3 }, Ct);
+
+        // Assert
+        _searches.Serper.Queries.Should().HaveCount(3);
+        _searches.Serper.Queries.Should().OnlyContain(query => query.Location == "Vienna,Austria");
     }
 
     [Fact]

@@ -14,5 +14,6 @@ internal static class ProviderQueries
             TimeRange: null,
             Country: null,
             Language: null,
+            Location: null,
             SafeSearch: false);
 }

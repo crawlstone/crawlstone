@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Flint.Features.Compat.Requests;
 
 /// <summary>
-/// The country of a `location` such as `Vienna,Austria` or `Wien, Österreich`: Flint's providers take a country and no
-/// place.
+/// The country of a `location` such as `Vienna,Austria` or `Wien, Österreich`: most of Flint's providers take a
+/// country and no place.
 /// </summary>
 internal static class CompatPlaces
 {

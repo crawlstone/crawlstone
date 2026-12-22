@@ -18,6 +18,7 @@ internal static class LoggedSearch
         };
 
         var logged = JsonSerializer.SerializeToNode(search, FlintJson.Options)!.AsObject();
+        if (request.Location is { } location) logged["location"] = location;
         if (request.Scrape is { } scrape) logged["scrape"] = JsonNode.Parse(LoggedOptions.Of(scrape.For(AnyPage)));
 
         return logged.ToJsonString();

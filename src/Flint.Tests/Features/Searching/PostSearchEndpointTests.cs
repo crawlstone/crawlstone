@@ -101,6 +101,7 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     [InlineData("""{ "query": "a", "timeoutMs": 1 }""")]
     [InlineData("""{ "query": "a", "scrape": { "request": { "timeoutMs": 1 } } }""")]
     [InlineData("""{ "query": "a", "categories": ["pdf"] }""")]
+    [InlineData("""{ "query": "a", "location": "Vienna" }""")]
     [InlineData("""{ "limit": 5 }""")]
     [InlineData("null")]
     public async Task Given_A_Broken_Request_It_Is_Refused(string request)

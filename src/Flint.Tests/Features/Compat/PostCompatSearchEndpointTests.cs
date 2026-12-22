@@ -88,6 +88,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     [InlineData("""{ "query": "a", "tbs": "qdr:d", "date": { "from": "2026-01-01" } }""", "date")]
     [InlineData("""{ "query": "a", "timeout": 1 }""", "timeout")]
     [InlineData("""{ "query": "a", "country": "Austria" }""", "country")]
+    [InlineData("""{ "query": "a", "sources": [{ "type": "web", "location": 1 }] }""", "sources[0].location")]
     [InlineData(
         """{ "query": "a", "scrapeOptions": { "formats": ["branding"] } }""", "scrapeOptions.formats[0]")]
     [InlineData(
@@ -119,6 +120,59 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
 
         // Assert
         Body(result)["warning"].Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Vienna,Austria", "just `AT` counted")]
+    [InlineData("Atlantis", "Flint knows no country for it")]
+    public async Task Given_A_Location_And_SearXng_The_Warning_Tells_What_Counted(string location, string expected)
+    {
+        // Act
+        var result = await SearchAsync(new { query = Searching.Query, location }, 200);
+
+        // Assert
+        var warning = Body(result)["warning"]!.GetValue<string>();
+        warning.Should().StartWith("SearXNG searched ");
+        warning.Should().Contain(expected);
+    }
+
+    [Fact]
+    public async Task Given_A_Location_And_Serper_Answering_Instead_No_Warning_Speaks_Of_It()
+    {
+        // Arrange
+        var organic = new[] { new { link = "https://a.test/", title = Searching.Title } };
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXngWithout("duckduckgo"));
+        Fixture.BraveAnswers(Searching.Query, SiteAnswers.Status(500));
+        Fixture.SerperAnswers(Searching.Query, ProviderAnswers.Json(new { searchParameters = new { }, organic }));
+
+        // Act
+        var result = await SearchAsync(new { query = Searching.Query, location = "Vienna,Austria" }, 200);
+
+        // Assert
+        var warning = Body(result)["warning"]!.GetValue<string>();
+        warning.Should().Contain("Serper answered for web instead.");
+        warning.Should().NotContain("location");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_The_Request_Log_Keeps_It()
+    {
+        // Act
+        var result = await SearchAsync(new { query = Searching.Query, location = "Vienna,Austria" }, 200);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Options.Should().Contain("\"location\":\"Vienna,Austria\"");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_Longer_Than_Any_Place_It_Is_Refused()
+    {
+        // Act
+        var result = await SearchAsync(new { query = Searching.Query, location = new string('a', 201) }, 400);
+
+        // Assert
+        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be("location");
     }
 
     [Fact]

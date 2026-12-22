@@ -9,4 +9,5 @@ internal sealed record ProviderQuery(
     TimeRange? TimeRange,
     string? Country,
     string? Language,
+    string? Location,
     bool SafeSearch);

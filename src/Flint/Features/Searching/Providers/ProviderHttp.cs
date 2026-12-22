@@ -60,6 +60,11 @@ internal sealed class ProviderHttp(HttpClient client)
             },
 
             402 => new(SearchFailureReason.RateLimited, Limited),
+            400 => new(SearchFailureReason.BadResponse, "answered with the status 400")
+            {
+                IsRefusedQuery = true
+            },
+
             401 or 403 => new(SearchFailureReason.Unauthorized, "refused the API key"),
 
             >= 500 => new(SearchFailureReason.Unavailable, $"answered with the error {status}"),

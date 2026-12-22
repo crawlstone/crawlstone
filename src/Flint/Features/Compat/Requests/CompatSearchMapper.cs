@@ -35,7 +35,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
         var tbs = AgreedOn(sources, "tbs", sent.Tbs, warnings);
         var filter = CompatTimeFilter.Of(tbs, sent.Date, today);
         var location = AgreedOn(sources, "location", sent.Location, warnings);
-        var country = CountryOf(sent.Country, location, warnings);
+        var country = CountryOf(sent.Country, location);
         var language = LanguageOf(country, warnings);
         var chosen = categories
             .Select(entry => entry.Category)
@@ -63,6 +63,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             TimeRange = filter.Range,
             Country = country,
             Language = language,
+            Location = location,
             IncludeDomains = DomainsOf(sent.IncludeDomains, chosen),
             ExcludeDomains = sent.ExcludeDomains ?? defaults.ExcludeDomains,
             SafeSearch = sent.Safe ?? defaults.SafeSearch,
@@ -109,17 +110,11 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             : throw CompatRefusals.Of($"{source.Path}.{name}", $"`{source.Path}.{name}` must be a text.");
     }
 
-    private static string? CountryOf(string? country, string? location, List<string> warnings)
-    {
-        if (string.IsNullOrWhiteSpace(location)) return country;
-
-        var found = country ?? CompatPlaces.CountryOf(location);
-        warnings.Add(found is null
-            ? "Flint searches by country only and knows none for this `location`, so it was ignored."
-            : $"Flint searches by country only, so of `location` and `country` just `{found}` counts.");
-
-        return found;
-    }
+    // The search itself warns when the provider that answered took no place
+    private static string? CountryOf(string? country, string? location) =>
+        string.IsNullOrWhiteSpace(location)
+            ? country
+            : country ?? CompatPlaces.CountryOf(location);
 
     // Firecrawl's request can't name one, and without it SearXNG would ignore the country
     private static string? LanguageOf(string? country, List<string> warnings)

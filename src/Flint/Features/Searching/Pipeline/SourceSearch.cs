@@ -101,6 +101,8 @@ internal sealed class SourceSearch(
             }
 
             warnings.AddRange(result.Warnings);
+            if (query.Location is not null && !result.SearchedAtLocation)
+                warnings.Add(WarningOfLocation(provider.Kind, query.Country));
 
             var added = collector.Add(result.Hits);
             if (collector.IsFull) break;
@@ -149,6 +151,12 @@ internal sealed class SourceSearch(
                 SearchFailureReason.Unavailable, "found nothing, since engines it asked did not answer");
     }
 
+    private static string WarningOfLocation(SearchProviderKind provider, string? country) =>
+        country is null
+            ? $"{ProviderNames.Of(provider)} searched without this `location`, and Flint knows no country for it."
+            : $"{ProviderNames.Of(provider)} searched by country alone, "
+                + $"so of `location` and `country` just `{country}` counted.";
+
     private static ProviderQuery QueryOf(SearchRequest request, SearchSource source, int page) =>
         new(
             Text: Domains.Narrow(request.Query, request.IncludeDomains, request.ExcludeDomains),
@@ -158,6 +166,7 @@ internal sealed class SourceSearch(
             TimeRange: request.TimeRange,
             Country: request.Country,
             Language: request.Language,
+            Location: request.Location,
             SafeSearch: request.SafeSearch);
 
     // Neither the query nor the exception: an address in its message may hold one

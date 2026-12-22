@@ -24,6 +24,24 @@ internal sealed class SerperProvider(
 
     public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {
+        try
+        {
+            return await AskAsync(query, cancellationToken);
+        }
+        catch (SearchProviderException failure) when (failure.IsRefusedQuery && query.Location is not null)
+        {
+            // Its reference names no answer to a place it doesn't know. Without the place the country still counts
+            var withoutLocation = query with
+            {
+                Location = null
+            };
+
+            return await AskAsync(withoutLocation, cancellationToken);
+        }
+    }
+
+    private async Task<ProviderResult> AskAsync(ProviderQuery query, CancellationToken cancellationToken)
+    {
         var address = new Uri(endpoints.Value.Serper, PathOf(query.Source));
         using var request = new HttpRequestMessage(HttpMethod.Post, address)
         {
@@ -45,6 +63,7 @@ internal sealed class SerperProvider(
 
         return new([.. (results ?? []).OfType<SerperResult>().Select(HitOf)])
         {
+            SearchedAtLocation = query.Location is not null,
             Warnings = query.SafeSearch
                 ? ["Serper promises no safe search, so results may not be filtered."]
                 : []
@@ -67,6 +86,7 @@ internal sealed class SerperProvider(
             Page = query.Page,
             Country = query.Country?.ToLowerInvariant(),
             Language = LanguageOf(query.Language),
+            Location = query.Location,
             TimeFilter = TimeFilterOf(query.TimeRange),
             Safe = query.SafeSearch ? "active" : null
         };

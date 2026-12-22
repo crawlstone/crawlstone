@@ -9,6 +9,13 @@ public class SerperProviderTests : UnitTestBase
 {
     private SearchingTestData Searching => Data.Of<SearchingTestData>();
 
+    private static ProviderQuery QueryAtLocation() =>
+        ProviderQueries.Of("holz") with
+        {
+            Country = "AT",
+            Location = "Vienna,Austria"
+        };
+
     [Fact]
     public async Task Posts_The_Query_With_The_Key_And_Reads_The_Organic_Hits()
     {
@@ -36,6 +43,47 @@ public class SerperProviderTests : UnitTestBase
         result.Hits[0].Description.Should().Be(Searching.Text);
         site.Loopback.Requests[0].Header("X-API-KEY").Should().Be(Searching.Key);
         sent.Should().Be("""{"q":"holz","num":10,"page":1,"gl":"at","tbs":"qdr:m"}""");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_It_Is_Sent_Beside_The_Country()
+    {
+        // Arrange
+        var sent = "";
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/serper/search", async context =>
+        {
+            sent = await new StreamReader(context.Request.Body).ReadToEndAsync(Ct);
+            await ProviderAnswers.Json(new { searchParameters = new { } })(context);
+        });
+
+        // Act
+        var result = await site.Serper.SearchAsync(QueryAtLocation(), Ct);
+
+        // Assert
+        result.SearchedAtLocation.Should().BeTrue();
+        sent.Should().Be("{\"q\":\"holz\",\"num\":10,\"page\":1,\"gl\":\"at\",\"location\":\"Vienna,Austria\"}");
+    }
+
+    [Fact]
+    public async Task Given_A_Location_Serper_Refuses_The_Country_Still_Finds()
+    {
+        // Arrange
+        var organic = new[] { new { link = "https://a.test/", title = Searching.Title } };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/serper/search", async context =>
+        {
+            var sent = await new StreamReader(context.Request.Body).ReadToEndAsync(Ct);
+            var isRefused = sent.Contains("location");
+            await ProviderAnswers.Json(new { searchParameters = new { }, organic }, isRefused ? 400 : 200)(context);
+        });
+
+        // Act
+        var result = await site.Serper.SearchAsync(QueryAtLocation(), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.SearchedAtLocation.Should().BeFalse();
     }
 
     [Theory]

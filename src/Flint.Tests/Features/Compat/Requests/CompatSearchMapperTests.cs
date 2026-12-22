@@ -59,14 +59,15 @@ public class CompatSearchMapperTests : UnitTestBase
     [InlineData("Praha, česko", "CZ")]
     [InlineData("Atlantis", null)]
     [InlineData("San Francisco, CA", null)]
-    public async Task Given_A_Location_Only_Its_Country_Counts(string location, string? country)
+    public async Task Given_A_Location_It_Is_Kept_With_Its_Country(string location, string? country)
     {
         // Act
         var search = await MapAsync($$"""{ "query": "a", "location": "{{location}}" }""");
 
         // Assert
         search.Request.Country.Should().Be(country);
-        search.Warnings.Should().ContainSingle();
+        search.Request.Location.Should().Be(location);
+        search.Warnings.Should().NotContain(warning => warning.Contains("location"));
     }
 
     [Theory]
@@ -80,6 +81,17 @@ public class CompatSearchMapperTests : UnitTestBase
 
         // Assert
         search.Request.Country.Should().Be("CH");
+    }
+
+    [Fact]
+    public async Task Given_A_Country_And_A_Location_The_Country_Is_The_One_Sent()
+    {
+        // Act
+        var search = await MapAsync("""{ "query": "a", "country": "DE", "location": "Vienna,Austria" }""");
+
+        // Assert
+        search.Request.Country.Should().Be("DE");
+        search.Request.Location.Should().Be("Vienna,Austria");
     }
 
     [Theory]

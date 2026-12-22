@@ -19,6 +19,9 @@ public sealed record SearchRequest
 
     public string? Language { get; init; }
 
+    // A place in words, as `Vienna,Austria`. Only `/v2` has it: JSON shows and takes no internal member
+    internal string? Location { get; init; }
+
     public IReadOnlyList<string> IncludeDomains { get; init; } = [];
 
     public IReadOnlyList<string> ExcludeDomains { get; init; } = [];

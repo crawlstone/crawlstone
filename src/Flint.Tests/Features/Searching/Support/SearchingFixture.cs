@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
 using Flint.Features.Fetching.Browsing;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Settings;
@@ -19,6 +20,8 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
 
     private readonly ConcurrentDictionary<string, RequestDelegate> _brave = new();
 
+    private readonly ConcurrentDictionary<string, RequestDelegate> _serper = new();
+
     public LogRecorder Logs { get; } = new();
 
     // What SearXNG answers to a query; to any other it answers without a hit
@@ -26,13 +29,16 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
 
     public void BraveAnswers(string query, RequestDelegate answer) => _brave[query] = answer;
 
+    // To any other query Serper answers with an error
+    public void SerperAnswers(string query, RequestDelegate answer) => _serper[query] = answer;
+
     protected override void Configure(IWebHostBuilder builder)
     {
         var loopback = $"http://127.0.0.1:{Site.Port}";
         Site.Host("127.0.0.1")
             .Answer("/search", AnswerSearXngAsync)
             .Answer("/brave/web/search", context => AnswerAsync(_brave, context.Request.Query["q"]!, context))
-            .Answer("/serper/search", SiteAnswers.Status(StatusCodes.Status500InternalServerError));
+            .Answer("/serper/search", AnswerSerperAsync);
 
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), loopback);
@@ -53,6 +59,14 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
     {
         var form = await context.Request.ReadFormAsync(context.RequestAborted);
         await AnswerAsync(_searXng, form["q"]!, context);
+    }
+
+    private async Task AnswerSerperAsync(HttpContext context)
+    {
+        var body = await JsonNode.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
+        var query = body!["q"]!.GetValue<string>();
+        var answer = _serper.GetValueOrDefault(query, SiteAnswers.Status(StatusCodes.Status500InternalServerError));
+        await answer(context);
     }
 
     private static Task AnswerAsync(

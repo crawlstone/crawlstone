@@ -12,6 +12,8 @@ internal static partial class SearchRequestRules
 {
     private const int MaxQueryLength = 500;
 
+    private const int MaxLocationLength = 200;
+
     private const int MaxLimit = 100;
 
     private const int MaxDomains = 20;
@@ -29,6 +31,7 @@ internal static partial class SearchRequestRules
     public static SearchRequest Check(SearchRequest request)
     {
         var query = HitText.WithoutControls(request.Query).Trim();
+        var location = LocationOf(request.Location);
 
         Refuse(
             ("query", ProblemOfQuery(query)),
@@ -37,6 +40,7 @@ internal static partial class SearchRequestRules
             ("timeRange", ProblemOf(request.TimeRange)),
             ("country", ProblemOfCountry(request.Country)),
             ("language", ProblemOfLanguage(request.Language)),
+            ("location", ProblemOfLocation(location)),
             ("includeDomains", ProblemOfDomains(request.IncludeDomains)),
             ("excludeDomains", ProblemOfDomains(request.ExcludeDomains)),
             ("timeoutMs", ProblemOfTimeout(request.TimeoutMs)),
@@ -49,6 +53,7 @@ internal static partial class SearchRequestRules
         return request with
         {
             Query = query,
+            Location = location,
             Sources = [.. request.Sources.Distinct()],
             IncludeDomains = [.. request.IncludeDomains.Select(domain => Domains.HostOf(domain)!)],
             ExcludeDomains = [.. request.ExcludeDomains.Select(domain => Domains.HostOf(domain)!)]
@@ -129,6 +134,21 @@ internal static partial class SearchRequestRules
     private static string? ProblemOfLanguage(string? language) =>
         language is not null && !Language().IsMatch(language)
             ? "The language must be a code such as `de` or `de-AT`."
+            : null;
+
+    private static string? LocationOf(string? sent)
+    {
+        if (sent is null) return null;
+
+        var location = HitText.WithoutControls(sent).Trim();
+        return location.Length > 0
+            ? location
+            : null;
+    }
+
+    private static string? ProblemOfLocation(string? location) =>
+        location is { Length: > MaxLocationLength }
+            ? $"The location can have up to {MaxLocationLength} characters."
             : null;
 
     private static string? ProblemOfDomains(IReadOnlyList<string> domains)

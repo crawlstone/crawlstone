@@ -23,6 +23,7 @@ internal sealed partial class ProviderTrial(
         TimeRange: null,
         Country: null,
         Language: null,
+        Location: null,
         SafeSearch: false);
 
     public string SettingPath => settingPath;
