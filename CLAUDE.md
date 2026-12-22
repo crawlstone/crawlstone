@@ -309,3 +309,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   shuffles with each version.
 - bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
   itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.
+- A click over a slow line was meant for what the browser showed then. An action that ends something for good goes with the
+  version the browser has shown for certain (`BrowserEcho`, `SettingRow`), never with the newest: `State.Version` at the
+  moment of the click undoes unseen what somebody else just did. `tools/qa/secret-conflict.js` checks.
+- A setting's version counts over all settings, so nobody can work out the next one: a change tells its own (`SavedVersion`).
