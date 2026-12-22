@@ -59,6 +59,37 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
     }
 
     [Fact]
+    public void Given_No_Section_The_Address_Names_The_One_Shown()
+    {
+        // Arrange
+        var navigation = _bunit.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/settings");
+
+        // Act
+        var cut = _bunit.Render<SettingsPage>();
+
+        // Assert
+        cut.WaitForElement(".settings-nav a[aria-current=page]");
+        var link = cut.Find(".settings-nav a[aria-current=page]").GetAttribute("href");
+        new Uri(navigation.Uri).AbsolutePath.Should().Be(link);
+    }
+
+    [Fact]
+    public void Given_A_Search_Over_All_Sections_The_Address_Stays()
+    {
+        // Arrange
+        var navigation = _bunit.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/settings?q=delay");
+
+        // Act
+        var cut = _bunit.Render<SettingsPage>();
+
+        // Assert
+        cut.WaitForElement(".setting-row");
+        navigation.Uri.Should().EndWith("/settings?q=delay");
+    }
+
+    [Fact]
     public async Task Given_A_Typed_Value_Saving_Stores_It_And_Offers_The_Reset()
     {
         // Arrange

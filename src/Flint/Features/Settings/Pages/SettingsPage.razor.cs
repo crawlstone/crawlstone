@@ -77,6 +77,7 @@ public sealed partial class SettingsPage : IDisposable
     // A row that isn't shown any more has lost what was typed in it
     protected override void OnParametersSet()
     {
+        NameShownSection();
         if (_states is null) return;
 
         var shown = Shown
@@ -84,6 +85,13 @@ public sealed partial class SettingsPage : IDisposable
             .Select(state => state.Definition.Path);
 
         _unsaved.IntersectWith(shown);
+    }
+
+    // The trail names a section only when the address does; a search shows several and keeps its own
+    private void NameShownSection()
+    {
+        if (Section is null && !Searching && Current is { } first)
+            Navigation.NavigateTo(LinkOf(first), replace: true);
     }
 
     private async Task LoadAsync()
