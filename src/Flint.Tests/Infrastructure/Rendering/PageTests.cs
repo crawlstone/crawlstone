@@ -5,23 +5,23 @@ namespace Flint.Tests.Infrastructure.Rendering;
 [Collection(nameof(AppTestCollection))]
 public class PageTests(AppFixture fixture) : TestBase(fixture)
 {
-    public static TheoryData<string, string> Pages { get; } =
-        [.. NavEntries.All.Select(entry => (entry.Href, entry.Title))];
+    public static TheoryData<string> Pages { get; } = [.. NavEntries.All.Select(entry => entry.Href)];
 
     [Theory]
     [MemberData(nameof(Pages))]
-    public async Task Given_The_Development_Sign_In_Every_Page_Of_The_Navigation_Opens(string href, string title)
+    public async Task Given_The_Development_Sign_In_Every_Page_Of_The_Navigation_Starts_In_The_Circuit(string href)
     {
         // Act
         var result = await Host.Scenario(scenario => scenario.Get.Url(href));
 
         // Assert
         var page = await result.ReadAsTextAsync();
-        page.Should().Contain($">{title}</h1>");
+        page.Should().Contain("""<!--Blazor:{"type":"server",""");
+        page.Should().NotContain("<h1");
     }
 
     [Fact]
-    public async Task Given_An_Unknown_Address_The_Shell_Says_So_With_A_404()
+    public async Task Given_An_Unknown_Address_The_Shell_Answers_With_A_404()
     {
         // Act
         var result = await Host.Scenario(scenario =>
@@ -32,7 +32,7 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         var page = await result.ReadAsTextAsync();
-        page.Should().Contain("There is no page at this address.");
+        page.Should().Contain("""<!--Blazor:{"type":"server",""");
     }
 
     [Fact]

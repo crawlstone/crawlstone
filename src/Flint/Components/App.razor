@@ -1,4 +1,4 @@
-@* The host page, rendered once on the server; Routes and the head's outlet are the interactive roots *@
+@* The host page, rendered once on the server; Routes and the head's outlet run in the circuit alone, not prerendered *@
 @using Flint.Components.Shell.Connection
 <!DOCTYPE html>
 <html lang="en" data-theme="@Theme.DataTheme">
@@ -13,11 +13,13 @@
     <link rel="stylesheet" href="@Assets["Flint.styles.css"]" />
     <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
     <ImportMap />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="Interactive" />
+    @* Named until the circuit does: the first title of the document counts, so it stands after the outlet *@
+    <title>Flint</title>
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" Theme="Theme" />
+    <Routes @rendermode="Interactive" Theme="Theme" />
     <ReconnectBanner />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

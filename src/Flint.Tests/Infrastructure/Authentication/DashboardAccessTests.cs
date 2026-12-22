@@ -48,7 +48,7 @@ public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
 
         // Assert
         var page = await result.ReadAsTextAsync();
-        page.Should().Contain("Test user");
+        page.Should().Contain("""<!--Blazor:{"type":"server",""");
     }
 
     [Fact]
