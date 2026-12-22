@@ -2,6 +2,7 @@ using Flint.Features.Activity;
 using Flint.Features.Audit;
 using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Demo;
+using Flint.Features.Jobs.Pages;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
@@ -61,6 +62,7 @@ public static class JobsRegistration
             services.AddHostedService<WebhookSender>();
             services.AddAuditSource<JobsAuditSource>();
             services.AddDemoData<JobsDemoData>();
+            services.AddJobPages();
             services.ConfigureMarten(Configure);
             services.ConfigureWolverine(Configure);
             return services;
