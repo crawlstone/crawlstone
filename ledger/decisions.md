@@ -887,3 +887,21 @@ bUnit tests hold, S23 lands without a third look; its code reviewer looks at the
 
 UX passed on the second look. Two notes, with F16: **UX22-7**, after "Try again" the focus goes to the new "Try again", or to "Issue key" when it helped;
 **UX22-8**, a rename or limit dialog whose key was revoked elsewhere leaves the focus on "Issue key" when it closes.
+
+## Review of S22 (2026-12-22)
+
+Four high findings, all of them a new key that is lost before anybody saw it. RS22-1 to 6 go to escalation F17 (strong, high), as soon as fewer than
+three builders run here. Paths under `Features/ApiKeys/Pages/`.
+
+- **RS22-1, high.** `RotateKeyDialog.razor`: a double click over a slow line rotates twice, and the first new key and the one in production are dead.
+  Once a key was issued or rotated, its dialog changes nothing more. Test in a browser, with a delayed socket.
+- **RS22-2, high.** The second click can hit "I have stored it", which appears in the same place. That button waits until a copy was tried,
+  whether it worked or not.
+- **RS22-3, high.** `IssueKeyDialog.razor`: the refused second submit puts the focus into a field that is gone, which can end the circuit. With RS22-1.
+- **RS22-4, high.** A second Escape, or Cancel, while the change runs takes the dialog away, and the key comes to nobody. Test: hold the change back,
+  close, let it go on, the key shows.
+- **RS22-5.** Leaving the page, reloading or going back with a key on screen asks first. Taken as a safe default; the plan accepts a lost
+  circuit alone.
+- **RS22-6.** Revoke, rename and limit stay open while they run, so that a failure is told.
+- **RS22-7 → F16.** `KeyLimit.cs:16`: "1,5" is refused, not read as 15.
+- The same two traps (RS22-2, RS22-4) were sent to the running fixes of S23, for the signing secret.
