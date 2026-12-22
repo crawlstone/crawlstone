@@ -10,7 +10,7 @@ Addresses and sitemaps of a crawl stand in `../Mapping/CLAUDE.md`.
 - Whatever a job asks a site for goes through `Visits`: the turn at a slow host first, one of the places for those
   (`SlowShare`, half of the workers), then a worker (`PageSlots`).
   Whoever waits for a turn with a worker in hand keeps every job waiting, and two turns in one hand wait for each other.
-- What a job waits for long, it waits for in the queue `job-pages-waiting`; `job-pages` has places for all jobs alone.
+- What a job waits for long, a language model too, it waits for in the queue `job-pages-waiting`; `job-pages` has places for all jobs alone.
   Pages with `delayMs` share its 2,048 places with those of slow hosts: past that, they hold each other up.
 - A page with `Starts` was under way when Flint ended, and runs without others beside it, or they fail with the one that
   ends Flint each time.

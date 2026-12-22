@@ -17,6 +17,8 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
 
     private const int PagesPerJob = 10;
 
+    private const int CallsBetween = 4;
+
     // The same course of chances on every run; only their order in time differs
     private readonly Random _random = new(20_261_222);
 
@@ -39,9 +41,7 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
             .Select(_ => Task.Run(ScrapeSomehowAsync, Ct))
             .ToList();
 
-        var changes = ChangeSettingsAsync();
-        await Task.WhenAll(ids.Where((_, number) => number % 4 == 0).Select(CancelLaterAsync));
-        await changes;
+        await DisturbAsync([.. ids.Where((_, number) => number % 4 == 0)]);
         await Task.WhenAll(scrapes);
         var jobs = await Task.WhenAll(ids.Select(WaitForEndAsync));
         await WaitForNothingHeldAsync();
@@ -91,7 +91,7 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
             case 2:
                 return await ScriptedChatClient.ReplyOf("no json");
             case < 6:
-                await Task.Delay(TimeSpan.FromMilliseconds(Draw(200)), TimeProvider.System, cancellationToken);
+                await LingerAsync(Draw(2_000), cancellationToken);
                 break;
         }
 
@@ -112,19 +112,31 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
         }
     }
 
-    private async Task CancelLaterAsync(Guid id)
+    // Other pages get in between, a few or many
+    private static async Task LingerAsync(int turns, CancellationToken cancellationToken)
     {
-        await Task.Delay(TimeSpan.FromMilliseconds(Draw(2_000)), TimeProvider.System, Ct);
-        await CancelAsync(id);
+        for (var turn = 0; turn < turns; turn++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await Task.Yield();
+        }
     }
 
-    private async Task ChangeSettingsAsync()
+    // Changes the settings and cancels jobs in turn, each a few answers of the model after the one before
+    private async Task DisturbAsync(IReadOnlyList<Guid> cancelled)
     {
-        foreach (var (places, workers) in new[] { (2, 8), (24, 2), (1, 12), (16, 8) })
+        (int Places, int Workers)[] settings = [(2, 8), (24, 2), (1, 12), (16, 8)];
+        var calls = 0;
+
+        foreach (var (number, id) in cancelled.Index())
         {
-            await ChangeAsync("Llm:ConcurrentPages", places);
-            await ChangeAsync("Jobs:Workers", workers);
-            await Task.Delay(TimeSpan.FromMilliseconds(400), TimeProvider.System, Ct);
+            await Model.WaitForCallsAsync(calls += CallsBetween, Ct);
+            await CancelAsync(id);
+            if (number >= settings.Length) continue;
+
+            await Model.WaitForCallsAsync(calls += CallsBetween, Ct);
+            await ChangeAsync("Llm:ConcurrentPages", settings[number].Places);
+            await ChangeAsync("Jobs:Workers", settings[number].Workers);
         }
     }
 

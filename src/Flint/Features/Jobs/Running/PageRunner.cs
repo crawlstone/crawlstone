@@ -91,7 +91,7 @@ internal sealed class PageRunner(
     {
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.Stopping);
         await using var visit = await EnterAsync(work, request, waiting.Token);
-        var attempt = new PageAttempt(scraper, clock, request, work.Caller, visit);
+        var attempt = new PageAttempt(scraper, clock, request, work.Caller, visit, shutdown.Stopping);
 
         // Another instance has begun with them, and finishes the page
         if (attempt.HasActions && !await actions.TryClaimAsync(work.Page.Id, cancellationToken)) return;

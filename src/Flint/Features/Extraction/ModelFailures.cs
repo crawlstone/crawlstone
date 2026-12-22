@@ -29,6 +29,8 @@ internal static class ModelFailures
         new(new FlintError(
             ErrorCode.Timeout, "The language model was busy with other pages for all the time that was left."));
 
+    public static FlintException Stopped() => Unavailable("Flint stopped before a language model could read the page.");
+
     public static FlintException Unreachable() => Unavailable("The model provider could not be reached.");
 
     public static FlintException Unreadable() =>

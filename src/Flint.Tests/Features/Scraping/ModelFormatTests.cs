@@ -318,14 +318,16 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
     public async Task Given_No_Place_At_The_Model_In_Time_The_Rest_Of_The_Page_Is_There_With_A_Warning()
     {
         // Arrange
+        var time = new FakeTimeProvider();
+        var impatient = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, new NetworkClock(time));
         var places = await TakeEveryPlaceAsync();
-        var request = RequestOf(NewSite(), new MarkdownFormat(), Price) with
-        {
-            Request = new RequestOptions { TimeoutMs = 1_500 }
-        };
+        var request = RequestOf(NewSite(), new MarkdownFormat(), Price);
+        var scrape = impatient.ScrapeAsync(request, Member, Ct);
+        await WaitForCallerAsync();
 
         // Act
-        var result = await Scraper.ScrapeAsync(request, Member, Ct);
+        time.Advance(TimeSpan.FromMilliseconds(request.Request.TimeoutMs * 0.97));
+        var result = await scrape;
         places.ForEach(place => place.Dispose());
 
         // Assert
@@ -336,16 +338,103 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
     }
 
     [Fact]
+    public async Task Given_Only_Json_And_No_Place_At_The_Model_In_Time_The_Scrape_Times_Out()
+    {
+        // Arrange
+        var time = new FakeTimeProvider();
+        var impatient = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, new NetworkClock(time));
+        var places = await TakeEveryPlaceAsync();
+        var request = RequestOf(NewSite(), Price);
+        var scrape = impatient.ScrapeAsync(request, Member, Ct);
+        await WaitForCallerAsync();
+
+        // Act
+        time.Advance(TimeSpan.FromMilliseconds(request.Request.TimeoutMs * 0.97));
+        var failed = await Record.ExceptionAsync(() => scrape);
+        places.ForEach(place => place.Dispose());
+
+        // Assert
+        failed.Assert.Refused(ErrorCode.Timeout);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Stop_While_A_Page_Of_A_Job_Waits_It_Is_Kept_When_Its_Actions_Ran(bool hasActed)
+    {
+        // Arrange
+        var steps = new RecordedSteps();
+        var progress = new ActionProgress();
+        if (hasActed) progress.Begin("action 1", 0, 1);
+        var places = await TakeEveryPlaceAsync();
+        var request = RequestOf(NewSite(), new MarkdownFormat(), Price);
+        var scrape = Scraper.ScrapeAsync(request, Job, progress, steps, Ct);
+        await steps.Left.WaitAsync(Ct);
+
+        // Act
+        await steps.StopAsync();
+        ScrapeResult? result = null;
+        var ended = await Record.ExceptionAsync(async () => result = await scrape);
+        places.ForEach(place => place.Dispose());
+
+        // Assert
+        (ended is OperationCanceledException).Should().Be(!hasActed);
+        (result?.Markdown is not null).Should().Be(hasActed);
+        (result?.Warnings.Any(warning => warning.Contains("Flint stopped")) is true).Should().Be(hasActed);
+        steps.HasBegun.Should().BeFalse();
+        Places.HeldByJobs.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Full_Line_At_The_Model_A_Page_With_More_Than_Json_Is_There_With_A_Warning()
+    {
+        // Arrange
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var places = await TakeEveryPlaceAsync();
+        var waiting = FillTheLine(places.Count, leaving.Token);
+
+        // Act
+        var result = await ScrapeAsync(NewSite(), new MarkdownFormat(), Price);
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => Task.WhenAll(waiting));
+        places.ForEach(place => place.Dispose());
+
+        // Assert
+        result.Markdown.Should().Contain(Scraping.Text);
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("Too many pages are waiting"));
+    }
+
+    [Fact]
+    public async Task Given_A_Line_That_Filled_While_A_Scrape_Waited_For_Its_Slot_Nothing_Is_Fetched()
+    {
+        // Arrange
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var site = NewSite();
+        var slots = await TakeEverySlotAsync();
+        var scrape = ScrapeAsync(site, Price);
+        var places = await TakeEveryPlaceAsync();
+        var waiting = FillTheLine(places.Count, leaving.Token);
+
+        // Act
+        slots.ForEach(slot => slot.Dispose());
+        var refused = await Record.ExceptionAsync(() => scrape);
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => Task.WhenAll(waiting));
+        places.ForEach(place => place.Dispose());
+
+        // Assert
+        site.Requests.Should().BeEmpty();
+        refused.Assert.Refused(ErrorCode.RateLimited);
+    }
+
+    [Fact]
     public async Task Given_Too_Many_Callers_Waiting_For_The_Model_The_Next_Is_Refused_Before_The_Fetch()
     {
         // Arrange
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         var site = NewSite();
         var places = await TakeEveryPlaceAsync();
-        var waiting = Enumerable
-            .Range(0, 2 * places.Count)
-            .Select(_ => Places.EnterAsync(leaving.Token))
-            .ToList();
+        var waiting = FillTheLine(places.Count, leaving.Token);
 
         // Act
         var refused = await Record.ExceptionAsync(() => ScrapeAsync(site, Price));
@@ -442,6 +531,13 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
         return taken;
     }
 
+    private List<Task<IDisposable>> FillTheLine(int places, CancellationToken cancellationToken) =>
+    [
+        .. Enumerable
+            .Range(0, 2 * places)
+            .Select(_ => Places.EnterAsync(cancellationToken))
+    ];
+
     private async Task<List<IDisposable>> TakeEverySlotAsync()
     {
         var slots = Host.Services.GetRequiredService<ScrapeSlots>();
@@ -460,7 +556,8 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
     {
         while (Places.CallersWaiting == 0)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(10), TimeProvider.System, Ct);
+            Ct.ThrowIfCancellationRequested();
+            await Task.Yield();
         }
     }
 

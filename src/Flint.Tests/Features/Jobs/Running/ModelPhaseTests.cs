@@ -1,4 +1,3 @@
-using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Mapping;
@@ -7,6 +6,7 @@ using Flint.Tests.Features.Extraction.Support;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.Options;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -180,7 +180,7 @@ public class ModelPhaseTests(ModelFixture fixture)
 
         // Act
         var started = await Service<JobStarter>().StartCrawlAsync(request, Member, key: null, Ct);
-        var job = await WaitForEndAsync(started.Id);
+        var job = await WaitForEndAsync(Noted(started));
 
         // Assert
         job.Completed.Should().Be(2);
@@ -211,15 +211,19 @@ public class ModelPhaseTests(ModelFixture fixture)
         }
     }
 
+    // Whoever gets all of them knows that no page has one
     private async Task WaitForFreeWorkersAsync()
     {
-        var clock = Service<NetworkClock>();
-        var slots = Service<PageSlots>();
-        var start = clock.Now;
+        var workers = Service<IOptionsMonitor<JobsOptions>>().CurrentValue.Workers;
+        var slots = Enumerable
+            .Range(0, workers)
+            .Select(_ => Service<PageSlots>().EnterAsync(Ct))
+            .ToList();
+        var all = await Task.WhenAll(slots).WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
-        while (slots.Running > 0 && clock.Since(start) < Timeouts.Tracked)
+        foreach (var slot in all)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(10), clock.Provider, Ct);
+            slot.Dispose();
         }
     }
 

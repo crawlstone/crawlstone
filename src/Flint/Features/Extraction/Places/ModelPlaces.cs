@@ -46,9 +46,15 @@ public sealed class ModelPlaces : IDisposable
     /// <summary>Throws `rate_limited` when so many callers wait for a model that one more would wait in vain.</summary>
     public void EnsureRoom()
     {
-        if (CallersWaiting < WaitingPerPlace * _options.CurrentValue.ConcurrentPages) return;
+        if (FindRefusal() is { } refusal) throw refusal;
+    }
 
-        throw new FlintException(new FlintError(
+    /// <summary>The same as an answer; null while there is room.</summary>
+    public FlintException? FindRefusal()
+    {
+        if (CallersWaiting < WaitingPerPlace * _options.CurrentValue.ConcurrentPages) return null;
+
+        return new FlintException(new FlintError(
             ErrorCode.RateLimited, "Too many pages are waiting for the language model already. Try again in a moment.")
         {
             RetryAfter = RetryAfter

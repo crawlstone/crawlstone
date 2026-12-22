@@ -10,7 +10,8 @@ namespace Flint.Features.Jobs.Running;
 /// early when only a language model is still to come.
 /// </summary>
 internal sealed class PageAttempt(
-    IScraper scraper, NetworkClock clock, ScrapeRequest request, Caller caller, Visit visit)
+    IScraper scraper, NetworkClock clock, ScrapeRequest request, Caller caller, Visit visit,
+    CancellationToken stopping)
     : IScrapeSteps
 {
     // On top of the request's own timeout, for a scrape that doesn't keep to it
@@ -25,6 +26,8 @@ internal sealed class PageAttempt(
     private CancellationTokenSource? _limit;
 
     public bool HasActions => request.Browser.Actions.Count > 0;
+
+    public CancellationToken Stopping => stopping;
 
     private TimeSpan Longest => TimeSpan.FromMilliseconds(request.Request.TimeoutMs) + Margin;
 
@@ -42,7 +45,9 @@ internal sealed class PageAttempt(
             // Without the wait a scrape that ignores its token would hold the page, and with it the job, for good
             return await scrape.WaitAsync(ending.Token);
         }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException exception)
+            when (!cancellationToken.IsCancellationRequested
+                && (limit.IsCancellationRequested || !stopping.IsCancellationRequested))
         {
             // Else nobody asked for it, and a cancelled message comes back without end
             throw limit.IsCancellationRequested

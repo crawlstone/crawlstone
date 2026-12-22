@@ -99,10 +99,10 @@ internal sealed partial class Scraper(
         }
     }
 
-    // Before anything is fetched. A job has a bound of its own, and nobody waits for its answer
+    // Before anything is fetched, when nothing would be left without a model. A job has a bound of its own
     private void EnsureRoom(ScrapeRun run)
     {
-        if (!run.IsOfJob && models.AskModel(run.Request.Formats)) places.EnsureRoom();
+        if (!run.IsOfJob && models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom();
     }
 
     private async Task<PageReading> ReadAsync(ScrapeRun run, Deadline deadline)
@@ -162,17 +162,39 @@ internal sealed partial class Scraper(
     private async Task<ModelOutputs> AskForJobAsync(
         ScrapeRun run, PageText text, TimeSpan within, CancellationToken cancellationToken)
     {
+        var stopping = run.Steps?.Stopping ?? CancellationToken.None;
+
+        // Given up already, and whoever did it may have begun the page anew
+        cancellationToken.ThrowIfCancellationRequested();
         if (run.Steps is not null) await run.Steps.LeaveSiteAsync();
 
-        using var place = await places.EnterForJobAsync(cancellationToken);
-        run.Steps?.BeginModel();
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, stopping);
+        IDisposable place;
 
-        return await models.WriteAsync(run.Request.Formats, text, within, cancellationToken);
+        try
+        {
+            place = await places.EnterForJobAsync(waiting.Token);
+        }
+        catch (OperationCanceledException) when (run.Progress.HasBegun && !cancellationToken.IsCancellationRequested)
+        {
+            return ModelFormats.Without(run.Request.Formats, ModelFailures.Stopped());
+        }
+
+        using (place)
+        {
+            run.Steps?.BeginModel();
+
+            return await models.WriteAsync(run.Request.Formats, text, within, cancellationToken);
+        }
     }
 
     private async Task<ModelOutputs> AskForCallerAsync(
         ScrapeRun run, PageText text, TimeSpan within, Deadline deadline)
     {
+        // The rest of the page is here, and one more in the line would wait in vain
+        if (!models.AskOnlyModel(run.Request.Formats) && places.FindRefusal() is { } refusal)
+            return ModelFormats.Without(run.Request.Formats, refusal);
+
         using var limit = new Deadline(within, clock, deadline.Token);
 
         try

@@ -9,6 +9,10 @@ public sealed class ModelFormats(IPageExtractor extractor)
     /// <summary>Whether a model will be asked about the page.</summary>
     public bool AskModel(IReadOnlyList<FormatRequest> formats) => extractor.IsConfigured && formats.Any(IsOfModel);
 
+    /// <summary>Whether it writes all there is, so that a page without it is worth nothing.</summary>
+    public bool AskOnlyModel(IReadOnlyList<FormatRequest> formats) =>
+        extractor.IsConfigured && formats.All(IsOfModel);
+
     /// <summary>Fails when a model has to write every format and none is set up, before anybody waits.</summary>
     public void EnsureServable(IReadOnlyList<FormatRequest> formats)
     {

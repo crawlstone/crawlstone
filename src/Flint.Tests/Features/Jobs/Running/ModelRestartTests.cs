@@ -30,7 +30,7 @@ public sealed class ModelRestartTests(PostgresServer server) : IAsyncLifetime
         var id = await _jobs.HangAsync(Pages, gate.Task);
 
         // Act
-        await _fixture.Host.StopAsync(TestContext.Current.CancellationToken);
+        await _jobs.StopAsync();
         gate.SetResult();
         await using var next = await _fixture.StartAgainAsync();
         var (job, pages, ends) = await _jobs.EndOfAsync(next, id);
@@ -47,6 +47,8 @@ public sealed class ModelRestartTests(PostgresServer server) : IAsyncLifetime
     // The helpers of the base, for a host that is started again
     private sealed class RestartedJobs(ModelFixture fixture) : ModelJobsTestBase(fixture)
     {
+        public Task StopAsync() => Host.StopAsync(Ct);
+
         public async Task<Guid> HangAsync(int pages, Task gate)
         {
             var held = new HeldPages(pages);

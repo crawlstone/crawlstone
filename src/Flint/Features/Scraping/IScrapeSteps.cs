@@ -7,6 +7,12 @@ namespace Flint.Features.Scraping;
 public interface IScrapeSteps
 {
     /// <summary>
+    /// Ends the wait for a model, not one that has begun: whoever waits is to be scraped again later. A page whose
+    /// actions ran is kept as it is, since it can't be.
+    /// </summary>
+    CancellationToken Stopping { get; }
+
+    /// <summary>
     /// The page is read, its files are saved, and nothing more is asked of its site. Give back all that another page
     /// needs: the wait for a model can be long.
     /// </summary>

@@ -1,6 +1,6 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Flint.Features.Extraction.Places;
-using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Scraping;
@@ -24,6 +24,8 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
     protected const int PlacesOfJobs = 8;
 
     protected const int RoomOfJobs = 16;
+
+    private readonly ConcurrentBag<Guid> _started = [];
 
     private ScrapingTestData Scraping => Data.Of<ScrapingTestData>();
 
@@ -71,6 +73,13 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
     protected async Task<Guid> StartAsync(BatchRequest request)
     {
         var job = await Service<JobStarter>().StartBatchAsync(request, Member, key: null, Ct);
+        return Noted(job);
+    }
+
+    // So that `WaitForNothingHeldAsync` knows its pages
+    protected Guid Noted(JobReference job)
+    {
+        _started.Add(job.Id);
         return job.Id;
     }
 
@@ -125,25 +134,25 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
         await settings.ResetAsync(path, settings.Get(path).Version, Member, Ct);
     }
 
-    // What a page holds goes back a moment after its end is saved
+    // What a page holds goes back a moment after its end is saved, and before the next one can begin with that page
     protected async Task WaitForNothingHeldAsync()
     {
-        var clock = Service<NetworkClock>();
-        var start = clock.Now;
-        const string nothing = "pages 0, workers 0, share 0, room 0, places 0, of jobs 0, callers 0";
-
-        while (HeldNow() != nothing && clock.Since(start) < Timeouts.Tracked)
+        foreach (var id in _started)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(10), clock.Provider, Ct);
+            foreach (var page in await PagesOfAsync(id))
+            {
+                var message = new ScrapeJobPage(id, page.Id);
+                var next = Service<RunningPages>().BeginAsync(message, Ct);
+                using var running = await next.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+            }
         }
 
-        HeldNow().Should().Be(nothing);
+        HeldNow().Should().Be("workers 0, share 0, room 0, places 0, of jobs 0, callers 0");
     }
 
     private string HeldNow() =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"pages {Service<RunningPages>().Jobs.Count}, workers {Service<PageSlots>().Running}, "
-            + $"share {Service<SlowShare>().Held}, room {Room.Held}, places {Places.Held}, "
+            $"workers {Service<PageSlots>().Running}, share {Service<SlowShare>().Held}, room {Room.Held}, places {Places.Held}, "
             + $"of jobs {Places.HeldByJobs}, callers {Places.CallersWaiting}");
 }

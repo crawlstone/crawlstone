@@ -13,6 +13,8 @@ public class PageAttemptTests(JobsFixture fixture) : JobsTestBase(fixture)
 {
     private readonly FakeTimeProvider _time = new();
 
+    private readonly CancellationTokenSource _stopping = new();
+
     [Fact]
     public async Task Given_A_Long_Wait_For_The_Model_Only_The_Time_At_It_Counts()
     {
@@ -35,6 +37,23 @@ public class PageAttemptTests(JobsFixture fixture) : JobsTestBase(fixture)
         ended.Assert.Refused(ErrorCode.Timeout);
     }
 
+    [Fact]
+    public async Task Given_A_Stop_During_The_Wait_The_Page_Comes_Back_Instead_Of_Failing()
+    {
+        // Arrange
+        var scraper = new SteppingScraper();
+        var attempt = NewAttempt(scraper);
+        var running = attempt.RunAsync(Ct);
+        await scraper.Left.WaitAsync(Ct);
+
+        // Act
+        await _stopping.CancelAsync();
+        var ended = await Record.ExceptionAsync(() => running.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct));
+
+        // Assert
+        ended.Should().BeAssignableTo<OperationCanceledException>();
+    }
+
     private PageAttempt NewAttempt(IScraper scraper)
     {
         var request = new ScrapeRequest
@@ -47,7 +66,8 @@ public class PageAttemptTests(JobsFixture fixture) : JobsTestBase(fixture)
             clock: new NetworkClock(_time),
             request: request,
             caller: new Caller(CallerKind.Job, null, "Job"),
-            visit: new Visit(AggregateId, Service<PageStarts>()));
+            visit: new Visit(AggregateId, Service<PageStarts>()),
+            stopping: _stopping.Token);
     }
 
     // Waits for the model until it is told, and then hangs there
@@ -71,10 +91,11 @@ public class PageAttemptTests(JobsFixture fixture) : JobsTestBase(fixture)
         {
             await steps!.LeaveSiteAsync();
             _left.SetResult();
-            await _begin.Task.WaitAsync(cancellationToken);
+            using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, steps.Stopping);
+            await _begin.Task.WaitAsync(waiting.Token);
             steps.BeginModel();
             _begun.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
+            await new TaskCompletionSource().Task.WaitAsync(cancellationToken);
 
             throw new InvalidOperationException();
         }
