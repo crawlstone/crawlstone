@@ -85,7 +85,9 @@ internal sealed class HitScraper(IScraper scraper, IOptionsMonitor<SearchOptions
         catch (OperationCanceledException) when (deadline.HasPassed)
         {
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        // Only the caller's leaving ends every scrape; a cancellation inside one is that hit's failure
+        catch (Exception exception) when (
+            exception is not OperationCanceledException || !deadline.Token.IsCancellationRequested)
         {
             logger.LogError(
                 "The scrape of a search hit at {Host} failed with {Exception}",
