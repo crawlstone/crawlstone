@@ -74,6 +74,62 @@ public class HtmlDomTests : UnitTestBase
         ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
     }
 
+    // A page of 14 KB took 18 s and 1.8 GB (D68): the parser opens each of these again in every block
+    [Fact]
+    public void Given_Countless_Tags_Left_Open_The_Page_Is_Too_Large()
+    {
+        // Arrange
+        var open = string.Concat(Enumerable.Range(0, 500).Select(number => $"<b id=b{number}>"));
+        var html = "<p>" + open + string.Concat(Enumerable.Repeat("<p>w", 500));
+
+        // Act
+        var act = () => HtmlDom.Parse(html, Ct);
+
+        // Assert
+        act.Should().Throw<FlintException>().WithMessage("*leaves tags such as <b>*");
+    }
+
+    [Fact]
+    public void Given_A_Few_Tags_Left_Open_On_A_Long_Page_It_Is_Read()
+    {
+        // Arrange
+        var html = "<p><font size=2 color=red><b><i>" + string.Concat(Enumerable.Repeat("<p>w</p>", 10_000));
+
+        // Act
+        var document = HtmlDom.Parse(html, Ct);
+
+        // Assert
+        document.QuerySelectorAll("p").Should().HaveCount(10_001);
+    }
+
+    [Fact]
+    public void Given_A_Meta_Tag_For_Each_Paragraph_Of_A_Large_Page_It_Is_Too_Large()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<meta><p>some words of a page</p>", 100_000));
+
+        // Act
+        var act = () => HtmlDom.Parse(html, Ct);
+
+        // Assert
+        act.Should().Throw<FlintException>().WithMessage("*too many <meta> tags*");
+    }
+
+    [Theory]
+    [InlineData(100, 0)]
+    [InlineData(600, 1)]
+    public void Given_A_Page_Deeper_Than_The_Parser_Goes_It_Is_Read_With_A_Warning(int levels, int warnings)
+    {
+        // Arrange
+        var budget = new PageBudget(Ct);
+
+        // Act
+        HtmlDom.Parse(string.Concat(Enumerable.Repeat("<div>", levels)) + "w", budget);
+
+        // Assert
+        budget.Warnings.Should().HaveCount(warnings);
+    }
+
     [Fact]
     public void Given_A_Cancelled_Token_The_Parser_Stops()
     {

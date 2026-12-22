@@ -60,6 +60,27 @@ public class SelectorFilterTests : UnitTestBase
         found.Should().BeEmpty();
     }
 
+    // Each element is counted through its neighbours, which no token stops
+    [Theory]
+    [InlineData("p:nth-of-type(2)", 15_000, true)]
+    [InlineData("p:nth-of-type(2)", 1_000, false)]
+    [InlineData("b:nth-of-type(2)", 15_000, false)]
+    [InlineData("p", 15_000, false)]
+    public void Given_A_Selector_That_Counts_Neighbours_It_Has_A_Limit(string selector, int count, bool tooLarge)
+    {
+        // Arrange
+        var document = HtmlDom.Parse(string.Concat(Enumerable.Repeat("<p>w</p>", count)), Ct);
+
+        // Act
+        var act = () => SelectorFilter.Exclude(document.Body!, [selector], Ct);
+
+        // Assert
+        if (tooLarge)
+            act.Should().Throw<FlintException>().WithMessage("*too large for these selectors*");
+        else
+            act.Should().NotThrow();
+    }
+
     [Fact]
     public void Given_Includes_Their_Matches_Are_All_The_Body_Keeps()
     {

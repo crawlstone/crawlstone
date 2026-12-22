@@ -10,8 +10,7 @@ public sealed class PageBudget(CancellationToken cancellationToken)
 
     public const int AttributesPerNode = 8;
 
-    // Elements the parser opens again in each block since their tag was left open, and their attributes: an ordinary
-    // page has none of them, and a page of 14 KB made half a million
+    // Elements opened again in each block since their tag was left open, with their attributes: real pages have few
     public const int MaxReopened = 100_000;
 
     // Characters AngleSharp goes through again, all of the page for each `<meta>`

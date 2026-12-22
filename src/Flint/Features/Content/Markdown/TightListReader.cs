@@ -4,8 +4,7 @@ using ReverseMarkdown.Readers;
 
 namespace Flint.Features.Content.Markdown;
 
-// A list whose items hold blank lines between them reads as paragraphs, not as a list. The converter's own reader makes
-// one of every item with a paragraph, and to look for its lists afterwards takes the depth of the page for each node
+// A list with blank lines between its items reads as paragraphs, and the converter's own makes one of any with a `<p>`
 public sealed class TightListReader(bool isOrdered) : IMdReader
 {
     public void Read(IElement element, ReaderContext ctx)
