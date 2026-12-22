@@ -123,8 +123,12 @@ internal sealed class PageVisit
         await EnsureNoViewerAsync(Arrived());
         var start = _clock.Now;
         var hasSettled = await SettleAsync(cancellationToken);
-        if (await _refresh.FollowAsync(Arrived(), cancellationToken))
+        if (await _refresh.FollowAsync(Arrived(), TimeOfRequest(), cancellationToken))
+        {
+            start = _clock.Now;
             hasSettled = await SettleAsync(cancellationToken);
+        }
+
         await WaitAsAskedAsync(cancellationToken);
         var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken);
 
@@ -380,16 +384,18 @@ internal sealed class PageVisit
         return !seen.IsUnwritten && (!seen.MayBeUnwritten || (isQuiet && !isAtWork));
     }
 
-    // Half of the caller's time is for the rungs before this one and for reading the page
     private TimeSpan TimeToFill(long start)
     {
         var ofSettle = _limits.LongestSettle - _clock.Since(start);
-        var ofRequest = _request.Timeout / 2 - _clock.Since(_created);
+        var ofRequest = TimeOfRequest();
 
         return ofSettle < ofRequest
             ? ofSettle
             : ofRequest;
     }
+
+    // Half of the caller's time is for the rungs before this one and for reading the page
+    private TimeSpan TimeOfRequest() => _request.Timeout / 2 - _clock.Since(_created);
 
     private async Task<bool> IsUnwrittenAsync()
     {

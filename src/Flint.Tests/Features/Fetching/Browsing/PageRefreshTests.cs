@@ -45,6 +45,67 @@ public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Refresh_To_An_App_Its_Text_Has_The_Time_Of_Any_Page()
+    {
+        // Arrange
+        var app = Scripted($"setTimeout(() => document.querySelector('#app').innerHTML = '<p>{Pages.Notice}</p>', 1500);");
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='5;url=/app'>{Pages.Article}"))
+            .Answer("/app", SiteAnswers.Html(app));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        TextOf(page).Should().Contain($"<p>{Pages.Notice}</p>");
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("application/zip", 200)]
+    [InlineData("text/html", 204)]
+    public async Task Given_A_Refresh_That_Brings_No_Page_The_First_One_Is_Read(string contentType, int status)
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var host = Site.NewHost()
+            .Answer("/poll", SiteAnswers.HeadersOf("text/plain", never.Task))
+            .Answer("/file", status is 204 ? SiteAnswers.Status(204) : SiteAnswers.Bytes([80, 75, 3, 4], contentType))
+            .Answer("/", SiteAnswers.Html(
+                $"<meta http-equiv=refresh content='2;url=/file'>{Pages.Page}<script>fetch('/poll')</script>"));
+
+        // Act
+        var loading = LoadAsync(PageAt(host.Url("/")));
+        var page = await loading.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Title);
+        host.Paths.Should().Contain("/file");
+    }
+
+    [Fact]
+    public async Task Given_A_Refresh_Of_Megabytes_It_Is_Left_In_The_Page()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $$"""
+            {{Pages.Page}}<script>
+              const meta = document.createElement('meta');
+              meta.content = '1;url=/next?' + 'x'.repeat(5e5);
+              meta.httpEquiv = 'refresh-later';
+              document.head.append(meta);
+              meta.setAttribute('http-equiv', 'refresh');
+            </script>
+            """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Title);
+    }
+
+    [Fact]
     public async Task Given_Refreshes_In_A_Circle_Only_The_First_Is_Waited_For()
     {
         // Arrange

@@ -16,12 +16,14 @@ internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, Ne
         """
         () => {
           const refresh = document.querySelector('meta[http-equiv="refresh" i][content]');
-          return refresh && [refresh.content, document.baseURI, location.href];
+          const said = refresh && [refresh.content, document.baseURI, location.href];
+          return said && said.every(part => part.length < 10000) ? said : null;
         }
         """;
 
     /// <summary>Whether the page has made room for the next one.</summary>
-    public async Task<bool> FollowAsync(IResponse response, CancellationToken cancellationToken)
+    public async Task<bool> FollowAsync(
+        IResponse response, TimeSpan longest, CancellationToken cancellationToken)
     {
         if (!response.Ok || !await IsRefreshingAsync()) return false;
 
@@ -38,11 +40,15 @@ internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, Ne
         await scripts.WaitForElementsAsync();
         return true;
 
-        // Once it is asked for, it may take as long as any page
+        // Once it is asked for, it may take longer, unless it turned out to be a file or nothing
         bool IsAwaited() =>
-            activity.Request == request
+            clock.Since(start) < longest
+            && (activity.Request == request
                 ? clock.Since(start) < MetaRefresh.LongestWait
-                : activity.IsLoading;
+                : activity.IsLoading && !activity.Download.IsCompleted && !HasStayed());
+
+        bool HasStayed() =>
+            Uri.TryCreate(activity.Request?.Url, UriKind.Absolute, out var url) && activity.HasStayedFrom(url);
     }
 
     private async Task<bool> IsRefreshingAsync()
