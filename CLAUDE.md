@@ -206,3 +206,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   ends Flint each time.
 - An `XmlReader` keeps every name, the depth and all attributes of an element, and a few packed kilobytes hold millions.
   `SitemapParser` reads through `NodeLimitStream` and `FewNames`; a new form of file needs the same limits.
+- A request's actions run in the browser's last moments of a fetch: a failure of one must be `Unprocessable`, `Internal`
+  and `Timeout` make the ladder run them all again. A caller's script runs through `CallerScript`, never `PageScripts`,
+  which runs a script again after a navigation.
