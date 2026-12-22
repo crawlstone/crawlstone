@@ -7,6 +7,9 @@ A test of one feature also meets the traps of that feature, in the `CLAUDE.md` b
   after it.
 - A test of cost measures its own thread's work (`ThreadWork`) or memory, for a page and one four times as large, never
   the clock: a busy machine fails the clock.
+  Whether work ends at all, `ThreadWork.Within` tells: it gives up after that much processor time.
+- A scrape's time runs from before Chrome's first start. A fixture whose tests give a scrape few seconds starts it first,
+  as `ActionFixture` does; better, let the time run out on a clock the test holds (`StalledReader`).
 - The tests have the namespace `Flint.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity` there.
 - Pages are not prerendered, so a host test sees no page content: test a page's content with bUnit.
 - A second host of a test needs the resolver, the allowed hosts and the empty proxy of `FixtureBase` too, or it asks the
