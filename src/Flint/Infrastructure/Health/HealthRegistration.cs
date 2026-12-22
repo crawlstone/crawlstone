@@ -17,7 +17,6 @@ public static class HealthRegistration
             // Of the settings there is nothing to check: the host answers no request before it has loaded them
             services
                 .AddHealthChecks()
-                .AddCheck<StoppingHealthCheck>("stopping", tags: [Readiness])
                 .AddCheck<PostgresHealthCheck>("postgres", tags: [Readiness], timeout: PostgresTimeout);
 
             return services;
@@ -29,6 +28,8 @@ public static class HealthRegistration
         // Anonymous for the orchestrator's probes
         public WebApplication MapFlintHealth()
         {
+            app.UseMiddleware<StoppingProbe>();
+
             app
                 .MapHealthChecks(HealthRoutes.Live, Checks(_ => false))
                 .AllowAnonymous();

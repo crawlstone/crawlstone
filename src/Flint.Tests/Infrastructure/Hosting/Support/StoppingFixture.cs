@@ -1,6 +1,7 @@
 using Flint.Features.Jobs;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Settings;
+using Flint.Tests.Features.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,8 @@ namespace Flint.Tests.Infrastructure.Hosting.Support;
 // A host of one test, which stops it
 public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
 {
+    public LogRecorder Logs { get; } = new();
+
     // Kept from the start, since the host takes its services with it
     public FirstToStop Watcher { get; private set; } = null!;
 
@@ -25,6 +28,7 @@ public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
 
         builder.ConfigureServices(services =>
         {
+            Logs.Register(services);
             services.AddSingleton<FirstToStop>();
             services.AddSingleton<IScraper>(provider =>
                 new ActingScraper(ActivatorUtilities.CreateInstance<Scraper>(provider)));

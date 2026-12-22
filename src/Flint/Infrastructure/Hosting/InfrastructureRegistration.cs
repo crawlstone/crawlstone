@@ -49,6 +49,7 @@ public static class InfrastructureRegistration
 
             // Behind the error handling and the authorization, ahead of every endpoint
             app.UseMiddleware<RequestDrain>();
+            app.UseMiddleware<DashboardDrain>();
 
             app.MapFlintHealth();
             app.MapFlintAuthentication();

@@ -122,6 +122,31 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         live.Context.Response.StatusCode.Should().Be(200);
         ready.Context.Response.StatusCode.Should().Be(503);
         jobs.Context.Response.StatusCode.Should().Be(200);
+        _fixture.Logs.Lines.Should().NotContain(line => line.StartsWith("Error"));
+    }
+
+    [Fact]
+    public async Task Given_A_Stopping_Host_A_Tab_Gets_No_New_Circuit_And_A_Page_That_Waits_For_The_Next_Start()
+    {
+        // Arrange
+        var running = await StartScrapeAsync("/api/v1/scrape");
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        var circuit = await PostAsync("/_blazor/negotiate?negotiateVersion=1", new { });
+        var page = await GetAsync("/jobs");
+        var script = await GetAsync("/js/restarting.js");
+        _gate.SetResult();
+        await running;
+        await stop;
+
+        // Assert
+        var text = await page.ReadAsTextAsync();
+        circuit.Context.Response.StatusCode.Should().Be(503);
+        page.Context.Response.StatusCode.Should().Be(503);
+        text.Should().Contain("Flint is restarting");
+        script.Context.Response.StatusCode.Should().Be(200);
     }
 
     [Theory]
