@@ -999,3 +999,5 @@ RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26
 
 - **D127.** S28, S29 and S30 are split once more: S28D and S28E take the rulings that wait for S28, S29B looks at what is new while they work, S30A writes
   the handover. What runs alone at the end shrinks to checks. S28C lands its last part (D20, D72) before F20, since it is built already.
+- **D128.** The second live look's first part (`reports/S29B-1.md`), all accepted, high: M1 to M3 → F21 with the lead of S28B, M4 → F22 with the lead of F14,
+  since both still have their real pages to compare with.

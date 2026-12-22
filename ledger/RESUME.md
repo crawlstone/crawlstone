@@ -47,7 +47,7 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S28C, S28D, S28E, S29B, S30A, F15, F18, F20**
+**S28C, S28D, S28E, S29B, S30A, F15, F18, F20, F21, F22**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: the ledger, and findings that a lead's report leaves open and nobody owns. Then the last S28, S29 and S30, one after the other, once the
