@@ -170,7 +170,11 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - Over plain http a site's answer through an `http` proxy looks like the proxy's own, and whoever has pages fetched may
   own the site. `CarriedAnswers` asks the proxy for a tunnel to tell them apart; blame a proxy for nothing a site can
   bring about, report it as `ProxyFault.Suspect` and let its test decide.
+- The failed test of a suspicion counts like one failed page, every other failed test rests the proxy at once
+  (`ProxyHealthChange.IsCertain`). Whoever takes a proxy from `ProxyCheckQueue` releases it, or it is never tested again.
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
+- `SocketsHttpHandler` answers every 407 to a plain-http page with the password of an `http` proxy, also one the site
+  sent. A proxy that passes the header on gives the site the password: open, see RF3-5 in `ledger/reports/F5.md`.
 - Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
 - A Blazor pointer, wheel or scroll handler sends every move over the circuit. Report changes from a script, as
