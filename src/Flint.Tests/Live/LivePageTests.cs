@@ -45,6 +45,23 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
         result.Markdown.Should().NotBeNullOrWhiteSpace();
     }
 
+    // M2 and M3 in ledger/reports/S29B-1.md: teasers beside the page's text, and a list named after the sidebar next to it
+    [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
+    [InlineData("https://www.wienerberger.at/", "Seit mehr als 200 Jahren")]
+    [InlineData("https://meta.discourse.org/", "Latest Discussions")]
+    public async Task Given_A_Homepage_Its_Own_Text_Is_Not_Left_Out(string url, string expected)
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+
+        // Act
+        var result = await ScrapeAsync(fixture, url);
+
+        // Assert
+        result.StatusCode.Should().Be(200);
+        result.Markdown.Should().Contain(expected);
+    }
+
     // L3 in ledger/reports/S29A.md: Chrome's own viewer opens the file, so no download starts
     [Fact(Skip = Off, SkipUnless = nameof(IsLive))]
     public async Task Given_A_Public_Pdf_The_Browser_Meets_Its_Text_Comes_Back()
