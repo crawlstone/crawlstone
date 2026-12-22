@@ -24,8 +24,8 @@
                         </Button>
                         @if (Editor.CanRotate(Path))
                         {
-                            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Disabled="_pending"
-                                    OnClick="() => _confirmingRotate = true">
+                            <Button @ref="_rotate" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
+                                    Disabled="_pending" OnClick="() => _confirmingRotate = true">
                                 Rotate secret
                             </Button>
                         }
@@ -77,7 +77,8 @@
         @if (_draft is not null || _replacing)
         {
             <div class="setting-actions">
-                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending">
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending"
+                        OnClick="args => _repeatedSave = args.Detail > 1">
                     @(_elsewhere ? "Save over it" : "Save")
                 </Button>
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CancelAsync"
@@ -115,7 +116,7 @@
         Description="Flint forgets the stored value and can't show it again. The default applies.">
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
-        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">
+        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ConfirmResetAsync">
             Reset to default
         </Button>
     </Footer>
@@ -135,7 +136,7 @@
     </Dialog>
 
     <Dialog Title="New signing secret" Open="_newSecret is not null" Dismissible="false"
-            Description="Copy it into your receivers now. It isn't shown again.">
+            Description="Copy it into your receivers now. It isn't shown again." OnClosed="FocusRotateAsync">
         <ChildContent>
             @if (_newSecret is { } secret)
             {
@@ -144,7 +145,7 @@
             }
         </ChildContent>
         <Footer>
-            <Button OnClick="() => _newSecret = null">I have stored it</Button>
+            <Button OnClick="CloseSecret">I have stored it</Button>
         </Footer>
     </Dialog>
 }

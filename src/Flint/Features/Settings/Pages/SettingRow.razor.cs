@@ -21,6 +21,8 @@ public sealed partial class SettingRow
 
     private Button? _replace;
 
+    private Button? _rotate;
+
     // Null while nothing is being typed
     private string? _draft;
 
@@ -43,6 +45,9 @@ public sealed partial class SettingRow
     private bool _confirmingRotate;
 
     private string? _newSecret;
+
+    // The Save button's click was the second or later of a double click
+    private bool _repeatedSave;
 
     private string? _error;
 
@@ -129,7 +134,8 @@ public sealed partial class SettingRow
 
     private async Task SaveAsync()
     {
-        if (_draft is not { } draft || _pending) return;
+        // A second click would save over a conflict nobody has seen
+        if (_draft is not { } draft || _pending || _repeatedSave) return;
 
         await SaveAsync(draft, _baseVersion);
     }
@@ -147,6 +153,12 @@ public sealed partial class SettingRow
 
         await ResetAsync();
     }
+
+    // One question, one reset: a second click can arrive after the dialog's answer
+    private Task ConfirmResetAsync() =>
+        _confirmingReset
+            ? ResetAsync()
+            : Task.CompletedTask;
 
     private Task ResetAsync()
     {
@@ -204,6 +216,9 @@ public sealed partial class SettingRow
 
     private async Task RotateAsync()
     {
+        // A second rotation would replace the secret on its way, which nobody could read again
+        if (!_confirmingRotate) return;
+
         _confirmingRotate = false;
         _pending = true;
         _error = null;
@@ -225,6 +240,16 @@ public sealed partial class SettingRow
             _pending = false;
         }
     }
+
+    private void CloseSecret(MouseEventArgs args)
+    {
+        // The second click of the confirmation's double click must not close what nobody has read
+        if (args.Detail > 1) return;
+
+        _newSecret = null;
+    }
+
+    private Task FocusRotateAsync() => _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask;
 
     private void Discard()
     {
