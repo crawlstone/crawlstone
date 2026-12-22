@@ -27,6 +27,17 @@ public static partial class Markup
         return StyleElement().Matches(code).Select(match => LineAt(code, match.Index));
     }
 
+    // The lines of input and textarea elements that write value and listen to oninput, which loses typed letters
+    public static IEnumerable<int> UnboundTypingLines(string markup)
+    {
+        var code = WithoutComments(markup);
+
+        return TextElement()
+            .Matches(code)
+            .Where(match => ValueExpression().IsMatch(match.Value) && InputHandler().IsMatch(match.Value))
+            .Select(match => LineAt(code, match.Index));
+    }
+
     // Razor and HTML comments become blanks of the same length, so what they hide counts for nothing
     public static string WithoutComments(string markup) => Comment().Replace(markup, Blank);
 
@@ -65,6 +76,16 @@ public static partial class Markup
 
     [GeneratedRegex(@"<style\b", RegexOptions.IgnoreCase)]
     private static partial Regex StyleElement();
+
+    // A whole start tag: a quoted value may hold the > of a lambda or a generic
+    [GeneratedRegex("""<(input|textarea)\b(?:"@\(.*?\)"|"[^"]*"|'[^']*'|[^>"'])*>""", RegexOptions.IgnoreCase)]
+    private static partial Regex TextElement();
+
+    [GeneratedRegex("""(?<![\w:-])value\s*=\s*["']?@""", RegexOptions.IgnoreCase)]
+    private static partial Regex ValueExpression();
+
+    [GeneratedRegex(@"(?<![\w:-])@oninput\s*=")]
+    private static partial Regex InputHandler();
 
     [GeneratedRegex(@"@code\s*\{")]
     private static partial Regex CodeBlock();
