@@ -15,7 +15,9 @@ public static class TrustedCertificate
 
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public static X509Certificate2 Value { get; } = Create();
+    private static readonly X509Certificate2 Certificate = Create();
+
+    public static X509Certificate2 Value => On(OperatingSystem.IsLinux());
 
     // Before the first connection over TLS, which reads the roots and keeps the folders
     [ModuleInitializer]
@@ -26,10 +28,16 @@ public static class TrustedCertificate
         var folder = Directory.CreateTempSubdirectory("flint-trusted-");
         var known = Environment.GetEnvironmentVariable(Variable) ?? SystemFolder;
 
-        File.WriteAllText(Path.Combine(folder.FullName, "proxy.pem"), Value.ExportCertificatePem());
+        File.WriteAllText(Path.Combine(folder.FullName, "proxy.pem"), Certificate.ExportCertificatePem());
         SetVariable(Variable, $"{known}{Path.PathSeparator}{folder.FullName}", overwrite: 1);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => folder.Delete(recursive: true);
     }
+
+    internal static X509Certificate2 On(bool isLinux) =>
+        isLinux
+            ? Certificate
+            : throw new PlatformNotSupportedException(
+                "This test needs Linux: only there can the tests trust a certificate without a change to the machine.");
 
     // .NET keeps a copy of the environment to itself, and the roots are found by OpenSSL's side of it
     [DllImport("libc", EntryPoint = "setenv", CharSet = CharSet.Ansi)]
