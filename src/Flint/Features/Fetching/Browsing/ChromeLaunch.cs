@@ -10,6 +10,9 @@ internal static class ChromeLaunch
     // Nothing listens there, so a context without the gateway reaches nothing
     private const string DeadProxy = "http://127.0.0.1:9";
 
+    // Chrome takes the argument once, and Playwright's own stands in front of this one
+    private const string FeaturesOfPlaywright = "CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies";
+
     private static readonly string[] Arguments =
     [
         // Without it WebRTC sends UDP past every proxy; `--force-webrtc-ip-handling-policy` does nothing here
@@ -17,7 +20,10 @@ internal static class ChromeLaunch
 
         // No name is looked up by Chrome itself, whatever feature asks for it
         "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
-        "--disable-quic"
+        "--disable-quic",
+
+        // A page fetched ahead is shown without a request `RequestHook` could see, so none is kept
+        $"--enable-features=PrefetchUseContentRefactor:cacheable_duration/0,{FeaturesOfPlaywright}"
     ];
 
     // Chrome runs what strangers wrote, and Flint's environment holds its secrets
