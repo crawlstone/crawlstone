@@ -10,7 +10,8 @@
 @code {
     // Renders after this render declared the columns, see Deferred; the box takes focus so a keyboard scrolls the rows
     private RenderFragment Table =>
-        @<div @attributes="AdditionalAttributes"
+        @<div @ref="_box"
+              @attributes="AdditionalAttributes"
               class="@ClassNames("data-table")"
               data-density="@Density.DataValue"
               role="region"

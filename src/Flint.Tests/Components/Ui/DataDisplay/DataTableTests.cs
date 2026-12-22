@@ -587,6 +587,20 @@ public class DataTableTests : DataDisplayTestBase
         cut.Rows().Should().HaveCount(2);
     }
 
+    [Fact]
+    public void Its_Box_Is_Watched_So_Focus_Outlasts_A_Row_That_Leaves()
+    {
+        // Arrange
+        var script = JSInterop.SetupModule("./js/data-table.js");
+        script.SetupVoid("watch", _ => true).SetVoidResult();
+
+        // Act
+        var cut = RenderJobs(DataDisplay.Jobs);
+
+        // Assert
+        cut.WaitForAssertion(() => script.VerifyInvoke("watch"), Timeouts.Render);
+    }
+
     private IRenderedComponent<DataTable<JobRow>> RenderProbed(IReadOnlyList<JobRow> jobs, bool byKey) =>
         Render<DataTable<JobRow>>(parameters => parameters
             .Add(table => table.Label, DataDisplay.TableLabel)

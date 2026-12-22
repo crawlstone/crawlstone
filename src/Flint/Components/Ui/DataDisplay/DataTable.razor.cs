@@ -3,6 +3,7 @@ using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
+using Microsoft.JSInterop;
 
 namespace Flint.Components.Ui.DataDisplay;
 
@@ -10,7 +11,7 @@ namespace Flint.Components.Ui.DataDisplay;
 /// A table of rows, virtualized under a sticky header, from items in memory or a keyset-paged
 /// <see cref="ItemsProvider"/>. It scrolls inside itself, so a long list needs a height from a class or a layout.
 /// </summary>
-public partial class DataTable<TItem> : IDisposable
+public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
 {
     // Rows the loading state shows, about a short page's worth
     private const int SkeletonRows = 5;
@@ -34,6 +35,10 @@ public partial class DataTable<TItem> : IDisposable
     private KeysetPageCache<TItem>? _pages;
 
     private Virtualize<Row>? _virtualize;
+
+    private ElementReference _box;
+
+    private DataTableFocus? _focus;
 
     private DataTableItemsProvider<TItem>? _loadedProvider;
 
@@ -91,6 +96,9 @@ public partial class DataTable<TItem> : IDisposable
     /// <summary>What the table says when the provider failed: what happened and what to do.</summary>
     [Parameter]
     public RenderFragment? ErrorContent { get; set; }
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     private DeclaredParts<DataTableColumn<TItem>> DeclaredColumns => field ??= new(nameof(Columns));
 
@@ -158,6 +166,15 @@ public partial class DataTable<TItem> : IDisposable
     }
 
     protected override Task OnParametersSetAsync() => ReloadIfStaleAsync();
+
+    // The box renders after the columns declared themselves, so not always by the first render
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_box.Context is null) return;
+
+        _focus ??= new DataTableFocus(JS);
+        await _focus.WatchAsync(_box);
+    }
 
     // A new provider or order starts a new cache, so no page of the old order mixes into the new one
     private async Task ReloadIfStaleAsync()
@@ -323,6 +340,13 @@ public partial class DataTable<TItem> : IDisposable
     {
         _pages?.Dispose();
         _pages = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        if (_focus is not null) await _focus.DisposeAsync();
+        GC.SuppressFinalize(this);
     }
 
     // A row and its place in the whole list, which aria-rowindex needs; a pending row still waits for its page

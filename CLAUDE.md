@@ -278,3 +278,6 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - The SDK follows `next` until there is none, and to its own scheme, host and port alone. Build links under `/v2` with `PublicAddress`.
 - A message from the browser may hold 32 KB, a longer one ends the circuit: take a large text as a stream
   (`ProxyImporter.razor.js`). For `InvokeAsync<IJSStreamReference>` the script returns the bytes themselves.
+- `DataTable` rows are keyed: a row, its menu and its focus belong to the item, or to what `ItemKey` names (give one
+  when items change in place). Virtualize scrolls its box on Home and End from any control inside, prevented or not;
+  `keyboard.js` hides those two from the box for a widget that handles them.
