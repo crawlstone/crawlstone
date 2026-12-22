@@ -25,6 +25,9 @@ public static class DataProtectionRegistration
                 .Bind(section)
                 .ValidateOnStart();
 
+            // Ahead of the features, whose settings are the first to use the ring
+            services.AddHostedService<KeyRingRotation>();
+
             var dataProtection = services
                 .AddDataProtection()
                 .SetApplicationName(ApplicationName);

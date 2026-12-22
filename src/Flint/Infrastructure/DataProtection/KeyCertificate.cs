@@ -30,6 +30,13 @@ public sealed class KeyCertificate
             return false;
         }
 
+        if (loaded.PublicKey.GetRSAPublicKey() is null)
+        {
+            loaded.Dispose();
+            problem = "the certificate has no RSA key, the only kind that can encrypt the keys";
+            return false;
+        }
+
         certificate = loaded;
         return true;
     }

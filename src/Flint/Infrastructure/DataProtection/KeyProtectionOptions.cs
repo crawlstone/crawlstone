@@ -7,8 +7,11 @@ public sealed class KeyProtectionOptions
 
     public KeyCertificate? Certificate { get; set; }
 
-    // They decrypt the keys they encrypted, until those keys expire; new keys go to Certificate alone
+    // They decrypt the keys they encrypted at the first start without them as Certificate, which takes them over
     public List<KeyCertificate> PreviousCertificates { get; set; } = [];
+
+    // The thumbprints of those that are gone, with every secret their keys protect
+    public List<string> LostCertificates { get; set; } = [];
 
     public bool HasCertificate => Certificate is { Pkcs12.Length: > 0 };
 

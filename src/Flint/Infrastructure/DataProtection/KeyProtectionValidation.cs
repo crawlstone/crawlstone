@@ -22,7 +22,7 @@ public sealed class KeyProtectionValidation(IHostEnvironment environment) : IVal
         if (IsMissingItsCertificate(options))
         {
             yield return $"{Pkcs12Setting} is not set: outside Development a certificate must encrypt the "
-                + "Data Protection keys in Postgres (docs/bootstrap.md)";
+                + "Data Protection keys in Postgres (docs/operations.md has the commands that make one)";
         }
 
         foreach (var (setting, keyCertificate) in options.Certificates())

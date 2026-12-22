@@ -18,4 +18,21 @@ public static class TestCertificates
 
         return Convert.ToBase64String(certificate.Export(X509ContentType.Pkcs12, Password));
     }
+
+    /// <summary>One whose key can sign, but not encrypt.</summary>
+    public static string CreateSigningPkcs12()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest("CN=flint-tests", key, HashAlgorithmName.SHA256);
+        using var certificate = request.CreateSelfSigned(Start, Start.AddYears(10));
+
+        return Convert.ToBase64String(certificate.Export(X509ContentType.Pkcs12, Password));
+    }
+
+    public static string ThumbprintOf(string pkcs12)
+    {
+        using var certificate = X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(pkcs12), Password);
+
+        return certificate.Thumbprint;
+    }
 }
