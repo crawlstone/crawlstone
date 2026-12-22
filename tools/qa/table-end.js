@@ -137,8 +137,13 @@ async function jobPages(browser, base) {
     for (const [name, action, expect] of steps) {
         if (action === "drag") await dragToEnd(page, box);
         else await page.keyboard.press(action);
-        await pause(2000);
-        const seen = await read(box);
+        // A jump to the end of a long table walks there page by page, showing skeletons meanwhile
+        let seen;
+        for (let waited = 0; waited < 10000; waited += 500) {
+            await pause(500);
+            seen = await read(box);
+            if (expect(seen)) break;
+        }
         say(`job pages: ${name}`, expect(seen), JSON.stringify(seen));
     }
     await page.close();
