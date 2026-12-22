@@ -129,7 +129,7 @@ internal sealed class ActionRunner(
             ? "was given up on the way"
             : "did not run";
 
-        return $"{why}, so {name} {what}, nor did any after it. {ActionBounds.Advice}";
+        return $"{why}, so {name} {what}, and none after it ran. {ActionBounds.Advice}";
     }
 
     private async Task RunWithinLimitAsync(int index, PageAction action, CancellationToken cancellationToken)
