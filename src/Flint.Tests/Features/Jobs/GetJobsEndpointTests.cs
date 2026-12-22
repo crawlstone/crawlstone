@@ -71,6 +71,24 @@ public class GetJobsEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
         Body(result)["code"]!.GetValue<string>().Should().Be("invalid_request");
     }
 
+    [Theory]
+    [InlineData("limit")]
+    [InlineData("status")]
+    [InlineData("kind")]
+    public async Task Given_A_Value_That_Cannot_Be_Read_The_Problem_Names_The_Parameter_Alone(string parameter)
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+
+        // Act
+        var result = await GetAsync($"?{parameter}={Job.Secret}", key, 400);
+
+        // Assert
+        result.ReadAsText().Should().NotContain(Job.Secret);
+        Body(result)["parameter"]!.GetValue<string>().Should().Be(parameter);
+        Body(result)["detail"]!.GetValue<string>().Should().Be($"The value of `{parameter}` can't be read.");
+    }
+
     private async Task<Guid> StartAsync(IssuedApiKey key)
     {
         var job = await Starter.StartBatchAsync(Batch(NewSite().Url("/a")), CallerOf(key), key: null, Ct);

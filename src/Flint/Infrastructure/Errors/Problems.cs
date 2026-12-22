@@ -9,6 +9,9 @@ public static class Problems
 {
     private const string CodeKey = "code";
 
+    // Where Wolverine names what it could not read, such as `limit`
+    private const string ParameterKey = "parameter";
+
     // A plain `curl -d` sends a form's content type
     private const string OtherContentType =
         "The request body must be JSON, sent with the header `Content-Type: application/json`.";
@@ -42,7 +45,7 @@ public static class Problems
         var status = context.HttpContext.Response.StatusCode;
 
         // What the framework says about a failure may quote an exception
-        problem.Detail = SentenceOf(context.HttpContext);
+        problem.Detail = SentenceOf(problem, context.HttpContext);
 
         if (ErrorCatalog.ForStatus(status) is not { } code) return;
 
@@ -53,11 +56,14 @@ public static class Problems
     }
 
     // A tab whose session has ended gets a problem as well, and knows nothing of keys
-    private static string SentenceOf(HttpContext context) =>
+    private static string SentenceOf(ProblemDetails problem, HttpContext context) =>
         context.Response.StatusCode switch
         {
             401 when !ApiRoutes.IsApi(context.Request) => "You are not signed in, or your session has ended.",
             403 when !ApiRoutes.IsApi(context.Request) => "You may not do that.",
+            // Never the value itself: a caller may have put a secret in the wrong place
+            400 when problem.Extensions.TryGetValue(ParameterKey, out var name) =>
+                $"The value of `{name}` can't be read.",
             400 => "The request cannot be read.",
             401 => "The API key is missing or not valid. Send it with the header `Authorization: Bearer <key>`.",
             403 => "This API key may not do that.",

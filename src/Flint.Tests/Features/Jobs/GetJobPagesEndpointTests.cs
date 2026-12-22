@@ -125,6 +125,22 @@ public class GetJobPagesEndpointTests(JobsFixture fixture) : JobsTestBase(fixtur
         Body(result)["code"]!.GetValue<string>().Should().Be("invalid_request");
     }
 
+    [Theory]
+    [InlineData("?limit=ten", "limit")]
+    [InlineData("?state=foo", "state")]
+    public async Task Given_A_Value_That_Cannot_Be_Read_The_Problem_Names_Its_Parameter(string query, string parameter)
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var id = await StartAsync(NewSite(), 1, key);
+
+        // Act
+        var result = await GetAsync(id, query, key, 400);
+
+        // Assert
+        Body(result)["detail"]!.GetValue<string>().Should().Be($"The value of `{parameter}` can't be read.");
+    }
+
     private async Task<Guid> StartAsync(ScriptedSite site, int pages, IssuedApiKey key)
     {
         var job = await Starter.StartBatchAsync(Batch(site.Urls(pages)), CallerOf(key), key: null, Ct);
