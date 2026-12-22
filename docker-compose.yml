@@ -2,10 +2,18 @@
 # Every port binds to 127.0.0.1. Settings come from .env (see .env.example); without one the defaults below hold.
 name: flint
 
+# Docker keeps a container's log without a limit otherwise
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "5"
+
 services:
   flint:
     build: .
     image: flint
+    logging: *logging
     # Reaps the processes a browser leaves behind
     init: true
     # Chrome renders through /dev/shm, whose default of 64 MB crashes its tabs
@@ -15,13 +23,14 @@ services:
     # Docker's own profile, and on top the namespaces Chrome's sandbox makes. Without it Chrome runs without a sandbox.
     security_opt:
       - seccomp=./deploy/chrome/seccomp.json
-    # Longer than Flint:Shutdown:GracePeriod, so running work ends before the kill
-    stop_grace_period: 45s
+    # At least 15 s longer than Flint:Shutdown:GracePeriod, which Flint checks at start by the variable below
+    stop_grace_period: ${FLINT_STOP_SECONDS:-45}s
     restart: unless-stopped
     env_file:
       - path: .env
         required: false
     environment:
+      Flint__Shutdown__KilledAfterSeconds: ${FLINT_STOP_SECONDS:-45}
       ConnectionStrings__Flint: "Host=postgres;Port=5432;Database=flint;Username=flint;Password=${POSTGRES_PASSWORD:-flint};Command Timeout=${FLINT_COMMAND_TIMEOUT:-30}"
     ports:
       - "127.0.0.1:${FLINT_PORT:-8080}:8080"
@@ -33,6 +42,7 @@ services:
 
   postgres:
     image: postgres:18
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_DB: flint
@@ -52,6 +62,7 @@ services:
 
   searxng:
     image: searxng/searxng:2026.12.20-7338ddb46
+    logging: *logging
     restart: unless-stopped
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:-flint-development-only}
