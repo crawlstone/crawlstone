@@ -41,6 +41,30 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
     }
 
     [Theory]
+    [InlineData("The schema is nested too deep.", "JSON Schema")]
+    [InlineData("The prompt of `json` can have up to 10000 characters.", "What to read out")]
+    public async Task Given_A_Refusal_Of_The_Api_It_Stands_At_The_Part_Of_The_Format_It_Is_About(
+        string message, string field)
+    {
+        // Arrange
+        var error = new FlintError(ErrorCode.InvalidRequest, message)
+        {
+            Details = new Dictionary<string, string[]>
+            {
+                ["formats"] = [message]
+            }
+        };
+
+        // Act
+        var cut = await FailAsync(new FlintException(error), "&formats=json&prompt=a&schema=%7B%7D");
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Labelled(field).GetAttribute("aria-invalid").Should().Be("true"));
+        cut.FindAll(".options .form-field-error").Should().ContainSingle();
+    }
+
+    [Theory]
     [InlineData("json")]
     [InlineData("summary")]
     public void Given_No_Model_It_Says_So_Before_The_Run_And_Leads_To_The_Settings(string format)

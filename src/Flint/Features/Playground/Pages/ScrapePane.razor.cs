@@ -54,7 +54,7 @@ public sealed partial class ScrapePane : IAsyncDisposable
         if (Read() is not { } request) return;
 
         await Run.StartAsync((onStep, token) => Runner.ScrapeAsync(request, Caller, onStep, token));
-        ShowErrors(PlaygroundErrors.Of(Run.Failure));
+        ShowErrors(PlaygroundErrors.Of(Run.Failure, Draft));
     }
 
     // The button that was pressed goes with the failure
