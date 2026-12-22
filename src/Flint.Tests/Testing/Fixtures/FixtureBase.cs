@@ -7,7 +7,6 @@ using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Settings;
 using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Testing.Site;
-using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -33,7 +32,6 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         await Site.StartAsync();
         var connectionString = await server.CreateDatabaseAsync(GetType().Name);
 
-        JasperFxEnvironment.AutoStartHost = true;
         Host = await AlbaHost.For<Program>(builder => ConfigureHost(builder, connectionString));
     }
 

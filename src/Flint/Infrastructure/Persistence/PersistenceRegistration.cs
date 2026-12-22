@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using JasperFx;
 using JasperFx.Events.Daemon;
 using Marten;
@@ -17,8 +18,7 @@ public static class PersistenceRegistration
         public IServiceCollection AddFlintPersistence(IConfiguration configuration)
         {
             var connectionString = configuration.GetConnectionString(ConnectionStringName);
-            if (string.IsNullOrEmpty(connectionString))
-                throw new InvalidOperationException($"ConnectionStrings:{ConnectionStringName} is not set");
+            CheckConnectionString(connectionString);
 
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<Ids>();
@@ -38,6 +38,25 @@ public static class PersistenceRegistration
             services.Insert(0, ServiceDescriptor.Singleton<IHostedService, SchemaUpdate>());
 
             return services;
+        }
+    }
+
+    // Npgsql's own words can quote a part of the password, so none of them is passed on
+    private static void CheckConnectionString([NotNull] string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+            throw new InvalidOperationException($"ConnectionStrings:{ConnectionStringName} is not set");
+
+        try
+        {
+            _ = new NpgsqlConnectionStringBuilder(connectionString);
+        }
+        catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidCastException)
+        {
+            throw new InvalidOperationException(
+                $"ConnectionStrings:{ConnectionStringName} can't be read. It is a list such as "
+                + "Host=postgres;Database=flint;Username=flint;Password=…, and a value with ; or = stands in quotes. "
+                + "With docker compose look at POSTGRES_PASSWORD and FLINT_COMMAND_TIMEOUT");
         }
     }
 

@@ -18,4 +18,8 @@ public sealed class TrustedProxyOptions
     public bool HasValidProxies => KnownProxies.All(proxy => IPAddress.TryParse(proxy, out _));
 
     public bool HasValidNetworks => KnownNetworks.All(network => IPNetwork.TryParse(network, out _));
+
+    // A network of everybody would let any caller claim any address, and https where there is none
+    public bool TrustsEveryone =>
+        KnownNetworks.Any(network => IPNetwork.TryParse(network, out var range) && range.PrefixLength == 0);
 }

@@ -1,7 +1,6 @@
 using Flint.Infrastructure.DataProtection;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Telemetry;
-using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Wolverine;
 
@@ -13,8 +12,6 @@ public static class CertifiedHosts
     public static async Task<IAlbaHost> StartAsync(
         string connectionString, string certificate, string? previous = null, string? lost = null)
     {
-        JasperFxEnvironment.AutoStartHost = true;
-
         return await AlbaHost.For<Program>(builder =>
         {
             builder.UseSetting("ConnectionStrings:Flint", connectionString);

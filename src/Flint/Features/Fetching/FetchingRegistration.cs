@@ -16,6 +16,12 @@ public static class FetchingRegistration
 {
     private const string Readiness = "ready";
 
+    private const string EgressProblem =
+        $"{EgressOptions.Section}:SystemProxy, or {EgressOptions.EnvironmentVariable} where it is empty, must be the "
+        + "http or https address of a proxy, such as http://proxy:3128";
+
+    private const string SandboxProblem = $"{ChromeOptions.SandboxKey} must be auto, on or off";
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddFetching()
@@ -49,7 +55,7 @@ public static class FetchingRegistration
                 .AddOptions<EgressOptions>()
                 .BindConfiguration(EgressOptions.Section)
                 .Configure<IConfiguration>(TakeEnvironmentProxy)
-                .Validate(options => options.IsValid, "Flint:Egress:SystemProxy takes the http or https URL of a proxy")
+                .Validate(options => options.IsValid, EgressProblem)
                 .ValidateOnStart();
 
         private void AddFetchingNetwork()
@@ -77,7 +83,7 @@ public static class FetchingRegistration
                 .AddOptions<ChromeOptions>()
                 .Configure<IConfiguration>(TakeChrome)
                 .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
-                .Validate(options => Enum.IsDefined(options.Sandbox), $"{ChromeOptions.SandboxKey} is auto, on or off")
+                .Validate(options => Enum.IsDefined(options.Sandbox), SandboxProblem)
                 .ValidateOnStart();
 
             // After the gateway, so a shutdown ends Chrome first
@@ -99,7 +105,17 @@ public static class FetchingRegistration
     private static void TakeChrome(ChromeOptions options, IConfiguration configuration)
     {
         options.Path = configuration[ChromeOptions.EnvironmentVariable];
-        options.Sandbox = configuration.GetValue(ChromeOptions.SandboxKey, ChromeSandbox.Auto);
+        options.Sandbox = SandboxOf(configuration[ChromeOptions.SandboxKey]);
+    }
+
+    // What is no word of these becomes no value of the enum either, which the validation refuses
+    private static ChromeSandbox SandboxOf(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return ChromeSandbox.Auto;
+
+        return Enum.TryParse<ChromeSandbox>(text, ignoreCase: true, out var sandbox)
+            ? sandbox
+            : (ChromeSandbox)(-1);
     }
 
     // Many tools take the variable without a scheme, which then means http

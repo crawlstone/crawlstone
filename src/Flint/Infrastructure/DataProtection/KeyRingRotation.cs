@@ -124,10 +124,10 @@ public sealed partial class KeyRingRotation(
     }
 
     private static string MissingMessage(IReadOnlyList<string> thumbprints) =>
-        $"The database holds keys that another certificate encrypted (SHA-1 {string.Join(", ", thumbprints)}). Put that "
-        + $"certificate and its password into {KeyProtectionOptions.Section}:PreviousCertificates:0 for this start. Only "
-        + $"if it is gone for good, set {KeyProtectionOptions.Section}:LostCertificates:0 to that number: then every "
-        + "secret entered in the dashboard has to be entered again";
+        $"The database holds keys that another certificate encrypted (SHA-1 {string.Join(", ", thumbprints)}). "
+        + $"Put that certificate and its password into {KeyProtectionOptions.Section}:PreviousCertificates:0 for this "
+        + $"start. Only if it is gone for good, set {KeyProtectionOptions.Section}:LostCertificates:0 to that number: "
+        + "then every secret entered in the dashboard has to be entered again";
 
     [LoggerMessage(
         Level = LogLevel.Information,

@@ -1,7 +1,6 @@
 using System.Reflection;
 using JasperFx.OpenTelemetry;
 using Marten;
-using Microsoft.Extensions.Logging.Console;
 using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
@@ -48,8 +47,8 @@ public static class TelemetryRegistration
                 .WithLogging();
 
             builder.Services.ConfigureMarten(TrackMarten);
-            if (builder.Environment.IsProduction()) builder.Logging.AddJsonConsole(DescribeLogs);
-            if (IsExportConfigured(builder.Configuration)) telemetry.UseOtlpExporter();
+            if (builder.Environment.IsProduction()) builder.Logging.AddFlintConsole(isProduction: true);
+            if (IsExportConfigured(builder.Configuration)) AddExport(telemetry, builder);
 
             return builder;
         }
@@ -73,12 +72,11 @@ public static class TelemetryRegistration
             .AddEnvironmentVariableDetector();
     }
 
-    // Without scopes, which hold the path of the request and with it the token of a file
-    private static void DescribeLogs(JsonConsoleFormatterOptions logs)
+    private static void AddExport(OpenTelemetryBuilder telemetry, WebApplicationBuilder builder)
     {
-        logs.IncludeScopes = false;
-        logs.UseUtcTimestamp = true;
-        logs.TimestampFormat = "O";
+        ExportSettings.Check(builder.Configuration);
+        builder.Services.AddHostedService<ExportWatch>();
+        telemetry.UseOtlpExporter();
     }
 
     // The redaction comes first, so every exporter added after it receives redacted spans only

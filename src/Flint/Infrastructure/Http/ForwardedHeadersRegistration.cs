@@ -17,6 +17,10 @@ public static class ForwardedHeadersRegistration
         $"{TrustedProxyOptions.Section}:{nameof(TrustedProxyOptions.KnownNetworks)} holds an entry that is no network "
         + "in CIDR notation, such as 10.0.1.0/24";
 
+    private const string OpenNetworks =
+        $"{TrustedProxyOptions.Section}:{nameof(TrustedProxyOptions.KnownNetworks)} holds a network of every address, "
+        + "so anyone could claim to be someone else. Name the proxy's own, such as 10.0.1.0/24";
+
     extension(IServiceCollection services)
     {
         // Behind Traefik the browser's scheme and address arrive in headers, which only a trusted proxy may set
@@ -27,6 +31,7 @@ public static class ForwardedHeadersRegistration
                 .Bind(configuration.GetSection(TrustedProxyOptions.Section))
                 .Validate(proxies => proxies.HasValidProxies, InvalidProxies)
                 .Validate(proxies => proxies.HasValidNetworks, InvalidNetworks)
+                .Validate(proxies => !proxies.TrustsEveryone, OpenNetworks)
                 .ValidateOnStart();
 
             services

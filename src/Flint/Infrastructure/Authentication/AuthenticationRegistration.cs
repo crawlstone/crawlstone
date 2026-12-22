@@ -35,9 +35,8 @@ public static class AuthenticationRegistration
                 return builder;
             }
 
-            authentik
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
+            builder.Services.AddSingleton<IValidateOptions<AuthentikOptions>, AuthentikValidation>();
+            authentik.ValidateOnStart();
 
             builder.Services.AddAuthentikSignIn(cookies);
             return builder;

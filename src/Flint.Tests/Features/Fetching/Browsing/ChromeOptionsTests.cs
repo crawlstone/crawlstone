@@ -23,11 +23,13 @@ public class ChromeOptionsTests : UnitTestBase
         options.Sandbox.ToString().Should().Be(expected);
     }
 
-    [Fact]
-    public void Given_A_Number_For_The_Sandbox_It_Is_Refused()
+    [Theory]
+    [InlineData("3")]
+    [InlineData("yes")]
+    public void Given_Another_Text_For_The_Sandbox_It_Is_Refused(string text)
     {
         // Act
-        var read = () => Read("3");
+        var read = () => Read(text);
 
         // Assert
         read.Should().Throw<OptionsValidationException>().WithMessage("*auto, on or off*");

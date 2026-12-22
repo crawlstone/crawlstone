@@ -7,7 +7,7 @@ public static class SignInModes
 
     public static SignInMode ModeOf(IConfiguration configuration, IHostEnvironment environment)
     {
-        if (!configuration.GetValue<bool>(DevelopmentSwitch)) return SignInMode.Authentik;
+        if (!IsOn(configuration[DevelopmentSwitch])) return SignInMode.Authentik;
 
         // Refusing to start beats ignoring the switch: whoever set it believes the dashboard is open
         if (!environment.IsDevelopment())
@@ -16,6 +16,15 @@ public static class SignInModes
         return HasProvider(configuration)
             ? SignInMode.Authentik
             : SignInMode.Development;
+    }
+
+    private static bool IsOn(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        return bool.TryParse(text, out var isOn)
+            ? isOn
+            : throw new InvalidOperationException($"{DevelopmentSwitch} is `{text}`. Write true or false");
     }
 
     private static bool HasProvider(IConfiguration configuration) =>

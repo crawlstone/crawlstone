@@ -34,7 +34,17 @@ public sealed class KeyProtectionValidation(IHostEnvironment environment) : IVal
 
             yield return $"{setting}: {problem}";
         }
+
+        for (var index = 0; index < options.LostCertificates.Count; index++)
+        {
+            if (IsThumbprint(options.LostCertificates[index])) continue;
+
+            yield return $"{KeyProtectionOptions.Section}:{nameof(options.LostCertificates)}:{index} must be the SHA-1 "
+                + "number of the certificate, 40 digits and letters from A to F, as the failed start names it";
+        }
     }
+
+    private static bool IsThumbprint(string text) => text.Length == 40 && text.All(char.IsAsciiHexDigit);
 
     // Development alone may keep the key ring unencrypted
     private bool IsMissingItsCertificate(KeyProtectionOptions options) =>

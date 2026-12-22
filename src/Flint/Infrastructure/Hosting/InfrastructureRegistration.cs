@@ -20,8 +20,9 @@ public static class InfrastructureRegistration
         // Everything but the features, which Program.cs adds one line each
         public WebApplicationBuilder AddFlintInfrastructure()
         {
-            var shutdown = ShutdownOptionsOf(builder.Configuration);
+            var shutdown = ShutdownOptions.Read(builder.Configuration);
             builder.Services.AddFlintShutdown(shutdown);
+            builder.Services.AddHostedService<OperatorHints>();
 
             builder.Services.AddFlintPersistence(builder.Configuration);
             builder.AddFlintMessaging(shutdown.GracePeriod + ShutdownOptions.Unwinding);
@@ -39,12 +40,6 @@ public static class InfrastructureRegistration
             return builder;
         }
     }
-
-    // The section's settings, the defaults where it has none
-    private static ShutdownOptions ShutdownOptionsOf(IConfiguration configuration) =>
-        configuration
-            .GetSection(ShutdownOptions.Section)
-            .Get<ShutdownOptions>() ?? new ShutdownOptions();
 
     extension(WebApplication app)
     {

@@ -1,13 +1,14 @@
 using Flint.Features;
 using Flint.Infrastructure.Hosting;
-using JasperFx;
 
-var builder = WebApplication.CreateBuilder(args);
-builder.AddFlintInfrastructure();
-builder.Services.AddFeatures();
+return await FlintStart.RunAsync(args, static args =>
+{
+    var builder = WebApplication.CreateBuilder(args);
+    builder.AddFlintInfrastructure();
+    builder.Services.AddFeatures();
 
-var app = builder.Build();
-app.MapFlintInfrastructure();
-app.MapFeatures();
-
-return await app.RunJasperFxCommands(args);
+    var app = builder.Build();
+    app.MapFlintInfrastructure();
+    app.MapFeatures();
+    return app;
+});
