@@ -114,7 +114,7 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         var crawls = await Task.WhenAll(sites.Select(site =>
             StartAsync(Crawl(site.Url("/").AbsoluteUri) with { Sitemap = SitemapMode.Include })));
 
-        await starts.Arrived.WaitAsync(Ct);
+        await starts.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act
         var job = await WaitForEndAsync(await StartAsync(Batch(NewSite().Urls(20))));
@@ -140,7 +140,7 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
             .ToList();
 
         var slow = await Task.WhenAll(urls.Select(url => StartAsync(Batch(url))));
-        await redirects.Arrived.WaitAsync(Ct);
+        await redirects.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act
         redirects.Open();
