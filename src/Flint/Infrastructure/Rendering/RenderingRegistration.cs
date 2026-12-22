@@ -9,13 +9,21 @@ namespace Flint.Infrastructure.Rendering;
 
 public static class RenderingRegistration
 {
+    // Longer than Blazor keeps the circuit of a closed tab: a call that fails before it is gone counts as a crash
+    private static readonly TimeSpan LongestCall = TimeSpan.FromMinutes(5);
+
+    // It names the address, and with it the page or the words somebody asked for; the circuit logs the failure too
+    private const string NavigationLog = "Microsoft.AspNetCore.Components.Server.Circuits.RemoteNavigationManager";
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddFlintRendering()
         {
             services
                 .AddRazorComponents()
-                .AddInteractiveServerComponents();
+                .AddInteractiveServerComponents(circuits => circuits.JSInteropDefaultCallTimeout = LongestCall);
+
+            services.AddLogging(logs => logs.AddFilter(NavigationLog, LogLevel.None));
 
             services.AddCascadingAuthenticationState();
             services.AddUi();
