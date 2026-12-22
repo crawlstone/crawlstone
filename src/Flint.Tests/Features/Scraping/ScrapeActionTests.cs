@@ -1,6 +1,7 @@
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Features.ApiKeys.Support;
 using System.Buffers.Binary;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Alba;
 using Flint.Features.ApiKeys;
@@ -469,14 +470,8 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     public async Task Given_A_Nested_Script_Result_It_Is_Answered_Or_Refused(string route, int levels, int status)
     {
         // Arrange
-        var url = ActionSite().Url("/");
-        var source = $"let all = 1; for (let level = 0; level < {levels}; level++) all = [all]; all";
-        var actions = $$"""[{ "type": "script", "source": "{{source}}" }]""";
-        var body = route == PostScrapeEndpoint.Route
-            ? $$"""{ "url": "{{url}}", "browser": { "actions": {{actions}} } }"""
-            : $$"""{ "url": "{{url}}", "actions": {{actions.Replace("\"script\"", "\"executeJavascript\"")}} }""";
-
         var key = await IssueKeyAsync();
+        var body = BodyOf(route, $"let all = 1; for (let level = 0; level < {levels}; level++) all = [all]; all");
 
         // Act
         var answer = await Host.Scenario(scenario =>
@@ -489,6 +484,30 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
 
         // Assert
         answer.ReadAsText().Contains($"nested more than {levels - 1} levels deep").Should().Be(status == 422);
+    }
+
+    [Theory]
+    [InlineData(PostScrapeEndpoint.Route, @"JSON.rawJSON('""\\uD83D""')", 422, "is not valid Unicode")]
+    [InlineData(PostScrapeEndpoint.Route, @"'a\0b'", 200, @"""a\u0000b""")]
+    [InlineData(PostCompatScrapeEndpoint.Route, @"JSON.rawJSON('""\\uD83D""')", 422, "is not valid Unicode")]
+    [InlineData(PostCompatScrapeEndpoint.Route, @"'a\0b'", 200, @"""a\u0000b""")]
+    public async Task Given_An_Unusual_Script_Result_It_Is_Answered_Or_Refused(
+        string route, string source, int status, string said)
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+
+        // Act
+        var answer = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Text(BodyOf(route, source)).ToUrl(route);
+            scenario.WithBearer(key.Secret);
+            scenario.WithRequestHeader("content-type", "application/json");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        answer.ReadAsText().Should().Contain(said);
     }
 
     [Theory]
@@ -509,6 +528,17 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
 
         // Assert
         await scrape.Assert.FailsWithAsync(ErrorCode.NotCached);
+    }
+
+    // A scrape whose only action is the script, as each API writes it
+    private string BodyOf(string route, string source)
+    {
+        var url = ActionSite().Url("/");
+        var text = JsonSerializer.Serialize(source);
+
+        return route == PostScrapeEndpoint.Route
+            ? $$"""{ "url": "{{url}}", "browser": { "actions": [{ "type": "script", "source": {{text}} }] } }"""
+            : $$"""{ "url": "{{url}}", "actions": [{ "type": "executeJavascript", "script": {{text}} }] }""";
     }
 
     private SiteHost ActionSite() => Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Html));

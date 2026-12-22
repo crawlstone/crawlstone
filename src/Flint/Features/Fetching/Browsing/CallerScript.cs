@@ -42,6 +42,8 @@ internal sealed class CallerScript
             const evaluate = eval;
             const { stringify } = JSON;
             const { is } = Object;
+            const { apply } = Reflect;
+            const { isWellFormed } = String.prototype;
             let outcome = null;
 
             const perform = async (source, most) => {
@@ -51,6 +53,7 @@ internal sealed class CallerScript
                     const json = stringify(value);
                     outcome = json === undefined ? type
                         : json.length > most ? '{{ScriptOutcome.TooLong}}'
+                        : !apply(isWellFormed, json, []) ? '{{ScriptOutcome.Garbled}}'
                         : `${type}:${json}`;
                 } catch {
                     outcome = '{{ScriptOutcome.Threw}}';

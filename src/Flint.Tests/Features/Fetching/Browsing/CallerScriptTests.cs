@@ -55,6 +55,9 @@ public class CallerScriptTests(BrowserFixture fixture) : BrowserTestBase(fixture
     [InlineData("'\\ud83d'", "returned text that is not valid Unicode")]
     [InlineData("({ ['a\\udc00']: 1 })", "returned text that is not valid Unicode")]
     [InlineData("'\\\\' + '\\ud83d'", "returned text that is not valid Unicode")]
+    [InlineData("JSON.rawJSON('\"\\\\uD83D\"')", "returned text that is not valid Unicode")]
+    [InlineData("({ a: [JSON.rawJSON('\"\\\\uDe00\\\\uD83d\"')] })", "returned text that is not valid Unicode")]
+    [InlineData("JSON.rawJSON('\"\\ud83d\"')", "returned text that is not valid Unicode")]
     public async Task Given_A_Script_Without_A_Result_Flint_Can_Take_None_Of_It_Arrives(string source, string why)
     {
         // Arrange
@@ -73,6 +76,7 @@ public class CallerScriptTests(BrowserFixture fixture) : BrowserTestBase(fixture
     [InlineData("undefined", "undefined", null)]
     [InlineData("'\\ud83d\\ude00'", "string", "\"\ud83d\ude00\"")]
     [InlineData("'\\\\ud83d'", "string", "\"\\\\ud83d\"")]
+    [InlineData("JSON.rawJSON('\"\\\\ud83d\\\\uDE00\"')", "object", "\"\\ud83d\\uDE00\"")]
     [InlineData("null", "null", "null")]
     [InlineData("(() => 1)", "function", null)]
     [InlineData("'a:b'", "string", "\"a:b\"")]
