@@ -14,6 +14,8 @@ const say = (name, ok, detail = "") => {
 const row = page => page.locator("main tbody tr.data-table-row:not([aria-hidden])").first();
 const sheet = page => page.locator("dialog[open]").count();
 
+const cursor = page => row(page).evaluate(e => getComputedStyle(e).cursor);
+
 async function open(page, path) {
     await page.goto(base + path);
     await row(page).waitFor({ timeout: 15000 });
@@ -29,6 +31,7 @@ async function clickRow(page, options = {}) {
 
 async function sheetRow(page, name, path) {
     await open(page, path);
+    say(`${name}: the pointer promises the click`, await cursor(page) === "pointer");
     await clickRow(page);
     say(`${name}: a click on the row opens its sheet`, await sheet(page) === 1);
     await page.keyboard.press("Escape");
@@ -37,6 +40,10 @@ async function sheetRow(page, name, path) {
     say(`${name}: closed, the focus is on the row`, back && await sheet(page) === 0);
     await clickRow(page, { clickCount: 2 });
     say(`${name}: a double click opens it once`, await sheet(page) === 1);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    const again = await page.evaluate(() => document.activeElement.matches("[data-row-action]"));
+    say(`${name}: closed after it, the focus is on the row`, again);
 }
 
 async function proxies(page) {
@@ -76,8 +83,7 @@ async function list(page) {
     await open(page, "/jobs");
     const [tab] = await Promise.all([
         page.context().waitForEvent("page", { timeout: 4000 }).catch(() => null),
-        clickRow(page, { button: "left" }, "Control").catch(() => { }),
-        page.keyboard.down("Control"),
+        page.keyboard.down("Control").then(() => clickRow(page)),
     ]);
     await page.keyboard.up("Control");
     say("jobs: with Ctrl it opens a tab of its own", !!tab && page.url().endsWith("/jobs"));

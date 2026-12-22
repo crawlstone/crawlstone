@@ -35,9 +35,15 @@ export function watch(container) {
         action.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey }));
     };
 
+    // The second press of a double click would take the focus from the row before its sheet is there
+    const onPress = event => {
+        if (event.detail > 1 && event.target.closest("tbody tr") && !event.target.closest(own)) event.preventDefault();
+    };
+
     container.addEventListener("keydown", onKeyDown);
+    container.addEventListener("mousedown", onPress);
     container.addEventListener("click", onClick);
-    listeners.set(container, { onKeyDown, onClick });
+    listeners.set(container, { onKeyDown, onPress, onClick });
 }
 
 export function release(container) {
@@ -45,6 +51,7 @@ export function release(container) {
     if (!known) return;
 
     container.removeEventListener("keydown", known.onKeyDown);
+    container.removeEventListener("mousedown", known.onPress);
     container.removeEventListener("click", known.onClick);
     listeners.delete(container);
 }
