@@ -701,3 +701,14 @@ RF11-1 to RF11-3 go to escalation F12 (strong, xhigh), a small run beside S19. P
 - **RF11-3.** `RequestHook.cs:85`: tunnels are renewed only for a scrape with actions, so that ordinary pages lose no streams.
 - **RF11-4 → S30, words only.** Beside a page with other traffic Chrome can still send a form again when a connection breaks; the docs say so with
   D102. A selector, up to 100 characters, stands in error messages and the request log: left so, the docs advise against secrets in it.
+
+## S19 hand-back (2026-12-22)
+
+- **D103.** Webhooks are stored rows with a sender of their own instead of `DeliverWebhook` messages, so that one dead receiver holds up nobody;
+  what waits for a silent receiver is given up together after about 21 minutes; after a SIGKILL a page with actions fails: confirmed.
+  Defaults on content are owner call 12. The changes in Features/Scraping and Infrastructure/Blobs that D94 needed: accepted.
+- **D104 → S20.** The facade starts jobs with `JobFacade.Compat` and registers `IWebhookDocuments`; until then the `data` of a compat event is empty.
+  Its file links get their host there.
+- **D105 → S25, S23.** The jobs pages show deliveries from `WebhookDelivery`; the signing secret is rotated through `WebhookSecret.RotateAsync`, on the
+  settings page.
+- D95 is closed: the test's second instance went through the VM's proxy, whose 502 counted as a page.

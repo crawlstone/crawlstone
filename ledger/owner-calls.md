@@ -15,3 +15,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 9 | A plain-http proxy that asks for a password and forwards every header hands it to plain-http sites | F6 closes the case of proxies that never ask; this one stays | buy proxies that speak SOCKS5 or https, or accept it |
 | 10 | A native crawl ignores query parameters unless told otherwise, so a site that tells its pages apart by `?id=` gives one page | as planned: true on `/api/v1`, false on `/v2` like Firecrawl | set the default to false in `CrawlRequest` |
 | 11 | Proxies that take only Digest passwords don't work for plain-http pages | Basic only, as tunnels always were | say so if a proxy seller needs Digest |
+| 12 | What a webhook tells | a cancelled job sends nothing, a native page event has no content, a new signing secret counts at once without an overlap | say which of the three should differ |
