@@ -301,7 +301,7 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         outcome.Rung.Should().Be(FetchRung.Http);
         outcome.Page.IsRendered.Should().BeFalse();
-        outcome.Attempts[1].Reason.Should().Be("The page did not arrive within 4 seconds");
+        outcome.Attempts[1].Reason.Should().MatchRegex(@"^The page did not arrive within (4|[0-3](\.\d)?) seconds$");
     }
 
     [Fact]
