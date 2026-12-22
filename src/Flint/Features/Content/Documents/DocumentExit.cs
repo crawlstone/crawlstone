@@ -22,10 +22,13 @@ public sealed record DocumentExit(int Code, string? Complaint)
             if (StartsWithOneOf(OutOfMemory)) return TooLarge;
 
             return StartsWithOneOf(Crashes)
-                ? new FlintError(ErrorCode.Unprocessable, "The document is damaged and can't be read.")
+                ? Damaged
                 : new FlintError(ErrorCode.Internal, "Flint could not read the document, its log says why.");
         }
     }
+
+    public static FlintError Damaged { get; } =
+        new(ErrorCode.Unprocessable, "The document is damaged and can't be read.");
 
     public static FlintError TooLarge { get; } =
         new(ErrorCode.TooLarge, "The document takes more memory than Flint gives it.");

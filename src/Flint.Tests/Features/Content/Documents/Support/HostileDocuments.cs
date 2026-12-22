@@ -36,6 +36,34 @@ public static class HostileDocuments
     /// <summary>A page whose content is so many megabytes long once it is unpacked.</summary>
     public static byte[] PackedPdf(int megabytes) => RawPdf.OnePageOf(RawPdf.PackedStream(RawPdf.Text, megabytes));
 
+    public static byte[] PackedRuns(int megabytes) =>
+        RawPdf.OnePageOf(RawPdf.Stream(PdfPackings.RunLength(RawPdf.Text, megabytes), "/RunLengthDecode"));
+
+    public static byte[] PackedLzw(int megabytes) =>
+        RawPdf.OnePageOf(RawPdf.Stream(PdfPackings.LzwSpaces(megabytes), "/LZWDecode"));
+
+    /// <summary>Runs that are packed once more, a hundred thousandth of what they hold.</summary>
+    public static byte[] PackedTwice(int megabytes)
+    {
+        var packed = PdfPackings.Flate(PdfPackings.RunLength(RawPdf.Text, megabytes));
+        return RawPdf.OnePageOf(RawPdf.Stream(packed, "/FlateDecode /RunLengthDecode"));
+    }
+
+    // One line of the page is as long as its parameters say, however little of it is there
+    public static byte[] LongLine(string filter, string parameters) =>
+        RawPdf.OnePageOf(
+            RawPdf.Stream(
+                filter == "/FlateDecode" ? PdfPackings.Flate([0, 0]) : [0, 0, 0, 0],
+                filter,
+                $"/DecodeParms [<< {parameters} >>]"));
+
+    /// <summary>A picture with a text, whose font PdfPig leaves out as soon as anything is wrong with it.</summary>
+    public static byte[] PictureWithFont(byte[] encoding, string filters) =>
+        RawPdf.WithFont(
+            "<< /Type /Font /Subtype /Type0 /BaseFont /X /Encoding 6 0 R /DescendantFonts [7 0 R] >>",
+            "BI /W 1 /H 1 /BPC 8 /CS /G ID x EI " + RawPdf.Text,
+            RawPdf.Stream(encoding, filters));
+
     /// <summary>A Word document whose text is so many megabytes long once it is unpacked.</summary>
     public static byte[] PackedWord(int megabytes) =>
         WordOf(string.Format(Word, $"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));

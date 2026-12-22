@@ -15,6 +15,12 @@ public static class DocumentWorker
     // The host stops a reader long before, unless it is gone itself
     private static readonly TimeSpan MaxLife = TimeSpan.FromSeconds(90);
 
+    // Made before memory runs out
+    private static readonly FlintError OutOfMemory = DocumentExit.TooLarge;
+
+    // PdfPig leaves out what fails, and would take a page without its text for a scanned one
+    private static FlintError? _limit;
+
     /// <summary>Reads the input, writes the answer and ends the process, before it builds a host.</summary>
     public static void Run()
     {
@@ -23,9 +29,12 @@ public static class DocumentWorker
         using var life = new CancellationTokenSource(MaxLife, TimeProvider.System);
         life.Token.Register(Process.GetCurrentProcess().Kill);
 
+        AppDomain.CurrentDomain.FirstChanceException += (_, thrown) => _limit ??= LimitOf(thrown.Exception);
+
         using var input = Console.OpenStandardInput();
         using var output = Console.OpenStandardOutput();
         var answer = Read(input, Enum.Parse<DocumentKind>(kind), int.Parse(maxPages, CultureInfo.InvariantCulture));
+        if (_limit is { } limit) answer = new DocumentAnswer(null, limit);
 
         JsonSerializer.Serialize(output, answer, DocumentJson.Options);
         output.Flush();
@@ -48,18 +57,17 @@ public static class DocumentWorker
         {
             return new DocumentAnswer(null, exception.Error);
         }
-        catch (Exception exception) when (IsOutOfMemory(exception))
-        {
-            return new DocumentAnswer(null, DocumentExit.TooLarge);
-        }
         catch (Exception)
         {
-            return Failed(ErrorCode.Unprocessable, "The document is damaged and can't be read.");
+            return new DocumentAnswer(null, DocumentExit.Damaged);
         }
     }
 
-    private static bool IsOutOfMemory(Exception exception) =>
-        exception is OutOfMemoryException || exception.InnerException is OutOfMemoryException;
-
-    private static DocumentAnswer Failed(ErrorCode code, string message) => new(null, new FlintError(code, message));
+    private static FlintError? LimitOf(Exception exception) =>
+        exception switch
+        {
+            OutOfMemoryException => OutOfMemory,
+            FlintException { Error: { Code: ErrorCode.TooLarge } error } => error,
+            _ => null
+        };
 }

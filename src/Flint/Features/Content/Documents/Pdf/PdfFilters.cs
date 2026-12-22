@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Flint.Infrastructure.Errors;
 using UglyToad.PdfPig.Filters;
 using UglyToad.PdfPig.Tokens;
@@ -10,6 +9,8 @@ public sealed class PdfFilters : IFilterProvider
 {
     private const int MaxUnpackedMegabytes = 200;
 
+    private const long MaxUnpackedBytes = MaxUnpackedMegabytes * 1024L * 1024;
+
     private static readonly IFilterProvider Inner = DefaultFilterProvider.Instance;
 
     public IReadOnlyList<IFilter> GetFilters(DictionaryToken dictionary) => Limited(Inner.GetFilters(dictionary));
@@ -20,10 +21,9 @@ public sealed class PdfFilters : IFilterProvider
     public IReadOnlyList<IFilter> GetAllFilters() => Limited(Inner.GetAllFilters());
 
     private static IReadOnlyList<IFilter> Limited(IReadOnlyList<IFilter> filters) =>
-    [
-        .. filters.Select(filter => filter is FlateFilter ? new LimitedFilter(filter) : filter)
-    ];
+        [.. filters.Select(filter => new LimitedFilter(filter))];
 
+    // Each filter of a chain has the limit, so what the next one starts from is bounded as well
     private sealed class LimitedFilter(IFilter inner) : IFilter
     {
         public bool IsSupported => inner.IsSupported;
@@ -31,33 +31,10 @@ public sealed class PdfFilters : IFilterProvider
         public Memory<byte> Decode(
             Memory<byte> input, DictionaryToken streamDictionary, IFilterProvider filterProvider, int filterIndex)
         {
-            CheckSize(input);
+            var size = PdfUnpackedSize.Of(inner, input, streamDictionary, filterIndex, MaxUnpackedBytes);
+            if (size > MaxUnpackedBytes) throw TooLarge();
+
             return inner.Decode(input, streamDictionary, filterProvider, filterIndex);
-        }
-
-        private static void CheckSize(Memory<byte> input)
-        {
-            // The two bytes before the packed data say how it was packed
-            const int header = 2;
-            if (input.Length <= header) return;
-
-            using var packed = new MemoryStream(input[header..].ToArray());
-            using var unpacked = new DeflateStream(packed, CompressionMode.Decompress);
-            var buffer = new byte[81_920];
-            var length = 0L;
-
-            try
-            {
-                while (unpacked.Read(buffer) is > 0 and var read)
-                {
-                    length += read;
-                    if (length > MaxUnpackedMegabytes * 1024L * 1024) throw TooLarge();
-                }
-            }
-            catch (InvalidDataException)
-            {
-                // PdfPig takes what comes before the damage
-            }
         }
 
         private static FlintException TooLarge()

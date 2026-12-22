@@ -1,3 +1,4 @@
+using System.Text;
 using Flint.Features.Content.Documents.Pdf;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Content.Documents.Support;
@@ -6,6 +7,33 @@ namespace Flint.Tests.Features.Content.Documents.Pdf;
 
 public class PdfParserTests : UnitTestBase
 {
+    [Theory]
+    [MemberData(nameof(Packings))]
+    public void Given_A_Page_However_Packed_It_Is_Read(string filters, Func<string, byte[]> packed, string parameters)
+    {
+        // Arrange
+        var page = RawPdf.Stream(packed(RawPdf.Text), filters, $"/DecodeParms [{parameters}]");
+
+        // Act
+        var document = PdfParser.Parse(RawPdf.OnePageOf(page), int.MaxValue);
+
+        // Assert
+        document.Markdown.Should().Be("Hello pump world\n");
+    }
+
+    public static TheoryData<string, Func<string, byte[]>, string> Packings() =>
+        new()
+        {
+            { "/LZWDecode", text => PdfPackings.Lzw(text), "" },
+            { "/RunLengthDecode", text => PdfPackings.RunLength(text), "" },
+            { "/FlateDecode /LZWDecode", text => PdfPackings.Flate(PdfPackings.Lzw(text)), "" },
+            {
+                "/FlateDecode",
+                text => PdfPackings.Flate(Encoding.Latin1.GetBytes($"\0{text}")),
+                $"<< /Predictor 10 /Columns {RawPdf.Text.Length} >>"
+            }
+        };
+
     [Fact]
     public void Given_Larger_Text_It_Becomes_Headings_By_Its_Size()
     {

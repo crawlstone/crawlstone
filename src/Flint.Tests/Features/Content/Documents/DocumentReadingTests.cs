@@ -157,7 +157,7 @@ public class DocumentReadingTests : UnitTestBase
 
         // Assert
         thrown.Should().BeOfType<FlintException>(name);
-        ((FlintException)thrown!).Error.Code.Should().Be(code);
+        ((FlintException)thrown!).Error.Code.Should().Be(code, ((FlintException)thrown!).Error.Message);
         next.Markdown.Should().Be("Hello pump world\n");
     }
 
@@ -168,6 +168,30 @@ public class DocumentReadingTests : UnitTestBase
             { "page tree", () => RawPdf.LoopingPageTree(1_500), ErrorCode.TooLarge },
             { "arrays", HostileDocuments.NestedArrays, ErrorCode.Unprocessable },
             { "packed pdf", () => HostileDocuments.PackedPdf(210), ErrorCode.TooLarge },
+            { "runs", () => HostileDocuments.PackedRuns(210), ErrorCode.TooLarge },
+            { "lzw", () => HostileDocuments.PackedLzw(210), ErrorCode.TooLarge },
+            { "packed twice", () => HostileDocuments.PackedTwice(210), ErrorCode.TooLarge },
+            {
+                "long line",
+                () => HostileDocuments.LongLine("/FlateDecode", "/Predictor 12 /Columns 1000000000"),
+                ErrorCode.TooLarge
+            },
+            {
+                "long fax",
+                () => HostileDocuments.LongLine("/CCITTFaxDecode", "/K -1 /Columns 80000 /Rows 80000"),
+                ErrorCode.TooLarge
+            },
+            {
+                "font too long",
+                () => HostileDocuments.PictureWithFont(PdfPackings.LzwSpaces(210), "/LZWDecode"),
+                ErrorCode.TooLarge
+            },
+            {
+                "font out of memory",
+                () => HostileDocuments.PictureWithFont(
+                    PdfPackings.Flate(PdfPackings.LzwWithoutClear(30_000_000)), "/FlateDecode /LZWDecode"),
+                ErrorCode.TooLarge
+            },
             { "password", RawPdf.Encrypted, ErrorCode.Unprocessable },
             { "cut pdf", () => RawPdf.OnePage(RawPdf.Text)[..60], ErrorCode.Unprocessable },
             { "unpacked word", () => HostileDocuments.PackedWord(210), ErrorCode.TooLarge },

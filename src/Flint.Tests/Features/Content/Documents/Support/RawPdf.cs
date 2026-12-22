@@ -23,8 +23,10 @@ public static class RawPdf
             [Catalog, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", $"{Page}{resources} >> >>", Stream(content), Font, .. more]);
 
     /// <summary>One page with this font in place of Helvetica.</summary>
-    public static byte[] WithFont(string font, string content) =>
-        Of("", Catalog, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", $"{Page} >> >>", Stream(content), font);
+    public static byte[] WithFont(string font, string content, params string[] more) =>
+        Of(
+            "",
+            [Catalog, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", $"{Page} >> >>", Stream(content), font, .. more]);
 
     public static byte[] ManyPages(int count)
     {
@@ -62,6 +64,9 @@ public static class RawPdf
 
     public static string Stream(string content, string entries = "") =>
         $"<< /Length {content.Length} {entries} >>\nstream\n{content}\nendstream";
+
+    public static string Stream(byte[] packed, string filters, string entries = "") =>
+        Stream(Encoding.Latin1.GetString(packed), $"/Filter [{filters}] {entries}");
 
     /// <summary>A stream of so many megabytes of spaces, a thousandth of it once it is packed.</summary>
     public static string PackedStream(string content, int megabytes, string entries = "")
