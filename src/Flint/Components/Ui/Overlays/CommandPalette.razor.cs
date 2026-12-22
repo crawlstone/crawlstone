@@ -9,12 +9,15 @@ namespace Flint.Components.Ui.Overlays;
 /// typed text below it, loose or in groups, in the order of <see cref="Items"/>. The arrows move the active command
 /// with wrap, Enter runs it and closes the palette, Escape or a click outside closes it. Focus stays in the field,
 /// which points at the active command. The title names the palette for screen readers only; opening it by a shortcut
-/// is the app's.
+/// is the app's. Until the browser closed it, a second press runs nothing, and a command whose action still runs only
+/// closes a palette opened again.
 /// </summary>
-public partial class CommandPalette() : ModalBase("command-palette")
+public partial class CommandPalette : ModalBase
 {
     // Home and End keep moving the caret in the field, as in the APG combobox
     private static readonly string[] HandledKeys = ["ArrowDown", "ArrowUp", "Enter"];
+
+    private readonly ActionGate _gate;
 
     private ElementReference _input;
 
@@ -27,6 +30,14 @@ public partial class CommandPalette() : ModalBase("command-palette")
     private Occurrence<string>? _moved;
 
     private ListNavigation _navigation;
+
+    // From a choice until the browser closed the palette, so what was pressed in it meanwhile has arrived
+    private bool _chosen;
+
+    // Set once it left the page, where a press sent before that runs nothing
+    private bool _disposed;
+
+    public CommandPalette() : base("command-palette") => _gate = new ActionGate(StateHasChanged);
 
     /// <summary>The commands and groups of commands, in the order the palette shows them.</summary>
     [Parameter, EditorRequired]
@@ -98,6 +109,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _gate.RenderShown();
         await base.OnAfterRenderAsync(firstRender);
         if (!IsRendered) return;
 
@@ -151,12 +163,26 @@ public partial class CommandPalette() : ModalBase("command-palette")
     private string HeadingId(int position) => $"{ListId}-group-{position}";
 
     // Closes first, so focus is back on the opener before the command opens a dialog or moves focus itself
-    private async Task RunAsync(CommandItem command)
+    private async Task RunAsync(CommandItem command, int index)
     {
-        if (command.Disabled) return;
+        if (command.Disabled || _chosen || _disposed) return;
 
-        await CloseDialogAsync();
-        await command.OnSelect.InvokeAsync();
+        var place = Occurrence<string>.Of(Texts, index);
+        await CloseChosenAsync();
+        await _gate.RunAsync(place ?? (object)command.Text, () => command.OnSelect.InvokeAsync());
+    }
+
+    private async Task CloseChosenAsync()
+    {
+        _chosen = true;
+        try
+        {
+            await CloseDialogAsync();
+        }
+        finally
+        {
+            _chosen = false;
+        }
     }
 
     // A mouse on an enabled command; touch runs a command without a highlight
@@ -182,7 +208,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
                 Move(-1);
                 break;
             case "Enter" when ResolveActive() is { } active:
-                await RunAsync(_commands[active]);
+                await RunAsync(_commands[active], active);
                 break;
         }
     }
@@ -238,6 +264,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
     public override async ValueTask DisposeAsync()
     {
+        _disposed = true;
         await base.DisposeAsync();
         await PreventedKeys.DisposeAsync();
         await Pointer.DisposeAsync();

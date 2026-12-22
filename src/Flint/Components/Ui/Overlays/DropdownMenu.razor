@@ -1,5 +1,8 @@
 @inherits PopoverBase
 
+@{
+    _gate.RenderBegins();
+}
 <div @ref="_root"
      @attributes="AdditionalAttributes"
      class="@ClassNames("dropdown-menu")"
@@ -35,7 +38,7 @@
                           tabindex="@TabIndexOf(position)"
                           aria-disabled="@(item.Disabled ? "true" : null)"
                           data-variant="@(item.Destructive ? "destructive" : null)"
-                          @onclick="() => SelectAsync(item)">
+                          @onclick="() => SelectAsync(item, KeyOf(position))">
                         @if (item.Icon is { } icon)
                         {
                             <Icon Name="icon" />
@@ -62,7 +65,7 @@
                           tabindex="@TabIndexOf(position)"
                           aria-checked="@(radio.Checked ? "true" : "false")"
                           aria-disabled="@(radio.Disabled ? "true" : null)"
-                          @onclick="() => SelectAsync(radio)">
+                          @onclick="() => SelectAsync(radio, KeyOf(position))">
                         <span class="dropdown-menu-item-indicator">
                             @if (radio.Checked)
                             {

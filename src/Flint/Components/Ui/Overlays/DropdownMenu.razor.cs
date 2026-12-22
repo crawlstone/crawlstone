@@ -8,9 +8,10 @@ namespace Flint.Components.Ui.Overlays;
 /// A menu of actions beside its trigger, with Radix's keyboard map: Enter, Space or ArrowDown on the trigger open it on
 /// the first item and ArrowUp on the last; the arrows move with wrap, Home and End jump, a letter moves to the next
 /// item it starts, disabled items are skipped; Enter or Space selects and closes, Escape and Tab close. It shows its
-/// <see cref="Items"/> in the order of the list, which the keys follow.
+/// <see cref="Items"/> in the order of the list, which the keys follow. Until the browser closed it, a second click
+/// selects nothing, and an item whose action still runs only closes a menu opened again.
 /// </summary>
-public partial class DropdownMenu() : PopoverBase("dropdown-menu")
+public partial class DropdownMenu : PopoverBase
 {
     // The keys the trigger opens the menu with; Enter and Space keep their default, which presses the trigger
     private static readonly string[] TriggerKeys = ["ArrowDown", "ArrowUp"];
@@ -23,6 +24,8 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     // Keys typed on the trigger after the arrow that opens the menu, which move in it once it shows
     private readonly Queue<KeyboardEventArgs> _keysWhileOpening = [];
+
+    private readonly ActionGate _gate;
 
     private ElementReference _root;
 
@@ -37,6 +40,14 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     // From an arrow on the trigger that opens the menu until it shows, which takes a JS call on a loaded machine
     private bool _opening;
+
+    // From a selection until the browser closed the menu, so what was clicked in it meanwhile has arrived
+    private bool _selected;
+
+    // Set once it left the page, where a click sent before that starts nothing
+    private bool _disposed;
+
+    public DropdownMenu() : base("dropdown-menu") => _gate = new ActionGate(StateHasChanged);
 
     /// <summary>The menu's items, radio items, labels and separators, in the order it shows them.</summary>
     [Parameter, EditorRequired]
@@ -89,6 +100,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     // The keys first, so the trigger holds back the menu's keys before the menu is shown
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _gate.RenderShown();
         await TriggerPreventedKeys.SetAsync(_root, KeysOnTrigger);
         await MenuPreventedKeys.SetAsync(Popup, MenuKeys);
         await Pointer.WatchAsync(Popup);
@@ -136,12 +148,25 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
             : "-1";
 
     // Closes first, so focus is back on the trigger before the item's action opens a dialog or moves focus itself
-    private async Task SelectAsync(IDropdownMenuAction action)
+    private async Task SelectAsync(IDropdownMenuAction action, (string Text, int Before) key)
     {
-        if (action.Disabled) return;
+        if (action.Disabled || _selected || _disposed) return;
 
-        await ClosePopupAsync();
-        await action.OnSelect.InvokeAsync();
+        await CloseSelectedAsync();
+        await _gate.RunAsync(key, () => action.OnSelect.InvokeAsync());
+    }
+
+    private async Task CloseSelectedAsync()
+    {
+        _selected = true;
+        try
+        {
+            await ClosePopupAsync();
+        }
+        finally
+        {
+            _selected = false;
+        }
     }
 
     // Told of a move, not an enter, so a menu opening under a resting pointer keeps the keyboard's item; mouse only
@@ -240,7 +265,11 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         _active = Occurrence<string?>.Of(Texts, item);
         _focused = item;
         StateHasChanged();
-        await _elements[KeyOf(item)].FocusAsync(preventScroll: true);
+
+        // An item that arrived since the last render has no element yet
+        if (!_elements.TryGetValue(KeyOf(item), out var element)) return;
+
+        await element.FocusIfRenderedAsync(preventScroll: true);
     }
 
     // The list changed under the focus: it follows the active item, or goes back to the menu when that one left
@@ -255,11 +284,11 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     }
 
     // Anchor positioning keeps the menu beside its trigger in view, so moving focus into it never scrolls the page
-    private Task FocusMenuAsync() => Popup.FocusAsync(preventScroll: true).AsTask();
+    private Task FocusMenuAsync() => Popup.FocusIfRenderedAsync(preventScroll: true).AsTask();
 
     private Task SelectActiveAsync() =>
         ActiveIndex is var active and >= 0 && Items[active] is IDropdownMenuAction action
-            ? SelectAsync(action)
+            ? SelectAsync(action, KeyOf(active))
             : Task.CompletedTask;
 
     // Typeahead by the first letter: the next enabled item after the active one whose text starts with the key
@@ -303,6 +332,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     public override async ValueTask DisposeAsync()
     {
+        _disposed = true;
         await base.DisposeAsync();
         await TriggerPreventedKeys.DisposeAsync();
         await MenuPreventedKeys.DisposeAsync();

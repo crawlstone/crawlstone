@@ -1,5 +1,8 @@
 @inherits ModalBase
 
+@{
+    _gate.RenderBegins();
+}
 @* closedby="any": a click outside closes it as Escape does, the light dismiss every reference palette has *@
 <dialog @ref="Element"
         @attributes="AdditionalAttributes"
@@ -95,7 +98,7 @@
                      aria-selected="@(active == index ? "true" : "false")"
                      aria-disabled="@(command.Disabled ? "true" : null)"
                      aria-checked="@CheckedOf(command)"
-                     @onclick="() => RunAsync(command)">
+                     @onclick="() => RunAsync(command, index)">
                     @if (command.Checked is { } isChecked)
                     {
                         <span class="command-item-indicator">

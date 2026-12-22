@@ -671,4 +671,43 @@ public class CommandPaletteTests : OverlaysTestBase
         // Assert
         ran.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_A_Command_Chosen_Before_The_Palette_Closed_Neither_It_Nor_Its_Neighbour_Runs_After_It()
+    {
+        // Arrange
+        List<string> ran = [];
+        var closing = Overlay.SetupVoid("close", _ => true);
+        var cut = RenderPalette(RecordingCommands(Overlays.PaletteCommands, ran));
+        var first = cut.FindAll("[role=option]")[0].ClickAsync();
+
+        // Act
+        var again = cut.Find("input").KeyDownAsync(Key.Enter);
+        var neighbour = cut.FindAll("[role=option]")[1].ClickAsync();
+        await cut.InvokeAsync(closing.SetVoidResult);
+        await Task.WhenAll(first, again, neighbour);
+
+        // Assert
+        ran.Should().Equal(Overlays.PaletteCommands[0].Text);
+    }
+
+    [Fact]
+    public async Task Given_A_Command_Whose_Action_Runs_It_Starts_No_Second_Time_In_A_Palette_Opened_Again()
+    {
+        // Arrange
+        var runs = 0;
+        var work = new TaskCompletionSource();
+        var command = HeldCommand(Overlays.PaletteCommands[0].Text, work.Task, () => runs++);
+        var cut = RenderPalette([command]);
+        var first = cut.Find("[role=option]").ClickAsync();
+        cut.Render(palette => palette.Add(commands => commands.Open, true));
+
+        // Act
+        var second = cut.Find("[role=option]").ClickAsync();
+
+        // Assert
+        runs.Should().Be(1);
+        await cut.InvokeAsync(work.SetResult);
+        await Task.WhenAll(first, second);
+    }
 }

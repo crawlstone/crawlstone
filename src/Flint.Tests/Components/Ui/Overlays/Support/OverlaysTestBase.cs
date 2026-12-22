@@ -5,6 +5,7 @@ using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 
 namespace Flint.Tests.Components.Ui.Overlays.Support;
 
@@ -235,6 +236,24 @@ public abstract class OverlaysTestBase : ComponentTestBase
     [
         .. commands.Select(command => new CommandItem(command.Text, OnSelect: Recording(command.Text, ran)))
     ];
+
+    // Counts its runs, each of which lasts as long as the work does
+    protected DropdownMenuItem HeldItem(string text, Task work, Action onRun) => new(text, OnSelect: Held(work, onRun));
+
+    protected CommandItem HeldCommand(string text, Task work, Action onRun) => new(text, OnSelect: Held(work, onRun));
+
+    // The browser's answer to a focus call for an element that left the page
+    protected void GivenFocusFails() =>
+        JSInterop
+            .SetupVoid("Blazor._internal.domWrapper.focus", _ => true)
+            .SetException(new JSException("Unable to focus an invalid element."));
+
+    private EventCallback Held(Task work, Action onRun) =>
+        EventCallback.Factory.Create(this, () =>
+        {
+            onRun();
+            return work;
+        });
 
     private EventCallback Recording(string text, List<string> ran) =>
         EventCallback.Factory.Create(this, () => ran.Add(text));

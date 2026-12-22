@@ -876,4 +876,56 @@ public class DropdownMenuTests : OverlaysTestBase
         // Assert
         ran.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Given_An_Item_Selected_Before_The_Menu_Closed_Neither_It_Nor_Its_Neighbour_Runs_After_It()
+    {
+        // Arrange
+        List<string> ran = [];
+        var hiding = Overlay.SetupVoid("hidePopover", _ => true);
+        var cut = RenderMenu(RecordingItems(Overlays.MenuActions, ran));
+        var first = cut.FindAll("[role=menuitem]")[0].ClickAsync();
+
+        // Act
+        var again = cut.FindAll("[role=menuitem]")[0].ClickAsync();
+        var neighbour = cut.FindAll("[role=menuitem]")[1].ClickAsync();
+        await cut.InvokeAsync(hiding.SetVoidResult);
+        await Task.WhenAll(first, again, neighbour);
+
+        // Assert
+        ran.Should().Equal(Overlays.MenuActions[0]);
+    }
+
+    [Fact]
+    public async Task Given_An_Item_Whose_Action_Runs_It_Only_Closes_The_Menu_Opened_Again()
+    {
+        // Arrange
+        var runs = 0;
+        var work = new TaskCompletionSource();
+        var cut = RenderMenuWithItem(HeldItem(Overlays.MenuActions[0], work.Task, () => runs++));
+        var first = cut.Find("[role=menuitem]").ClickAsync();
+
+        // Act
+        var second = cut.Find("[role=menuitem]").ClickAsync();
+
+        // Assert
+        runs.Should().Be(1);
+        Overlay.VerifyInvoke("hidePopover", calledTimes: 2);
+        await cut.InvokeAsync(work.SetResult);
+        await Task.WhenAll(first, second);
+    }
+
+    [Fact]
+    public async Task Given_The_Focused_Item_Is_Gone_From_The_Page_A_Key_Fails_Nothing()
+    {
+        // Arrange
+        var cut = RenderMenu(MenuItems(Overlays.MenuActions));
+        GivenFocusFails();
+
+        // Act
+        var press = () => cut.Find("[role=menu]").KeyDownAsync(Key.End);
+
+        // Assert
+        await press.Should().NotThrowAsync();
+    }
 }
