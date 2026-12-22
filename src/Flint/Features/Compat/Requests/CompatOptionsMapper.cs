@@ -1,0 +1,90 @@
+using Flint.Features.Content;
+using Flint.Features.Fetching;
+using Flint.Features.Scraping;
+
+namespace Flint.Features.Compat.Requests;
+
+/// <summary>From Firecrawl's options to those of the scraper, whose defaults hold for what was not sent.</summary>
+internal sealed class CompatOptionsMapper(CompatProxies proxies)
+{
+    public async Task<MappedOptions> MapAsync(
+        CompatScrapeOptions sent, Uri site, CancellationToken cancellationToken)
+    {
+        var formats = NamedOption.ListOf("formats", sent.Formats);
+        var actions = NamedOption.ListOf("actions", sent.Actions);
+        var parsers = NamedOption.ListOf("parsers", sent.Parsers);
+        var proxy = await proxies.ChooseAsync(sent, site, cancellationToken);
+
+        var options = new ScrapeOptions
+        {
+            Formats = CompatFormats.Of(formats),
+            Content = ContentOf(sent),
+            Browser = BrowserOf(sent, CompatActions.Of(actions)),
+            Request = RequestOf(sent, proxy),
+            Cache = CacheOf(sent),
+            Documents = CompatParsers.Of(sent.Parsers is null ? null : parsers)
+        };
+
+        var warnings = UnsupportedOptions
+            .WarningsOf(sent.Others)
+            .Concat(CompatProxies.WarningsOf(sent, proxy))
+            .Concat(formats.Concat(actions).Concat(parsers).SelectMany(option => option.Warnings))
+            .Distinct()
+            .ToList();
+
+        return new MappedOptions(options, warnings);
+    }
+
+    private static ContentOptions ContentOf(CompatScrapeOptions sent)
+    {
+        var defaults = new ContentOptions();
+
+        return new ContentOptions
+        {
+            MainOnly = sent.OnlyMainContent ?? defaults.MainOnly,
+            Include = sent.IncludeTags ?? defaults.Include,
+            Exclude = sent.ExcludeTags ?? defaults.Exclude,
+            RemoveBase64Images = sent.RemoveBase64Images ?? defaults.RemoveBase64Images
+        };
+    }
+
+    private static BrowserOptions BrowserOf(CompatScrapeOptions sent, IReadOnlyList<PageAction> actions)
+    {
+        var defaults = new BrowserOptions();
+        var options = new BrowserOptions
+        {
+            Mobile = sent.Mobile ?? defaults.Mobile,
+            BlockAds = sent.BlockAds ?? defaults.BlockAds,
+            Actions = actions
+        };
+
+        return CompatWaits.Apply(options, sent.WaitFor);
+    }
+
+    private static RequestOptions RequestOf(CompatScrapeOptions sent, ProxyUse proxy)
+    {
+        var defaults = new RequestOptions();
+
+        return new RequestOptions
+        {
+            Headers = sent.Headers ?? defaults.Headers,
+            TimeoutMs = sent.Timeout ?? defaults.TimeoutMs,
+            SkipTlsVerification = sent.SkipTlsVerification ?? defaults.SkipTlsVerification,
+            Proxy = proxy,
+            Country = sent.Location?.Country,
+            Languages = sent.Location?.Languages ?? defaults.Languages
+        };
+    }
+
+    private static CacheOptions CacheOf(CompatScrapeOptions sent)
+    {
+        var defaults = new CacheOptions();
+
+        return new CacheOptions
+        {
+            MaxAgeMs = sent.MaxAge,
+            MinAgeMs = sent.MinAge,
+            Store = sent.StoreInCache ?? defaults.Store
+        };
+    }
+}

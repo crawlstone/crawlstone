@@ -1,0 +1,51 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Flint.Features.Compat.Requests;
+
+/// <summary>What Firecrawl's clients may ask of a scrape, under Firecrawl's names. What is null was not sent.</summary>
+internal record CompatScrapeOptions
+{
+    // Names and objects, mixed
+    public IReadOnlyList<JsonElement>? Formats { get; init; }
+
+    public bool? OnlyMainContent { get; init; }
+
+    public IReadOnlyList<string>? IncludeTags { get; init; }
+
+    public IReadOnlyList<string>? ExcludeTags { get; init; }
+
+    public bool? RemoveBase64Images { get; init; }
+
+    // Milliseconds or a selector
+    public JsonElement? WaitFor { get; init; }
+
+    public bool? Mobile { get; init; }
+
+    public bool? BlockAds { get; init; }
+
+    public IReadOnlyList<JsonElement>? Actions { get; init; }
+
+    public IReadOnlyDictionary<string, string>? Headers { get; init; }
+
+    public int? Timeout { get; init; }
+
+    public bool? SkipTlsVerification { get; init; }
+
+    public string? Proxy { get; init; }
+
+    public CompatLocation? Location { get; init; }
+
+    public long? MaxAge { get; init; }
+
+    public long? MinAge { get; init; }
+
+    public bool? StoreInCache { get; init; }
+
+    // Names and objects, mixed
+    public IReadOnlyList<JsonElement>? Parsers { get; init; }
+
+    // What Flint has no field for: `origin`, which every SDK sends, and options it does not support
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Others { get; init; } = [];
+}
