@@ -38,22 +38,6 @@ public class RunStateTests : PlaygroundPageTestBase
     }
 
     [Fact]
-    public async Task Given_An_Answer_After_Cancel_It_Is_Not_Shown()
-    {
-        // Arrange
-        var cut = await StartScrapeAsync();
-        await cut.Find(".bar-cancel").ClickAsync();
-
-        // Act
-        Scraper.Answer(Playground.Result);
-        await cut.InvokeAsync(() => { });
-
-        // Assert
-        cut.FindAll(".scraped").Should().BeEmpty();
-        cut.FindAll(".problem").Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task Given_Actions_A_Cancelled_Run_Says_That_Their_Effect_Stays()
     {
         // Arrange

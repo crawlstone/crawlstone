@@ -24,6 +24,9 @@ public static class PlaygroundPageExtensions
 
         public IElement ByName(string name) => cut.Find($"[aria-label=\"{name}\"]");
 
+        public IElement MenuItem(string text) =>
+            cut.FindAll("[role=menuitem]").First(item => item.TextContent.Trim() == text);
+
         public IReadOnlyList<string> Steps() =>
             [.. cut.FindAll(".actions h3").Select(heading => heading.TextContent.Trim())];
 
