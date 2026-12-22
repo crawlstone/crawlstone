@@ -114,7 +114,7 @@ public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsync
     {
         // Arrange
         var node = await StartAsync();
-        var files = new NodeFiles(FolderOfNodes);
+        var files = new NodeFiles(FolderOfNodes, TimeProvider.System);
 
         // Act
         await node.PauseAsync(Ct);
@@ -126,9 +126,21 @@ public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsync
         paused.Should().BeEmpty();
     }
 
-    private async Task<FlintProcess> StartAsync()
+    [Fact]
+    public async Task Given_A_File_System_Without_Locks_No_File_Pretends_To_Prove_Anything()
     {
-        var process = await FlintProcess.StartAsync(_connectionString, _key, Site, _temporary, Ct);
+        // Act
+        var node = await StartAsync(hasLocks: false);
+        var files = Directory.GetFiles(FolderOfNodes);
+
+        // Assert
+        files.Should().BeEmpty();
+        node.Log.Should().Contain("knows no locks");
+    }
+
+    private async Task<FlintProcess> StartAsync(bool hasLocks = true)
+    {
+        var process = await FlintProcess.StartAsync(_connectionString, _key, Site, _temporary, hasLocks, Ct);
         _processes.Add(process);
 
         return process;

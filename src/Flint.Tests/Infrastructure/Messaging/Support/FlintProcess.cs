@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -7,12 +8,18 @@ using Flint.Tests.Testing.Site;
 
 namespace Flint.Tests.Infrastructure.Messaging.Support;
 
-// The app in a process of its own, which a test can pause and kill
+// The app in a process of its own, which a test can pause and kill. Who kills the runner itself ends these by hand, with
+// `pkill -f 'Flint.dll --urls http://127.0.0.1:0'`: they run on, though their database goes a moment later.
 public sealed class FlintProcess : IAsyncDisposable
 {
+    // .NET's own switch, as if the file system knew no locks
+    private const string LocksOff = "DOTNET_SYSTEM_IO_DISABLEFILELOCKING";
+
     private const string Listening = "Now listening on: ";
 
     private readonly TaskCompletionSource<Uri> _address = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly ConcurrentQueue<string> _lines = new();
 
     private readonly HttpClient _client = new();
 
@@ -32,11 +39,13 @@ public sealed class FlintProcess : IAsyncDisposable
         _process.BeginErrorReadLine();
     }
 
+    public string Log => string.Join('\n', _lines);
+
     public static async Task<FlintProcess> StartAsync(
-        string connectionString, string key, SiteHost site, DirectoryInfo temporary,
+        string connectionString, string key, SiteHost site, DirectoryInfo temporary, bool hasLocks,
         CancellationToken cancellationToken)
     {
-        var process = new FlintProcess(StartOf(connectionString, site, temporary), key);
+        var process = new FlintProcess(StartOf(connectionString, site, temporary, hasLocks), key);
 
         try
         {
@@ -52,7 +61,7 @@ public sealed class FlintProcess : IAsyncDisposable
         }
     }
 
-    private static ProcessStartInfo StartOf(string connectionString, SiteHost site, DirectoryInfo temporary)
+    private static ProcessStartInfo StartOf(string connectionString, SiteHost site, DirectoryInfo temporary, bool hasLocks)
     {
         var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location, "--urls", "http://127.0.0.1:0"])
         {
@@ -61,22 +70,30 @@ public sealed class FlintProcess : IAsyncDisposable
             WorkingDirectory = AppContext.BaseDirectory
         };
 
+        // What the developer set for an app of their own
+        var inherited = start.Environment.Keys
+            .Where(name => name.StartsWith("Flint__", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        foreach (var name in inherited.Concat(["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"]))
+        {
+            start.Environment.Remove(name);
+        }
+
         start.Environment["TMPDIR"] = temporary.FullName;
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment[$"ConnectionStrings__{PersistenceRegistration.ConnectionStringName}"] = connectionString;
         start.Environment["Flint__Fetching__AllowedPrivateHosts__0"] = site.Url("/").Authority;
         start.Environment["Flint__Fetching__HostDelayMs"] = "0";
-
-        foreach (var proxy in new[] { "HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy" })
-        {
-            start.Environment.Remove(proxy);
-        }
+        if (!hasLocks) start.Environment[LocksOff] = "1";
 
         return start;
     }
 
     private void Read(string? line)
     {
+        if (line is not null) _lines.Enqueue(line);
+
         var at = line?.IndexOf(Listening, StringComparison.Ordinal) ?? -1;
         if (at >= 0) _address.TrySetResult(new Uri(line![(at + Listening.Length)..]));
     }
