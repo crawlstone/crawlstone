@@ -10,13 +10,13 @@
             <ul>
                 @foreach (var message in details.Values.SelectMany(messages => messages))
                 {
-                    <li>@message</li>
+                    <li>@PlaygroundWords.Sentence(message)</li>
                 }
             </ul>
         }
         else
         {
-            <p>@Error.Message</p>
+            <p>@PlaygroundWords.Sentence(Error.Message)</p>
         }
         @if (PlaygroundWords.AdviceOn(Error.Code) is { } advice)
         {

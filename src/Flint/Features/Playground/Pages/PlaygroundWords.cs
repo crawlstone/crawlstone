@@ -88,6 +88,12 @@ internal static class PlaygroundWords
             _ => string.Create(CultureInfo.CurrentCulture, $"{characters / 1_000_000.0:0.0} MB")
         };
 
+    // Some messages come without a full stop, and another sentence follows here
+    public static string? Sentence(string? text) =>
+        string.IsNullOrEmpty(text) || text[^1] is '.' or '!' or '?'
+            ? text
+            : $"{text}.";
+
     /// <summary>What to do about a failure, or null where its message says all there is.</summary>
     public static string? AdviceOn(ErrorCode code) =>
         code switch

@@ -2,16 +2,18 @@
 <div class="result-text">
     <div class="result-text-bar">
         <p class="text-secondary text-muted">@Size</p>
-        @Actions
-        @if (CanCopy)
-        {
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CopyAsync">
-                <Icon Name="IconName.Copy" />Copy
+        <div class="result-text-buttons">
+            @Actions
+            @if (CanCopy)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CopyAsync">
+                    <Icon Name="IconName.Copy" />Copy
+                </Button>
+            }
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="DownloadAsync">
+                <Icon Name="IconName.Download" />Download
             </Button>
-        }
-        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="DownloadAsync">
-            <Icon Name="IconName.Download" />Download
-        </Button>
+        </div>
     </div>
     @if (Rendered is { } html)
     {

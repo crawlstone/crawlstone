@@ -80,7 +80,7 @@ public class RunStateTests : PlaygroundPageTestBase
         var cut = await FailAsync(new FlintException(new FlintError(code, Playground.Text)));
 
         // Assert
-        cut.Find(".problem p").TextContent.Should().Be(Playground.Text);
+        cut.Find(".problem p").TextContent.Should().Be($"{Playground.Text}.");
         cut.Find(".problem").TextContent.Should().Contain(advice);
         cut.Find(".problem").GetAttribute("role").Should().Be("alert");
     }

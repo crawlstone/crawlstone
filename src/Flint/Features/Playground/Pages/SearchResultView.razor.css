@@ -20,6 +20,11 @@
     overflow-wrap: anywhere;
 }
 
+.found-hits h2 {
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+}
+
 .found-address {
     overflow: hidden;
     text-overflow: ellipsis;

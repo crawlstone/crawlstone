@@ -6,12 +6,18 @@
 
 .result-text-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
 }
 
 .result-text-bar p {
-    margin-inline-end: auto;
+    white-space: nowrap;
+}
+
+.result-text-buttons {
+    display: flex;
+    margin-inline-start: auto;
 }
 
 .result-text-source,
@@ -59,6 +65,13 @@
     padding-inline-start: var(--space-6);
 }
 
+/* Each part runs the way its own first letter does, whatever the language of the page around it */
+.result-text-source,
+.result-text-rendered ::deep :is(p, li, h3, h4, h5, h6, th, td) {
+    text-align: start;
+    unicode-bidi: plaintext;
+}
+
 .result-text-rendered ::deep blockquote {
     margin-inline: 0;
     padding-inline-start: var(--space-4);
@@ -85,6 +98,5 @@
 .result-text-rendered ::deep :is(th, td) {
     padding: var(--space-1) var(--space-3);
     border: var(--border-width) solid var(--border);
-    text-align: start;
     overflow-wrap: normal;
 }

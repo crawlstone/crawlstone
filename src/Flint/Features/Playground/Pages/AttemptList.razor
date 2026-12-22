@@ -7,7 +7,7 @@
             <li>
                 <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
                 <p class="text-secondary text-muted">
-                    @attempt.Outcome.Label after @PlaygroundWords.DurationOf(attempt.Duration). @Sentence(attempt.Reason)
+                    @attempt.Outcome.Label after @PlaygroundWords.DurationOf(attempt.Duration). @PlaygroundWords.Sentence(attempt.Reason)
                 </p>
             </li>
         }
@@ -17,11 +17,6 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<FetchAttempt> Attempts { get; set; } = [];
-
-    private static string? Sentence(string? reason) =>
-        string.IsNullOrEmpty(reason) || reason.EndsWith('.')
-            ? reason
-            : $"{reason}.";
 
     private static Tone ToneOf(AttemptOutcome outcome) =>
         outcome switch

@@ -55,7 +55,7 @@
                     @foreach (var hit in hits)
                     {
                         <li>
-                            <h3 dir="auto"><OutsideLink Address="@hit.Url">@hit.Title</OutsideLink></h3>
+                            <h2 dir="auto"><OutsideLink Address="@hit.Url">@hit.Title</OutsideLink></h2>
                             <p class="found-address text-secondary text-muted">@hit.Url</p>
                             @if (hit.Description is { Length: > 0 } description)
                             {
@@ -75,7 +75,7 @@
                                 }
                                 @if (WebAddress.LinkOf(hit.Url) is { } address)
                                 {
-                                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small"
+                                    <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
                                             OnClick="() => OnScrape.InvokeAsync(address)"
                                             aria-label="@($"Scrape this page: {hit.Title}")">
                                         Scrape this page

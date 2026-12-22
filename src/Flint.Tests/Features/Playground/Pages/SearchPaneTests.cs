@@ -68,7 +68,7 @@ public class SearchPaneTests : PlaygroundPageTestBase
         var cut = await SearchAsync();
 
         // Assert
-        cut.Find(".problem p").TextContent.Should().Be(Playground.Text);
+        cut.Find(".problem p").TextContent.Should().Be($"{Playground.Text}.");
         cut.Find(".problem a").GetAttribute("href").Should().Be("/settings");
     }
 
