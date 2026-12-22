@@ -62,11 +62,12 @@
     line-height: var(--leading-sm);
 }
 
-/* Long content scrolls here, between a fixed header and footer, with the scrollbar at the dialog's edge */
+/* Long content scrolls here, between a fixed header and footer, with the scrollbar at the dialog's edge. The block
+   padding, taken back by the margin, keeps the focus ring of a first or last control from being clipped */
 .dialog-body {
     min-height: 0;
-    margin-inline: calc(var(--space-6) * -1);
-    padding-inline: var(--space-6);
+    margin: calc((var(--ring-width) + var(--ring-offset)) * -1) calc(var(--space-6) * -1);
+    padding: calc(var(--ring-width) + var(--ring-offset)) var(--space-6);
     overflow-y: auto;
 }
 

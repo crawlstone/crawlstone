@@ -78,6 +78,19 @@ public class CommandCenterTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_The_Shortcuts_Asked_For_The_Sheet_Opens_On_Its_Close_Button()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+
+        // Act
+        await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
+
+        // Assert
+        cut.Find(".dialog-close").HasAttribute("autofocus").Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_The_Single_Key_Switch_Turned_Off_The_Browser_Is_Told()
     {
         // Arrange

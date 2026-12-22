@@ -1,7 +1,7 @@
 @implements IAsyncDisposable
 
 <CommandPalette Title="Command palette" Items="Commands" @bind-Open="_paletteOpen" />
-<Dialog Title="Keyboard shortcuts" @bind-Open="_shortcutsOpen">
+<Dialog Title="Keyboard shortcuts" FocusClose="true" @bind-Open="_shortcutsOpen">
     <div class="shortcuts">
         <dl class="shortcut-list">
             <div class="shortcut">

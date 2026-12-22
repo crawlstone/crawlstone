@@ -12,6 +12,13 @@ public partial class Dialog() : ModalBase("dialog")
     public DialogSize Size { get; set; } = DialogSize.Default;
 
     /// <summary>
+    /// Opens with the focus on the close button, for a dialog that only informs, where a key pressed right away must
+    /// not work a control in the body.
+    /// </summary>
+    [Parameter]
+    public bool FocusClose { get; set; }
+
+    /// <summary>
     /// False while the dialog's action runs: the close button is disabled and overlay.js holds Escape, so a pending
     /// destructive action keeps its dialog, as its cancel button is disabled meanwhile. A browser that closes it anyway
     /// raises <see cref="ModalBase.OpenChanged"/>, which the page may decline by keeping <see cref="ModalBase.Open"/>.
