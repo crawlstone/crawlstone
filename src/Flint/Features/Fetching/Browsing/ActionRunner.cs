@@ -41,6 +41,8 @@ internal sealed class ActionRunner(
 
     private readonly List<string> _warnings = [];
 
+    private readonly PagePrinter _printer = new(session);
+
     private readonly CallerScript _callerScript = new(page, session, clock);
 
     // All results together, so that fifty screenshots are not fifty times the limit of one
@@ -250,15 +252,7 @@ internal sealed class ActionRunner(
 
     private async Task PrintAsync(PdfAction pdf)
     {
-        var options = new PagePdfOptions
-        {
-            Format = pdf.Format,
-            Landscape = pdf.Landscape,
-            Scale = (float)pdf.Scale,
-            PrintBackground = true
-        };
-
-        var content = await page.PdfAsync(options);
+        var content = await _printer.PrintAsync(pdf, limits.Bytes - _bytes) ?? throw TooLarge();
         Count(content.Length);
         _pdfs.Add(content);
     }
@@ -274,8 +268,10 @@ internal sealed class ActionRunner(
     private void Count(int bytes)
     {
         _bytes += bytes;
-        if (_bytes > limits.Bytes) throw BodyReader.TooLarge(new BodyLimit(limits.Bytes));
+        if (_bytes > limits.Bytes) throw TooLarge();
     }
+
+    private FlintException TooLarge() => BodyReader.TooLarge(new BodyLimit(limits.Bytes));
 
     private string TimedOut(PageAction action)
     {

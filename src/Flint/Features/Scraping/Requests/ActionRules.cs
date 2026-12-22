@@ -17,11 +17,6 @@ internal static class ActionRules
 
     private const int MaxPixels = 100_000;
 
-    private static readonly HashSet<string> PaperFormats =
-        new(
-            ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal", "Tabloid", "Ledger"],
-            StringComparer.OrdinalIgnoreCase);
-
     public static string? ProblemOf(IReadOnlyList<PageAction> actions)
     {
         if (actions.Count > MaxActions) return $"A request can have up to {MaxActions} actions.";
@@ -76,7 +71,7 @@ internal static class ActionRules
     private static string? ProblemOf(PdfAction pdf) =>
         pdf switch
         {
-            { Format: { } format } when !PaperFormats.Contains(format) => "The paper format is not known.",
+            { Format: { } format } when !PaperSizes.Has(format) => "The paper format is not known.",
             { Scale: < 0.1 or > 2 } => "The scale must be between 0.1 and 2.",
             _ => null
         };

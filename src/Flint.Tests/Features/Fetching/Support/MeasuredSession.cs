@@ -3,10 +3,12 @@ using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Support;
 
-// Tells how much of a page's answers came to Flint at once
+// Tells how much of a page's answers came to Flint, at once and in all
 public sealed class MeasuredSession(ICDPSession session) : ICDPSession
 {
     public int Largest { get; private set; }
+
+    public long Total { get; private set; }
 
     public event EventHandler<ICDPSession> Close
     {
@@ -24,7 +26,9 @@ public sealed class MeasuredSession(ICDPSession session) : ICDPSession
         string method, Dictionary<string, object>? args = null, CDPSessionSendOptions? options = null)
     {
         var answer = await session.SendAsync(method, args, options);
-        Largest = Math.Max(Largest, answer?.GetRawText().Length ?? 0);
+        var length = answer?.GetRawText().Length ?? 0;
+        Largest = Math.Max(Largest, length);
+        Total += length;
 
         return answer;
     }
