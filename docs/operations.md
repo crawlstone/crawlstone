@@ -21,7 +21,9 @@ Run one `flint` only: limits per key count per instance.
 - **An Authentik application** with an OAuth2/OpenID provider:
   - redirect URIs `https://<domain>/signin-oidc` and `https://<domain>/signout-callback-oidc`
   - the scopes `openid`, `profile` and `email`; `profile` brings the groups
-  - a group `flint-admins` with the people who may open the dashboard
+  - a group `flint-admins` with the people who may open the dashboard, each a direct member
+
+  [plan/HANDOVER.md](plan/HANDOVER.md#1-authentik-the-group-and-the-application) goes through Authentik's pages field by field.
 - **A certificate** that encrypts the key ring in Postgres. It never leaves Flint, so make it yourself:
 
   ```bash
@@ -264,8 +266,8 @@ Dokploy's volume backups work for `postgres-data` too. Let them stop the contain
 |---|---|---|
 | Request log | 30 days | Retention, Request log |
 | Screenshots and PDFs of scrapes, whose links need no key | 24 hours | Retention, Files |
-| Pages and files of a job | 24 hours after its end | `Flint:Jobs:RetentionHours` |
-| Cached pages | 7 days | `Flint:Cache:RetentionDays` |
+| Pages and files of a job | 24 hours after its end | Jobs, Results |
+| Cached pages | 7 days | Cache, Kept for |
 | Audit log | forever | Retention, Audit log |
 
 Expired pages of jobs are deleted every minute, all else hourly and at each start. The jobs themselves stay, without
