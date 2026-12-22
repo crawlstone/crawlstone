@@ -22,7 +22,7 @@ services:
       - path: .env
         required: false
     environment:
-      ConnectionStrings__Flint: "Host=postgres;Port=5432;Database=flint;Username=flint;Password=${POSTGRES_PASSWORD:-flint}"
+      ConnectionStrings__Flint: "Host=postgres;Port=5432;Database=flint;Username=flint;Password=${POSTGRES_PASSWORD:-flint};Command Timeout=${FLINT_COMMAND_TIMEOUT:-30}"
     ports:
       - "127.0.0.1:${FLINT_PORT:-8080}:8080"
     depends_on:
