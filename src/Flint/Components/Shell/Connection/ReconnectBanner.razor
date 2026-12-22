@@ -1,0 +1,8 @@
+@* Blazor sets the state's class on this id itself; the stylesheet shows the matching words and buttons *@
+<div id="components-reconnect-modal" class="reconnect" role="alert" data-nosnippet>
+    <p class="reconnect-text reconnect-trying">Connection lost. Reconnecting.</p>
+    <p class="reconnect-text reconnect-lost">Connection lost.</p>
+    <p class="reconnect-text reconnect-gone">This session has ended.</p>
+    <button type="button" class="reconnect-button reconnect-retry" onclick="Blazor.reconnect()">Try again</button>
+    <button type="button" class="reconnect-button reconnect-reload" onclick="location.reload()">Reload page</button>
+</div>

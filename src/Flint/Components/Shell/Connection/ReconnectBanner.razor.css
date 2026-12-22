@@ -1,0 +1,64 @@
+/* Hidden until Blazor marks the element with a state (components-reconnect-show, -failed, -rejected) */
+.reconnect {
+    position: fixed;
+    top: var(--space-3);
+    left: 50%;
+    z-index: var(--z-overlay);
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    width: max-content;
+    max-width: calc(100% - var(--space-8));
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-50%);
+}
+
+.reconnect.components-reconnect-show,
+.reconnect.components-reconnect-retrying,
+.reconnect.components-reconnect-failed,
+.reconnect.components-reconnect-rejected,
+.reconnect.components-reconnect-paused,
+.reconnect.components-reconnect-resume-failed {
+    display: flex;
+}
+
+.reconnect-text,
+.reconnect-button {
+    display: none;
+}
+
+.reconnect-button {
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--input);
+    border-radius: var(--radius-md);
+    background: transparent;
+    cursor: pointer;
+}
+
+.reconnect-button:hover {
+    background: var(--accent);
+}
+
+.components-reconnect-show .reconnect-trying,
+.components-reconnect-retrying .reconnect-trying,
+.components-reconnect-failed .reconnect-lost,
+.components-reconnect-paused .reconnect-lost,
+.components-reconnect-resume-failed .reconnect-gone,
+.components-reconnect-rejected .reconnect-gone {
+    display: block;
+}
+
+.components-reconnect-failed .reconnect-retry,
+.components-reconnect-failed .reconnect-reload,
+.components-reconnect-paused .reconnect-reload,
+.components-reconnect-resume-failed .reconnect-reload,
+.components-reconnect-rejected .reconnect-reload {
+    display: inline-block;
+}
