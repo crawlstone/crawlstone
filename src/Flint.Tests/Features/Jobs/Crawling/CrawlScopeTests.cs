@@ -80,6 +80,24 @@ public class CrawlScopeTests : UnitTestBase
         isTaken.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("/a%2fb/start", "/a%2fb/c")]
+    [InlineData("/app;jsessionid=1A2B/start", "/app/b")]
+    public void Given_Another_Spelling_Of_The_Folder_It_Takes_What_Lies_Below(string start, string link)
+    {
+        // Arrange
+        var url = new Uri(Request().Url, start);
+        var page = CrawlAddress.Of(new Uri(url, link));
+
+        // Act
+        var isBelowStart = ScopeOf(Request() with { Url = url }, landedAt: null).Takes(page);
+        var isBelowLanding = ScopeOf(Request(), landedAt: url).Takes(page);
+
+        // Assert
+        isBelowStart.Should().BeTrue();
+        isBelowLanding.Should().BeTrue();
+    }
+
     [Fact]
     public void Given_A_Start_That_Led_Elsewhere_It_Covers_Both_Places()
     {

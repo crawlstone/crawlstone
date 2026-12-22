@@ -13,8 +13,8 @@ internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, NetworkClo
     // Where the crawl starts, and where that led to
     private readonly List<CrawlRoot> _roots =
         landedAt is null
-            ? [new CrawlRoot(request.Url)]
-            : [new CrawlRoot(request.Url), new CrawlRoot(landedAt)];
+            ? [RootAt(request.Url)]
+            : [RootAt(request.Url), RootAt(landedAt)];
 
     /// <summary>Where the site is, for the files it keeps at its root.</summary>
     public Uri Site { get; } = landedAt ?? request.Url;
@@ -33,4 +33,7 @@ internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, NetworkClo
 
         return isInside && _patterns.Allow(url);
     }
+
+    // Written like the pages it is compared with
+    private static CrawlRoot RootAt(Uri url) => new(CrawlAddress.Of(url));
 }
