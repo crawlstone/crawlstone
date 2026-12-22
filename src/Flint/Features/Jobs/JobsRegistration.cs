@@ -1,7 +1,6 @@
 using Flint.Features.Activity;
 using Flint.Features.Audit;
 using Flint.Features.Jobs.Crawling;
-using Flint.Features.Jobs.Crawling.Sitemaps;
 using Flint.Features.Jobs.Demo;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
@@ -40,7 +39,6 @@ public static class JobsRegistration
             services.AddSingleton<PageActions>();
             services.AddSingleton<CrawlExplorer>();
             services.AddSingleton<CrawlPatterns>();
-            services.AddSingleton<SitemapReader>();
             services.AddSingleton<JobChanges>();
             services.AddSingleton<JobStarter>();
             services.AddSingleton<BatchAppender>();

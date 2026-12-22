@@ -1,6 +1,6 @@
 using Flint.Features.Scraping.Requests;
 
-namespace Flint.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>
 /// What the sitemaps of one site brought so far: the pages that `admit` lets through, each once, and `most` of them;

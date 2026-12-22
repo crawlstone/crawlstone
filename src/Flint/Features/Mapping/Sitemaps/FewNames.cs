@@ -1,6 +1,6 @@
 using System.Xml;
 
-namespace Flint.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>The names in one file. A reader keeps each of them, so a file with too many is broken off.</summary>
 internal sealed class FewNames : NameTable

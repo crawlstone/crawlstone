@@ -3,7 +3,7 @@ using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Robots;
 using Flint.Infrastructure.Errors;
 
-namespace Flint.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>Reads the sitemaps of a site: those its robots.txt names, or else the ones at the usual places.</summary>
 internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, NetworkClock clock)

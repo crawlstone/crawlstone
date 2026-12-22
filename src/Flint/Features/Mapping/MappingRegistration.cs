@@ -1,4 +1,5 @@
 using Flint.Features.Mapping.Discovery;
+using Flint.Features.Mapping.Sitemaps;
 using Marten;
 
 namespace Flint.Features.Mapping;
@@ -11,6 +12,7 @@ public static class MappingRegistration
         {
             services.AddSingleton<AddressRoom>();
             services.AddSingleton<SiteExplorer>();
+            services.AddSingleton<SitemapReader>();
             services.AddSingleton<SiteSitemaps>();
             services.AddSingleton<StartPageReader>();
             services.AddSingleton<CachedAddresses>();

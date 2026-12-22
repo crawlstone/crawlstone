@@ -29,12 +29,6 @@ public static partial class FeatureLayers
         ["Compat", "Playground"]
     ];
 
-    // What moves out of Jobs with S18 (D86 in ledger/decisions.md); the list only gets shorter
-    public static IReadOnlyList<string> Owed { get; } =
-    [
-        "src/Flint/Features/Mapping/Discovery/SiteSitemaps.cs"
-    ];
-
     public static IReadOnlyList<string> Folders { get; } =
     [
         .. Directory.EnumerateDirectories(Path.Combine(TestSources.RepositoryDirectory, Features))

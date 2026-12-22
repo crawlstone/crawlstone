@@ -1,4 +1,4 @@
-namespace Flint.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>
 /// Breaks off a file whose reader takes too much at once: it holds every attribute of an element, or a whole CDATA

@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml;
 
-namespace Flint.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Features.Mapping.Sitemaps;
 
 /// <summary>
 /// Reads the forms a sitemap comes in: url sets and indexes, RSS and Atom, lists of plain text, each also packed with

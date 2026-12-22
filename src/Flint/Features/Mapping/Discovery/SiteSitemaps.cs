@@ -1,5 +1,5 @@
 using Flint.Features.Fetching;
-using Flint.Features.Jobs.Crawling.Sitemaps;
+using Flint.Features.Mapping.Sitemaps;
 
 namespace Flint.Features.Mapping.Discovery;
 

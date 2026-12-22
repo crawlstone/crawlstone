@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
-using Flint.Features.Jobs.Crawling.Sitemaps;
+using Flint.Features.Mapping.Sitemaps;
 
-namespace Flint.Tests.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Tests.Features.Mapping.Sitemaps;
 
 public class SitemapParserTests : UnitTestBase
 {

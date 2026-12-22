@@ -1,8 +1,8 @@
 using System.Globalization;
 using Flint.Features.Fetching;
-using Flint.Features.Jobs.Crawling.Sitemaps;
+using Flint.Features.Mapping.Sitemaps;
 
-namespace Flint.Tests.Features.Jobs.Crawling.Sitemaps;
+namespace Flint.Tests.Features.Mapping.Sitemaps;
 
 public class SitemapReadingTests : UnitTestBase
 {

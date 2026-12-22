@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Flint.Features.Fetching;
-using Flint.Features.Jobs.Crawling.Sitemaps;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Mapping;
+using Flint.Features.Mapping.Sitemaps;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Hosting;
