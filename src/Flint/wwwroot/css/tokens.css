@@ -185,7 +185,7 @@
     --menu-max-width: 320px;
     --tooltip-max-width: 320px;
     --palette-width: 640px;
-    --palette-list-height: 360px;
+    --palette-list-height: 520px;
     /* Eight 32 px options and the list's 4 px padding at each end; past that the list scrolls */
     --combobox-list-height: 264px;
     --toast-width: 360px;

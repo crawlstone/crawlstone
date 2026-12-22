@@ -4,14 +4,14 @@
             <DataTableColumn TItem="GalleryRequest" Title="Address">
                 <Template Context="request">@request.Address</Template>
             </DataTableColumn>
-            <DataTableColumn TItem="GalleryRequest" Title="Result">
+            <DataTableColumn TItem="GalleryRequest" Title="Result" Width="22">
                 <Template Context="request">
                     <StatusDot Tone="@(request.Failed ? Tone.Danger : Tone.Success)">
                         @(request.Failed ? "Failed" : "Succeeded")
                     </StatusDot>
                 </Template>
             </DataTableColumn>
-            <DataTableColumn TItem="GalleryRequest" Title="When">
+            <DataTableColumn TItem="GalleryRequest" Title="When" Width="18">
                 <Template Context="request"><RelativeTime At="request.At" /></Template>
             </DataTableColumn>
         </Columns>
