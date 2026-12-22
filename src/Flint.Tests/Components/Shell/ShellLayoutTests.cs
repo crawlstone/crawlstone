@@ -25,6 +25,23 @@ public class ShellLayoutTests : ShellTestBase
     }
 
     [Fact]
+    public async Task Keeps_Focus_In_The_Content_Until_The_Shell_Is_Released()
+    {
+        // Arrange
+        var module = JSInterop.SetupModule(ShellLayout.BrowserModulePath);
+        var keeper = module.SetupModule(invocation => invocation.Identifier == "keepFocus");
+        keeper.SetupVoid("stop").SetVoidResult();
+        var cut = RenderShellAt(NavEntries.Home);
+
+        // Act
+        await cut.Instance.DisposeAsync();
+
+        // Assert
+        module.Invocations["keepFocus"].Should().ContainSingle();
+        keeper.Invocations["stop"].Should().ContainSingle();
+    }
+
+    [Fact]
     public void Given_A_Page_Below_An_Entry_Only_That_Entry_Is_Current()
     {
         // Act

@@ -35,7 +35,7 @@ public partial class ShellLayout
     [Inject]
     private IJSRuntime Js { get; set; } = null!;
 
-    private JsModule Browser => field ??= new(Js, BrowserModulePath);
+    private BrowserModule Browser => field ??= new(Js);
 
     private string CurrentPath => new Uri(Navigation.Uri).AbsolutePath;
 
@@ -48,11 +48,12 @@ public partial class ShellLayout
         _navigationOpen = false;
     }
 
-    // The zone is read once per circuit; one this server doesn't know leaves times in the server's
+    // Focus is kept from the start; the zone is read once, and an unknown one leaves times in the server's
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender) return;
 
+        await Browser.KeepFocusAsync(_main);
         var (_, name) = await Browser.InvokeAsync<string?>("timeZone");
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(name ?? "", out var zone)) return;
 
