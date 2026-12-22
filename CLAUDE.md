@@ -243,6 +243,14 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A hand-written index definition stands in the words Postgres writes back, or Marten builds the index anew on every
   start: `substr(...)`, not `left(...)`. `RequestIndexesTests` checks. An index on a text without a limit loses the rows
   whose text is longer than about 2,700 bytes.
+- The library of the model client rewrites a JSON Schema on its way out (every property required, limits as words) and
+  fails on some. `VerbatimSchemaClient` sends it as written: a new client of `IChatClientFactory` goes through it.
+- A provider's exception can quote the key or the prompt. `ModelCalls` alone sees it, and turns it into words of Flint's
+  own without the exception inside: never log one or hand it on.
+- NJsonSchema ignores `const`, breaks on a `$ref` inside a definition and can't be stopped. A caller's schema goes
+  through `JsonQueryRules` first, then `SchemaValidator`, whose budget of steps ends every check.
+- A test of the formats `json` and `summary` scripts the model per page: `ModelFixture.ModelFor(text)`. Without the `Llm`
+  settings a host has none, and both answer `llm_unavailable`.
 - Every address a map keeps takes its length from `AddressShare`, and all maps together share one `AddressRoom`: a site
   with addresses of 2,000 characters fills the memory otherwise. Whatever finds more pages for a map asks it first.
 - A second Escape closes a dialog the page holds open, and raises `OnClosed`. A dialog that must stay, such as one
