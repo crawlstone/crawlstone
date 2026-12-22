@@ -81,4 +81,13 @@ public static class ActionPage
         </script>
         </body>
         """;
+
+    // As apps have it: the page is as high as the window, and its middle scrolls for 3,000 pixels
+    public const string Boxed =
+        """
+        <body style="margin:0;height:100vh;overflow:hidden;display:flex">
+        <nav style="width:200px">Menu</nav>
+        <main style="flex:1;overflow-y:auto"><h1>The beginning</h1><div style="height:3000px"></div>
+        <p>The end</p><img src="/late.png" loading="lazy"></main></body>
+        """;
 }

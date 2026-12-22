@@ -79,20 +79,4 @@ internal static class PageSnapshot
           } catch { return within(doctype + plain()); }
         }
         """;
-
-    /// <summary>
-    /// Shows every part of the page once, so what loads on sight does. It stops at the height of the first argument
-    /// and rests at each step for the second (ms).
-    /// </summary>
-    public const string ScrollThrough =
-        """
-        async (highest, pause) => {
-          const page = document.scrollingElement ?? document.documentElement;
-          for (let top = 0; top < Math.min(page.scrollHeight, highest); top += innerHeight) {
-            scrollTo({ top, behavior: 'instant' });
-            await new Promise(resolve => setTimeout(resolve, pause));
-          }
-          scrollTo({ top: 0, behavior: 'instant' });
-        }
-        """;
 }

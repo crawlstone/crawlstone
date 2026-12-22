@@ -55,6 +55,22 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     }
 
     [Fact]
+    public async Task Given_A_Page_Whose_Middle_Scrolls_The_Full_Picture_Has_All_Of_It()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Boxed));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        host.Paths.Should().Contain("/late.png");
+        page.Warnings.Should().BeEmpty();
+        SizeOf(page.Screenshot!).Width.Should().Be(1366);
+        SizeOf(page.Screenshot!).Height.Should().BeInRange(3_000, 3_500);
+    }
+
+    [Fact]
     public async Task Given_An_Endless_Page_The_Picture_Ends_And_Says_So()
     {
         // Act

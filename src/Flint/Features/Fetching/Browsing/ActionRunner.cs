@@ -21,7 +21,7 @@ internal sealed class ActionRunner(
 
     // It finds what Playwright waits for, in open shadow roots too, and leaves the page alone when it does not
     private const string Scroll =
-        """
+        $$"""
         (selector, direction, unit, pixels) => {
             const find = root => {
                 const found = root.querySelector(selector);
@@ -34,13 +34,13 @@ internal sealed class ActionRunner(
             };
             const box = selector === '' ? null : find(document);
             if (selector !== '' && !box) return false;
-            const view = box ?? document.documentElement;
-            const sign = direction === 'up' || direction === 'left' ? -1 : 1;
             const across = direction === 'left' || direction === 'right';
+            const view = box ?? (across ? document.documentElement : ({{PageScroller.Find}})());
+            const sign = direction === 'up' || direction === 'left' ? -1 : 1;
             const far = unit === 'max' ? 1e9
                 : unit === 'viewport' ? (across ? view.clientWidth : view.clientHeight)
                 : pixels;
-            (box ?? window).scrollBy({
+            (across ? box ?? window : view).scrollBy({
                 left: across ? sign * far : 0, top: across ? 0 : sign * far, behavior: 'instant'
             });
             return true;

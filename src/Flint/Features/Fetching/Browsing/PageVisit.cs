@@ -495,24 +495,47 @@ internal sealed class PageVisit
     public async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(
         ScreenshotSpec spec, CancellationToken cancellationToken)
     {
-        if (spec.FullPage) await ScrollThroughAsync(cancellationToken);
-        await PageFonts.WaitAsync(_scripts);
-        var content = await _page.ScreenshotAsync(OptionsFor(spec));
-        var image = new CapturedImage(EnsureFits(content), spec.Format);
+        if (!spec.FullPage) return (await TakeAsync(spec), []);
+
+        await ScrollThroughAsync(cancellationToken);
+        var window = _page.ViewportSize!;
+        var hidden = await _scripts.RunAsync<long>(PageScroller.HiddenHeight);
+        if (hidden == 0) return await TakeWholeAsync(spec, 0);
+
+        // The page stands still and a box in it scrolls, which shows all it has in a window high enough
+        var height = window.Height + hidden;
+        await _page.SetViewportSizeAsync(window.Width, (int)Math.Min(height, HighestShot));
+        await SettleAsync(cancellationToken);
+        var shot = await TakeWholeAsync(spec, height);
+        await _page.SetViewportSizeAsync(window.Width, window.Height);
+
+        return shot;
+    }
+
+    private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> TakeWholeAsync(
+        ScreenshotSpec spec, long leastHeight)
+    {
+        var image = await TakeAsync(spec);
 
         // Read behind the picture, since a page can grow until then
-        var height = spec.FullPage
-            ? await _scripts.RunAsync<long>(PageSnapshot.Height)
-            : 0;
+        var height = Math.Max(leastHeight, await _scripts.RunAsync<long>(PageSnapshot.Height));
 
         return height > HighestShot
             ? (image, [$"The screenshot shows the first {HighestShot} of the page's {height} pixels."])
             : (image, []);
     }
 
+    private async Task<CapturedImage> TakeAsync(ScreenshotSpec spec)
+    {
+        await PageFonts.WaitAsync(_scripts);
+        var content = await _page.ScreenshotAsync(OptionsFor(spec));
+
+        return new CapturedImage(EnsureFits(content), spec.Format);
+    }
+
     private async Task ScrollThroughAsync(CancellationToken cancellationToken)
     {
-        await _scripts.RunAsync<object>(PageSnapshot.ScrollThrough, HighestShot, ScrollPauseMs);
+        await _scripts.RunAsync<object>(PageScroller.ScrollThrough, HighestShot, ScrollPauseMs);
         await SettleAsync(cancellationToken);
     }
 

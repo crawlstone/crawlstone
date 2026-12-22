@@ -158,6 +158,23 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Stands_Still_The_Box_In_It_Scrolls()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Boxed));
+        var where = new ScriptAction { Source = "document.querySelector('main').scrollTop" };
+        var down = new ScrollAction { Amount = new ScrollAmount(ScrollUnit.Max) };
+
+        // Act
+        var result = await ScrapeAsync(With(site, where, down, where));
+
+        // Assert
+        var places = result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
+        places[0].Should().Be(0);
+        places[1].Should().BeGreaterThan(2_000);
+    }
+
+    [Fact]
     public async Task Given_A_Focused_Element_Typing_Without_A_Selector_Goes_There()
     {
         // Arrange
