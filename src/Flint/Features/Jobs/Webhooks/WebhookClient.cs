@@ -5,7 +5,6 @@ using Flint.Features.Fetching;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
-using OpenTelemetry;
 
 namespace Flint.Features.Jobs.Webhooks;
 
@@ -50,9 +49,6 @@ internal sealed class WebhookClient(
         var start = clock.Now;
         using var span = JobsTelemetry.StartWebhook(webhook.Url);
         using var deadline = new Deadline(Timeout, clock, cancellationToken);
-
-        // The client's own span would name the whole address, whose path is a password with some receivers
-        using var silence = SuppressInstrumentationScope.Begin();
 
         try
         {
