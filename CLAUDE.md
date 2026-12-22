@@ -66,8 +66,8 @@ keyboard-check it and the shell against a running app (`tools/qa/serve.sh <port>
 one line in `Features/FeatureRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
 (`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
 
-**A new page** takes its `@page` route out of `Components/Shell/PlaceholderPage.razor`. Its sidebar entry stands in
-`Components/Shell/Navigation/NavEntries.cs` already.
+**A new page** is a `@page` component in its feature's `Pages/`. One the sidebar shows has its entry in
+`Components/Shell/Navigation/NavEntries.cs`.
 
 ## House idioms
 

@@ -1,7 +1,7 @@
 # Traps: pages and components, those in `Features/*/Pages` too
 
 - A component that serves several routes without parameters isn't rendered again when a navigation stays on it:
-  subscribe to `LocationChanged`, as `PlaceholderPage` does.
+  subscribe to `LocationChanged`.
 - `DataTableColumn.Width` is a percentage, not pixels: two large widths squeeze the other columns to nothing.
 - The shell cascades the browser's `TimeZoneInfo` to the page. Show a moment with `RelativeTime`, which reads it; the
   server's own zone is UTC.
