@@ -1,6 +1,6 @@
 namespace Flint.Features.Jobs;
 
-/// <summary>The state and counters of a job.</summary>
+/// <summary>The state and counters of a job, and what its caller should know about its pages, if anything.</summary>
 public sealed record JobSummary(
     Guid Id,
     JobKind Kind,
@@ -12,4 +12,5 @@ public sealed record JobSummary(
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
     DateTimeOffset? ExpiresAt,
-    string? Error);
+    string? Error,
+    IReadOnlyList<string> Warnings);

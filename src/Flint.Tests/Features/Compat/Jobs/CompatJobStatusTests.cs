@@ -59,6 +59,31 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
     }
 
     [Fact]
+    public async Task Given_Pages_Read_Without_Their_Actions_The_Status_Warns_Of_Them()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        site.Act = Begin;
+        site.Links(("/", [NewSite().Url("/")]));
+        var actions = new[] { new { type = "click", selector = "#send" } };
+        var body = new
+        {
+            url = site.Url("/"),
+            sitemap = "skip",
+            allowExternalLinks = true,
+            scrapeOptions = new { actions }
+        };
+        var id = await EndedAsync(Crawls, body, key);
+
+        // Act
+        var result = await GetAsync($"{Crawls}/{id}", key);
+
+        // Assert
+        Body(result)["warning"]!.GetValue<string>().Should().StartWith("1 page was read without the actions");
+    }
+
+    [Fact]
     public async Task Given_A_Crawl_That_Never_Got_Its_Start_The_Status_Is_Failed_And_Says_Why()
     {
         // Arrange

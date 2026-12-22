@@ -47,9 +47,20 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         }
 
         Record(change, page, outcome, blob);
+        if (WentWithoutActions(job!, page, outcome)) change.CountWithoutActions();
         if (outcome.Findings is { } findings) await frontier.AddAsync(page, findings, cancellationToken);
         await GoOnAsync(change, job!, page, outcome, cancellationToken);
         await changes.SaveAsync(change, cancellationToken);
+    }
+
+    // The site of the page is another one, or the address led to another one before the first action could begin
+    private static bool WentWithoutActions(Job job, JobPage page, PageOutcome outcome)
+    {
+        if (outcome.Omission is not null || outcome.Result is not { } result) return false;
+
+        var hasLeft = !JobRequests.IsMeantFor(result.FinalUrl, page.Url, withSubdomains: false);
+
+        return JobRequests.LeavesActionsOut(job, page.Url) || (outcome.IsReleased && hasLeft);
     }
 
     private static async Task GoOnAsync(

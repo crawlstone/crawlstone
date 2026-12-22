@@ -54,6 +54,7 @@ internal sealed class CompatJobs(
             CompletedAt = job.FinishedAt?.UtcDateTime,
             ExpiresAt = ExpiryOf(job).UtcDateTime,
             Error = job.Error,
+            Warning = job.Warnings is [] ? null : string.Join(" ", job.Warnings),
             Next = NextOf(origin, job, pages.Next),
             Data = DocumentsOf(pages.Items, origin)
         };

@@ -197,9 +197,9 @@ public sealed class JobReader(
     internal static JobSummary SummaryOf(Job job, JobProgress? progress)
     {
         // Two reads: a job that ends in between has its last counts in both
-        var (total, completed, failed) = job.Status is JobStatus.Running && progress is not null
-            ? (progress.Total, progress.Completed, progress.Failed)
-            : (job.Total, job.Completed, job.Failed);
+        var (total, completed, failed, withoutActions) = job.Status is JobStatus.Running && progress is not null
+            ? (progress.Total, progress.Completed, progress.Failed, progress.WithoutActions)
+            : (job.Total, job.Completed, job.Failed, job.WithoutActions);
 
         return new JobSummary(
             Id: job.Id,
@@ -212,7 +212,8 @@ public sealed class JobReader(
             StartedAt: job.StartedAt,
             FinishedAt: job.FinishedAt,
             ExpiresAt: job.ExpiresAt,
-            Error: job.Error);
+            Error: job.Error,
+            Warnings: JobWarnings.Of(withoutActions));
     }
 
     private static FlintException Expired() => NotFound("The pages of this job have expired.");

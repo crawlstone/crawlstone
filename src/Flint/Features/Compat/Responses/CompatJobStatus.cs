@@ -27,6 +27,9 @@ public sealed record CompatJobStatus
     // Why a job failed
     public string? Error { get; init; }
 
+    // As Firecrawl's other answers have it; its docs know none of a job
+    public string? Warning { get; init; }
+
     // Only when there is a further document now, also while the job runs: the SDK follows it until there is none
     public string? Next { get; init; }
 

@@ -23,6 +23,9 @@ public sealed record JobProgress
 
     public int Skipped { get; init; }
 
+    // Of the completed ones, those the actions of the job were not meant for
+    public int WithoutActions { get; init; }
+
     // Where the start of a crawl led to, once it was fetched
     public Uri? LandedAt { get; init; }
 

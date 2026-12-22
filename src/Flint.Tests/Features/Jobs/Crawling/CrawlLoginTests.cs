@@ -31,6 +31,8 @@ public class CrawlLoginTests(ActionFixture fixture) : TestBase(fixture), IClassF
 
         // Assert
         job.Completed.Should().Be(4);
+        job.Warnings.Should().ContainSingle();
+        job.Warnings[0].Should().StartWith("3 pages were read without the actions");
         linked.Paths.Should().Contain("/");
         reached.Paths.Should().Contain("/");
         linked.Got.Should().BeEmpty();

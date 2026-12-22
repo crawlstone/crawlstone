@@ -195,18 +195,10 @@ public class PageActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
         pages[0].State.Should().Be(JobPageState.Dispatched);
     }
 
-    private static void Begin(ActionProgress progress) => progress.Begin("action 1, `click`", 0, 1);
-
     private static BatchRequest WithActions(ScriptedSite site) =>
         Batch(site.Url("/a")) with
         {
             Scrape = Clicking()
-        };
-
-    private static ScrapeOptions Clicking() =>
-        new()
-        {
-            Browser = new BrowserOptions { Actions = [new ClickAction { Selector = "#send" }] }
         };
 
     private JobStarted StartOfCrawl(Uri url)

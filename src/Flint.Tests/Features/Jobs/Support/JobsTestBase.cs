@@ -1,10 +1,12 @@
 using System.Text.Json.Nodes;
 using Flint.Features.ApiKeys;
+using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Mapping;
+using Flint.Features.Scraping;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
 using Marten;
@@ -63,6 +65,15 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
         {
             Url = new Uri(url),
             Sitemap = SitemapMode.Skip
+        };
+
+    // For the `Act` of a site whose pages run their actions
+    protected static void Begin(ActionProgress progress) => progress.Begin("action 1, `click`", 0, 1);
+
+    protected static ScrapeOptions Clicking() =>
+        new()
+        {
+            Browser = new BrowserOptions { Actions = [new ClickAction { Selector = "#send" }] }
         };
 
     protected async Task<Guid> StartAsync(CrawlRequest request)

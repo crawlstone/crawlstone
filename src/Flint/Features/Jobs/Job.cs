@@ -45,4 +45,6 @@ public sealed record Job
     public int Completed { get; init; }
 
     public int Failed { get; init; }
+
+    public int WithoutActions { get; init; }
 }

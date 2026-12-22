@@ -88,6 +88,29 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
     /// <summary>How long the job rests between two pages.</summary>
     public static TimeSpan DelayOf(JsonElement request) => TimeSpan.FromMilliseconds(NumberOf(request, "delayMs") ?? 0);
 
+    /// <summary>Whether the job has actions, which this page goes without since it is on another site.</summary>
+    public static bool LeavesActionsOut(Job job, Uri page) =>
+        job.Kind is JobKind.Crawl
+        && HasActions(job.Request)
+        && !IsMeantFor(page, job.Url!, HasSubdomains(job.Request));
+
+    /// <summary>Whether what the caller sends to the site they named, or types there, may go to this page.</summary>
+    public static bool IsMeantFor(Uri page, Uri named, bool withSubdomains)
+    {
+        var isSafe = page.Scheme == Uri.UriSchemeHttps || named.Scheme == Uri.UriSchemeHttp;
+
+        return isSafe && new SiteRoot(named).Covers(page, withSubdomains);
+    }
+
+    private static bool HasActions(JsonElement request) =>
+        request.TryGetProperty("scrape", out var scrape)
+        && scrape.TryGetProperty("browser", out var browser)
+        && browser.TryGetProperty("actions", out var actions)
+        && actions.GetArrayLength() > 0;
+
+    private static bool HasSubdomains(JsonElement request) =>
+        request.TryGetProperty("subdomains", out var subdomains) && subdomains.GetBoolean();
+
     private static int? NumberOf(JsonElement request, string name) =>
         request.TryGetProperty(name, out var number)
             ? number.GetInt32()
@@ -97,8 +120,7 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
     private static ScrapeRequest RequestOf(CrawlRequest crawl, Uri page)
     {
         var request = crawl.Scrape.For(page);
-        var isSafe = page.Scheme == Uri.UriSchemeHttps || crawl.Url.Scheme == Uri.UriSchemeHttp;
-        if (isSafe && new SiteRoot(crawl.Url).Covers(page, crawl.Subdomains)) return request;
+        if (IsMeantFor(page, crawl.Url, crawl.Subdomains)) return request;
 
         var options = request.Request with
         {

@@ -1084,7 +1084,8 @@
           "total",
           "completed",
           "failed",
-          "startedAt"
+          "startedAt",
+          "warnings"
         ],
         "type": "object",
         "properties": {
@@ -1152,6 +1153,12 @@
               "null",
               "string"
             ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

@@ -77,6 +77,13 @@ public sealed class JobChange(
     /// <summary>The page as it is now, where it is.</summary>
     public void Replace(JobPage page) => _pages[page.Id] = page;
 
+    /// <summary>For a page that was completed without the job's actions, as it is on another site.</summary>
+    public void CountWithoutActions() =>
+        Progress = Progress with
+        {
+            WithoutActions = Progress.WithoutActions + 1
+        };
+
     /// <summary>Where the start of a crawl led to.</summary>
     public void Land(Uri url) =>
         Progress = Progress with
@@ -114,7 +121,8 @@ public sealed class JobChange(
             Total: Progress.Total,
             Completed: Progress.Completed,
             Failed: Progress.Failed,
-            ExpiresAt: ExpiresAt));
+            ExpiresAt: ExpiresAt,
+            WithoutActions: Progress.WithoutActions));
 
         Tell(WebhookEvent.Failed);
     }
@@ -132,7 +140,8 @@ public sealed class JobChange(
             Total: Progress.Total,
             Completed: Progress.Completed,
             Failed: Progress.Failed,
-            ExpiresAt: ExpiresAt));
+            ExpiresAt: ExpiresAt,
+            WithoutActions: Progress.WithoutActions));
 
         if (Progress.WebhookEvents.Count > 0) DropDeliveries();
         if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
@@ -228,7 +237,8 @@ public sealed class JobChange(
             Total: Progress.Total,
             Completed: Progress.Completed,
             Failed: Progress.Failed,
-            ExpiresAt: ExpiresAt));
+            ExpiresAt: ExpiresAt,
+            WithoutActions: Progress.WithoutActions));
 
         Tell(WebhookEvent.Completed);
     }

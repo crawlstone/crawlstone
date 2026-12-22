@@ -88,7 +88,8 @@ internal sealed class WebhookBodies(
                 Status = JobStatus.Running,
                 FinishedAt = null,
                 ExpiresAt = null,
-                Error = null
+                Error = null,
+                Warnings = []
             }
             : summary;
     }

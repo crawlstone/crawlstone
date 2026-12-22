@@ -26,7 +26,8 @@ public sealed class JobProjection : SingleStreamProjection<Job, Guid>
                 ExpiresAt = completed.ExpiresAt,
                 Total = completed.Total,
                 Completed = completed.Completed,
-                Failed = completed.Failed
+                Failed = completed.Failed,
+                WithoutActions = completed.WithoutActions
             },
 
             JobFailed failed => snapshot! with
@@ -37,7 +38,8 @@ public sealed class JobProjection : SingleStreamProjection<Job, Guid>
                 ExpiresAt = failed.ExpiresAt,
                 Total = failed.Total,
                 Completed = failed.Completed,
-                Failed = failed.Failed
+                Failed = failed.Failed,
+                WithoutActions = failed.WithoutActions
             },
 
             JobCancelled cancelled => snapshot! with
@@ -47,7 +49,8 @@ public sealed class JobProjection : SingleStreamProjection<Job, Guid>
                 ExpiresAt = cancelled.ExpiresAt,
                 Total = cancelled.Total,
                 Completed = cancelled.Completed,
-                Failed = cancelled.Failed
+                Failed = cancelled.Failed,
+                WithoutActions = cancelled.WithoutActions
             },
 
             _ => snapshot
