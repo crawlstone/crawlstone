@@ -54,6 +54,7 @@ public class CompatSearchMapperTests : UnitTestBase
     [InlineData("Germany", "DE")]
     [InlineData("ch", "CH")]
     [InlineData("Atlantis", null)]
+    [InlineData("San Francisco, CA", null)]
     public async Task Given_A_Location_Only_Its_Country_Counts(string location, string? country)
     {
         // Act

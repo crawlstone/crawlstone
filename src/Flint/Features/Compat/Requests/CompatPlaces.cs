@@ -17,8 +17,11 @@ internal static class CompatPlaces
 
         if (Countries.Value.TryGetValue(last, out var code)) return code;
 
-        return last.Length == 2 && Countries.Value.ContainsValue(last.ToUpperInvariant())
-            ? last.ToUpperInvariant()
+        // `San Francisco, CA` is a state, not Canada: a code counts only when it is all that was sent
+        var whole = location.Trim();
+
+        return whole.Length == 2 && Countries.Value.ContainsValue(whole.ToUpperInvariant())
+            ? whole.ToUpperInvariant()
             : null;
     }
 
