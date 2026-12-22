@@ -73,6 +73,9 @@ public sealed class ProxyPool(
                 var text = isWrongPassword ? ProxyHealth.WrongPassword : error ?? "Can't be reached";
                 log.Add(ProxyHealthChange.Failure(id, now, text, isWrongPassword));
                 await writer.FlushAsync(cancellationToken);
+
+                // One that only seemed dead passes, which takes the failure back
+                if (!isWrongPassword) checks.Suspect(id);
                 break;
         }
     }

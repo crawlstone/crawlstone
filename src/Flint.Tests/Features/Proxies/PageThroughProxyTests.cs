@@ -242,6 +242,63 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         state.Health!.Failures.Should().BeGreaterThanOrEqualTo(3);
     }
 
+    [Fact]
+    public async Task Given_A_Test_Page_That_Is_Down_A_Proxy_That_Closes_Every_Connection_Rests_All_The_Same()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            ClosesAtOnce = true
+        };
+
+        var url = Site.NewHost().Url("/");
+        var id = await AddAsync(DetailsOf(proxy.Address));
+        Settings.TestUrl = Site.NewHost().Answer("/", SiteAnswers.Status(503)).Url("/").AbsoluteUri;
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+        await WaitForTestAsync(id, passed: null);
+
+        for (var page = 0; page < 3; page++)
+        {
+            await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(url), Ct));
+        }
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Test_Page_That_Came_Back_A_Dead_Site_Does_Not_Rest_An_Idle_Proxy()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            HangsUp = true
+        };
+
+        var dead = Site.NewHost();
+        var testPage = Site.NewHost().Answer("/", SiteAnswers.Status(503));
+        var id = await AddAsync(DetailsOf(proxy.Address));
+        Settings.TestUrl = testPage.Url("/").AbsoluteUri;
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(dead.Url("/")), Ct));
+        await WaitForTestAsync(id, passed: null);
+
+        // Act
+        testPage.Answer("/", SiteAnswers.Text("203.0.113.7"));
+        proxy.HangsUpOn = dead.Name;
+        proxy.HangsUp = false;
+        Fixture.Clock.Advance(ProxyHealthStorage.TimeBetweenSuspicions);
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(dead.Url("/")), Ct));
+        await WaitForTestAsync(id, passed: true);
+
+        // Assert
+        var state = await StateOfAsync(id);
+        state.IsAvailable.Should().BeTrue();
+        state.Health!.FailuresInARow.Should().Be(0);
+    }
+
     [Theory]
     [InlineData("http", BrowserMode.Never)]
     [InlineData("http", BrowserMode.Always)]
@@ -284,13 +341,12 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
 
         // Act
         var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct));
-        await WaitForTestAsync(id);
+        await WaitForTestAsync(id, passed: true);
 
         // Assert
         var state = await StateOfAsync(id);
         ((FetchException)failure!).Attempts.Should().ContainSingle();
-        state.Health!.LastCheck!.Passed.Should().BeTrue();
-        state.Health.Failures.Should().Be(0);
+        state.Health!.Failures.Should().Be(0);
     }
 
     [Fact]
@@ -359,12 +415,12 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         Logs.Text.Should().NotContainAny(secrets);
     }
 
-    // Fails without a test of the proxy
-    private async Task WaitForTestAsync(Guid id)
+    // Fails without a test of the proxy that ended like this, or with null for one that could not tell
+    private async Task WaitForTestAsync(Guid id, bool? passed)
     {
         using var patience = new CancellationTokenSource(Timeouts.Projection, TimeProvider.System);
 
-        while ((await StateOfAsync(id)).Health?.LastCheck is null)
+        while ((await StateOfAsync(id)).Health?.LastCheck is not { } check || check.Passed != passed)
         {
             patience.Token.ThrowIfCancellationRequested();
         }

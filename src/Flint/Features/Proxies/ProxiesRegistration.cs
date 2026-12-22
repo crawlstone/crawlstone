@@ -25,6 +25,7 @@ public static class ProxiesRegistration
             services.AddSingleton<ProxyHealthLog>();
             services.AddSingleton<ProxyHealthWriter>();
             services.AddSingleton<ProxyHealthStorage>();
+            services.AddSingleton<ProxyTestability>();
             services.AddSingleton<ProxyAdministration>();
             services.AddHostedService(provider => provider.GetRequiredService<ProxyHealthWriter>());
             services.AddSingleton<ProxyCheckWorker>();

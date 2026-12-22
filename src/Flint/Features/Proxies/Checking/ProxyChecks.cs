@@ -7,7 +7,7 @@ namespace Flint.Features.Proxies.Checking;
 /// <summary>Tests proxies: at once for a member, in the background when they are new, rested or suspected.</summary>
 public sealed class ProxyChecks(
     ProxyStorage storage, ProxyHealthLog log, ProxyHealthWriter writer, ProxyHealthStorage health,
-    IProxyTester tester, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
+    IProxyTester tester, ProxyTestability testability, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
 {
     /// <summary>How many tests run at the same time: thousands of dead proxies take minutes, not hours.</summary>
     public const int MostAtOnce = 50;
@@ -100,6 +100,7 @@ public sealed class ProxyChecks(
         var start = time.GetUtcNow();
         var proxy = await storage.FindAsync(asked.Id, cancellationToken) ?? throw ProxyStorage.NotFound();
         var test = await tester.TestAsync(proxy, page, cancellationToken);
+        testability.Note(asked.Id, page, test.Outcome);
         await RecordAsync(asked, test, start, cancellationToken);
 
         return test;

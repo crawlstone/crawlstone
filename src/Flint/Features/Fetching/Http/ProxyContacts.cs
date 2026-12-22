@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
-using Flint.Features.Proxies;
+using Flint.Features.Proxies.Checking;
 using Flint.Infrastructure.Errors;
-using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Fetching.Http;
 
@@ -9,9 +8,9 @@ namespace Flint.Features.Fetching.Http;
 /// Remembers which proxies worked a moment ago. One that refuses a connection or its password after that, or breaks a
 /// connection off, may have as many of them as it takes, or a rule against the site, and a site can bring both about:
 /// it is only suspected. Some close the connection for every site that is down, so one that breaks off stays suspected
-/// for as long as there is a test page to settle it.
+/// for as long as its test can settle it.
 /// </summary>
-internal sealed class ProxyContacts(NetworkClock clock, IOptionsMonitor<ProxiesOptions> proxies)
+internal sealed class ProxyContacts(NetworkClock clock, ProxyTestability testability)
 {
     // As long as a connection made for one page may be kept for the next
     private static readonly TimeSpan Memory = TimeSpan.FromMinutes(2);
@@ -35,7 +34,7 @@ internal sealed class ProxyContacts(NetworkClock clock, IOptionsMonitor<ProxiesO
         if (isRecent && NetworkFailures.IsOfProxy(failure)) return HttpTunnel.Suspect(failure.Error.Message, failure);
 
         // Nothing else would ever find out that it is dead
-        var isFinal = !isRecent && proxies.CurrentValue.FindTestPage() is null;
+        var isFinal = !isRecent && !testability.CanTell(proxy.Id);
 
         return isFinal && NetworkFailures.FaultOf(failure) is ProxyFault.Suspect
             ? HttpTunnel.Broken(failure)

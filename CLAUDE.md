@@ -172,6 +172,8 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   bring about, report it as `ProxyFault.Suspect` and let its test decide.
 - The failed test of a suspicion counts like one failed page, every other failed test rests the proxy at once
   (`ProxyHealthChange.IsCertain`). Whoever takes a proxy from `ProxyCheckQueue` releases it, or it is never tested again.
+- A proxy that breaks connections off counts as failed only if nothing came through it for two minutes and no test can
+  tell (`ProxyTestability`): some do so for every site that is down.
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
 - `SocketsHttpHandler` answers every 407 to a plain-http page with the password of an `http` proxy, also one the site
   sent. So no handler has it: `HttpExchange` adds it once the proxy asked itself, and uses each connection once, since
