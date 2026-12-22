@@ -93,8 +93,10 @@ internal sealed class PageVisit
         if (!IsHtml(Arrived())) return await ReadFileAsync(Arrived());
 
         await _scripts.WaitForElementsAsync();
+        var start = _clock.Now;
         await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
+        var isUnfinished = !await FillAsync(start, cancellationToken);
 
         // With a text of its own the page is more than the way to a file
         if (_activity.Download.IsCompleted && await ReadTextLengthAsync() < EnoughText) throw await FileAsync();
@@ -102,7 +104,14 @@ internal sealed class PageVisit
         // The page's own script may have moved on since
         var response = Arrived();
         if (!IsHtml(response)) return await ReadFileAsync(response);
-        if (_request.Needs.Actions is []) return await ReadPageAsync(response, cancellationToken);
+        if (_request.Needs.Actions is [])
+        {
+            var plain = await ReadPageAsync(response, cancellationToken);
+            return plain with
+            {
+                IsUnfinished = isUnfinished
+            };
+        }
 
         if (!IsAtHome) return await ReadWithoutActionsAsync(response, cancellationToken);
 
@@ -291,6 +300,43 @@ internal sealed class PageVisit
             length = await ReadTextLengthAsync();
             if (length == before && length >= EnoughText) return;
         }
+    }
+
+    // A script that waits for a timer or a socket asks the network nothing; false when it never wrote
+    private async Task<bool> FillAsync(long start, CancellationToken cancellationToken)
+    {
+        if (!CanFill()) return true;
+
+        var seen = await ReadReadinessAsync();
+        if (!seen.IsWaiting) return true;
+
+        while (_limits.LongestSettle - _clock.Since(start) is var left && left > TimeSpan.Zero)
+        {
+            var started = _activity.Started;
+            await Task.Delay(left < _limits.Quiet ? left : _limits.Quiet, _clock.Provider, cancellationToken);
+            if (!CanFill()) return true;
+
+            var before = seen;
+            seen = await ReadReadinessAsync();
+            var isQuiet = _activity.Started == started && !_activity.IsLoading;
+            if (isQuiet && !seen.IsWaiting && seen.Text == before.Text) return true;
+        }
+
+        return !seen.IsUnwritten;
+    }
+
+    // A caller's selector says better what to wait for, and a refusal or a file has nothing more to come
+    private bool CanFill() =>
+        _request.Needs.WaitSelector is null
+        && !HasStartedDownload
+        && Arrived() is { Ok: true } response
+        && IsHtml(response);
+
+    private async Task<PageReadiness> ReadReadinessAsync()
+    {
+        var readiness = await _scripts.RunAsync<PageReadiness>(PageReadiness.Script, EnoughText);
+
+        return readiness!;
     }
 
     private Task<int> ReadTextLengthAsync() => _scripts.RunAsync<int>(PageSnapshot.TextLength);

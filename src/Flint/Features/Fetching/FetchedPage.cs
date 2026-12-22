@@ -17,4 +17,7 @@ public sealed record FetchedPage(
 {
     /// <summary>What the caller should know about the page, such as a screenshot that was cut off.</summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    /// <summary>Whether a rendered page still waited for its script when its time to settle was over.</summary>
+    public bool IsUnfinished { get; init; }
 }
