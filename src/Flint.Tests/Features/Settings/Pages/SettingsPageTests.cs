@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Components.Shell;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Settings;
@@ -41,6 +42,19 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         cut.WaitForAssertion(() => cut.FindAll(".setting-row").Should().NotBeEmpty());
         cut.Find($"{Row(SampleOptions.DelayPath)} input").GetAttribute("value").Should().Be("250");
         cut.Find($"{Row(SampleOptions.DelayPath)} .setting-default").TextContent.Trim().Should().Be("Default: 250");
+    }
+
+    [Fact]
+    public void Given_A_Section_The_Trail_Says_Its_Name_Under_The_Same_Heading()
+    {
+        // Act
+        var cut = Render();
+
+        // Assert
+        cut.WaitForElement(".settings-nav a[aria-current=page]");
+        var section = cut.Find(".settings-nav a[aria-current=page]").TextContent.Trim();
+        var header = cut.FindComponent<PageHeader>().Instance;
+        (header.Title, header.Crumb).Should().Be(("Settings", section));
     }
 
     [Fact]

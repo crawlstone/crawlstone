@@ -2,7 +2,7 @@
 @page "/settings/{Section}"
 @using Flint.Infrastructure.Settings
 
-<PageHeader Title="Settings" />
+<PageHeader Title="Settings" Crumb="@Current?.Title" />
 
 <div class="settings-page" tabindex="-1" @ref="_content">
     @if (_failed)
