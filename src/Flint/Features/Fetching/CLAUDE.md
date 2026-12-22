@@ -23,9 +23,12 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   action that can lead elsewhere lifts it.
 - A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for
   passes an object made there, which Chrome refuses anywhere else.
-- A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page of
-  under 200 characters: `PageReadiness` says whether it is written. A test page of one sentence with a script takes all of
-  `MaxSettleMs`; give it a heading, a link or a button.
+- A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page
+  whose own part has under 200 characters: `PageReadiness` says whether it is written. Its own part is its `main` and the
+  running text beside menus, header, footer, dialogs and what is pinned; links beside `main` are a menu. A test page of one
+  sentence with a script takes all of `MaxSettleMs`: give it a heading, a link or a button, and beside a menu inside `main`.
+- A picture from a `data:` address is no content: sites lay an empty one over the page or in the place of a later one.
+- `PageWork` measures how much a page worked since it was asked last: whoever asks twice shortens the window.
 - Chrome has its sandbox in the container only with `deploy/chrome/seccomp.json`; as root, as in the VM's tests, never.
   `ChromeStarter` alone decides, and tests of it take `ScriptedChrome`.
 - A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`, whose words Chrome
