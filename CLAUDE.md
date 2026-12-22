@@ -216,6 +216,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A webhook's events are rows (`WebhookDelivery`), told in `JobChange` and saved with it, never messages. One instance
   at a time delivers a job's lane (`WebhookLanes`), outside any transaction. A failure that is not the receiver's silence
   must not make the lane rest, or one bad event holds up the others.
+- Whatever writes or deletes a job's lane or its deliveries takes `WebhookLane.LockOf`, after the job's lock: `Store`
+  brings back what a delete in between took away. A cancel only marks the lane, and whoever takes it next gives up the rest.
+- In a test, patch a `Job` once it has ended: its end writes the document anew from what it loaded before.
 - A webhook's address can be a password: it stands in the encrypted request alone, never in a row, a log, a span or an
   error. `JobSecrecyTests` looks.
 - A second host of a test needs the resolver, the allowed hosts and the empty proxy of `FixtureBase` too, or it asks the
@@ -229,6 +232,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   https, in a scrape with actions alone: a page's other streams end with them.
 - A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
   Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
+- What actions type is for the site the caller named (`NamedSite`). Whatever reaches the page calls `ActionBounds.Check`
+  right before, behind every wait: the page may have left by itself meanwhile, and the next one has fields too. Only an
+  action that can lead elsewhere lifts it.
 - A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for
   passes an object made there, which Chrome refuses anywhere else.
 - A table that others add to while it is read takes its rows from `LiveRows`: `Show(load, countNew)` per filter,
