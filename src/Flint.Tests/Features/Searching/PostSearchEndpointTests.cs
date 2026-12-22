@@ -14,7 +14,7 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     {
         // Arrange
         Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXng(
-            ProviderAnswers.SearXngHit("https://a.test/1", Searching.Title, $"<b>{Searching.Text}</b>"),
+            ProviderAnswers.SearXngHit("https://a.test/1", $"List<T> {Searching.Title}", Searching.Text),
             ProviderAnswers.SearXngHit("https://a.test/2")));
 
         // Act
@@ -25,7 +25,7 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
         body["provider"]!.GetValue<string>().Should().Be("searxng");
         body["web"]!.AsArray().Should().HaveCount(2);
         body["web"]![0]!["position"]!.GetValue<int>().Should().Be(1);
-        body["web"]![0]!["title"]!.GetValue<string>().Should().Be(Searching.Title);
+        body["web"]![0]!["title"]!.GetValue<string>().Should().Be($"List<T> {Searching.Title}");
         body["web"]![0]!["description"]!.GetValue<string>().Should().Be(Searching.Text);
         body["web"]![1]!["position"]!.GetValue<int>().Should().Be(2);
         body["news"]!.AsArray().Should().BeEmpty();

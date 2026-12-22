@@ -86,8 +86,8 @@ internal sealed class SerperProvider(
     private static ProviderHit HitOf(SerperResult result) =>
         new(
             Url: result.Link,
-            Title: result.Title,
-            Description: result.Snippet,
+            Title: MarkupText.PlainOf(result.Title),
+            Description: MarkupText.PlainOf(result.Snippet),
             Date: result.Date,
             ImageUrl: result.ImageUrl,
             ImageWidth: result.ImageWidth,

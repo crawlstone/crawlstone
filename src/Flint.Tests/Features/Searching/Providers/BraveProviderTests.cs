@@ -35,6 +35,24 @@ public class BraveProviderTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Markup_In_A_Hit_Its_Text_Is_Plain()
+    {
+        // Arrange
+        var hit = new { url = "https://a.test/", title = "<strong>List</strong>&lt;T&gt;", description = "a &amp; b" };
+        var answer = new { type = "search", web = new { results = new[] { hit } } };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/brave/web/search", ProviderAnswers.Json(answer));
+
+        // Act
+        var result = await site.Brave.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.Hits[0].Title.Should().Be("List<T>");
+        result.Hits[0].Description.Should().Be("a & b");
+    }
+
+    [Fact]
     public async Task Reads_News_Hits_With_Their_Date_And_Image()
     {
         // Arrange

@@ -1,6 +1,6 @@
 namespace Flint.Features.Searching.Providers;
 
-/// <summary>A hit as the provider told it: nothing in it is checked yet.</summary>
+/// <summary>A hit as the provider told it, its texts without markup: nothing in it is checked yet.</summary>
 internal sealed record ProviderHit(
     string? Url,
     string? Title,

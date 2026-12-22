@@ -1,11 +1,10 @@
 using System.Globalization;
-using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Flint.Features.Searching.Pipeline;
 
-/// <summary>A provider's text as Flint hands it on: plain, of one line and of bounded length.</summary>
+/// <summary>A plain text as Flint hands it on: of one line and of bounded length. A `&lt;T&gt;` in it stays.</summary>
 internal static partial class HitText
 {
     // Past this a text is no title or snippet, and nothing more of it is read
@@ -19,9 +18,7 @@ internal static partial class HitText
             ? text[..MaxRead]
             : text;
 
-        // Tags first, so a `&lt;b&gt;` a page writes about stays text
-        var bare = WebUtility.HtmlDecode(Tags().Replace(bounded, ""));
-        var line = Spaces().Replace(WithoutControls(bare), " ").Trim();
+        var line = Spaces().Replace(WithoutControls(bounded), " ").Trim();
 
         return line.Length == 0
             ? null
@@ -57,13 +54,6 @@ internal static partial class HitText
 
         return string.Create(CultureInfo.InvariantCulture, $"{text[..length].TrimEnd()}…");
     }
-
-    // Without backtracking, or a text of nothing but openings takes seconds. A `<` before a space stays text
-    [GeneratedRegex(
-        @"<script\b[^<>]*>.*?</script\s*>|<style\b[^<>]*>.*?</style\s*>|<!--.*?-->|</?[a-z][^<>]*>",
-        RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant
-        | RegexOptions.NonBacktracking)]
-    private static partial Regex Tags();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

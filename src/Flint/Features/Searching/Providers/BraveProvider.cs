@@ -128,8 +128,8 @@ internal sealed class BraveProvider(
 
         return new ProviderHit(
             Url: result.Url,
-            Title: result.Title,
-            Description: result.Description,
+            Title: MarkupText.PlainOf(result.Title),
+            Description: MarkupText.PlainOf(result.Description),
             Date: result.PageAge ?? result.Age,
             ImageUrl: image,
             ImageWidth: result.Properties?.Width,

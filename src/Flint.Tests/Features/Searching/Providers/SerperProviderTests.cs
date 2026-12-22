@@ -38,6 +38,23 @@ public class SerperProviderTests : UnitTestBase
         sent.Should().Be("""{"q":"holz","num":10,"page":1,"gl":"at","tbs":"qdr:m"}""");
     }
 
+    [Fact]
+    public async Task Given_Markup_In_A_Hit_Its_Text_Is_Plain()
+    {
+        // Arrange
+        var organic = new[] { new { link = "https://a.test/", title = "<b>List</b><T>", snippet = "a &amp; b" } };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/serper/search", ProviderAnswers.Json(new { searchParameters = new { }, organic }));
+
+        // Act
+        var result = await site.Serper.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.Hits[0].Title.Should().Be("List<T>");
+        result.Hits[0].Description.Should().Be("a & b");
+    }
+
     [Theory]
     [InlineData("News", "/serper/news", "news")]
     [InlineData("Images", "/serper/images", "images")]
