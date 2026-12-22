@@ -39,6 +39,40 @@ public class CrawlRunTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_Patterns_That_Were_Built_For_The_Crawl_Its_Pages_Use_Them()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var site = NewSite();
+        site.Answer = async (request, ct) =>
+        {
+            await held.AnswerAsync(request, ct);
+            return ScriptedSite.LinkingPage(request.Url, "/a", "/b");
+        };
+
+        var request = Crawl(site.Url("/")) with
+        {
+            ExcludePaths = ["^/a"]
+        };
+
+        var others = request with
+        {
+            ExcludePaths = ["^/b"]
+        };
+
+        var id = await StartAsync(request);
+        await held.Arrived.WaitAsync(Ct);
+
+        // Act
+        Service<CrawlPatterns>().Of(id, others);
+        held.Open();
+        await WaitForEndAsync(id);
+
+        // Assert
+        site.Paths.Should().Equal("/", "/a");
+    }
+
+    [Fact]
     public async Task Given_Many_Pages_That_Find_The_Same_Links_At_Once_The_Limit_Holds_And_None_Comes_Twice()
     {
         // Arrange
