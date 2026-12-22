@@ -94,7 +94,7 @@ internal sealed class OverlayModule(IJSRuntime js) : IAsyncDisposable
         {
             await _module.DisposeAsync();
         }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
         {
             // Best effort, the module is gone with the page either way
         }
