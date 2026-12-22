@@ -1,0 +1,38 @@
+using Flint.Features.Content.Cleaning;
+using Flint.Features.Content.Dom;
+
+namespace Flint.Tests.Features.Content.Cleaning;
+
+public class StreamedPartsTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("<!--$?--><template id=B:0></template><i>wait</i><!--/$--><p>end</p><div hidden id=S:0><b>x</b></div>",
+        "<b>x</b><p>end</p>")]
+    [InlineData("<template id=B:0></template><i>wait</i><div hidden id=S:0><b>x</b></div>", "<b>x</b><i>wait</i>")]
+    [InlineData("<template id=B:0></template><div hidden id=S:7><b>x</b></div><script>$RC(\"B:0\",\"S:7\")</script>",
+        "<b>x</b>")]
+    [InlineData("<template id=B:0></template><div hidden id=S:7>x</div><template data-rci data-bid=B:0 data-sid=S:7></template>",
+        "x")]
+    [InlineData("<template id=a-B:a></template><div hidden id=a-S:a>x</div>", "x")]
+    [InlineData("<template id=B:0></template><template id=B:0></template><div hidden id=S:0>x</div>", "x")]
+    [InlineData("<div hidden id=S:0>x<template id=B:0></template></div>", "x")]
+    [InlineData("<div hidden id=S:0>x<template id=B:1></template></div><div hidden id=S:1>y<template id=B:0></template></div>",
+        "xy")]
+    [InlineData("<table><tbody><template id=P:1></template></tbody></table><table hidden><tbody id=S:1><tr><td>x</td></tr></tbody></table>",
+        "<table><tbody><tr><td>x</td></tr></tbody></table><table hidden=\"\"></table>")]
+    [InlineData("<p>a</p><div hidden id=S:0>x<template id=B:1></template></div><div hidden id=S:1>y</div><template id=B:0></template>",
+        "<p>a</p>xy")]
+    [InlineData("<div hidden id=S:0>x</div>", "<div hidden=\"\" id=\"S:0\">x</div>")]
+    [InlineData("<div id=S:0>x</div><template id=B:0></template>", "<div id=\"S:0\">x</div>")]
+    public void Given_A_Late_Part_It_Stands_In_The_Place_That_Waits_For_It(string html, string expected)
+    {
+        // Arrange
+        var page = HtmlDom.Parse("<body>" + html, Ct);
+
+        // Act
+        var copy = ReadingCopy.Of(page, Ct);
+
+        // Assert
+        copy.Body!.InnerHtml.Should().Be(expected);
+    }
+}

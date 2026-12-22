@@ -16,6 +16,8 @@ public sealed class ReadingCopy
 
     private readonly Formulas _formulas;
 
+    private readonly StreamedParts _streamed;
+
     private readonly Stack<(INode Source, INode Parent)> _pending = [];
 
     private ReadingCopy(IDocument page, CancellationToken cancellationToken)
@@ -23,6 +25,7 @@ public sealed class ReadingCopy
         var elements = page.Elements(cancellationToken);
         _embeds = new Embeds(elements);
         _formulas = new Formulas(elements);
+        _streamed = new StreamedParts(elements);
         _copy = HtmlDom.Parse("", cancellationToken);
         _copy.RemoveChild(_copy.DocumentElement);
     }
@@ -32,13 +35,24 @@ public sealed class ReadingCopy
         var copy = new ReadingCopy(page, cancellationToken);
         copy._pending.Push((page.DocumentElement, copy._copy));
 
-        while (copy._pending.TryPop(out var next))
+        copy.AddPending(cancellationToken);
+
+        foreach (var part in copy._streamed.TakeLeft())
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            copy.Add(next.Source, next.Parent);
+            copy.AddChildren(part, copy._copy.Body ?? (INode)copy._copy);
+            copy.AddPending(cancellationToken);
         }
 
         return copy._copy;
+    }
+
+    private void AddPending(CancellationToken cancellationToken)
+    {
+        while (_pending.TryPop(out var next))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Add(next.Source, next.Parent);
+        }
     }
 
     private void Add(INode source, INode parent)
@@ -46,7 +60,11 @@ public sealed class ReadingCopy
         if (source is IText) parent.AppendChild(_copy.Import(source, deep: false));
         if (source is not IElement element) return;
 
-        if (_formulas.TextOf(element) is { } formula)
+        if (_streamed.Skips(element)) return;
+
+        if (_streamed.PartFor(element) is { } part)
+            AddChildren(part, parent);
+        else if (_formulas.TextOf(element) is { } formula)
             parent.AppendChild(_copy.CreateTextNode(formula));
         else if (element.LocalName == "svg")
             parent.AppendChild(_copy.CreateTextNode(_embeds.TitleOf(element)));
@@ -61,6 +79,16 @@ public sealed class ReadingCopy
     // Last first, so they are added in the order of the page
     private void AddChildren(IElement element, INode parent)
     {
+        if (_streamed.AnyWaits)
+        {
+            foreach (var child in _streamed.ChildrenOf(element).Reverse())
+            {
+                _pending.Push((child, parent));
+            }
+
+            return;
+        }
+
         for (var index = element.ChildNodes.Length - 1; index >= 0; index--)
         {
             _pending.Push((element.ChildNodes[index], parent));

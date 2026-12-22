@@ -37,6 +37,8 @@ public class HostileInputTests : UnitTestBase
     [InlineData("", "<video src=a></video>")]
     [InlineData("<p>", "*_`[<a ")]
     [InlineData("", "<div>")]
+    [InlineData("<div hidden id=S:0>", "<template id=B:0></template><!--$-->w")]
+    [InlineData("<script>$RC(\"B:1\",\"S:0\")</script><div hidden id=S:0>x</div>", "<template id=B:1></template>w")]
     [InlineData("", "<i hidden>a</i><b>b</b>")]
     public void Given_Four_Times_The_Page_Reading_It_Takes_Four_Times_The_Memory(string start, string unit)
     {
@@ -103,6 +105,21 @@ public class HostileInputTests : UnitTestBase
 
         // Assert
         content.Markdown.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_Countless_Late_Parts_Inside_Each_Other_They_Are_Read()
+    {
+        // Arrange
+        var parts = Enumerable
+            .Range(0, 50_000)
+            .Select(number => $"<div hidden id=S:{number:x}>w <template id=B:{number + 1:x}></template></div>");
+
+        // Act
+        var content = await ReadAsync("<p>a</p><template id=B:0></template>" + string.Concat(parts));
+
+        // Assert
+        content.Markdown!.Split('w').Should().HaveCount(50_001);
     }
 
     [Theory]
