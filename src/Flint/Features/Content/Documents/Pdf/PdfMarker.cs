@@ -15,7 +15,7 @@ public sealed partial record PdfMarker(string Text, int? Number)
         if (line.Words.Count < 2) return null;
 
         var text = line.Words[0].Text;
-        if (text.Length == 1 && Bullets.Contains(text)) return new PdfMarker("", null);
+        if (IsBulletOf(line)) return new PdfMarker("", null);
         if (Digits().Match(text) is { Success: true } digits) return new PdfMarker(text, NumberOf(digits));
 
         return Letters().IsMatch(text)
@@ -24,6 +24,15 @@ public sealed partial record PdfMarker(string Text, int? Number)
     }
 
     public bool IsBullet => Text.Length == 0;
+
+    // Word writes the bullet of its second level as an `o` of Courier
+    private static bool IsBulletOf(PdfLine line)
+    {
+        var first = line.Words[0];
+
+        return first.Text.Length == 1
+            && (Bullets.Contains(first.Text) || (first.Text == "o" && first.IsFixed && !line.IsFixed));
+    }
 
     private static int NumberOf(Match digits) =>
         int.Parse(digits.Groups["number"].ValueSpan, CultureInfo.InvariantCulture);

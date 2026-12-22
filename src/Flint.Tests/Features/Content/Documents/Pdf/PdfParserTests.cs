@@ -161,6 +161,30 @@ public class PdfParserTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Round_Letter_Of_A_Typewriter_As_Bullet_It_Starts_An_Item_Within_The_One_Before()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Line("• The motor turns the wheel", 100)
+            .Code("o", 115, 90).Line("by day", 115, 108)
+            .Code("o", 130, 90).Line("by night", 130, 108)
+            .Line("• The wheel moves the water", 145);
+
+        // Act
+        var markdown = MarkdownOf(pdf);
+
+        // Assert
+        markdown.Should().Be(
+            """
+            - The motor turns the wheel
+              - by day
+              - by night
+            - The wheel moves the water
+
+            """);
+    }
+
+    [Fact]
     public void Given_Rules_Around_Cells_They_Become_A_Table_Between_The_Text()
     {
         // Arrange
