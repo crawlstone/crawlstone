@@ -295,3 +295,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page of
   under 200 characters: `PageReadiness` says whether it is written. A test page of one sentence with a script takes all of
   `MaxSettleMs`; give it a heading, a link or a button.
+- Chrome has its sandbox in the container only with `deploy/chrome/seccomp.json`; as root, as in the VM's tests, never.
+  `ChromeStarter` alone decides, and tests of it take `ScriptedChrome`.
+- A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`, whose words Chrome
+  shuffles with each version.

@@ -3,8 +3,6 @@
 How to run Flint on a server with Dokploy, behind its Traefik. Agents build and test all of this and never deploy.
 What each setting does stands in `.env.example`; this guide says which ones matter and why.
 
-Marked **(S27B)**: planned in `docs/plan/80-ops.md` and not on `main` when this was written.
-
 ## What runs
 
 | Service | What | Keeps |
@@ -52,6 +50,7 @@ Run one `flint` only: limits per key count per instance.
    Flint__Authentik__ClientSecret=<client secret>
    Flint__DataProtection__Certificate__Pkcs12=<the base64 text>
    Flint__DataProtection__Certificate__Password=<password>
+   Flint__PublicUrl=https://<domain>
    ```
 
    Take a hex password for Postgres: it stands in a connection string, where `;` and quotes have a meaning. It counts
@@ -112,9 +111,6 @@ nothing, its engines refuse the server's address: see [Troubleshooting](#trouble
 
 ## Chrome's sandbox
 
-**Not on `main` yet:** until the second part of S27A lands, Chrome runs without its sandbox everywhere, and neither the
-setting nor the word `Degraded` below exists.
-
 Pages run code of strangers in Chrome. Its sandbox keeps that code locked up even when it breaks out of the page, and
 needs a right that Docker refuses by default: to make namespaces. `deploy/chrome/seccomp.json` grants it, and
 `docker-compose.yml` names that file. It is Docker's own profile with two more rules: new user, pid and network
@@ -171,17 +167,20 @@ Flint, Docker starts it anew and jobs go on. `docker inspect <flint container> -
 - **`/health/live`** answers while the process runs. Docker asks it every 10 seconds. Docker alone doesn't restart an
   unhealthy container, only one that ended.
 - **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here, by the status code:
-  `Degraded` comes with 200 too and only says that Chrome has no sandbox. SearXNG, Chrome and
-  proxies are not part of it: without them the rest of Flint works.
-- **Logs** go to the console, never with keys or secrets. As JSON in production **(S27B)**.
-- **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. Spans and metrics of Flint's own
-  work: **(S27B)**.
+  `Degraded` comes with 200 too and only says that Chrome has no sandbox. Each such call also logs a warning. SearXNG
+  and proxies are not part of it: without them the rest of Flint works.
+- **Logs** go to the console, never with keys or secrets. In production each line is JSON.
+- **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. None of them
+  names a site or an address: the request log in the dashboard has those, by the request's id.
 
 ## Stop, restart, start
 
-A stop gives running work 30 seconds (`Flint__Shutdown__GracePeriod`), and Docker kills after 45
-(`stop_grace_period`). Keep the second longer. Jobs are stored and go on after the start. New scrapes are answered with
-503 while it stops **(S27B)**.
+A stop gives running work 30 seconds (`Flint__Shutdown__GracePeriod`), and Docker kills after 45 (`stop_grace_period` in
+`docker-compose.yml`). Whoever raises the first raises the second too and keeps it at least 15 seconds longer: Flint
+needs up to 12 of them to end Chrome and to write what is left.
+
+While it stops, `/health/ready` and new requests that start work are answered with 503, and reading goes on. What
+outlasts the 30 seconds is cut off. Jobs are stored, and go on after the start where they were.
 
 A start takes about 3 seconds with an existing database. It creates what is missing in the database, also after an
 upgrade. A deployment replaces the container, so callers see errors for these seconds.
@@ -262,9 +261,8 @@ Dokploy's volume backups work for `postgres-data` too. Let them stop the contain
 | Cached pages | 7 days | `Flint:Cache:RetentionDays` |
 | Audit log | forever | Retention, Audit log |
 
-Jobs are swept every minute. For all else a sweep runs hourly and at each start **(S27B)**; until then those rows stay.
-Postgres reuses
-the space of deleted rows and doesn't give it back to the disk.
+Expired pages of jobs are deleted every minute, all else hourly and at each start. The jobs themselves stay, without
+their pages. Postgres reuses the space of deleted rows and doesn't give it back to the disk.
 
 ## Troubleshooting
 
