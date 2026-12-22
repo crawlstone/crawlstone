@@ -858,3 +858,16 @@ BLOCK. A fresh builder in the same worktree fixes UX26-1 to 8, then a second UX 
 - **UX26-6.** A refused Add or Save puts the focus into the first wrong field.
 - **UX26-7.** At 390 px the name gets the room the actions don't need; in the sheet the last test isn't hidden by its footer.
 - **UX26-8.** Saving a proxy that was removed elsewhere says so where people look, and Test and Save are no longer offered.
+
+## The first live look, S29A, and the first parts of S18 and S28C (2026-12-22)
+
+Findings L1 to L21 stand in `reports/S29A.md`. L1, L2, L3: F14, above.
+
+- **D119 → F15, Fetching, after F13 and F14.** L4: a screenshot lets fonts through as it does images. L5: a warning, and never a cached page, for a bot
+  wall like those named; a consent page gets a warning alone, nothing is clicked. L9: a screenshot of a page whose consent service was blocked
+  shows no blur; if that needs more than a rule in `AdHosts`, left so. L15, L16, L19, L21 as cheap as they are; L21 first proven.
+- **D120 → F16, the rest, after S20 and S22.** L6: a provider that sends plain text is not stripped of tags. L7: the provider's text for a date.
+  L8: a native 400 names the field, and a caller's typo is no `fail` in the log. L13, L14: warnings. L17, L18, L20.
+  L10 is RS15-1, with S20.
+- **L12 → S28.** 80 s after a hard kill: Wolverine's setting for dead nodes, if it can be shorter without two nodes doing one job.
+- **S18, open for its part 2:** RS18-3 and RS18-5, on top of F13. **S28C:** D108's gateway case, D77 and D90 are closed.
