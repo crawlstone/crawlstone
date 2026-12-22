@@ -393,11 +393,13 @@ public class JobDetailPageTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task Given_New_Pages_They_Are_Offered_And_The_Rows_Stay()
+    public async Task Given_New_Pages_Under_A_State_They_Are_Offered_And_The_Rows_Stay()
     {
         // Arrange
         _jobs.Pages.Add(FailedRow);
         var job = Running;
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo($"/jobs/{job.Id}?state=failed");
         var cut = Show(job);
         cut.WaitForElement(".job-page-open", Timeouts.Render);
         var listed = _jobs.Listed.Count;

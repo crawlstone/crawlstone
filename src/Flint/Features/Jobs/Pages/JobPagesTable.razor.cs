@@ -81,6 +81,15 @@ public sealed partial class JobPagesTable : IAsyncDisposable
     {
         var state = State;
         _shownState = state;
+
+        // All pages are in order of discovery, so a new one comes last; into a state they can come anywhere
+        if (state is null)
+        {
+            _rows.ShowGrowing(
+                (request, ct) => LoadAsync(state, request, ct), ct => Detail.CountPagesAsync(JobId, ct));
+            return;
+        }
+
         _rows.Show(
             (request, ct) => LoadAsync(state, request, ct),
             (page, atMost, ct) => Detail.CountUnshownPagesAsync(JobId, state, ShownOf(page), atMost, ct));
@@ -96,8 +105,10 @@ public sealed partial class JobPagesTable : IAsyncDisposable
         if (request.Cursor is not null && slice.Next is null)
             _readEnd = slice.Pages is [.., var last] ? last.Ordinal : after;
 
+        var end = slice.Pages is [.., var tail] ? tail.Ordinal.ToString(CultureInfo.InvariantCulture) : null;
+
         return new DataTablePage<JobPageRow>(
-            slice.Pages, slice.Next?.ToString(CultureInfo.InvariantCulture), slice.Total);
+            slice.Pages, slice.Next?.ToString(CultureInfo.InvariantCulture), slice.Total, end);
     }
 
     private ShownPages ShownOf(DataTablePage<JobPageRow> first) =>

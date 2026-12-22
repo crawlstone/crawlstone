@@ -360,6 +360,29 @@ public sealed class LiveTableTests : DataDisplayTestBase
         _logger.All.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task Given_Rows_Joining_A_Source_That_Grows_They_Show_After_The_Loaded_Ones(int loaded)
+    {
+        // Arrange
+        var source = new LiveJobSource(LiveJobSource.RunningJobs(loaded));
+        Show(source, grows: true);
+        var made = _made;
+        source.Append(2);
+
+        // Act
+        await PublishAsync();
+        await ScrollToEndAsync();
+
+        // Assert
+        _cut.WaitForAssertion(() => States().Should().HaveCount(loaded + 2), Timeouts.Render);
+        Rows.NewCount.Should().Be(0);
+        _made.Should().Be(made + 2);
+        source.Requests.Select(request => request.Cursor).Should().Equal(
+            null, $"site-{loaded - 1:D5}.example");
+    }
+
     private Task ReloadAsync(string reload)
     {
         if (reload == "retry") return _cut.Instance.RefreshDataAsync();
@@ -369,11 +392,12 @@ public sealed class LiveTableTests : DataDisplayTestBase
         return Task.CompletedTask;
     }
 
-    private void Show(LiveJobSource source)
+    private void Show(LiveJobSource source, bool grows = false)
     {
         _rows = new LiveRows<LiveJob>(
             Feed, _clock, LiveTopics.Jobs, work => _cut.InvokeAsync(work), () => { }, source.Refresh);
-        _rows.Show(source.ProvideAsync, (_, _, _) => Task.FromResult(source.Newer));
+        if (grows) _rows.ShowGrowing(source.ProvideAsync, source.CountAsync);
+        else _rows.Show(source.ProvideAsync, (_, _, _) => Task.FromResult(source.Newer));
 
         _cut = Render<DataTable<LiveJob>>(parameters => parameters
             .Add(table => table.Label, DataDisplay.TableLabel)

@@ -240,10 +240,26 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     private void Watch(LiveRows<TItem>? live)
     {
         if (live == _live) return;
-        if (_live is not null) _live.RefreshShown = null;
+        if (_live is not null)
+        {
+            _live.RefreshShown = null;
+            _live.GrowShown = null;
+        }
 
         _live = live;
-        if (live is not null) live.RefreshShown = RefreshShownAsync;
+        if (live is null) return;
+
+        live.RefreshShown = RefreshShownAsync;
+        live.GrowShown = GrowShownAsync;
+    }
+
+    // Rows that joined at the end: the loaded ones stay where they are, and Virtualize asks for what is in view
+    private async Task GrowShownAsync(int total)
+    {
+        if (_pages is not { } pages || !pages.Grow(total) || _virtualize is null) return;
+
+        await _virtualize.RefreshDataAsync();
+        StateHasChanged();
     }
 
     // Swaps the rows on screen for what they are now; rows off screen wait until someone scrolls to them

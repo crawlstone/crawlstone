@@ -66,8 +66,11 @@ public sealed class StubJobDetail : IJobDetail
         Listed.Add(state);
 
         return Task.FromResult(new JobPageSlice(
-            [.. Pages.Where(page => state is null || page.State == state)], null));
+            [.. Pages.Where(page => (state is null || page.State == state) && page.Ordinal > (after ?? 0))], null));
     }
+
+    public Task<int> CountPagesAsync(Guid jobId, CancellationToken cancellationToken) =>
+        Task.FromResult(Pages.Count);
 
     public Task<int> CountUnshownPagesAsync(
         Guid jobId, JobPageState? state, ShownPages shown, int atMost, CancellationToken cancellationToken) =>

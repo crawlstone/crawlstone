@@ -40,6 +40,11 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
 
     public void Delete(int index) => _jobs.RemoveAt(index);
 
+    // Joins rows at the end, where their hosts sort
+    public void Append(int count) => _jobs.AddRange(RunningJobs(_jobs.Count + count).Skip(_jobs.Count));
+
+    public Task<int> CountAsync(CancellationToken ct) => Task.FromResult(_jobs.Count);
+
     public async ValueTask<DataTablePage<LiveJob>> ProvideAsync(DataTableRequest request, CancellationToken ct)
     {
         Requests.Add(request);
@@ -58,7 +63,7 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
 
         if (PageGate is { } gate) await gate.Task;
 
-        return new DataTablePage<LiveJob>(page, next);
+        return new DataTablePage<LiveJob>(page, next, EndCursor: page is [.., var last] ? last.Host : null);
     }
 
     private async Task<IReadOnlyList<LiveJob>> ReadAsync(IReadOnlyList<Guid> ids, CancellationToken ct)

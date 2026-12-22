@@ -12,6 +12,9 @@ public interface IJobDetail
     Task<JobPageSlice> ListPagesAsync(
         Guid jobId, JobPageState? state, int? after, int count, CancellationToken cancellationToken);
 
+    /// <summary>How many pages the job has by now, at most as many as its limit allows.</summary>
+    Task<int> CountPagesAsync(Guid jobId, CancellationToken cancellationToken);
+
     /// <summary>How many pages the reader lacks, counted up to `atMost`.</summary>
     Task<int> CountUnshownPagesAsync(
         Guid jobId, JobPageState? state, ShownPages shown, int atMost, CancellationToken cancellationToken);

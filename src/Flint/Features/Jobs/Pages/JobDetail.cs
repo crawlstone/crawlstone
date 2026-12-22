@@ -101,6 +101,12 @@ internal sealed class JobDetail(
         return new JobPageSlice(rows, pages.Count > count ? rows[^1].Ordinal : null, total);
     }
 
+    public async Task<int> CountPagesAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        return await Filtered(session.Query<JobPage>(), jobId, state: null).CountAsync(cancellationToken);
+    }
+
     public async Task<int> CountUnshownPagesAsync(
         Guid jobId, JobPageState? state, ShownPages shown, int atMost, CancellationToken cancellationToken)
     {

@@ -235,6 +235,25 @@ public class KeysetPageCacheTests : DataDisplayTestBase
         cache.StaleIds(FullWalkPageSize, 2, version: 1).Should().Equal(jobs[FullWalkPageSize + 1].Id);
     }
 
+    [Fact]
+    public async Task Given_A_Source_That_Grew_While_Its_Last_Page_Was_On_The_Way_The_Walk_Goes_On()
+    {
+        // Arrange
+        var source = new LiveJobSource(LiveJobSource.RunningJobs(2)) { PageGate = new TaskCompletionSource() };
+        using var cache = new KeysetPageCache<LiveJob>(source.ProvideAsync, new DataTableRequest(null, 10, null));
+        var walk = cache.EnsureAsync(0, 10, Ct);
+        source.Append(3);
+
+        // Act
+        cache.Grow(5);
+        source.PageGate.SetResult();
+        await walk;
+
+        // Assert
+        cache.Count.Should().Be(5);
+        cache.IsComplete.Should().BeTrue();
+    }
+
     private static async Task<KeysetPageCache<LiveJob>> WalkedLiveCacheAsync(LiveJobSource source, int count)
     {
         var cache = new KeysetPageCache<LiveJob>(

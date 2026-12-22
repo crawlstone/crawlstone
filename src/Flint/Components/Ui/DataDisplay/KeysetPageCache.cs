@@ -43,6 +43,12 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     private int _loadedRows;
 
+    // The request after the last walked row, as far as the source stated where that is
+    private DataTableRequest? _end;
+
+    // What a source that grows says it holds by now
+    private int _grownTo;
+
     // The rows asked for last, whose nearest pages stay longest
     private Rows _asked;
 
@@ -71,6 +77,20 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     /// <summary>The source's count as its latest page stated it, or null while no page stated one.</summary>
     public int? TotalCount { get; private set; }
+
+    /// <summary>
+    /// Says that a source which only grows at its end holds this many rows by now: the walked rows stay, and a
+    /// finished walk goes on after its last one. True when that is more than the cache knew of.
+    /// </summary>
+    public bool Grow(int total)
+    {
+        if (total <= Math.Max(Math.Max(Count, _grownTo), TotalCount ?? 0)) return false;
+
+        _grownTo = total;
+        TotalCount = total;
+        _next ??= _end;
+        return true;
+    }
 
     /// <summary>
     /// Fetches what the rows from start need: the dropped pages among them, and new pages up to their end, at most
@@ -185,7 +205,9 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         Hold(walkedPage);
 
         Count = walkedPage.End;
-        _next = NextAfter(request, page);
+        if (page.EndCursor is { } end) _end = new DataTableRequest(end, request.Count, request.Sort);
+
+        _next = NextAfter(request, page) ?? ShortOfGrown(request, page);
     }
 
     // A source that changed since cannot fill the rows a dropped page had, and Retry loads it again from the start
@@ -237,6 +259,12 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
     private static DataTableRequest? NextAfter(DataTableRequest request, DataTablePage<TItem> page) =>
         IsNewCursor(request, page, out var cursor)
             ? new DataTableRequest(cursor, request.Count, request.Sort)
+            : null;
+
+    // A source that grew while its last page was on the way has more after it
+    private DataTableRequest? ShortOfGrown(DataTableRequest request, DataTablePage<TItem> page) =>
+        page.Items.Count > 0 && Count < _grownTo && _end is { } end && end.Cursor != request.Cursor
+            ? end
             : null;
 
     // The last page has no cursor; one without rows, or naming its own cursor again, would walk forever, so ends too
