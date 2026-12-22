@@ -561,3 +561,16 @@ its test, then the slice lands.
 - **D88.** A 407 counts as the site's only once a tunnel to it opened with the same login; "it asked" is remembered for an hour at most, a clear
   "does not ask" not at all; without a test page a proxy that closes on the question counts as failed after two idle minutes: confirmed.
   Digest-only proxies are owner call 11. The table of proxy states in `ledger/reports/F7.md` is the reference for any later change.
+
+## Review of F7 (2026-12-22)
+
+For fix slice F9 (risky; strong, high), which also takes RF3-4 and RF3-7 from S11 and RF5-2 to RF5-4 from S26. Paths under `Features/`.
+
+- **RF7-1.** `Fetching/Http/CarriedAnswers.cs:41`: when a proxy forbids the tunnel to port 80, port 443 is asked before a 429 counts as the site's;
+  a 429 of the proxy there is the proxy's. A site without https keeps its own answer.
+- **RF7-2.** `Fetching/Robots/RobotsPolicy.cs:200`: what a plain-http proxy carried as robots.txt is stored and shared only for 2xx, 404 and 410,
+  so that a proxy's own 402 or 403 doesn't switch a site's rules off for a day.
+- **RF7-3, table only.** A proxy that tunnels to 443 alone, before an http-only site that answers 407, stays a suspicion; the table in
+  `ledger/reports/F7.md` gets the row. Too rare for more code here.
+- **RF7-4.** `Fetching/Http/ProxyLogins.cs:20`: the shared question runs on the connect timeout, a caller waits 2 s for it, and a late yes counts.
+- **RF7-5.** `Proxies/Checking/ProxyTestability.cs:22`: "can't tell" ends after 10 minutes.
