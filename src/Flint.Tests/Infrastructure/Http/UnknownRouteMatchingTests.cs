@@ -35,6 +35,20 @@ public class UnknownRouteMatchingTests
         isOtherMethod.Should().BeTrue();
     }
 
+    [Fact]
+    public void Given_Several_Routes_Of_A_Path_Each_Method_Is_Named_Once_In_Order()
+    {
+        // Arrange
+        RouteEndpoint[] routes =
+            [Route("/v2/crawl/{id}", "GET"), Route("/v2/crawl/active", "GET"), Route("/v2/crawl/{id}", "DELETE")];
+
+        // Act
+        var methods = UnknownRoutes.MethodsOf(routes, "v2", "/v2/crawl/active");
+
+        // Assert
+        methods.Should().Equal("DELETE", "GET");
+    }
+
     private static RouteEndpoint Route(string pattern, string method) =>
         new(
             requestDelegate: _ => Task.CompletedTask,

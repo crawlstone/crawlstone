@@ -36,6 +36,15 @@ public static class UnknownRoutes
         return matching.Count > 0 && !matching.Any(endpoint => Takes(endpoint, method));
     }
 
+    // Each once and sorted, so the `Allow` of a path is always the same
+    internal static IReadOnlyList<string> MethodsOf(IEnumerable<RouteEndpoint> routes, string prefix, PathString path) =>
+    [
+        .. MatchingRoutes(routes, prefix, path)
+            .SelectMany(endpoint => endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+    ];
+
     // The route is there and takes the method, but it was passed over for what the body is said to be
     internal static bool IsOtherContentType(
         IEnumerable<RouteEndpoint> routes, string prefix, PathString path, string method, string? contentType)
@@ -54,7 +63,10 @@ public static class UnknownRoutes
         var request = context.Request;
 
         if (IsOtherMethod(routes, prefix, request.Path, request.Method))
+        {
+            context.Response.Headers.Allow = string.Join(", ", MethodsOf(routes, prefix, request.Path));
             return TypedResults.StatusCode(StatusCodes.Status405MethodNotAllowed);
+        }
 
         var isOtherType = IsOtherContentType(routes, prefix, request.Path, request.Method, request.ContentType);
 

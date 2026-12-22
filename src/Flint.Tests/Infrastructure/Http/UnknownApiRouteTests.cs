@@ -70,4 +70,31 @@ public class UnknownApiRouteTests(AppFixture fixture) : TestBase(fixture)
         var body = await result.ReadAsTextAsync();
         body.Should().Contain("\"code\":\"invalid_request\"").And.Contain("\"status\":415");
     }
+
+    [Theory]
+    [InlineData("PUT", "/api/v1/scrape", "POST")]
+    [InlineData("POST", "/api/v1/jobs/0197f0a0-0000-7000-8000-000000000000", "DELETE, GET")]
+    public async Task Given_A_Method_No_Route_Takes_The_Answer_Names_Those_It_Does(
+        string method, string url, string allowed)
+    {
+        // Arrange
+        var key = await Host.Services
+            .GetRequiredService<ApiKeyAdministration>()
+            .IssueAsync(new IssueApiKey($"{method} {url}"), new(CallerKind.User, null, "Anna Gruber"), Ct);
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.ConfigureHttpContext(context =>
+            {
+                context.Request.Method = method;
+                context.Request.Path = url;
+            });
+            scenario.WithBearer(key.Secret);
+            scenario.StatusCodeShouldBe(405);
+        });
+
+        // Assert
+        result.Context.Response.Headers.Allow.ToString().Should().Be(allowed);
+    }
 }
