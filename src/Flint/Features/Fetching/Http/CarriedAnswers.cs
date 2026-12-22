@@ -14,7 +14,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     {
         if (visit.Carrier is not { } proxy) return;
 
-        if (answer.StatusCode is 502 or 503 or 504)
+        if (answer.StatusCode is 429 or 502 or 503 or 504)
             await EnsureSiteIsReachedAsync(visit, cancellationToken);
         else
             network.NoteCarried(proxy);
@@ -34,7 +34,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
             : failure;
     }
 
-    // A proxy that does not reach the site opens no tunnel to it either
+    // A proxy that does not reach the site, or has too many requests, opens no tunnel to it either
     private async Task EnsureSiteIsReachedAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
         var failure = await FindFailureAsync(visit, cancellationToken);

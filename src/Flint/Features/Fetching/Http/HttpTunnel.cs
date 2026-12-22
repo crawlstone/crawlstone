@@ -70,7 +70,8 @@ internal static class HttpTunnel
         var message = $"The proxy opened no connection to {host} (status {status})";
         var fault = new ProxyFaultException(ProxyFault.RefusedSite, message)
         {
-            IsForbidden = status is >= 400 and < 500
+            // With too many requests it would refuse any site
+            IsForbidden = status is >= 400 and < 500 and not (int)HttpStatusCode.TooManyRequests
         };
 
         return Failure(fault);

@@ -115,6 +115,8 @@ public class PoolProxyTests : NetworkTestBase
     [InlineData(true, 407, ProxyFault.WrongPassword)]
     [InlineData(false, 502, ProxyFault.RefusedSite)]
     [InlineData(true, 502, ProxyFault.RefusedSite)]
+    [InlineData(false, 429, ProxyFault.RefusedSite)]
+    [InlineData(true, 429, ProxyFault.RefusedSite)]
     [InlineData(true, 403, ProxyFault.RefusedSite)]
     public async Task Given_A_Proxy_That_Refuses_The_Fault_Is_Its_Own(bool isSecure, int status, ProxyFault expected)
     {
@@ -297,6 +299,7 @@ public class PoolProxyTests : NetworkTestBase
     [InlineData(403, 502)]
     [InlineData(405, 503)]
     [InlineData(407, 504)]
+    [InlineData(403, 429)]
     public async Task Given_A_Proxy_Without_Tunnels_To_The_Site_The_Sites_Error_Stands(int refusal, int status)
     {
         // Arrange
