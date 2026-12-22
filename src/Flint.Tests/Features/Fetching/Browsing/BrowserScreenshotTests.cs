@@ -11,6 +11,8 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
 
     private const int Highest = 16_384;
 
+    private static readonly ScreenshotSpec FullPage = new(true, null, ImageFormat.Png, null);
+
     [Fact]
     public async Task Given_A_Viewport_The_Picture_Has_Its_Size()
     {
@@ -29,12 +31,11 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     public async Task Given_The_Full_Page_What_Loads_On_Sight_Is_In_The_Picture()
     {
         // Arrange
-        var spec = new ScreenshotSpec(true, null, ImageFormat.Png, null);
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(
             "<body style='margin:0'><div style='height:6000px'></div><img src='/late.png' loading=lazy></body>"));
 
         // Act
-        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = spec }));
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
 
         // Assert
         host.Paths.Should().Contain("/late.png");
@@ -46,7 +47,43 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     public async Task Given_An_Endless_Page_The_Picture_Ends_And_Says_So()
     {
         // Act
-        var page = await ShootAsync(new ScreenshotSpec(true, null, ImageFormat.Png, null), Tall);
+        var page = await ShootAsync(FullPage, Tall);
+
+        // Assert
+        SizeOf(page.Screenshot!).Should().Be((1366, Highest));
+        page.Warnings.Should().Equal($"The screenshot shows the first {Highest} of the page's {Tall} pixels.");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_A_Million_Pixels_Wide_The_Picture_Is_As_Wide_As_The_Viewport()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"<body style='margin:0'><div style='width:1000000px'>{Pages.Article}</div></body>"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        page.Warnings.Should().BeEmpty();
+        SizeOf(page.Screenshot!).Width.Should().Be(1366);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Grows_After_It_Was_Measured_The_Picture_Ends_And_Says_So()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $$"""
+            <body style='margin:0'><div id=box style='height:1000px'>{{Pages.Article}}</div><script>
+              addEventListener('scroll', () => setTimeout(() => {
+                document.querySelector('#box').style.height = '{{Tall}}px';
+              }, 150));
+            </script></body>
+            """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
 
         // Assert
         SizeOf(page.Screenshot!).Should().Be((1366, Highest));

@@ -5,6 +5,8 @@ internal static class PageSnapshot
 {
     public const string TextLength = "() => document.body?.innerText.length ?? 0";
 
+    public const string Height = "() => (document.scrollingElement ?? document.documentElement).scrollHeight";
+
     /// <summary>
     /// The page as HTML, null when it is longer than the first argument. What open shadow roots show stands where
     /// their host is, and frames of the same origin (at most as many and as long as the arguments say) in place.
@@ -77,8 +79,8 @@ internal static class PageSnapshot
         """;
 
     /// <summary>
-    /// Shows every part of the page once, so what loads on sight does, and returns the page's height. It stops at
-    /// the height of the first argument and rests at each step for the second (ms).
+    /// Shows every part of the page once, so what loads on sight does. It stops at the height of the first argument
+    /// and rests at each step for the second (ms).
     /// </summary>
     public const string ScrollThrough =
         """
@@ -89,7 +91,6 @@ internal static class PageSnapshot
             await new Promise(resolve => setTimeout(resolve, pause));
           }
           scrollTo({ top: 0, behavior: 'instant' });
-          return page.scrollHeight;
         }
         """;
 }

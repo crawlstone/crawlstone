@@ -160,11 +160,15 @@ internal sealed class PageVisit
             throw FailureOf(_activity.Request?.Failure ?? "", null);
 
         if (_activity.Response is not { } response) throw FailureOf("", null);
-        if (response.Headers.ContainsKey(GatewayConnection.Mark.ToLowerInvariant()))
-            throw FailureOf("ERR_TUNNEL_CONNECTION_FAILED", null);
+        if (IsOfGateway(response)) throw FailureOf("ERR_TUNNEL_CONNECTION_FAILED", null);
 
         return response;
     }
+
+    // Inside a tunnel the gateway answers nothing, so there the mark is the site's own
+    private static bool IsOfGateway(IResponse response) =>
+        response.Url.StartsWith("http:", StringComparison.OrdinalIgnoreCase)
+        && response.Headers.ContainsKey(GatewayConnection.Mark.ToLowerInvariant());
 
     private FlintException FailureOf(string message, Exception? cause)
     {
@@ -273,43 +277,43 @@ internal sealed class PageVisit
     {
         if (_request.Needs.Screenshot is not { } spec) return (null, []);
 
-        var height = spec.FullPage
-            ? await ScrollThroughAsync(cancellationToken)
-            : 0;
-
-        var content = await _page.ScreenshotAsync(OptionsFor(spec, height));
+        if (spec.FullPage) await ScrollThroughAsync(cancellationToken);
+        var content = await _page.ScreenshotAsync(OptionsFor(spec));
         var image = new CapturedImage(EnsureFits(content), spec.Format);
+
+        // Read behind the picture, since a page can grow until then
+        var height = spec.FullPage
+            ? await _scripts.RunAsync<long>(PageSnapshot.Height)
+            : 0;
 
         return height > HighestShot
             ? (image, [$"The screenshot shows the first {HighestShot} of the page's {height} pixels."])
             : (image, []);
     }
 
-    private async Task<int> ScrollThroughAsync(CancellationToken cancellationToken)
+    private async Task ScrollThroughAsync(CancellationToken cancellationToken)
     {
-        var height = await _scripts.RunAsync<int>(PageSnapshot.ScrollThrough, HighestShot, ScrollPauseMs);
+        await _scripts.RunAsync<object>(PageSnapshot.ScrollThrough, HighestShot, ScrollPauseMs);
         await SettleAsync(cancellationToken);
-
-        return height;
     }
 
-    private PageScreenshotOptions OptionsFor(ScreenshotSpec spec, int height)
+    private PageScreenshotOptions OptionsFor(ScreenshotSpec spec)
     {
         var isJpeg = spec.Format is ImageFormat.Jpeg;
-        var options = new PageScreenshotOptions
+
+        return new PageScreenshotOptions
         {
             Timeout = 0,
             FullPage = spec.FullPage,
             Scale = ScreenshotScale.Css,
             Quality = isJpeg ? spec.Quality : null,
+            Clip = spec.FullPage ? TopOfPage() : null,
             Animations = ScreenshotAnimations.Disabled,
             Type = isJpeg ? ScreenshotType.Jpeg : ScreenshotType.Png
         };
-
-        if (height > HighestShot) options.Clip = TopOfPage();
-        return options;
     }
 
+    // The most a picture may show, whatever the page has become since; Playwright cuts it down to a smaller page
     private Clip TopOfPage() =>
         new()
         {

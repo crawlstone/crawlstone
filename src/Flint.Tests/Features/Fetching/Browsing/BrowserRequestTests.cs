@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Gateway;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
@@ -11,6 +12,23 @@ namespace Flint.Tests.Features.Fetching.Browsing;
 public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 {
     private const string KeyHeader = "X-Api-Key";
+
+    [Fact]
+    public async Task Given_A_Secure_Site_That_Marks_Its_Answer_As_The_Gateway_S_Its_Page_Is_Read()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", context =>
+        {
+            context.Response.Headers[GatewayConnection.Mark] = "1";
+            return SiteAnswers.Html(Pages.Page)(context);
+        });
+
+        // Act
+        var page = await LoadAsync(PageAt(host.SecureUrl("/")) with { SkipTls = true });
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Title);
+    }
 
     [Fact]
     public async Task Chrome_Says_Who_It_Is_Without_A_Word_About_Its_Missing_Window()
