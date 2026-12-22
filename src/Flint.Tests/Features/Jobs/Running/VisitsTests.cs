@@ -74,15 +74,10 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         running["/1.txt"].Should().Be(2);
         running["/2.txt"].Should().Be(2);
 
-        // Another page wants to run beside each file, and leaves again
         RequestDelegate WithAnother(RequestDelegate answer) =>
             async context =>
             {
-                using var leaving = new CancellationTokenSource();
-                var other = slots.EnterAsync(leaving.Token);
-                running[context.Request.Path.Value!] = slots.Running;
-                await leaving.CancelAsync();
-                await Record.ExceptionAsync(async () => (await other).Dispose());
+                running[context.Request.Path.Value!] = await CountWithAnotherAsync(slots);
                 await answer(context);
             };
     }
@@ -108,6 +103,18 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         turn.Should().NotBeNull();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => suspect);
+    }
+
+    // The pages that run once another one wants to, which leaves again
+    private static async Task<int> CountWithAnotherAsync(PageSlots slots)
+    {
+        using var leaving = new CancellationTokenSource();
+        var other = slots.EnterAsync(leaving.Token);
+        var running = slots.Running;
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(async () => (await other).Dispose());
+
+        return running;
     }
 
     private async Task<PageWork> WorkOfAsync(Guid id)
