@@ -7,6 +7,8 @@ using Flint.Tests.Features.Jobs.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
+using Wolverine.RDBMS;
+using Wolverine.Util;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -109,6 +111,38 @@ public class JobSweepTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Lost_Page_And_A_Message_About_Something_Else_The_Job_Goes_On()
+    {
+        // Arrange
+        var id = await GivenStrandedJobAsync(NewSite());
+        await GivenWaitingMessageAsync("job-delivery", id);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var job = await WaitForEndAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Is_To_Be_Given_Up_Later_The_Job_Is_Left_Alone()
+    {
+        // Arrange
+        var site = NewSite();
+        var id = await GivenStrandedJobAsync(site);
+        await GivenWaitingMessageAsync(typeof(AbandonJobPage).ToMessageTypeName(), id);
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var progress = await LoadAsync<JobProgress>(id);
+
+        // Assert
+        site.Visits.Should().BeEmpty();
+        progress!.LastProgressAt.Should().Be(Fixture.Clock.GetUtcNow() - JobSweep.Silence);
+    }
+
+    [Fact]
     public async Task Given_An_Expired_Job_Its_Pages_And_Results_Go_And_The_Job_Stays()
     {
         // Arrange
@@ -199,6 +233,21 @@ public class JobSweepTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         await session.SaveChangesAsync(Ct);
         return AggregateId;
+    }
+
+    // One that no instance takes up while the test runs
+    private async Task GivenWaitingMessageAsync(string type, Guid jobId)
+    {
+        const string insert =
+            $"""
+            insert into {DatabaseConstants.IncomingTable}
+                (id, status, owner_id, execution_time, attempts, body, message_type, received_at)
+            values (?, 'Scheduled', 0, now() + interval '1 day', 0, convert_to(?, 'UTF8'), ?, 'local://durable/')
+            """;
+
+        await using var session = NewSession();
+        session.QueueSqlCommand(insert, Service<Ids>().New(), $$"""{"jobId":"{{jobId}}"}""", type);
+        await session.SaveChangesAsync(Ct);
     }
 
     private async Task SilenceAsync(Guid id)
