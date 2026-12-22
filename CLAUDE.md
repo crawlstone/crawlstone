@@ -167,4 +167,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   settings, start a container of your own on a port of your slot.
 - SearXNG answers 200 without a hit when its engines are refused (`unresponsive_engines`): that is a failure, and an
   engine name it doesn't know is silently replaced by the defaults.
-
+- Over plain http a site's answer through an `http` proxy looks like the proxy's own, and whoever has pages fetched may
+  own the site. `CarriedAnswers` asks the proxy for a tunnel to tell them apart; blame a proxy for nothing a site can
+  bring about, report it as `ProxyFault.Suspect` and let its test decide.
+- `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
+- Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
+  before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
