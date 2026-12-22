@@ -19,7 +19,7 @@
     }
     else if (Run.IsCancelled)
     {
-        <p class="outcome-cancelled">Cancelled after @PlaygroundWords.DurationOf(Run.Duration). @AfterCancel</p>
+        <p class="outcome-cancelled">Cancelled after @DurationWords.Of(Run.Duration). @AfterCancel</p>
     }
     else if (Run.Result is { } result)
     {

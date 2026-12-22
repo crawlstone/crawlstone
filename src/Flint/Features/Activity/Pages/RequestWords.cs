@@ -1,4 +1,3 @@
-using System.Globalization;
 using Flint.Components.Words;
 using Flint.Infrastructure.Errors;
 
@@ -14,16 +13,6 @@ internal static class RequestWords
         errorCode is not null && Codes.TryGetValue(errorCode, out var code)
             ? code.Label
             : "Unknown reason";
-
-    public static string DurationOf(long milliseconds) => DurationOf(TimeSpan.FromMilliseconds(milliseconds));
-
-    public static string DurationOf(TimeSpan duration) =>
-        duration.TotalSeconds switch
-        {
-            < 1 => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalMilliseconds:0} ms"),
-            < 60 => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalSeconds:0.0} s"),
-            _ => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalMinutes:0.0} min")
-        };
 
     public static string CacheOf(string? cache) =>
         cache switch

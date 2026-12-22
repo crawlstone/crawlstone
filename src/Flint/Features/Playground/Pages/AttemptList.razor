@@ -7,7 +7,7 @@
             <li>
                 <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
                 <p class="text-secondary text-muted">
-                    @attempt.Outcome.Label after @PlaygroundWords.DurationOf(attempt.Duration). @PlaygroundWords.Sentence(attempt.Reason)
+                    @attempt.Outcome.Label after @DurationWords.Of(attempt.Duration). @PlaygroundWords.Sentence(attempt.Reason)
                 </p>
             </li>
         }

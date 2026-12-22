@@ -87,7 +87,7 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Duration" Class="request-most request-duration"
                                  CellClass="request-most" Align="DataTableAlign.End">
-                    <Template Context="record">@RequestWords.DurationOf(record.DurationMs)</Template>
+                    <Template Context="record">@DurationWords.Of(record.DurationMs)</Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Caller" Class="request-wider request-caller"
                                  CellClass="request-wider">

@@ -38,6 +38,20 @@ public class RunStateTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Cancel_After_Minutes_It_Says_How_Long_As_A_Person_Does()
+    {
+        // Arrange
+        var cut = await StartScrapeAsync();
+        Clock.Advance(TimeSpan.FromSeconds(192));
+
+        // Act
+        await cut.Find(".bar-cancel").ClickAsync();
+
+        // Assert
+        cut.Find(".outcome-cancelled").TextContent.Should().Contain("Cancelled after 3 min 12 s.");
+    }
+
+    [Fact]
     public async Task Given_Actions_A_Cancelled_Run_Says_That_Their_Effect_Stays()
     {
         // Arrange

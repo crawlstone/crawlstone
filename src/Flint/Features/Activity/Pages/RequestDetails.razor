@@ -9,7 +9,7 @@
     <dt>Result</dt>
     <dd><StatusDot Tone="ToneOf(Record.Outcome)">@Record.Outcome.Label</StatusDot></dd>
     <dt>Duration</dt>
-    <dd>@RequestWords.DurationOf(Record.DurationMs)</dd>
+    <dd>@DurationWords.Of(Record.DurationMs)</dd>
     <dt>Caller</dt>
     <dd>@Record.CallerName</dd>
     @if (Record.Fetch?.StatusCode is { } status)
@@ -47,7 +47,7 @@
                 <li>
                     <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
                     <p class="text-secondary">
-                        @attempt.Outcome.Label after @RequestWords.DurationOf(attempt.Duration).
+                        @attempt.Outcome.Label after @DurationWords.Of(attempt.Duration).
                         @attempt.Reason
                     </p>
                 </li>

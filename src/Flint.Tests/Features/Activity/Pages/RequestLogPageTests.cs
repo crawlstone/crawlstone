@@ -22,6 +22,19 @@ public class RequestLogPageTests : ActivityPageTestBase
         };
 
     [Fact]
+    public void Given_A_Request_Of_Minutes_Its_Duration_Reads_As_A_Person_Says_It()
+    {
+        // Arrange
+        Log.Records.Add(Record with { DurationMs = 192_000 });
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find("tbody").TextContent.Should().Contain("3 min 12 s"));
+    }
+
+    [Fact]
     public void Given_Requests_Each_Shows_With_Its_Address()
     {
         // Arrange

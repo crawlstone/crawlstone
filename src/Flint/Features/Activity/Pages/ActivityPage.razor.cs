@@ -1,3 +1,4 @@
+using Flint.Components.Words;
 using System.Globalization;
 using Flint.Infrastructure.Live;
 using Microsoft.AspNetCore.Components;
@@ -43,7 +44,7 @@ public sealed partial class ActivityPage : IDisposable
             var failed = share is > 0 and < 1
                 ? "under 1 % failed"
                 : $"{share.ToString("0", CultureInfo.CurrentCulture)} % failed";
-            var median = _summary.Median is { } time ? $", median {RequestWords.DurationOf(time)}" : "";
+            var median = _summary.Median is { } time ? $", median {DurationWords.Of(time)}" : "";
 
             return $"{requests} in the last 24 hours, {failed}{median}.";
         }
