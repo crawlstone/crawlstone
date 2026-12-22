@@ -231,3 +231,12 @@ All accepted, for S10 before its own work. Paths under `Features/Fetching/`.
 - **R7-7.** `BrowserIsolationTests.cs:35`: WebRTC over TCP too (`?transport=tcp`, a TCP candidate) against a listener that must stay silent.
 - **R7-8.** `Ladder/HostProfiles.cs:39`: a host is learned after `Blocked`, `Empty`, `NeedsScript` or a reset connection, not after a
   timeout or a download that was cut.
+
+## S08 hand-back (2026-12-22)
+
+- **D46 → S15.** `zeroDataRetention: true` acts as `storeInCache: false` and adds a warning that the request log keeps the URL. Ignoring a
+  privacy wish in silence would be wrong.
+- **D47 → S15.** An unknown POST on the native API answers 404 problem+json, not the dashboard catch-all's 405. S15 may change
+  `src/Flint/Infrastructure/Http/` for it.
+- **D48.** The contract tests that pin today's refusals (list in `ledger/reports/S08.md`) are changed by S11, S13, S15 and S20 as each
+  feature arrives; that is no weakening.

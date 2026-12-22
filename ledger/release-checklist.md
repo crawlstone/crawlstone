@@ -17,3 +17,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S07:** table of `HostProfile`; settings `Browser:*`; behind a NAT enter the server's public address in `Fetching:RefusedAddresses`.
 - **S05:** settings `Content:MaxDocumentPages`, `Content:MaxMarkdownMegabytes`.
 - **S06:** `POST /api/v1/scrape`, `GET /openapi/v1.json` (key); tables of `RequestRecord`, `CachedPage`; settings `Cache:*`.
+- **S08:** `/v2/scrape`, `/v2/concurrency-check`, `/v2/team/*`; Outreach changes the base URL and the key only.
