@@ -35,6 +35,7 @@ public sealed class KeyTableLock : IAsyncDisposable
         // A transaction keeps the activity it read first unless told to forget it
         await using var command = new NpgsqlCommand(
             """
+            select pg_sleep(0.02);
             select pg_stat_clear_snapshot();
             select pg_terminate_backend(pid)
             from pg_stat_activity
@@ -45,7 +46,6 @@ public sealed class KeyTableLock : IAsyncDisposable
         while (!change.IsCompleted)
         {
             await command.ExecuteNonQueryAsync(cancellationToken);
-            await Task.Delay(TimeSpan.FromMilliseconds(20), TimeProvider.System, cancellationToken);
         }
 
         await change;
