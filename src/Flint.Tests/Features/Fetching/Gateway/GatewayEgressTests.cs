@@ -66,7 +66,7 @@ public class GatewayEgressTests : GatewayTestBase
         // Assert
         proxy.Targets.Should().BeEmpty();
         answer.StatusCode.Should().Be(HttpStatusCode.BadGateway);
-        session.FailureAt(url)!.Message.Should().Be("The egress proxy refused its user or password");
+        session.FailureAt(url)!.Message.Should().Be("The proxy rejected the credentials");
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public class GatewayEgressTests : GatewayTestBase
 
         // Assert
         session.FailureAt(host.Url("/"))!.Message.Should()
-            .Be($"The egress proxy opened no connection to {host.Name} (SOCKS5 answer 5)");
+            .Be($"The proxy opened no connection to {host.Name} (SOCKS5 answer 5)");
     }
 
     [Theory]
@@ -124,5 +124,5 @@ public class GatewayEgressTests : GatewayTestBase
     }
 
     private static Egress Through(Uri address, string? password) =>
-        Egress.Through(new EgressProxy(address, password is null ? null : User, password));
+        Egress.Through(EgressProxies.At(address, password is null ? null : User, password));
 }

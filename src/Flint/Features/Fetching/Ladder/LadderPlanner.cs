@@ -9,7 +9,11 @@ internal static class LadderPlanner
     // Less brings no page from another rung
     public static readonly TimeSpan LeastTime = TimeSpan.FromSeconds(3);
 
-    private const int MostProxyBrowsers = 2;
+    // More than that dead in a row and the pool is down, not a proxy
+    private const int MostDeadProxies = 3;
+
+    // Proxies that work, but don't get the page either
+    private const int MostProxies = 2;
 
     /// <summary>The next rung, or null when nothing further can help or is allowed.</summary>
     public static FetchRung? Next(LadderSituation situation)
@@ -45,6 +49,7 @@ internal static class LadderPlanner
     private static FetchRung? After(LadderSituation situation, LadderStep last)
     {
         if (last.Result is StepResult.Ok or StepResult.Final or StepResult.EmptyFile) return null;
+        if (last.Result is StepResult.ProxyDown) return AfterDeadProxy(situation, last.Rung);
         if (situation.Request.Purpose is not FetchPurpose.Page) return null;
 
         return last.Rung switch
@@ -55,6 +60,18 @@ internal static class LadderPlanner
             FetchRung.ProxyBrowser => AfterProxyBrowser(situation, last.Result),
             _ => throw new InvalidOperationException($"No step after {last.Rung}")
         };
+    }
+
+    // The next proxy takes the same rung, as if this one had not been there
+    private static FetchRung? AfterDeadProxy(LadderSituation situation, FetchRung rung)
+    {
+        var dead = situation.Steps.Count(step => step.Result is StepResult.ProxyDown);
+        if (dead < MostDeadProxies && IsAllowed(situation, rung)) return rung;
+
+        // A page that only remembered to start with a proxy has not asked the site yet
+        return HasTried(situation, FetchRung.Http) || HasTried(situation, FetchRung.Browser)
+            ? null
+            : FetchRung.Http;
     }
 
     private static FetchRung? AfterHttp(LadderSituation situation, StepResult result) =>
@@ -87,9 +104,11 @@ internal static class LadderPlanner
     // Mostly for a request that wants a proxy from the start
     private static FetchRung? AfterProxyHttp(LadderSituation situation, StepResult result)
     {
-        var hadBrowser = HasTried(situation, FetchRung.Browser) || HasTried(situation, FetchRung.ProxyBrowser);
+        // The proxy may be what the site keeps out, or has a rule against the site
+        if (result is StepResult.BlockedFile or StepResult.Unreachable)
+            return Count(situation, FetchRung.ProxyHttp) < MostProxies ? FetchRung.ProxyHttp : null;
 
-        return hadBrowser || result is StepResult.BlockedFile or StepResult.Unreachable
+        return HasTried(situation, FetchRung.Browser) || HasTried(situation, FetchRung.ProxyBrowser)
             ? null
             : FetchRung.ProxyBrowser;
     }
@@ -100,7 +119,7 @@ internal static class LadderPlanner
             StepResult.Download => HasTried(situation, FetchRung.ProxyHttp) ? null : FetchRung.ProxyHttp,
             StepResult.NoBrowser => WithoutBrowser(situation, FetchRung.ProxyHttp),
             StepResult.Empty or StepResult.NeedsScript => null,
-            _ => Count(situation, FetchRung.ProxyBrowser) < MostProxyBrowsers ? FetchRung.ProxyBrowser : null
+            _ => Count(situation, FetchRung.ProxyBrowser) < MostProxies ? FetchRung.ProxyBrowser : null
         };
 
     // Better a failure than a page that silently lacks what was asked for
@@ -140,5 +159,5 @@ internal static class LadderPlanner
     private static bool HasTried(LadderSituation situation, FetchRung rung) => Count(situation, rung) > 0;
 
     private static int Count(LadderSituation situation, FetchRung rung) =>
-        situation.Steps.Count(step => step.Rung == rung);
+        situation.Steps.Count(step => step.Rung == rung && step.Result is not StepResult.ProxyDown);
 }

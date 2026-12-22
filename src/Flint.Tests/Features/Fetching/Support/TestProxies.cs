@@ -9,7 +9,7 @@ internal sealed class TestProxies : IEgressProxies
     private readonly ConcurrentDictionary<string, EgressProxy[]> _ofHosts = new();
 
     public void Add(string host, params Uri[] addresses) =>
-        _ofHosts[host] = [.. addresses.Select(address => new EgressProxy(address, null, null))];
+        _ofHosts[host] = [.. addresses.Select(address => EgressProxies.At(address))];
 
     public Task<EgressProxy?> PickAsync(
         FetchRequest request, IReadOnlyList<EgressProxy> tried, CancellationToken cancellationToken) =>

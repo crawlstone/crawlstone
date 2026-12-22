@@ -14,6 +14,9 @@ internal sealed class HttpEgressPool : IDisposable
     // Short enough that a changed DNS answer applies
     private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(2);
 
+    // The proxy, its tunnel and the handshake with the site
+    private const int ConnectSteps = 3;
+
     private readonly Lock _lock = new();
 
     private readonly Dictionary<HttpEgressKey, PooledSender> _senders = [];
@@ -71,7 +74,9 @@ internal sealed class HttpEgressPool : IDisposable
         {
             UseCookies = false,
             AllowAutoRedirect = false,
-            ConnectTimeout = key.ConnectTimeout,
+
+            // Dialing keeps the limit itself, step by step, and the handshake comes on top
+            ConnectTimeout = key.ConnectTimeout * ConnectSteps,
             PooledConnectionLifetime = ConnectionLifetime,
             AutomaticDecompression = DecompressionMethods.All,
 
@@ -100,12 +105,10 @@ internal sealed class HttpEgressPool : IDisposable
             return;
         }
 
-        handler.Proxy = new WebProxy(proxy.Address)
-        {
-            Credentials = proxy.Credentials
-        };
-
-        handler.ConnectCallback = async (context, ct) => await _network.DialProxyAsync(context.DnsEndPoint, ct);
+        handler.Proxy = new PoolWebProxy(proxy);
+        handler.ConnectCallback = async (context, ct) => proxy.Carries(context.InitialRequestMessage.RequestUri!)
+            ? await _network.DialProxyAsync(proxy, ct)
+            : await _network.DialAsync(context.DnsEndPoint, egress, ct);
     }
 
     private void Return(PooledSender pooled)

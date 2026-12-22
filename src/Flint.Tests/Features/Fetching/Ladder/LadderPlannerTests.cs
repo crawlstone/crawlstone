@@ -154,6 +154,52 @@ public class LadderPlannerTests
             .Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(FetchRung.ProxyHttp)]
+    [InlineData(FetchRung.ProxyBrowser)]
+    public void Given_A_Dead_Proxy_The_Next_One_Takes_Its_Turn(FetchRung rung) =>
+        NextAfter((FetchRung.Http, StepResult.Blocked), (rung, StepResult.ProxyDown)).Should().Be(rung);
+
+    [Fact]
+    public void Given_Three_Dead_Proxies_The_Climb_Ends()
+    {
+        // Arrange
+        var dead = (FetchRung.ProxyHttp, StepResult.ProxyDown);
+
+        // Act & Assert
+        NextAfter((FetchRung.Http, StepResult.Unreachable), dead, dead, dead).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ProxyUse.Auto, FetchRung.Http)]
+    [InlineData(ProxyUse.Always, null)]
+    public void Given_Only_Dead_Proxies_The_Site_Is_Asked_Directly_Where_Allowed(ProxyUse proxy, FetchRung? expected)
+    {
+        // Arrange
+        var situation = Situation(BrowserMode.Auto, proxy) with
+        {
+            HasProxy = false,
+            Steps = [new LadderStep(FetchRung.ProxyHttp, StepResult.ProxyDown)]
+        };
+
+        // Act & Assert
+        LadderPlanner.Next(situation).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(StepResult.BlockedFile)]
+    [InlineData(StepResult.Unreachable)]
+    public void Given_A_Proxy_That_Does_Not_Get_Through_One_More_Is_Asked(StepResult result)
+    {
+        // Act
+        var second = NextAfter((FetchRung.Http, result), (FetchRung.ProxyHttp, result));
+        var third = NextAfter((FetchRung.Http, result), (FetchRung.ProxyHttp, result), (FetchRung.ProxyHttp, result));
+
+        // Assert
+        third.Should().BeNull();
+        second.Should().Be(FetchRung.ProxyHttp);
+    }
+
     private static FetchRung? NextAfter(params (FetchRung Rung, StepResult Result)[] steps) =>
         LadderPlanner.Next(After(steps));
 

@@ -24,8 +24,8 @@ public abstract class GatewayTestBase : NetworkTestBase
 
     internal async Task<EgressGateway> StartAsync(Uri? systemProxy)
     {
-        var gateway = new EgressGateway(
-            NetworkBehind(systemProxy), Clock, Options, NullLogger<EgressGateway>.Instance);
+        var network = NetworkBehind(systemProxy, Clock);
+        var gateway = new EgressGateway(network, Clock, NullLogger<EgressGateway>.Instance);
 
         await gateway.StartAsync(Ct);
         _clients.Add(gateway);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using Flint.Features.Fetching.Addresses;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
@@ -8,11 +9,13 @@ using Microsoft.Extensions.Options;
 namespace Flint.Features.Fetching.Http;
 
 /// <summary>Opens every connection of a fetch, and only to what the guard let through.</summary>
-internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> options)
+internal sealed class EgressNetwork(
+    AddressGuard guard, NetworkClock clock, IOptions<EgressOptions> egressOptions,
+    IOptionsMonitor<FetchingOptions> options)
 {
     private const string Socks5 = "socks5";
 
-    private readonly Uri? _systemProxy = options.Value.SystemProxyAddress;
+    private readonly Uri? _systemProxy = egressOptions.Value.SystemProxyAddress;
 
     /// <summary>Refuses a URL before anything is asked of its host.</summary>
     public async Task EnsureAllowedAsync(Uri url, Egress egress, CancellationToken cancellationToken)
@@ -26,20 +29,35 @@ internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> 
             await guard.EnsureProxiedAsync(url.IdnHost, url.Port, cancellationToken);
     }
 
-    /// <summary>A connection to a site as its egress says: the ways of `DialSiteAsync`, or through a proxy.</summary>
-    public async Task<Stream> DialAsync(DnsEndPoint site, Egress egress, CancellationToken cancellationToken)
+    /// <summary>
+    /// A connection to a site as its egress says: the ways of `DialSiteAsync`, or through a proxy. Each step has the
+    /// connect timeout, or the shorter `limit`, for itself, so it shows whether the proxy or the site did not answer.
+    /// </summary>
+    public async Task<Stream> DialAsync(
+        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
-        if (egress.Proxy is not { } proxy) return await DialSiteAsync(site, cancellationToken);
+        if (egress.Proxy is not { } proxy) return await DialSiteAsync(site, cancellationToken, limit);
 
         await guard.EnsureProxiedAsync(site.Host, site.Port, cancellationToken);
-        var address = new DnsEndPoint(proxy.Address.IdnHost, proxy.Address.Port);
-        var stream = await DialProxyAsync(address, cancellationToken);
+        var stream = await DialProxyAsync(proxy, cancellationToken, limit);
 
-        return await OpenTunnelAsync(stream, proxy.Address, proxy.Credentials, site, cancellationToken);
+        try
+        {
+            return await WithinLimitAsync(
+                ct => OpenTunnelAsync(stream, proxy.Address, proxy.Credentials, site, ct), limit, cancellationToken);
+        }
+        catch (Exception exception) when (exception is TimeoutException or IOException)
+        {
+            throw HttpTunnel.Refused($"The proxy opened no connection to {site.Host}", exception);
+        }
     }
 
     /// <summary>A connection to a site: to an address just checked, or through the system proxy.</summary>
-    public async Task<Stream> DialSiteAsync(DnsEndPoint site, CancellationToken cancellationToken)
+    public Task<Stream> DialSiteAsync(
+        DnsEndPoint site, CancellationToken cancellationToken, TimeSpan? limit = null) =>
+        WithinLimitAsync(ct => ConnectToSiteAsync(site, ct), limit, cancellationToken);
+
+    private async Task<Stream> ConnectToSiteAsync(DnsEndPoint site, CancellationToken cancellationToken)
     {
         if (_systemProxy is not null)
         {
@@ -53,27 +71,61 @@ internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> 
     }
 
     /// <summary>
-    /// A connection to a proxy, which the owner chose and which may be private. One on the internet is reached through
-    /// the system proxy as well.
+    /// A connection to a proxy of the pool, which may be private only where the owner said so. One on the internet is
+    /// reached through the system proxy as well.
     /// </summary>
-    public async Task<Stream> DialProxyAsync(DnsEndPoint proxy, CancellationToken cancellationToken)
-    {
-        if (_systemProxy is not null && await IsPublicAsync(proxy, cancellationToken))
-            return await DialThroughAsync(_systemProxy, proxy, cancellationToken);
-
-        return await ConnectAsync(proxy.Host, proxy.Port, cancellationToken);
-    }
-
-    private async Task<bool> IsPublicAsync(DnsEndPoint proxy, CancellationToken cancellationToken)
+    public async Task<Stream> DialProxyAsync(
+        EgressProxy proxy, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
         try
         {
-            await guard.EnsureProxiedAsync(proxy.Host, proxy.Port, cancellationToken);
-            return true;
+            return await WithinLimitAsync(ct => ConnectToProxyAsync(proxy, ct), limit, cancellationToken);
         }
-        catch (FlintException)
+        catch (FlintException exception) when (exception.Error.Code is ErrorCode.BlockedAddress)
         {
-            return false;
+            throw Unreachable("The proxy's address is off limits: it is private or Flint's own", exception);
+        }
+        catch (TimeoutException exception)
+        {
+            throw Unreachable("The proxy did not accept a connection in time", exception);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            throw Unreachable("The proxy refused the connection or can't be reached", exception);
+        }
+    }
+
+    private async Task<Stream> ConnectToProxyAsync(EgressProxy proxy, CancellationToken cancellationToken)
+    {
+        var (host, port) = (proxy.Address.IdnHost, proxy.Address.Port);
+        var addresses = await guard.ResolveProxyAsync(host, proxy.MayBePrivate, cancellationToken);
+        if (_systemProxy is not null && addresses.All(guard.IsOpen))
+            return await DialThroughAsync(_systemProxy, new DnsEndPoint(host, port), cancellationToken);
+
+        return addresses.Count > 0
+            ? await ConnectAsync(addresses, port, cancellationToken)
+            : throw new SocketException((int)SocketError.HostNotFound);
+    }
+
+    private static FlintException Unreachable(string message, Exception cause) =>
+        new(
+            new FlintError(ErrorCode.ConnectionFailed, message),
+            new ProxyFaultException(ProxyFault.Unreachable, message, cause));
+
+    private async Task<Stream> WithinLimitAsync(
+        Func<CancellationToken, Task<Stream>> dial, TimeSpan? limit, CancellationToken cancellationToken)
+    {
+        var connectTimeout = TimeSpan.FromSeconds(options.CurrentValue.ConnectTimeoutSeconds);
+        using var timeout = new CancellationTokenSource(limit ?? connectTimeout, clock.Provider);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+
+        try
+        {
+            return await dial(either.Token);
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException(exception.Message, exception);
         }
     }
 
@@ -121,6 +173,11 @@ internal sealed class EgressNetwork(AddressGuard guard, IOptions<EgressOptions> 
         {
             await secure.AuthenticateAsClientAsync(authentication, cancellationToken);
             return secure;
+        }
+        catch (Exception exception) when (exception is AuthenticationException or IOException)
+        {
+            await secure.DisposeAsync();
+            throw Unreachable("No secure connection to the proxy: its certificate or TLS setup was refused", exception);
         }
         catch
         {

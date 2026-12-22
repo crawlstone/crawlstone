@@ -6,7 +6,8 @@ namespace Flint.Features.Fetching.Http;
 
 /// <summary>One request and its answer, whose connection is given back on every path.</summary>
 internal sealed class HttpExchange(
-    HttpEgressPool pool, RequestHeaders headers, BodyReader bodies, HostGate gate, RetryAfter retryAfter)
+    HttpEgressPool pool, EgressNetwork network, RequestHeaders headers, BodyReader bodies, HostGate gate,
+    RetryAfter retryAfter)
 {
     public async Task<HttpAnswer> GetAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
@@ -45,7 +46,7 @@ internal sealed class HttpExchange(
         using var response = await egress.SendAsync(message, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
-        EnsureProxyAgreed(visit, answer);
+        await EnsureOfSiteAsync(visit, answer, cancellationToken);
         CloseGateWhenAsked(answer);
         if (answer.Location is not null) return answer;
         if (visit.Purpose is FetchPurpose.Page) MediaTypes.EnsureReadable(answer.ContentType);
@@ -72,12 +73,15 @@ internal sealed class HttpExchange(
     }
 
     // Without a tunnel the proxy's own refusal arrives as if the site had answered
-    private static void EnsureProxyAgreed(HttpVisit visit, HttpAnswer answer)
+    private async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
     {
-        if (visit.Egress.Proxy is null || answer.StatusCode != 407) return;
+        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
+        if (answer.StatusCode is 407) throw HttpTunnel.WrongPassword();
+        if (answer.StatusCode is not (502 or 503 or 504)) return;
 
-        throw new FlintException(new FlintError(
-            ErrorCode.ConnectionFailed, $"The proxy refused its user or password for {visit.Url.IdnHost}"));
+        // Either can say so; a proxy that does not reach the site opens no tunnel to it either
+        var site = new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port);
+        await using var tunnel = await network.DialAsync(site, visit.Egress, cancellationToken);
     }
 
     private void CloseGateWhenAsked(HttpAnswer answer)

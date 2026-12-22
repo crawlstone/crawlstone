@@ -1,3 +1,4 @@
+using System.Globalization;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
@@ -86,10 +87,10 @@ public class SystemProxyTests : NetworkTestBase
     }
 
     [Theory]
-    [InlineData(403)]
-    [InlineData(407)]
-    [InlineData(502)]
-    public async Task Given_A_System_Proxy_That_Refuses_The_Fetch_Fails(int status)
+    [InlineData(403, "The proxy opened no connection to {0} (status 403)")]
+    [InlineData(407, "The proxy rejected the credentials")]
+    [InlineData(502, "The proxy opened no connection to {0} (status 502)")]
+    public async Task Given_A_System_Proxy_That_Refuses_The_Fetch_Fails(int status, string message)
     {
         // Arrange
         await using var proxy = new TestProxy
@@ -106,6 +107,6 @@ public class SystemProxyTests : NetworkTestBase
 
         // Assert
         host.Requests.Should().BeEmpty();
-        error.Message.Should().Be($"The egress proxy opened no connection to {host.Name} (status {status})");
+        error.Message.Should().Be(string.Format(CultureInfo.InvariantCulture, message, host.Name));
     }
 }

@@ -33,6 +33,14 @@ internal static class NetworkFailures
             _ => FailureStage.Final
         };
 
+    /// <summary>What the proxy did wrong, or null when it is not to blame.</summary>
+    public static ProxyFault? FaultOf(FlintException failure) =>
+        Chain(failure).OfType<ProxyFaultException>().FirstOrDefault()?.Fault;
+
+    /// <summary>Whether another proxy would have reached the site for all we know.</summary>
+    public static bool IsOfProxy(FlintException failure) =>
+        FaultOf(failure) is ProxyFault.Unreachable or ProxyFault.WrongPassword;
+
     // The check of a certificate throws by itself, an alert of the other side arrives as the cause
     private static bool IsUntrusted(FlintException failure) =>
         Chain(failure).OfType<AuthenticationException>().Any(exception => exception.InnerException is null);
@@ -42,7 +50,7 @@ internal static class NetworkFailures
         var chain = Chain(failure).ToList();
 
         return !HasError(chain, HttpRequestError.ConnectionError)
-            && !HasError(chain, HttpRequestError.ProxyTunnelError)
+            && !chain.OfType<ProxyFaultException>().Any()
             && !chain.OfType<TimeoutException>().Any();
     }
 
@@ -53,9 +61,6 @@ internal static class NetworkFailures
 
         if (chain.OfType<TimeoutException>().Any())
             return (ErrorCode.ConnectionFailed, $"The host {host} did not accept a connection in time");
-
-        if (HasError(chain, HttpRequestError.ProxyTunnelError))
-            return (ErrorCode.ConnectionFailed, $"The proxy opened no connection to {host}");
 
         return HasError(chain, HttpRequestError.ConnectionError)
             ? (ErrorCode.ConnectionFailed, $"The host {host} refused the connection or can't be reached")

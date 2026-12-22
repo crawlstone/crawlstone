@@ -24,6 +24,8 @@ internal static class StepResults
 
         if (failure.Error.Code is ErrorCode.Timeout) return StepResult.TimedOut;
 
+        if (NetworkFailures.IsOfProxy(failure) && IsProxied(rung)) return StepResult.ProxyDown;
+
         return NetworkFailures.StageOf(failure) switch
         {
             FailureStage.Final => StepResult.Final,
@@ -32,6 +34,8 @@ internal static class StepResults
             var stage => throw new InvalidOperationException($"No result for {stage}")
         };
     }
+
+    private static bool IsProxied(FetchRung rung) => rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser;
 
     // Without a type it may be one; a 204 says that there is nothing to show
     private static bool IsPage(FetchedPage page) =>

@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
@@ -19,7 +20,7 @@ public class PoolProxyTests : NetworkTestBase
         // Arrange
         await using var proxy = new TestProxy("flint", Pages.Secret);
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
-        var egress = Egress.Through(new EgressProxy(proxy.Address, "flint", Pages.Secret));
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
         var visit = VisitTo(isSecure ? host.SecureUrl("/") : host.Url("/"), egress) with
         {
             SkipTls = true
@@ -40,8 +41,8 @@ public class PoolProxyTests : NetworkTestBase
         await using var proxy = new TestProxy("flint", Pages.Secret);
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
         var follower = FollowerBehind(systemProxy: null);
-        var right = Egress.Through(new EgressProxy(proxy.Address, "flint", Pages.Secret));
-        var wrong = Egress.Through(new EgressProxy(proxy.Address, "flint", "wrong"));
+        var right = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
+        var wrong = Egress.Through(EgressProxies.At(proxy.Address, "flint", "wrong"));
         var insecure = VisitTo(host.SecureUrl("/"), right) with
         {
             SkipTls = true
@@ -65,7 +66,7 @@ public class PoolProxyTests : NetworkTestBase
         // Arrange
         await using var proxy = new TestProxy("flint", Pages.Secret);
         var host = Site.NewHost();
-        var egress = Egress.Through(new EgressProxy(proxy.Address, "flint", "wrong"));
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", "wrong"));
         var url = isSecure ? host.SecureUrl("/") : host.Url("/");
         var follower = FollowerBehind(systemProxy: null);
         var fetch = () => follower.FollowAsync(VisitTo(url, egress), EnterFreely, Ct) as Task;
@@ -81,7 +82,7 @@ public class PoolProxyTests : NetworkTestBase
         await using var system = new TestProxy();
         await using var proxy = new TestProxy();
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
-        var egress = Egress.Through(new EgressProxy(proxy.Address, null, null));
+        var egress = Egress.Through(EgressProxies.At(proxy.Address));
 
         // Act
         await FollowerBehind(system.Address).FollowAsync(VisitTo(host.Url("/"), egress), EnterFreely, Ct);
@@ -91,13 +92,86 @@ public class PoolProxyTests : NetworkTestBase
         system.Requests.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Given_A_Private_Proxy_Nobody_Allowed_It_Is_Not_Reached()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var egress = Egress.Through(new EgressProxy(proxy.Address, null, null));
+        var follower = FollowerBehind(systemProxy: null);
+        var fetch = () => follower.FollowAsync(VisitTo(Site.NewHost().Url("/"), egress), EnterFreely, Ct) as Task;
+
+        // Act
+        var error = await fetch.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        proxy.Requests.Should().BeEmpty();
+        error.Message.Should().Be("The proxy's address is off limits: it is private or Flint's own");
+    }
+
+    [Theory]
+    [InlineData(false, 407, ProxyFault.WrongPassword)]
+    [InlineData(true, 407, ProxyFault.WrongPassword)]
+    [InlineData(false, 502, ProxyFault.RefusedSite)]
+    [InlineData(true, 502, ProxyFault.RefusedSite)]
+    [InlineData(true, 403, ProxyFault.RefusedSite)]
+    public async Task Given_A_Proxy_That_Refuses_The_Fault_Is_Its_Own(bool isSecure, int status, ProxyFault expected)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            RefuseWith = status
+        };
+
+        var host = Site.NewHost();
+        var url = isSecure ? host.SecureUrl("/") : host.Url("/");
+
+        // Act
+        var fault = await FaultOfAsync(url, proxy.Address);
+
+        // Assert
+        fault.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("http", false)]
+    [InlineData("http", true)]
+    [InlineData("socks5", false)]
+    public async Task Given_A_Dead_Proxy_The_Site_Is_Not_Blamed(string scheme, bool isSecure)
+    {
+        // Arrange
+        var host = Site.NewHost();
+        var url = isSecure ? host.SecureUrl("/") : host.Url("/");
+
+        // Act
+        var fault = await FaultOfAsync(url, new Uri($"{scheme}://127.0.0.1:{DeadPorts.Next()}"));
+
+        // Assert
+        fault.Should().Be(ProxyFault.Unreachable);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Is_Down_Itself_Its_502_Is_Its_Own_Answer()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Status(502));
+        var visit = VisitTo(host.Url("/"), Egress.Through(EgressProxies.At(proxy.Address)));
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(502);
+    }
+
     [Theory]
     [MemberData(nameof(Refused))]
     public async Task Given_A_Refused_Host_A_Proxy_Of_The_Pool_Is_Not_Asked(string host)
     {
         // Arrange
         await using var proxy = new TestProxy();
-        var egress = Egress.Through(new EgressProxy(proxy.Address, null, null));
+        var egress = Egress.Through(EgressProxies.At(proxy.Address));
         var follower = FollowerBehind(systemProxy: null);
         var visit = VisitTo(new Uri($"http://{host}:{Site.Port}/"), egress);
         var fetch = () => follower.FollowAsync(visit, EnterFreely, Ct) as Task;
@@ -121,5 +195,14 @@ public class PoolProxyTests : NetworkTestBase
         // Assert
         text.Should().NotContain(Pages.Secret);
         text.Should().Contain("proxy.example:3128");
+    }
+
+    private async Task<ProxyFault?> FaultOfAsync(Uri url, Uri proxy)
+    {
+        var visit = VisitTo(url, Egress.Through(EgressProxies.At(proxy)));
+        var exception = await Record.ExceptionAsync(
+            () => FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct));
+
+        return NetworkFailures.FaultOf((FlintException)exception!);
     }
 }

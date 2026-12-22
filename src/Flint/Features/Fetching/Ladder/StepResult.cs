@@ -21,6 +21,9 @@ public enum StepResult
     // Chrome itself did not work
     NoBrowser,
 
+    // Nor the proxy, so the site was not asked
+    ProxyDown,
+
     // See `FailureStage`
     Final,
     Unreachable,

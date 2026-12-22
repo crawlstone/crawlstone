@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Sockets;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
-using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Fetching.Gateway;
 
@@ -12,7 +11,7 @@ namespace Flint.Features.Fetching.Gateway;
 /// dials its own (docs/plan/20-fetch-engine.md §4.3).
 /// </summary>
 internal sealed partial class EgressGateway(
-    EgressNetwork network, NetworkClock clock, IOptionsMonitor<FetchingOptions> options, ILogger<EgressGateway> logger)
+    EgressNetwork network, NetworkClock clock, ILogger<EgressGateway> logger)
     : IHostedService, IDisposable
 {
     // Until a connection can be accepted again, such as after the process ran out of handles
@@ -64,18 +63,10 @@ internal sealed partial class EgressGateway(
         if (target.Port == Port) throw new FlintException(new FlintError(
             ErrorCode.BlockedAddress, $"Flint doesn't connect to port {Port} of {target.IdnHost}"));
 
-        var limit = TimeSpan.FromSeconds(options.CurrentValue.ConnectTimeoutSeconds);
-        using var timeout = new CancellationTokenSource(limit, clock.Provider);
-        using var either = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-
         try
         {
             var site = new DnsEndPoint(target.IdnHost, target.Port);
-            return await network.DialAsync(site, egress, either.Token);
-        }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw NetworkFailures.TranslateDial(new TimeoutException(exception.Message, exception), target);
+            return await network.DialAsync(site, egress, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

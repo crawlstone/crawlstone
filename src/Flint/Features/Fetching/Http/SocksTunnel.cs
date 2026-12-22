@@ -32,7 +32,7 @@ internal static class SocksTunnel
 
         var answer = await ReadAsync(proxy, 4, cancellationToken);
         if (answer[1] != 0) throw HttpTunnel.Refused(
-            $"The egress proxy opened no connection to {target.Host} (SOCKS5 answer {answer[1]})");
+            $"The proxy opened no connection to {target.Host} (SOCKS5 answer {answer[1]})");
 
         await SkipBoundAddressAsync(proxy, answer[3], cancellationToken);
     }
@@ -48,11 +48,11 @@ internal static class SocksTunnel
         var choice = await ReadAsync(proxy, 2, cancellationToken);
         if (choice[1] == NoPassword) return;
         if (choice[1] != ByPassword || credentials is null)
-            throw HttpTunnel.Refused("The egress proxy asks for a password");
+            throw HttpTunnel.WrongPassword();
 
         await proxy.WriteAsync(CreateLogin(credentials), cancellationToken);
         var verdict = await ReadAsync(proxy, 2, cancellationToken);
-        if (verdict[1] != 0) throw HttpTunnel.Refused("The egress proxy refused its user or password");
+        if (verdict[1] != 0) throw HttpTunnel.WrongPassword();
     }
 
     private static byte[] CreateLogin(NetworkCredential credentials) =>
@@ -84,7 +84,7 @@ internal static class SocksTunnel
 
         return bytes.Length <= byte.MaxValue
             ? [(byte)bytes.Length, .. bytes]
-            : throw HttpTunnel.Refused("The egress proxy takes no name and no password over 255 bytes");
+            : throw HttpTunnel.Refused("The proxy takes no name and no password over 255 bytes");
     }
 
     private static async Task SkipBoundAddressAsync(Stream proxy, byte kind, CancellationToken cancellationToken)

@@ -26,7 +26,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
 
     internal HttpEgressPool PoolBehind(Uri? systemProxy, NetworkClock clock)
     {
-        var pool = new HttpEgressPool(NetworkBehind(systemProxy), clock, Options);
+        var pool = new HttpEgressPool(NetworkBehind(systemProxy, clock), clock, Options);
         _opened.Add(pool);
 
         return pool;
@@ -38,14 +38,16 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
         var gate = new HostGate(clock, Options);
         _opened.Add(gate);
 
+        var network = NetworkBehind(systemProxy, clock);
         var exchange = new HttpExchange(
             pool: PoolBehind(systemProxy, clock),
+            network: network,
             headers: new RequestHeaders(Options),
             bodies: new BodyReader(clock),
             gate: gate,
             retryAfter: new RetryAfter(clock));
 
-        return new RedirectFollower(NetworkBehind(systemProxy), exchange);
+        return new RedirectFollower(network, exchange);
     }
 
     internal static HttpVisit VisitTo(Uri url, Egress? egress = null) =>
@@ -54,7 +56,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
     internal static Task<IDisposable?> EnterFreely(Uri url, bool isNewOrigin, CancellationToken cancellationToken) =>
         Task.FromResult<IDisposable?>(null);
 
-    internal EgressNetwork NetworkBehind(Uri? systemProxy)
+    internal EgressNetwork NetworkBehind(Uri? systemProxy, NetworkClock clock)
     {
         var egress = new FixedOptions<EgressOptions>(new EgressOptions
         {
@@ -63,7 +65,7 @@ public abstract class NetworkTestBase : UnitTestBase, IAsyncLifetime
 
         var guard = new AddressGuard(Site.Resolver, new FixedMachine(), Options);
 
-        return new EgressNetwork(guard, egress);
+        return new EgressNetwork(guard, clock, egress, Options);
     }
 
     public virtual async ValueTask DisposeAsync()

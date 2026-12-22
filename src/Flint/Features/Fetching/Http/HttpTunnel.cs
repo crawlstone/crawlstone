@@ -19,14 +19,20 @@ internal static class HttpTunnel
         var status = await ReadStatusAsync(proxy, cancellationToken);
         if (status is >= 200 and < 300) return;
 
-        throw Refused($"The egress proxy opened no connection to {target.Host} (status {status})");
+        throw status == (int)HttpStatusCode.ProxyAuthenticationRequired
+            ? WrongPassword()
+            : Refused($"The proxy opened no connection to {target.Host} (status {status})");
     }
 
+    public static FlintException Refused(string message, Exception? cause = null) =>
+        Failure(ProxyFault.RefusedSite, message, cause);
+
+    public static FlintException WrongPassword() =>
+        Failure(ProxyFault.WrongPassword, "The proxy rejected the credentials", null);
+
     // The cause marks it as a site that was never reached
-    public static FlintException Refused(string message) =>
-        new(
-            new FlintError(ErrorCode.ConnectionFailed, message),
-            new HttpRequestException(HttpRequestError.ProxyTunnelError, message));
+    private static FlintException Failure(ProxyFault fault, string message, Exception? cause) =>
+        new(new FlintError(ErrorCode.ConnectionFailed, message), new ProxyFaultException(fault, message, cause));
 
     private static byte[] CreateRequest(DnsEndPoint target, NetworkCredential? credentials)
     {

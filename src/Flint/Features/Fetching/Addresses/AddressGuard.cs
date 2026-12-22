@@ -49,8 +49,26 @@ internal sealed class AddressGuard(
         if (addresses.Any(address => !IsOpen(address))) throw NotPublic(name);
     }
 
-    // Flint's own server is on the internet too, and what listens there takes a call from inside for a trusted one
-    private bool IsOpen(IPAddress address)
+    /// <summary>
+    /// The addresses of a proxy, none when its name is unknown here. Its port is the owner's choice, and so is a
+    /// private address where that one is allowed.
+    /// </summary>
+    public async Task<IReadOnlyList<IPAddress>> ResolveProxyAsync(
+        string host, bool mayBePrivate, CancellationToken cancellationToken)
+    {
+        var name = ParseHost(host);
+        var addresses = await LookUpOrNoneAsync(name, cancellationToken);
+
+        return mayBePrivate || addresses.All(IsOpen)
+            ? addresses
+            : throw NotPublic(name);
+    }
+
+    /// <summary>
+    /// Whether an address is public. Flint's own server is on the internet too, and what listens there takes a call
+    /// from inside for a trusted one.
+    /// </summary>
+    public bool IsOpen(IPAddress address)
     {
         var dialed = AddressRanges.Unwrap(address);
 

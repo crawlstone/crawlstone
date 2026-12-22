@@ -68,10 +68,11 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     private static bool IsProxySpent(LadderStep step) =>
         step switch
         {
-            { Rung: FetchRung.ProxyHttp } => step.Result is StepResult.BlockedFile or StepResult.Unreachable,
+            { Rung: FetchRung.ProxyHttp } => step.Result
+                is StepResult.BlockedFile or StepResult.Unreachable or StepResult.ProxyDown,
             { Rung: FetchRung.ProxyBrowser } => step.Result
                 is StepResult.Blocked or StepResult.BlockedFile
-                or StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut,
+                or StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut or StepResult.ProxyDown,
             _ => false
         };
 
