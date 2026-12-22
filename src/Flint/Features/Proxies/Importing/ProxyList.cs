@@ -4,9 +4,9 @@ namespace Flint.Features.Proxies.Importing;
 
 /// <summary>
 /// A pasted list, a proxy per line, in any of the forms sellers hand out: `host:port`, `host:port:user:password`,
-/// `user:password:host:port`, `user:password@host:port` or `host:port@user:password`, each also behind `http://`,
-/// `https://` or `socks5://`, or with commas, semicolons or tabs between the fields. Empty lines and those that start
-/// with `#` don't count.
+/// `user:password:host:port`, `user:password@host:port` or `host:port@user:password`, also with commas, semicolons or
+/// tabs between the fields. Behind `http://`, `https://` or `socks5://` the address follows the last `@`. A line whose
+/// login could be the address is refused. Empty lines and those that start with `#` don't count.
 /// </summary>
 public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<ProxyLineProblem> Problems)
 {

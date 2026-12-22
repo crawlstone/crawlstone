@@ -17,23 +17,26 @@ internal static partial class ProxyLineParser
     {
         var parts = line.Split("://", 2);
         var isUrl = parts.Length == 2 && Scheme().IsMatch(parts[0]);
-        if (!isUrl) return ResultOf(ReadingsOf(line), scheme);
+        if (!isUrl) return ResultOf(ReadLine(line), scheme);
 
-        var rest = ReadingsOfUrl(parts[1].TrimEnd('/'));
+        var rest = parts[1].TrimEnd('/');
+        var reading = rest.Contains('@')
+            ? ReadUrl(rest)
+            : ReadLine(rest);
 
         return parts[0].ToLowerInvariant() switch
         {
-            "http" => ResultOf(rest, ProxyScheme.Http),
-            "https" => ResultOf(rest, ProxyScheme.Https),
-            "socks5" or "socks5h" => ResultOf(rest, ProxyScheme.Socks5),
+            "http" => ResultOf(reading, ProxyScheme.Http),
+            "https" => ResultOf(reading, ProxyScheme.Https),
+            "socks5" or "socks5h" => ResultOf(reading, ProxyScheme.Socks5),
             _ => (null, "The scheme must be http, https or socks5.")
         };
     }
 
-    private static (ProxyDetails? Proxy, string? Problem) ResultOf(IReadOnlyList<Fields> readings, ProxyScheme scheme)
+    private static (ProxyDetails? Proxy, string? Problem) ResultOf(
+        (Fields? Fields, string? Problem) reading, ProxyScheme scheme)
     {
-        if (readings.Count == 0) return (null, Unknown);
-        if (Choose(readings) is not { } fields) return (null, Ambiguous);
+        if (reading.Fields is not { } fields) return (null, reading.Problem);
 
         var proxy = new ProxyDetails(scheme, fields.Host, fields.Port)
         {
@@ -45,25 +48,28 @@ internal static partial class ProxyLineParser
     }
 
     // A password of digits reads like a port, and a port is stored and shown in clear: better no proxy than that one
-    private static Fields? Choose(IReadOnlyList<Fields> readings)
-    {
-        var likely = readings.Where(reading => reading.HasLikelyHost).ToList();
-        var candidates = likely.Count > 0 ? likely : readings;
+    private static (Fields? Fields, string? Problem) ReadLine(string text) =>
+        ReadingsOf(text) switch
+        {
+            [] => (null, Unknown),
+            [{ MayMissItsPort: false } only] => (only, null),
+            _ => (null, Ambiguous)
+        };
 
-        return candidates is [{ MayBeSwapped: false } only]
-            ? only
-            : null;
+    // Behind a scheme the address follows the last @, and a special character of a password is written as its code
+    private static (Fields? Fields, string? Problem) ReadUrl(string text)
+    {
+        if (ReadBehindAt(text) is not { } fields) return (null, Unknown);
+
+        return IsLoginLikeAnAddress(text[..text.LastIndexOf('@')], fields)
+            ? (null, Ambiguous)
+            : (fields.Decoded(), null);
     }
 
-    // Only in a URL is a special character of a password written as its code
-    private static IReadOnlyList<Fields> ReadingsOfUrl(string text)
-    {
-        var readings = ReadingsOf(text);
-
-        return text.Contains('@')
-            ? [.. readings.Select(fields => fields.Decoded())]
-            : readings;
-    }
+    // Some write `http://host:port@user:password`, where a password would become the port
+    private static bool IsLoginLikeAnAddress(string login, Fields fields) =>
+        ReadingsOf(login).Any(other => other.User is not null && login.StartsWith(other.Host, StringComparison.Ordinal))
+        || (fields.IsUserLikelier && (fields.Password is null || Port().IsMatch(fields.Password)));
 
     private static IReadOnlyList<Fields> ReadingsOf(string text)
     {
@@ -134,7 +140,7 @@ internal static partial class ProxyLineParser
             ?? Endpoint($"{divided[^2]}:{divided[^1]}")?.WithLogin(divided[..^2]);
 
         // Alone, any sentence that ends in a number would read like that
-        return first is null && last is { HasLikelyHost: false }
+        return first is null && last is { IsHostPlain: true }
             ? []
             : [first, last];
 
@@ -159,6 +165,9 @@ internal static partial class ProxyLineParser
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9+.-]*$")]
     private static partial Regex Scheme();
 
+    [GeneratedRegex(@"^\d{1,5}$")]
+    private static partial Regex Port();
+
     [GeneratedRegex(@"^(?<host>\[[^\]]+\]|[^:\[\]\s,;@]+):(?<port>\d{1,5})$")]
     private static partial Regex HostAndPort();
 
@@ -170,13 +179,13 @@ internal static partial class ProxyLineParser
 
     private sealed record Fields(string Host, int Port, string? User, string? Password)
     {
-        public bool HasLikelyHost => IsLikeHost(Host);
+        public bool IsHostPlain => LikenessOf(Host) == 0;
 
-        // A line that misses the port reads as if the login were the address
-        public bool MayBeSwapped =>
-            User is not null
-            && !IsIp(Host)
-            && (IsIp(User) || (IsLikeHost(User) && (Password is null || !HasLikelyHost)));
+        public bool IsUserLikelier => User is not null && LikenessOf(User) > LikenessOf(Host);
+
+        // Then the login reads like the address and the other way round; only an IP address is no user for certain
+        public bool MayMissItsPort =>
+            User is { Length: > 0 } && !IsIp(Host) && (Password is null || IsUserLikelier);
 
         public Fields WithLogin(string[] login) =>
             login switch
@@ -204,8 +213,17 @@ internal static partial class ProxyLineParser
 
         private static string? Decoded(string? text) => text is null ? null : Uri.UnescapeDataString(text);
 
-        private static bool IsIp(string text) => IsLikeHost(text) && IPAddress.TryParse(text, out _);
+        // How much it looks like the address of a proxy rather than like a user
+        private static int LikenessOf(string text)
+        {
+            if (IsIp(text)) return 2;
 
-        private static bool IsLikeHost(string text) => text.Contains('.') || text.StartsWith('[');
+            return text.Contains('.')
+                ? 1
+                : 0;
+        }
+
+        private static bool IsIp(string text) =>
+            (text.Contains('.') || text.StartsWith('[')) && IPAddress.TryParse(text, out _);
     }
 }
