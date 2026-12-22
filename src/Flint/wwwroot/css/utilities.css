@@ -34,3 +34,10 @@
 .mono {
     font-family: var(--font-mono);
 }
+
+/* The sidebar's divider above the configuration pages; the group is rendered inside the sidebar and the phone sheet */
+.nav-configuration {
+    margin-block-start: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-top: var(--border-width) solid var(--sidebar-border);
+}

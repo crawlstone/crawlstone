@@ -1,11 +1,14 @@
-@* The pages, once in the sidebar and once in the phone's navigation sheet *@
-<SidebarGroup>
-    @foreach (var entry in NavEntries.All)
-    {
-        <SidebarItem @key="entry"
-                     Href="@entry.Href"
-                     Icon="entry.Icon"
-                     Label="@entry.Title"
-                     Active="entry.IsActiveAt(CurrentPath)" />
-    }
-</SidebarGroup>
+@* The pages, once in the sidebar and once in the phone's navigation sheet; a line parts the configuration pages *@
+@foreach (var group in NavEntries.All.GroupBy(entry => entry.IsConfiguration))
+{
+    <SidebarGroup @key="group.Key" Class="@(group.Key ? "nav-configuration" : null)">
+        @foreach (var entry in group)
+        {
+            <SidebarItem @key="entry"
+                         Href="@entry.Href"
+                         Icon="entry.Icon"
+                         Label="@entry.Title"
+                         Active="entry.IsActiveAt(CurrentPath)" />
+        }
+    </SidebarGroup>
+}

@@ -117,4 +117,20 @@ public class RelativeTimeTests : DataDisplayTestBase
 
     private IRenderedComponent<RelativeTime> RenderAt(DateTimeOffset at) =>
         Render<RelativeTime>(parameters => parameters.Add(time => time.At, at));
+
+    [Fact]
+    public void Given_The_Browser_Zone_The_Exact_Time_Reads_In_It()
+    {
+        // Arrange
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+        var at = new DateTimeOffset(2026, 3, 4, 10, 0, 0, TimeSpan.Zero);
+
+        // Act
+        var cut = Render<RelativeTime>(time => time
+            .Add(shown => shown.At, at)
+            .AddCascadingValue(zone));
+
+        // Assert
+        cut.Find("time").GetAttribute("title").Should().Be("4 Mar 2026, 15:30");
+    }
 }

@@ -74,12 +74,23 @@
 }
 
 /* Takes the bar's free width, so the controls after it stay at the end */
-.shell-user {
+.shell-topbar ::deep .shell-breadcrumbs {
     flex: 1;
     min-width: 0;
+}
+
+.shell-command-text {
     color: var(--muted-foreground);
-    font-size: var(--text-sm);
-    text-align: end;
+}
+
+::deep .shell-user {
+    max-width: var(--popover-width);
+    margin-block-end: var(--space-3);
+    font-weight: var(--font-medium);
+}
+
+::deep .sign-out {
+    width: 100%;
 }
 
 /* The one scroll container, below the top bar; positioned, so what is placed absolutely inside scrolls with it */
@@ -115,6 +126,12 @@
 
     .shell-topbar ::deep .shell-menu {
         display: inline-flex;
+    }
+
+    /* The button keeps its icon; a phone has no Ctrl key to name */
+    .shell-command-text,
+    .shell-topbar ::deep .shell-command .kbd-group {
+        display: none;
     }
 
     .shell-content {

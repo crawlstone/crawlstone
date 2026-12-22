@@ -39,4 +39,38 @@ public class ShellLayoutTests : ShellTestBase
         // Assert
         cut.Find(".shell-user").TextContent.Should().Be(UserName);
     }
+
+    [Fact]
+    public void Given_A_Page_Below_An_Entry_The_Trail_Leads_Back_To_The_Entry()
+    {
+        // Act
+        var cut = RenderShellAt("/jobs/42");
+
+        // Assert
+        cut.FindAll(".shell-breadcrumbs li").Select(item => item.TextContent.Trim()).Should().Equal("Jobs", "Details");
+        cut.Find(".shell-breadcrumbs a").GetAttribute("href").Should().Be("/jobs");
+    }
+
+    [Fact]
+    public void Shows_The_Configuration_Pages_In_A_Group_Of_Their_Own()
+    {
+        // Act
+        var cut = RenderShellAt(NavEntries.Home);
+
+        // Assert
+        cut.FindAll(".shell-sidebar .nav-configuration a")
+            .Select(link => link.GetAttribute("href"))
+            .Should()
+            .Equal("/api-keys", "/proxies", "/settings", "/audit-log");
+    }
+
+    [Fact]
+    public void Offers_The_Commands_With_Their_Key()
+    {
+        // Act
+        var cut = RenderShellAt(NavEntries.Home);
+
+        // Assert
+        cut.Find(".shell-command").GetAttribute("aria-keyshortcuts").Should().Be("Control+K");
+    }
 }

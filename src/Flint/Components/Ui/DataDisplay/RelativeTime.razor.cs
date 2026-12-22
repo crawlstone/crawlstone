@@ -22,6 +22,10 @@ public partial class RelativeTime : IDisposable
     [Inject]
     private TimeProvider Time { get; set; } = null!;
 
+    // The browser's zone, which the shell cascades; without it, the server's
+    [CascadingParameter]
+    private TimeZoneInfo? Zone { get; set; }
+
     /// <summary>The moment, in the past or the future.</summary>
     [Parameter, EditorRequired]
     public DateTimeOffset At { get; set; }
@@ -69,7 +73,7 @@ public partial class RelativeTime : IDisposable
 
     private string Local(string format)
     {
-        var local = TimeZoneInfo.ConvertTime(At, Time.LocalTimeZone);
+        var local = TimeZoneInfo.ConvertTime(At, Zone ?? Time.LocalTimeZone);
         return local.ToString(format, CultureInfo.CurrentCulture);
     }
 

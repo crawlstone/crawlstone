@@ -1,0 +1,35 @@
+@implements IAsyncDisposable
+
+<CommandPalette Title="Command palette" Items="Commands" @bind-Open="_paletteOpen" />
+<Dialog Title="Keyboard shortcuts" @bind-Open="_shortcutsOpen">
+    <div class="shortcuts">
+        <dl class="shortcut-list">
+            <div class="shortcut">
+                <dt>Open the command palette</dt>
+                <dd><KbdGroup><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup></dd>
+            </div>
+            <div class="shortcut">
+                <dt>Show this list</dt>
+                <dd><Kbd>?</Kbd></dd>
+            </div>
+            <div class="shortcut">
+                <dt>Close a dialog or menu</dt>
+                <dd><Kbd>Esc</Kbd></dd>
+            </div>
+            @foreach (var entry in NavEntries.All)
+            {
+                <div class="shortcut">
+                    <dt>Go to @entry.Title</dt>
+                    <dd>
+                        <KbdGroup>
+                            <Kbd>G</Kbd>
+                            <span class="shortcut-then">then</span>
+                            <Kbd>@char.ToUpperInvariant(entry.Shortcut)</Kbd>
+                        </KbdGroup>
+                    </dd>
+                </div>
+            }
+        </dl>
+        <Switch Checked="_singleKeys" CheckedChanged="SetSingleKeysAsync">Single-key shortcuts</Switch>
+    </div>
+</Dialog>
