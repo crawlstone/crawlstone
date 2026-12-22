@@ -30,6 +30,11 @@ public sealed partial class AuditLogPage : IDisposable
 
     private ElementReference _content;
 
+    private readonly Dictionary<Guid, ElementReference> _rows = [];
+
+    // The entry the keyboard goes to once the next render shows it
+    private Guid? _focus;
+
     [Inject]
     private IAuditReader Log { get; set; } = null!;
 
@@ -57,7 +62,13 @@ public sealed partial class AuditLogPage : IDisposable
             ? range
             : AllTime;
 
-    private bool IsNarrowed => !string.IsNullOrEmpty(Actor) || !string.IsNullOrEmpty(Area) || RangeValue != AllTime;
+    // An area the log doesn't have, from an old or mistyped link, filters nothing
+    private string? ChosenArea =>
+        Log.Areas.Contains(Area)
+            ? Area
+            : null;
+
+    private bool IsNarrowed => !string.IsNullOrEmpty(Actor) || ChosenArea is not null || RangeValue != AllTime;
 
     private IReadOnlyList<string> AreaValues => ["", .. Log.Areas];
 
@@ -76,7 +87,7 @@ public sealed partial class AuditLogPage : IDisposable
 
     protected override Task OnParametersSetAsync()
     {
-        var wanted = $"{Actor}\n{Area}\n{RangeValue}";
+        var wanted = $"{Actor}\n{ChosenArea}\n{RangeValue}";
         if (wanted == _shownFor) return Task.CompletedTask;
 
         _shownFor = wanted;
@@ -93,7 +104,7 @@ public sealed partial class AuditLogPage : IDisposable
         _filter = new AuditFilter
         {
             Actor = NullIfEmpty(Actor),
-            Area = NullIfEmpty(Area),
+            Area = ChosenArea,
             From = StartOf(RangeValue)
         };
         _entries = null;
@@ -120,6 +131,14 @@ public sealed partial class AuditLogPage : IDisposable
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is not { } entry) return;
+
+        _focus = null;
+        await _rows[entry].FocusAsync();
+    }
+
     // The button goes away with the next render, so the focus moves to what holds the content before that
     private async Task RetryAsync()
     {
@@ -142,6 +161,9 @@ public sealed partial class AuditLogPage : IDisposable
 
             _entries.AddRange(page);
             _hasOlder = page.Count == PageSize;
+
+            // The button goes away, so the first entry that came takes the focus, else the last one
+            if (!_hasOlder) _focus = page is [var first, ..] ? first.Id : last.Id;
         }
         catch (Exception) when (token.IsCancellationRequested)
         {

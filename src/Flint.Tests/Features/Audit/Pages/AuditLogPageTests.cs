@@ -109,6 +109,39 @@ public class AuditLogPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_The_Last_Older_Entries_The_First_That_Came_Is_Focused()
+    {
+        // Arrange
+        _log.Entries.AddRange(Enumerable.Range(1, 52).Select(number => Entry(number, Now, "Anna", $"change {number}")));
+        var cut = Render<AuditLogPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".audit-entry").Should().HaveCount(50));
+
+        // Act
+        cut.Find(".audit-older").Click();
+
+        // Assert
+        cut.WaitForAssertion(() => JSInterop.FocusCalls.Should().ContainSingle());
+        var entry = cut.FindAll(".audit-entry")[50];
+        JSInterop.FocusedReferenceId.Should().Be(entry.ReferenceId);
+        entry.GetAttribute("tabindex").Should().Be("-1");
+    }
+
+    [Fact]
+    public void Given_An_Unknown_Area_In_The_Address_It_Counts_As_No_Filter()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/audit-log?area=Nonsense");
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("Nothing was changed yet."));
+        cut.FindAll("button").Should().NotContain(button => button.TextContent.Trim() == "Clear filters");
+        _log.Asked[^1].Should().Be(new AuditFilter());
+    }
+
+    [Fact]
     public void Given_An_Unreadable_Log_It_Says_So_And_Tries_Again()
     {
         // Arrange

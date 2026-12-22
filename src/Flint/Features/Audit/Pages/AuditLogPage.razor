@@ -6,7 +6,7 @@
     <div class="audit-filters" role="search" aria-label="Filter the audit log">
         <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
                 Items="Ranges" ItemText="RangeLabel" Label="Time range" />
-        <Select TValue="string" Value="@(Area ?? "")" ValueChanged='value => ShowAsync("area", value)'
+        <Select TValue="string" Value="@(ChosenArea ?? "")" ValueChanged='value => ShowAsync("area", value)'
                 Items="AreaValues" ItemText='area => area.Length == 0 ? "All areas" : area' Label="Area" />
         <Select TValue="string" Value="@(Actor ?? "")" ValueChanged='value => ShowAsync("actor", value)'
                 Items="ActorValues" ItemText='actor => actor.Length == 0 ? "Everyone" : actor' Label="Who" />
@@ -53,7 +53,7 @@
                 <ol>
                     @foreach (var entry in day)
                     {
-                        <li @key="entry.Id" class="audit-entry">
+                        <li @key="entry.Id" @ref="_rows[entry.Id]" class="audit-entry" tabindex="-1">
                             <p class="audit-sentence">
                                 <strong>@AuditWords.ActorOf(entry)</strong> @entry.Action
                             </p>
