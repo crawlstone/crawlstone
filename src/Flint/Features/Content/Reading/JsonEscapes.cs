@@ -45,8 +45,7 @@ public static class JsonEscapes
         index + Length <= json.Length
         && json[index] == '\\'
         && json[index + 1] == 'u'
-        && ushort.TryParse(
-            json.AsSpan(index + 2, Length - 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code)
+        && ushort.TryParse(json.AsSpan(index + 2, Length - 2), NumberStyles.AllowHexSpecifier, null, out var code)
             ? (char)code
             : null;
 }
