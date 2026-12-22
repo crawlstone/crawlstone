@@ -1,4 +1,5 @@
 using JasperFx;
+using Npgsql;
 using Wolverine;
 
 namespace Flint.Infrastructure.Messaging;
@@ -10,6 +11,8 @@ public static class MessagingRegistration
         // Wolverine on Marten's database: transactions, durable local queues and the outbox
         public WebApplicationBuilder AddFlintMessaging(TimeSpan drainTimeout)
         {
+            builder.Services.AddSingleton(provider => NodeFiles.For(provider.GetRequiredService<NpgsqlDataSource>()));
+            builder.Services.AddHostedService<DeadNodes>();
             builder.Host.UseWolverine(options => Configure(options, drainTimeout));
             return builder;
         }
