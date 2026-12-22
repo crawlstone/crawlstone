@@ -57,6 +57,9 @@ src/Flint.Tests/              mirrors src/Flint; Testing/ and Support/ folders h
 deploy/, scripts/             container settings, scripts
 ```
 
+The component gallery is `/dev/ui` (Development only); `tools/qa/shots.js` and `tools/qa/keys.js` shoot and keyboard-check
+it and the shell against a running app (`tools/qa/serve.sh <port> <database>`; each file's head says how).
+
 **A new feature** adds `Features/<Feature>/<Feature>Registration.cs` with `Add<Feature>()` in an `extension` block and
 one line in `Features/FeatureRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
 (`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
@@ -148,3 +151,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   `PageScripts`, and bound every wait by the fetch's token.
 - Browser tests need a Chrome: `CHROME_PATH`, or the VM's `/opt/pw-browsers/chromium`. A page there that fetches a
   refused address with `no-cors` sees an opaque answer, the gateway's own 403, not an error.
+- `DataTableColumn.Width` is a percentage, not pixels: two large widths squeeze the other columns to nothing.
+- The shell cascades the browser's `TimeZoneInfo` to the page. Show a moment with `RelativeTime`, which reads it; the
+  server's own zone is UTC.
+- A page's words for an enum come from `Components/Words/EnumLabels.cs`; a new value needs its label there.
