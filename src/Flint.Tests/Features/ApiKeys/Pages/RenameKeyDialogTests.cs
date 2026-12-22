@@ -1,4 +1,5 @@
 using Flint.Infrastructure.Live;
+using Flint.Tests.Components.Ui.Overlays.Support;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 
 namespace Flint.Tests.Features.ApiKeys.Pages;
@@ -41,5 +42,29 @@ public class RenameKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         cut.Find("dialog input").GetAttribute("value").Should().Be(Key.Name.Updated);
         cut.Find("dialog button[type=submit]").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Rename")]
+    [InlineData("Change limit")]
+    public async Task Given_A_Key_Revoked_Meanwhile_Focus_Goes_To_The_Header_Button(string action)
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var cut = RenderPage();
+        var header = cut.HeaderButtonReference();
+        await cut.WaitForStateAsync(() => cut.FindAll("tbody tr").Count > 0, Timeouts.Render);
+        await cut.ChooseAsync(action);
+        await Keys.RevokeAsync(issued.Id, Member, Ct);
+        Feed.Publish(new LiveUpdate("api-keys"));
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(1));
+        await cut.WaitForStateAsync(() => cut.Table().Contains("Revoked"), Timeouts.Render);
+
+        // Act
+        await cut.ClickAsync("Cancel");
+        await cut.CloseDialogAsync();
+
+        // Assert
+        JSInterop.Assert.LastFocusOn(header);
     }
 }

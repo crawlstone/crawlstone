@@ -15,7 +15,9 @@
     @if (_failed)
     {
         <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The keys couldn't be read. Try again in a moment.">
-            <Action><Button Variant="ButtonVariant.Outline" OnClick="LoadFirstAsync">Try again</Button></Action>
+            <Action>
+                <Button @ref="_retryButton" Variant="ButtonVariant.Outline" OnClick="RetryAsync">Try again</Button>
+            </Action>
         </EmptyState>
     }
     else if (_keys is null)

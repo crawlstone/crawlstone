@@ -1,5 +1,6 @@
 using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Live;
+using Flint.Tests.Components.Ui.Overlays.Support;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 using Marten;
 using Microsoft.AspNetCore.Components;
@@ -142,5 +143,24 @@ public class ApiKeysPageTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
 
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll("#issue-key").Count == 1, Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_Another_Try_That_Helps_Focus_Goes_To_The_Header_Button()
+    {
+        // Arrange
+        await IssueAsync();
+        await using var hidden = await HiddenKeyTable.HideAsync(Store);
+        var cut = RenderPage();
+        var header = cut.HeaderButtonReference();
+        await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
+        await hidden.ShowAsync();
+
+        // Act
+        await cut.ClickAsync("Try again");
+        await cut.WaitForStateAsync(() => cut.FindAll("tbody tr").Count > 0, Timeouts.Render);
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(header), Timeouts.Render);
     }
 }

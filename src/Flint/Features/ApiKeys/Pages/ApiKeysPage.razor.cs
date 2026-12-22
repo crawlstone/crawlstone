@@ -29,6 +29,8 @@ public sealed partial class ApiKeysPage : IDisposable
 
     private Button? _issueButton;
 
+    private Button? _retryButton;
+
     private IReadOnlyList<ApiKeyOverview>? _keys;
 
     private Caller? _by;
@@ -40,6 +42,8 @@ public sealed partial class ApiKeysPage : IDisposable
     private bool _failed;
 
     private bool _isAsked;
+
+    private bool _isRetried;
 
     private bool _hasChanged;
 
@@ -108,6 +112,18 @@ public sealed partial class ApiKeysPage : IDisposable
         Navigation.NavigateTo(without, replace: true);
     }
 
+    // The button that was pressed is gone, so focus goes to its successor, or to the page's action once the keys show
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_isRetried) return;
+
+        _isRetried = false;
+        var next = _failed
+            ? _retryButton
+            : _issueButton;
+        if (next is not null) await next.FocusAsync();
+    }
+
     private LiveRefresh Follow(string topic, TimeSpan interval) =>
         new(Feed, Time, interval, ct => InvokeAsync(() => ReloadAsync(ct)), topic);
 
@@ -123,6 +139,12 @@ public sealed partial class ApiKeysPage : IDisposable
         {
             _failed = true;
         }
+    }
+
+    private async Task RetryAsync()
+    {
+        await LoadFirstAsync();
+        _isRetried = true;
     }
 
     // A list that was asked for later wins, whichever answers first
@@ -197,7 +219,7 @@ public sealed partial class ApiKeysPage : IDisposable
         dialog?.Action switch
         {
             KeyAction.Issue or KeyAction.Rotate => _hasChanged,
-            KeyAction.Revoke => TargetOf(dialog)?.Key.RevokedAt is not null,
+            KeyAction.Rename or KeyAction.Limit or KeyAction.Revoke => TargetOf(dialog)?.Key.RevokedAt is not null,
             _ => false
         };
 

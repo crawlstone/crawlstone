@@ -1,5 +1,6 @@
 using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Persistence;
+using Flint.Tests.Components.Ui.Overlays.Support;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,22 @@ public sealed class ApiKeysPageFailureTests : ApiKeysPageTestBase
         // Assert
         cut.Markup.Should().Contain("The keys couldn't be read.");
         cut.Markup.Should().Contain("Try again");
+    }
+
+    [Fact]
+    public async Task Given_Another_Try_That_Fails_Focus_Goes_To_The_New_Button()
+    {
+        // Arrange
+        var cut = RenderPage();
+        await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
+
+        // Act
+        await cut.ClickAsync("Try again");
+        await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
+
+        // Assert
+        var again = cut.ButtonOf("Try again").GetAttribute("blazor:elementReference");
+        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(again), Timeouts.Render);
     }
 
     protected override void Dispose(bool disposing)
