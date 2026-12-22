@@ -11,6 +11,8 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
 
     private const string StaysSilent = "The receiver has given no answer for too long.";
 
+    private const string Cancelled = "The job was cancelled.";
+
     public WebhookLane Lane { get; private set; } = lane;
 
     /// <summary>What this change gave up beside the deliveries it settled.</summary>
@@ -52,6 +54,18 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         await session.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>Gives up what waits, and removes the lane.</summary>
+    public async Task DropAsync(CancellationToken cancellationToken)
+    {
+        await GiveUpAsync(
+            delivery => delivery.JobId == Lane.Id && delivery.State == WebhookDeliveryState.Pending,
+            Cancelled,
+            cancellationToken);
+
+        session.Delete<WebhookLane>(Lane.Id);
+        await session.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task TakeAsync(Guid hold, DateTimeOffset until, CancellationToken cancellationToken)
     {
         session.Store(Lane.Taken(hold, until));
@@ -69,7 +83,8 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
 
         Lane = Lane.Released();
         if (results.Any(result => result.IsAnswered)) Lane = Lane.Heard();
-        else if (results.Any(result => result.IsSilence)) settled = await GoSilentAsync(settled, cancellationToken);
+        else if (!Lane.IsCancelled && results.Any(result => result.IsSilence))
+            settled = await GoSilentAsync(settled, cancellationToken);
 
         session.Store(Lane);
         session.Store<WebhookDelivery>(settled);

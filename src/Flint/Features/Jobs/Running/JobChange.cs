@@ -19,6 +19,8 @@ public sealed class JobChange(
 
     private readonly List<WebhookDelivery> _deliveries = [];
 
+    private bool _dropsDeliveries;
+
     public required DateTimeOffset Now { get; init; }
 
     public JobProgress Progress { get; private set; } = progress;
@@ -27,8 +29,8 @@ public sealed class JobChange(
 
     public IReadOnlyCollection<JobPage> Pages => _pages.Values;
 
-    /// <summary>Whether it has something for the job's webhook.</summary>
-    public bool TellsWebhook => _deliveries.Count > 0;
+    /// <summary>Whether it leaves something to do for whoever delivers the job's events.</summary>
+    public bool CallsSender => _dropsDeliveries || _deliveries.Count > 0;
 
     /// <summary>Tells the webhook of these events from now on, the start first.</summary>
     public void ReportTo(JobWebhook webhook)
@@ -112,7 +114,10 @@ public sealed class JobChange(
         Tell(WebhookEvent.Failed);
     }
 
-    /// <summary>The webhook hears nothing of it: a caller who cancels knows.</summary>
+    /// <summary>
+    /// The webhook hears nothing of it, since a caller who cancels knows, and nothing more of what waits: it may be the
+    /// wrong receiver. Takes the lock of the job's lane too.
+    /// </summary>
     public void Cancel(string by)
     {
         CancelOpenPages();
@@ -123,6 +128,19 @@ public sealed class JobChange(
             Completed: Progress.Completed,
             Failed: Progress.Failed,
             ExpiresAt: ExpiresAt));
+
+        if (Progress.WebhookEvents.Count > 0) DropDeliveries();
+    }
+
+    // What is on its way still gets its answer
+    private void DropDeliveries()
+    {
+        _dropsDeliveries = true;
+
+        session
+            .Patch<WebhookLane>(JobId)
+            .Set(lane => lane.IsCancelled, true)
+            .Set(lane => lane.RestsUntil, null);
     }
 
     internal async Task SaveAsync(CancellationToken cancellationToken)

@@ -116,10 +116,11 @@ public class WebhookDeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
         site.Answer = held.AnswerAsync;
         var id = await StartAsync(OneByOne(receiver.Webhook, site.Urls(2)));
         await held.Arrived.WaitAsync(Ct);
+        await WaitForDeliveriesAsync(id, AreDelivered);
 
         // Act
         await Canceller.CancelAsync(id, Member, Ct);
-        var deliveries = await WaitForDeliveriesAsync(id, AreDelivered);
+        var deliveries = await DeliveriesOfAsync(id);
 
         // Assert
         deliveries.Select(delivery => delivery.Event).Should().Equal(WebhookEvent.Started);

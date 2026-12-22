@@ -22,6 +22,9 @@ public sealed record WebhookLane
 
     public DateTimeOffset? RestsUntil { get; init; }
 
+    // Whoever takes the lane next gives up what waits, instead of sending it
+    public bool IsCancelled { get; init; }
+
     /// <summary>
     /// What everyone takes who writes or deletes the lane or its deliveries, or one of them saves what the other took
     /// away. Whoever needs the job's lock too takes that one first.

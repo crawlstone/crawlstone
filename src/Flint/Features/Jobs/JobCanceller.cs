@@ -1,4 +1,5 @@
 using Flint.Features.Jobs.Running;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.Callers;
 
 namespace Flint.Features.Jobs;
@@ -24,6 +25,7 @@ public sealed class JobCanceller(JobReader reader, JobChanges changes, RunningPa
         var change = await changes.LockAsync(session, id, cancellationToken);
         if (change is null) return;
 
+        await changes.LockAsync(session, WebhookLane.LockOf(id), cancellationToken);
         change.Cancel(by);
         await changes.SaveAsync(change, cancellationToken);
     }

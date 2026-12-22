@@ -63,7 +63,7 @@ public sealed class JobChanges(
         await change.SaveAsync(cancellationToken);
 
         JobsTelemetry.Changed(change);
-        if (change.TellsWebhook) webhooks.Call(change.JobId);
+        if (change.CallsSender) webhooks.Call(change.JobId);
         live.Publish(new LiveUpdate(LiveTopics.Jobs, change.JobId));
         live.Publish(new LiveUpdate(LiveTopics.Job(change.JobId), change.JobId));
     }

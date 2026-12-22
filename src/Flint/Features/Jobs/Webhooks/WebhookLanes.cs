@@ -41,6 +41,13 @@ internal sealed class WebhookLanes(
         var change = await OpenAsync(session, jobId, now, cancellationToken);
         if (change is null || !change.Lane.IsFree(now)) return null;
 
+        if (change.Lane.IsCancelled)
+        {
+            await change.DropAsync(cancellationToken);
+            Report(jobId, change.Loss);
+            return null;
+        }
+
         // Before its deliveries, which are all there once it has ended
         var progress = await session.LoadAsync<JobProgress>(jobId, cancellationToken);
         var due = await change.FindDueAsync(cancellationToken);
@@ -72,15 +79,18 @@ internal sealed class WebhookLanes(
         LogGivenUp(jobId, settled);
         JobsTelemetry.Delivered(settled);
         Report(jobId, change.Loss);
-        live.Publish(new LiveUpdate(LiveTopics.Job(jobId), jobId));
     }
 
     private void Report(Guid jobId, WebhookLoss? loss)
     {
-        if (loss is null) return;
+        if (loss is not null)
+        {
+            JobsTelemetry.GivenUp(loss.Count);
+            logger.LogWarning(
+                "Gave up {Count} waiting events of job {JobId}: {Reason}", loss.Count, jobId, loss.Reason);
+        }
 
-        JobsTelemetry.GivenUp(loss.Count);
-        logger.LogWarning("Gave up {Count} waiting events of job {JobId}: {Reason}", loss.Count, jobId, loss.Reason);
+        live.Publish(new LiveUpdate(LiveTopics.Job(jobId), jobId));
     }
 
     // The lane, which nobody else changes until the session ends; null when the job has none
