@@ -24,5 +24,8 @@ public enum StepResult
     // See `FailureStage`
     Final,
     Unreachable,
-    Broken
+    Broken,
+
+    // As `Broken` for this page, but a slow moment says nothing about the host
+    TimedOut
 }

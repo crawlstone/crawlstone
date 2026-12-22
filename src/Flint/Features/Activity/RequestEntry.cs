@@ -1,3 +1,4 @@
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 
@@ -51,6 +52,9 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     {
         if (exception is OperationCanceledException) Cancel();
         else Fail((exception as FlintException)?.Error ?? InternalError());
+
+        if (exception is FetchException { Attempts: var attempts })
+            _fetch ??= new RequestFetch(null, null, null, attempts);
     }
 
     /// <summary>What never reached the feature, or failed after it, shows in the answer's status alone.</summary>

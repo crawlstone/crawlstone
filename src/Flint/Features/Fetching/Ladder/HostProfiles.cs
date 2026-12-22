@@ -27,7 +27,10 @@ internal sealed class HostProfiles(IDocumentStore store, TimeProvider time, IOpt
         return new HostMemory(true, IsFreshStart(host) ? null : profile.Rung);
     }
 
-    /// <summary>Learns from the attempts of a fetch that is over.</summary>
+    /// <summary>
+    /// Learns from the attempts of a fetch that is over: which rung brought the page where a cheaper one was refused
+    /// or got nothing. A timeout teaches nothing, it may have been a slow moment or a long download.
+    /// </summary>
     public async Task LearnAsync(
         Uri url, HostMemory memory, IReadOnlyList<LadderStep> steps, CancellationToken cancellationToken)
     {
@@ -36,11 +39,15 @@ internal sealed class HostProfiles(IDocumentStore store, TimeProvider time, IOpt
 
         var fine = steps[^1] is { Result: StepResult.Ok } last ? last.Rung : (FetchRung?)null;
 
-        if (fine > steps[0].Rung)
+        if (fine > steps[0].Rung && steps.Any(IsLesson))
             await StoreAsync(HostOf(url), fine.Value, cancellationToken);
         else if (memory.IsKnown && (fine is FetchRung.Http || (memory.Start is { } start && fine != start)))
             await RemoveAsync(HostOf(url), cancellationToken);
     }
+
+    private static bool IsLesson(LadderStep step) =>
+        step.Result is StepResult.Blocked or StepResult.BlockedFile
+            or StepResult.Empty or StepResult.NeedsScript or StepResult.Broken;
 
     private bool IsFreshStart(string host)
     {

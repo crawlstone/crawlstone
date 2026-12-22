@@ -24,6 +24,26 @@ public class ClimbTests : UnitTestBase
         finish.Should().Throw<FlintException>().Where(failure => failure.Error.Code == ErrorCode.ConnectionFailed);
     }
 
+    [Theory]
+    [InlineData(1, ErrorCode.Timeout)]
+    [InlineData(30, ErrorCode.Unprocessable)]
+    public void Given_A_File_Nothing_Read_The_Climb_Ends_With_A_Failure(int seconds, ErrorCode expected)
+    {
+        // Arrange
+        using var deadline = new Deadline(TimeSpan.FromSeconds(seconds), new NetworkClock(TimeProvider.System), Ct);
+        var climb = new Climb(FetchRequests.Page(new Uri($"https://{SiteHosts.Shop}/")), HostMemory.None, deadline);
+        var attempt = new FetchAttempt(FetchRung.Browser, AttemptOutcome.Failed, "A file", null, TimeSpan.Zero);
+        var step = new LadderStep(FetchRung.Browser, StepResult.Download);
+        var finish = () => climb.Finish();
+
+        // Act
+        climb.Add(new AttemptReport(step, attempt, null, null));
+
+        // Assert
+        finish.Should().Throw<FetchException>().Where(failure => failure.Error.Code == expected);
+        finish.Should().Throw<FetchException>().Where(failure => failure.Attempts.Contains(attempt));
+    }
+
     private static AttemptReport Failed(FetchRung rung, StepResult result, ErrorCode code)
     {
         var failure = new FlintException(new FlintError(code, "It failed"));

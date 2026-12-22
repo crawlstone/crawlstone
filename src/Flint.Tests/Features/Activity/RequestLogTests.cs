@@ -236,4 +236,27 @@ public class RequestLogTests(ActivityFixture fixture) : ActivityTestBase(fixture
         record.Outcome.Should().Be(RequestOutcome.Failed);
         record.ErrorCode.Should().Be("too_large");
     }
+
+    [Fact]
+    public async Task Given_A_Fetch_That_Got_No_Page_Its_Attempts_Are_Recorded()
+    {
+        // Arrange
+        var id = Guid.Empty;
+        var attempt = new FetchAttempt(FetchRung.ProxyHttp, AttemptOutcome.Failed, "Down.", null, TimeSpan.Zero);
+        var cause = new FlintException(new FlintError(ErrorCode.ConnectionFailed, "Down."));
+
+        Func<Task> work = () => Log.RecordAsync<string>(RequestKind.Scrape, Member, entry =>
+        {
+            id = entry.Id;
+            throw new FetchException(cause, [attempt]);
+        });
+
+        // Act
+        await Record.ExceptionAsync(work);
+        var record = await Host.WaitForRecordAsync(id, Ct);
+
+        // Assert
+        record.ErrorCode.Should().Be("connection_failed");
+        record.Fetch.Should().BeEquivalentTo(new RequestFetch(null, null, null, [attempt]));
+    }
 }

@@ -35,6 +35,7 @@ public class LadderPlannerTests
     [InlineData(StepResult.EmptyFile, null)]
     [InlineData(StepResult.NeedsScript, FetchRung.Browser)]
     [InlineData(StepResult.Broken, FetchRung.Browser)]
+    [InlineData(StepResult.TimedOut, FetchRung.Browser)]
     [InlineData(StepResult.Unreachable, FetchRung.ProxyHttp)]
     [InlineData(StepResult.Final, null)]
     public void Given_A_Plain_Request_Its_Result_Decides_What_Follows(StepResult result, FetchRung? expected) =>
@@ -44,6 +45,7 @@ public class LadderPlannerTests
     [InlineData(StepResult.Ok, null)]
     [InlineData(StepResult.Blocked, FetchRung.ProxyBrowser)]
     [InlineData(StepResult.Broken, FetchRung.ProxyBrowser)]
+    [InlineData(StepResult.TimedOut, FetchRung.ProxyBrowser)]
     [InlineData(StepResult.Empty, null)]
     [InlineData(StepResult.Download, FetchRung.Http)]
     [InlineData(StepResult.NoBrowser, FetchRung.Http)]

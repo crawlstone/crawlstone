@@ -22,6 +22,8 @@ internal static class StepResults
         var isBrowser = rung is FetchRung.Browser or FetchRung.ProxyBrowser;
         if (isBrowser && failure.Error.Code is ErrorCode.Internal) return StepResult.NoBrowser;
 
+        if (failure.Error.Code is ErrorCode.Timeout) return StepResult.TimedOut;
+
         return NetworkFailures.StageOf(failure) switch
         {
             FailureStage.Final => StepResult.Final,

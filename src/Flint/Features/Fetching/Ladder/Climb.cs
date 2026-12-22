@@ -34,16 +34,19 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     public IReadOnlyList<EgressProxy> TriedProxies => _triedProxies;
 
-    /// <summary>The proxy the next proxied attempt takes.</summary>
+    /// <summary>The proxy the next proxied attempt takes, the same one until it did not help.</summary>
     public EgressProxy? Proxy { get; set; }
+
+    /// <summary>Whether that proxy can still help this page.</summary>
+    public bool HasProxy => Proxy is not null && !_triedProxies.Contains(Proxy);
 
     public Egress EgressOf(FetchRung rung) =>
         rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser
-            ? Egress.Through(Proxy!)
+            ? Egress.Through(Proxy ?? throw new InvalidOperationException($"{rung} without a proxy"))
             : Egress.Direct;
 
     public LadderSituation Situation(bool hasBrowser) =>
-        new(Request, hasBrowser, Proxy is not null)
+        new(Request, hasBrowser, HasProxy)
         {
             Steps = _steps,
             Remembered = memory.Start,
@@ -57,25 +60,42 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
         // A browser that isn't there says nothing about the site
         if (_failure is null || report.Step.Result is not StepResult.NoBrowser) _failure = report.Failure ?? _failure;
-        if (report.Step.Rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser) SkipProxy();
+        if (IsProxySpent(report.Step)) SkipProxy();
         if (report.Page is { } page && Rank(report.Step) >= Rank(_best?.Step)) _best = (page, report.Step);
     }
+
+    // A browser may still pass where a plain request through the same proxy was refused
+    private static bool IsProxySpent(LadderStep step) =>
+        step switch
+        {
+            { Rung: FetchRung.ProxyHttp } => step.Result is StepResult.BlockedFile or StepResult.Unreachable,
+            { Rung: FetchRung.ProxyBrowser } => step.Result
+                is StepResult.Blocked or StepResult.BlockedFile
+                or StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut,
+            _ => false
+        };
 
     /// <summary>Keeps this page from the proxy of the last attempt.</summary>
     public void SkipProxy() => _triedProxies.Add(Proxy!);
 
     public void ContinueWith(FetchRequest next) => _next = next;
 
-    /// <summary>The best page there is, or the last failure.</summary>
+    /// <summary>The best page there is, or the last failure as a `FetchException`.</summary>
     public FetchOutcome Finish()
     {
-        if (_best is not var (page, step)) throw _failure!;
+        if (_best is not var (page, step)) throw new FetchException(_failure ?? UnreadFile(), _attempts);
 
         return new FetchOutcome(page with { RequestedUrl = original.Url }, step.Rung, _attempts)
         {
             Warnings = [.. page.Warnings, .. WarningsAbout(page, step)]
         };
     }
+
+    // The browser found it, and nothing followed that could read it
+    private FlintException UnreadFile() =>
+        deadline.Remaining < LadderPlanner.LeastTime
+            ? new(new FlintError(ErrorCode.Timeout, "The address holds a file, and no time was left to read it"))
+            : new(new FlintError(ErrorCode.Unprocessable, "The address holds a file, which could not be read"));
 
     // The shell of an app says more than nothing, and that more than a refusal
     private static int Rank(LadderStep? step) =>

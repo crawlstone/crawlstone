@@ -63,7 +63,9 @@ internal static class LadderPlanner
             StepResult.BlockedFile or StepResult.Unreachable => FetchRung.ProxyHttp,
 
             // A browser had its turn, or can have none
-            StepResult.Blocked or StepResult.Broken when !CanTryBrowser(situation) => FetchRung.ProxyHttp,
+            StepResult.Blocked or StepResult.Broken or StepResult.TimedOut when !CanTryBrowser(situation) =>
+                FetchRung.ProxyHttp,
+
             _ when CanTryBrowser(situation) => FetchRung.Browser,
             _ => null
         };
@@ -77,8 +79,8 @@ internal static class LadderPlanner
 
             StepResult.Download => FetchRung.Http,
             StepResult.NoBrowser => WithoutBrowser(situation, FetchRung.Http),
-            StepResult.Blocked or StepResult.BlockedFile or StepResult.Broken or StepResult.Unreachable =>
-                FetchRung.ProxyBrowser,
+            StepResult.Blocked or StepResult.BlockedFile => FetchRung.ProxyBrowser,
+            StepResult.Broken or StepResult.TimedOut or StepResult.Unreachable => FetchRung.ProxyBrowser,
             _ => null
         };
 

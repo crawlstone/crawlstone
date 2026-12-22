@@ -74,6 +74,28 @@ public class HostProfilesTests(FetchingFixture fixture) : FetchingTestBase(fixtu
         after.IsKnown.Should().Be(isKept);
     }
 
+    [Theory]
+    [InlineData(StepResult.Blocked, true)]
+    [InlineData(StepResult.Empty, true)]
+    [InlineData(StepResult.NeedsScript, true)]
+    [InlineData(StepResult.Broken, true)]
+    [InlineData(StepResult.TimedOut, false)]
+    [InlineData(StepResult.Unreachable, false)]
+    public async Task Given_A_Rung_That_Helped_The_Host_Is_Learned_Only_From_What_The_Site_Did(
+        StepResult first, bool isLearned)
+    {
+        // Arrange
+        var url = Site.NewHost().Url("/");
+        var profiles = NewProfiles();
+
+        // Act
+        await profiles.LearnAsync(url, HostMemory.None, [new LadderStep(FetchRung.Http, first), Rendered], Ct);
+        var memory = await profiles.FindAsync(url, Ct);
+
+        // Assert
+        memory.IsKnown.Should().Be(isLearned);
+    }
+
     private HostProfiles NewProfiles() =>
         new(Host.Services.GetRequiredService<IDocumentStore>(), _time, new FixedOptions<FetchingOptions>(_options));
 }

@@ -73,20 +73,28 @@ internal sealed partial class PageFetcher(
 
     private static FlintException Unavailable(FetchRequest request)
     {
-        var missing = request.Proxy is ProxyUse.Always
-            ? "This request asks for a proxy, and none is available"
-            : "This request needs a browser, and none is available";
+        var error = request.Proxy is ProxyUse.Always
+            ? new FlintError(ErrorCode.InvalidRequest, "This request asks for a proxy, and none is available")
+            : new FlintError(ErrorCode.Unprocessable, "This request needs a browser, and none is available");
 
-        return new FlintException(new FlintError(ErrorCode.Unprocessable, missing));
+        return new FlintException(error);
     }
 
     private FetchRung? NextRung(Climb climb) => LadderPlanner.Next(climb.Situation(rungs.HasBrowser));
 
     private async Task PickProxyAsync(Climb climb)
     {
-        if (climb.Request.Proxy is ProxyUse.Never || climb.Deadline.HasPassed) return;
+        if (climb.Request.Proxy is ProxyUse.Never || climb.HasProxy) return;
 
-        climb.Proxy = await proxies.PickAsync(climb.Request, climb.TriedProxies, climb.Deadline.Token);
+        try
+        {
+            climb.Proxy = await proxies.PickAsync(climb.Request, climb.TriedProxies, climb.Deadline.Token);
+        }
+        catch (OperationCanceledException) when (climb.Steps.Count > 0 && climb.Deadline.HasPassed)
+        {
+            // What was found or what failed so far is the answer
+            climb.Proxy = null;
+        }
     }
 
     // A proxy that is down fails on robots.txt already, and must not stand for the site
@@ -164,7 +172,7 @@ internal sealed partial class PageFetcher(
         {
             var isLast = climb.Deadline.HasPassed;
             var error = TimedOut(isLast ? climb.Request.Timeout : time);
-            return Finish(Failed(StepResult.Broken, error.Message, new FlintException(error, exception)));
+            return Finish(Failed(StepResult.TimedOut, error.Message, new FlintException(error, exception)));
         }
 
         AttemptReport Failed(StepResult result, string reason, FlintException? failure) =>

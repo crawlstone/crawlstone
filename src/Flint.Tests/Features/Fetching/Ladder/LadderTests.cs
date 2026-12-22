@@ -174,7 +174,8 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 
         // Assert
         outcome.Rung.Should().Be(FetchRung.Browser);
-        outcome.Attempts[0].Reason.Should().Be("The page did not arrive within 3.2 seconds");
+        outcome.Attempts[0].Duration.Should().BeLessThanOrEqualTo(request.Timeout * 0.4 + TimeSpan.FromSeconds(1));
+        outcome.Attempts[0].Reason.Should().StartWith("The page did not arrive within ");
     }
 
     [Fact]
@@ -290,13 +291,8 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
         Proxies.Add(host.Name, proxy.Address);
 
-        var request = PageAt(host.Url("/")) with
-        {
-            Proxy = ProxyUse.Always
-        };
-
         // Act
-        var outcome = await Fetcher.FetchAsync(request, Ct);
+        var outcome = await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
 
         // Assert
         outcome.Rung.Should().Be(FetchRung.ProxyHttp);
@@ -313,18 +309,76 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
         Proxies.Add(host.Name, dead, good.Address);
 
-        var request = PageAt(host.Url("/")) with
+        // Act
+        var outcome = await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        good.Targets.Should().NotBeEmpty();
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+    }
+
+    [Fact]
+    public async Task Given_A_Request_That_Wants_A_Proxy_And_Only_A_Dead_One_It_Fails_As_Unreachable()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, new Uri($"socks5://127.0.0.1:{DeadPorts.Next()}"));
+        var fetch = () => Fetcher.FetchAsync(Proxied(host.Url("/")), Ct) as Task;
+
+        // Act & Assert
+        await fetch.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+        host.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Request_That_Wants_A_Proxy_And_None_It_Is_Invalid()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var fetch = () => Fetcher.FetchAsync(Proxied(host.Url("/")), Ct) as Task;
+
+        // Act & Assert
+        await fetch.Assert.FailsWithAsync(ErrorCode.InvalidRequest);
+        host.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Single_Proxy_And_A_Page_Its_Script_Fills_The_Browser_Takes_The_Same_Proxy()
+    {
+        // Arrange
+        await using var proxy = new TestSocksProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(App()));
+        Proxies.Add(host.Name, proxy.Address);
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Proxied(host.Url("/")), Ct);
+
+        // Assert
+        TextOf(outcome.Page).Should().Contain(Pages.Notice);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp, FetchRung.ProxyBrowser);
+    }
+
+    [Fact]
+    public async Task Given_A_Single_Proxy_And_A_File_Behind_A_Page_The_File_Is_Read_Through_It()
+    {
+        // Arrange
+        await using var proxy = new TestSocksProxy();
+        var host = Site.NewHost().Answer(
+            "/", SiteAnswers.Bytes(Encoding.UTF8.GetBytes(Pages.Secret), "application/octet-stream"));
+
+        Proxies.Add(host.Name, proxy.Address);
+        var request = Proxied(host.Url("/")) with
         {
-            Proxy = ProxyUse.Always
+            Needs = FetchNeeds.Plain with { Mode = BrowserMode.Always }
         };
 
         // Act
         var outcome = await Fetcher.FetchAsync(request, Ct);
 
         // Assert
-        outcome.Page.StatusCode.Should().Be(200);
-        good.Targets.Should().NotBeEmpty();
-        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+        TextOf(outcome.Page).Should().Be(Pages.Secret);
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyBrowser, FetchRung.ProxyHttp);
     }
 
     [Fact]
@@ -348,6 +402,12 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     private Task<FetchOutcome> FetchAsync(Uri url) => Fetcher.FetchAsync(PageAt(url), Ct);
+
+    private static FetchRequest Proxied(Uri url) =>
+        PageAt(url) with
+        {
+            Proxy = ProxyUse.Always
+        };
 
     private string App() => Scripted($"document.querySelector('#app').textContent = '{Pages.Notice}';");
 
