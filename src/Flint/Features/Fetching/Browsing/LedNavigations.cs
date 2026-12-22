@@ -15,8 +15,8 @@ internal sealed class LedNavigations
     private const string Listen =
         $$"""
         () => {
-            if (globalThis.isListening || window !== top) return;
-            globalThis.isListening = true;
+            if (window !== top) return;
+            if (globalThis.listen) return globalThis.listen();
 
             const fields = 'input:not([type=submit], [type=button], [type=image], [type=reset], [type=checkbox], '
                 + '[type=radio], [type=file], [type=color]), textarea';
@@ -32,19 +32,26 @@ internal sealed class LedNavigations
             };
 
             const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keypress', 'keyup'];
-            for (const type of types) addEventListener(type, begin, true);
-            addEventListener('formdata', event => {
+            const remember = event => {
                 if (!input) return;
                 form = event.target;
                 setTimeout(() => setTimeout(() => { form = null; }));
-            }, true);
-            navigation.addEventListener('navigate', event => {
+            };
+            const tell = event => {
                 const source = event.sourceElement;
                 const isOfForm = form && source && (source === form || source.form === form);
                 const { destination } = event;
                 if (destination.sameDocument || event.downloadRequest || !destination.url.startsWith('http')) return;
                 if (input || isOfForm) globalThis.{{Leading}}?.(destination.url);
-            });
+            };
+
+            // The same ones, so none is there twice; a document written anew has lost them
+            globalThis.listen = () => {
+                for (const type of types) addEventListener(type, begin, true);
+                addEventListener('formdata', remember, true);
+                navigation.addEventListener('navigate', tell);
+            };
+            globalThis.listen();
         }
         """;
 

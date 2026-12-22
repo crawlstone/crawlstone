@@ -61,7 +61,11 @@ internal sealed class PageInput(
             await FirstOf(selector).FocusAsync(options);
         }
 
-        await EnterAsync(type.Text, cancellationToken);
+        await using (var frames = new FramePause(page))
+        {
+            await EnterAsync(type.Text, frames, cancellationToken);
+        }
+
         await RestAsync(cancellationToken);
     }
 
@@ -77,11 +81,19 @@ internal sealed class PageInput(
 
     private async Task MoveAsync(string key, CancellationToken cancellationToken)
     {
+        await using var frames = new FramePause(page);
         using var hold = way.Hold();
 
         // Tab is the way into such a frame and out of it, and no text
-        if (key is "Tab" or "Shift+Tab") visit.Bounds.Check(cancellationToken);
-        else await CheckFocusAsync(hold, cancellationToken);
+        if (key is "Tab" or "Shift+Tab")
+        {
+            visit.Bounds.Check(cancellationToken);
+        }
+        else
+        {
+            await frames.StopAsync();
+            await CheckFocusAsync(hold, cancellationToken);
+        }
 
         await page.Keyboard.PressAsync(key);
     }
@@ -165,7 +177,7 @@ internal sealed class PageInput(
     }
 
     // A line break is typed as Enter, which sends a form. What follows it is for the same site as what came before
-    private async Task EnterAsync(string text, CancellationToken cancellationToken)
+    private async Task EnterAsync(string text, FramePause frames, CancellationToken cancellationToken)
     {
         var moves = way.Moves;
         var rest = text;
@@ -174,7 +186,7 @@ internal sealed class PageInput(
         {
             var end = rest.AsSpan().IndexOfAny('\r', '\n');
             var line = end < 0 ? rest : rest[..end];
-            if (line.Length > 0) await TypeAsync(line, cancellationToken);
+            if (line.Length > 0) await TypeAsync(line, frames, cancellationToken);
             if (end < 0) return;
 
             await LeadAsync(Enter, cancellationToken);
@@ -188,40 +200,29 @@ internal sealed class PageInput(
         navigations.PerformAsync(
             hold => CheckFocusAsync(hold, cancellationToken), () => page.Keyboard.PressAsync(key));
 
-    // Or another page that comes meanwhile gets the rest of the text; of the frames `FrameScreen` takes care
-    private async Task TypeAsync(string line, CancellationToken cancellationToken)
+    // Or another page that comes meanwhile gets the rest of the text, or a frame that takes the focus
+    private async Task TypeAsync(string line, FramePause frames, CancellationToken cancellationToken)
     {
         way.Forget();
         using var hold = way.Hold();
-        var screen = new FrameScreen(page);
-        var hiding = screen.HideAsync();
-        var showing = Task.FromResult(false);
+        await frames.StopAsync();
+        await CheckFocusAsync(hold, cancellationToken);
+        await page.Keyboard.TypeAsync(line);
 
-        try
-        {
-            await CheckAsync(hold, hiding, cancellationToken);
-            await page.Keyboard.TypeAsync(line);
-        }
-        finally
-        {
-            // Of a page that leaves meanwhile nobody waits for it
-            if (hiding.IsCompletedSuccessfully) showing = screen.ShowAsync();
-            await hold.FinishesAsync(showing);
-        }
-
-        if (showing.IsCompletedSuccessfully && await showing)
+        // The page itself may have given it to one
+        var isAtHome = FrameFocus.IsAtHomeAsync(page);
+        if (await hold.FinishesAsync(isAtHome) && !await isAtHome)
             throw new PageStrayedException(PageStrayedException.FocusInFrame);
     }
 
-    private Task CheckFocusAsync(PageHold hold, CancellationToken cancellationToken) =>
-        CheckAsync(hold, new FrameScreen(page).IsClearAsync(), cancellationToken);
-
     // Whether the focus is where the key belongs, asked while the page is held
-    private async Task CheckAsync(PageHold hold, Task<bool> isClear, CancellationToken cancellationToken)
+    private async Task CheckFocusAsync(PageHold hold, CancellationToken cancellationToken)
     {
         if (visit.Bounds.HasStrayed) throw new PageStrayedException();
-        if (!await hold.FinishesAsync(isClear)) throw new PageStrayedException();
-        if (!await isClear) throw new PageStrayedException(PageStrayedException.FocusInFrame);
+
+        var isAtHome = FrameFocus.IsAtHomeAsync(page);
+        if (!await hold.FinishesAsync(isAtHome)) throw new PageStrayedException();
+        if (!await isAtHome) throw new PageStrayedException(PageStrayedException.FocusInFrame);
 
         visit.Bounds.Check(cancellationToken);
     }

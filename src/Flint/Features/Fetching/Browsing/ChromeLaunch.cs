@@ -14,6 +14,9 @@ internal static class ChromeLaunch
     private const string NothingFetchedAhead =
         "PrefetchUseContentRefactor:cacheable_duration/0/prefetch_timeout_ms/1";
 
+    // Else a frame of another host of the same domain shares the page's process, where `FramePause` can't stop it alone
+    private const string ProcessPerOrigin = "OriginKeyedProcessesByDefault";
+
     // Chrome takes the argument once, and Playwright's own stands in front of this one
     private const string FeaturesOfPlaywright = "CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies";
 
@@ -26,7 +29,7 @@ internal static class ChromeLaunch
         "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
         "--disable-quic",
 
-        $"--enable-features={NothingFetchedAhead},{FeaturesOfPlaywright}"
+        $"--enable-features={NothingFetchedAhead},{ProcessPerOrigin},{FeaturesOfPlaywright}"
     ];
 
     // Chrome runs what strangers wrote, and Flint's environment holds its secrets

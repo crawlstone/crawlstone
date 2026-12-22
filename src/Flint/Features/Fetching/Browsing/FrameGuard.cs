@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
-/// Keeps every key out of the frames of other sites, also where `FrameScreen` doesn't reach. Any of them can take the
+/// Keeps every key out of the frames of other sites, also where `FramePause` doesn't reach. Any of them can take the
 /// focus at any moment, so the frame itself lets no key in: its first listener takes each away before a script or a
 /// field there gets it. Playwright adds it to every frame before the frame's own scripts. Writing a document anew
 /// takes all listeners off, so what does that puts this one back. Only Tab passes: it is no text, and the way out of

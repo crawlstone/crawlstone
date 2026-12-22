@@ -261,9 +261,10 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
 
     // Such a child runs no script, so no guard either, but the frame around it listens there
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Given_A_Frame_With_A_Child_Without_Scripts_It_Gets_No_Key(bool isClosed)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Given_A_Frame_With_A_Child_Without_Scripts_It_Gets_No_Key(bool isClosed, bool isOfDomain)
     {
         // Arrange
         const string child =
@@ -275,12 +276,14 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
                     const inner = child.contentDocument;
                     inner.addEventListener('keydown', event => tell(event.key), true);
                     inner.addEventListener('input', () => tell('value'), true);
-                    onmessage = () => { own.focus(); inner.querySelector('#field').focus(); };
+                    onmessage = () => { child.contentWindow.focus(); inner.querySelector('#field').focus(); };
                 };
             </script>
             """;
 
-        var other = NewSite().Answer("/", SiteAnswers.Html(child));
+        var host = isOfDomain ? Fixture.Site.Host(SiteHosts.TrustedLogin) : NewSite();
+        var other = host.Answer("/", SiteAnswers.Html(child));
+        var before = other.Got.Count;
         var root = isClosed ? "host.attachShadow({ mode: 'closed' })" : "host";
         var tells =
             $$"""
@@ -293,15 +296,17 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
             </script>
             """;
 
-        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + tells));
+        var site = isOfDomain ? Fixture.Site.Host(SiteHosts.TrustedShop) : NewSite();
+        var typedBefore = site.Got.Count;
+        site.Answer("/", SiteAnswers.Html(LoginSite.Html + tells));
         var typed = new TypeAction { Selector = "#user", Text = Long };
 
         // Act
         await ScrapeAsync(site, new WaitAction { Milliseconds = 500 }, typed);
 
         // Assert
-        other.Got.Should().BeEmpty();
-        site.Got.Count(key => key == "a").Should().Be(Letters);
+        other.Got.Skip(before).Should().BeEmpty();
+        site.Got.Skip(typedBefore).Count(key => key == "a").Should().Be(Letters);
     }
 
     [Fact]
@@ -322,18 +327,57 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_Frames_On_The_Page_They_Are_Shown_Again_Behind_The_Text()
+    public async Task Given_An_Embedded_Page_Of_Another_Site_With_The_Focus_It_Gets_No_Key()
     {
         // Arrange
-        const string style = "document.querySelector('iframe').getAttribute('style') ?? ''";
-        var html = $"{LoginSite.Html}<iframe style=\"display: block\" srcdoc=\"frame\"></iframe>";
-        var site = NewSite().Answer("/", SiteAnswers.Html(html));
+        const string takes = "<script>password.focus()</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + takes));
+        var embed = $"<embed type=\"text/html\" src=\"{other.Url("/")}\">";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{embed}"));
 
         // Act
-        var result = await ScrapeAsync(site, Password, new ScriptAction { Source = style });
+        var result = await ScrapeAsync(site, Typed("abc"));
 
         // Assert
-        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("display: block;");
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type) did not run"));
+    }
+
+    // A frame that stands still for the text has to go on behind it, its timers included
+    [Fact]
+    public async Task Given_A_Frame_Of_Another_Site_Its_Scripts_Go_On_Behind_The_Text()
+    {
+        // Arrange
+        const string beats = "<script>setInterval(() => parent.postMessage('', '*'), 50)</script>";
+        const string counts = "<script>onmessage = () => { password.title = Number(password.title) + 1 }</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(beats));
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + counts + FrameOf(other)));
+        var reads = new ScriptAction { Source = "Number(document.querySelector('#password').title)" };
+
+        // Act
+        var result = await ScrapeAsync(site, Password, reads, new WaitAction { Milliseconds = 500 }, reads);
+
+        // Assert
+        var beaten = result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
+        result.Warnings.Should().BeEmpty();
+        beaten[1].Should().BeGreaterThan(beaten[0]);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Wrote_Itself_Anew_A_Click_Still_Leads_To_Another_Site()
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var link = $"<a id=go href={other.Url("/")}>Login</a>";
+        var writes = $"onload = () => {{ document.open(); document.write('<h1>Shop</h1>{link}'); document.close(); }}";
+        var site = NewSite().Answer("/", SiteAnswers.Html($"<script>{writes}</script>"));
+
+        // Act
+        var result = await ScrapeAsync(site, new ClickAction { Selector = "#go" }, Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        other.Got.Should().BeEquivalentTo(["a", "b", "c"]);
     }
 
     // A page's first listener can lead the caller there, ahead of any other
