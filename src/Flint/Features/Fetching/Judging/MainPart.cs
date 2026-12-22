@@ -2,17 +2,22 @@ namespace Flint.Features.Fetching.Judging;
 
 /// <summary>
 /// Follows what a page has of its own while the scanner goes through it: the text and the elements of its `main`, and
-/// the running text beside menus, header and footer.
+/// the running text beside menus, header and footer. Without a `main` the elements beside them count.
 /// </summary>
-internal sealed class MainPart(bool isExpected)
+internal sealed class MainPart(bool hasMain)
 {
     // With more a sentence is no placeholder
     private const int MostOfPlaceholder = 100;
 
+    // A page without a `main` and with less than this is short, not framed
+    private const int LeastFrame = 200;
+
+    private static readonly HashSet<string> Links = new(["a", "button"], StringComparer.Ordinal);
+
     private static readonly HashSet<string> Menus = new(["nav", "dialog"], StringComparer.Ordinal);
 
     private static readonly HashSet<string> Frames =
-        new(["nav", "dialog", "header", "footer", "aside", "a", "button"], StringComparer.Ordinal);
+        new(["nav", "dialog", "header", "footer", "aside"], StringComparer.Ordinal);
 
     // What one can read, follow or fill in
     private static readonly HashSet<string> Offers =
@@ -28,25 +33,29 @@ internal sealed class MainPart(bool isExpected)
 
     private int _text;
 
-    private bool _isSeen;
-
     private bool _hasOffer;
 
     private bool IsInMain => _open.GetValueOrDefault("main") > 0;
 
     /// <summary>Whether the rest of the page can change nothing about it.</summary>
-    public bool IsDecided => !isExpected || _hasOffer || _text >= MostOfPlaceholder;
+    public bool IsDecided => _hasOffer || _text >= MostOfPlaceholder;
 
-    /// <summary>Whether the main part is there and holds a mere sentence, if anything.</summary>
-    public bool IsPlaceholder => _isSeen && !IsDecided;
+    /// <summary>Whether the page has a frame, and of its own a mere sentence, if anything.</summary>
+    public bool IsPlaceholder(int characters) => !IsDecided && (hasMain || characters >= LeastFrame);
 
     /// <summary>Goes into an element; a picture that is part of the page itself only holds a place.</summary>
     public void Enter(string name, bool isPlace)
     {
-        if (name == "main") _isSeen = true;
-        if (IsInMain && !IsInside(Menus) && Offers.Contains(name) && !isPlace) _hasOffer = true;
-        if (name == "main" || Frames.Contains(name)) _open[name] = _open.GetValueOrDefault(name) + 1;
+        if (!isPlace && IsOffer(name)) _hasOffer = true;
+        if (name != "main" && !Frames.Contains(name) && !Links.Contains(name)) return;
+
+        _open[name] = _open.GetValueOrDefault(name) + 1;
     }
+
+    // Links beside the main part are a menu, whatever holds them
+    private bool IsOffer(string name) =>
+        Offers.Contains(name)
+        && (IsInMain ? !IsInside(Menus) : !hasMain && !IsInside(Frames) && !Links.Contains(name));
 
     public void Leave(string name)
     {
@@ -55,7 +64,11 @@ internal sealed class MainPart(bool isExpected)
 
     public void Count(int characters)
     {
-        if (!IsInside(IsInMain ? Menus : Frames)) _text += characters;
+        var isFrame = IsInMain
+            ? IsInside(Menus)
+            : IsInside(Frames) || IsInside(Links);
+
+        if (!isFrame) _text += characters;
     }
 
     private bool IsInside(HashSet<string> names) =>

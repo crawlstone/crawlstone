@@ -64,7 +64,7 @@ internal sealed partial class HtmlScanner(string html)
             HasImage = _hasImage,
             RunsScript = _runsScript,
             HasParagraph = _hasParagraph,
-            HasPlaceholder = _main.IsPlaceholder,
+            HasPlaceholder = _main.IsPlaceholder(_visible),
             HasEmptyRoot = _hasEmptyRoot,
             AsksForScript = _asksForScript,
             VisibleCharacters = _visible,
@@ -143,12 +143,9 @@ internal sealed partial class HtmlScanner(string html)
         if (name == "meta") ReadMeta(tag);
         if (name is "img" or "svg" or "picture" or "video" or "canvas") _hasImage = true;
         if (IsAppRoot(name, tag) && IsEmptyFrom(_position)) _hasEmptyRoot = true;
-        if (!HiddenElements.Contains(name))
-        {
-            _hidden.Enter(name, IsHidden(tag), _visible);
-            if (!_hidden.IsOpen) _main.Enter(name, name == "img" && IsPlace(tag));
-            return;
-        }
+        if (!HiddenElements.Contains(name)) _hidden.Enter(name, IsHidden(tag), _visible);
+        if (!_hidden.IsOpen) _main.Enter(name, name == "img" && IsPlace(tag));
+        if (!HiddenElements.Contains(name)) return;
 
         var content = SkipContent(name);
         if (name == "script" && IsInline(tag)) _scriptText += ScriptText.CountIn(content);

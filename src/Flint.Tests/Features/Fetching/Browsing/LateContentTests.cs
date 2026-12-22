@@ -35,6 +35,8 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<div id=\"root\"></div><p>Loading, please wait</p>")]
     [InlineData("<div id=\"root\"></div><h1>Shop</h1><a href=\"/\">Home</a>")]
     [InlineData(Veil + "<div id=\"__nuxt\"><div>Loading...</div></div>")]
+    [InlineData("<nav><a href=\"/\">Home</a></nav><main>Loading\n            this page\n            for you\n"
+        + "            in a moment\n            please wait\n            a little</main>")]
     [InlineData("<main id=\"content\">Einen Moment noch</main>")]
     [InlineData("<h1>Shop</h1><main aria-busy=\"true\"></main>")]
     [InlineData("<h1>Shop</h1><progress></progress>")]
@@ -106,6 +108,10 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<nav>", "</nav><main><iframe srcdoc=\"<h1>Shop</h1>\"></iframe></main>")]
     [InlineData("<div class=\"menu\">", "</div><h1>Shop</h1><p>Geschlossen</p>")]
     [InlineData("<h1>Verzeichnis</h1><div>", "</div>")]
+    [InlineData("<div>", "</div><a href=\"/a\"><h2>Kabine</h2></a><a href=\"/b\"><h2>Sessel</h2></a>")]
+    [InlineData("<div>", "</div><a href=\"/a\"><img src=\"/a.png\"></a><a href=\"/b\"><img src=\"/b.png\"></a>")]
+    [InlineData("<div>", "</div><article class=\"category-cookies cookie-post\">" + Imprint + "</article>")]
+    [InlineData("<nav>", "</nav><form><h1>Suche</h1><select name=\"matches\"></select><input name=\"localName\"></form>")]
     [InlineData("<aside>", "</aside><section><header><h1>todos</h1><input></header><main></main></section>")]
     [InlineData("<main>", "</main>")]
     [InlineData("<body class=\"nav menu\"><p>" + Imprint + "</p><div>", "</div>")]
@@ -185,6 +191,22 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     {
         // Act
         var page = await LoadAsync(PageAt(Late("<h1>Shop</h1><a href=\"/\">Home</a>" + Spinner, 60_000)));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_An_Ornament_Beside_The_Content_Of_A_Page_That_Never_Rests_The_Page_Is_Finished()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/tick", SiteAnswers.Status(204))
+            .Answer("/", SiteAnswers.Html(
+                $"<body><h1>Shop</h1>{Spinner}<script>setInterval(() => fetch('/tick'), 50)</script></body>"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
 
         // Assert
         page.IsUnfinished.Should().BeFalse();

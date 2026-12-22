@@ -2,11 +2,12 @@ namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
 /// How much text a page shows, whether its script had yet to write it, and whether it may, which a page of one
-/// sentence leaves open. A thin one has so little of its own that a script still at work may bring more.
+/// sentence leaves open. Beside content something can turn or hold a place, and a thin page has so little of its own
+/// that a script still at work may bring more.
 /// </summary>
-internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwritten, bool IsThin)
+internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwritten, bool HasOrnament, bool IsThin)
 {
-    public bool IsWaiting => IsUnwritten || MayBeUnwritten;
+    public bool IsWaiting => IsUnwritten || MayBeUnwritten || HasOrnament;
 
     /// <summary>
     /// Reads it from the page, where the first argument is as much text as needs no further question. What counts is
@@ -36,15 +37,22 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const signs = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), progress:not([value])';
           const drawings = 'animate[repeatCount="indefinite"], animateTransform[repeatCount="indefinite"]';
           const frameName = /^(?:top|main|site|page)?[-_]?(?:nav|navi|navbar|navigation|menu|header|footer|sidebar)$/i;
-          const consentName = /cookie|consent/i;
+          const consentName = /^(?:cookie|consent)/i;
 
           const body = document.body;
-          const written = text => ({ text, isUnwritten: false, mayBeUnwritten: false, isThin: false });
+          const state = { isUnwritten: false, mayBeUnwritten: false, hasOrnament: false, isThin: false };
+          const written = text => ({ ...state, text });
           if (!body) return written(0);
 
+          // A field of a form can take the name of anything the form itself says
+          const isForm = node => Object.prototype.toString.call(node) === '[object HTMLFormElement]';
+          const childrenOf = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
+
           const textIn = element => (element.innerText ?? '').trim().length;
+          const text = textIn(body);
           const isShown = element =>
-            element.checkVisibility({ visibilityProperty: true }) || getComputedStyle(element).display === 'contents';
+            Element.prototype.checkVisibility.call(element, { visibilityProperty: true })
+            || getComputedStyle(element).display === 'contents';
           const isLarge = element => {
             const box = element.getBoundingClientRect();
             // One in the page's own address holds the place of the real one, or hides the page meanwhile
@@ -60,7 +68,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           };
           const isNamedFrame = element => {
             const names = [element.id, ...element.classList];
-            if (names.some(name => consentName.test(name))) return true;
+            const isNotice = names.some(name => consentName.test(name)) && !element.closest('article');
+            if (isNotice && textIn(element) * 2 <= text) return true;
             if (!names.some(name => frameName.test(name))) return false;
             const links = [...element.querySelectorAll('a, button')].reduce((sum, link) => sum + textIn(link), 0);
             return links * 2 >= textIn(element);
@@ -78,11 +87,16 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
           const readOwn = () => {
             const own = { text: 0, hasMain: false, hasFrame: false, inMain: [], beside: [] };
-            const waiting = [[body, false]];
+            const waiting = [[body, false, false]];
             while (waiting.length > 0 && own.text < enough) {
-              const [node, inMain] = waiting.pop();
+              const [node, inMain, inLink] = waiting.pop();
+              if (isForm(node)) {
+                const fields = isShown(node) ? [...childrenOf.call(node)] : [];
+                for (const field of fields.reverse()) waiting.push([field, inMain, inLink]);
+                continue;
+              }
               if (node.nodeType === Node.TEXT_NODE) {
-                own.text += node.data.trim().length;
+                if (!inLink) own.text += node.data.trim().replace(/\s+/g, ' ').length;
                 continue;
               }
               if (node.nodeType === Node.ELEMENT_NODE) {
@@ -96,16 +110,16 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               own.hasMain ||= isInMain;
               if (node.nodeType === Node.ELEMENT_NODE) (isInMain ? own.inMain : own.beside).push(node);
 
-              // Links beside the main part are a menu, whatever holds them
-              if (!isInMain && node.nodeType === Node.ELEMENT_NODE && node.matches('a, button')) continue;
+              // The words of links beside the main part are a menu's, whatever holds them
+              const isLink = node.nodeType === Node.ELEMENT_NODE && node.matches('a, button');
+              const isInLink = !isInMain && (inLink || isLink);
               const inside = node.localName === 'iframe' ? node.contentDocument?.body : null;
               const parts = [...node.childNodes, ...(node.shadowRoot?.childNodes ?? []), ...(inside ? [inside] : [])];
-              for (const part of parts.reverse()) waiting.push([part, isInMain]);
+              for (const part of parts.reverse()) waiting.push([part, isInMain, isInLink]);
             }
             return own;
           };
 
-          const text = textIn(body);
           const own = readOwn();
           if (own.text >= enough) return written(text);
 
@@ -117,7 +131,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const roots = [document];
           let all = text;
           for (const root of roots) {
-            for (const element of root.querySelectorAll('*')) {
+            for (const element of root.querySelectorAll('*:not(form)')) {
               if (element.shadowRoot) {
                 roots.push(element.shadowRoot);
                 all += textOf(element.shadowRoot);
@@ -165,13 +179,16 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const isMoving = some(drawings, element => isOwn(element) && isSeen(element))
             || roots.some(root => root.getAnimations().some(isSpinner));
           const isEmptyApp = (isFramed || all === text) && some(appRoots, isBlank);
-          const thin = (isUnwritten, mayBeUnwritten) => ({ text, isUnwritten, mayBeUnwritten, isThin: true });
+          // One that draws on a large canvas is always at work
+          const isThin = !some('canvas', isLarge);
+          const thin = (isUnwritten, mayBeUnwritten, hasOrnament) =>
+            ({ text, isUnwritten, mayBeUnwritten, hasOrnament, isThin });
 
           if (!isFramed) {
             if (all >= enough) return written(text);
             const hasContent = some(offers, says) || some(pictures, isLarge);
             const isBare = !hasContent && (all === 0 || isMoving);
-            return thin(isLoading || isEmptyApp || isBare, isMoving || !hasContent);
+            return thin(isLoading || isEmptyApp || isBare, !hasContent, isMoving);
           }
 
           const isBox = element => {
@@ -182,7 +199,9 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             return box.width >= 40 && box.height >= 8 && !/^(?:transparent|rgba\(.*, 0\))$/.test(color);
           };
           // Without a screenshot no picture is loaded, but a gallery is still one
-          const isPicture = element => element.localName === 'img' && /^https?:/.test(element.src);
+          const isTiny = element => element.hasAttribute('width') && element.getAttribute('width') <= 32;
+          const isPicture = element =>
+            element.localName === 'img' && /^https?:/.test(element.src) && !isTiny(element);
           const offered = own.hasMain ? offers : `${heads}, ${fields}, table`;
           const hasForm = own.beside.some(element => element.matches(fields) && isShown(element));
           const hasContent = hasForm || parts.some(element =>
@@ -190,7 +209,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             || parts.filter(isPicture).length > 1;
           const hasBoxes = parts.filter(isBox).length > mostBoxes;
           const isPlaceholder = !hasContent && own.text < mostOfPlaceholder;
-          return thin(isLoading || isEmptyApp || isPlaceholder, isMoving || hasBoxes);
+          return thin(isLoading || isEmptyApp || isPlaceholder, false, isMoving || hasBoxes);
         }
         """;
 }

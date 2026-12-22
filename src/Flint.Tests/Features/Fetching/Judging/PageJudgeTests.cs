@@ -250,6 +250,7 @@ public class PageJudgeTests : UnitTestBase
     [InlineData("<main class=\"x\"></main><footer><a href=\"/imprint\">Imprint</a> Muster GmbH</footer>")]
     [InlineData("<MAIN><nav><a href=\"/\">Home</a></nav><img src=\"data:image/gif;base64,R0lGODlhAQAB\">Lädt</MAIN>")]
     [InlineData("<main><p>Loading...</p><h1 hidden>Later</h1></main>")]
+    [InlineData("<div class=\"content\"><p>Loading...</p></div>")]
     public void Given_A_Menu_Beside_A_Main_Part_That_Says_Nothing_It_May_Need_The_Script(string main)
     {
         // Act
@@ -265,7 +266,9 @@ public class PageJudgeTests : UnitTestBase
     [InlineData("<main><a href=\"/1\"><img src=\"/1.png\"></a></main>", "<script></script>")]
     [InlineData("<main></main><p>A page that keeps its main part empty and writes what it has to say beside it, at some "
         + "length and in full sentences.</p>", "<script></script>")]
-    [InlineData("<div><p>Loading...</p></div>", "<script></script>")]
+    [InlineData("<main><iframe src=\"/booking\"></iframe></main>", "<script></script>")]
+    [InlineData("<main><textarea></textarea></main>", "<script></script>")]
+    [InlineData("<a href=\"/1\"><h2>Kabine</h2></a><a href=\"/2\"><h2>Sessel</h2></a>", "<script></script>")]
     public void Given_A_Menu_Beside_A_Part_Of_Its_Own_The_Page_Is_Ok(string part, string script)
     {
         // Act
