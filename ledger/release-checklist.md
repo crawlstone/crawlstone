@@ -48,3 +48,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
   bootstrap settings stop the start; a replaced certificate is needed for one more start ("New certificate" in `docs/operations.md`).
 - **F15-1:** nothing to do; pages cached before keep their old verdict until they expire.
 - **F26:** nothing to do.
+- **S28E-2:** index on `JobPage (JobId, Place)`, built at start. **F24:** nothing to do.

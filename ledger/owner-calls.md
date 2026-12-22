@@ -46,3 +46,6 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 40 | Some firewalls (Myra: ris.bka.gv.at, destatis.de) refuse Flint its robots.txt with a 503 but would let Chrome read it | Chrome doesn't ask for it, as that can count as going around a block; the page is refused with a sentence that says so | say so, and Chrome may ask |
 | 41 | An SDK search with a country of several languages (CH, BE, CA) is searched in the one most of its sites use | as built, with a warning the SDK hides | say so if such a search should have no language |
 | 42 | A certificate for Data Protection that is missing at the start | Flint doesn't start and says which one; `Flint__DataProtection__LostCertificates` gives it up for good | say so if it should start without those secrets |
+| 43 | A run of the playground when Flint stops | ends with its tab, also when its actions may have sent a form already | say so if it should get the grace period |
+| 44 | A dashboard tab after a restart of Flint | reloads by itself; unsaved fields outside a dialog are lost | say so if it should wait for "Reload page" |
+| 45 | The pages of a batch or crawl on `/v2` come in the order they were completed, not that of the addresses sent | left so, or a client that reads a running job misses pages | match them by `metadata.sourceURL` |

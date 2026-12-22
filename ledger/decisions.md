@@ -1062,3 +1062,12 @@ open and nobody owned:
 - U4, U7 to U11 and U13 are closed. Options of a request cut at 4,096 characters stay one line: left so.
 - **HO-2 is closed** by F23 (`5eeec473`), not F24: tried on `7a7d2f29`, a start with `--seed-demo=true` alone is healthy, writes 2,000 requests and ends with 0.
 - **Flake → F15,** red once under load: `BrowserScreenshotTests.Given_A_Page_That_Leaves_While_Its_Font_Is_Awaited_There_Is_A_Pdf`, "Printing failed".
+
+## F24 landed, S28E's second part (2026-12-22, 22:58 UTC)
+
+- U2, U12 and U14 are closed; RS20-6, D124 and the size of a crawl's body (D130) too. S28E goes on, `?limit=ten` among it.
+- Confirmed: pages completed before `JobPage.Place` have none, since no Flint is deployed yet.
+- **→ S28, a UX look** at "Flint is restarting" (F24), which had none.
+- **→ S30.** 10 §2.2 and §5.2 say "in order of discovery" of all lists and lack `warnings`; the handover's "no warning says so yet" about actions
+  is out of date (S28E-2). Owner calls 43 to 45.
+- Seen by three slices now: "Printing failed" of the PDF test, with F15, and `ProxyLoginsTests...Password_Is_Sent...`, with S28C.
