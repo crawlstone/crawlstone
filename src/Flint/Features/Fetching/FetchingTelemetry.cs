@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Flint.Features.Fetching.Ladder;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching;
@@ -21,6 +22,9 @@ internal static class FetchingTelemetry
     private static readonly Counter<long> Restarts = Meter.CreateCounter<long>(
         "flint.browser.restarts", description: "Chromes taken out of use, by reason");
 
+    private static readonly Counter<long> Escalations = Meter.CreateCounter<long>(
+        "flint.ladder.escalations", description: "Climbs to a higher rung, by the rung left and why");
+
     // Host and path only: a query can hold a secret
     public static System.Diagnostics.Activity? StartAttempt(FetchRung rung, Uri url)
     {
@@ -33,6 +37,17 @@ internal static class FetchingTelemetry
 
     public static void RecordRefusal(ErrorCode reason) =>
         Refusals.Add(1, new KeyValuePair<string, object?>("reason", ErrorCatalog.Of(reason).Code));
+
+    public static void RecordEscalation(LadderStep from)
+    {
+        var tags = new TagList
+        {
+            { "from", from.Rung.ToString().ToLowerInvariant() },
+            { "reason", from.Result.ToString().ToLowerInvariant() }
+        };
+
+        Escalations.Add(1, tags);
+    }
 
     public static void CountPage(int change) => OpenPages.Add(change);
 

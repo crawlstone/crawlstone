@@ -75,6 +75,7 @@ internal sealed partial class PageFetcher(
     {
         for (var rung = await EnterAsync(climb); rung is not null; rung = NextRung(climb))
         {
+            if (climb.Steps is [.., var last] && last.Rung < rung) FetchingTelemetry.RecordEscalation(last);
             await TryAsync(climb, rung.Value);
             await PickProxyAsync(climb);
         }
@@ -314,13 +315,13 @@ internal sealed partial class PageFetcher(
         }
         catch (Exception exception)
         {
-            LogNotLearned(climb.OriginalUrl.IdnHost, exception);
+            LogNotLearned(exception);
         }
     }
 
     private static FlintError TimedOut(TimeSpan limit) =>
         new(ErrorCode.Timeout, $"The page did not arrive within {limit.TotalSeconds:0.#} seconds");
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "What {Host} needs could not be noted")]
-    private partial void LogNotLearned(string host, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "What a host needs could not be noted")]
+    private partial void LogNotLearned(Exception exception);
 }
