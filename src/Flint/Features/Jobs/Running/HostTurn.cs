@@ -8,8 +8,8 @@ namespace Flint.Features.Jobs.Running;
 /// </summary>
 internal sealed class HostTurn(NetworkClock clock)
 {
-    // A timer cuts off the rest of a millisecond, and counts in whole ones itself
-    private static readonly TimeSpan TimerStep = TimeSpan.FromMilliseconds(2);
+    // A timer counts in whole ones
+    private static readonly TimeSpan TimerStep = TimeSpan.FromMilliseconds(1);
 
     private readonly SemaphoreSlim _free = new(1);
 
@@ -45,8 +45,11 @@ internal sealed class HostTurn(NetworkClock clock)
     {
         if (_lastEnd is not { } end) return;
 
-        var rest = gap - clock.Since(end);
-        if (rest > TimeSpan.Zero) await Task.Delay(rest + TimerStep, clock.Provider, cancellationToken);
+        // More than once, since a timer can ring some milliseconds early
+        for (var rest = gap - clock.Since(end); rest > TimeSpan.Zero; rest = gap - clock.Since(end))
+        {
+            await Task.Delay(rest + TimerStep, clock.Provider, cancellationToken);
+        }
     }
 
     private void GiveBack()
