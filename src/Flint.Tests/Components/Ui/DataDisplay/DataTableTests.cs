@@ -78,6 +78,19 @@ public class DataTableTests : DataDisplayTestBase
     }
 
     [Fact]
+    public void Given_Neither_Items_Nor_A_Provider_Yet_It_Loads()
+    {
+        // Act
+        var cut = Render<DataTable<JobRow>>(parameters => parameters
+            .Add(table => table.Label, DataDisplay.TableLabel)
+            .Add(table => table.Columns, HostColumn()));
+
+        // Assert
+        cut.Find("table").GetAttribute("aria-busy").Should().Be("true");
+        cut.FindAll(".empty-state").Should().BeEmpty();
+    }
+
+    [Fact]
     public void Given_No_Items_It_Shows_The_Default_Empty_State_Across_Every_Column()
     {
         // Act

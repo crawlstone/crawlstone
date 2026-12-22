@@ -96,6 +96,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     protected override async Task OnInitializedAsync()
     {
         _rows = new LiveRows<RequestRecord>(Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged);
+        ShowFiltered();
 
         try
         {
@@ -107,7 +108,10 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         }
     }
 
-    protected override void OnParametersSet()
+    protected override void OnParametersSet() => ShowFiltered();
+
+    // The first time before the keys are read, so the rows don't wait for them
+    private void ShowFiltered()
     {
         var filter = FilterOf();
         if (_rows.Provider is not null && filter == _filter) return;

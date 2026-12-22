@@ -164,6 +164,27 @@ public class RequestLogPageTests : ActivityPageTestBase
     }
 
     [Fact]
+    public async Task Given_Keys_That_Still_Load_The_Requests_Show_Without_Them()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Log.HeldKeys = release.Task;
+        Log.Records.Add(Record);
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/request-log?kind=scrape");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+        var emptyAtFirst = cut.FindAll(".empty-state");
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+        await cut.InvokeAsync(release.SetResult);
+
+        // Assert
+        emptyAtFirst.Should().BeEmpty();
+        Log.Asked.Should().ContainSingle();
+        Log.Asked[0].Kind.Should().Be(RequestKind.Scrape);
+    }
+
+    [Fact]
     public void Given_A_Log_That_Cannot_Be_Read_It_Offers_To_Retry()
     {
         // Arrange

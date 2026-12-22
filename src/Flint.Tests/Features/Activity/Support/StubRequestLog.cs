@@ -17,6 +17,8 @@ public sealed class StubRequestLog : IRequestLogReader
 
     public Task? HeldCount { get; set; }
 
+    public Task? HeldKeys { get; set; }
+
     public int Newer { get; set; }
 
     public async Task<RequestSlice> ListAsync(
@@ -38,6 +40,10 @@ public sealed class StubRequestLog : IRequestLogReader
         return Math.Min(Newer, atMost);
     }
 
-    public Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<LoggedKey>>([]);
+    public async Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken)
+    {
+        if (HeldKeys is not null) await HeldKeys;
+
+        return [];
+    }
 }

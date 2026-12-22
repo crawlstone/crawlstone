@@ -47,7 +47,9 @@ public partial class DataTable<TItem> : IDisposable
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
-    /// <summary>All rows in memory, in the order shown; the page sorts them on <see cref="SortChanged"/>.</summary>
+    /// <summary>
+    /// All rows in memory, in the order shown; the page sorts them on <see cref="SortChanged"/>. Null while they load.
+    /// </summary>
     [Parameter]
     public IReadOnlyList<TItem>? Items { get; set; }
 
@@ -82,13 +84,16 @@ public partial class DataTable<TItem> : IDisposable
 
     private DeclaredParts<DataTableColumn<TItem>> DeclaredColumns => field ??= new(nameof(Columns));
 
-    private bool IsLoading => Loading || _pages is { Count: 0, IsComplete: false, Failed: false };
+    // A page that has neither items nor a provider yet still loads: nobody knows whether there are rows
+    private bool HasSource => Items is not null || ItemsProvider is not null;
+
+    private bool IsLoading => Loading || !HasSource || _pages is { Count: 0, IsComplete: false, Failed: false };
 
     private bool IsFailed => _pages is { Failed: true };
 
     private bool IsEmpty =>
         ItemsProvider is null
-            ? Items is null or { Count: 0 }
+            ? Items is { Count: 0 }
             : _pages is { Count: 0, IsComplete: true };
 
     private float RowSize =>
