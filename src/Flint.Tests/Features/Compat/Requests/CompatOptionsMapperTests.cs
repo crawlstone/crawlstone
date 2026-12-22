@@ -209,10 +209,25 @@ public class CompatOptionsMapperTests : UnitTestBase
         refusal.Message.Should().NotContain("System.");
     }
 
+    [Fact]
+    public async Task Given_Zero_Data_Retention_The_Page_Is_Not_Cached_And_A_Warning_Tells()
+    {
+        // Arrange
+        const string sent = """{ "zeroDataRetention": true, "storeInCache": true }""";
+
+        // Act
+        var options = await _mapping.OptionsOfAsync(sent, Ct);
+        var warnings = await _mapping.WarningsOfAsync(sent, Ct);
+
+        // Assert
+        options.Cache.Store.Should().BeFalse();
+        warnings.Should().ContainSingle();
+        warnings[0].Should().Contain("request log keeps the URL");
+    }
+
     [Theory]
     [InlineData("""{ "origin": "dotnet-sdk@1.17.0" }""")]
     [InlineData("""{ "integration": "crm" }""")]
-    [InlineData("""{ "zeroDataRetention": true }""")]
     [InlineData("""{ "auditMetadata": { "user": "1" } }""")]
     [InlineData("""{ "enterprise": ["zdr"] }""")]
     [InlineData("""{ "lockdown": true }""")]

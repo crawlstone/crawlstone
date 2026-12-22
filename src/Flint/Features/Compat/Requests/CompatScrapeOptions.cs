@@ -42,6 +42,8 @@ internal record CompatScrapeOptions
 
     public bool? StoreInCache { get; init; }
 
+    public bool? ZeroDataRetention { get; init; }
+
     // Names and objects, mixed
     public IReadOnlyList<JsonElement>? Parsers { get; init; }
 

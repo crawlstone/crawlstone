@@ -36,6 +36,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
 
         var warnings = UnsupportedOptions
             .WarningsOf(sent.Others)
+            .Concat(RetentionWarningsOf(sent))
             .Concat(CompatProxies.WarningsOf(sent, proxy))
             .Concat(formats.Concat(actions).Concat(parsers).SelectMany(option => option.Warnings))
             .Distinct()
@@ -43,6 +44,11 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
 
         return new MappedOptions(chosen, warnings);
     }
+
+    private static IEnumerable<string> RetentionWarningsOf(CompatScrapeOptions sent) =>
+        sent.ZeroDataRetention is true
+            ? ["`zeroDataRetention` keeps the page out of the cache, but the request log keeps the URL."]
+            : [];
 
     private static ContentOptions ContentOf(CompatScrapeOptions sent)
     {
@@ -93,7 +99,8 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
         {
             MaxAgeMs = sent.MaxAge,
             MinAgeMs = sent.MinAge,
-            Store = sent.StoreInCache ?? defaults.Store
+            // A wish for privacy is never dropped in silence: nothing is cached
+            Store = sent.ZeroDataRetention is not true && (sent.StoreInCache ?? defaults.Store)
         };
     }
 }
