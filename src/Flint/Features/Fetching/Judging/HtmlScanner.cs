@@ -26,6 +26,8 @@ internal sealed partial class HtmlScanner(string html)
 
     private int _scripts;
 
+    private int _inlineScript;
+
     private bool _hasImage;
 
     private bool _hasSpace;
@@ -52,6 +54,7 @@ internal sealed partial class HtmlScanner(string html)
         {
             Scripts = _scripts,
             Refresh = _refresh,
+            InlineScript = _inlineScript,
             HasImage = _hasImage,
             HasParagraph = _hasParagraph,
             HasEmptyRoot = _hasEmptyRoot,
@@ -111,8 +114,16 @@ internal sealed partial class HtmlScanner(string html)
         if (name == "meta") ReadMeta(tag);
         if (name is "img" or "svg" or "picture" or "video" or "canvas") _hasImage = true;
         if (IsAppRoot(name, tag) && IsEmptyFrom(_position)) _hasEmptyRoot = true;
-        if (HiddenElements.Contains(name)) SkipContent(name);
+        if (!HiddenElements.Contains(name)) return;
+
+        var length = SkipContent(name);
+        if (name == "script" && IsInline(tag)) _inlineScript += length;
     }
+
+    // Data of another type is for search engines, or lies beside a page the server has filled already
+    private static bool IsInline(string tag) =>
+        AttributeOf(tag, "src") is null
+        && AttributeOf(tag, "type") is null or "" or "module" or "text/javascript" or "application/javascript";
 
     private static string NameOf(string tag)
     {
@@ -154,7 +165,8 @@ internal sealed partial class HtmlScanner(string html)
         return true;
     }
 
-    private void SkipContent(string name)
+    // Returns how long the content is
+    private int SkipContent(string name)
     {
         var start = _position;
         var end = html.IndexOf($"</{name}", start, StringComparison.OrdinalIgnoreCase);
@@ -163,6 +175,7 @@ internal sealed partial class HtmlScanner(string html)
         if (name == "noscript" && AsksForScript(html[start..end])) _asksForScript = true;
 
         _position = end;
+        return end - start;
     }
 
     // Its text and not its tags, since a tracking pixel's address may say javascript too

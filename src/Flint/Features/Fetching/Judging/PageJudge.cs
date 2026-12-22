@@ -10,6 +10,12 @@ internal static class PageJudge
 
     private const int ShellScripts = 5;
 
+    // A frame of navigation and footer around what the script writes has less text
+    private const int FrameText = 1_000;
+
+    // The snippets of analytics and consent tools stay below it, a list of items to show does not
+    private const int DataScript = 2_000;
+
     public static PageVerdict Judge(FetchedPage page)
     {
         var isHtml = IsHtml(page);
@@ -66,7 +72,13 @@ internal static class PageJudge
         status is 202 or 401 or 403 or 405 or 429 or 503
         || (status == 200 && signature.AnswersOk);
 
-    private static bool NeedsScript(HtmlOutline outline) =>
+    private static bool NeedsScript(HtmlOutline outline) => IsShell(outline) || IsFrame(outline);
+
+    private static bool IsFrame(HtmlOutline outline) =>
+        outline.VisibleCharacters < FrameText
+        && outline.InlineScript > DataScript;
+
+    private static bool IsShell(HtmlOutline outline) =>
         outline.VisibleCharacters < ShellText
         && (outline.HasEmptyRoot
             || outline.AsksForScript

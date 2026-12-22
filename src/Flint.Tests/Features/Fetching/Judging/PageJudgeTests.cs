@@ -130,6 +130,42 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Frame_Around_Data_A_Script_Writes_It_Needs_The_Script()
+    {
+        // Arrange
+        var frame = $"<h1>{Pages.Title}</h1><p>{Pages.Notice}</p><a href=\"/login\">Login</a>";
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<body>{frame}<script>{DataOf(3_000)}</script></body>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.NeedsScript);
+    }
+
+    [Theory]
+    [InlineData("<script>", 1_500)]
+    [InlineData("<script src=\"/app.js\">", 3_000)]
+    [InlineData("<script type=\"application/ld+json\">", 3_000)]
+    public void Given_A_Short_Page_With_A_Script_That_Writes_Nothing_It_Is_Ok(string script, int length)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<p>{Pages.Notice}</p>{script}{DataOf(length)}</script>"));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
+    }
+
+    [Fact]
+    public void Given_An_Article_With_A_Long_Script_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{Pages.Article}<script>{DataOf(3_000)}</script>"));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
+    }
+
+    [Fact]
     public void Given_A_Long_Page_Beside_An_Empty_Root_It_Is_Ok()
     {
         // Act
@@ -214,4 +250,6 @@ public class PageJudgeTests : UnitTestBase
         // Assert
         verdict.Outcome.Should().Be(AttemptOutcome.Empty);
     }
+
+    private static string DataOf(int length) => $"var data = '{new string('x', length)}';";
 }
