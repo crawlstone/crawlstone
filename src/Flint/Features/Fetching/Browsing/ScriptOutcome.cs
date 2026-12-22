@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
@@ -8,11 +9,8 @@ internal static class ScriptOutcome
 {
     public const int MostCharacters = 1_000_000;
 
-    // What was thrown goes on behind it
+    // Its kind and line go on behind it
     public const string Threw = "threw:";
-
-    /// <summary>As much of an error's words as a caller gets to read; they stand in the request log too.</summary>
-    public const int MostTold = 100;
 
     public const string TooLong = "tooLong";
 
@@ -24,6 +22,13 @@ internal static class ScriptOutcome
     // What `typeof` says, and `null`
     private static readonly HashSet<string> Types =
         ["undefined", "null", "boolean", "number", "bigint", "string", "symbol", "function", "object"];
+
+    // A script can name an error as it likes, so only what an engine throws is repeated
+    private static readonly HashSet<string> Errors =
+    [
+        "TypeError", "ReferenceError", "SyntaxError", "RangeError", "URIError", "InvalidStateError", "NotFoundError",
+        "NotAllowedError", "NotSupportedError", "SecurityError", "NetworkError", "AbortError", "TimeoutError"
+    ];
 
     /// <summary>The script's result, or a `ActionFailedException` when it has none that can be passed on.</summary>
     public static ScriptOutput Read(JsonElement outcome)
@@ -58,17 +63,19 @@ internal static class ScriptOutcome
         return new ScriptOutput(parts[0], value);
     }
 
+    // Never the words: they stand in the log too, and can hold a password the script was given
     private static string ErrorOf(string text)
     {
-        var characters = text[Threw.Length..].Select(character => char.IsControl(character) ? ' ' : character);
-        var error = string.Concat(characters).Trim();
+        var parts = text[Threw.Length..].Split(':');
+        var kind = Errors.Contains(parts[0]) ? parts[0] : null;
+        var isInScript = int.TryParse(parts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var at) && at > 0;
+        var line = isInScript ? $"line {at}" : null;
 
-        return error.Length switch
-        {
-            0 => "threw an error",
-            > MostTold => $"threw an error: {error[..MostTold]}…",
-            _ => $"threw an error: {error.TrimEnd('.')}"
-        };
+        string[] known = [.. new[] { kind, line }.OfType<string>()];
+
+        return known is []
+            ? "threw an error"
+            : $"threw an error ({string.Join(", ", known)})";
     }
 
     private static JsonElement Parse(byte[] json)

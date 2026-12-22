@@ -48,8 +48,8 @@ internal sealed class CallerScript
             const { stringify } = JSON;
             const { is } = Object;
             const { apply } = Reflect;
-            const { isWellFormed, slice, toWellFormed } = String.prototype;
-            const { test } = RegExp.prototype;
+            const { isWellFormed, slice } = String.prototype;
+            const { exec, test } = RegExp.prototype;
             let outcome = null;
             let form = null;
 
@@ -73,28 +73,30 @@ internal sealed class CallerScript
                 if (isOwn() || isOfForm) leads(destination.url);
             });
 
-            // Read without running it: the parser refuses the block as a whole
-            const hasOwnReturn = source => {
+            const Wrapped = (async () => {}).constructor;
+
+            // Only read, never run: what stands as a function's body can't close the block around it
+            const needsFunction = source => {
                 if (!apply(test, /\breturn\b/, [source])) return false;
+                try { new Wrapped(source); } catch { return false; }
                 try {
                     evaluate(`if (0) {\n${source}\n}`);
                     return false;
-                } catch (error) {
-                    // With both, the parser may stumble over an `await` of the script first
-                    return apply(test, /^(Illegal return|await is only valid)/, [error.message]);
-                }
+                } catch { return true; }
             };
 
-            // More than Flint repeats, so that it sees what was cut off
-            const told = error => {
+            // The kind and the line alone: the words may hold what the script was given
+            const told = (error, before) => {
                 try {
-                    return apply(toWellFormed, apply(slice, `${error}`, [0, 200]), []);
+                    const line = apply(exec, /eval at perform [^\n]*, <anonymous>:(\d+)/, [`${error.stack}`])?.[1] ?? 0;
+                    return apply(slice, `${error.name}:${line > before ? line - before : 0}`, [0, 100]);
                 } catch { return ''; }
             };
 
             const perform = async (source, most) => {
+                const isWrapped = needsFunction(source);
                 try {
-                    const value = await evaluate(hasOwnReturn(source) ? `(async () => {\n${source}\n})()` : source);
+                    const value = await evaluate(isWrapped ? `(async () => {\n${source}\n})()` : source);
                     const type = is(value, null) ? 'null' : typeof value;
                     const json = stringify(value);
                     outcome = json === undefined ? type
@@ -102,7 +104,7 @@ internal sealed class CallerScript
                         : !apply(isWellFormed, json, []) ? '{{ScriptOutcome.Garbled}}'
                         : `${type}:${json}`;
                 } catch (error) {
-                    outcome = '{{ScriptOutcome.Threw}}' + told(error);
+                    outcome = '{{ScriptOutcome.Threw}}' + told(error, isWrapped ? 1 : 0);
                 }
             };
 
