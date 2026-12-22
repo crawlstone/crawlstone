@@ -132,7 +132,9 @@ internal sealed class PageCache(
             FetchedAt = now,
             ExpiresAt = expiresAt,
             BodyBlob = token,
-            Headers = SafeHeadersOf(page)
+            Headers = SafeHeadersOf(page),
+            // Those of a request with a screenshot are about the picture, which is not kept
+            Warnings = query.Screenshot is null ? outcome.Warnings : []
         });
 
         await session.SaveChangesAsync(cancellationToken);
@@ -170,6 +172,9 @@ internal sealed class PageCache(
             Screenshot: null,
             Actions: null);
 
-        return new FetchOutcome(page, entry.Rung, Attempts: []);
+        return new FetchOutcome(page, entry.Rung, Attempts: [])
+        {
+            Warnings = entry.Warnings
+        };
     }
 }

@@ -36,5 +36,8 @@ public sealed record CachedPage
 
     public required string BodyBlob { get; init; }
 
+    // What the fetch had to tell about the page, told again with it
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
     public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
 }

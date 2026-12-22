@@ -8,8 +8,6 @@ namespace Flint.Features.Scraping;
 // From a page and its content to what the caller and the request log get
 internal static class ScrapeResults
 {
-    private const string BlockedWarning = "The site refused automated access.";
-
     public static ScrapeResult Of(ScrapeRun run, ObtainedPage obtained, PageContent content, TimeSpan duration)
     {
         var (page, formats) = (obtained.Outcome.Page, run.Request.Formats);
@@ -36,7 +34,7 @@ internal static class ScrapeResults
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,
-            Warnings = [.. BlocksOf(obtained), .. content.Warnings, .. ModelFormats.WarningsOf(formats)]
+            Warnings = [.. obtained.Outcome.Warnings, .. content.Warnings, .. ModelFormats.WarningsOf(formats)]
         };
     }
 
@@ -60,9 +58,4 @@ internal static class ScrapeResults
             ImagesFormat => ContentNeeds.Images,
             _ => ContentNeeds.Nothing
         };
-
-    private static IEnumerable<string> BlocksOf(ObtainedPage obtained) =>
-        obtained.Outcome.Attempts is [.., { Outcome: AttemptOutcome.Blocked }]
-            ? [BlockedWarning]
-            : [];
 }

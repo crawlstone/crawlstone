@@ -1,3 +1,4 @@
+using Flint.Tests.Features.Fetching.Support;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Features.Scraping.Caching;
@@ -197,6 +198,27 @@ public class PageCacheTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
 
         // Assert
         page.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_Warnings_Of_The_Fetch_The_Cached_Page_Tells_Them_Again()
+    {
+        // Arrange
+        var request = PageOf(Site());
+        var cache = Host.Services.GetRequiredService<PageCache>();
+        var page = FetchedPages.Html(Scraping.Page) with { RequestedUrl = request.Url, FinalUrl = request.Url };
+        var outcome = new FetchOutcome(page, FetchRung.Http, [new FetchAttempt(
+            FetchRung.Http, AttemptOutcome.Ok, Reason: null, StatusCode: 200, Duration: TimeSpan.Zero)])
+        {
+            Warnings = [Scraping.Changed]
+        };
+
+        // Act
+        await cache.StoreAsync(QueryOf(request), outcome);
+        var cached = await cache.FindAsync(QueryOf(request), Ct);
+
+        // Assert
+        cached!.Outcome.Warnings.Should().Equal(Scraping.Changed);
     }
 
     private SiteHost Changing() =>
