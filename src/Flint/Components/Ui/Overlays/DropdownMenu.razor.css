@@ -1,0 +1,130 @@
+/* The anchor: it wraps the trigger tightly, so the menu lines up with the trigger's edges */
+.dropdown-menu {
+    display: inline-flex;
+}
+
+/* Placed by the position-area of its style attribute; it fades in and out and stays in the top layer meanwhile */
+/* At most about 20rem, as Vercel's account menu, so a long name or address wraps instead of widening the menu */
+.dropdown-menu-content {
+    inset: auto;
+    min-width: var(--menu-min-width);
+    max-width: var(--menu-max-width);
+    margin: 0;
+    padding: var(--space-1);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    scale: 0.96;
+    transition-property: opacity, scale, display, overlay;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    transition-behavior: allow-discrete;
+}
+
+/* The menu holds focus only until an arrow moves it onto an item, which shows the highlight, so it draws no ring */
+.dropdown-menu-content:focus-visible {
+    outline: none;
+}
+
+.dropdown-menu-content:popover-open {
+    opacity: 1;
+    scale: none;
+}
+
+@starting-style {
+    .dropdown-menu-content:popover-open {
+        opacity: 0;
+        scale: 0.96;
+    }
+}
+
+/* The gap to the trigger, on the side the menu opens; a flip moves it along */
+.dropdown-menu-content[data-side="top"] {
+    margin-block-end: var(--space-1);
+}
+
+.dropdown-menu-content[data-side="right"] {
+    margin-inline-start: var(--space-1);
+}
+
+.dropdown-menu-content[data-side="bottom"] {
+    margin-block-start: var(--space-1);
+}
+
+.dropdown-menu-content[data-side="left"] {
+    margin-inline-end: var(--space-1);
+}
+
+.dropdown-menu-item {
+    --icon-color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-sm);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--popover-foreground);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    cursor: default;
+    user-select: none;
+}
+
+/* The highlight follows focus, which the arrows, a letter and the pointer move */
+.dropdown-menu-item:focus {
+    background: var(--accent);
+    color: var(--accent-foreground);
+}
+
+/* Red stays on the icon; the text keeps its color */
+.dropdown-menu-item[data-variant="destructive"] {
+    --icon-color: var(--destructive);
+}
+
+.dropdown-menu-item[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    pointer-events: none;
+}
+
+.dropdown-menu-item-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+/* One line, or an account's two: the name over its muted email */
+.dropdown-menu-label {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--control-sm);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    font-weight: var(--font-medium);
+    overflow-wrap: anywhere;
+}
+
+.dropdown-menu-label-detail {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-weight: var(--font-normal);
+    overflow-wrap: anywhere;
+}
+
+/* A slot as wide as an icon, empty unless checked, so the texts of a set start in one column */
+.dropdown-menu-item-indicator {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: var(--icon-size, var(--icon-sm));
+}
+
+/* Edge to edge across the menu's padding */
+.dropdown-menu-separator {
+    height: var(--border-width);
+    margin: var(--space-1) calc(var(--space-1) * -1);
+    background: var(--border);
+}

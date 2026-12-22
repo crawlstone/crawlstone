@@ -1,0 +1,103 @@
+@inherits PopoverBase
+
+<div @ref="_root"
+     @attributes="AdditionalAttributes"
+     class="@ClassNames("dropdown-menu")"
+     data-state="@State"
+     style="@AnchorStyle"
+     @onkeydown="OnTriggerKeyDownAsync">
+    @Trigger?.Invoke(TriggerAttributes)
+    <div @ref="Popup"
+         id="@PopupId"
+         class="dropdown-menu-content"
+         popover="auto"
+         role="menu"
+         aria-labelledby="@TriggerId"
+         tabindex="-1"
+         data-side="@Side.DataValue"
+         data-align="@Align.DataValue"
+         style="@PositionStyle"
+         @ontoggle="OnToggledAsync"
+         @onkeydown="OnMenuKeyDownAsync"
+         @onkeydown:stopPropagation>
+        @for (var index = 0; index < Items.Count; index++)
+        {
+            var position = index;
+            switch (Items[position])
+            {
+                case DropdownMenuItem item:
+                    @ItemOf(item, position)
+                    break;
+                case DropdownMenuRadioItem radio:
+                    @RadioItemOf(radio, position)
+                    break;
+                case DropdownMenuLabel label:
+                    <div class="dropdown-menu-label">
+                        <span>@label.Text</span>
+                        @if (label.Detail is { } detail)
+                        {
+                            <span class="dropdown-menu-label-detail">@detail</span>
+                        }
+                    </div>
+                    break;
+                case DropdownMenuSeparator:
+                    <div class="dropdown-menu-separator" role="separator"></div>
+                    break;
+                case var unknown:
+                    throw new UnknownEntryException(nameof(DropdownMenu), unknown.GetType());
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private RenderFragment ItemOf(DropdownMenuItem item, int index) =>
+        @<div @ref="_elements[index]"
+              class="dropdown-menu-item"
+              role="menuitem"
+              tabindex="@TabIndexOf(index)"
+              aria-disabled="@(item.Disabled ? "true" : null)"
+              data-variant="@(item.Destructive ? "destructive" : null)"
+              @onclick="() => SelectAsync(index)"
+              @onpointermove="args => HighlightAsync(index, args)"
+              @onpointerleave="() => UnhighlightAsync(index)">
+            @if (item.Icon is { } icon)
+            {
+                <Icon Name="icon" />
+            }
+            <span class="dropdown-menu-item-text">@item.Text</span>
+            @if (ShortcutKeys.Of(item.Shortcut) is { Length: > 0 } keys)
+            {
+                <KbdGroup>
+                    @foreach (var key in keys)
+                    {
+                        <Kbd>@key</Kbd>
+                    }
+                </KbdGroup>
+            }
+        </div>;
+
+    // Radix's RadioItem: the check has a slot of its own before the icon, so the texts of the set line up
+    private RenderFragment RadioItemOf(DropdownMenuRadioItem radio, int index) =>
+        @<div @ref="_elements[index]"
+              class="dropdown-menu-item"
+              role="menuitemradio"
+              tabindex="@TabIndexOf(index)"
+              aria-checked="@(radio.Checked ? "true" : "false")"
+              aria-disabled="@(radio.Disabled ? "true" : null)"
+              @onclick="() => SelectAsync(index)"
+              @onpointermove="args => HighlightAsync(index, args)"
+              @onpointerleave="() => UnhighlightAsync(index)">
+            <span class="dropdown-menu-item-indicator">
+                @if (radio.Checked)
+                {
+                    <Icon Name="IconName.Check" />
+                }
+            </span>
+            @if (radio.Icon is { } icon)
+            {
+                <Icon Name="icon" />
+            }
+            <span class="dropdown-menu-item-text">@radio.Text</span>
+        </div>;
+}

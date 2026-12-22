@@ -1,0 +1,21 @@
+@inherits PopoverBase
+
+<div @attributes="AdditionalAttributes"
+     class="@ClassNames("popover")"
+     data-state="@State"
+     style="@AnchorStyle">
+    @Trigger?.Invoke(TriggerAttributes)
+    <div @ref="Popup"
+         id="@PopupId"
+         class="popover-content"
+         popover="auto"
+         role="dialog"
+         aria-labelledby="@TriggerId"
+         tabindex="-1"
+         data-side="@Side.DataValue"
+         data-align="@Align.DataValue"
+         style="@PositionStyle"
+         @ontoggle="OnToggledAsync">
+        @ChildContent
+    </div>
+</div>

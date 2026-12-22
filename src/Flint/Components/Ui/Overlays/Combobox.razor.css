@@ -1,0 +1,140 @@
+/* The anchor of the list, as wide as the field it lays out */
+.combobox {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+}
+
+/* shadcn/ui's Input, with room on the right for the chevron */
+.combobox-input {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-md);
+    padding: var(--space-1) calc(var(--control-xs) + var(--space-2)) var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--input);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    box-shadow: var(--shadow-xs);
+    transition-property: border-color, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+}
+
+.combobox-input::placeholder {
+    color: var(--muted-foreground);
+}
+
+.combobox-input:focus-visible {
+    border-color: var(--ring);
+}
+
+.combobox-input[aria-invalid="true"] {
+    border-color: var(--destructive);
+}
+
+.combobox-input:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
+
+/* shadcn/ui's ghost icon-xs trigger inside the field's end */
+.combobox-trigger {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc((var(--control-md) - var(--control-xs)) / 2);
+    --icon-color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+}
+
+.combobox-trigger ::deep .icon {
+    transition: rotate var(--duration-fast) var(--ease-standard);
+}
+
+.combobox[data-state="open"] .combobox-trigger ::deep .icon {
+    rotate: 180deg;
+}
+
+/* Under the field and as wide, flipping above it where it does not fit; it fades in like the other popups */
+.combobox-content {
+    inset: auto;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block;
+    width: anchor-size(width);
+    margin: var(--space-1) 0;
+    padding: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transition-property: opacity, display, overlay;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    transition-behavior: allow-discrete;
+}
+
+.combobox-content:popover-open {
+    opacity: 1;
+}
+
+@starting-style {
+    .combobox-content:popover-open {
+        opacity: 0;
+    }
+}
+
+.combobox-list {
+    max-height: var(--combobox-list-height);
+    padding: var(--space-1);
+    overflow-y: auto;
+    scroll-padding-block: var(--space-1);
+}
+
+.combobox-list:empty {
+    display: none;
+}
+
+/* While the arrows move, the list snaps to the active option, which keeps it in view without script */
+.combobox-list[data-navigation="keyboard"] {
+    scroll-snap-type: y mandatory;
+}
+
+.combobox-option {
+    --icon-color: var(--foreground);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-sm);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    cursor: default;
+    user-select: none;
+}
+
+.combobox-option[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    scroll-snap-align: end;
+}
+
+.combobox-option-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.combobox-empty {
+    padding: var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    text-align: center;
+}

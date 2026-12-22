@@ -1,0 +1,123 @@
+@inherits ModalBase
+
+@* closedby="any": a click outside closes it as Escape does, the light dismiss every reference palette has *@
+<dialog @ref="Element"
+        @attributes="AdditionalAttributes"
+        id="@DialogId"
+        class="@ClassNames("command-palette")"
+        data-state="@State"
+        closedby="any"
+        aria-labelledby="@TitleId"
+        aria-describedby="@DescribedBy"
+        @onclose="OnCloseAsync">
+    @if (IsRendered)
+    {
+        @* Once per render: every option reads it, and finding it runs the filter over the commands *@
+        var active = ResolveActive();
+        <h2 id="@TitleId" class="sr-only">@Title</h2>
+        @if (Description is not null)
+        {
+            <p id="@DescriptionId" class="sr-only">@Description</p>
+        }
+        <div class="command-palette-search">
+            <Icon Name="IconName.Search" />
+            <input @ref="_input"
+                   class="command-palette-input"
+                   type="text"
+                   role="combobox"
+                   value="@Query"
+                   placeholder="@PlaceholderText"
+                   autocomplete="off"
+                   spellcheck="false"
+                   autofocus
+                   aria-labelledby="@TitleId"
+                   aria-autocomplete="list"
+                   aria-expanded="true"
+                   aria-controls="@ListId"
+                   aria-activedescendant="@OptionIdOf(active)"
+                   @oninput="OnInputAsync"
+                   @onkeydown="OnKeyDownAsync" />
+            <Kbd aria-hidden="true">Esc</Kbd>
+        </div>
+        <div id="@ListId"
+             class="command-palette-list"
+             role="listbox"
+             aria-labelledby="@TitleId"
+             data-navigation="@_navigation.DataValue"
+             @onwheel="UsePointer">
+            @foreach (var (entry, position, first) in Entries)
+            {
+                if (entry is CommandGroup group)
+                {
+                    @* cmdk's structure: the heading names the group and stays out of the listbox's own children *@
+                    <div class="command-group" role="presentation" hidden="@(!HasShown(first, group.Items.Count))">
+                        <div id="@HeadingId(position)" class="command-group-heading" aria-hidden="true">
+                            @group.Heading
+                        </div>
+                        <div role="group" aria-labelledby="@HeadingId(position)">
+                            @for (var offset = 0; offset < group.Items.Count; offset++)
+                            {
+                                @CommandOf(first + offset, active)
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    @CommandOf(first, active)
+                }
+            }
+        </div>
+        @if (ShowsNoResults)
+        {
+            <p class="command-palette-empty">No results.</p>
+        }
+        @if (Footer is not null)
+        {
+            <div class="command-palette-footer">@Footer</div>
+        }
+        @ToastHost
+    }
+</dialog>
+
+@code {
+    private RenderFragment CommandOf(int index, int? active) =>
+        @<text>
+            @if (IsShown(index))
+            {
+                var command = _commands[index];
+                <div id="@OptionId(index)"
+                     class="command-item"
+                     role="option"
+                     aria-selected="@(active == index ? "true" : "false")"
+                     aria-disabled="@(command.Disabled ? "true" : null)"
+                     aria-checked="@CheckedOf(command)"
+                     @onclick="() => RunAsync(index)"
+                     @onpointermove="args => Highlight(index, args)">
+                    @if (command.Checked is { } isChecked)
+                    {
+                        <span class="command-item-indicator">
+                            @if (isChecked)
+                            {
+                                <Icon Name="IconName.Check" />
+                            }
+                        </span>
+                    }
+                    @if (command.Icon is { } icon)
+                    {
+                        <Icon Name="icon" />
+                    }
+                    <span class="command-item-text">@command.Text</span>
+                    @if (ShortcutKeys.Of(command.Shortcut) is { Length: > 0 } keys)
+                    {
+                        <KbdGroup>
+                            @foreach (var key in keys)
+                            {
+                                <Kbd>@key</Kbd>
+                            }
+                        </KbdGroup>
+                    }
+                </div>
+            }
+        </text>;
+}

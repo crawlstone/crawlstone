@@ -1,0 +1,164 @@
+/* High in the viewport as Linear, Raycast and Vercel place theirs: the field stays put while the list changes */
+.command-palette {
+    width: var(--palette-width);
+    max-width: calc(100% - var(--space-8));
+    max-height: calc(100% - 15vh - var(--space-8));
+    margin: 15vh auto auto;
+    padding: 0;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+}
+
+.command-palette[open] {
+    display: flex;
+    flex-direction: column;
+    transition-property: opacity, scale;
+    transition-duration: var(--duration-normal);
+    transition-timing-function: var(--ease-standard);
+}
+
+.command-palette::backdrop {
+    background: var(--overlay);
+    transition: opacity var(--duration-normal) var(--ease-standard);
+}
+
+@starting-style {
+    .command-palette[open] {
+        opacity: 0;
+        scale: 0.96;
+    }
+
+    .command-palette[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+/* cmdk's input row in shadcn/ui's command dialog: a search icon, the field and a divider under them */
+.command-palette-search {
+    --icon-color: var(--muted-foreground);
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--space-12);
+    padding-inline: var(--space-4);
+    border-bottom: var(--border-width) solid var(--border);
+}
+
+.command-palette-input {
+    flex: 1;
+    min-width: 0;
+    height: var(--control-md);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
+}
+
+/* The field's ring (WCAG 2.4.7) frames the whole search row inside the palette's edge and takes the divider's place,
+   so it reads as the field's own ring rather than a second box inside the row */
+.command-palette-input:focus-visible {
+    outline: none;
+}
+
+.command-palette-search:has(.command-palette-input:focus-visible) {
+    border-bottom-color: transparent;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: calc(var(--ring-width) * -1);
+}
+
+.command-palette-input::placeholder {
+    color: var(--muted-foreground);
+}
+
+.command-palette-list {
+    max-height: var(--palette-list-height);
+    padding: var(--space-1);
+    overflow-y: auto;
+    scroll-padding-block: var(--space-1);
+}
+
+/* While the arrows move, the list snaps to the active command, which keeps it in view without script */
+.command-palette-list[data-navigation="keyboard"] {
+    scroll-snap-type: y mandatory;
+}
+
+.command-palette-empty {
+    padding: var(--space-6) var(--space-4);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    text-align: center;
+}
+
+.command-palette-footer {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-top: var(--border-width) solid var(--border);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
+.command-group {
+    padding: var(--space-1);
+}
+
+/* cmdk's group heading as shadcn/ui draws it: small, medium weight, muted */
+.command-group-heading {
+    padding: var(--space-1) var(--space-2);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: var(--font-medium);
+}
+/* cmdk's item as shadcn/ui's command dialog draws it, a little taller than a menu item for a pointer */
+.command-item {
+    --icon-color: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-lg);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    color: var(--popover-foreground);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    cursor: default;
+    user-select: none;
+}
+
+/* The highlight follows the active command, which the arrows, typing and the pointer move */
+.command-item[aria-selected="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    scroll-snap-align: end;
+}
+
+.command-item[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    pointer-events: none;
+}
+
+/* The menu's check slot: as wide as an icon, empty unless checked, so the texts of a set start in one column */
+.command-item-indicator {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: var(--icon-size, var(--icon-sm));
+}
+
+.command-item-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

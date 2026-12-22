@@ -1,0 +1,52 @@
+/* The anchor: it wraps the trigger tightly, so the popup lines up with the trigger's edges */
+.popover {
+    display: inline-flex;
+}
+
+/* Placed by the position-area of its style attribute; it fades in and out and stays in the top layer meanwhile */
+.popover-content {
+    inset: auto;
+    width: var(--popover-width);
+    margin: 0;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    scale: 0.96;
+    transition-property: opacity, scale, display, overlay;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+    transition-behavior: allow-discrete;
+}
+
+.popover-content:popover-open {
+    opacity: 1;
+    scale: none;
+}
+
+@starting-style {
+    .popover-content:popover-open {
+        opacity: 0;
+        scale: 0.96;
+    }
+}
+
+/* The gap to the trigger, on the side the popup opens; a flip moves it along */
+.popover-content[data-side="top"] {
+    margin-block-end: var(--space-1);
+}
+
+.popover-content[data-side="right"] {
+    margin-inline-start: var(--space-1);
+}
+
+.popover-content[data-side="bottom"] {
+    margin-block-start: var(--space-1);
+}
+
+.popover-content[data-side="left"] {
+    margin-inline-end: var(--space-1);
+}
