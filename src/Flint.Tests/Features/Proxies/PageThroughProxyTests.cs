@@ -136,6 +136,28 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
     }
 
     [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task Given_A_Proxy_That_Breaks_Off_It_Failed_Unless_It_Brought_A_Page_A_Moment_Ago(
+        bool broughtPage, int failures)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var id = await AddAsync(DetailsOf(proxy.Address));
+        if (broughtPage) await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+        proxy.HangsUp = true;
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.SecureUrl("/")), Ct));
+
+        // Assert
+        var state = await StateOfAsync(id);
+        proxy.Requests.Should().Contain(line => line.StartsWith("CONNECT"));
+        (state.Health?.Failures ?? 0).Should().Be(failures);
+    }
+
+    [Theory]
     [InlineData("http", BrowserMode.Never)]
     [InlineData("http", BrowserMode.Always)]
     [InlineData("socks5", BrowserMode.Never)]

@@ -151,6 +151,28 @@ public class PoolProxyTests : NetworkTestBase
         fault.Should().Be(ProxyFault.Unreachable);
     }
 
+    [Theory]
+    [InlineData("http", false)]
+    [InlineData("http", true)]
+    [InlineData("socks5", false)]
+    public async Task Given_A_Proxy_That_Takes_Connections_And_Closes_Them_It_Failed(string scheme, bool isSecure)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            ClosesAtOnce = true
+        };
+
+        var host = Site.NewHost();
+        var url = isSecure ? host.SecureUrl("/") : host.Url("/");
+
+        // Act
+        var fault = await FaultOfAsync(url, new Uri($"{scheme}://{proxy.Address.Authority}"));
+
+        // Assert
+        fault.Should().Be(ProxyFault.Unreachable);
+    }
+
     [Fact]
     public async Task Given_A_Site_That_Is_Down_Itself_Its_502_Is_Its_Own_Answer()
     {

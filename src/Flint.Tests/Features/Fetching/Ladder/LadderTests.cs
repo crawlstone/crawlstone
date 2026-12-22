@@ -518,7 +518,7 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         outcome.Page.StatusCode.Should().Be(200);
         outcome.Attempts[0].Reason.Should().Be("The proxy took the connection and broke it off");
-        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Suspect, ProxyOutcome.Worked);
+        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Unreachable, ProxyOutcome.Worked);
     }
 
     [Fact]

@@ -36,6 +36,10 @@ internal static class HttpTunnel
     public static FlintException BrokenOff(Exception? cause) =>
         Suspect("The proxy took the connection and broke it off", cause);
 
+    /// <summary>For a proxy that broke off and let nothing through for a while, whatever the site.</summary>
+    public static FlintException Broken(FlintException suspicion) =>
+        Failure(new ProxyFaultException(ProxyFault.Unreachable, suspicion.Error.Message, suspicion));
+
     public static FlintException WrongPassword() =>
         Failure(new ProxyFaultException(ProxyFault.WrongPassword, "The proxy rejected the credentials"));
 

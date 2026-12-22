@@ -58,7 +58,7 @@ internal sealed class EgressNetwork(
         }
         catch (IOException exception)
         {
-            throw HttpTunnel.BrokenOff(exception);
+            throw _contacts.Judge(proxy, isLetIn: true, HttpTunnel.BrokenOff(exception));
         }
         catch (TimeoutException exception)
         {
@@ -83,6 +83,9 @@ internal sealed class EgressNetwork(
 
         return await ConnectAsync(addresses, site.Port, cancellationToken);
     }
+
+    /// <summary>Notes that the proxy took a request and brought an answer, which tells as much as a tunnel.</summary>
+    public void NoteCarried(EgressProxy proxy) => _contacts.Note(proxy, isLetIn: true);
 
     /// <summary>
     /// A connection to a proxy of the pool, which may be private only where the owner said so. One on the internet is

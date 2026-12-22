@@ -4,8 +4,9 @@ using Flint.Infrastructure.Errors;
 namespace Flint.Features.Fetching.Http;
 
 /// <summary>
-/// Remembers which proxies worked a moment ago. One that refuses a connection or its password after that may have as
-/// many connections as it takes, or a rule against the site, and a site can bring both about: it is only suspected.
+/// Remembers which proxies worked a moment ago. One that refuses a connection or its password after that, or breaks a
+/// connection off, may have as many of them as it takes, or a rule against the site, and a site can bring both about:
+/// it is only suspected.
 /// </summary>
 internal sealed class ProxyContacts(NetworkClock clock)
 {
@@ -16,7 +17,7 @@ internal sealed class ProxyContacts(NetworkClock clock)
 
     private readonly ConcurrentDictionary<(Uri Address, int Login, bool IsLetIn), long> _last = new();
 
-    /// <summary>The proxy took a connection, or with `isLetIn` opened a tunnel, its password included.</summary>
+    /// <summary>The proxy took a connection, or with `isLetIn` a request, its password included.</summary>
     public void Note(EgressProxy proxy, bool isLetIn)
     {
         if (_last.Count >= MostProxies) _last.Clear();
@@ -24,13 +25,14 @@ internal sealed class ProxyContacts(NetworkClock clock)
         _last[KeyOf(proxy, isLetIn)] = clock.Now;
     }
 
-    /// <summary>The failure itself, or a mere suspicion when the proxy came as far a moment ago.</summary>
+    /// <summary>The failure as a mere suspicion when the proxy came as far a moment ago, else as its own.</summary>
     public FlintException Judge(EgressProxy proxy, bool isLetIn, FlintException failure)
     {
         var isRecent = _last.TryGetValue(KeyOf(proxy, isLetIn), out var at) && clock.Since(at) < Memory;
+        if (isRecent && NetworkFailures.IsOfProxy(failure)) return HttpTunnel.Suspect(failure.Error.Message, failure);
 
-        return isRecent && NetworkFailures.IsOfProxy(failure)
-            ? HttpTunnel.Suspect(failure.Error.Message, failure)
+        return !isRecent && NetworkFailures.FaultOf(failure) is ProxyFault.Suspect
+            ? HttpTunnel.Broken(failure)
             : failure;
     }
 

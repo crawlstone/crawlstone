@@ -42,6 +42,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to close every connection once it read the request
     public bool HangsUp { get; set; }
 
+    // Set to close every connection as soon as it is there
+    public bool ClosesAtOnce { get; set; }
+
     // Set to refuse every connection after the first, as a proxy does whose customer pays for one at a time
     public bool TakesOneConnection { get; set; }
 
@@ -68,6 +71,7 @@ public sealed class TestProxy : IAsyncDisposable
     private async Task ServeAsync(TcpClient client)
     {
         using var _ = client;
+        if (ClosesAtOnce) return;
 
         try
         {

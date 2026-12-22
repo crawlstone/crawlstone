@@ -14,12 +14,14 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     /// <summary>Throws when the answer is the proxy's own.</summary>
     public async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
     {
-        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
+        if (visit.Egress.Proxy is not { } proxy || !proxy.Carries(visit.Url)) return;
 
         if (answer.StatusCode is 407)
             await EnsurePasswordIsRightAsync(visit, cancellationToken);
         else if (answer.StatusCode is 502 or 503 or 504)
             await EnsureSiteIsReachedAsync(visit, cancellationToken);
+        else
+            network.NoteCarried(proxy);
     }
 
     /// <summary>Throws when the proxy rather than the site ended a connection without an answer.</summary>
@@ -30,8 +32,8 @@ internal sealed class CarriedAnswers(EgressNetwork network)
         var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
         if (failure is null || NetworkFailures.IsForbidden(failure)) return;
 
-        // It took a connection a moment ago, so whatever it says now is no proof against it
-        throw NetworkFailures.IsOfProxy(failure)
+        // It took the request before it broke off, so a password refused only now is no proof against it
+        throw NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword
             ? HttpTunnel.BrokenOff(failure)
             : failure;
     }
