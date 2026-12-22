@@ -418,3 +418,16 @@ RF3-1, 2, 3, 5 and 6 go to fix slice F5 (strong, xhigh) in the next free slot; R
   their text: confirmed. The new `src/Flint.Tests/Testing/Extensions/PointerExtensions.cs` lay outside F4's paths and undeclared: accepted.
 - **D74 → S28.** `LargePageTests` (the five-megabyte manual) met its 30 s limit once in a suite at load 7.7 and passed alone. Find what is
   slow or make the test independent of the load; never just raise the limit.
+
+## Review of F4 (2026-12-22)
+
+All accepted, for S21 before its own work; it owns the paths for them. Paths under `Components/Ui/`.
+
+- **RF4-1.** `Overlays/DropdownMenu.razor:55,81`: an item removed on a live update leaves `_elements` without the active index, which ends the
+  circuit. Key the item elements so that each keeps its own reference. bUnit test: a separator, and the first item removed.
+- **RF4-2.** `Primitives/Occurrence.cs:23`, narrowing D73: among items with the same text, a changed number of them means the chosen one is gone,
+  so nothing runs. Test: two "Revoke" items, the first active and then removed, before Enter.
+- **RF4-3.** `Primitives/JsModule.cs:21,39`: nothing is imported after the dispose.
+- **RF4-4.** `wwwroot/js/pointer.js:35`: an option that didn't become active may be told again.
+- **RF4-5.** `CommandPaletteTests.cs:640`: the expected command is not the first available one.
+- **RF4-6.** `CLAUDE.md` (Traps): a change of `pointer.js` runs `tools/qa/hover.js`, since no suite test runs the script.

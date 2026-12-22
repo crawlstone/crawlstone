@@ -26,7 +26,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | landed 59e7f8a..9f4406e, 2322 tests, reviewed |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests; for R6 F:Scraping, F:Activity | S06 | risky | landed 81773cb..3bf52b9, 2572 tests, reviewed |
 | S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | landed 32054ee..c8e2552, 3216 tests, UX passed by D57, reviewed |
-| F4 | Fixes R9-1 to R9-7: pointer events, chosen items, JS modules | `decisions.md` | `src/Flint/Components/`, `src/Flint/wwwroot/`, tests of them, `tools/qa/` | S09 | feature | landed 8137520..bc99cee, 3516 tests |
+| F4 | Fixes R9-1 to R9-7: pointer events, chosen items, JS modules | `decisions.md` | `src/Flint/Components/`, `src/Flint/wwwroot/`, tests of them, `tools/qa/` | S09 | feature | landed 8137520..bc99cee, 3516 tests, reviewed |
 | S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | landed 2c48a06..6c8a34d, 2778 tests, reviewed |
 | F3 | Fixes R10-1 to R10-10: a site can rest a proxy, import, health | `decisions.md` | F:Proxies, F:Fetching | S10 | escalated defect | landed a94b80b..e382fd2, 3480 tests, reviewed |
 | F5 | Fixes RF3-1 to RF3-3, RF3-5, RF3-6: overlapping proxy tests, import, credentials | `decisions.md` | F:Proxies, `src/Flint/Features/Fetching/Http/`, `src/Flint.Tests/Features/Fetching/Http/` | F3 | escalated defect | |
@@ -40,7 +40,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
 | S19 | Webhooks | 40 §8 | F:Jobs | S17 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
-| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/` | S06, F4 | feature, UI | |
+| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | |
 | S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |
