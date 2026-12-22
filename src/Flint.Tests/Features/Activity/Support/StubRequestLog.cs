@@ -9,9 +9,13 @@ public sealed class StubRequestLog : IRequestLogReader
 
     public List<RequestFilter> Asked { get; } = [];
 
+    public List<RequestFilter> Counted { get; } = [];
+
     public Exception? Failure { get; set; }
 
     public Task? Held { get; set; }
+
+    public Task? HeldCount { get; set; }
 
     public int Newer { get; set; }
 
@@ -25,9 +29,14 @@ public sealed class StubRequestLog : IRequestLogReader
         return new RequestSlice([.. Records], null);
     }
 
-    public Task<int> CountUnshownAsync(
-        RequestFilter filter, ShownRows shown, int atMost, CancellationToken cancellationToken) =>
-        Task.FromResult(Newer);
+    public async Task<int> CountUnshownAsync(
+        RequestFilter filter, ShownRows shown, int atMost, CancellationToken cancellationToken)
+    {
+        Counted.Add(filter);
+        if (HeldCount is not null) await HeldCount;
+
+        return Math.Min(Newer, atMost);
+    }
 
     public Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LoggedKey>>([]);

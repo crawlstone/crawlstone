@@ -178,8 +178,12 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
             Search = search
         };
 
-    private async Task<ShownRows> ShownAsync(RequestFilter filter, int count) =>
-        ShownRows.Of(await Reader.ListAsync(filter, null, count, Ct))!;
+    private async Task<ShownRows> ShownAsync(RequestFilter filter, int count)
+    {
+        var slice = await Reader.ListAsync(filter, null, count, Ct);
+
+        return ShownRows.Of(new(slice.Records, slice.NextCursor));
+    }
 
     private DateTimeOffset Moment
     {

@@ -1,3 +1,4 @@
+using Flint.Components.Ui.DataDisplay;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Activity;
 using Flint.Features.Activity.Pages;
@@ -215,8 +216,106 @@ public class RequestLogPageTests : ActivityPageTestBase
         await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(500)));
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find(".request-news button").TextContent.Trim()
-            .Should().Be("Show 12 new requests"));
+        cut.WaitForAssertion(() => cut.Offer().Should().Be("Show 12 new requests"), Timeouts.Render);
         Log.Asked.Count.Should().Be(asked);
     }
+
+    [Fact]
+    public async Task Given_Steady_Traffic_While_The_First_Page_Loads_It_Loads_Once_And_Shows()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Log.Held = release.Task;
+        Log.Records.Add(Record);
+        var cut = Render<RequestLogPage>();
+
+        // Act
+        await PublishAsync(cut);
+        await PublishAsync(cut);
+        release.SetResult();
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+
+        // Assert
+        Log.Asked.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_News_While_The_First_Page_Loads_It_Is_Counted_Once_The_Page_Shows()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Log.Held = release.Task;
+        Log.Records.Add(Record);
+        Log.Newer = 2;
+        var cut = Render<RequestLogPage>();
+        await PublishAsync(cut);
+
+        // Act
+        release.SetResult();
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+        await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(500)));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Offer().Should().Be("Show 2 new requests"), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_An_Empty_Filter_News_That_Does_Not_Match_Leaves_It_As_It_Is()
+    {
+        // Arrange
+        var cut = Render<RequestLogPage>();
+        await cut.WaitForElementAsync(".empty-state", Timeouts.Render);
+        var renders = cut.FindComponent<DataTable<RequestRecord>>().RenderCount;
+
+        // Act
+        await PublishAsync(cut);
+        await PublishAsync(cut);
+        await cut.WaitForStateAsync(() => Log.Counted.Count == 2, Timeouts.Render);
+
+        // Assert
+        Log.Asked.Should().ContainSingle();
+        cut.FindComponent<DataTable<RequestRecord>>().RenderCount.Should().Be(renders);
+    }
+
+    [Fact]
+    public async Task Given_An_Empty_Filter_News_That_Matches_Shows_At_Once()
+    {
+        // Arrange
+        var cut = Render<RequestLogPage>();
+        await cut.WaitForElementAsync(".empty-state", Timeouts.Render);
+        Log.Records.Add(Record);
+        Log.Newer = 1;
+
+        // Act
+        await PublishAsync(cut);
+
+        // Assert
+        await cut.WaitForElementAsync(".request-open", Timeouts.Render);
+        cut.FindAll("[role=status] button").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Log_That_Cannot_Be_Read_News_Leaves_The_Retry_To_The_Reader()
+    {
+        // Arrange
+        Log.Failure = new InvalidOperationException("The database is away.");
+        var cut = Render<RequestLogPage>();
+        await cut.WaitForElementAsync(".data-table-message button", Timeouts.Render);
+
+        // Act
+        await PublishAsync(cut);
+        await PublishAsync(cut);
+
+        // Assert
+        Log.Asked.Should().ContainSingle();
+        cut.Find(".data-table-message button").TextContent.Should().Contain("Try again");
+    }
+
+    // One update and the wait after which the page looks at it
+    private Task PublishAsync(IRenderedComponent<RequestLogPage> cut) =>
+        cut.InvokeAsync(() =>
+        {
+            Feed.Publish(new LiveUpdate(LiveTopics.Requests));
+            Clock.Advance(TimeSpan.FromMilliseconds(500));
+        });
 }

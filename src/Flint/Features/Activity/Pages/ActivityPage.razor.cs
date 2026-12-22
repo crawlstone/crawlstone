@@ -52,9 +52,9 @@ public sealed partial class ActivityPage : IDisposable
     protected override async Task OnInitializedAsync()
     {
         _live.Add(new LiveRefresh(
-            Feed, Time, SummaryInterval, () => InvokeAsync(LoadAndRenderAsync), LiveTopics.Requests));
+            Feed, Time, SummaryInterval, _ => InvokeAsync(LoadAndRenderAsync), LiveTopics.Requests));
         _live.Add(new LiveRefresh(
-            Feed, Time, JobsInterval, () => InvokeAsync(LoadAndRenderAsync), LiveTopics.Jobs));
+            Feed, Time, JobsInterval, _ => InvokeAsync(LoadAndRenderAsync), LiveTopics.Jobs));
 
         await LoadAsync();
     }

@@ -5,14 +5,7 @@
 @* In the header, so that news never moves the rows being read *@
 <PageHeader Title="Request log">
     <Actions>
-        <div class="request-news" role="status">
-            @if (_newCount > 0)
-            {
-                <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="ShowNewAsync">
-                    @NewLabel
-                </Button>
-            }
-        </div>
+        <NewRowsButton Count="_rows.NewCount" One="request" Many="requests" OnShow="_rows.ShowNew" />
     </Actions>
 </PageHeader>
 
@@ -56,7 +49,7 @@
     </div>
 
     <div class="request-table" @ref="_tableBox">
-        <DataTable @ref="_table" TItem="RequestRecord" ItemsProvider="_provider" Label="Requests"
+        <DataTable TItem="RequestRecord" ItemsProvider="_rows.Provider" Label="Requests"
                    Density="DataTableDensity.Compact">
             <Columns>
                 <DataTableColumn TItem="RequestRecord" Title="Time" Class="request-time">

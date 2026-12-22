@@ -1,4 +1,3 @@
-using System.Globalization;
 using Flint.Components.Ui.DataDisplay;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
@@ -12,11 +11,7 @@ namespace Flint.Features.Activity.Pages;
 /// <summary>The request log: filtered by the query string, paged by keyset, told of new requests live.</summary>
 public sealed partial class RequestLogPage : IAsyncDisposable
 {
-    private const int MaxCounted = 100;
-
     private const string DefaultRange = "7d";
-
-    private static readonly TimeSpan NewsInterval = TimeSpan.FromMilliseconds(500);
 
     private static readonly IReadOnlyList<string> Ranges = ["1h", "24h", DefaultRange, "30d", "all"];
 
@@ -26,9 +21,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private readonly CancellationTokenSource _left = new();
 
-    private DataTableItemsProvider<RequestRecord>? _provider;
-
-    private DataTable<RequestRecord>? _table;
+    private LiveRows<RequestRecord> _rows = null!;
 
     private ElementReference _tableBox;
 
@@ -38,14 +31,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private RequestRecord? _selected;
 
-    private LiveRefresh? _live;
-
     private RowArrows? _arrows;
-
-    // Null while no rows are shown
-    private ShownRows? _shown;
-
-    private int _newCount;
 
     [Inject]
     private IRequestLogReader Log { get; set; } = null!;
@@ -101,14 +87,6 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     private IReadOnlyList<string> KeyValues => ["", .. _keys.Select(key => key.Id.ToString())];
 
-    private string NewLabel =>
-        _newCount switch
-        {
-            1 => "Show 1 new request",
-            < MaxCounted => $"Show {_newCount.ToString(CultureInfo.CurrentCulture)} new requests",
-            _ => $"Show more than {MaxCounted - 1} new requests"
-        };
-
     private IReadOnlyList<DropdownMenuEntry> Overflow =>
     [
         new DropdownMenuItem(
@@ -117,8 +95,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _live = new LiveRefresh(
-            Feed, Time, NewsInterval, () => InvokeAsync(CountNewAsync), LiveTopics.Requests);
+        _rows = new LiveRows<RequestRecord>(Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged);
 
         try
         {
@@ -133,12 +110,12 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     protected override void OnParametersSet()
     {
         var filter = FilterOf();
-        if (_provider is not null && filter == _filter) return;
+        if (_rows.Provider is not null && filter == _filter) return;
 
         _filter = filter;
-        _shown = null;
-        _newCount = 0;
-        _provider = (request, ct) => LoadAsync(filter, request, ct);
+        _rows.Show(
+            (request, ct) => LoadAsync(filter, request, ct),
+            (page, atMost, ct) => Log.CountUnshownAsync(filter, ShownRows.Of(page), atMost, ct));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -164,39 +141,8 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         RequestFilter filter, DataTableRequest request, CancellationToken ct)
     {
         var slice = await Log.ListAsync(filter, request.Cursor, request.Count, ct);
-        if (request.Cursor is null && filter == _filter) _shown = ShownRows.Of(slice);
 
         return new DataTablePage<RequestRecord>(slice.Records, slice.NextCursor);
-    }
-
-    // With rows on screen nothing moves until asked; an empty table has nothing to move
-    private async Task CountNewAsync()
-    {
-        if (_shown is not { } shown)
-        {
-            await ShowNewAsync();
-            StateHasChanged();
-            return;
-        }
-
-        try
-        {
-            var count = await Log.CountUnshownAsync(_filter, shown, MaxCounted, _left.Token);
-            if (_shown != shown) return;
-
-            _newCount = count;
-            StateHasChanged();
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // Best effort, the next update counts again
-        }
-    }
-
-    private async Task ShowNewAsync()
-    {
-        _newCount = 0;
-        if (_table is not null) await _table.RefreshDataAsync();
     }
 
     private void Open(RequestRecord record) => _selected = record;
@@ -283,7 +229,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _live?.Dispose();
+        _rows?.Dispose();
         await _left.CancelAsync();
         if (_arrows is not null) await _arrows.DisposeAsync();
         _left.Dispose();
