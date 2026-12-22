@@ -11,6 +11,10 @@ public sealed class LiveRefresh : IDisposable
     /// <summary>How long one refresh may take, so no open page keeps the database busy.</summary>
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
 
+    private readonly ILiveFeed _feed;
+
+    private readonly string _topics;
+
     private readonly TimeProvider _time;
 
     private readonly TimeSpan _interval;
@@ -28,6 +32,8 @@ public sealed class LiveRefresh : IDisposable
         ILiveFeed feed, TimeProvider time, TimeSpan interval, Func<CancellationToken, Task> refresh,
         params string[] topics)
     {
+        _feed = feed;
+        _topics = string.Join(", ", topics);
         _time = time;
         _interval = interval;
         _refresh = refresh;
@@ -51,6 +57,9 @@ public sealed class LiveRefresh : IDisposable
         }
     }
 
+    /// <summary>As <see cref="RequestAsync"/>, for a caller that waits for nothing: a failure is logged.</summary>
+    public void Request() => _feed.Watch(_topics, RequestAsync());
+
     // True while updates came that this refresh may have missed
     private async Task<bool> AnswerAsync()
     {
@@ -64,7 +73,7 @@ public sealed class LiveRefresh : IDisposable
         catch
         {
             // Whatever came during the failure still gets its turn, whose own failure needs no second report
-            if (Interlocked.Exchange(ref _unanswered, 0) > answered) _ = RequestAsync();
+            if (Interlocked.Exchange(ref _unanswered, 0) > answered) Request();
             throw;
         }
 

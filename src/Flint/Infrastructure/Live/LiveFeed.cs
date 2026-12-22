@@ -30,23 +30,27 @@ public sealed class LiveFeed(ILogger<LiveFeed> logger) : ILiveFeed
 
         foreach (var subscriber in subscribers)
         {
-            _ = NotifyAsync(subscriber, update);
+            Watch(update.Topic, () => subscriber.Handler(update));
         }
     }
 
+    public void Watch(string topic, Task work) => Watch(topic, () => work);
+
     private ImmutableList<Subscription> SubscribersOf(string topic) => _topics.GetValueOrDefault(topic, []);
 
+    private void Watch(string topic, Func<Task> work) => _ = LogFailureAsync(topic, work);
+
     // Takes the task's failure too: an `async void` handler's throw on a dead circuit would end the process
-    private async Task NotifyAsync(Subscription subscriber, LiveUpdate update)
+    private async Task LogFailureAsync(string topic, Func<Task> work)
     {
         try
         {
-            await subscriber.Handler(update);
+            await work();
         }
         catch (Exception exception)
         {
             // One broken page must not keep the others, or the publisher, from their work
-            logger.LogWarning(exception, "A subscriber of {Topic} failed", update.Topic);
+            logger.LogWarning(exception, "A subscriber of {Topic} failed", topic);
         }
     }
 

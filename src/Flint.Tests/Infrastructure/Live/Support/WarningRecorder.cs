@@ -8,7 +8,11 @@ public sealed class WarningRecorder<T> : ILogger<T>
     private readonly TaskCompletionSource<Exception> _warned =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly List<Exception> _all = [];
+
     public Task<Exception> Warned => _warned.Task;
+
+    public IReadOnlyList<Exception> All => _all;
 
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -18,6 +22,9 @@ public sealed class WarningRecorder<T> : ILogger<T>
         LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        if (logLevel == LogLevel.Warning && exception is not null) _warned.TrySetResult(exception);
+        if (logLevel != LogLevel.Warning || exception is null) return;
+
+        _all.Add(exception);
+        _warned.TrySetResult(exception);
     }
 }

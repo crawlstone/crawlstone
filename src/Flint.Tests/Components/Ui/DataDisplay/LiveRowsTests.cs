@@ -1,7 +1,7 @@
 using Flint.Components.Ui.DataDisplay;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Components.Ui.DataDisplay.Support;
-using Microsoft.Extensions.Logging.Abstractions;
+using Flint.Tests.Infrastructure.Live.Support;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Components.Ui.DataDisplay;
@@ -12,7 +12,9 @@ public sealed class LiveRowsTests : UnitTestBase, IDisposable
 
     private static readonly DataTableRequest First = new(Cursor: null, Count: 2, Sort: null);
 
-    private readonly LiveFeed _feed = new(NullLogger<LiveFeed>.Instance);
+    private readonly WarningRecorder<LiveFeed> _logger = new();
+
+    private readonly LiveFeed _feed;
 
     private readonly FakeTimeProvider _time = new();
 
@@ -24,8 +26,11 @@ public sealed class LiveRowsTests : UnitTestBase, IDisposable
 
     private TaskCompletionSource? _countGate;
 
-    public LiveRowsTests() =>
+    public LiveRowsTests()
+    {
+        _feed = new LiveFeed(_logger);
         _rows = new LiveRows<JobRow>(_feed, _time, LiveTopics.Jobs, work => work(), () => _renders++);
+    }
 
     [Fact]
     public async Task Counts_What_Came_Since_The_First_Page()
@@ -120,6 +125,49 @@ public sealed class LiveRowsTests : UnitTestBase, IDisposable
         _counts.Should().Be(1);
         _renders.Should().Be(0);
     }
+
+    [Fact]
+    public async Task Given_A_Count_Held_Across_A_Retry_Of_The_Same_Filter_Nothing_Is_Offered()
+    {
+        // Arrange
+        _countGate = new TaskCompletionSource();
+        _rows.Show(new JobSource(Data.DataDisplay.Jobs).ProvideAsync, CountAsync);
+        await _rows.Provider!(First, Ct);
+        Publish();
+
+        // Act
+        await _rows.Provider!(First, Ct);
+        _countGate.SetResult();
+
+        // Assert
+        _rows.NewCount.Should().Be(0);
+        _renders.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_News_During_A_Load_Whose_Count_Then_Fails_The_Failure_Is_Logged()
+    {
+        // Arrange
+        var source = new JobSource(Data.DataDisplay.Jobs)
+        {
+            Gate = new TaskCompletionSource()
+        };
+
+        _rows.Show(source.ProvideAsync, FailingCountAsync);
+        var loading = _rows.Provider!(First, Ct).AsTask();
+        Publish();
+
+        // Act
+        source.Gate.SetResult();
+        await loading;
+        _time.Advance(TimeSpan.FromMilliseconds(500));
+
+        // Assert
+        _logger.All.Should().ContainSingle();
+    }
+
+    private Task<int> FailingCountAsync(DataTablePage<JobRow> page, int atMost, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("The database is away.");
 
     private void Publish()
     {

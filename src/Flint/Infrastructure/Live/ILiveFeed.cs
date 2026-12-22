@@ -11,4 +11,7 @@ public interface ILiveFeed
 
     /// <summary>Hands the update to its topic's subscribers, never throwing for one of theirs.</summary>
     void Publish(LiveUpdate update);
+
+    /// <summary>Logs the failure of work on a topic that nobody waits for.</summary>
+    void Watch(string topic, Task work);
 }

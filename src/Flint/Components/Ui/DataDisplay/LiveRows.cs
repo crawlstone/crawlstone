@@ -79,7 +79,7 @@ public sealed class LiveRows<TItem> : IDisposable
     private void RequestAgain(View view)
     {
         view.HasMissedNews = false;
-        _ = _live.RequestAsync();
+        _live.Request();
     }
 
     private async Task FollowAsync(CancellationToken cancellationToken)

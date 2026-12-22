@@ -125,6 +125,26 @@ public sealed class LiveRefreshTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public void Given_Two_Refreshes_That_Fail_Under_Updates_Each_Is_Logged()
+    {
+        // Arrange
+        _gate = new TaskCompletionSource();
+        Publish(1);
+        _time.Advance(Interval);
+        Publish(1);
+        var first = _gate;
+        _gate = new TaskCompletionSource();
+
+        // Act
+        first.SetException(new InvalidOperationException("The database is away."));
+        _time.Advance(Interval);
+        _gate.SetException(new InvalidOperationException("Still away."));
+
+        // Assert
+        _logger.All.Should().HaveCount(2);
+    }
+
+    [Fact]
     public void Given_A_Page_That_Is_Gone_Its_Refresh_Ends_And_None_Follows()
     {
         // Arrange
