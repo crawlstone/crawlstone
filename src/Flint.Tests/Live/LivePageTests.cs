@@ -1,3 +1,4 @@
+using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Live.Support;
@@ -44,6 +45,29 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
         result.Markdown.Should().NotBeNullOrWhiteSpace();
     }
 
+    // L3 in ledger/reports/S29A.md: Chrome's own viewer opens the file, so no download starts
+    [Fact(Skip = Off, SkipUnless = nameof(IsLive))]
+    public async Task Given_A_Public_Pdf_The_Browser_Meets_Its_Text_Comes_Back()
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+        var request = new ScrapeRequest
+        {
+            Url = new Uri("https://arxiv.org/pdf/1810.04805"),
+            Browser = new BrowserOptions
+            {
+                Mode = BrowserMode.Always
+            }
+        };
+
+        // Act
+        var result = await ScrapeAsync(fixture, request);
+
+        // Assert
+        result.StatusCode.Should().Be(200);
+        result.Markdown.Should().Contain("Bidirectional Transformers");
+    }
+
     private static Task<ScrapeResult> ScrapeAsync(LiveFixture fixture, string url)
     {
         var request = new ScrapeRequest
@@ -51,6 +75,9 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
             Url = new Uri(url)
         };
 
-        return fixture.Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);
+        return ScrapeAsync(fixture, request);
     }
+
+    private static Task<ScrapeResult> ScrapeAsync(LiveFixture fixture, ScrapeRequest request) =>
+        fixture.Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);
 }
