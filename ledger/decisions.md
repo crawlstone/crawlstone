@@ -353,3 +353,18 @@ All accepted, for fix slice F4 (feature; owns `src/Flint/Components/`, `src/Flin
 - **D67.** Limits of 50 MB and 60 s per document, heads and feet dropped from 60 % of the pages on, no page limit for Word: confirmed.
 - **D68 → S28.** 500 to 1,000 formatting blocks that a parser opens again still take up to 18 s and 1.8 GB within the budget: lower their
   charge limit, if real pages allow it.
+
+## Review of S12 (2026-12-22)
+
+All accepted, for S13 before its own work; it owns F:Content for them. Paths under `Features/Content/`.
+
+- **R12-1.** `ContentReader.cs:34`: once the kind is known, everything but PDF and DOCX falls under `MaxBodyBytes` again. Test: HTML with
+  `<!--%PDF- -->`, text that starts with a zip mark, both a byte over the limit.
+- **R12-2.** `Reading/MetadataText.cs:10`: control characters are dropped from metadata; U+0000 breaks jsonb. Test: a NUL in a PDF title and
+  in an HTML one.
+- **R12-3.** Tests: the child is gone soon after a cancellation; its environment holds only the allowed names.
+- **R12-4.** `Documents/Word/WordParser.cs:66`: depth and size are checked for every part with an XML content type.
+- **R12-5.** `Documents/Pdf/PdfFilters.cs:24`: LZW and RunLength output is bounded like Flate; running out of memory is never "scanned".
+- **R12-6.** `Documents/DocumentProcess.cs:36`: the three streams are disposed.
+- **R12-7.** `Documents/DocumentProcess.cs:46,120`: a bounded head of stderr is logged; an exit that is not the parser's (137, a missing
+  runtime) and a `dotnet` that isn't found answer `internal`, never "damaged".
