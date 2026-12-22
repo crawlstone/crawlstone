@@ -1,4 +1,3 @@
-using System.Globalization;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Components.Ui.Primitives;
@@ -58,40 +57,27 @@ public sealed partial class ProxyEditor : IDisposable
 
     private int _opened;
 
-    // The proxy the form was filled from, none for a new one
-    private ProxyEndpoint? _filledFrom;
+    // The proxy the fields rest on, none for a new one
+    private ProxyEndpoint? _base;
+
+    // The one they rested on before the last change by somebody else
+    private ProxyEndpoint? _before;
 
     // As the list had it last
     private ProxyEndpoint? _listed;
 
-    // As it became since the form was filled, if somebody changed it
-    private ProxyEndpoint? _changed;
+    // As somebody made it since then, not taken into the fields yet
+    private ProxyEndpoint? _news;
 
-    // The change a press on Save was held back for, and the one the browser has shown for certain after that
-    private ProxyEndpoint? _warnedOf;
-
-    private ProxyEndpoint? _shown;
+    // The browser has shown the last change for certain
+    private bool _isShown;
 
     // The Save button's click was the second or later of a double click
     private bool _repeatedSave;
 
     private string? _failure;
 
-    private ProxyScheme _scheme;
-
-    private string? _host;
-
-    private string? _port;
-
-    private string? _user;
-
-    private string? _password;
-
-    private string? _country;
-
-    private string? _label;
-
-    private string? _note;
+    private ProxyFields _fields = new();
 
     [Parameter]
     public bool Open { get; set; }
@@ -135,13 +121,16 @@ public sealed partial class ProxyEditor : IDisposable
 
     private bool IsGone => IsRemoved || _foundRemoved;
 
-    // What somebody else made of the proxy; while a save is under way it may be the save's own
-    private ProxyEndpoint? Theirs =>
-        _saving || _saved || IsGone || _filledFrom is null || _changed?.HasFieldsOf(_filledFrom) is not false
-            ? null
-            : _changed;
+    private bool IsWarned => _before is not null && _news is null;
 
-    private bool IsWarned => Theirs is { } theirs && _warnedOf?.HasFieldsOf(theirs) is true;
+    // What somebody else changed; while a save is under way it may be the save's own
+    private IReadOnlyList<string> Changes =>
+        (_saving || _saved || IsGone, _before, _news) switch
+        {
+            (true, _, _) or (_, null, null) => [],
+            (_, _, { } news) => ProxyWords.ChangesOf(_base!, news),
+            (_, { } before, _) => ProxyWords.ChangesOf(before, _base!)
+        };
 
     private string SaveLabel =>
         this switch
@@ -174,7 +163,7 @@ public sealed partial class ProxyEditor : IDisposable
         if (Open && !_wasOpen) Fill(Proxy?.Proxy);
         else if (Open && IsRemoved && !_wasRemoved) _focusNotice = true;
 
-        if (Proxy?.Proxy is { } listed && _listed?.HasFieldsOf(listed) is false) _changed = listed;
+        if (Proxy?.Proxy is { } listed && _listed?.HasFieldsOf(listed) is false) Hear(listed);
         _listed = Proxy?.Proxy;
         _wasOpen = Open;
         _wasRemoved = IsRemoved;
@@ -188,8 +177,8 @@ public sealed partial class ProxyEditor : IDisposable
         if (_focusNotice)
         {
             _focusNotice = false;
-            var warnedOf = _warnedOf;
-            if (await FocusNoticeAsync()) _shown = warnedOf;
+            var warnedOf = _base;
+            if (await FocusNoticeAsync() && warnedOf == _base) _isShown = true;
         }
 
         if (_focusProblem)
@@ -217,21 +206,14 @@ public sealed partial class ProxyEditor : IDisposable
 
     private void Fill(ProxyEndpoint? proxy)
     {
-        _scheme = proxy?.Scheme ?? ProxyScheme.Http;
-        _host = proxy?.Host;
-        _port = proxy?.Port.ToString(CultureInfo.InvariantCulture);
-        _user = proxy?.User;
-        _password = null;
-        _country = proxy?.Country;
-        _label = proxy?.Label;
-        _note = proxy?.Note;
+        _fields = ProxyFields.Of(proxy);
         _problems = new Dictionary<string, string[]>();
         _failure = null;
-        _filledFrom = proxy;
+        _base = proxy;
         _listed = proxy;
-        _changed = null;
-        _warnedOf = null;
-        _shown = null;
+        _news = null;
+        _before = null;
+        _isShown = false;
         _foundRemoved = false;
         _saving = false;
         _saved = false;
@@ -251,15 +233,14 @@ public sealed partial class ProxyEditor : IDisposable
         // A second click would save over a change nobody has seen
         if (!Open || _saving || _saved || _repeatedSave || IsGone) return;
 
-        var theirs = Theirs;
-        if (theirs is not null && _shown?.HasFieldsOf(theirs) is not true)
+        if (_news is not null || (IsWarned && !_isShown))
         {
-            WarnOf(theirs);
+            Warn();
             return;
         }
 
         var sheet = _opened;
-        var seen = theirs ?? _filledFrom;
+        var seen = _base;
 
         _saving = true;
         _problems = new Dictionary<string, string[]>();
@@ -271,21 +252,25 @@ public sealed partial class ProxyEditor : IDisposable
             var by = authentication.User.Caller;
 
             var changed = await SendAsync(seen, by);
-
             if (changed is not null)
             {
                 // The list first: the notice shows once the save has ended, and the focus goes there with it
                 await OnSaved.InvokeAsync();
-                if (IsStill(sheet)) WarnOf(changed);
-                else TellNotSaved("Somebody else changed it meanwhile.");
+                if (!IsStill(sheet))
+                {
+                    TellNotSaved(seen, "Somebody else changed it meanwhile.");
+                    return;
+                }
 
+                Hear(changed);
+                Warn();
                 return;
             }
 
             if (IsStill(sheet))
             {
                 _saved = true;
-                _password = null;
+                _fields.Password = null;
                 await OnClose.InvokeAsync();
             }
 
@@ -306,20 +291,20 @@ public sealed partial class ProxyEditor : IDisposable
             }
             else
             {
-                TellNotSaved(exception.Message);
+                TellNotSaved(seen, exception.Message);
             }
 
             await OnSaved.InvokeAsync();
         }
         catch (FlintException exception)
         {
-            Tell(sheet, exception.Message);
+            Tell(sheet, seen, exception.Message);
         }
         catch (Exception exception) when (!_left.IsCancellationRequested)
         {
             // The type alone: a message could quote what was entered, a password included
             Logger.LogWarning("The proxy wasn't saved: {Error}", exception.GetType().Name);
-            Tell(sheet, "Try again in a moment.");
+            Tell(sheet, seen, "Try again in a moment.");
         }
         finally
         {
@@ -329,38 +314,37 @@ public sealed partial class ProxyEditor : IDisposable
 
     private async Task<ProxyEndpoint?> SendAsync(ProxyEndpoint? seen, Caller by)
     {
-        var entered = Entered();
+        if (seen is not null) return await Proxies.ChangeAsync(seen, _fields.Entered(), by, _left.Token);
 
-        if (seen is null)
-        {
-            await Proxies.AddAsync(entered, by, _left.Token);
-            return null;
-        }
-
-        var filledFrom = _filledFrom!;
-        var changed = await Proxies.ChangeAsync(seen, entered, by, _left.Token);
-
-        // Taken back meanwhile, it is what the form was filled from, which everybody here has seen
-        return changed?.HasFieldsOf(filledFrom) is true
-            ? await Proxies.ChangeAsync(changed, entered, by, _left.Token)
-            : changed;
+        await Proxies.AddAsync(_fields.Entered(), by, _left.Token);
+        return null;
     }
 
-    // Nothing is sent before the notice was on screen; its focus says when
-    private void WarnOf(ProxyEndpoint theirs)
+    // Taken back before anybody was warned, a change is none
+    private void Hear(ProxyEndpoint now) => _news = now.HasFieldsOf(_base!) ? null : now;
+
+    // The fields follow at the press and not with the news, since what was typed may still be on its way then
+    private void Warn()
     {
-        _changed = theirs;
-        _warnedOf = theirs;
+        if (_news is { } news)
+        {
+            _fields.Follow(_base!, news);
+            _before = _base;
+            _base = news;
+            _news = null;
+            _isShown = false;
+        }
+
         _failure = null;
         _focusNotice = true;
     }
 
     // In the sheet it was sent from, or in a toast once that is gone
-    private void Tell(int sheet, string reason)
+    private void Tell(int sheet, ProxyEndpoint? sent, string reason)
     {
         if (!IsStill(sheet))
         {
-            TellNotSaved(reason);
+            TellNotSaved(sent, reason);
             return;
         }
 
@@ -368,7 +352,14 @@ public sealed partial class ProxyEditor : IDisposable
         _focusNotice = true;
     }
 
-    private void TellNotSaved(string reason) => Toasts.Show("The proxy wasn't saved", reason, Tone.Warning);
+    private void TellNotSaved(ProxyEndpoint? sent, string reason)
+    {
+        var description = sent is null
+            ? reason
+            : $"{sent.Name}: {reason}";
+
+        Toasts.Show("The proxy wasn't saved", description, Tone.Warning);
+    }
 
     private bool IsStill(int sheet) => Open && sheet == _opened;
 
@@ -378,19 +369,6 @@ public sealed partial class ProxyEditor : IDisposable
             ? Task.CompletedTask
             : OnTest.InvokeAsync(tested);
 
-    // What is no number is out of range for the rules, which say what a port is
-    private ProxyDetails Entered() =>
-        new(_scheme, _host ?? "", int.TryParse(_port, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port)
-            ? port
-            : 0)
-        {
-            User = _user,
-            Password = _password,
-            Country = _country,
-            Label = _label,
-            Note = _note
-        };
-
     private async Task OnOpenChangedAsync(bool open)
     {
         if (!open) await CloseAsync();
@@ -398,7 +376,7 @@ public sealed partial class ProxyEditor : IDisposable
 
     private async Task CloseAsync()
     {
-        _password = null;
+        _fields.Password = null;
         await OnClose.InvokeAsync();
     }
 

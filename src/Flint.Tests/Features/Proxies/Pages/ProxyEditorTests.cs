@@ -96,10 +96,11 @@ public class ProxyEditorTests : ProxyPageTestBase
     }
 
     [Fact]
-    public async Task Given_A_Change_That_Was_Shown_The_Second_Submit_Saves_Over_It()
+    public async Task Given_A_Change_That_Was_Shown_The_Second_Submit_Saves_What_Was_Entered_Over_It()
     {
         // Arrange
         var cut = RenderOf(Proxy(1));
+        await TypeAsync(cut, "Host", "typed.example");
         cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
         await cut.Find("form").SubmitAsync();
 
@@ -107,7 +108,28 @@ public class ProxyEditorTests : ProxyPageTestBase
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        Proxies.Saved.Select(saved => saved.Host).Should().Equal("proxy1.example");
+        Proxies.Saved.Select(saved => saved.Host).Should().Equal("typed.example");
+    }
+
+    [Fact]
+    public async Task Given_Fields_Nobody_Touched_Here_Saving_Over_A_Change_Keeps_Theirs()
+    {
+        // Arrange
+        var state = Proxy(1);
+        var theirs = state with { Proxy = state.Proxy with { User = "bert", Country = "DE" } };
+        var cut = RenderOf(state);
+        await TypeAsync(cut, "Name", "Mine");
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, theirs));
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Saved.Should().ContainSingle();
+        Proxies.Saved[0].User.Should().Be("bert");
+        Proxies.Saved[0].Label.Should().Be("Mine");
+        Proxies.Saved[0].Country.Should().Be("DE");
     }
 
     [Fact]
@@ -180,7 +202,7 @@ public class ProxyEditorTests : ProxyPageTestBase
     }
 
     [Fact]
-    public async Task Given_A_Change_That_Was_Taken_Back_Unseen_Saving_Over_It_Saves()
+    public async Task Given_A_Change_That_Was_Taken_Back_Unseen_It_Is_Shown_Before_Anything_Is_Saved()
     {
         // Arrange
         var cut = RenderOf(Proxy(1));
@@ -192,7 +214,9 @@ public class ProxyEditorTests : ProxyPageTestBase
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        Proxies.Saved.Should().ContainSingle();
+        Proxies.Saved.Should().BeEmpty();
+        InputOf(cut, "Host").GetAttribute("value").Should().Be("proxy1.example");
+        cut.Find("[role=alert]").TextContent.Should().Contain("Host: proxy1.example");
     }
 
     [Fact]
@@ -260,7 +284,7 @@ public class ProxyEditorTests : ProxyPageTestBase
             sheet => sheet.Proxy, state with { Proxy = state.Proxy with { PasswordProtected = other } }));
 
         // Assert
-        cut.Find("[role=alert]").TextContent.Should().Contain("The password is another one.");
+        cut.Find("[role=alert]").TextContent.Should().Contain("The password was changed.");
         cut.Markup.Should().NotContainAny(Ciphertext, other);
     }
 
@@ -294,6 +318,7 @@ public class ProxyEditorTests : ProxyPageTestBase
 
         // Assert
         Toasts.Toasts.Select(toast => toast.Title).Should().Equal("The proxy wasn't saved");
+        Toasts.Toasts[0].Description.Should().Be("Proxy 1: Try again in a moment.");
         Logs.Text.Should().Contain(nameof(InvalidOperationException));
         Logs.Text.Should().NotContain("secret-word");
     }

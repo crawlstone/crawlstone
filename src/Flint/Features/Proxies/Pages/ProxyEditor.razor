@@ -1,17 +1,23 @@
 <Sheet Title="@(Proxy is null ? "Add proxy" : Proxy.Proxy.Name)" Open="Open" OpenChanged="OnOpenChangedAsync">
     <ChildContent>
-        @if (Notice is not null || Theirs is not null)
+        @if (Notice is not null || Changes.Count > 0)
         {
             <div class="proxy-notice" role="alert" tabindex="-1" @ref="_notice">
                 @if (Notice is { } notice)
                 {
                     <p class="proxy-failure">@notice</p>
                 }
-                @if (Theirs is { } theirs && _filledFrom is { } seen)
+                @if (Changes is { Count: > 0 } changes)
                 {
-                    <p>Somebody else changed this proxy just now. Your input is kept.</p>
+                    <p>
+                        Somebody else changed this proxy just now. Your input is kept.
+                        @if (IsWarned)
+                        {
+                            <text>The other fields show the change.</text>
+                        }
+                    </p>
                     <ul class="proxy-changes">
-                        @foreach (var change in ProxyWords.ChangesOf(seen, theirs))
+                        @foreach (var change in changes)
                         {
                             <li>@change</li>
                         }
@@ -27,28 +33,28 @@
         }
         <form id="proxy-form" class="proxy-form" @onsubmit="SaveAsync" novalidate>
             <FormField Label="Type">
-                <Select TValue="ProxyScheme" @bind-Value="_scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />
+                <Select TValue="ProxyScheme" @bind-Value="_fields.Scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />
             </FormField>
             <FormField Label="Host" Required="true" Error="@ProblemOf("host")">
-                <Input @ref="_hostInput" @bind-Value="_host" autocomplete="off" />
+                <Input @ref="_hostInput" @bind-Value="_fields.Host" autocomplete="off" />
             </FormField>
             <FormField Label="Port" Required="true" Error="@ProblemOf("port")">
-                <Input @ref="_portInput" @bind-Value="_port" inputmode="numeric" autocomplete="off" />
+                <Input @ref="_portInput" @bind-Value="_fields.Port" inputmode="numeric" autocomplete="off" />
             </FormField>
             <FormField Label="User" Error="@ProblemOf("user")">
-                <Input @ref="_userInput" @bind-Value="_user" autocomplete="off" />
+                <Input @ref="_userInput" @bind-Value="_fields.User" autocomplete="off" />
             </FormField>
             <FormField Label="Password" Error="@ProblemOf("password")" Description="@PasswordHint">
-                <Input @ref="_passwordInput" @bind-Value="_password" Type="InputType.Password" autocomplete="new-password" />
+                <Input @ref="_passwordInput" @bind-Value="_fields.Password" Type="InputType.Password" autocomplete="new-password" />
             </FormField>
             <FormField Label="Country" Error="@ProblemOf("country")" Description="Two letters, such as AT">
-                <Input @ref="_countryInput" @bind-Value="_country" autocomplete="off" />
+                <Input @ref="_countryInput" @bind-Value="_fields.Country" autocomplete="off" />
             </FormField>
             <FormField Label="Name" Error="@ProblemOf("label")" Description="Shown in place of the address">
-                <Input @ref="_labelInput" @bind-Value="_label" autocomplete="off" />
+                <Input @ref="_labelInput" @bind-Value="_fields.Label" autocomplete="off" />
             </FormField>
             <FormField Label="Note" Error="@ProblemOf("note")">
-                <Textarea @ref="_noteInput" @bind-Value="_note" Rows="3" />
+                <Textarea @ref="_noteInput" @bind-Value="_fields.Note" Rows="3" />
             </FormField>
         </form>
     </ChildContent>

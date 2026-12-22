@@ -9,6 +9,18 @@
     margin: 0 0 var(--space-4);
 }
 
+.proxy-notice {
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--warning);
+    border-radius: var(--radius-md);
+}
+
+/* Also after a click, which :focus-visible leaves out: the focus moved there to be seen */
+.proxy-notice:focus {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}
+
 .proxy-notice p {
     margin: 0;
 }

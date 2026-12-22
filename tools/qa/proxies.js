@@ -145,6 +145,7 @@ async function conflict(slow, fast) {
     say("with the focus on it", await notice.evaluate(element => element === document.activeElement));
     say("and keeps the input", await dialog(slow).getByLabel("Note", { exact: true }).inputValue() === "Mine"
         && (await host().inputValue()).startsWith(`${run}-03`));
+    say("and a field nobody touched follows", await dialog(slow).getByLabel("Country", { exact: true }).inputValue() === "AT");
     await within(slow, "Save over it").click();
     say("saving over it on purpose works", await gone(slow));
 }

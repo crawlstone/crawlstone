@@ -6,6 +6,8 @@ namespace Flint.Features.Proxies.Pages;
 // The words and figures the page shows for a proxy
 internal static class ProxyWords
 {
+    private const int LongestChange = 100;
+
     private static readonly TimeSpan Day = TimeSpan.FromHours(24);
 
     public static ProxyStatus StatusOf(ProxyState state)
@@ -64,7 +66,7 @@ internal static class ProxyWords
 
         var changes = fields
             .Where(field => field.Old != field.New)
-            .Select(field => $"{field.Label}: {field.New ?? "empty"}")
+            .Select(field => $"{field.Label}: {Shortened(field.New) ?? "empty"}")
             .ToList();
 
         if (seen.PasswordProtected != now.PasswordProtected) changes.Add(PasswordOf(now));
@@ -72,10 +74,16 @@ internal static class ProxyWords
         return changes;
     }
 
+    // A long note would push the form off the screen
+    private static string? Shortened(string? text) =>
+        text?.Length > LongestChange
+            ? $"{text[..LongestChange]}…"
+            : text;
+
     private static string PasswordOf(ProxyEndpoint now) =>
         now.PasswordProtected is null
             ? "The password was removed."
-            : "The password is another one.";
+            : "The password was changed.";
 
     public static string LastDayOf(ProxyHealth? health, DateTimeOffset now)
     {
