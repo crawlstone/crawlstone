@@ -53,7 +53,7 @@ internal sealed class HitCollector(SearchRequest request, SearchSource source)
 
         var cleaned = hit with
         {
-            Url = UrlNormalizer.Normalize(url),
+            Url = ShownAddress.Of(url),
             Title = HitText.Of(hit.Title, MaxTitleLength) ?? "",
             Description = HitText.Of(hit.Description, MaxDescriptionLength),
             Date = HitDate.Of(hit.Date),

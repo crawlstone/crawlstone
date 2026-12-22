@@ -291,6 +291,38 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
         outcome.Warnings.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("https://xn--mller-kva.example/a?b=%C3%BC", "https://müller.example/a?b=%C3%BC")]
+    [InlineData("http://shop.xn--bcher-kva.example:8080/", "http://shop.bücher.example:8080/")]
+    [InlineData("https://münchen.example/", "https://münchen.example/")]
+    [InlineData("https://xn--a.example/", "https://xn--a.example/")]
+    [InlineData("https://[::1]/", "https://[::1]/")]
+    public async Task Given_An_Umlaut_Domain_The_Hit_Shows_It_As_People_Write_It(string found, string shown)
+    {
+        // Arrange
+        _searches.SearXng.Finds(found);
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Hits[0].Url.Should().Be(shown);
+    }
+
+    [Fact]
+    public async Task Given_An_Umlaut_Domain_In_Both_Spellings_It_Is_One_Hit()
+    {
+        // Arrange
+        _searches.SearXng.Finds("https://xn--mller-kva.example/", "https://müller.example/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task Given_One_Page_In_Several_Spellings_It_Is_One_Hit()
     {
