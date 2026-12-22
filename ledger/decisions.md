@@ -765,3 +765,19 @@ No high finding. All three go to F13, which owns the paths and is running, as it
   `pdf` narrow to both, with a warning; `creditsUsed` is 1 plus one per scraped page. R14, D46 and D47 are closed.
 - **D111 → S28.** `ProviderQuery` gets a place for `location`, and Serper is given it (50 §6). Until then only the country counts, and the answer
   says so.
+
+## Review of S15 (2026-12-22)
+
+No high finding. All accepted, for S20 before its own work.
+
+- **RS15-1.** `Infrastructure/Http/UnknownRoutes.cs:42`: a POST with a content type the route doesn't take answers 415, not 404. Test with a key.
+- **RS15-2.** `Compat/Requests/CompatPlaces.cs:19`: `San Francisco, CA` is not Canada. A two-letter code counts only when it is the whole
+  `location`. Test: a row for it that gives no country.
+- **RS15-3.** Tests at `Searching/Providers/ProviderHttp.cs:56`: a 429 with `Retry-After` in seconds, as a date and far too large.
+- **RS15-4.** `UnknownRoutes.cs:46`: a 405 names the allowed methods in `Allow`.
+- **RS15-5.** `Compat/Responses/CompatSearchResults.cs:24`: a page found by two sources counts one credit, as D110 says.
+- **RS15-6.** Test on `ProductionFixture`: an unknown POST under `/api` without a key is a 401.
+- **RS15-7.** `Compat/Requests/CompatRefusals.cs:67`: the summary goes back to `Quote`.
+- **RS15-8.** A search refuses `scrapeOptions.headers` that carry credentials (`Authorization`, `Cookie`, `Proxy-Authorization`) with a 400, on both
+  facades: they would go to whatever sites the search finds. Actions are refused for the same reason. Owner call 15.
+- Zero data retention in a search stores no page; the query and the addresses stay in the request log (D46), and the docs say so (S30).

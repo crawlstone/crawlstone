@@ -129,8 +129,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed but S15
-  (`2f7f770^..6f70bf1`, feature, medium); RF12-1 to 3 were sent to the
+- Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
 - Handed back: S23, opened in slot 3, in UX review.
 - Running: S26 in a cloud session of its own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).

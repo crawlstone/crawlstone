@@ -18,3 +18,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 12 | What a webhook tells | a cancelled job sends nothing, a native page event has no content, a new signing secret counts at once without an overlap | say which of the three should differ |
 | 13 | The 32 senders of webhooks are shared per job, not per key, so one key with hundreds of jobs and a slow receiver delays the others by minutes | left so | ask for a limit per key |
 | 14 | Branches `slice/S99` (a probe), `slice/S15`, `slice/S23`, `slice/S26` on origin | left: agents may push but not delete a branch here | delete them on GitHub once those slices are landed |
+| 15 | A search whose hits are scraped with a caller's `Authorization` or `Cookie` header | refused with a 400, since the headers would go to every site found (S20 builds it) | say so if a client needs them; other headers pass |
