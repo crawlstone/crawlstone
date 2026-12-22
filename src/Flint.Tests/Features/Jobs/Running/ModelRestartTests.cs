@@ -1,7 +1,11 @@
+using Flint.Features.Fetching;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Events;
+using Flint.Features.Mapping;
+using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Features.Scraping.Support;
+using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,6 +46,28 @@ public sealed class ModelRestartTests(PostgresServer server) : IAsyncLifetime
         pages.Should().OnlyContain(page => page.State == JobPageState.Completed && page.Starts == 0);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Page_That_Acted_And_Waits_For_The_Model_A_Stop_Keeps_It_Without_Json(bool isCrawl)
+    {
+        // Arrange
+        var (id, site) = await _jobs.WaitWithActionsAsync(isCrawl);
+
+        // Act
+        await _jobs.StopAsync();
+        await using var next = await _fixture.StartAgainAsync();
+        var (job, _, ends) = await _jobs.EndOfAsync(next, id);
+        var content = await _jobs.ContentOfAsync(next, id);
+
+        // Assert
+        job.Completed.Should().Be(1);
+        ends.Should().Equal(typeof(JobStarted), typeof(JobCompleted));
+        content.Markdown.Should().NotBeNull();
+        content.Warnings.Should().Contain(warning => warning.Contains("Flint stopped"));
+        site.Paths.Count(path => path == "/1").Should().Be(1);
+    }
+
     public ValueTask DisposeAsync() => _fixture.DisposeAsync();
 
     // The helpers of the base, for a host that is started again
@@ -59,6 +85,50 @@ public sealed class ModelRestartTests(PostgresServer server) : IAsyncLifetime
             await Model.WaitForCallsAsync(PlacesOfJobs, Ct);
 
             return id;
+        }
+
+        // One page whose action has run, while others have every place at the model
+        public async Task<(Guid Id, SiteHost Site)> WaitWithActionsAsync(bool isCrawl)
+        {
+            await Task.WhenAll(Enumerable.Range(0, PlacesOfJobs).Select(_ => Places.EnterForJobAsync(Ct)));
+            var held = new HeldPages(1);
+            var site = NewSite(1, held);
+            var scrape = Json with
+            {
+                Browser = new BrowserOptions { Actions = [new PressAction { Key = "Enter" }] }
+            };
+
+            var id = isCrawl
+                ? await StartCrawlAsync(site, scrape)
+                : await StartAsync(Batch(site, 1, scrape));
+            held.Open();
+            await held.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+            await WaitForFreeWorkersAsync();
+
+            return (id, site);
+        }
+
+        public async Task<ScrapeResult> ContentOfAsync(IAlbaHost host, Guid id)
+        {
+            var filter = new JobPageFilter(Include: JobPageExtra.Content);
+            var pages = await host.Services
+                .GetRequiredService<JobReader>()
+                .ListPagesAsync(id, filter, Member, Ct);
+
+            return pages.Items[0].Content!;
+        }
+
+        private async Task<Guid> StartCrawlAsync(SiteHost site, ScrapeOptions scrape)
+        {
+            var request = new CrawlRequest
+            {
+                Url = site.Url("/1"),
+                Sitemap = SitemapMode.Skip,
+                Scrape = scrape
+            };
+            var job = await Service<JobStarter>().StartCrawlAsync(request, Member, key: null, Ct);
+
+            return Noted(job);
         }
 
         public async Task<(JobSummary Job, IReadOnlyList<JobPage> Pages, IReadOnlyList<Type> Ends)> EndOfAsync(

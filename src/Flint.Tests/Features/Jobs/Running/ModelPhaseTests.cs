@@ -6,7 +6,6 @@ using Flint.Tests.Features.Extraction.Support;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Site;
-using Microsoft.Extensions.Options;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -208,22 +207,6 @@ public class ModelPhaseTests(ModelFixture fixture)
         lock (_hanging)
         {
             _hanging.Add(id);
-        }
-    }
-
-    // Whoever gets all of them knows that no page has one
-    private async Task WaitForFreeWorkersAsync()
-    {
-        var workers = Service<IOptionsMonitor<JobsOptions>>().CurrentValue.Workers;
-        var slots = Enumerable
-            .Range(0, workers)
-            .Select(_ => Service<PageSlots>().EnterAsync(Ct))
-            .ToList();
-        var all = await Task.WhenAll(slots).WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
-
-        foreach (var slot in all)
-        {
-            slot.Dispose();
         }
     }
 

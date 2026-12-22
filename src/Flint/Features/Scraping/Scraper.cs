@@ -83,21 +83,33 @@ internal sealed partial class Scraper(
 
         using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
 
+        // Without the slot from here on: a model takes its time, and other pages could be fetched meanwhile
+        var reading = await InTimeAsync(run, deadline, () => ReadAsync(run, deadline));
+
+        // Outside the page's time, which is mostly over when a stop ends a long wait
+        var written = run.IsOfJob && models.AskModel(formats)
+            ? await AskForJobAsync(run, reading.Text, TimeOfModels(deadline), cancellationToken)
+            : await InTimeAsync(run, deadline, () => WriteAsync(run, reading.Text, deadline));
+
+        return Complete(run, reading.Result, written);
+    }
+
+    private static async Task<T> InTimeAsync<T>(ScrapeRun run, Deadline deadline, Func<Task<T>> work)
+    {
         try
         {
-            // Without the slot from here on: a model takes its time, and other pages could be fetched meanwhile
-            var reading = await ReadAsync(run, deadline);
-            var written = models.AskModel(formats)
-                ? await AskModelAsync(run, reading.Text, deadline, cancellationToken)
-                : await models.WriteAsync(formats, reading.Text, deadline.Remaining, deadline.Token);
-
-            return Complete(run, reading.Result, written);
+            return await work();
         }
         catch (OperationCanceledException exception) when (deadline.HasPassed)
         {
             throw new FlintException(TimedOut(run), exception);
         }
     }
+
+    private Task<ModelOutputs> WriteAsync(ScrapeRun run, PageText text, Deadline deadline) =>
+        models.AskModel(run.Request.Formats)
+            ? AskForCallerAsync(run, text, TimeOfModels(deadline), deadline)
+            : models.WriteAsync(run.Request.Formats, text, deadline.Remaining, deadline.Token);
 
     // Before anything is fetched, when nothing would be left without a model. A job has a bound of its own
     private void EnsureRoom(ScrapeRun run)
@@ -148,15 +160,7 @@ internal sealed partial class Scraper(
     }
 
     // The model gets less than all the time left, or its timeout would take the rest of the page along
-    private Task<ModelOutputs> AskModelAsync(
-        ScrapeRun run, PageText text, Deadline deadline, CancellationToken cancellationToken)
-    {
-        var within = deadline.Remaining * ShareOfModels;
-
-        return run.IsOfJob
-            ? AskForJobAsync(run, text, within, cancellationToken)
-            : AskForCallerAsync(run, text, within, deadline);
-    }
+    private static TimeSpan TimeOfModels(Deadline deadline) => deadline.Remaining * ShareOfModels;
 
     // Not by the deadline: a page that waits behind others would fail for them, after all that its fetch has cost
     private async Task<ModelOutputs> AskForJobAsync(

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using Flint.Features.Extraction;
 using Flint.Features.Extraction.Places;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
@@ -12,6 +13,7 @@ using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Flint.Tests.Features.Jobs.Support;
 
@@ -134,6 +136,22 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
         await settings.ResetAsync(path, settings.Get(path).Version, Member, Ct);
     }
 
+    // Whoever gets all of them knows that no page has one
+    protected async Task WaitForFreeWorkersAsync()
+    {
+        var workers = Service<IOptionsMonitor<JobsOptions>>().CurrentValue.Workers;
+        var slots = Enumerable
+            .Range(0, workers)
+            .Select(_ => Service<PageSlots>().EnterAsync(Ct))
+            .ToList();
+        var all = await Task.WhenAll(slots).WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+
+        foreach (var slot in all)
+        {
+            slot.Dispose();
+        }
+    }
+
     // What a page holds goes back a moment after its end is saved, and before the next one can begin with that page
     protected async Task WaitForNothingHeldAsync()
     {
@@ -147,7 +165,23 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
             }
         }
 
+        await WaitForFreePlacesAsync();
         HeldNow().Should().Be("workers 0, share 0, room 0, places 0, of jobs 0, callers 0");
+    }
+
+    // A scrape that was given up may still be on its way out with its place when its page has ended
+    private async Task WaitForFreePlacesAsync()
+    {
+        var places = Enumerable
+            .Range(0, Service<IOptionsMonitor<LlmOptions>>().CurrentValue.PagesOfJobs())
+            .Select(_ => Places.EnterForJobAsync(Ct))
+            .ToList();
+        var all = await Task.WhenAll(places).WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+
+        foreach (var place in all)
+        {
+            place.Dispose();
+        }
     }
 
     private string HeldNow() =>

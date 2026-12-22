@@ -366,10 +366,13 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
         var steps = new RecordedSteps();
         var progress = new ActionProgress();
         if (hasActed) progress.Begin("action 1", 0, 1);
+        var time = new FakeTimeProvider();
+        var patient = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, new NetworkClock(time));
         var places = await TakeEveryPlaceAsync();
         var request = RequestOf(NewSite(), new MarkdownFormat(), Price);
-        var scrape = Scraper.ScrapeAsync(request, Job, progress, steps, Ct);
+        var scrape = patient.ScrapeAsync(request, Job, progress, steps, Ct);
         await steps.Left.WaitAsync(Ct);
+        time.Advance(TimeSpan.FromHours(1));
 
         // Act
         await steps.StopAsync();
