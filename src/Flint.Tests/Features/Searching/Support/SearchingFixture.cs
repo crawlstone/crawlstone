@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Flint.Features.Fetching.Browsing;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Settings;
 using Flint.Tests.Features.Settings.Support;
@@ -33,6 +34,7 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
             .Answer("/brave/web/search", context => AnswerAsync(_brave, context.Request.Query["q"]!, context))
             .Answer("/serper/search", SiteAnswers.Status(StatusCodes.Status500InternalServerError));
 
+        builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), loopback);
         builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:Brave:ApiKey"), Key);
         builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:Serper:ApiKey"), Key);

@@ -36,7 +36,8 @@ internal static partial class SearchRequestRules
             ("language", ProblemOfLanguage(request.Language)),
             ("includeDomains", ProblemOfDomains(request.IncludeDomains)),
             ("excludeDomains", ProblemOfDomains(request.ExcludeDomains)),
-            ("timeoutMs", ProblemOfTimeout(request.TimeoutMs))
+            ("timeoutMs", ProblemOfTimeout(request.TimeoutMs)),
+            ("scrape.browser.actions", ProblemOf(request.Scrape))
         );
 
         if (request.Scrape is { } scrape) Check(scrape);
@@ -102,6 +103,12 @@ internal static partial class SearchRequestRules
             { From: { } from, To: { } to } when from <= to => null,
             _ => "A time range is day, week, month, year, or `from` and `to` with `from` first."
         };
+
+    // A form of one site is none of the next, and nobody chose the sites a search finds
+    private static string? ProblemOf(ScrapeOptions? scrape) =>
+        scrape?.Browser is { Actions.Count: > 0 }
+            ? "A search takes no actions: they would run on every site it finds."
+            : null;
 
     private static string? ProblemOfCountry(string? country) =>
         country is not null && !Country().IsMatch(country)

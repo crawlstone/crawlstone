@@ -169,6 +169,50 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     }
 
     [Fact]
+    public async Task Given_Actions_For_The_Hits_It_Is_Refused_Before_A_Site_Is_Asked()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<p>{Searching.Text}</p>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+        var browser = new { actions = new[] { new { type = "press", key = "Enter" } } };
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, scrape = new { browser } }, 400);
+
+        // Assert
+        site.Requests.Should().BeEmpty();
+        Body(result)["errors"]!["scrape.browser.actions"]![0]!.GetValue<string>().Should()
+            .Be("A search takes no actions: they would run on every site it finds.");
+    }
+
+    [Fact]
+    public async Task Given_Screenshots_Of_The_Hits_Each_Link_Can_Be_Fetched()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<p>{Searching.Text}</p>"));
+        var hit = ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri);
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXng(hit));
+        var request = new
+        {
+            query = Searching.Query,
+            sources = new[] { "web", "news" },
+            scrape = new { formats = new[] { "screenshot" } }
+        };
+
+        // Act
+        var body = Body(await PostAsync(request, 200));
+
+        // Assert
+        foreach (var source in new[] { "web", "news" })
+        {
+            var link = body[source]![0]!["page"]!["screenshot"]!["url"]!.GetValue<string>();
+            link.Should().StartWith("http://localhost/files/");
+            await Host.Scenario(scenario => scenario.Get.Url(new Uri(link).AbsolutePath));
+        }
+    }
+
+    [Fact]
     public async Task Given_A_Hit_That_Cannot_Be_Scraped_It_Stays_With_A_Warning()
     {
         // Arrange
