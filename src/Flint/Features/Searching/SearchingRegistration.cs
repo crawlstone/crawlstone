@@ -12,6 +12,8 @@ public static class SearchingRegistration
     {
         public IServiceCollection AddSearching()
         {
+            services.AddSingleton<ISearcher, Searcher>();
+            services.AddSingleton<HitScraper>();
             services.AddSingleton<SourceSearch>();
             services.AddSingleton<ProviderCooldowns>();
             services.AddSingleton<ISearchProvider, SearXngProvider>();

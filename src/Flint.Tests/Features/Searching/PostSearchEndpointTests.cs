@@ -1,0 +1,211 @@
+using Flint.Features.Activity;
+using Flint.Features.Searching;
+using Flint.Tests.Features.Activity.Support;
+using Flint.Tests.Features.ApiKeys.Support;
+using Flint.Tests.Features.Searching.Support;
+using Flint.Tests.Testing.Site;
+
+namespace Flint.Tests.Features.Searching;
+
+public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBase(fixture)
+{
+    [Fact]
+    public async Task Returns_The_Web_Hits_With_Their_Positions()
+    {
+        // Arrange
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXng(
+            ProviderAnswers.SearXngHit("https://a.test/1", Searching.Title, $"<b>{Searching.Text}</b>"),
+            ProviderAnswers.SearXngHit("https://a.test/2")));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query }, 200);
+
+        // Assert
+        var body = Body(result);
+        body["provider"]!.GetValue<string>().Should().Be("searxng");
+        body["web"]!.AsArray().Should().HaveCount(2);
+        body["web"]![0]!["position"]!.GetValue<int>().Should().Be(1);
+        body["web"]![0]!["title"]!.GetValue<string>().Should().Be(Searching.Title);
+        body["web"]![0]!["description"]!.GetValue<string>().Should().Be(Searching.Text);
+        body["web"]![1]!["position"]!.GetValue<int>().Should().Be(2);
+        body["news"]!.AsArray().Should().BeEmpty();
+        body["images"]!.AsArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Returns_News_And_Images_When_Asked()
+    {
+        // Arrange
+        var hit = new { url = "https://a.test/n", img_src = "https://a.test/a.jpg", publishedDate = "2026-11-01" };
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXng(hit));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, sources = new[] { "news", "images" } }, 200);
+
+        // Assert
+        var body = Body(result);
+        body["web"]!.AsArray().Should().BeEmpty();
+        body["news"]![0]!["date"]!.GetValue<string>().Should().Be("2026-11-01T00:00:00");
+        body["news"]![0]!["imageUrl"]!.GetValue<string>().Should().Be("https://a.test/a.jpg");
+        body["images"]![0]!["url"]!.GetValue<string>().Should().Be("https://a.test/n");
+    }
+
+    [Fact]
+    public async Task Given_A_SearXNG_Whose_Engines_All_Fail_Brave_Answers_And_A_Warning_Tells()
+    {
+        // Arrange
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXngWithout("duckduckgo"));
+        Fixture.BraveAnswers(Searching.Query, ProviderAnswers.BraveWeb("https://a.test/"));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query }, 200);
+
+        // Assert
+        var body = Body(result);
+        body["provider"]!.GetValue<string>().Should().Be("brave");
+        body["web"]!.AsArray().Should().ContainSingle();
+        body["warnings"]![0]!.GetValue<string>().Should().Be(
+            "SearXNG: found nothing, since engines it asked did not answer. Brave answered for web instead.");
+    }
+
+    [Fact]
+    public async Task Given_Every_Provider_Failing_It_Is_Unavailable_Without_Their_Words()
+    {
+        // Arrange
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.Json(new { message = Searching.Text }, 500));
+        Fixture.BraveAnswers(Searching.Query, ProviderAnswers.Json(new { message = Searching.Text }, 500));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query }, 503);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        var body = Body(result);
+        body["code"]!.GetValue<string>().Should().Be("search_unavailable");
+        body["detail"]!.GetValue<string>().Should().Contain("SearXNG: answered with the error 500.");
+        result.ReadAsText().Should().NotContainAny(Searching.Text, SearchingFixture.Key);
+        record.ErrorCode.Should().Be("search_unavailable");
+    }
+
+    [Theory]
+    [InlineData("""{ "query": "" }""")]
+    [InlineData("""{ "query": "a", "limit": 101 }""")]
+    [InlineData("""{ "query": "a", "sources": [] }""")]
+    [InlineData("""{ "query": "a", "sources": ["videos"] }""")]
+    [InlineData("""{ "query": "a", "timeRange": "hour" }""")]
+    [InlineData("""{ "query": "a", "timeRange": { "from": "2026-02-01", "to": "2026-01-01" } }""")]
+    [InlineData("""{ "query": "a", "country": "Austria" }""")]
+    [InlineData("""{ "query": "a", "language": "zh-Hans" }""")]
+    [InlineData("""{ "query": "a", "includeDomains": ["https://a.test/x"] }""")]
+    [InlineData("""{ "query": "a", "excludeDomains": [null] }""")]
+    [InlineData("""{ "query": "a", "timeoutMs": 1 }""")]
+    [InlineData("""{ "query": "a", "scrape": { "request": { "timeoutMs": 1 } } }""")]
+    [InlineData("""{ "query": "a", "categories": ["pdf"] }""")]
+    [InlineData("""{ "limit": 5 }""")]
+    [InlineData("null")]
+    public async Task Given_A_Broken_Request_It_Is_Refused(string request)
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Text(request).ToUrl(PostSearchEndpoint.Route);
+            scenario.WithBearer(key.Secret);
+            scenario.WithRequestHeader("content-type", "application/json");
+            scenario.StatusCodeShouldBe(400);
+        });
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("invalid_request");
+    }
+
+    [Fact]
+    public async Task Given_No_Key_Nothing_Is_Searched()
+    {
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Post.Json(new { query = Searching.Query }).ToUrl(PostSearchEndpoint.Route);
+            scenario.StatusCodeShouldBe(401);
+        });
+    }
+
+    [Fact]
+    public async Task Records_The_Query_And_No_Secret_Of_The_Scrape_Options()
+    {
+        // Arrange
+        var headers = new Dictionary<string, string> { ["Authorization"] = Searching.Text };
+        var request = new { query = Searching.Query, scrape = new { request = new { headers } } };
+
+        // Act
+        var result = await PostAsync(request, 200);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Kind.Should().Be(RequestKind.Search);
+        record.Outcome.Should().Be(RequestOutcome.Succeeded);
+        record.Options.Should().Contain(Searching.Query);
+        record.Options.Should().NotContain(Searching.Text);
+    }
+
+    [Fact]
+    public async Task Given_Scraping_The_Hits_Carry_Markdown()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<main><p>{Searching.Text}</p></main>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, scrape = new { } }, 200);
+
+        // Assert
+        var body = Body(result);
+        body["web"]![0]!["page"]!["markdown"]!.GetValue<string>().Should().Contain(Searching.Text);
+        body["warnings"]!.AsArray().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Hit_That_Cannot_Be_Scraped_It_Stays_With_A_Warning()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<p>{Searching.Text}</p>"));
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXng(
+            ProviderAnswers.SearXngHit("http://169.254.169.254/latest/meta-data/?token=abc"),
+            ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, scrape = new { } }, 200);
+
+        // Assert
+        var body = Body(result);
+        body["web"]![0]!["page"].Should().BeNull();
+        body["web"]![1]!["page"]!["markdown"]!.GetValue<string>().Should().Contain(Searching.Text);
+        body["warnings"]!.AsArray().Should().ContainSingle();
+        body["warnings"]![0]!.GetValue<string>().Should()
+            .StartWith("Could not scrape http://169.254.169.254/latest/meta-data/: ");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Slower_Than_The_Search_The_Answer_Comes_Without_It()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Held(gate.Task, SiteAnswers.Html("<p>Late</p>")));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, timeoutMs = 3_000, scrape = new { } }, 200);
+        gate.SetResult();
+
+        // Assert
+        var body = Body(result);
+        body["web"]!.AsArray().Should().ContainSingle();
+        body["web"]![0]!["page"].Should().BeNull();
+        body["warnings"]![0]!.GetValue<string>().Should()
+            .Be("1 of 1 hits were not scraped: the search ran out of time.");
+    }
+}

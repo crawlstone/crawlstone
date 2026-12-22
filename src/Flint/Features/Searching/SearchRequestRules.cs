@@ -1,0 +1,138 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Flint.Features.Scraping;
+using Flint.Features.Scraping.Requests;
+using Flint.Features.Searching.Pipeline;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Searching;
+
+/// <summary>What a search may ask for; the refusal names every field that breaks a rule.</summary>
+internal static partial class SearchRequestRules
+{
+    private const int MaxQueryLength = 500;
+
+    private const int MaxLimit = 100;
+
+    private const int MaxDomains = 20;
+
+    private const int MinTimeoutMs = 1_000;
+
+    private const int MaxTimeoutMs = 300_000;
+
+    private static readonly Uri AnyPage = new("https://example.org/");
+
+    /// <summary>The request as searched: one line of query, each source once, domains as URLs hold them.</summary>
+    public static SearchRequest Check(SearchRequest request)
+    {
+        var query = HitText.WithoutControls(request.Query).Trim();
+
+        Refuse(
+            ("query", ProblemOfQuery(query)),
+            ("limit", request.Limit is < 1 or > MaxLimit ? $"The limit must be between 1 and {MaxLimit}." : null),
+            ("sources", ProblemOf(request.Sources)),
+            ("timeRange", ProblemOf(request.TimeRange)),
+            ("country", ProblemOfCountry(request.Country)),
+            ("language", ProblemOfLanguage(request.Language)),
+            ("includeDomains", ProblemOfDomains(request.IncludeDomains)),
+            ("excludeDomains", ProblemOfDomains(request.ExcludeDomains)),
+            ("timeoutMs", ProblemOfTimeout(request.TimeoutMs))
+        );
+
+        if (request.Scrape is { } scrape) Check(scrape);
+
+        return request with
+        {
+            Query = query,
+            Sources = [.. request.Sources.Distinct()],
+            IncludeDomains = [.. request.IncludeDomains.Select(domain => Domains.HostOf(domain)!)],
+            ExcludeDomains = [.. request.ExcludeDomains.Select(domain => Domains.HostOf(domain)!)]
+        };
+    }
+
+    // Once before the search, or every hit would fail for the same reason
+    private static void Check(ScrapeOptions options)
+    {
+        try
+        {
+            ScrapeRequestRules.Check(options.For(AnyPage));
+        }
+        catch (FlintException exception) when (exception.Error.Details is { } details)
+        {
+            var renamed = details.ToDictionary(field => $"scrape.{field.Key}", field => field.Value);
+            var error = exception.Error with
+            {
+                Details = renamed
+            };
+
+            throw new FlintException(error);
+        }
+    }
+
+    private static void Refuse(params (string Field, string? Problem)[] checks)
+    {
+        var broken = checks
+            .Where(check => check.Problem is not null)
+            .ToDictionary(check => check.Field, check => new[] { check.Problem! });
+        if (broken.Count == 0) return;
+
+        var first = broken.Values.First()[0];
+        var error = new FlintError(ErrorCode.InvalidRequest, first)
+        {
+            Details = broken
+        };
+
+        throw new FlintException(error);
+    }
+
+    private static string? ProblemOfQuery(string query) =>
+        query.Length is 0 or > MaxQueryLength
+            ? $"The query needs 1 to {MaxQueryLength} characters."
+            : null;
+
+    private static string? ProblemOf(IReadOnlyList<SearchSource> sources) =>
+        sources.Count == 0 || sources.Any(source => !Enum.IsDefined(source))
+            ? "Name at least one source: web, news or images."
+            : null;
+
+    private static string? ProblemOf(TimeRange? range) =>
+        range switch
+        {
+            null or { Preset: not null } => null,
+            { From: { } from, To: { } to } when from <= to => null,
+            _ => "A time range is day, week, month, year, or `from` and `to` with `from` first."
+        };
+
+    private static string? ProblemOfCountry(string? country) =>
+        country is not null && !Country().IsMatch(country)
+            ? "The country must be a two-letter code, such as `at`."
+            : null;
+
+    private static string? ProblemOfLanguage(string? language) =>
+        language is not null && !Language().IsMatch(language)
+            ? "The language must be a code such as `de` or `de-AT`."
+            : null;
+
+    private static string? ProblemOfDomains(IReadOnlyList<string> domains)
+    {
+        if (domains.Count > MaxDomains) return $"There can be up to {MaxDomains} domains.";
+
+        return domains.All(domain => Domains.HostOf(domain) is not null)
+            ? null
+            : "A domain is a host name such as `example.org`, without a scheme or a path.";
+    }
+
+    private static string? ProblemOfTimeout(int milliseconds) =>
+        milliseconds is < MinTimeoutMs or > MaxTimeoutMs
+            ? string.Create(
+                CultureInfo.InvariantCulture,
+                $"The timeout must be between {MinTimeoutMs} and {MaxTimeoutMs} milliseconds.")
+            : null;
+
+    [GeneratedRegex(@"^[a-z]{2}\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Country();
+
+    // What SearXNG takes: a script tag such as `zh-Hans` it refuses
+    [GeneratedRegex(@"^[a-z]{2,3}(-[a-z]{2})?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Language();
+}

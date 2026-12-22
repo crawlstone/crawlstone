@@ -32,6 +32,41 @@
         "security": []
       }
     },
+    "/api/v1/search": {
+      "post": {
+        "tags": [
+          "Searching"
+        ],
+        "operationId": "search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
     "/api/v1/scrape": {
       "post": {
         "tags": [
@@ -339,6 +374,52 @@
           "proxyBrowser"
         ]
       },
+      "ImageHit": {
+        "required": [
+          "position",
+          "title",
+          "imageUrl",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "imageWidth": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "imageHeight": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "JsonElement": {},
       "MeResponse": {
         "required": [
@@ -367,6 +448,64 @@
           },
           "statusRequests": {
             "$ref": "#/components/schemas/RequestAllowance"
+          }
+        }
+      },
+      "NewsHit": {
+        "required": [
+          "position",
+          "url",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "page": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScrapeResult"
+              }
+            ]
           }
         }
       },
@@ -609,6 +748,37 @@
         },
         "additionalProperties": false
       },
+      "ScrapeOptions": {
+        "type": "object",
+        "properties": {
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "object"
+              ],
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+            }
+          },
+          "content": {
+            "$ref": "#/components/schemas/ContentOptions"
+          },
+          "browser": {
+            "$ref": "#/components/schemas/BrowserOptions"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestOptions"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/CacheOptions"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/DocumentOptions"
+          }
+        },
+        "additionalProperties": false
+      },
       "ScrapeRequest": {
         "required": [
           "url"
@@ -790,6 +960,136 @@
           }
         }
       },
+      "SearchProviderKind": {
+        "enum": [
+          "searxng",
+          "brave",
+          "serper"
+        ]
+      },
+      "SearchRequest": {
+        "required": [
+          "query"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSource"
+            }
+          },
+          "timeRange": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TimeRange"
+              }
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includeDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "safeSearch": {
+            "type": "boolean"
+          },
+          "timeoutMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "scrape": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScrapeOptions"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchResult": {
+        "required": [
+          "provider"
+        ],
+        "type": "object",
+        "properties": {
+          "web": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WebHit"
+            }
+          },
+          "news": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewsHit"
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageHit"
+            }
+          },
+          "provider": {
+            "$ref": "#/components/schemas/SearchProviderKind"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SearchSource": {
+        "enum": [
+          "web",
+          "news",
+          "images"
+        ]
+      },
       "StatusResponse": {
         "required": [
           "status",
@@ -802,6 +1102,53 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "TimeRange": {},
+      "WebHit": {
+        "required": [
+          "position",
+          "url",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "page": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScrapeResult"
+              }
+            ]
           }
         }
       }
