@@ -462,7 +462,7 @@ internal sealed class PageVisit
         ScreenshotSpec spec, CancellationToken cancellationToken)
     {
         if (spec.FullPage) await ScrollThroughAsync(cancellationToken);
-        await _scripts.RunAsync<object>(PageSnapshot.FontsLoaded, _limits.LongestSettle.TotalMilliseconds);
+        await PageFonts.WaitAsync(_scripts);
         var content = await _page.ScreenshotAsync(OptionsFor(spec));
         var image = new CapturedImage(EnsureFits(content), spec.Format);
 

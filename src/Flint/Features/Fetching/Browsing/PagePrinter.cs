@@ -14,6 +14,7 @@ internal sealed class PagePrinter(ICDPSession session)
     /// <summary>The PDF, or null when it has more bytes than allowed; what is left then never leaves Chrome.</summary>
     public async Task<byte[]?> PrintAsync(PdfAction pdf, long mostBytes)
     {
+        await PageFonts.WaitAsync(new PageScripts(session));
         var stream = await StartAsync(pdf);
 
         try

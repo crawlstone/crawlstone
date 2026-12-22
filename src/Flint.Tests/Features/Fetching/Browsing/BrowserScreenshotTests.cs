@@ -4,6 +4,7 @@ using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Conventions;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
+using UglyToad.PdfPig;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -12,6 +13,9 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     private const int Tall = 20_000;
 
     private const int Highest = 16_384;
+
+    // Long after the page settled, and before Flint gives the font up
+    private static readonly TimeSpan LateFont = TimeSpan.FromSeconds(2);
 
     private const string FontPath = "/own.woff2";
 
@@ -131,6 +135,26 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     }
 
     [Fact]
+    public async Task Given_A_Font_That_Comes_After_The_Page_Is_Quiet_The_Picture_Waits_For_It()
+    {
+        // Arrange
+        var answer = SiteAnswers.Bytes(await File.ReadAllBytesAsync(Font, Ct), "font/woff2");
+        var prompt = Lettered(answer);
+        var slow = Lettered(async context =>
+        {
+            await Task.Delay(LateFont, TimeProvider.System, context.RequestAborted);
+            await answer(context);
+        });
+
+        // Act
+        var expected = await LoadAsync(PageAt(prompt.Url("/"), needs => needs with { Screenshot = FullPage }));
+        var page = await LoadAsync(PageAt(slow.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        page.Screenshot!.Content.Should().Equal(expected.Screenshot!.Content);
+    }
+
+    [Fact]
     public async Task Given_A_Font_That_Never_Comes_There_Is_A_Picture()
     {
         // Arrange
@@ -138,11 +162,35 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         var host = Lettered(SiteAnswers.HeadersOf("font/woff2", never.Task));
 
         // Act
-        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+        // Well before the gateway would end the silent connection
+        var loading = LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+        var page = await loading.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
 
         // Assert
         host.Paths.Should().Contain(FontPath);
         page.Screenshot.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Font_That_Never_Comes_The_Pdf_Has_The_Text_In_Another_One()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var host = Site.NewHost()
+            .Answer(FontPath, SiteAnswers.HeadersOf("font/woff2", never.Task))
+            .Answer("/", SiteAnswers.Html(
+                $$"""
+                <style>@font-face { font-family: own; src: url({{FontPath}}); font-display: block }
+                body { font-family: own, serif }</style><p>Lettered</p>
+                """));
+
+        // Act
+        var loading = LoadAsync(PageAt(host.Url("/"), needs => needs with { Actions = [new PdfAction()] }));
+        var page = await loading.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+
+        // Assert
+        using var pdf = PdfDocument.Open(page.Actions!.Pdfs.Single());
+        pdf.GetPage(1).Text.Should().Contain("Lettered");
     }
 
     [Fact]
