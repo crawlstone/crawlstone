@@ -66,6 +66,18 @@ public class JobDetailPageTests : ComponentTestBase
         await cut.InvokeAsync(() => _clock.Advance(TimeSpan.FromMilliseconds(500)));
     }
 
+    // A retry's timer is set once its read has failed, at a moment the test can't see: time passes a step at a time
+    private bool PassTimeUntil(Func<bool> isThere, TimeSpan atMost) =>
+        SpinWait.SpinUntil(
+            () =>
+            {
+                if (isThere()) return true;
+
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                return false;
+            },
+            atMost);
+
     private static string Text(IRenderedComponent<JobDetailPage> cut, string selector) =>
         string.Join(' ', cut.Find(selector).TextContent.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries));
 
@@ -179,6 +191,103 @@ public class JobDetailPageTests : ComponentTestBase
             () => Text(cut, "[aria-live=polite]").Should().StartWith("Completed in 3 min 12 s."), Timeouts.Render);
         ButtonNamed(cut, "Run again").Should().NotBeNull();
         cut.Markup.Should().Contain("Results are deleted");
+    }
+
+    [Fact]
+    public async Task Given_An_Older_Read_That_Finishes_Last_The_Newer_One_Stays()
+    {
+        // Arrange
+        var job = Running;
+        var older = new TaskCompletionSource<JobDetails?>();
+        _jobs.NextReads.Enqueue(older.Task);
+        var cut = Show(job);
+        _jobs.Jobs[job.Id] = Ended;
+        await PublishAsync(cut, job.Id);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+
+        // Act
+        await cut.InvokeAsync(() => older.SetResult(job));
+
+        // Assert
+        Text(cut, ".job-started").Should().StartWith("Completed");
+    }
+
+    [Fact]
+    public async Task Given_Older_Deliveries_That_Come_Last_The_Newer_Ones_Stay()
+    {
+        // Arrange
+        var job = Running with { HasWebhook = true };
+        var older = new TaskCompletionSource<DeliveryList>();
+        _jobs.NextDeliveries.Enqueue(older.Task);
+        var cut = Show(job);
+        _jobs.Deliveries = new DeliveryList([], 7, 0);
+        await PublishAsync(cut, job.Id);
+        cut.WaitForElement(".job-deliveries", Timeouts.Render);
+
+        // Act
+        await cut.InvokeAsync(() => older.SetResult(new DeliveryList([], 1, 0)));
+
+        // Assert
+        Text(cut, ".job-deliveries p").Should().Be("The latest 0 of 7 events.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_The_Last_Update_Whose_Read_Fails_It_Is_Asked_Again(bool isOutOfTime)
+    {
+        // Arrange
+        var job = Running;
+        var cut = Show(job);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        _jobs.Jobs[job.Id] = Ended;
+        _jobs.NextReads.Enqueue(Task.FromException<JobDetails?>(
+            isOutOfTime ? new OperationCanceledException() : new InvalidOperationException("down")));
+        await PublishAsync(cut, job.Id);
+
+        // Act
+        PassTimeUntil(() => Text(cut, ".job-started").StartsWith("Completed"), Timeouts.Render);
+
+        // Assert
+        Text(cut, ".job-started").Should().StartWith("Completed");
+    }
+
+    [Fact]
+    public async Task Given_Deliveries_That_Fail_After_The_Last_Update_They_Are_Asked_Again()
+    {
+        // Arrange
+        var job = Running with { HasWebhook = true };
+        var cut = Show(job);
+        cut.WaitForElement(".job-deliveries", Timeouts.Render);
+        _jobs.Deliveries = new DeliveryList([], 7, 0);
+        _jobs.NextDeliveries.Enqueue(Task.FromException<DeliveryList>(new InvalidOperationException("down")));
+        await PublishAsync(cut, job.Id);
+
+        // Act
+        PassTimeUntil(() => Text(cut, ".job-deliveries p").EndsWith("7 events."), Timeouts.Render);
+
+        // Assert
+        Text(cut, ".job-deliveries p").Should().Be("The latest 0 of 7 events.");
+    }
+
+    [Fact]
+    public async Task Given_Reads_That_Keep_Failing_It_Stops_Asking()
+    {
+        // Arrange
+        var job = Running;
+        var cut = Show(job);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        var reads = _jobs.Read.Count;
+        _jobs.Failure = new InvalidOperationException("down");
+        await PublishAsync(cut, job.Id);
+
+        // Act
+        var hasRetried = PassTimeUntil(() => _jobs.Read.Count == reads + 21, Timeouts.Render);
+        var asksOn = PassTimeUntil(() => _jobs.Read.Count > reads + 21, Timeouts.ShortFetch);
+
+        // Assert
+        hasRetried.Should().BeTrue();
+        asksOn.Should().BeFalse();
     }
 
     [Fact]
@@ -330,6 +439,25 @@ public class JobDetailPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_The_Time_Its_Results_Expire_The_Page_Says_So_Without_An_Update()
+    {
+        // Arrange
+        var job = Ended with { ExpiresAt = _clock.GetUtcNow() + TimeSpan.FromDays(3), IsExpired = false };
+        var cut = Show(job);
+        cut.WaitForElement(".job-pages", Timeouts.Render);
+        _jobs.Answers = shown => shown with { IsExpired = shown.ExpiresAt <= _clock.GetUtcNow() };
+
+        // Act
+        _clock.Advance(TimeSpan.FromDays(3) - TimeSpan.FromMinutes(1));
+        var isEarly = cut.FindAll(".job-expired").Count > 0;
+        PassTimeUntil(() => cut.FindAll(".job-expired").Count > 0, Timeouts.Render);
+
+        // Assert
+        isEarly.Should().BeFalse();
+        Text(cut, ".job-expired").Should().StartWith("The pages of this job were deleted");
+    }
+
+    [Fact]
     public async Task Given_An_Open_Sheet_When_The_Job_Expires_It_Says_The_Pages_Were_Deleted()
     {
         // Arrange
@@ -396,7 +524,7 @@ public class JobDetailPageTests : ComponentTestBase
         // Assert
         description.Should().Be(
             "51 pages won't be fetched. No further pages are looked for. The 74 pages already fetched stay readable "
-            + "for 24 hours. Its webhook hears nothing of this.");
+            + "for 24 hours. Its webhook isn't told, and events that still wait for it aren't sent.");
         _jobs.Cancelled.Select(cancel => (cancel.Job, cancel.By.Name)).Should().Equal((job.Id, "Anna Gruber"));
         cut.WaitForAssertion(() => ButtonNamed(cut, "Run again").Should().NotBeNull(), Timeouts.Render);
     }

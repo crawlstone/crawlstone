@@ -29,6 +29,14 @@ public sealed class StubJobDetail : IJobDetail
 
     public int Newer { get; set; }
 
+    // Answers of the next reads, for a test that orders them itself
+    public Queue<Task<JobDetails?>> NextReads { get; } = [];
+
+    public Queue<Task<DeliveryList>> NextDeliveries { get; } = [];
+
+    // What a job looks like at the time of the read
+    public Func<JobDetails, JobDetails> Answers { get; set; } = job => job;
+
     public List<Guid> Read { get; } = [];
 
     public List<JobPageState?> Listed { get; } = [];
@@ -42,10 +50,14 @@ public sealed class StubJobDetail : IJobDetail
     public async Task<JobDetails?> ReadAsync(Guid jobId, CancellationToken cancellationToken)
     {
         Read.Add(jobId);
+        if (NextReads.TryDequeue(out var next)) return await next;
+
         if (Held is not null) await Held;
         if (Failure is not null) throw Failure;
 
-        return Jobs.GetValueOrDefault(jobId);
+        return Jobs.GetValueOrDefault(jobId) is { } job
+            ? Answers(job)
+            : null;
     }
 
     public Task<JobPageSlice> ListPagesAsync(
@@ -72,7 +84,9 @@ public sealed class StubJobDetail : IJobDetail
     }
 
     public Task<DeliveryList> ListDeliveriesAsync(Guid jobId, CancellationToken cancellationToken) =>
-        Task.FromResult(Deliveries);
+        NextDeliveries.TryDequeue(out var next)
+            ? next
+            : Task.FromResult(Deliveries);
 
     public Task<JobStatus?> CancelAsync(Guid jobId, Caller caller, CancellationToken cancellationToken)
     {

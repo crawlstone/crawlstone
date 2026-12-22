@@ -17,7 +17,12 @@ namespace Flint.Features.Jobs.Pages;
 /// <summary>One job: what was asked, how far it is, its pages and webhook, and cancel or run again.</summary>
 public sealed partial class JobDetailPage : IDisposable
 {
+    // How often a failed read is tried again before the page waits for the next update
+    private const int Retries = 20;
+
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
+
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(30);
 
     private static readonly JsonSerializerOptions Indented =
         new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -27,6 +32,13 @@ public sealed partial class JobDetailPage : IDisposable
     private LiveRefresh? _live;
 
     private ITimer? _expiry;
+
+    private ITimer? _retry;
+
+    private int _failures;
+
+    // Grows with each read, so a slow one never replaces a newer one
+    private int _reads;
 
     private string? _shownId;
 
@@ -141,6 +153,7 @@ public sealed partial class JobDetailPage : IDisposable
         _live = null;
         _expiry?.Dispose();
         _expiry = null;
+        ForgetFailures();
         _shown.Cancel();
         _shown.Dispose();
         _shown = new CancellationTokenSource();
@@ -158,13 +171,14 @@ public sealed partial class JobDetailPage : IDisposable
     private async Task LoadAsync()
     {
         var shown = _shown;
+        var read = ++_reads;
         try
         {
-            await ReadAsync(shown, shown.Token);
+            await ReadAsync(shown, read, shown.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            if (shown == _shown) _state = LoadState.Failed;
+            if (IsNewest(shown, read)) _state = LoadState.Failed;
         }
         catch (OperationCanceledException) when (shown.IsCancellationRequested)
         {
@@ -181,26 +195,31 @@ public sealed partial class JobDetailPage : IDisposable
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
         var shown = _shown;
+        var read = ++_reads;
         try
         {
-            await ReadAsync(shown, cancellationToken);
+            await ReadAsync(shown, read, cancellationToken);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        // One that ran out of time too: after the last update of a job nothing else would ask
+        catch (Exception) when (!shown.IsCancellationRequested)
         {
-            // What is shown stays, the next change asks again
-            return;
+            // What is shown stays
+            if (IsNewest(shown, read)) AskAgain();
         }
 
         if (shown == _shown) StateHasChanged();
     }
 
-    private async Task ReadAsync(CancellationTokenSource shown, CancellationToken cancellationToken)
+    private bool IsNewest(CancellationTokenSource shown, int read) => shown == _shown && read == _reads;
+
+    private async Task ReadAsync(CancellationTokenSource shown, int read, CancellationToken cancellationToken)
     {
         var job = await Detail.ReadAsync(_jobId, cancellationToken);
-        if (shown != _shown) return;
+        if (!IsNewest(shown, read)) return;
 
         if (job is null)
         {
+            ForgetFailures();
             _job = null;
             _state = LoadState.Missing;
             return;
@@ -213,20 +232,51 @@ public sealed partial class JobDetailPage : IDisposable
         _revision++;
         WatchExpiry(job);
         if (job.IsExpired) _deliveries = null;
-        if (!job.HasWebhook || job.IsExpired) return;
+        if (!job.HasWebhook || job.IsExpired)
+        {
+            ForgetFailures();
+            return;
+        }
 
         try
         {
             var deliveries = await Detail.ListDeliveriesAsync(_jobId, cancellationToken);
-            if (shown != _shown) return;
+            if (!IsNewest(shown, read)) return;
 
             _deliveries = deliveries;
             _deliveriesFailed = false;
+            ForgetFailures();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception) when (!shown.IsCancellationRequested)
         {
+            if (!IsNewest(shown, read)) return;
+
             _deliveriesFailed = true;
+            AskAgain();
         }
+    }
+
+    // Each wait twice as long as the one before, up to the longest
+    private void AskAgain()
+    {
+        _retry?.Dispose();
+        _retry = null;
+        if (_failures == Retries)
+        {
+            if (_state is LoadState.Loading) _state = LoadState.Failed;
+            return;
+        }
+
+        var wait = TimeSpan.FromSeconds(Math.Min(Math.Pow(2, _failures), LongestWait.TotalSeconds));
+        _failures++;
+        _retry = Time.CreateTimer(_ => _live?.Request(), null, wait, Timeout.InfiniteTimeSpan);
+    }
+
+    private void ForgetFailures()
+    {
+        _retry?.Dispose();
+        _retry = null;
+        _failures = 0;
     }
 
     // Said when the job ends or passes a quarter, not for each page
@@ -253,7 +303,7 @@ public sealed partial class JobDetailPage : IDisposable
 
         var longest = TimeSpan.FromDays(1);
         _expiry = Time.CreateTimer(
-            _ => _ = _live?.RequestAsync(), null, wait < longest ? wait : longest, Timeout.InfiniteTimeSpan);
+            _ => _live?.Request(), null, wait < longest ? wait : longest, Timeout.InfiniteTimeSpan);
     }
 
     private async Task CancelAsync()
@@ -308,6 +358,7 @@ public sealed partial class JobDetailPage : IDisposable
     {
         _live?.Dispose();
         _expiry?.Dispose();
+        _retry?.Dispose();
         _shown.Cancel();
         _shown.Dispose();
     }

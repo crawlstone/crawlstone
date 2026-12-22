@@ -60,7 +60,9 @@
                 1 => $"The 1 page already fetched stays readable for {KeptFor}.",
                 var done => $"The {done:N0} pages already fetched stay readable for {KeptFor}."
             };
-            var told = Job.HasWebhook ? " Its webhook hears nothing of this." : "";
+            var told = Job.HasWebhook
+                ? " Its webhook isn't told, and events that still wait for it aren't sent."
+                : "";
 
             return $"{unfetched}{search} {kept}{told}";
         }
