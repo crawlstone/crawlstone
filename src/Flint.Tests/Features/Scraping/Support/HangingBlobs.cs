@@ -18,6 +18,10 @@ public sealed class HangingBlobs : IBlobStore
     public Task<Blob?> OpenAsync(string token, CancellationToken cancellationToken) =>
         HangAsync<Blob?>(cancellationToken);
 
+    public Task KeepUntilAsync(
+        IDocumentSession session, string token, DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        HangAsync<string>(cancellationToken);
+
     public Task DeleteAsync(IDocumentSession session, string token, CancellationToken cancellationToken) =>
         HangAsync<string>(cancellationToken);
 

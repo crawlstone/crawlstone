@@ -14,6 +14,10 @@ public sealed class FailingBlobs : IBlobStore
     public Task<Blob?> OpenAsync(string token, CancellationToken cancellationToken) =>
         throw new IOException("The connection is closed");
 
+    public Task KeepUntilAsync(
+        IDocumentSession session, string token, DateTimeOffset expiresAt, CancellationToken cancellationToken) =>
+        throw new IOException("The connection is closed");
+
     public Task DeleteAsync(IDocumentSession session, string token, CancellationToken cancellationToken) =>
         throw new IOException("The connection is closed");
 }

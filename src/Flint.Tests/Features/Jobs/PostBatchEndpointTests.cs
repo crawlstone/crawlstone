@@ -128,15 +128,21 @@ public class PostBatchEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
         jobs.Items.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData("""{ "urls": ["https://shop.example/"], "scrape": { "formats": ["screenshot"] } }""")]
-    public async Task Given_What_Flint_Does_Not_Do_Yet_No_Job_Starts(string body)
+    [Fact]
+    public async Task Given_Only_Formats_That_Need_A_Model_And_None_Is_There_No_Job_Starts()
     {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var scrape = new
+        {
+            formats = new[] { "summary" }
+        };
+
         // Act
-        var result = await PostTextAsync(body, 422);
+        var result = await PostAsync(new { urls = NewSite().Urls(1), scrape }, key, 503);
 
         // Assert
-        Body(result)["code"]!.GetValue<string>().Should().Be("unprocessable");
+        Body(result)["code"]!.GetValue<string>().Should().Be("llm_unavailable");
     }
 
     [Fact]

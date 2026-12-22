@@ -1,0 +1,188 @@
+using Flint.Features.Fetching;
+using Flint.Features.Jobs;
+using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Running;
+using Flint.Features.Scraping;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Jobs.Support;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Jobs.Running;
+
+// A form a page's actions send is sent once, whatever happens to the page or to Flint
+public class PageActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    private static readonly FlintError Lost = new(ErrorCode.ConnectionFailed, "The connection broke off.");
+
+    private IPageRunner Runner => Service<IPageRunner>();
+
+    private IPageRunner Another => Fixture.Other.Services.GetRequiredService<IPageRunner>();
+
+    [Fact]
+    public async Task Given_A_Page_That_Fails_After_Its_Actions_Began_It_Is_Not_Tried_Again()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Act = Begin;
+        site.Answer = (_, _) => throw new FlintException(Lost);
+
+        // Act
+        var id = await StartAsync(WithActions(site));
+        await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        site.Visits.Should().ContainSingle();
+        pages[0].State.Should().Be(JobPageState.Failed);
+        pages[0].Error.Should().Be(Lost.Message);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Fails_Before_Its_Actions_Began_It_Gets_Its_Second_Try()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Answer = (request, _) => site.Visits.Count == 1
+            ? throw new FlintException(Lost)
+            : Task.FromResult(ScriptedSite.PageOf(request.Url));
+
+        // Act
+        var id = await StartAsync(WithActions(site));
+        var job = await WaitForEndAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(1);
+        site.Visits.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_Flint_Stopped_After_The_Actions_Began_The_Page_Fails_With_The_Reason()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Act = Begin;
+        var page = await GivenStoppedPageAsync(site);
+
+        // Act
+        await Runner.RunAsync(page, Ct);
+        var pages = await PagesOfAsync(page.JobId);
+
+        // Assert
+        site.Visits.Should().ContainSingle();
+        pages[0].State.Should().Be(JobPageState.Failed);
+        pages[0].Error.Should().Contain("Its actions may have run");
+    }
+
+    [Fact]
+    public async Task Given_Flint_Stopped_Before_The_Actions_Began_The_Page_Runs_Afterwards()
+    {
+        // Arrange
+        var site = NewSite();
+        var page = await GivenStoppedPageAsync(site);
+
+        // Act
+        await Runner.RunAsync(page, Ct);
+        var pages = await PagesOfAsync(page.JobId);
+
+        // Assert
+        site.Visits.Should().HaveCount(2);
+        pages[0].State.Should().Be(JobPageState.Completed);
+    }
+
+    [Fact]
+    public async Task Given_Two_Instances_That_Take_The_Same_Page_Only_One_Runs_Its_Actions()
+    {
+        // Arrange
+        var actions = Service<PageActions>();
+        var page = await GivenPageAsync(NewSite());
+
+        // Act
+        var claims = await Task.WhenAll(
+            actions.TryClaimAsync(page.PageId, Ct),
+            Fixture.Other.Services.GetRequiredService<PageActions>().TryClaimAsync(page.PageId, Ct));
+
+        // Assert
+        claims.Should().BeEquivalentTo([true, false]);
+    }
+
+    [Fact]
+    public async Task Given_A_Result_That_Can_Not_Be_Saved_The_Actions_Do_Not_Run_For_It_Again()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Act = Begin;
+        site.Answer = (_, _) => throw new IOException("The disk is full.");
+        var page = await GivenPageAsync(site);
+
+        // Act
+        await Record.ExceptionAsync(() => Runner.RunAsync(page, Ct));
+        await Runner.RunAsync(page, Ct);
+        var pages = await PagesOfAsync(page.JobId);
+
+        // Assert
+        site.Visits.Should().ContainSingle();
+        pages[0].State.Should().Be(JobPageState.Failed);
+    }
+
+    private static void Begin(ActionProgress progress) => progress.Begin("action 1, `click`", 0, 1);
+
+    private static BatchRequest WithActions(ScriptedSite site) =>
+        Batch(site.Url("/a")) with
+        {
+            Scrape = new ScrapeOptions
+            {
+                Browser = new BrowserOptions { Actions = [new ClickAction { Selector = "#send" }] }
+            }
+        };
+
+    // Another instance worked on it and stopped in order, while the page didn't answer
+    private async Task<ScrapeJobPage> GivenStoppedPageAsync(ScriptedSite site)
+    {
+        var held = new HeldPages(1);
+        var answer = site.Answer;
+        site.Answer = held.AnswerAsync;
+        var page = await GivenPageAsync(site);
+        using var stopping = new CancellationTokenSource();
+
+        var running = Another.RunAsync(page, stopping.Token);
+        await held.Arrived.WaitAsync(Ct);
+        await stopping.CancelAsync();
+        await Record.ExceptionAsync(() => running);
+        site.Answer = answer;
+
+        return page;
+    }
+
+    // Of a job that waits for this page, with no message about it
+    private async Task<ScrapeJobPage> GivenPageAsync(ScriptedSite site)
+    {
+        var request = WithActions(site);
+        var url = new Uri(request.Urls[0]);
+        await Given(Service<JobRequests>().Seal(request, BatchUrls.Of(request.Urls), keyId: null));
+
+        var page = new JobPage
+        {
+            Id = Guid.CreateVersion7(Fixture.Clock.GetUtcNow()),
+            JobId = AggregateId,
+            Ordinal = 1,
+            Url = url,
+            UrlKey = PageKey.Of(url),
+            State = JobPageState.Dispatched
+        };
+
+        var progress = new JobProgress
+        {
+            Id = AggregateId,
+            Discovered = 1,
+            Dispatched = 1,
+            LastProgressAt = Fixture.Clock.GetUtcNow()
+        };
+
+        await using var session = NewSession();
+        session.Store(page);
+        session.Store(progress);
+        await session.SaveChangesAsync(Ct);
+
+        return new ScrapeJobPage(AggregateId, page.Id);
+    }
+}

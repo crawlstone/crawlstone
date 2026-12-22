@@ -3,20 +3,16 @@ using Flint.Features.Fetching;
 using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Scraping;
-using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Marten;
 
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
-    RunningPages running, HostPace pace, Visits visits, JobRequests requests, IScraper scraper, CrawlExplorer explorer,
-    PageFinisher finisher, IDocumentStore store, NetworkClock clock)
+    RunningPages running, HostPace pace, Visits visits, PageActions actions, JobRequests requests, IScraper scraper,
+    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
-    // On top of the request's own timeout, for a scrape that doesn't keep to it
-    private static readonly TimeSpan Margin = TimeSpan.FromSeconds(60);
-
     public async Task<bool> RunAsync(ScrapeJobPage message, CancellationToken cancellationToken)
     {
         using var page = await running.BeginAsync(message, cancellationToken);
@@ -67,6 +63,12 @@ internal sealed class PageRunner(
             return true;
         }
 
+        if (work.Page.MayHaveActed)
+        {
+            await FinishAsync(work, PageOutcome.MayHaveActed, cancellationToken);
+            return true;
+        }
+
         if (!mayWait && await HasToWaitAsync(work, request, cancellationToken)) return false;
 
         await RestAsync(work, cancellationToken);
@@ -83,7 +85,12 @@ internal sealed class PageRunner(
     {
         await using var visit = await visits.EnterAsync(
             work, request.Url, request.Request, work.IsSuspect, cancellationToken);
-        var outcome = await ScrapeAsync(work, request, cancellationToken);
+        var attempt = new PageAttempt(scraper, clock, request, work.Caller);
+
+        // Another instance has begun with them, and finishes the page
+        if (attempt.HasActions && !await actions.TryClaimAsync(work.Page.Id, cancellationToken)) return;
+
+        var outcome = await ScrapeAsync(work, attempt, cancellationToken);
 
         // Each sitemap of the start is a visit of its own, and may wait long for it
         if (work.IsStart) await visit.DisposeAsync();
@@ -112,45 +119,29 @@ internal sealed class PageRunner(
 
     // No transaction is open while the page is fetched
     private async Task<PageOutcome> ScrapeAsync(
-        PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
+        PageWork work, PageAttempt attempt, CancellationToken cancellationToken)
     {
         var start = clock.Now;
         using var span = JobsTelemetry.StartPage(work.Page.Url);
 
         try
         {
-            var result = await ScrapeAsync(request, work.Caller, cancellationToken);
+            var result = await attempt.RunAsync(cancellationToken);
 
             return new PageOutcome(result, Error: null, clock.Since(start));
         }
         catch (FlintException exception)
         {
             span?.SetStatus(ActivityStatusCode.Error);
-            return new PageOutcome(Result: null, exception.Error, clock.Since(start));
+            return new PageOutcome(Result: null, exception.Error, clock.Since(start))
+            {
+                IsLast = await attempt.MayHaveActedAsync()
+            };
         }
-    }
-
-    private async Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
-    {
-        var limit = TimeSpan.FromMilliseconds(request.Request.TimeoutMs) + Margin;
-        using var deadline = new Deadline(limit, clock, cancellationToken);
-
-        try
+        catch when (attempt.HasActions)
         {
-            // Without the wait a scrape that ignores its token would hold the page, and with it the job, for good
-            return await scraper
-                .ScrapeAsync(request, caller, deadline.Token)
-                .WaitAsync(deadline.Token);
-        }
-        catch (OperationCanceledException) when (deadline.HasPassed)
-        {
-            throw new FlintException(new FlintError(ErrorCode.Timeout, "The page didn't come to an end."));
-        }
-        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            // Nobody asked for it, and a cancelled message comes back without end
-            throw new InvalidOperationException("The scrape cancelled itself.", exception);
+            if (!await attempt.MayHaveActedAsync()) await actions.ReleaseAsync(work.Page.Id);
+            throw;
         }
     }
 }

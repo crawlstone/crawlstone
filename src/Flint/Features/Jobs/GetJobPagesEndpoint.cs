@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using Flint.Features.ApiKeys;
+using Flint.Features.Scraping;
 using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -16,8 +16,21 @@ public static class GetJobPagesEndpoint
     [StatusRequest]
     [Authorize(Policies.Api)]
     [WolverineGet(Route, OperationId = "listJobPages")]
-    public static Task<ItemPage<JobPageResult>> Get(
-        Guid id, [FromQuery] JobPageFilter filter, ClaimsPrincipal user, JobReader jobs,
-        CancellationToken cancellationToken) =>
-        jobs.ListPagesAsync(id, filter, user.Caller, cancellationToken);
+    public static async Task<ItemPage<JobPageResult>> Get(
+        Guid id, [FromQuery] JobPageFilter filter, JobReader jobs, HttpRequest http,
+        CancellationToken cancellationToken)
+    {
+        var pages = await jobs.ListPagesAsync(id, filter, http.HttpContext.User.Caller, cancellationToken);
+
+        return pages with
+        {
+            Items = [.. pages.Items.Select(WithFiles)]
+        };
+
+        JobPageResult WithFiles(JobPageResult page) =>
+            page with
+            {
+                Content = page.Content is null ? null : http.WithFiles(page.Content)
+            };
+    }
 }

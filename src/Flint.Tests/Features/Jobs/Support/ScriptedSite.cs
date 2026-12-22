@@ -21,6 +21,9 @@ public sealed class ScriptedSite(string host)
     public Func<ScrapeRequest, CancellationToken, Task<ScrapeResult>> Answer { get; set; } =
         (request, _) => Task.FromResult(PageOf(request.Url));
 
+    // How far the actions of a page come before it answers
+    public Action<ActionProgress> Act { get; set; } = _ => { };
+
     public string Host { get; } = host;
 
     public int MostAtOnce => _mostAtOnce;
@@ -71,7 +74,7 @@ public sealed class ScriptedSite(string host)
     }
 
     public async Task<ScrapeResult> ScrapeAsync(
-        ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
+        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
     {
         _visits.Enqueue(request);
         _callers.Enqueue(caller);
@@ -81,6 +84,7 @@ public sealed class ScriptedSite(string host)
         {
             // Lets the others of the window in before it answers
             await Task.Yield();
+            Act(progress);
             return await Answer(request, cancellationToken);
         }
         finally

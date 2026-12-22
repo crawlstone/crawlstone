@@ -209,6 +209,10 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   Pages with `delayMs` share its 2,048 places with those of slow hosts: past that, they hold each other up.
 - A page with `Starts` was under way when Flint ended, and runs without others beside it, or they fail with the one that
   ends Flint each time.
+- A page's actions run once: `PageActions` marks the page before its scrape, and only a scrape that surely began none
+  takes the mark away. Whatever tries a page again asks `MayHaveActed` or `PageOutcome.IsLast` first.
+- The scraper keeps a page's files for `Retention:FileHours`. A job's live as long as its results: `PageFinisher` keeps
+  them, the sweep deletes them by `JobPage.Files`.
 - A webhook's events are rows (`WebhookDelivery`), told in `JobChange` and saved with it, never messages. One instance
   at a time delivers a job's lane (`WebhookLanes`), outside any transaction. A failure that is not the receiver's silence
   must not make the lane rest, or one bad event holds up the others.

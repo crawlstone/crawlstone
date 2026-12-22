@@ -4,6 +4,7 @@ using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Testing.Assertions;
 using Marten;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Jobs;
@@ -22,7 +23,7 @@ public class JobReaderTests(JobsFixture fixture) : JobsTestBase(fixture)
             AutoAdvanceAmount = TimeSpan.FromHours(new JobsOptions().RetentionHours)
         };
 
-        var reader = new JobReader(Service<IDocumentStore>(), Service<IBlobStore>(), clock);
+        var reader = new JobReader(Service<IDocumentStore>(), Service<IBlobStore>(), Service<IOptionsMonitor<JobsOptions>>(), clock);
 
         // Act
         Func<Task> list = () => reader.ListPagesAsync(id, new JobPageFilter(), Member, Ct);

@@ -31,6 +31,9 @@ public sealed record JobPage
     // How often it was begun without coming to any end since, see `PageStarts`
     public int Starts { get; init; }
 
+    // Whether its actions may have run, which they must not twice, see `PageActions`
+    public bool MayHaveActed { get; init; }
+
     public int? StatusCode { get; init; }
 
     public string? Title { get; init; }
@@ -46,6 +49,9 @@ public sealed record JobPage
 
     // The token of the `ScrapeResult` as JSON
     public string? ResultBlob { get; init; }
+
+    // The tokens of its screenshots and PDFs
+    public IReadOnlyList<string> Files { get; init; } = [];
 
     public DateTimeOffset? FetchedAt { get; init; }
 

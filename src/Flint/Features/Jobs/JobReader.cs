@@ -5,11 +5,13 @@ using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Json;
 using Marten;
+using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Jobs;
 
 /// <summary>Reads jobs for whoever may see them: a key its own, a member of the dashboard all.</summary>
-public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvider time)
+public sealed class JobReader(
+    IDocumentStore store, IBlobStore blobs, IOptionsMonitor<JobsOptions> options, TimeProvider time)
 {
     // Of results in one answer, before compression
     private const long MaxContentBytes = 10_000_000;
@@ -75,7 +77,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
             .Take(limit)
             .ToList();
         var items = filter.Include is JobPageExtra.Content
-            ? await WithContentAsync(asked, cancellationToken)
+            ? await WithContentAsync(job, asked, cancellationToken)
             : [.. asked.Select(page => ResultOf(page, content: null))];
         var next = pages.Count > items.Count
             ? ListRules.CursorOf(pages[items.Count - 1].Ordinal)
@@ -138,8 +140,10 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
 
     // At least one, however large it is, or the caller would never get past it
     private async Task<List<JobPageResult>> WithContentAsync(
-        List<JobPage> pages, CancellationToken cancellationToken)
+        Job job, List<JobPage> pages, CancellationToken cancellationToken)
     {
+        // While it runs, the earliest there can be
+        var expiresAt = job.ExpiresAt ?? time.GetUtcNow().AddHours(options.CurrentValue.RetentionHours);
         var results = new List<JobPageResult>();
         var size = 0L;
 
@@ -155,7 +159,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
             var content = blob is null
                 ? null
                 : await ReadAsync(blob, cancellationToken);
-            results.Add(ResultOf(page, content));
+            results.Add(ResultOf(page, content?.WithFilesUntil(expiresAt)));
         }
 
         return results;

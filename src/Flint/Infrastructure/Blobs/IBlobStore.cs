@@ -16,6 +16,10 @@ public interface IBlobStore
     /// <summary>The blob, or null when there is none or it has expired. The caller disposes it.</summary>
     Task<Blob?> OpenAsync(string token, CancellationToken cancellationToken);
 
+    /// <summary>Changes how long the blob lives, in the session's transaction.</summary>
+    Task KeepUntilAsync(
+        IDocumentSession session, string token, DateTimeOffset expiresAt, CancellationToken cancellationToken);
+
     /// <summary>Removes the blob in the session's transaction: it is gone once the session saves its changes.</summary>
     Task DeleteAsync(IDocumentSession session, string token, CancellationToken cancellationToken);
 }

@@ -20,6 +20,8 @@ public sealed class BlobTable(string schema)
     public string Select =>
         $"select content_type, encoding, size, content from {QualifiedName} where token = $1 and expires_at > $2";
 
+    public string Keep => $"update {QualifiedName} set expires_at = $2 where token = $1";
+
     public string Delete => $"delete from {QualifiedName} where token = $1";
 
     // Brought up to date on startup with Marten's own tables

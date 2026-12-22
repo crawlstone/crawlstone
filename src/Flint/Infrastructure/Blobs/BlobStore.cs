@@ -77,6 +77,17 @@ public sealed class BlobStore(NpgsqlDataSource database, Ids ids, TimeProvider t
         }
     }
 
+    public async Task KeepUntilAsync(
+        IDocumentSession session, string token, DateTimeOffset expiresAt, CancellationToken cancellationToken)
+    {
+        await session.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(table.Keep, session.Connection);
+        command.Parameters.Add(new() { Value = token });
+        command.Parameters.Add(new() { Value = expiresAt.ToUniversalTime() });
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        session.QueueSqlCommand(CommitMarker);
+    }
+
     public async Task DeleteAsync(IDocumentSession session, string token, CancellationToken cancellationToken)
     {
         await session.BeginTransactionAsync(cancellationToken);

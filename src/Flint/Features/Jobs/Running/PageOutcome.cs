@@ -23,6 +23,18 @@ public sealed record PageOutcome(ScrapeResult? Result, FlintError? Error, TimeSp
             new FlintError(ErrorCode.Internal, $"Flint ended {PageStarts.Most} times while it worked on this page."),
             TimeSpan.Zero);
 
+    public static PageOutcome MayHaveActed { get; } =
+        new(
+            null,
+            new FlintError(
+                ErrorCode.Internal,
+                "Flint ended while it worked on this page. Its actions may have run, so they are not run again."),
+            TimeSpan.Zero);
+
+    // Its actions may have run, and a form they sent must not be sent twice
+    public bool IsLast { get; init; }
+
     // The ladder has tried its rungs, but the site may be back once the rest of the job is done
-    public bool IsWorthAnotherTry => Error?.Code is ErrorCode.ConnectionFailed or ErrorCode.Timeout;
+    public bool IsWorthAnotherTry =>
+        !IsLast && Error?.Code is (ErrorCode.ConnectionFailed or ErrorCode.Timeout);
 }

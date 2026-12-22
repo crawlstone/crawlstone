@@ -8,10 +8,9 @@ namespace Flint.Features.Scraping;
 internal sealed record ScrapeRun(
     ScrapeRequest Request,
     Caller Caller,
-    RequestEntry Entry
+    RequestEntry Entry,
+    ActionProgress Progress
 )
 {
-    public ActionProgress Progress { get; } = new();
-
     public TimeSpan Timeout => TimeSpan.FromMilliseconds(Request.Request.TimeoutMs);
 }

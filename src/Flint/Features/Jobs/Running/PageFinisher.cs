@@ -42,7 +42,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
                 Omission = PageOmission.Duplicate
             };
 
-            if (blob is not null) await blobs.DeleteAsync(session, blob, cancellationToken);
+            await DeleteAsync(session, blob, outcome.Result, cancellationToken);
         }
 
         Record(change, page, outcome, blob);
@@ -71,7 +71,8 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
             DurationMs = (long)outcome.Duration.TotalMilliseconds,
             FetchedAt = time.GetUtcNow(),
             FinalKey = outcome.Findings?.FinalKey,
-            Starts = 0
+            Starts = 0,
+            MayHaveActed = false
         };
 
         if (outcome.Omission is { } omission)
@@ -113,7 +114,8 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
             StatusCode = result.StatusCode,
             Title = WithoutNull(result.Metadata.Title),
             Rung = result.Fetch.Rung,
-            ResultBlob = blob
+            ResultBlob = blob,
+            Files = result.FileTokens
         };
 
     private async Task<string?> SaveResultAsync(
@@ -124,8 +126,25 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         var json = JsonSerializer.SerializeToUtf8Bytes(result, FlintJson.Options);
         using var content = new MemoryStream(json, writable: false);
 
-        return await blobs.SaveAsync(
-            session, content, ResultType, time.GetUtcNow() + BlobLifetime, cancellationToken);
+        var expiresAt = time.GetUtcNow() + BlobLifetime;
+
+        foreach (var file in result.FileTokens)
+        {
+            await blobs.KeepUntilAsync(session, file, expiresAt, cancellationToken);
+        }
+
+        return await blobs.SaveAsync(session, content, ResultType, expiresAt, cancellationToken);
+    }
+
+    private async Task DeleteAsync(
+        IDocumentSession session, string? blob, ScrapeResult? result, CancellationToken cancellationToken)
+    {
+        string[] tokens = [.. result?.FileTokens ?? [], .. blob is null ? [] : new[] { blob }];
+
+        foreach (var token in tokens)
+        {
+            await blobs.DeleteAsync(session, token, cancellationToken);
+        }
     }
 
     // Postgres refuses the null character in JSON

@@ -34,7 +34,6 @@ internal static partial class JobRules
         try
         {
             ScrapeRequestRules.Check(request);
-            BrowserOutputs.EnsureNone(request);
             ModelFormats.EnsureOthers(request.Formats);
         }
         catch (FlintException exception) when (exception.Error.Details is { } details)

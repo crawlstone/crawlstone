@@ -149,8 +149,7 @@ public sealed class JobSweep(
 
         foreach (var page in pages)
         {
-            if (page.ResultBlob is { } blob) await blobs.DeleteAsync(session, blob, cancellationToken);
-            session.Delete(page);
+            await DeleteAsync(session, page, cancellationToken);
         }
 
         var isLast = pages.Count < PagesAtOnce;
@@ -166,6 +165,18 @@ public sealed class JobSweep(
 
         await session.SaveChangesAsync(cancellationToken);
         return isLast;
+    }
+
+    private async Task DeleteAsync(IDocumentSession session, JobPage page, CancellationToken cancellationToken)
+    {
+        if (page.ResultBlob is { } blob) await blobs.DeleteAsync(session, blob, cancellationToken);
+
+        foreach (var file in page.Files)
+        {
+            await blobs.DeleteAsync(session, file, cancellationToken);
+        }
+
+        session.Delete(page);
     }
 
     private async Task DeleteFingerprintsAsync(CancellationToken cancellationToken)

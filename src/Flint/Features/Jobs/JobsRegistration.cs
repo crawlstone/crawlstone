@@ -35,6 +35,7 @@ public static class JobsRegistration
             services.AddSingleton<PageSlots>();
             services.AddSingleton<SlowShare>();
             services.AddSingleton<PageStarts>();
+            services.AddSingleton<PageActions>();
             services.AddSingleton<SiteRobots>();
             services.AddSingleton<CrawlExplorer>();
             services.AddSingleton<CrawlPatterns>();

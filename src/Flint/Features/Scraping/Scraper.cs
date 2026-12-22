@@ -15,7 +15,8 @@ internal sealed partial class Scraper(
     ResultFiles files, NetworkClock clock, ILogger<Scraper> logger)
     : IScraper
 {
-    public Task<ScrapeResult> ScrapeAsync(ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
+    public Task<ScrapeResult> ScrapeAsync(
+        ScrapeRequest request, Caller caller, ActionProgress progress, CancellationToken cancellationToken)
     {
         var kind = caller.Kind is CallerKind.Job
             ? RequestKind.JobPage
@@ -27,7 +28,7 @@ internal sealed partial class Scraper(
         };
 
         return log.RecordAsync(
-            kind, caller, entry => ScrapeAsync(new ScrapeRun(target, caller, entry), cancellationToken));
+            kind, caller, entry => ScrapeAsync(new ScrapeRun(target, caller, entry, progress), cancellationToken));
     }
 
     private async Task<ScrapeResult> ScrapeAsync(ScrapeRun run, CancellationToken cancellationToken)
