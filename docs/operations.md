@@ -267,7 +267,8 @@ and starts as usual. An index on a column or table that is itself new can't be b
 The certificate of the key ring needs no change as long as nobody else has it: Flint doesn't look at its end date. To
 replace it all the same:
 
-1. Make a new one with the commands [above](#before-you-start), and back up the database.
+1. Make a new one with the commands [above](#before-you-start), in an empty folder: they would write over the old
+   `flint.p12`. And back up the database.
 2. Move the two values of today into `Flint__DataProtection__PreviousCertificates__0__Pkcs12` and
    `Flint__DataProtection__PreviousCertificates__0__Password`, and enter the new ones as `…__Certificate__Pkcs12` and
    `…__Certificate__Password`. Deploy.
@@ -281,7 +282,7 @@ number (`openssl pkcs12 -in flint.p12 -nokeys -passin pass:<password> | openssl 
 that of a file, with colons).
 
 **The old certificate is gone for good.** Set `Flint__DataProtection__LostCertificates__0` to that number, without
-colons, and deploy. Flint starts, everybody has to sign in again, and these are lost: the keys of search providers and
+colons, and deploy. Leave it set from then on, or Flint asks for that certificate again. Flint starts, everybody has to sign in again, and these are lost: the keys of search providers and
 the language model, the passwords of proxies, running jobs with a webhook or headers of their own, and the secret that
 signs webhooks. No webhook leaves before a new one stands in Settings, Webhooks.
 
