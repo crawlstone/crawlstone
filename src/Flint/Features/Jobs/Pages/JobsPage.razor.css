@@ -46,12 +46,13 @@
     line-height: var(--leading-sm);
 }
 
-.job-table ::deep .job-start {
+.job-table ::deep .job-start,
+.job-table ::deep .job-expired {
     flex: none;
 }
 
 .job-table ::deep .job-expired {
-    margin-inline-start: var(--space-2);
+    color: var(--foreground);
 }
 
 .job-table ::deep .job-counts {
@@ -83,7 +84,7 @@
 }
 
 .job-table ::deep .job-status {
-    width: calc(var(--space-12) * 3 + var(--space-4));
+    width: calc(var(--space-12) * 2 + var(--space-8));
 }
 
 .job-table ::deep .job-progress {
@@ -91,7 +92,7 @@
 }
 
 .job-table ::deep .job-started {
-    width: calc(var(--space-12) * 2);
+    width: calc(var(--space-12) * 2 + var(--space-6));
 }
 
 .job-table ::deep .job-by {
@@ -114,12 +115,22 @@
     }
 }
 
-@media (max-width: 64rem) {
+@media (max-width: 68rem) {
+    .job-table ::deep .job-start,
+    .job-table ::deep .job-more {
+        display: none;
+    }
+
+    .job-table ::deep col:nth-child(2) {
+        display: none;
+    }
+}
+
+@media (max-width: 56rem) {
     .job-table ::deep .job-most {
         display: none;
     }
 
-    .job-table ::deep col:nth-child(2),
     .job-table ::deep col:nth-child(5) {
         display: none;
     }
@@ -127,8 +138,7 @@
 
 @media (max-width: 40rem) {
     .job-table ::deep .job-progress,
-    .job-table ::deep .job-progress-cell,
-    .job-table ::deep .job-start {
+    .job-table ::deep .job-progress-cell {
         display: none;
     }
 

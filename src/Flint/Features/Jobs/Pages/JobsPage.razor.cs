@@ -50,7 +50,17 @@ public sealed partial class JobsPage : IAsyncDisposable
     [SupplyParameterFromQuery]
     private string? Key { get; set; }
 
-    private IReadOnlyList<string> KeyValues => ["", .. _keys.Select(key => key.Id.ToString())];
+    // The key of the address stands among them even when there is none of it, or the filter would show nothing
+    private IReadOnlyList<string> KeyValues
+    {
+        get
+        {
+            List<string> values = ["", .. _keys.Select(key => key.Id.ToString())];
+            if (_filter.KeyId?.ToString() is { } chosen && !values.Contains(chosen)) values.Add(chosen);
+
+            return values;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -155,7 +165,9 @@ public sealed partial class JobsPage : IAsyncDisposable
             : "All types";
 
     private string KeyLabel(string id) =>
-        _keys.FirstOrDefault(key => key.Id.ToString() == id)?.Name ?? "All keys";
+        id.Length == 0
+            ? "All keys"
+            : _keys.FirstOrDefault(key => key.Id.ToString() == id)?.Name ?? "Unknown key";
 
     public async ValueTask DisposeAsync()
     {

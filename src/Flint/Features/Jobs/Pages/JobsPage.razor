@@ -36,19 +36,19 @@
                                 @NameOf(job)
                             </a>
                             <span class="job-start">@StartOf(job.Kind)</span>
+                            @if (IsExpired(job))
+                            {
+                                <span class="job-expired" title="Its pages have been deleted">expired</span>
+                            }
                         </span>
                     </Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="JobRow" Title="Type" Class="job-most job-type" CellClass="job-most">
+                <DataTableColumn TItem="JobRow" Title="Type" Class="job-more job-type" CellClass="job-more">
                     <Template Context="job">@job.Kind.Label</Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobRow" Title="Status" Class="job-status">
                     <Template Context="job">
                         <StatusDot Tone="JobWords.ToneOf(job.Status)">@job.Status.Label</StatusDot>
-                        @if (IsExpired(job))
-                        {
-                            <span class="job-expired" title="Its pages have been deleted">Expired</span>
-                        }
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobRow" Title="Progress" Class="job-progress" CellClass="job-progress-cell">

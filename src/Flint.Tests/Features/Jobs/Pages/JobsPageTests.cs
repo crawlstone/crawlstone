@@ -164,6 +164,21 @@ public class JobsPageTests : JobsPageTestBase
     }
 
     [Fact]
+    public void Given_A_Key_That_Is_Not_There_The_Filter_Says_So()
+    {
+        // Arrange
+        Jobs.Keys.Add(new JobKey(new Guid(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1), "Price monitor"));
+        Navigation.NavigateTo($"/jobs?key={new Guid(3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1)}");
+
+        // Act
+        var cut = Render<JobsPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find("[aria-label='API key'] .select-value").TextContent
+            .Should().Be("Unknown key"));
+    }
+
+    [Fact]
     public async Task Given_A_Chosen_Status_The_Address_Holds_It()
     {
         // Arrange
