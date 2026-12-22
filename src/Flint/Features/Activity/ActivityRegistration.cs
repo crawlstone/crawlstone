@@ -1,3 +1,5 @@
+using Flint.Features.Activity.Demo;
+using Flint.Infrastructure.DemoData;
 using Marten;
 using OpenTelemetry.Trace;
 
@@ -14,6 +16,9 @@ public static class ActivityRegistration
             services.AddSingleton<RequestLog>();
             services.AddSingleton<RequestQueue>();
             services.AddHostedService<RequestLogWriter>();
+            services.AddSingleton<IRequestLogReader, RequestLogReader>();
+            services.AddSingleton<IActivityReader, ActivityReader>();
+            services.AddDemoData<ActivityDemoData>();
             services.AddTransient<IStartupFilter, RequestRecording>();
             services.ConfigureMarten(Configure);
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(new FileTokenRedaction()));

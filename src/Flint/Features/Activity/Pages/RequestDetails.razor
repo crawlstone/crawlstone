@@ -1,0 +1,94 @@
+@using Flint.Components.Words
+@using Flint.Features.Fetching
+
+<dl class="request-facts">
+    <dt>Time</dt>
+    <dd><RelativeTime At="Record.At" /></dd>
+    <dt>Type</dt>
+    <dd>@Record.Kind.Label</dd>
+    <dt>Result</dt>
+    <dd><StatusDot Tone="ToneOf(Record.Outcome)">@Record.Outcome.Label</StatusDot></dd>
+    <dt>Duration</dt>
+    <dd>@RequestWords.DurationOf(Record.DurationMs)</dd>
+    <dt>Caller</dt>
+    <dd>@Record.CallerName</dd>
+    @if (Record.Fetch?.StatusCode is { } status)
+    {
+        <dt>Site's answer</dt>
+        <dd>HTTP @status</dd>
+    }
+    @if (RequestWords.CacheOf(Record.Fetch?.Cache) is { Length: > 0 } cache)
+    {
+        <dt>Cache</dt>
+        <dd>@cache</dd>
+    }
+</dl>
+
+@if (Record.ErrorCode is not null)
+{
+    <section class="request-section">
+        <h3>@RequestWords.ReasonOf(Record.ErrorCode)</h3>
+        <p>@Record.ErrorMessage</p>
+    </section>
+}
+
+@if (Record.Fetch is { Attempts.Count: > 0 } fetch)
+{
+    <section class="request-section">
+        <h3>Attempts</h3>
+        <ol class="request-attempts">
+            @foreach (var attempt in fetch.Attempts)
+            {
+                <li>
+                    <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
+                    <p class="text-secondary">
+                        @attempt.Outcome.Label after @RequestWords.DurationOf(attempt.Duration).
+                        @attempt.Reason
+                    </p>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@if (Record.Warnings.Count > 0)
+{
+    <section class="request-section">
+        <h3>Warnings</h3>
+        <ul>
+            @foreach (var warning in Record.Warnings)
+            {
+                <li>@warning</li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Record.Options is { } options)
+{
+    <section class="request-section">
+        <h3>Options</h3>
+        <CodeBlock Language="json" Code="@options" LineNumbers="false" />
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RequestRecord Record { get; set; } = null!;
+
+    internal static Tone ToneOf(RequestOutcome outcome) =>
+        outcome switch
+        {
+            RequestOutcome.Succeeded => Tone.Success,
+            RequestOutcome.Failed => Tone.Danger,
+            _ => Tone.Neutral
+        };
+
+    private static Tone ToneOf(AttemptOutcome outcome) =>
+        outcome switch
+        {
+            AttemptOutcome.Ok => Tone.Success,
+            AttemptOutcome.Failed => Tone.Danger,
+            _ => Tone.Warning
+        };
+}

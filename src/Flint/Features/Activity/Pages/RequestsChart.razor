@@ -1,0 +1,72 @@
+@using System.Globalization
+
+<figure class="chart">
+    <div class="chart-plot" role="img" aria-label="Requests per hour in the last 24 hours, by result. The table below has the numbers.">
+        <div class="chart-axis" aria-hidden="true">
+            <span>@Top.ToString("N0", CultureInfo.CurrentCulture)</span>
+            <span>@((Top / 2).ToString("N0", CultureInfo.CurrentCulture))</span>
+            <span>0</span>
+        </div>
+        <div class="chart-bars" aria-hidden="true">
+            @foreach (var hour in Hours)
+            {
+                <div class="chart-bar" title="@TitleOf(hour)">
+                    <span class="chart-failed" style="height: @HeightOf(hour.Failed)"></span>
+                    <span class="chart-cancelled" style="height: @HeightOf(hour.Cancelled)"></span>
+                    <span class="chart-succeeded" style="height: @HeightOf(hour.Succeeded)"></span>
+                </div>
+            }
+        </div>
+        <div class="chart-times" aria-hidden="true">
+            @foreach (var (hour, index) in Hours.Select((hour, index) => (hour, index)))
+            {
+                <span>@(index % 6 == 0 ? Local(hour.Start) : "")</span>
+            }
+        </div>
+    </div>
+    <figcaption class="chart-legend">
+        <span class="chart-key chart-succeeded">Succeeded</span>
+        <span class="chart-key chart-failed">Failed</span>
+        <span class="chart-key chart-cancelled">Cancelled</span>
+    </figcaption>
+</figure>
+<details class="chart-table">
+    <summary>Show as a table</summary>
+    <table>
+        <thead>
+            <tr><th scope="col">Hour</th><th scope="col">Succeeded</th><th scope="col">Failed</th><th scope="col">Cancelled</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var hour in Hours.Reverse())
+            {
+                <tr>
+                    <th scope="row">@Local(hour.Start)</th>
+                    <td>@hour.Succeeded.ToString("N0", CultureInfo.CurrentCulture)</td>
+                    <td>@hour.Failed.ToString("N0", CultureInfo.CurrentCulture)</td>
+                    <td>@hour.Cancelled.ToString("N0", CultureInfo.CurrentCulture)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<HourCount> Hours { get; set; } = [];
+
+    // The browser's zone, which the shell cascades
+    [CascadingParameter]
+    private TimeZoneInfo? Zone { get; set; }
+
+    // Even, so the middle label is a whole number
+    private int Top => Math.Max(2, (Hours.Count == 0 ? 0 : Hours.Max(hour => hour.Total)) + 1) / 2 * 2;
+
+    private string HeightOf(int count) =>
+        string.Create(CultureInfo.InvariantCulture, $"{100.0 * count / Math.Max(Top, 1):0.##}%");
+
+    private string Local(DateTimeOffset at) =>
+        TimeZoneInfo.ConvertTime(at, Zone ?? TimeZoneInfo.Utc).ToString("t", CultureInfo.CurrentCulture);
+
+    private string TitleOf(HourCount hour) =>
+        $"{Local(hour.Start)}: {hour.Succeeded} succeeded, {hour.Failed} failed, {hour.Cancelled} cancelled";
+}

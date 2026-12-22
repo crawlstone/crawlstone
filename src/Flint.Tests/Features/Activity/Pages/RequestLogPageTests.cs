@@ -1,0 +1,149 @@
+using Flint.Features.Activity;
+using Flint.Features.Activity.Pages;
+using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Activity.Support;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Features.Activity.Pages;
+
+public class RequestLogPageTests : ActivityPageTestBase
+{
+    private const string Address = "https://shop.example/a?page=2";
+
+    private static RequestRecord Record =>
+        RequestRecords.Numbered(1) with
+        {
+            Target = Address,
+            Host = "shop.example"
+        };
+
+    [Fact]
+    public void Given_Requests_Each_Shows_With_Its_Address()
+    {
+        // Arrange
+        Log.Records.Add(Record);
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".request-open").TextContent.Trim().Should().Be(Address));
+    }
+
+    [Fact]
+    public void Given_No_Request_It_Says_So_And_Offers_The_Playground()
+    {
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("No requests in this time range."));
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/playground");
+    }
+
+    [Fact]
+    public void Given_Filters_Without_A_Match_It_Offers_To_Clear_Them()
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/request-log?host=shop.example");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("No requests match these filters."));
+    }
+
+    [Fact]
+    public void Given_A_Query_String_The_Log_Is_Asked_For_It()
+    {
+        // Arrange
+        Services
+            .GetRequiredService<NavigationManager>()
+            .NavigateTo("/request-log?kind=search&outcome=failed&range=all&q=fence");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => Log.Asked.Should().NotBeEmpty());
+        Log.Asked[^1].Should().Be(new RequestFilter
+        {
+            Kind = RequestKind.Search,
+            Outcome = RequestOutcome.Failed,
+            Search = "fence"
+        });
+    }
+
+    [Fact]
+    public void Given_A_Log_That_Loads_It_Shows_Skeletons()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Log.Held = release.Task;
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.Find("table").GetAttribute("aria-busy").Should().Be("true");
+        release.SetResult();
+    }
+
+    [Fact]
+    public void Given_A_Log_That_Cannot_Be_Read_It_Offers_To_Retry()
+    {
+        // Arrange
+        Log.Failure = new InvalidOperationException("The database is away.");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".data-table-message button").TextContent.Should().Contain("Try again"));
+    }
+
+    [Fact]
+    public async Task Given_A_Row_Its_Details_Open()
+    {
+        // Arrange
+        Log.Records.Add(Record with
+        {
+            ErrorCode = "timeout",
+            ErrorMessage = "No answer in time."
+        });
+
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        cut.Find(".sheet-title").TextContent.Should().Be(Address);
+        cut.Find(".sheet-body").TextContent.Should().Contain("No answer in time.");
+        cut.Find(".request-playground").GetAttribute("href").Should().StartWith("/playground?url=https%3A");
+    }
+
+    [Fact]
+    public async Task Given_New_Requests_They_Are_Offered_And_The_Rows_Stay()
+    {
+        // Arrange
+        Log.Records.Add(Record);
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+        Log.Newer = 12;
+        var asked = Log.Asked.Count;
+
+        // Act
+        Feed.Publish(new LiveUpdate(LiveTopics.Requests));
+        Feed.Publish(new LiveUpdate(LiveTopics.Requests));
+        await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(500)));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".request-news button").TextContent.Trim()
+            .Should().Be("Show 12 new requests"));
+        Log.Asked.Count.Should().Be(asked);
+    }
+}

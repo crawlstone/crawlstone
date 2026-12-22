@@ -1,0 +1,43 @@
+.activity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.activity h2 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-md);
+}
+
+.activity-sentence {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+.activity-notice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.activity-list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.activity-list li {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    align-items: center;
+    padding-block-end: var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+    overflow-wrap: anywhere;
+}

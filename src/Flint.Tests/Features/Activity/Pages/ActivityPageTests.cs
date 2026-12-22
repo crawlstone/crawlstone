@@ -1,0 +1,113 @@
+using Flint.Features.Activity;
+using Flint.Features.Activity.Pages;
+using Flint.Features.Jobs;
+using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Activity.Support;
+
+namespace Flint.Tests.Features.Activity.Pages;
+
+public class ActivityPageTests : ActivityPageTestBase
+{
+    private DateTimeOffset Hour => Clock.GetUtcNow();
+
+    [Fact]
+    public void Given_A_Day_Of_Requests_One_Sentence_Sums_It_Up_Over_A_Chart()
+    {
+        // Arrange
+        Stubbed.Summary = new ActivitySummary(
+            [new HourCount(Hour, 97, 3, 0)], TimeSpan.FromMilliseconds(1_200), []);
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".activity-sentence").TextContent
+            .Should().Be("100 requests in the last 24 hours, 3 % failed, median 1.2 s.");
+        cut.FindAll(".chart-bar").Should().HaveCount(1);
+        cut.FindAll(".chart-table tbody tr").Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Given_No_Request_It_Says_So()
+    {
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".empty-state-text").TextContent.Should().Be("No requests in the last 24 hours.");
+    }
+
+    [Fact]
+    public void Given_A_Summary_That_Loads_It_Shows_Skeletons()
+    {
+        // Arrange
+        var release = new TaskCompletionSource();
+        Stubbed.Held = release.Task;
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".activity").GetAttribute("aria-busy").Should().Be("true");
+        release.SetResult();
+    }
+
+    [Fact]
+    public async Task Given_A_Summary_That_Cannot_Be_Read_Retry_Reads_It_Again()
+    {
+        // Arrange
+        Stubbed.Failure = new InvalidOperationException("The database is away.");
+        var cut = Render<ActivityPage>();
+        Stubbed.Failure = null;
+
+        // Act
+        await cut.Find("button").ClickAsync();
+
+        // Assert
+        cut.Find(".empty-state-text").TextContent.Should().Be("No requests in the last 24 hours.");
+    }
+
+    [Fact]
+    public void Given_Failures_Each_Links_To_The_Filtered_Log()
+    {
+        // Arrange
+        Stubbed.Summary = new ActivitySummary([], null, [new FailureGroup("timeout", "shop.example", 4)]);
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".activity-list a").GetAttribute("href")
+            .Should().Be("/request-log?range=24h&outcome=failed&error=timeout&host=shop.example");
+    }
+
+    [Fact]
+    public void Given_A_Running_Job_And_An_Outage_Both_Show()
+    {
+        // Arrange
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Crawl, "docs.example", 74, 128)];
+        Stubbed.Notices = [new ActivityNotice("All proxies are unavailable.", "/proxies", "Open proxies")];
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        cut.Find(".activity-list").TextContent.Should().Contain("74 of 128 pages");
+        cut.Find(".activity-notice a").GetAttribute("href").Should().Be("/proxies");
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Update_The_Jobs_Are_Read_Again()
+    {
+        // Arrange
+        var cut = Render<ActivityPage>();
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Batch, null, 1, 2)];
+
+        // Act
+        Feed.Publish(new LiveUpdate(LiveTopics.Jobs));
+        await cut.InvokeAsync(() => Clock.Advance(TimeSpan.FromMilliseconds(500)));
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".activity-list").TextContent.Should().Contain("1 of 2 pages"));
+    }
+}

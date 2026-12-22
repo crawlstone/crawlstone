@@ -1,0 +1,125 @@
+@page "/request-log"
+@using Flint.Components.Words
+@using Flint.Infrastructure.Errors
+
+<PageHeader Title="Request log" />
+
+<div class="request-log">
+    <div class="request-filters" role="search" aria-label="Filter requests">
+        <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
+                Items="Ranges" ItemText="RangeLabel" Label="Time range" />
+        <Select TValue="string" Value="@(Kind ?? "")" ValueChanged='value => ShowAsync("kind", value)'
+                Items="Kinds" ItemText="KindLabel" Label="Type" />
+        <Select TValue="string" Value="@(Outcome ?? "")" ValueChanged='value => ShowAsync("outcome", value)'
+                Items="Outcomes" ItemText="OutcomeLabel" Label="Result" />
+        @if (_keys.Count > 0)
+        {
+            <Select TValue="string" Value="@(Key ?? "")" ValueChanged='value => ShowAsync("key", value)'
+                    Items="KeyValues" ItemText="KeyLabel" Label="API key" />
+        }
+        <Input Value="@_hostText" ValueChanged='value => TypeAsync("host", value)' Type="InputType.Search"
+               Placeholder="Host" aria-label="Host" />
+        <Input Value="@_searchText" ValueChanged='value => TypeAsync("q", value)' Type="InputType.Search"
+               Placeholder="URL or host starts with" aria-label="URL or host starts with" />
+        @if (ErrorReason is not null)
+        {
+            <span class="request-reason">@ErrorReason</span>
+        }
+        @if (_filter.IsNarrowed)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
+        }
+    </div>
+
+    <div class="request-news" role="status">
+        @if (_newCount > 0)
+        {
+            <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="ShowNewAsync">
+                @NewLabel
+            </Button>
+        }
+    </div>
+
+    <div class="request-table" @ref="_tableBox">
+        <DataTable @ref="_table" TItem="RequestRecord" ItemsProvider="_provider" Label="Requests"
+                   Density="DataTableDensity.Compact">
+            <Columns>
+                <DataTableColumn TItem="RequestRecord" Title="Time" Width="11">
+                    <Template Context="record"><RelativeTime At="record.At" /></Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Address or query" Width="31">
+                    <Template Context="record">
+                        <button type="button" class="request-open" data-row-action title="@record.Target"
+                                @onclick="() => Open(record)">
+                            @(record.Target ?? "No address")
+                        </button>
+                    </Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Type" Width="10">
+                    <Template Context="record">@record.Kind.Label</Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Result" Width="13">
+                    <Template Context="record">
+                        <StatusDot Tone="RequestDetails.ToneOf(record.Outcome)">@record.Outcome.Label</StatusDot>
+                    </Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Fetched" Width="15" Class="request-wide"
+                                 CellClass="request-wide">
+                    <Template Context="record">@RequestWords.FetchedBy(record)</Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Cache" Width="9" Class="request-wider"
+                                 CellClass="request-wider">
+                    <Template Context="record">@RequestWords.CacheOf(record.Fetch?.Cache)</Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Duration" Width="10" Align="DataTableAlign.End">
+                    <Template Context="record">@RequestWords.DurationOf(record.DurationMs)</Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="RequestRecord" Title="Caller" Width="11" Class="request-wide"
+                                 CellClass="request-wide">
+                    <Template Context="record">@record.CallerName</Template>
+                </DataTableColumn>
+            </Columns>
+            <EmptyContent>
+                @if (_filter.IsNarrowed)
+                {
+                    <EmptyState Text="No requests match these filters.">
+                        <Action>
+                            <Button Variant="ButtonVariant.Outline" OnClick="ClearAsync">Clear filters</Button>
+                        </Action>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Icon="IconName.ScrollText" Text="No requests in this time range.">
+                        <Action><a href="/playground">Try the playground</a></Action>
+                    </EmptyState>
+                }
+            </EmptyContent>
+        </DataTable>
+    </div>
+</div>
+
+<Sheet Title="@(_selected?.Target ?? "Request")" Size="SheetSize.Large" Open="_selected is not null"
+       OpenChanged="OnSheetChanged">
+    <ChildContent>
+        @if (_selected is { } record)
+        {
+            <RequestDetails Record="record" />
+        }
+    </ChildContent>
+    <Footer>
+        @if (_selected is { } selected)
+        {
+            @if (RequestWords.PlaygroundOf(selected) is { } link)
+            {
+                <a class="request-playground" href="@link.OriginalString">Open in playground</a>
+            }
+            <DropdownMenu Items="Overflow">
+                <Trigger>
+                    <IconButton Icon="IconName.Ellipsis" Label="More actions" Variant="ButtonVariant.Outline"
+                                @attributes="context" />
+                </Trigger>
+            </DropdownMenu>
+        }
+    </Footer>
+</Sheet>

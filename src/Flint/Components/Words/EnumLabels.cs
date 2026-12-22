@@ -112,4 +112,17 @@ public static class EnumLabels
                 _ => "Unknown"
             };
     }
+
+    extension(AttemptOutcome outcome)
+    {
+        public string Label =>
+            outcome switch
+            {
+                AttemptOutcome.Ok => "Got the page",
+                AttemptOutcome.Blocked => "Blocked",
+                AttemptOutcome.Empty => "Empty page",
+                AttemptOutcome.Failed => "Failed",
+                _ => "Unknown"
+            };
+    }
 }
