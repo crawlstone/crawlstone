@@ -1,0 +1,33 @@
+# Traps: fetching: Chrome, actions, HTTP
+
+What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands in `../Proxies/CLAUDE.md`.
+
+- The fetcher's timeouts and gaps run on `NetworkClock`, which is real time in host tests too. Only what is stored, such
+  as when a robots.txt expires, follows the fixture's `Clock`.
+- Chrome's only way out is `EgressGateway`, which checks every address. A new launch flag, context option or CDP call
+  must not open another: `BrowserIsolationTests` tries WebRTC, QUIC, preconnect and the like. In Chrome 158 the WebRTC
+  switch is `--webrtc-ip-handling-policy`; the one with `force-` in front does nothing.
+- A caller's headers reach a browser page through `RequestHook` only. Playwright's `ExtraHTTPHeaders` and route
+  overrides follow a redirect to another site.
+- Playwright's load states never come for a page whose script leaves for a file or a 204 while it loads. Wait with
+  `PageScripts`, and bound every wait by the fetch's token.
+- A request's actions run once, since a form may have been sent. `ActionProgress` alone decides: whatever could start a
+  fetch over asks its `HasBegun`, and a failure after that leaves through `EndWith`, whose status no client repeats.
+- Chrome sends a request again by itself, a form too, when a connection it used before breaks off without an answer. So
+  the gateway answers a broken form over http, and `RequestHook` ends the host's tunnels before a form goes out over
+  https, in a scrape with actions alone: a page's other streams end with them.
+- A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
+  Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
+- What actions type is for the site the caller named (`NamedSite`). Whatever reaches the page calls `ActionBounds.Check`
+  right before, behind every wait: the page may have left by itself meanwhile, and the next one has fields too. Only an
+  action that can lead elsewhere lifts it.
+- A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for
+  passes an object made there, which Chrome refuses anywhere else.
+- A script that waits for a timer or a socket asks the network nothing, so quiet alone doesn't end the wait for a page of
+  under 200 characters: `PageReadiness` says whether it is written. A test page of one sentence with a script takes all of
+  `MaxSettleMs`; give it a heading, a link or a button.
+- Chrome has its sandbox in the container only with `deploy/chrome/seccomp.json`; as root, as in the VM's tests, never.
+  `ChromeStarter` alone decides, and tests of it take `ScriptedChrome`.
+- A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`, whose words Chrome
+  shuffles with each version.
+- `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.

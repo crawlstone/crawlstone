@@ -1,0 +1,15 @@
+# Traps: tests
+
+A test of one feature also meets the traps of that feature, in the `CLAUDE.md` beside its code.
+
+- `FixtureBase` empties `Flint:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
+- bUnit refuses registrations after the first resolved service: register in `InitializeComponentServices` and resolve
+  after it.
+- A test of cost measures its own thread's work (`ThreadWork`) or memory, for a page and one four times as large, never
+  the clock: a busy machine fails the clock.
+- The tests have the namespace `Flint.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity` there.
+- Pages are not prerendered, so a host test sees no page content: test a page's content with bUnit.
+- A second host of a test needs the resolver, the allowed hosts and the empty proxy of `FixtureBase` too, or it asks the
+  VM's proxy for the test site and gets a 502, which counts as a page.
+- bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
+  itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.

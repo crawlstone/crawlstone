@@ -1,0 +1,17 @@
+# Traps: infrastructure: host, errors, Marten, settings, audit
+
+- `UseRouting()` stays after the error handling in `HttpRegistration`. Before it, a re-executed error page keeps the
+  failed request's endpoint and answers 404.
+- Outside Development the cookies are `Secure`, so a plain-http request that needs an antiforgery token fails. Behind
+  Traefik, `Flint:ForwardedHeaders` must name its network. `ProductionFixture` sends https.
+- An event the audit log tells belongs to its feature's `IAuditSource` (`AddAuditSource<T>()`). It is built while Marten
+  starts, so a source that takes `IDocumentStore` never resolves.
+- Marten writes the stream's version into an aggregate's member named `Version`, and an inline projection reads it as
+  0 for events of an existing stream (quick append). Count changes yourself, under another name (`SettingOverrides`).
+- `Infrastructure/Urls/Suffixes/public_suffix_list.dat` is the file of publicsuffix.org, never edited: a newer one
+  replaces it. `PublicSuffixes.resx` embeds it.
+- A hand-written index definition stands in the words Postgres writes back, or Marten builds the index anew on every
+  start: `substr(...)`, not `left(...)`. `RequestIndexesTests` checks. An index on a text without a limit loses the rows
+  whose text is longer than about 2,700 bytes.
+- The host stops its services one after the other, so what works for a request or a message ends in `GracefulShutdown`,
+  before any of them. Work of another kind takes `ShutdownSignal`: `Stopping` begins nothing new, `GraceOver` gives up.
