@@ -1,12 +1,12 @@
 # Pump loses prime overnight
 
-[oakfield](https://www.example.test/u/oakfield)![](https://www.example.test/a/oakfield.png)
+[oakfield](https://www.example.test/u/oakfield)
 
 2 May
 
 Every morning I have to pour water in before the pump draws. During the day it is fine. Where do I start?
 
-[brinewater](https://www.example.test/u/brinewater)![](https://www.example.test/a/brinewater.png)
+[brinewater](https://www.example.test/u/brinewater)
 
 2 May
 
@@ -16,7 +16,7 @@ Foot valve. Lift the pipe and look for grit under the flap.
 
 If it looks clean, check the joints above water for air leaks.
 
-[oakfield](https://www.example.test/u/oakfield)![](https://www.example.test/a/oakfield.png)
+[oakfield](https://www.example.test/u/oakfield)
 
 4 May
 

@@ -43,6 +43,20 @@ public class ContentReaderTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Decorative_Image_It_Is_Left_Out_Of_The_Markdown_Alone()
+    {
+        // Arrange
+        var source = ContentSources.Html("<p>A pump.</p><img src=\"/wave.png\" alt=\"\">");
+
+        // Act
+        var content = await ReadAsync(source, new ContentOptions(), Everything);
+
+        // Assert
+        content.Markdown.Should().Be("A pump.\n");
+        content.Images.Should().ContainSingle(image => image.Url == "https://docs.example.test/wave.png");
+    }
+
+    [Fact]
     public async Task Given_A_Page_Without_Marked_Content_The_Html_Holds_No_Body()
     {
         // Arrange

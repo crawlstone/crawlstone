@@ -95,6 +95,33 @@ public class MarkdownWriterTests : UnitTestBase
         markdown.Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("<p>a <img src=\"https://e.test/i.png\" alt=\"\"> b</p>", "a b\n")]
+    [InlineData("<p>a</p><a href=\"https://e.test/a\"><img src=\"https://e.test/i.png\" alt=\" \"></a>", "a\n")]
+    [InlineData("<a href=\"https://e.test/a\" aria-label=Next><img src=\"https://e.test/i.png\" alt=\"\"></a>",
+        "[Next](https://e.test/a)\n")]
+    public void Given_An_Image_Without_A_Word_About_It_It_Is_Decoration(string html, string expected)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("<img src=\"https://e.test/i.png\">")]
+    [InlineData("<img src=\"https://e.test/i.png\" alt=\"\" title=\"A pump\">")]
+    [InlineData("<figure><img src=\"https://e.test/i.png\" alt=\"\"><figcaption>A pump</figcaption></figure>")]
+    public void Given_An_Image_With_A_Title_Or_A_Caption_Or_No_Alternative_At_All_It_Stays(string html)
+    {
+        // Act
+        var markdown = Written(html);
+
+        // Assert
+        markdown.Should().Contain("(https://e.test/i.png");
+    }
+
     [Fact]
     public void Given_A_Column_Span_Past_All_Cells_It_Adds_No_Columns()
     {

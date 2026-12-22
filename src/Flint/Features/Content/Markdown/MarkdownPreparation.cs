@@ -9,6 +9,7 @@ public static class MarkdownPreparation
     public static void Prepare(IElement body, PageBudget budget)
     {
         var cancellationToken = budget.Token;
+        DecorationPreparation.Prepare(body, cancellationToken);
         DefinitionPreparation.Prepare(body, cancellationToken);
         TablePreparation.Prepare(body, budget);
         LinkPreparation.Prepare(body, cancellationToken);
