@@ -106,7 +106,9 @@ internal static class PlaygroundWords
     private static string WithoutFrame(string message, string opening, string closing)
     {
         var start = message.StartsWith(opening, StringComparison.Ordinal) ? opening.Length : 0;
-        var end = message.EndsWith(closing, StringComparison.Ordinal) ? message.Length - closing.Length : message.Length;
+        var end = message.EndsWith(closing, StringComparison.Ordinal)
+            ? message.Length - closing.Length
+            : message.Length;
 
         return message[start..end];
     }
