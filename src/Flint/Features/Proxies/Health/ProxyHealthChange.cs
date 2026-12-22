@@ -13,6 +13,9 @@ public sealed record ProxyHealthChange(Guid Id)
     // Whether the last of them was a refused password
     public bool IsWrongPassword { get; init; }
 
+    /// <summary>Whether one of them is enough for a rest, since no site can have brought it about.</summary>
+    public bool IsCertain { get; init; }
+
     public DateTimeOffset? LastSuccessAt { get; init; }
 
     public DateTimeOffset? LastFailureAt { get; init; }
@@ -45,6 +48,7 @@ public sealed record ProxyHealthChange(Guid Id)
             LastUsedAt = at,
             LastFailureAt = at,
             LastError = error,
+            IsCertain = isWrongPassword,
             IsWrongPassword = isWrongPassword,
             Hours = [new ProxyHour(HourOf(at), 0, 1)]
         };
@@ -55,6 +59,7 @@ public sealed record ProxyHealthChange(Guid Id)
             Successes = Successes + next.Successes,
             Failures = Failures + next.Failures,
             FailuresInARow = next.LastSuccessAt is null ? FailuresInARow + next.FailuresInARow : next.FailuresInARow,
+            IsCertain = next.IsCertain || (next.LastSuccessAt is null && IsCertain),
             LastSuccessAt = next.LastSuccessAt ?? LastSuccessAt,
             LastFailureAt = next.LastFailureAt ?? LastFailureAt,
             LastUsedAt = next.LastUsedAt ?? LastUsedAt,

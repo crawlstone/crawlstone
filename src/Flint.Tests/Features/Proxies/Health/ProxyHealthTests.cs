@@ -50,6 +50,7 @@ public class ProxyHealthTests : UnitTestBase
         var rests = new List<double>();
         var failed = Failed(Now) with
         {
+            IsCertain = true,
             Check = FailedCheck(),
             TestedSince = Now
         };
@@ -80,6 +81,54 @@ public class ProxyHealthTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData(2, false, null)]
+    [InlineData(3, false, 10)]
+    [InlineData(2, true, null)]
+    [InlineData(3, true, 60)]
+    public void Given_Suspicions_Whose_Tests_Fail_The_Proxy_Rests_After_The_Third(
+        int failures, bool isWrongPassword, int? minutes)
+    {
+        // Arrange
+        var failed = ProxyHealthChange.Failure(Id, Now, "Can't be reached", isWrongPassword) with
+        {
+            IsCertain = false,
+            Check = FailedCheck(),
+            TestedSince = Now
+        };
+
+        // Act
+        var health = Enumerable
+            .Range(0, failures)
+            .Aggregate(new ProxyHealth(Id), (known, _) => known.Plus(failed, _options, Now));
+
+        // Assert
+        health.RestUntil.Should().Be(minutes is { } rest ? Now.AddMinutes(rest) : null);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Given_Failures_Of_One_Write_A_Certain_One_Counts_Unless_The_Proxy_Worked_Since(
+        bool hasWorked, bool isResting)
+    {
+        // Arrange
+        var certain = Failed(Now) with
+        {
+            IsCertain = true
+        };
+
+        var change = hasWorked
+            ? certain.Then(ProxyHealthChange.Success(Id, Now)).Then(Failed(Now))
+            : certain.Then(Failed(Now));
+
+        // Act
+        var health = new ProxyHealth(Id).Plus(change, _options, Now);
+
+        // Assert
+        health.IsResting.Should().Be(isResting);
+    }
+
+    [Theory]
     [InlineData(-1, 1)]
     [InlineData(1, 2)]
     public void Given_A_Failed_Test_Only_One_Begun_After_The_Rest_Makes_It_Longer(int minutes, int rests)
@@ -88,6 +137,7 @@ public class ProxyHealthTests : UnitTestBase
         var resting = AfterFailures(new ProxyHealth(Id), 3, Now);
         var failed = Failed(Now.AddMinutes(2)) with
         {
+            IsCertain = true,
             Check = FailedCheck(),
             TestedSince = Now.AddMinutes(minutes)
         };

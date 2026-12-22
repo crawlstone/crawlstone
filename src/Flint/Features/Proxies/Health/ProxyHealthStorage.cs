@@ -8,6 +8,9 @@ namespace Flint.Features.Proxies.Health;
 public sealed class ProxyHealthStorage(
     IDocumentStore store, ProxyCatalog catalog, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
 {
+    // A test takes no longer, so two instances never run one each, and pages that fail all the time cost two a minute
+    public static readonly TimeSpan TimeBetweenSuspicions = TimeSpan.FromSeconds(30);
+
     // From the claim to the end of the test; should this instance die over it, another one takes the test up after that
     private static readonly TimeSpan TimeOfClaim = TimeSpan.FromMinutes(2);
 
@@ -78,13 +81,48 @@ public sealed class ProxyHealthStorage(
             };
     }
 
-    /// <summary>Whether the proxy rests, whichever instance saw it fail.</summary>
-    public async Task<bool> IsRestingAsync(Guid id, CancellationToken cancellationToken)
+    /// <summary>
+    /// Whether this instance tests a proxy that is only suspected: not while it rests, nor soon after another such
+    /// test, whichever instance ran it.
+    /// </summary>
+    public async Task<bool> TryTakeSuspectedAsync(Guid id, CancellationToken cancellationToken)
     {
-        await using var session = store.QuerySession();
-        var health = await session.LoadAsync<ProxyHealth>(id, cancellationToken);
+        var now = time.GetUtcNow();
+        await using var session = await OpenAsync(cancellationToken);
+        var proxy = await session.LoadAsync<ProxyEndpoint>(id, cancellationToken);
+        if (proxy is null) return false;
 
-        return health?.IsResting is true;
+        var known = await session.LoadAsync<ProxyHealth>(id, cancellationToken) ?? new ProxyHealth(id);
+        if (known.IsResting || now - known.SuspectedAt < TimeBetweenSuspicions) return false;
+
+        var suspected = known with
+        {
+            SuspectedAt = now
+        };
+
+        session.Store(suspected);
+        await session.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
+    /// <summary>
+    /// The proxies, `most` of them, that failed the test of a suspicion and neither worked nor rested since, once
+    /// another such test may run.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> ListSuspectedAsync(int most, CancellationToken cancellationToken)
+    {
+        var due = time.GetUtcNow() - TimeBetweenSuspicions;
+        await using var session = store.QuerySession();
+
+        return await session
+            .Query<ProxyHealth>()
+            .Where(health => !health.RestUntil.HasValue && health.FailuresInARow > 0)
+            .Where(health => health.LastCheck!.Passed == false && health.SuspectedAt <= due)
+            .OrderBy(health => health.SuspectedAt)
+            .Take(most)
+            .Select(health => health.Id)
+            .ToListAsync(cancellationToken);
     }
 
     /// <summary>

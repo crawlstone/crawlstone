@@ -40,6 +40,7 @@ public abstract class ProxiesTestBase(ProxiesFixture fixture) : TestBase(fixture
     {
         Settings.TestUrl = "";
         Settings.Use = ProxyPolicy.Blocked;
+        Settings.FailuresToRest = 3;
         await WipeAsync<ProxyEndpoint>();
         await WipeAsync<ProxyHealth>();
         await WipeAsync<ProxyHostRest>();

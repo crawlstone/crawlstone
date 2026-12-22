@@ -2,7 +2,7 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Proxies.Checking;
 
-/// <summary>Tests what waits for it and every proxy whose rest is over.</summary>
+/// <summary>Tests what waits for it, every proxy whose rest is over, and again those that failed a suspicion.</summary>
 public sealed class ProxyCheckWorker(
     ProxyChecks checks, ProxyCatalog catalog, TimeProvider time, ILogger<ProxyCheckWorker> logger)
     : BackgroundService
@@ -10,10 +10,11 @@ public sealed class ProxyCheckWorker(
     // How late a rested proxy comes back at most
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    /// <summary>Queues the test of every proxy whose rest is over.</summary>
+    /// <summary>Queues the test of every proxy whose rest is over or whose suspicion is open.</summary>
     public async Task WakeAsync(CancellationToken cancellationToken)
     {
         await checks.EnqueueRestedAsync(cancellationToken);
+        await checks.EnqueueSuspectedAsync(cancellationToken);
         var proxies = await catalog.ListAsync(cancellationToken);
         ProxiesTelemetry.RecordHealthy(proxies.Count(proxy => proxy.IsAvailable));
     }

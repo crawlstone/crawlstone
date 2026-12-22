@@ -26,6 +26,9 @@ public sealed record ProxyHealth(Guid Id)
     /// <summary>Set while the proxy rests, and after that until a test has shown that it works.</summary>
     public DateTimeOffset? RestUntil { get; init; }
 
+    /// <summary>When its last test began that only a suspicion asked for.</summary>
+    public DateTimeOffset? SuspectedAt { get; init; }
+
     public DateTimeOffset? LastUsedAt { get; init; }
 
     public DateTimeOffset? LastFailureAt { get; init; }
@@ -102,9 +105,9 @@ public sealed record ProxyHealth(Guid Id)
     private bool IsDue(ProxyHealthChange change, ProxiesOptions options)
     {
         // What was on its way when the rest began doesn't make it longer, a test of the resting proxy does
-        if (IsResting) return change.TestedSince is { } start && !(start < RestingSince);
+        if (IsResting) return change is { IsCertain: true, TestedSince: { } start } && !(start < RestingSince);
 
-        return change.IsWrongPassword || change.Check is not null || FailuresInARow >= options.FailuresToRest;
+        return change.IsCertain || FailuresInARow >= options.FailuresToRest;
     }
 
     private ProxyHealth Rest(TimeSpan rest, DateTimeOffset now) =>

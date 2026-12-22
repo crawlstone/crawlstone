@@ -2,10 +2,12 @@ using Flint.Features.Proxies;
 using Flint.Features.Proxies.Checking;
 using Flint.Features.Proxies.Health;
 using Flint.Features.Proxies.Importing;
+using Flint.Features.Proxies.Selection;
 using Flint.Tests.Features.Proxies.Checking.Support;
 using Flint.Tests.Features.Proxies.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Proxies.Checking;
 
@@ -39,6 +41,7 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         // Arrange
         var id = await AddAsync(Proxy.Details);
         SetTestPage();
+        Settings.FailuresToRest = 1;
         var tester = new HeldTester(expected: 1)
         {
             Outcome = ProxyTestOutcome.Failed
@@ -82,6 +85,120 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         // Assert
         tester.Started.Should().Be(0);
         (await StateOfAsync(id)).IsAvailable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_Suspicions_All_The_Time_On_Two_Instances_The_Proxy_Is_Tested_Twice_A_Minute()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        SetTestPage();
+        var clock = new FakeTimeProvider(Now);
+        var tester = new HeldTester(expected: 1);
+        ProxyChecks[] instances = [CreateChecksAt(clock, tester), CreateChecksAt(clock, tester)];
+        tester.Release();
+
+        // Act
+        for (var second = 0; second < 60; second += 5)
+        {
+            foreach (var checks in instances)
+            {
+                checks.Suspect(id);
+                await RunNextAsync(checks, Ct);
+            }
+
+            clock.Advance(TimeSpan.FromSeconds(5));
+        }
+
+        // Assert
+        tester.Started.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(ProxyTestOutcome.Failed, 10)]
+    [InlineData(ProxyTestOutcome.WrongPassword, 60)]
+    public async Task Given_A_Dead_Proxy_One_Suspicion_Brings_It_To_Its_Rest_Without_Another_Page(
+        ProxyTestOutcome outcome, int minutes)
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        SetTestPage();
+        var clock = new FakeTimeProvider(Now);
+        var tester = new HeldTester(expected: 1)
+        {
+            Outcome = outcome
+        };
+
+        var checks = CreateChecksAt(clock, tester);
+        using var worker = ActivatorUtilities.CreateInstance<ProxyCheckWorker>(Host.Services, checks);
+        tester.Release();
+
+        // Act
+        checks.Suspect(id);
+        await RunNextAsync(checks, Ct);
+        var first = await StateOfAsync(id);
+
+        for (var round = 0; round < 2; round++)
+        {
+            clock.Advance(ProxyCheckWorker.Interval);
+            await worker.WakeAsync(Ct);
+            await RunNextAsync(checks, Ct);
+        }
+
+        // Assert
+        var state = await StateOfAsync(id);
+        first.IsAvailable.Should().BeTrue();
+        tester.Started.Should().Be(3);
+        state.Health!.RestUntil.Should().Be(clock.GetUtcNow().AddMinutes(minutes));
+    }
+
+    [Theory]
+    [InlineData(ProxyOutcome.Worked)]
+    [InlineData(ProxyOutcome.Unreachable)]
+    public async Task Given_A_Suspicion_That_Is_Settled_No_Further_Test_Is_Queued(ProxyOutcome outcome)
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        SetTestPage();
+        var clock = new FakeTimeProvider(Now);
+        var tester = new HeldTester(expected: 1)
+        {
+            Outcome = ProxyTestOutcome.Failed
+        };
+
+        var checks = CreateChecksAt(clock, tester);
+        tester.Release();
+        checks.Suspect(id);
+        await RunNextAsync(checks, Ct);
+
+        // Act
+        await ReportAsync(Pool, id, outcome);
+        await ReportAsync(Pool, id, outcome);
+        await Service<ProxyHealthWriter>().FlushAsync(Ct);
+        clock.Advance(ProxyCheckWorker.Interval);
+
+        await checks.EnqueueSuspectedAsync(Ct);
+        checks.Enqueue(_second);
+
+        // Assert
+        (await WaitingAsync(checks, 1)).Should().Equal(_second);
+    }
+
+    [Fact]
+    public async Task Given_A_Removed_Proxy_A_Suspicion_Leaves_No_Health()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        await Proxies.RemoveAsync(id, Member, Ct);
+        SetTestPage();
+        var checks = CreateChecks();
+
+        // Act
+        checks.Suspect(id);
+        await RunNextAsync(checks, Ct);
+
+        // Assert
+        (await LoadAsync<ProxyHealth>(id)).Should().BeNull();
     }
 
     [Fact]
@@ -240,6 +357,16 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
 
     private ProxyChecks CreateChecks(params object[] parts) =>
         ActivatorUtilities.CreateInstance<ProxyChecks>(Host.Services, parts);
+
+    // With all that reads the time on one clock, which moves without waking the workers of the hosts
+    private ProxyChecks CreateChecksAt(FakeTimeProvider clock, HeldTester tester)
+    {
+        var log = new ProxyHealthLog();
+        var storage = ActivatorUtilities.CreateInstance<ProxyHealthStorage>(Host.Services, clock);
+        var writer = ActivatorUtilities.CreateInstance<ProxyHealthWriter>(Host.Services, log, storage, clock);
+
+        return CreateChecks(tester, clock, log, storage, writer);
+    }
 
     private static async Task<IReadOnlyList<Guid>> WaitingAsync(ProxyChecks checks, int count) =>
         await checks

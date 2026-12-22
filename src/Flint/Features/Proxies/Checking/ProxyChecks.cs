@@ -27,16 +27,30 @@ public sealed class ProxyChecks(
     /// <summary>Leaves them to the background behind all others, since there can be thousands.</summary>
     public void EnqueueImported(IEnumerable<Guid> ids) => Enqueue(ids, ProxyCheckReason.Imported);
 
-    /// <summary>Has the background find out whether the proxy fails, unless it rests or a test is due.</summary>
+    /// <summary>
+    /// Has the background find out whether the proxy fails, which then counts like a failed page: a site can use up its
+    /// connections for a while.
+    /// </summary>
     public void Suspect(Guid id) => Enqueue([id], ProxyCheckReason.Suspected);
 
     /// <summary>Queues the test of proxies whose rest is over, as many as can be tested soon.</summary>
     public async Task EnqueueRestedAsync(CancellationToken cancellationToken)
     {
-        var room = Math.Max(0, MostClaimed - _waiting.CountAhead());
-        var rested = await health.TakeRestedAsync(room, cancellationToken);
+        var rested = await health.TakeRestedAsync(CountRoom(), cancellationToken);
         Enqueue(rested, ProxyCheckReason.Rested);
     }
+
+    /// <summary>
+    /// Queues another test of proxies that failed the one of a suspicion, so a dead one comes to its rest without a
+    /// page for each.
+    /// </summary>
+    public async Task EnqueueSuspectedAsync(CancellationToken cancellationToken)
+    {
+        var suspected = await health.ListSuspectedAsync(CountRoom(), cancellationToken);
+        Enqueue(suspected, ProxyCheckReason.Suspected);
+    }
+
+    private int CountRoom() => Math.Max(0, MostClaimed - _waiting.CountAhead());
 
     private void Enqueue(IEnumerable<Guid> ids, ProxyCheckReason reason)
     {
@@ -48,14 +62,14 @@ public sealed class ProxyChecks(
         }
     }
 
-    /// <summary>Tests a proxy whose turn it is, unless it was only suspected and rests by now.</summary>
+    /// <summary>Tests a proxy whose turn it is, unless it is only suspected and rests or was tested just now.</summary>
     public async Task RunWaitingAsync(WaitingCheck check, CancellationToken cancellationToken)
     {
         try
         {
-            if (check.IsSuspicion && await health.IsRestingAsync(check.Id, cancellationToken)) return;
+            if (check.IsSuspicion && !await health.TryTakeSuspectedAsync(check.Id, cancellationToken)) return;
 
-            await TestAsync(check.Id, cancellationToken);
+            await TestAsync(check, cancellationToken);
         }
         finally
         {
@@ -71,7 +85,7 @@ public sealed class ProxyChecks(
 
         try
         {
-            return await TestAsync(id, cancellationToken);
+            return await TestAsync(new WaitingCheck(id, IsSuspicion: false), cancellationToken);
         }
         finally
         {
@@ -79,19 +93,20 @@ public sealed class ProxyChecks(
         }
     }
 
-    private async Task<ProxyTest> TestAsync(Guid id, CancellationToken cancellationToken)
+    private async Task<ProxyTest> TestAsync(WaitingCheck asked, CancellationToken cancellationToken)
     {
         if (options.CurrentValue.FindTestPage() is not { } page) throw NoTestPage();
 
         var start = time.GetUtcNow();
-        var proxy = await storage.FindAsync(id, cancellationToken) ?? throw ProxyStorage.NotFound();
+        var proxy = await storage.FindAsync(asked.Id, cancellationToken) ?? throw ProxyStorage.NotFound();
         var test = await tester.TestAsync(proxy, page, cancellationToken);
-        await RecordAsync(id, test, start, cancellationToken);
+        await RecordAsync(asked, test, start, cancellationToken);
 
         return test;
     }
 
-    private async Task RecordAsync(Guid id, ProxyTest test, DateTimeOffset start, CancellationToken cancellationToken)
+    private async Task RecordAsync(
+        WaitingCheck asked, ProxyTest test, DateTimeOffset start, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var hasPassed = test.Outcome is ProxyTestOutcome.Passed;
@@ -100,19 +115,20 @@ public sealed class ProxyChecks(
 
         if (isUnknown)
         {
-            await health.EndRestAsync(id, check, start, cancellationToken);
+            await health.EndRestAsync(asked.Id, check, start, cancellationToken);
             return;
         }
 
         var isWrongPassword = test.Outcome is ProxyTestOutcome.WrongPassword;
         var change = hasPassed
-            ? ProxyHealthChange.Success(id, now)
-            : ProxyHealthChange.Failure(id, now, test.Message, isWrongPassword);
+            ? ProxyHealthChange.Success(asked.Id, now)
+            : ProxyHealthChange.Failure(asked.Id, now, test.Message, isWrongPassword);
 
         var tested = change with
         {
             Check = check,
-            TestedSince = start
+            TestedSince = start,
+            IsCertain = !hasPassed && !asked.IsSuspicion
         };
 
         log.Add(tested);
