@@ -31,7 +31,7 @@ public static class JsonLdReader
     {
         try
         {
-            using var json = JsonDocument.Parse(text);
+            using var json = JsonDocument.Parse(JsonEscapes.WithoutUnstorable(text));
             var root = json.RootElement;
 
             return root.ValueKind == JsonValueKind.Array

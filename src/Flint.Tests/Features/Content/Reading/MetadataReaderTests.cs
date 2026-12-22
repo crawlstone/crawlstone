@@ -47,6 +47,20 @@ public class MetadataReaderTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_Json_Ld_With_A_Null_Character_The_Object_Is_Kept_Without_It()
+    {
+        // Arrange
+        const string script = """<script type="application/ld+json">{"name":"We\u0000ll"}</script>""";
+
+        // Act
+        var metadata = MetadataReader.Read(HtmlDom.Parse(script, Ct), new Dictionary<string, string>());
+        var written = metadata.JsonLd[0].GetRawText();
+
+        // Assert
+        written.Should().Be("""{"name":"Well"}""");
+    }
+
+    [Fact]
     public void Given_No_Title_The_First_Heading_Is_The_Title()
     {
         // Act
