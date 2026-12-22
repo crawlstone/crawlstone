@@ -35,6 +35,10 @@ public partial class IconButton
     [Parameter]
     public bool? Pressed { get; set; }
 
+    /// <summary>Every press counts, see <see cref="Button.Repeats"/>.</summary>
+    [Parameter]
+    public bool Repeats { get; set; }
+
     [Parameter]
     public EventCallback<MouseEventArgs> OnClick { get; set; }
 

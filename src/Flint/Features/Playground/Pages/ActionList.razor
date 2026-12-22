@@ -18,12 +18,14 @@
                     <div class="actions-head">
                         <h3>@(position + 1). @PlaygroundWords.Of(action.Kind)</h3>
                         <Button @ref="RowOf(action).Up" Variant="ButtonVariant.Ghost" Size="ButtonSize.ExtraSmall"
-                                 Disabled="position == 0" OnClick="() => MoveAsync(action, -1)" aria-label="@($"Move up: {name}")"
+                                 Disabled="position == 0" Repeats="true"
+                                OnClick="() => MoveAsync(action, -1)" aria-label="@($"Move up: {name}")"
                                 data-icon-only="true">
                             <Icon Name="IconName.ArrowUp" />
                         </Button>
                         <Button @ref="RowOf(action).Down" Variant="ButtonVariant.Ghost" Size="ButtonSize.ExtraSmall"
-                                 Disabled="position == Actions.Count - 1" OnClick="() => MoveAsync(action, 1)" aria-label="@($"Move down: {name}")"
+                                 Disabled="position == Actions.Count - 1" Repeats="true"
+                                OnClick="() => MoveAsync(action, 1)" aria-label="@($"Move down: {name}")"
                                 data-icon-only="true">
                             <Icon Name="IconName.ArrowDown" />
                         </Button>

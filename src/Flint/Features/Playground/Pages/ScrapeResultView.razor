@@ -71,7 +71,7 @@
                             @if (!_isTooComplex)
                             {
                                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small"
-                                        OnClick="() => _isSource = !_isSource">
+                                        Repeats="true" OnClick="() => _isSource = !_isSource">
                                     <Icon Name="@(_isSource ? IconName.Eye : IconName.Code)" />
                                     @(_isSource ? "Show as page" : "Show source")
                                 </Button>

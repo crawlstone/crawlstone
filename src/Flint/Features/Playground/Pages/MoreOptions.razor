@@ -1,6 +1,7 @@
 @* The options few runs need: closed until somebody asks, one of them is set by a link, or one is wrong *@
 <div class="more">
-    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Class="more-toggle" OnClick="() => _isOpen = !_isOpen"
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Class="more-toggle" Repeats="true"
+            OnClick="() => _isOpen = !_isOpen"
             aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@BodyId">
         <Icon Name="@(_isOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
         More options

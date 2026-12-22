@@ -41,6 +41,7 @@
                                     <Button Variant="ButtonVariant.Ghost"
                                             Size="ButtonSize.Small"
                                             Class="data-table-sort"
+                                            Repeats="true"
                                             OnClick="() => SortByAsync(column)">
                                         @column.Title
                                         <Icon Name="SortIconOf(column)" />

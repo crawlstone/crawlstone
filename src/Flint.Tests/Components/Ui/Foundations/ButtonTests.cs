@@ -245,4 +245,102 @@ public class ButtonTests : FoundationsTestBase
         // Act & Assert
         await button.Invoking(async unrendered => await unrendered.FocusAsync()).Should().NotThrowAsync();
     }
+
+    [Fact]
+    public async Task Given_An_Action_That_Runs_A_Second_Click_Does_Nothing()
+    {
+        // Arrange
+        var clicks = 0;
+        var work = new TaskCompletionSource();
+        var cut = Render<Button>(parameters => parameters.Add(button => button.OnClick, () =>
+        {
+            clicks++;
+            return work.Task;
+        }));
+
+        var first = cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Act
+        var second = cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        clicks.Should().Be(1);
+        await cut.InvokeAsync(work.SetResult);
+        await Task.WhenAll(first, second);
+    }
+
+    [Fact]
+    public async Task Given_An_Outcome_That_Was_Shown_The_Next_Click_Runs_The_Action_Again()
+    {
+        // Arrange
+        var clicks = 0;
+        var cut = Render<Button>(parameters => parameters.Add(button => button.OnClick, () => clicks++));
+        await cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Act
+        await cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        clicks.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task Given_The_Second_Click_Of_A_Double_Click_It_Counts_Only_Where_Every_Press_Does(
+        bool repeats, int expected)
+    {
+        // Arrange
+        var clicks = 0;
+
+        var cut = Render<Button>(parameters => parameters
+            .Add(button => button.Repeats, repeats)
+            .Add(button => button.OnClick, () => clicks++));
+
+        // Act
+        await cut.Find("button").ClickAsync(new MouseEventArgs { Detail = 2 });
+
+        // Assert
+        clicks.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Given_A_Repeating_Button_A_Click_Counts_While_Its_Action_Runs()
+    {
+        // Arrange
+        var clicks = 0;
+        var work = new TaskCompletionSource();
+
+        var cut = Render<Button>(parameters => parameters
+            .Add(button => button.Repeats, true)
+            .Add(button => button.OnClick, () =>
+            {
+                clicks++;
+                return work.Task;
+            }));
+
+        var first = cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Act
+        var second = cut.Find("button").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        clicks.Should().Be(2);
+        await cut.InvokeAsync(work.SetResult);
+        await Task.WhenAll(first, second);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("/jobs")]
+    public void Given_A_Repeating_Button_It_Tells_The_Page_Script(string? href)
+    {
+        // Act
+        var cut = Render<Button>(parameters => parameters
+            .Add(button => button.Repeats, true)
+            .Add(button => button.Href, href));
+
+        // Assert
+        cut.Find(".button").GetAttribute("data-repeats").Should().Be("true");
+    }
 }

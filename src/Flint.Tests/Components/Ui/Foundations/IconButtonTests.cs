@@ -118,4 +118,17 @@ public class IconButtonTests : FoundationsTestBase
         cut.Find("button").HasAttribute("disabled").Should().BeTrue();
         clicks.Should().Be(0);
     }
+
+    [Fact]
+    public void Given_A_Repeating_Icon_Button_It_Tells_The_Page_Script()
+    {
+        // Act
+        var cut = Render<IconButton>(parameters => parameters
+            .Add(button => button.Icon, IconName.Copy)
+            .Add(button => button.Label, Foundations.ActionLabel)
+            .Add(button => button.Repeats, true));
+
+        // Assert
+        cut.Find("button").GetAttribute("data-repeats").Should().Be("true");
+    }
 }

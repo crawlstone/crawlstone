@@ -4,10 +4,17 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Components.Ui.Foundations;
 
-/// <summary>A button, or a link that looks like one when it has an <see cref="Href"/>.</summary>
+/// <summary>
+/// A button, or a link that looks like one when it has an <see cref="Href"/>. A press starts its action once: another
+/// one does nothing while the action runs or before the browser showed its outcome, unless it <see cref="Repeats"/>.
+/// </summary>
 public partial class Button
 {
+    private readonly ActionGate _gate;
+
     private ElementReference _element;
+
+    public Button() => _gate = new ActionGate(StateHasChanged);
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -34,18 +41,42 @@ public partial class Button
     [Parameter]
     public string? Href { get; set; }
 
+    /// <summary>
+    /// Every press counts, however quick, as for a toggle or a step up and down: nothing it does may hurt twice.
+    /// </summary>
+    [Parameter]
+    public bool Repeats { get; set; }
+
+    /// <summary>A submit button only tells of the press here; what it submits is the form's to do once.</summary>
     [Parameter]
     public EventCallback<MouseEventArgs> OnClick { get; set; }
 
     private bool IsInert => Disabled || Loading;
 
+    // Read by wwwroot/js/presses.js, which drops the second click of a double click elsewhere
+    private string? RepeatsValue =>
+        Repeats
+            ? "true"
+            : null;
+
+    // Its form is gated instead, and a click that carries no action needs no gate
+    private bool IsGated => !Repeats && Type != ButtonType.Submit && OnClick.HasDelegate;
+
     /// <summary>Moves focus to the button or link; before its first render it does nothing.</summary>
     public ValueTask FocusAsync() => _element.FocusIfRenderedAsync();
 
-    private async Task HandleClickAsync(MouseEventArgs args)
-    {
-        if (IsInert) return;
+    protected override void OnAfterRender(bool firstRender) => _gate.RenderShown();
 
-        await OnClick.InvokeAsync(args);
+    private Task HandleClickAsync(MouseEventArgs args)
+    {
+        if (IsInert) return Task.CompletedTask;
+        if (!IsGated) return OnClick.InvokeAsync(args);
+
+        // The second click of a double click, also where another button was when the first one came
+        return args.Detail > 1
+            ? Task.CompletedTask
+            : _gate.RunAsync(() => OnClick.InvokeAsync(args));
     }
+
+    public void Dispose() => _gate.Dispose();
 }
