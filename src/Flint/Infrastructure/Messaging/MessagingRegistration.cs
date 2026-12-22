@@ -27,6 +27,9 @@ public static class MessagingRegistration
         options.Policies.UseDurableOutboxOnAllSendingEndpoints();
         options.EnableRelayOfUserName = true;
 
+        // Its message can name the page a handler worked on, and the log has it anyway
+        options.Tracking.RecordExceptionsOnSpans = false;
+
         // A Fault<T> goes out only where something routes it, so this costs nothing until a handler wants one
         options.PublishFaultEvents();
     }

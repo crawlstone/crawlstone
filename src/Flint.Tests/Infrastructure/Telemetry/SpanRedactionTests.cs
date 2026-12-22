@@ -1,0 +1,42 @@
+using System.Diagnostics;
+using Flint.Infrastructure.Telemetry;
+
+namespace Flint.Tests.Infrastructure.Telemetry;
+
+public class SpanRedactionTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("url.full")]
+    [InlineData("url.path")]
+    [InlineData("server.address")]
+    [InlineData("db.connection_string")]
+    public void Given_A_Tag_That_Names_A_Site_Or_An_Account_It_Is_Gone(string name)
+    {
+        // Arrange
+        using var span = new Activity("GET");
+        span.SetTag(name, "https://intranet.example/private");
+        span.SetTag("http.request.method", "GET");
+
+        // Act
+        new SpanRedaction().OnEnd(span);
+
+        // Assert
+        span.TagObjects.Should().ContainSingle();
+        span.GetTagItem("http.request.method").Should().Be("GET");
+    }
+
+    [Fact]
+    public void Given_A_Failure_It_Stays_One_Without_Its_Text()
+    {
+        // Arrange
+        using var span = new Activity("GET");
+        span.SetStatus(ActivityStatusCode.Error, "intranet.example refused the connection");
+
+        // Act
+        new SpanRedaction().OnEnd(span);
+
+        // Assert
+        span.Status.Should().Be(ActivityStatusCode.Error);
+        span.StatusDescription.Should().BeNull();
+    }
+}

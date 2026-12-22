@@ -1,6 +1,7 @@
 using System.Reflection;
 using JasperFx.OpenTelemetry;
 using Marten;
+using Microsoft.Extensions.Logging.Console;
 using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
@@ -47,6 +48,7 @@ public static class TelemetryRegistration
                 .WithLogging();
 
             builder.Services.ConfigureMarten(TrackMarten);
+            if (builder.Environment.IsProduction()) builder.Logging.AddJsonConsole(DescribeLogs);
             if (IsExportConfigured(builder.Configuration)) telemetry.UseOtlpExporter();
 
             return builder;
@@ -71,10 +73,18 @@ public static class TelemetryRegistration
             .AddEnvironmentVariableDetector();
     }
 
+    // Without scopes, which hold the path of the request and with it the token of a file
+    private static void DescribeLogs(JsonConsoleFormatterOptions logs)
+    {
+        logs.IncludeScopes = false;
+        logs.UseUtcTimestamp = true;
+        logs.TimestampFormat = "O";
+    }
+
     // The redaction comes first, so every exporter added after it receives redacted spans only
     private static void AddSources(TracerProviderBuilder tracing) =>
         tracing
-            .AddProcessor(new ConnectionStringRedaction())
+            .AddProcessor(new SpanRedaction())
             .AddAspNetCoreInstrumentation()
             .AddHttpClientInstrumentation()
             .AddNpgsql()
@@ -85,7 +95,8 @@ public static class TelemetryRegistration
             .AddAspNetCoreInstrumentation()
             .AddHttpClientInstrumentation()
             .AddNpgsqlInstrumentation()
-            .AddMeter(WolverineMeters, MartenInstruments, RuntimeMeter, FlintInstruments);
+            .AddMeter(WolverineMeters, MartenInstruments, RuntimeMeter, FlintInstruments)
+            .AddView(MetricTags.Limit);
 
     // A span per session's connection, and a counter of appended events by type
     private static void TrackMarten(StoreOptions options)
