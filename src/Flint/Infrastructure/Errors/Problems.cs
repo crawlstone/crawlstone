@@ -1,3 +1,4 @@
+using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,7 +42,7 @@ public static class Problems
         var status = context.HttpContext.Response.StatusCode;
 
         // What the framework says about a failure may quote an exception
-        problem.Detail = SentenceOf(status);
+        problem.Detail = SentenceOf(context.HttpContext);
 
         if (ErrorCatalog.ForStatus(status) is not { } code) return;
 
@@ -51,9 +52,13 @@ public static class Problems
         problem.Extensions[CodeKey] = mapping.Code;
     }
 
-    private static string SentenceOf(int status) =>
-        status switch
+    // A tab whose session has ended gets a problem as well, and knows nothing of keys
+    private static string SentenceOf(HttpContext context) =>
+        context.Response.StatusCode switch
         {
+            401 when !ApiRoutes.IsApi(context.Request) => "You are not signed in, or your session has ended.",
+            403 when !ApiRoutes.IsApi(context.Request) => "You may not do that.",
+            400 => "The request cannot be read.",
             401 => "The API key is missing or not valid. Send it with the header `Authorization: Bearer <key>`.",
             403 => "This API key may not do that.",
             404 => "There is nothing at this address.",
@@ -63,6 +68,6 @@ public static class Problems
             415 => OtherContentType,
             429 => "This API key has used up its requests for now. The header `Retry-After` says when to try again.",
             >= 500 => "Something went wrong in Flint.",
-            _ => "The request cannot be read."
+            _ => "The request was refused."
         };
 }

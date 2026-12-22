@@ -39,16 +39,17 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
     }
 
     [Theory]
-    [InlineData(400)]
-    [InlineData(401)]
-    [InlineData(403)]
-    [InlineData(404)]
-    [InlineData(405)]
-    [InlineData(413)]
-    [InlineData(415)]
-    [InlineData(429)]
-    [InlineData(500)]
-    public async Task Given_A_Status_Without_A_Body_Its_Problem_Has_A_Sentence(int status)
+    [InlineData(400, "The request cannot be read.")]
+    [InlineData(401, "The API key is missing or not valid.")]
+    [InlineData(403, "This API key may not do that.")]
+    [InlineData(404, "There is nothing at this address.")]
+    [InlineData(405, "This address does not take this method.")]
+    [InlineData(409, "The request was refused.")]
+    [InlineData(413, "The request body is too large.")]
+    [InlineData(415, "The request body must be JSON")]
+    [InlineData(429, "This API key has used up its requests for now.")]
+    [InlineData(500, "Something went wrong in Flint.")]
+    public async Task Given_A_Status_Without_A_Body_Its_Problem_Has_A_Sentence(int status, string sentence)
     {
         // Act
         var result = await Host.Scenario(scenario =>
@@ -59,7 +60,24 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         var problem = await ProblemOfAsync(result);
-        problem.GetProperty("detail").GetString().Should().EndWith(".");
+        problem.GetProperty("detail").GetString().Should().StartWith(sentence);
+    }
+
+    [Theory]
+    [InlineData(401, "You are not signed in, or your session has ended.")]
+    [InlineData(403, "You may not do that.")]
+    public async Task Given_A_Refusal_Outside_The_Api_Its_Sentence_Names_No_Key(int status, string sentence)
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Url($"/test/bare/{status}");
+            scenario.StatusCodeShouldBe(status);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("detail").GetString().Should().Be(sentence);
     }
 
     [Fact]
