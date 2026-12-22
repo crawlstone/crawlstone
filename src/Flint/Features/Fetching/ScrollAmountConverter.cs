@@ -1,13 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Flint.Infrastructure.Json;
 
 namespace Flint.Features.Fetching;
 
-public sealed class ScrollAmountConverter : JsonConverter<ScrollAmount>
+public sealed class ScrollAmountConverter : JsonConverter<ScrollAmount>, IExplainedConverter
 {
     private const string Viewport = "viewport";
 
     private const string Max = "max";
+
+    public string Expected => $"a whole number of pixels, `{Viewport}` or `{Max}`";
 
     public override ScrollAmount Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

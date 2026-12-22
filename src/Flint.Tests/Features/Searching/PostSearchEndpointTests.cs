@@ -122,6 +122,21 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     }
 
     [Fact]
+    public async Task Given_A_Typo_In_The_Body_It_Is_No_Error_In_The_Log()
+    {
+        // Arrange
+        var body = new Dictionary<string, object> { ["query"] = Searching.Query, [$"x{Searching.Key}"] = 1 };
+
+        // Act
+        await PostAsync(body, 400);
+
+        // Assert
+        var loud = Fixture.Logs.Lines.Where(line => line.StartsWith("Error") || line.StartsWith("Warning"));
+        loud.Should().NotContain(line => line.Contains(Searching.Key));
+        loud.Should().NotContain(line => line.Contains("JsonException"));
+    }
+
+    [Fact]
     public async Task Given_Only_Model_Formats_For_The_Hits_No_Provider_Is_Asked()
     {
         // Arrange

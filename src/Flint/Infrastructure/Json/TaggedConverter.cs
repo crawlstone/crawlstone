@@ -8,10 +8,17 @@ namespace Flint.Infrastructure.Json;
 /// Reads and writes one of several records, told apart by a `type` member that may stand anywhere in the object,
 /// since Postgres reorders the keys of jsonb.
 /// </summary>
-public abstract class TaggedConverter<TBase>(IReadOnlyDictionary<string, Type> types) : JsonConverter<TBase>
+public abstract class TaggedConverter<TBase>(IReadOnlyDictionary<string, Type> types)
+    : JsonConverter<TBase>, ITaggedConverter
     where TBase : class
 {
     private const string Tag = "type";
+
+    IReadOnlyDictionary<string, Type> ITaggedConverter.Types => types;
+
+    bool ITaggedConverter.AcceptsName => AcceptsName;
+
+    string ITaggedConverter.Tag => Tag;
 
     // Whether a bare string stands for `{ "type": ... }`
     protected virtual bool AcceptsName => false;

@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Flint.Infrastructure.Json;
 
 namespace Flint.Features.Searching;
 
-public sealed class TimeRangeConverter : JsonConverter<TimeRange>
+public sealed class TimeRangeConverter : JsonConverter<TimeRange>, IExplainedConverter
 {
     private static readonly Dictionary<string, TimeRangePreset> Presets =
         new(StringComparer.Ordinal)
@@ -13,6 +14,8 @@ public sealed class TimeRangeConverter : JsonConverter<TimeRange>
             ["month"] = TimeRangePreset.Month,
             ["year"] = TimeRangePreset.Year
         };
+
+    public string Expected => "`day`, `week`, `month`, `year`, or an object with the days `from` and `to`";
 
     public override TimeRange Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {

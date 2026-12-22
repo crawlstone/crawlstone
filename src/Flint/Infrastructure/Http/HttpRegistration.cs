@@ -41,6 +41,7 @@ public static class HttpRegistration
 
             // Behind the authorization, so a request without a valid key costs nobody's limit and gets no bucket
             app.UseRateLimiter();
+            app.UseMiddleware<JsonBodyMiddleware>();
             app.UseAntiforgery();
             app.MapWolverineEndpoints(Configure);
             app.MapFlintOpenApi();
