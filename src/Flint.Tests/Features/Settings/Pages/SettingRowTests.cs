@@ -7,6 +7,7 @@ using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Extensions;
@@ -233,6 +234,65 @@ public class SettingRowTests : ComponentTestBase
         // Assert
         _editor.Changes.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Given_A_Rotation_Under_Way_Leaving_Is_Held()
+    {
+        // Arrange
+        var cut = RenderSecretRow();
+        await ClickAsync(cut, "Rotate secret");
+        var confirm = ConfirmOf(cut);
+        var rotation = cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var before = navigation.Uri;
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
+        var asks = AsksBeforeAReload(cut);
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await rotation;
+
+        // Assert
+        navigation.Uri.Should().Be(before);
+        asks.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_On_Screen_Leaving_Is_Held_And_Asks_For_The_Copy()
+    {
+        // Arrange
+        var cut = await RotateSecretRowAsync();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var before = navigation.Uri;
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
+
+        // Assert
+        navigation.Uri.Should().Be(before);
+        AsksBeforeAReload(cut).Should().BeTrue();
+        cut.FindAll(".new-secret-held[role=alert]").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Stored_Secret_Leaving_Is_Free()
+    {
+        // Arrange
+        var cut = await RotateSecretRowAsync();
+        await ClickAsync(cut, "Copy");
+        await ClickAsync(cut, "I have stored it");
+        var navigation = Services.GetRequiredService<NavigationManager>();
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
+
+        // Assert
+        navigation.Uri.Should().EndWith("/jobs");
+        AsksBeforeAReload(cut).Should().BeFalse();
+    }
+
+    private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>
+        cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;
 
     private async Task<IRenderedComponent<SettingRow>> RotateSecretRowAsync()
     {

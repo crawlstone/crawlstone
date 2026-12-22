@@ -3,6 +3,7 @@ using Flint.Components.Ui.Foundations;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Features.Settings.Pages;
@@ -50,6 +51,9 @@ public sealed partial class SettingRow
 
     // The new secret can't be put away before a copy of it was tried
     private bool _copyTried;
+
+    // Set once somebody tried to leave the new secret
+    private bool _heldBack;
 
     // The Save button's click was the second or later of a double click
     private bool _repeatedSave;
@@ -233,6 +237,7 @@ public sealed partial class SettingRow
             var secret = await Editor.RotateAsync(Path, State.Version, By, CancellationToken.None);
             _confirmingRotate = false;
             _copyTried = false;
+            _heldBack = false;
             _newSecret = secret;
             _elsewhere = secret is null;
             await Changed.InvokeAsync();
@@ -252,6 +257,23 @@ public sealed partial class SettingRow
     private void CancelRotate()
     {
         if (!_pending) _confirmingRotate = false;
+    }
+
+    // A secret on its way or on screen: nobody can show it again once the page is gone
+    private bool MustStay => (_confirmingRotate && _pending) || _newSecret is not null;
+
+    private void HoldNavigation(LocationChangingContext navigation)
+    {
+        if (!MustStay) return;
+
+        navigation.PreventNavigation();
+        _heldBack = _newSecret is not null;
+    }
+
+    private void CopyTried()
+    {
+        _copyTried = true;
+        _heldBack = false;
     }
 
     // The button that rotated is gone, so focus goes to what has to happen next

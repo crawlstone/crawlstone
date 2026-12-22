@@ -1,4 +1,5 @@
 @using Flint.Infrastructure.Settings
+@using Microsoft.AspNetCore.Components.Routing
 
 <div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
     <form class="setting-form" @onsubmit="SaveAsync" novalidate>
@@ -124,6 +125,8 @@
 
 @if (Editor.CanRotate(Path))
 {
+    <NavigationLock ConfirmExternalNavigation="MustStay" OnBeforeInternalNavigation="HoldNavigation" />
+
     <Dialog Title="Rotate the signing secret?" Open="_confirmingRotate" Dismissible="!_pending"
             OpenChanged="open => _confirmingRotate = open || _pending"
             Description="The old secret stops at once. Receivers can't verify deliveries until they have the new one.">
@@ -142,7 +145,7 @@
         <ChildContent>
             @if (_newSecret is { } secret)
             {
-                <NewSecret @ref="_secret" Secret="@secret" OnTried="() => _copyTried = true" />
+                <NewSecret @ref="_secret" Secret="@secret" IsHeldBack="_heldBack" OnTried="CopyTried" />
             }
         </ChildContent>
         <Footer>
