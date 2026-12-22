@@ -213,3 +213,21 @@ All accepted, for S08 before its own work; it owns F:Scraping and F:Activity for
 - **D43 → S10.** Profile folders that a killed Chrome left are removed at start, only those of Flint's own prefix with no live process.
 - **D44.** No disguise: `navigator.webdriver` stays true. Extra ladder steps and the settle rule of the report: confirmed.
 - **D45 → S11.** Scraping reads `FetchOutcome.Warnings` and caches them with the page.
+
+## Review of S07 (2026-12-22)
+
+All accepted, for S10 before its own work. Paths under `Features/Fetching/`.
+
+- **R7-1.** `Browsing/BrowserPool.cs:133,149,235`: a Chrome that dies while its start completes leaves a finished task as `_current`, and
+  every later request spins on it, uncancellable. Clear it whenever it is spent; the loop throws on cancellation. Test with a held start.
+- **R7-2.** `Ladder/Climb.cs:72`, `Ladder/LadderPlanner.cs:78,116`: a climb that ends without a page always has a failure to report. Tests:
+  a download with little time left; `proxy: always` with one dead proxy.
+- **R7-3.** `Browsing/PageVisit.cs:302`: a full-page shot always sets `Clip`: viewport width, `HighestShot` high. Test: a page a million
+  pixels wide, and one that grows after it was measured. Must land before S11.
+- **R7-4.** `Browsing/PageVisit.cs:163`: the `Flint-Gateway` mark counts on http answers only.
+- **R7-5.** `Browsing/BrowserPool.cs:178`: a Chrome that died but still reads connected ends in `BrowserLostException` and a relaunch.
+- **R7-6.** `Robots/RobotsPolicy.cs:109,126,178`: robots.txt of a proxied fetch is reached through the same egress, never directly, and a
+  failure on the proxy's side is not cached for others.
+- **R7-7.** `BrowserIsolationTests.cs:35`: WebRTC over TCP too (`?transport=tcp`, a TCP candidate) against a listener that must stay silent.
+- **R7-8.** `Ladder/HostProfiles.cs:39`: a host is learned after `Blocked`, `Empty`, `NeedsScript` or a reset connection, not after a
+  timeout or a download that was cut.
