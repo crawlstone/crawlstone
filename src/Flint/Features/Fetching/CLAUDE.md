@@ -54,3 +54,8 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - A warning about the page itself, not its picture, stands in `ContentWarnings`, or the cached copy loses it.
 - `SocketsHttpHandler` takes an `SslStream` from its `ConnectCallback` for the site's own TLS and sends the request for an
   https page into it as it is. A tunnel through a proxy that is reached over TLS is handed over as a `TunnelStream`.
+- Playwright's process is shared by all pages of a Chrome and has no bound of its own. A listener on a context makes it send
+  and keep every message: what a page can repeat without an end belongs into `PageFlood`.
+- Chrome runs no script on a page whose next one was asked for and doesn't answer: a read then hangs until the caller's
+  timeout. Wait with a limit and send `Page.stopLoading` when it is over, as `PageRefresh` does.
+- An error of a caller's script is told by its kind and line. Its words stand in the request log and can hold a password.
