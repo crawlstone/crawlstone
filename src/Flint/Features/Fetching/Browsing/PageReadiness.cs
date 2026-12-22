@@ -11,7 +11,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
     /// <summary>
     /// Reads it from the page. One with a script that shows less text than the first argument is unwritten while it
     /// shows nothing, an empty app root or a sign of loading. It may be while it has no heading, link, control or
-    /// large picture: its sentence can ask for patience or be all there is. Words tell nothing, every site has its own.
+    /// large picture, whose sentence can ask for patience or be all there is, or while something turns beside them.
+    /// Words tell nothing, every site has its own.
     /// </summary>
     public const string Script =
         """
@@ -19,8 +20,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const appRoots = '#root, #app, #__next, #__nuxt, app-root';
           const offers = 'h1, h2, h3, h4, h5, h6, a[href], button, input, select, textarea, table';
           const pictures = 'img, video, canvas, iframe, embed, object';
-          const signs = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), progress:not([value]),'
-            + 'animate[repeatCount="indefinite"], animateTransform[repeatCount="indefinite"]';
+          const signs = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), progress:not([value])';
+          const drawings = 'animate[repeatCount="indefinite"], animateTransform[repeatCount="indefinite"]';
 
           const body = document.body;
           const written = text => ({ text, isUnwritten: false, mayBeUnwritten: false });
@@ -67,19 +68,31 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const says = element =>
             isShown(element) && (element.matches('input, select, textarea') || (element.innerText ?? '').trim() !== '');
 
-          // What moves for ever and says nothing is a spinner or a placeholder
+          // A preloader that faded out goes on turning, and what animates a drawing has no box of its own
+          const isSeen = element => {
+            const drawn = element.closest('svg') ?? element;
+            return isShown(drawn)
+              && (drawn.checkVisibility({ opacityProperty: true }) || getComputedStyle(drawn).display === 'contents');
+          };
+
+          // What moves for ever and says nothing is a spinner, a placeholder, or beside content an ornament
           const isSpinner = animation => {
             const target = animation.effect?.target;
             return animation.playState === 'running'
               && animation.effect.getComputedTiming().iterations === Infinity
-              && !!target && isShown(target) && !(target.innerText ?? '').trim();
+              && !!target && isSeen(target) && !(target.innerText ?? '').trim();
           };
 
-          const isLoading = some(signs, isShown) || roots.some(root => root.getAnimations().some(isSpinner));
+          const isLoading = some(signs, isSeen);
+          const isMoving = some(drawings, isSeen) || roots.some(root => root.getAnimations().some(isSpinner));
           const isEmptyApp = all === text && some(appRoots, isBlank);
           const hasContent = some(offers, says) || some(pictures, isLarge);
-          const isBare = all === 0 && !hasContent;
-          return { text: all, isUnwritten: isLoading || isEmptyApp || isBare, mayBeUnwritten: !hasContent };
+          const isBare = !hasContent && (all === 0 || isMoving);
+          return {
+            text: all,
+            isUnwritten: isLoading || isEmptyApp || isBare,
+            mayBeUnwritten: isMoving || !hasContent
+          };
         }
         """;
 }

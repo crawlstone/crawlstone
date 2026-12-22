@@ -22,6 +22,8 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<h1>Shop</h1><main aria-busy=\"true\"></main>")]
     [InlineData("<h1>Shop</h1><progress></progress>")]
     [InlineData("<h1>Shop</h1>" + Spinner)]
+    [InlineData("<h1>Shop</h1><svg width=\"40\" height=\"40\"><circle r=\"9\"><animate attributeName=\"r\" to=\"5\" "
+        + "dur=\"1s\" repeatCount=\"indefinite\"/></circle></svg>")]
     public async Task Given_A_Page_That_Still_Waits_For_Its_Script_What_It_Writes_Is_There(string body)
     {
         // Act
@@ -56,6 +58,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<h1>Login</h1><form><input name=\"user\"><button>Go</button></form>")]
     [InlineData("<div id=\"root\"><h2>Counter</h2><button>0</button></div>")]
     [InlineData("<div id=\"root\"></div><script>root.innerHTML = '<a href=\"/next\">Next</a>'</script>")]
+    [InlineData("<h1>Shop</h1><div style=\"opacity: 0\">" + Spinner + "</div>")]
     [InlineData("<canvas width=\"800\" height=\"600\"></canvas>")]
     [InlineData("<app-shop><template shadowrootmode=\"open\"><h1>Shop</h1></template></app-shop>")]
     [InlineData("<iframe srcdoc=\"<h1>Shop</h1>\"></iframe>")]
@@ -74,6 +77,47 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     {
         // Act
         var page = await LoadAsync(PageAt(Late("<div id=\"root\"></div>" + Logo, 60_000)));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_An_Ornament_That_Never_Rests_Beside_The_Content_The_Page_Is_Finished()
+    {
+        // Act
+        var page = await LoadAsync(PageAt(Late("<h1>Shop</h1><a href=\"/\">Home</a>" + Spinner, 60_000)));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Short_Timeout_The_Page_Is_Read_Before_It_Is_Over()
+    {
+        // Arrange
+        var request = PageAt(Late("<div id=\"root\"></div>", 3_000)) with
+        {
+            Timeout = TimeSpan.FromSeconds(4)
+        };
+
+        // Act
+        var page = await LoadAsync(request);
+
+        // Assert
+        TextOf(page).Should().NotContain(Pages.Article);
+        page.IsUnfinished.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_Actions_On_A_Page_That_Never_Fills_It_Is_Taken_Unfinished()
+    {
+        // Arrange
+        var action = new WaitAction { Milliseconds = 1 };
+
+        // Act
+        var page = await LoadAsync(PageAt(
+            Late("<div id=\"root\"></div>", 60_000), needs => needs with { Actions = [action] }));
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
