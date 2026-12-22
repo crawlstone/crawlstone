@@ -1,3 +1,4 @@
+using AngleSharp.Dom;
 using Flint.Features.Content.Cleaning;
 using Flint.Features.Content.Dom;
 
@@ -51,5 +52,25 @@ public class StreamedPartsTests : UnitTestBase
 
         // Assert
         copy.Body!.InnerHtml.Should().Be("<p>x</p>");
+    }
+
+    [Fact]
+    public void Given_Deep_Parts_Inside_Each_Other_The_Copy_Is_No_Deeper_Than_A_Page()
+    {
+        // Arrange
+        var open = string.Concat(Enumerable.Repeat("<div>", 400));
+        var close = string.Concat(Enumerable.Repeat("</div>", 400));
+        var parts = Enumerable
+            .Range(0, 50)
+            .Select(number => $"<div hidden id=S:{number:x}>{open}w<template id=B:{number + 1:x}></template>{close}</div>");
+        var page = HtmlDom.Parse("<body><template id=B:0></template>" + string.Concat(parts), Ct);
+
+        // Act
+        var copy = ReadingCopy.Of(page, Ct);
+        var levels = copy.Descendants().OfType<IText>().Max(text => text.Ancestors().Count());
+
+        // Assert
+        levels.Should().BeLessThanOrEqualTo(514);
+        copy.Body!.TextContent.Should().Be(new string('w', 50));
     }
 }

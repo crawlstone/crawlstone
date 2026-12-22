@@ -7,6 +7,9 @@ namespace Flint.Features.Content.Cleaning;
 // Copied without scripts and frames, since AngleSharp goes through all of a document's whenever a node leaves it
 public sealed class ReadingCopy
 {
+    // As deep as a page is parsed: parts put into each other would go deeper, and converters recurse
+    private const int MaxLevels = 512;
+
     private static readonly string[] Unread =
         ["script", "style", "template", "iframe", "frame", "object", "embed", "canvas", "base"];
 
@@ -18,7 +21,7 @@ public sealed class ReadingCopy
 
     private readonly StreamedParts _streamed;
 
-    private readonly Stack<(INode Source, INode Parent)> _pending = [];
+    private readonly Stack<(INode Source, INode Parent, int Level)> _pending = [];
 
     private ReadingCopy(IDocument page, CancellationToken cancellationToken)
     {
@@ -33,13 +36,13 @@ public sealed class ReadingCopy
     public static IHtmlDocument Of(IDocument page, CancellationToken cancellationToken)
     {
         var copy = new ReadingCopy(page, cancellationToken);
-        copy._pending.Push((page.DocumentElement, copy._copy));
+        copy._pending.Push((page.DocumentElement, copy._copy, 0));
 
         copy.AddPending(cancellationToken);
 
         foreach (var part in copy._streamed.TakeLeft())
         {
-            copy.AddChildren(part, copy._copy.Body ?? (INode)copy._copy);
+            copy.AddChildren(part, copy._copy.Body ?? (INode)copy._copy, level: 2);
             copy.AddPending(cancellationToken);
         }
 
@@ -51,11 +54,11 @@ public sealed class ReadingCopy
         while (_pending.TryPop(out var next))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Add(next.Source, next.Parent);
+            Add(next.Source, next.Parent, next.Level);
         }
     }
 
-    private void Add(INode source, INode parent)
+    private void Add(INode source, INode parent, int level)
     {
         if (source is IText) parent.AppendChild(_copy.Import(source, deep: false));
         if (source is not IElement element) return;
@@ -63,7 +66,7 @@ public sealed class ReadingCopy
         if (_streamed.Skips(element)) return;
 
         if (_streamed.PartFor(element) is { } part)
-            AddChildren(part, parent);
+            AddChildren(part, parent, level);
         else if (_formulas.TextOf(element) is { } formula)
             parent.AppendChild(_copy.CreateTextNode(formula));
         else if (element.LocalName == "svg")
@@ -71,19 +74,23 @@ public sealed class ReadingCopy
         else if (_embeds.AddressOf(element) is { } address)
             parent.AppendChild(LinkTo(address, element.GetAttribute("title")));
         else if (element.LocalName is "video" or "audio")
-            AddChildren(element, parent);
-        else if (!Unread.Contains(element.LocalName))
-            AddChildren(element, parent.AppendChild(_copy.Import(element, deep: false)));
+            AddChildren(element, parent, level);
+        else if (Unread.Contains(element.LocalName))
+            return;
+        else if (level >= MaxLevels)
+            AddChildren(element, parent, level);
+        else
+            AddChildren(element, parent.AppendChild(_copy.Import(element, deep: false)), level + 1);
     }
 
     // Last first, so they are added in the order of the page
-    private void AddChildren(IElement element, INode parent)
+    private void AddChildren(IElement element, INode parent, int level)
     {
         if (_streamed.AnyWaits)
         {
             foreach (var child in _streamed.ChildrenOf(element).Reverse())
             {
-                _pending.Push((child, parent));
+                _pending.Push((child, parent, level));
             }
 
             return;
@@ -91,7 +98,7 @@ public sealed class ReadingCopy
 
         for (var index = element.ChildNodes.Length - 1; index >= 0; index--)
         {
-            _pending.Push((element.ChildNodes[index], parent));
+            _pending.Push((element.ChildNodes[index], parent, level));
         }
     }
 
