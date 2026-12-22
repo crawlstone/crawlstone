@@ -249,3 +249,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   before any of them. Work of another kind takes `ShutdownSignal`: `Stopping` begins nothing new, `GraceOver` gives up.
 - No span, metric or log names a site. `SpanRedaction` and `MetricTags` see to it for every library: a new meter that
   tags hosts needs its row in `MetricTags`, and a log message takes an id, never a URL or a host.
+- Text of a fetched page is shown as text, or through the playground's `SafeMarkdown`, never as a `MarkupString`: Markdig
+  copies a reference's address for each use while it parses, so a small text fills gigabytes without its guards.
+- The playground's `FetchWatch` reads the rung from the span names `fetch.<rung>` of `Flint.Fetching`: renaming them
+  takes the status away.
+- A field's `maxlength` bounds what one key sends over the circuit: SignalR closes it at 32 KB (`FieldLimits`).
+- `Tabs` within `Tabs` need the same `Variant`, or the outer one's look shows on the inner one.
