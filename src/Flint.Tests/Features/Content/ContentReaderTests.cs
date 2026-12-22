@@ -138,7 +138,7 @@ public class ContentReaderTests : UnitTestBase
         var reading = ReadAsync(ContentSources.Html(html), new ContentOptions());
 
         // Act
-        _time.Advance(ContentReader.TimeLimit);
+        _time.Advance(ReadingPlaces.TimeLimit);
         var thrown = await Record.ExceptionAsync(() => reading);
 
         // Assert

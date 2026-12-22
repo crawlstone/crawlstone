@@ -10,11 +10,7 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
 {
     public const int MaxBodyBytes = 20 * 1024 * 1024;
 
-    public static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(30);
-
-    // Parsing is all computation: no more pages at once than there are cores, so requests are not starved
-    private readonly TaskScheduler _scheduler =
-        new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, Environment.ProcessorCount).ConcurrentScheduler;
+    private readonly ReadingPlaces _places = new(Environment.ProcessorCount, time);
 
     public async Task<PageContent> ReadAsync(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
@@ -22,21 +18,7 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         if (page.Body.Length > MaxBodyBytes) throw Failed(ErrorCode.TooLarge, "The page is larger than 20 MB.");
 
         var request = new ContentRequest(options, needs);
-        using var limit = new CancellationTokenSource(TimeLimit, time);
-        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, limit.Token);
-
-        try
-        {
-            return await Task.Factory.StartNew(
-                () => Read(page, request, stop.Token),
-                stop.Token,
-                TaskCreationOptions.DenyChildAttach,
-                _scheduler);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw Failed(ErrorCode.Timeout, "Reading the page took longer than 30 seconds.");
-        }
+        return await _places.RunAsync(token => Read(page, request, token), cancellationToken);
     }
 
     private PageContent Read(FetchedPage page, ContentRequest request, CancellationToken cancellationToken)
