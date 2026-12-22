@@ -42,31 +42,22 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 `flint_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
 /tmp/flint-suite.lock`.
 
-## Slow until 21:00 UTC on 2026-12-22
-
-The owner's word: 11 % of the weekly usage was left at 14:47 UTC and has to last until the reset at 21:00 UTC. Whoever orchestrates before then:
-one builder or reviewer at a time, F13 first, then S26 and S23, since others wait for them; no new slices. After 21:00 UTC full speed again, and this section goes.
-
-The leads are **paused, not dead**: the rule of 4 hours without a push doesn't count today. The bootstrap session wakes them one by one, and all after
-the reset. F17 and S28A are done; only S24's part in hand goes on.
-
 ## Slice leads
 
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S13, S18, S20, S24, S25, S27A, S27B, S28B, S28C, F14, F16**
+**S28C, S28D, S28E, S29B, S30A, F15, F18, F20**
 
 - Never build, brief or review these locally, and give their paths to nobody.
-- Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
-  findings that a lead's report leaves open. Then what is left of S28, S29 and S30, which run alone once the leads are done.
+- Your part: the ledger, and findings that a lead's report leaves open and nobody owns. Then the last S28, S29 and S30, one after the other, once the
+  leads above are done.
 - `main` now moves without you: `git pull --rebase origin main` before each landing, and build after it when code came in.
 - Keep `ledger/tools/remote.sh wait <slices still out>` running in the background. It wakes you when one landed. Then read its report, write the status
   row, decisions, owner calls and release checklist from it, and take the slice out of the list above. No second review, unless the report
   itself names a doubt.
 - **"handed back (progress)":** the lead stopped unfinished. `ledger/tools/remote.sh open <slice> 3` and continue it locally.
 - **No push for 4 hours:** the session is taken for dead. Open what it pushed, or start afresh without a branch.
-- S26 is an older remote builder: it hands back `slice/S26` with its report, and you have it reviewed and land it as you did S15.
 - Deleting a branch on origin is refused (403), an owner call.
 
 ## Launching
@@ -139,15 +130,13 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-22)
+## Latest state (2026-12-22, 21:10 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21 to S23, S26, S28A, S29A, F1 to F13, F17. No review is open.
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, F1 to F14, F16, F17, F19. All features of the brief are on main. No review is open.
 - Nothing runs locally, no slot is taken, no worktree is left.
-- With leads, most of them paused until the reset: the list under "Slice leads". S13 and S28C have a progress file and have **not** given up; both waited
-  for F13 (S28C for S26 too), which are on main now. `remote.sh wait` on that list, once they run again.
-- F18 has a lead since 19:00 UTC, F19 is with the lead of S24: never launch them locally. Then F20 (mid, medium). F15 after F14 and F18.
-- Before the brief of F18: F14's lead works in `Fetching/Browsing/PageVisit.cs`; before the one of F20: tell S28C's lead nothing, but F20 goes first in F:Proxies.
-- Then what is left: S28, S29, S30, which run alone when the leads are done. Reports of leads read so far: S13-1, S18-1, S20-1, S24-1, S27A-1, S28A, S28C-1, F17.
+- With leads: the list under "Slice leads" (D127). Nothing is left to launch from the sequence until they are done.
+- Reports of leads not read into decisions, owner calls and the release checklist yet: S13, S18, S20, S24, S25, S27A, S27B, S28B-1 to S28B, S28C-2,
+  S28C-3, F14, F16, F19. **That is the first work of the next orchestrator.**
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the

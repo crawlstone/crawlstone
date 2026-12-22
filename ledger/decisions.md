@@ -994,3 +994,8 @@ RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26
 
 - **F19-1 → S28C, before its other work.** `ApiKeyAdministration.RotateAsync` takes no expected version: two people who rotate one API key end each
   other's new secret, the class F19 closed for the signing secret. Details: `reports/F19.md`.
+
+## The last stretch in parallel (2026-12-22, 21:10 UTC)
+
+- **D127.** S28, S29 and S30 are split once more: S28D and S28E take the rulings that wait for S28, S29B looks at what is new while they work, S30A writes
+  the handover. What runs alone at the end shrinks to checks. S28C lands its last part (D20, D72) before F20, since it is built already.
