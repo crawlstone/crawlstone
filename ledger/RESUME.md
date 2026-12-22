@@ -40,6 +40,14 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 `flint_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
 /tmp/flint-suite.lock`.
 
+## Slow until 21:00 UTC on 2026-12-22
+
+The owner's word: 11 % of the weekly usage was left at 14:47 UTC and has to last until the reset at 21:00 UTC. Whoever orchestrates before then:
+one builder or reviewer at a time, F13 first, then S26 and S23, since others wait for them; no new slices. After 21:00 UTC full speed again, and this section goes.
+
+The leads are **paused, not dead**: the rule of 4 hours without a push doesn't count today. The bootstrap session wakes them one by one, and all after
+the reset. Only F17, and the parts in hand of S24 and S28A, go on.
+
 ## Slice leads
 
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
