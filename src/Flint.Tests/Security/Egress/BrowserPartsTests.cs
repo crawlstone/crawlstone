@@ -13,29 +13,33 @@ public class BrowserPartsTests : BrowserPoolTestBase
     private const string Done = "() => document.title === 'done'";
 
     [Fact]
-    public async Task Given_A_Site_That_Redirects_Its_Parts_Inside_The_Network_None_Gets_There()
+    public async Task Given_A_Site_That_Redirects_Its_Parts_Inside_The_Network_Every_One_Is_Refused()
     {
         // Arrange
         var host = Site.NewHost();
-        var parts = host.RedirectingTo(Site.AllInside("parts"));
-        host.Answer("/", SiteAnswers.Html(LoadingPages.Loading(parts)));
+        var inside = Site.AllInside("parts");
+        var parts = host.RedirectingTo(inside);
+        host.Answer("/", SiteAnswers.Html(LoadingPages.Loading(LoadingPages.Following, parts)));
         using var lease = await LeaseAsync();
 
         // Act
         await RunAsync(lease, host.Url("/"));
+        var missed = inside.Where(url => !IsRefused(lease, url)).ToList();
 
         // Assert
         Site.Reached("parts").Should().BeEmpty();
-        host.PathsIn("to").Count().Should().Be((parts.Count * LoadingPages.Ways) + LoadingPages.Sockets);
+        missed.Should().BeEmpty();
+        host.PathsIn("to").Should().HaveCount(parts.Count * LoadingPages.Following.Count);
     }
 
-    [Fact]
-    public async Task Given_A_Name_With_A_Private_Address_No_Part_Gets_There()
+    [Theory]
+    [MemberData(nameof(LoadingPages.Ways), MemberType = typeof(LoadingPages))]
+    public async Task Given_A_Name_With_A_Private_Address_No_Part_Gets_There(string way)
     {
         // Arrange
-        const string name = "parts.example";
+        var name = $"{way}.example";
         var inside = Site.InsideAt(name, "parts");
-        var host = Site.NewHost().Answer("/", SiteAnswers.Html(LoadingPages.Loading(inside)));
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(LoadingPages.Loading([way], inside)));
         Site.Resolver.AnswerPrivate(name);
         using var lease = await LeaseAsync();
 
@@ -44,17 +48,17 @@ public class BrowserPartsTests : BrowserPoolTestBase
 
         // Assert
         Site.Reached("parts").Should().BeEmpty();
-        Site.Resolver.CountOf(name).Should().BeGreaterThanOrEqualTo(LoadingPages.Ways + 1);
-        lease.Session.FailureAt(inside)!.Error.Code.Should().Be(ErrorCode.BlockedAddress);
+        IsRefused(lease, inside).Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Given_A_Page_Whose_Own_Name_Turns_Private_Its_Parts_Do_Not_Get_There()
+    [Theory]
+    [MemberData(nameof(LoadingPages.Ways), MemberType = typeof(LoadingPages))]
+    public async Task Given_A_Page_Whose_Own_Name_Turns_Private_Its_Parts_Do_Not_Get_There(string way)
     {
         // Arrange
-        const string name = "rebound.example";
+        var name = $"{way}.example";
         var inside = Site.InsideAt(name, "parts");
-        var page = SiteAnswers.Html(LoadingPages.Loading(inside));
+        var page = SiteAnswers.Html(LoadingPages.Loading([way], inside));
         await using var proxy = new TestProxy();
         Site.Resolver.AnswerPublic(name);
         Site.Host(name).Answer("/", async context =>
@@ -70,9 +74,21 @@ public class BrowserPartsTests : BrowserPoolTestBase
         await RunAsync(lease, Site.Host(name).Url("/"));
 
         // Assert
-        Site.Host(name).Paths.Should().Contain("/");
         Site.Reached("parts").Should().BeEmpty();
         proxy.Requests.Should().ContainSingle();
+        Site.Host(name).Paths.Should().Contain("/");
+        IsRefused(lease, inside).Should().BeTrue();
+    }
+
+    // By the guard at the gateway, which has the address from Chrome and so without a dot at its end
+    private static bool IsRefused(BrowserLease lease, Uri url)
+    {
+        var asked = new UriBuilder(url)
+        {
+            Host = url.Host.TrimEnd('.')
+        };
+
+        return lease.Session.FailureAt(asked.Uri)?.Error.Code is ErrorCode.BlockedAddress;
     }
 
     private static async Task RunAsync(BrowserLease lease, Uri url)

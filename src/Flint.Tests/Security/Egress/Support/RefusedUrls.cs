@@ -7,6 +7,9 @@ namespace Flint.Tests.Security.Egress.Support;
 // The refused hosts as addresses of the test site, which listens on the loopback address and records who gets there
 public static class RefusedUrls
 {
+    // What the guard says, and no failure of the network
+    public const string OffLimits = "off limits";
+
     extension(TestSite site)
     {
         // Its path is its own, so the tests of a fixture tell apart who got there; the way is a test's name for it

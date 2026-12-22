@@ -18,12 +18,13 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
     public async Task Given_A_Site_That_Names_Sitemaps_Inside_The_Network_They_Are_Passed_Over()
     {
         // Arrange
+        using var trace = new FetchTrace();
         var host = Site.NewHost();
-        var named = Site.AllInside("robots").Append(host.Url("/index")).Select(file => $"Sitemap: {file}");
-        var children = Site.AllInside("index").Append(host.Url("/last"));
-        host.Robots(string.Join('\n', named));
+        var named = Site.AllInside("robots");
+        var children = Site.AllInside("index");
+        host.Robots(RobotsNaming(named.Append(host.Url("/index"))));
         host.Answer("/", SiteAnswers.Html("<p>Zirbe"));
-        host.Answer("/index", SiteAnswers.Text(IndexOf(children), "application/xml"));
+        host.Answer("/index", SiteAnswers.Text(IndexOf(children.Append(host.Url("/last"))), "application/xml"));
         host.Answer("/last", SiteAnswers.Text($"{host.Url("/listed")}"));
 
         // Act
@@ -32,6 +33,9 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         Site.Reached("robots").Should().BeEmpty();
         Site.Reached("index").Should().BeEmpty();
+        trace.OutcomesOf(named).Should().BeEmpty();
+        trace.OutcomesOf(children).Should().BeEmpty();
+        trace.OutcomesOf([host.Url("/last")]).Should().NotBeEmpty();
         host.Paths.Should().Contain("/listed");
     }
 
@@ -39,20 +43,22 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
     public async Task Given_Sitemaps_That_Redirect_Inside_The_Network_They_Are_Passed_Over()
     {
         // Arrange
+        using var trace = new FetchTrace();
         var host = Site.NewHost();
-        var files = host.RedirectingTo(Site.AllInside("map"));
-        var named = files.Append(host.Url("/last")).Select(file => $"Sitemap: {file}");
-        host.Robots(string.Join('\n', named));
+        var files = host.RedirectingTo(Site.AllInside("map"), "to-map");
+        host.Robots(RobotsNaming(files.Append(host.Url("/last"))));
         host.Answer("/", SiteAnswers.Html("<p>Zirbe"));
         host.Answer("/last", SiteAnswers.Text($"{host.Url("/listed")}"));
 
         // Act
         await WaitForEndAsync(await StartAsync(Everywhere(host)));
+        var outcomes = trace.OutcomesOf(files);
 
         // Assert
         Site.Reached("map").Should().BeEmpty();
         host.Paths.Should().Contain("/listed");
-        host.PathsIn("to").Should().HaveCount(files.Count);
+        outcomes.Should().HaveCount(files.Count);
+        outcomes.Should().OnlyContain(outcome => outcome.Contains(RefusedUrls.OffLimits));
     }
 
     [Fact]
@@ -79,21 +85,24 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_Pages_That_Redirect_Inside_The_Network_Nothing_Is_Reached()
+    public async Task Given_Pages_That_Redirect_Inside_The_Network_They_Fail_And_Nothing_Is_Reached()
     {
         // Arrange
         var host = Site.NewHost();
-        var pages = host.RedirectingTo(Site.AllInside("page"));
+        var listed = host.RedirectingTo(Site.AllInside("page"));
         host.Answer("/", SiteAnswers.Html("<p>Zirbe"));
-        host.Answer("/sitemap.xml", SiteAnswers.Text(string.Join('\n', pages)));
+        host.Answer("/sitemap.xml", SiteAnswers.Text(string.Join('\n', listed)));
 
         // Act
-        var job = await WaitForEndAsync(await StartAsync(Everywhere(host)));
+        var id = await StartAsync(Everywhere(host));
+        await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
 
         // Assert
         Site.Reached("page").Should().BeEmpty();
-        job.Failed.Should().Be(pages.Count);
-        host.PathsIn("to").Should().HaveCount(pages.Count);
+        pages.Skip(1).Should().HaveCount(listed.Count);
+        pages.Skip(1).Should().OnlyContain(page => page.ErrorCode == Blocked);
+        host.PathsIn("to").Should().HaveCount(listed.Count);
     }
 
     [Theory]
@@ -140,6 +149,9 @@ public class CrawlEgressTests(JobsFixture fixture) : JobsTestBase(fixture)
         pages.Should().OnlyContain(page => page.ErrorCode == Blocked);
         host.PathsIn("to").Should().HaveCount(redirected.Count);
     }
+
+    private static string RobotsNaming(IEnumerable<Uri> sitemaps) =>
+        string.Join('\n', sitemaps.Select(file => $"Sitemap: {file}"));
 
     private static string IndexOf(IEnumerable<Uri> files)
     {

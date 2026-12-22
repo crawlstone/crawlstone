@@ -28,11 +28,14 @@ public class SearchHitEgressTests(SearchingFixture fixture) : SearchingTestBase(
         // Act
         var result = await PostAsync(request, 200);
         var web = Body(result)["web"]!.AsArray();
+        var warnings = Body(result)["warnings"]!.AsArray().Select(warning => warning!.GetValue<string>()).ToList();
 
         // Assert
         Fixture.Site.Reached(way).Should().BeEmpty();
         web[^1]!["page"]!["markdown"]!.GetValue<string>().Should().Contain(Searching.Text);
         web.SkipLast(1).Should().OnlyContain(hit => hit!["page"] == null);
+        warnings.Should().HaveCount(web.Count - 1);
+        warnings.Should().OnlyContain(warning => warning.Contains(RefusedUrls.OffLimits));
         host.PathsIn("to").Should().HaveCount(way is "direct" ? 0 : urls.Count);
     }
 }

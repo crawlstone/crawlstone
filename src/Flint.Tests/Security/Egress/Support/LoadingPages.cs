@@ -5,14 +5,15 @@ namespace Flint.Tests.Security.Egress.Support;
 // Pages whose parts go somewhere on their own; each sets its title to `done` once every try has ended
 public static class LoadingPages
 {
-    // How often each URL is asked for
-    public const int Ways = 4;
+    public const string Socket = "socket";
 
-    // How many of them are called as a web socket: Chrome holds a page up for seconds once many of those failed
-    public const int Sockets = 5;
+    // What Chrome follows a redirect for, which it does for no web socket
+    public static IReadOnlyList<string> Following { get; } = ["fetch", "img", "script", "iframe"];
 
-    // Every URL as a fetch, a picture, a script and a frame, and the last ones as a web socket too
-    public static string Loading(params IEnumerable<Uri> urls) =>
+    public static TheoryData<string> Ways { get; } = [.. Following, Socket];
+
+    // Each URL in one way after the other
+    public static string Loading(IEnumerable<string> ways, params IEnumerable<Uri> urls) =>
         $$"""
         <body><script>
           const ended = (target, ...names) =>
@@ -26,19 +27,14 @@ public static class LoadingPages
             return end;
           };
 
-          const tries = url => [
-            fetch(url, { mode: 'no-cors' }).catch(() => { }),
-            embed('img', url),
-            embed('script', url),
-            embed('iframe', url)
-          ];
-
-          const call = url => ended(new WebSocket(url.replace('http', 'ws')), 'close', 'open');
+          const load = (way, url) =>
+            way === 'fetch' ? fetch(url, { mode: 'no-cors' }).catch(() => { })
+            : way === '{{Socket}}' ? ended(new WebSocket(url.replace('http', 'ws')), 'close', 'open')
+            : embed(way, url);
 
           (async () => {
-            const urls = {{JsonSerializer.Serialize(urls)}};
-            for (const url of urls) await Promise.all(tries(url));
-            await Promise.all(urls.slice(-{{Sockets}}).map(call));
+            const ways = {{JsonSerializer.Serialize(ways)}};
+            for (const url of {{JsonSerializer.Serialize(urls)}}) await Promise.all(ways.map(way => load(way, url)));
             document.title = 'done';
           })();
         </script></body>
