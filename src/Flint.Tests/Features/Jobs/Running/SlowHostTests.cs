@@ -3,6 +3,7 @@ using Flint.Features.Jobs;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -40,6 +41,75 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         job.Completed.Should().Be(7);
         pages.Should().OnlyContain(page => page.Attempts == 0);
         host.Paths.Where(path => path != "/robots.txt").Should().BeEquivalentTo(paths);
+    }
+
+    [Fact]
+    public async Task Given_A_Crawl_Delay_And_Pages_That_Redirect_None_Runs_Out_Of_Time()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 1");
+        var numbers = Enumerable.Range(1, 5).ToList();
+        foreach (var number in numbers)
+        {
+            host.Answer($"/old/{number}", SiteAnswers.Redirect($"/{number}"));
+            host.Answer($"/{number}", SiteAnswers.Html("<p>Zirbenholz"));
+        }
+
+        var urls = numbers.Select(number => host.Url($"/old/{number}").AbsoluteUri);
+
+        // Act
+        var id = await StartAsync(Impatient([.. urls]));
+        var job = await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        job.Completed.Should().Be(5);
+        pages.Should().OnlyContain(page => page.Attempts == 0);
+        host.Paths.Where(path => path != "/robots.txt").Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Given_Two_Instances_At_One_Slow_Host_No_Page_Runs_Out_Of_Time()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 1");
+        string[] urls = [.. Enumerable.Range(1, 4).Select(number => host.Url($"/{number}").AbsoluteUri)];
+        var other = Fixture.Other.Services.GetRequiredService<JobStarter>();
+
+        // Act
+        var here = await StartAsync(Impatient(urls));
+        var there = await other.StartBatchAsync(Impatient(urls), Member, key: null, Ct);
+        await WaitForEndAsync(here);
+        await WaitForEndAsync(there.Id);
+        var pages = (await PagesOfAsync(here)).Concat(await PagesOfAsync(there.Id));
+
+        // Assert
+        pages.Should().HaveCount(8);
+        pages.Should().OnlyContain(page => page.State == JobPageState.Completed && page.Attempts == 0);
+    }
+
+    [Fact]
+    public async Task Given_More_Pages_That_Wait_For_A_Slow_Host_Than_The_Queue_Has_Places_Other_Jobs_Go_On()
+    {
+        // Arrange
+        const int jobs = 26;
+        var slow = Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 30");
+        string[] urls = [.. Enumerable.Range(1, 20).Select(number => slow.Url($"/{number}").AbsoluteUri)];
+        var request = Batch(urls) with
+        {
+            Concurrency = 20
+        };
+
+        var waiting = await Task.WhenAll(Enumerable.Range(0, jobs).Select(_ => StartAsync(request)));
+
+        // Act
+        var id = await StartAsync(Batch(NewSite().Urls(20)));
+        var job = await WaitForEndAsync(id);
+        await Task.WhenAll(waiting.Select(other => Canceller.CancelAsync(other, Member, Ct)));
+
+        // Assert
+        job.Completed.Should().Be(20);
+        slow.Paths.Should().HaveCountLessThanOrEqualTo(2);
     }
 
     [Fact]
@@ -81,4 +151,15 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         job.Failed.Should().Be(1);
         host.Requests.Should().BeEmpty();
     }
+
+    // Five pages at once, none of which has the time to let the others pass
+    private static BatchRequest Impatient(string[] urls) =>
+        Batch(urls) with
+        {
+            Concurrency = 5,
+            Scrape = new ScrapeOptions
+            {
+                Request = new RequestOptions { TimeoutMs = TimeoutMs }
+            }
+        };
 }

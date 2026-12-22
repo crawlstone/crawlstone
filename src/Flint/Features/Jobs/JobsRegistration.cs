@@ -14,7 +14,11 @@ public static class JobsRegistration
 {
     private const string PageQueue = "job-pages";
 
-    private const int MostWaiting = 512;
+    // Far more pages than there are workers, so a robots.txt that is slow to come keeps nobody out
+    private const int MostStarting = 512;
+
+    // A hundred jobs at slow hosts with as many pages at once as a job can have
+    private const int MostWaiting = 2_048;
 
     extension(IServiceCollection services)
     {
@@ -69,12 +73,16 @@ public static class JobsRegistration
         options.Schema.For<JobStartFingerprint>();
     }
 
-    // Only `PageSlots` limits the work: a page that waits for its turn at a slow site must not keep others out
+    // Only `PageSlots` limits the work: what waits for its turn at a slow site must not keep others out
     private static void Configure(WolverineOptions options)
     {
         options
             .PublishMessage<ScrapeJobPage>()
             .ToLocalQueue(PageQueue)
+            .MaximumParallelMessages(MostStarting);
+
+        options
+            .LocalQueue(ScrapeJobPageHandler.WaitingQueue)
             .MaximumParallelMessages(MostWaiting);
     }
 }

@@ -7,13 +7,27 @@ namespace Flint.Features.Jobs.Running;
 
 public static class ScrapeJobPageHandler
 {
+    public const string WaitingQueue = "job-pages-waiting";
+
     // The runner limits the scrape; the wait for a slot before it takes as long as the pages ahead do
     private const int TimeoutInSeconds = 24 * 60 * 60;
 
     private static readonly TimeSpan RetryAfterStop = 5.Seconds();
 
-    public static Task HandleAsync(ScrapeJobPage message, IPageRunner runner, CancellationToken ct) =>
-        runner.RunAsync(message, ct);
+    // Any number of pages may wait for slow hosts, and the queue of all jobs has only so many places
+    public static async Task<RoutedToEndpointMessage<ScrapeJobPage>?> HandleAsync(
+        ScrapeJobPage message, IPageRunner runner, CancellationToken ct)
+    {
+        var isDone = await runner.RunAsync(message, ct);
+        if (isDone) return null;
+
+        var waiting = message with
+        {
+            Waits = true
+        };
+
+        return waiting.ToEndpoint(WaitingQueue);
+    }
 
     public static void Configure(HandlerChain chain)
     {

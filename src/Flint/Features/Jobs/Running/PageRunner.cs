@@ -17,18 +17,19 @@ internal sealed class PageRunner(
     // On top of the request's own timeout, for a scrape that doesn't keep to it
     private static readonly TimeSpan Margin = TimeSpan.FromSeconds(60);
 
-    public async Task RunAsync(ScrapeJobPage message, CancellationToken cancellationToken)
+    public async Task<bool> RunAsync(ScrapeJobPage message, CancellationToken cancellationToken)
     {
         using var page = await running.BeginAsync(message, cancellationToken);
 
         try
         {
             var work = await FindWorkAsync(message, page.Token);
-            if (work is not null) await RunAsync(work, page.Token);
+            return work is null || await RunAsync(work, message.Waits, page.Token);
         }
         catch (OperationCanceledException) when (page.IsCancelled)
         {
             // Whoever cancelled the job has settled its pages
+            return true;
         }
     }
 
@@ -45,12 +46,12 @@ internal sealed class PageRunner(
         return new PageWork(job, page, progress!);
     }
 
-    private async Task RunAsync(PageWork work, CancellationToken cancellationToken)
+    private async Task<bool> RunAsync(PageWork work, bool mayWait, CancellationToken cancellationToken)
     {
         if (work.Page.Starts >= PageStarts.Most)
         {
             await FinishAsync(work, PageOutcome.EndsFlint, cancellationToken);
-            return;
+            return true;
         }
 
         ScrapeRequest request;
@@ -63,17 +64,35 @@ internal sealed class PageRunner(
         {
             // The key to the job's request is lost, and its pages must end all the same
             await FinishAsync(work, new PageOutcome(Result: null, exception.Error, TimeSpan.Zero), cancellationToken);
-            return;
+            return true;
         }
 
+        if (!mayWait && await HasToWaitAsync(work, request, cancellationToken)) return false;
+
         await RestAsync(work, cancellationToken);
-        await pace.WaitAsync(request, cancellationToken);
+        await VisitAsync(work, request, cancellationToken);
+        return true;
+    }
+
+    // For its host or for its job, and longer than the pages ahead of it take
+    private async Task<bool> HasToWaitAsync(
+        PageWork work, ScrapeRequest request, CancellationToken cancellationToken) =>
+        RestOf(work) > TimeSpan.Zero || await pace.IsSlowAsync(request.Url, request.Request, cancellationToken);
+
+    private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
+    {
+        // The turn first, or a few slow hosts would keep every worker
+        using var turn = await pace.EnterAsync(request.Url, request.Request, cancellationToken);
         using var slot = await slots.EnterAsync(cancellationToken);
         await starts.CountAsync(work.Page.Id, cancellationToken);
 
         try
         {
             var outcome = await ScrapeAsync(work, request, cancellationToken);
+
+            // The host has nothing to do with the rest
+            turn?.Dispose();
+
             if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
 
             await FinishAsync(work, outcome, cancellationToken);
@@ -88,9 +107,14 @@ internal sealed class PageRunner(
     // The page before this one has just ended, as a job with a delay works on one at a time
     private async Task RestAsync(PageWork work, CancellationToken cancellationToken)
     {
-        var delay = JobRequests.DelayOf(work.Job.Request);
-        if (delay > TimeSpan.Zero && !work.IsStart) await Task.Delay(delay, clock.Provider, cancellationToken);
+        var rest = RestOf(work);
+        if (rest > TimeSpan.Zero) await Task.Delay(rest, clock.Provider, cancellationToken);
     }
+
+    private static TimeSpan RestOf(PageWork work) =>
+        work.IsStart
+            ? TimeSpan.Zero
+            : JobRequests.DelayOf(work.Job.Request);
 
     private Task FinishAsync(PageWork work, PageOutcome outcome, CancellationToken cancellationToken) =>
         finisher.FinishAsync(work.Job.Id, work.Page.Id, outcome, cancellationToken);

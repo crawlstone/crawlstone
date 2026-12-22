@@ -62,15 +62,14 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
 
     protected Task<JobSummary> WaitForEndAsync(Guid id) => WaitForAsync(id, job => job.Status is not JobStatus.Running);
 
-    // Looks again whenever the job tells of a change
+    // Looks again whenever the job tells of a change, on whichever instance it runs
     protected async Task<JobSummary> WaitForAsync(Guid id, Func<JobSummary, bool> isReached)
     {
         using var changed = new SemaphoreSlim(0);
-        using var following = Service<ILiveFeed>().Subscribe(LiveTopics.Job(id), _ =>
-        {
-            changed.Release();
-            return Task.CompletedTask;
-        });
+        using var here = Service<ILiveFeed>().Subscribe(LiveTopics.Job(id), SignalAsync);
+        using var there = Fixture.Other.Services
+            .GetRequiredService<ILiveFeed>()
+            .Subscribe(LiveTopics.Job(id), SignalAsync);
 
         while (true)
         {
@@ -79,6 +78,12 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
 
             var isChanged = await changed.WaitAsync(Timeouts.Tracked, Ct);
             isChanged.Should().BeTrue("the job goes on, and it stands at {0}", job);
+        }
+
+        Task SignalAsync(LiveUpdate update)
+        {
+            changed.Release();
+            return Task.CompletedTask;
         }
     }
 

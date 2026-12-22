@@ -4,7 +4,8 @@ public interface IPageRunner
 {
     /// <summary>
     /// Scrapes the page and records what became of it. Throws only what nobody expected, or when the token is
-    /// cancelled; both leave the page as it was.
+    /// cancelled; both leave the page as it was. False for a page it left alone, since it has to wait for long and the
+    /// message didn't say so.
     /// </summary>
-    Task RunAsync(ScrapeJobPage message, CancellationToken cancellationToken);
+    Task<bool> RunAsync(ScrapeJobPage message, CancellationToken cancellationToken);
 }
