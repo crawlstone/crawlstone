@@ -1,0 +1,112 @@
+using Flint.Features.Proxies;
+using Flint.Features.Proxies.Importing;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Tests.Features.Proxies.Importing;
+
+public class ProxyListTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("203.0.113.7:8080", null, null)]
+    [InlineData("  203.0.113.7:8080\t", null, null)]
+    [InlineData("203.0.113.7:8080:anna:secret", "anna", "secret")]
+    [InlineData("203.0.113.7:8080:anna:se:cr@et", "anna", "se:cr@et")]
+    [InlineData("anna:secret:203.0.113.7:8080", "anna", "secret")]
+    [InlineData("anna:1234:203.0.113.7:8080", "anna", "1234")]
+    [InlineData("anna:secret@203.0.113.7:8080", "anna", "secret")]
+    [InlineData("anna:se@cr:et@203.0.113.7:8080", "anna", "se@cr:et")]
+    [InlineData("203.0.113.7:8080@anna:secret", "anna", "secret")]
+    [InlineData("203.0.113.7,8080,anna,se:cret", "anna", "se:cret")]
+    [InlineData("203.0.113.7;8080;anna;secret", "anna", "secret")]
+    [InlineData("203.0.113.7\t8080\tanna\tsecret", "anna", "secret")]
+    [InlineData("203.0.113.7:8080,anna,secret", "anna", "secret")]
+    [InlineData("\"203.0.113.7\",\"8080\"", null, null)]
+    [InlineData("http://anna:p%40ss%3A@203.0.113.7:8080/", "anna", "p@ss:")]
+    [InlineData("http://203.0.113.7:8080:anna:p%40", "anna", "p%40")]
+    public void Given_A_Usual_Form_The_Proxy_Is_Read(string line, string? user, string? password)
+    {
+        // Act
+        var list = ProxyList.Parse(line);
+
+        // Assert
+        list.Problems.Should().BeEmpty();
+        list.Lines.Should().ContainSingle();
+        list.Lines[0].Proxy.Should().Be(new ProxyDetails(ProxyScheme.Http, "203.0.113.7", 8080)
+        {
+            User = user,
+            Password = password
+        });
+    }
+
+    [Theory]
+    [InlineData("socks5://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
+    [InlineData("socks5h://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
+    [InlineData("HTTPS://Proxy.Test:1080", ProxyScheme.Https, "proxy.test")]
+    [InlineData("proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
+    [InlineData("localhost:1080", ProxyScheme.Socks5, "localhost")]
+    [InlineData("[2001:db8::7]:1080:anna:secret", ProxyScheme.Socks5, "2001:db8::7")]
+    public void Given_A_Scheme_It_Counts_Before_That_Of_The_List(string line, ProxyScheme scheme, string host)
+    {
+        // Act
+        var list = ProxyList.Parse(line, ProxyScheme.Socks5, country: "at");
+
+        // Assert
+        list.Lines.Should().ContainSingle();
+        list.Lines[0].Proxy.Host.Should().Be(host);
+        list.Lines[0].Proxy.Country.Should().Be("AT");
+        list.Lines[0].Proxy.Scheme.Should().Be(scheme);
+    }
+
+    [Theory]
+    [InlineData("hunter2")]
+    [InlineData("hunter2:hunter2")]
+    [InlineData("ftp://hunter2:hunter2@proxy.test:21")]
+    [InlineData("proxy.test:99999:hunter2:hunter2")]
+    [InlineData("pro_xy!.test:80:hunter2:hunter2")]
+    [InlineData("proxy.test:8080::hunter2")]
+    [InlineData("2001:db8::7:hunter2")]
+    [InlineData("ip,port,user,hunter2")]
+    [InlineData("@:hunter2@")]
+    public void Given_A_Line_That_Is_No_Proxy_Its_Number_Is_Named_And_Not_Its_Text(string line)
+    {
+        // Act
+        var list = ProxyList.Parse($"# proxies\n\n{line}\n");
+
+        // Assert
+        list.Lines.Should().BeEmpty();
+        list.Problems.Should().ContainSingle();
+        list.Problems[0].Number.Should().Be(3);
+        list.Problems[0].Message.Should().NotContain("hunter2");
+    }
+
+    [Fact]
+    public void Given_More_Lines_Than_A_List_Can_Have_It_Is_Refused()
+    {
+        // Arrange
+        var text = string.Join('\n', Enumerable.Repeat("proxy.test:80", ProxyList.MaxLines + 1));
+        var parse = () => ProxyList.Parse(text);
+
+        // Act & Assert
+        parse.Should().Throw<FlintException>().Where(refusal => refusal.Error.Code == ErrorCode.InvalidRequest);
+    }
+
+    [Fact]
+    public void Given_A_Proxy_Twice_Or_One_That_Is_There_Its_Line_Says_So()
+    {
+        // Arrange
+        var list = ProxyList.Parse("one.test:80\nONE.test:80:\ntwo.test:80:anna\none.test:80:anna");
+        var known = new HashSet<string>
+        {
+            "two.test:80:anna"
+        };
+
+        // Act
+        var import = ProxyImport.Of(list, known);
+
+        // Assert
+        import.New.Select(line => line.Number).Should().Equal(1, 4);
+        import.Problems.Should().Equal(
+            new ProxyLineProblem(2, "This proxy is in line 1 already."),
+            new ProxyLineProblem(3, "This proxy is there already."));
+    }
+}
