@@ -68,12 +68,12 @@ public class PostCompatMapEndpointTests(MappingFixture fixture) : MappingTestBas
     public async Task Given_A_Refused_Map_It_Is_Recorded_As_Failed()
     {
         // Act
-        var result = await SendAsync("""{ "url": "https://a.test", "limit": 0 }""", 400);
+        var result = await SendAsync("""{ "url": "a.test", "limit": 0 }""", 400);
         var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
 
         // Assert
         record.Kind.Should().Be(RequestKind.Map);
-        record.Target.Should().Be("https://a.test/");
+        record.Host.Should().Be("a.test");
         record.Outcome.Should().Be(RequestOutcome.Failed);
     }
 
