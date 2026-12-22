@@ -78,7 +78,14 @@ A missing or wrong setting stops the start, and the last lines of the log name i
 curl https://<domain>/health/ready    # Healthy
 ```
 
-Then sign in, make a key on the page API keys, and try one of each:
+Then look at the dashboard in a browser, after this and every later deployment: sign in, and the page Activity shows its
+heading and the menu beside it. A blank page means that a script is missing; this must say 200:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://<domain>/_framework/blazor.web.js
+```
+
+Make a key on the page API keys, and try one of each:
 
 ```bash
 key=flint_…
