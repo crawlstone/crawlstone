@@ -192,13 +192,12 @@ upgrade. A deployment replaces the container, so callers see errors for these se
 
 ### An upgrade that builds an index
 
-Flint builds new indexes at its start, all in one command that may take 30 seconds. With a request log of millions of
-entries that is not enough. Flint then ends, Docker starts it again, and it begins anew, each time. The log says
-`DDL Execution for 'All Configured Changes' Failed!` and `Timeout during reading attempt`. Nothing is lost: the indexes
-are made whole or not at all. Seven indexes on 3 million entries took about 40 seconds.
+Flint builds new indexes at its start, before it answers, and takes the time it needs: seven indexes on 3 million
+entries of the request log took about 40 seconds. The log says when it begins. Until `/health/ready` answers, Flint is
+away; don't stop it meanwhile, or the next start begins anew. Nothing is lost then: the indexes are made whole or not
+at all. For most upgrades there is nothing more to do.
 
-**The simple way, Flint is away meanwhile.** Set `FLINT_COMMAND_TIMEOUT=0` in the environment and deploy. Once
-`/health/ready` answers, remove it and deploy again, or a stuck query would wait forever.
+An old Flint that still runs with an open transaction can hold the update up. Stop it first; compose does so by itself.
 
 **Without the wait: build them first,** while the old version still runs. In a checkout of the new version on the
 server, build its image and ask it, with the environment and the network of the Flint that runs:
