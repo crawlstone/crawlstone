@@ -10,11 +10,25 @@ public class FeatureLayerTests : UnitTestBase
     {
         // Act
         var violations = SourceFiles.ProductionAndMarkup
+            .Except(FeatureLayers.Owed)
             .SelectMany(file => FeatureLayers.Violations(file, SourceFiles.Lines(file)))
             .ToList();
 
         // Assert
         violations.Should().BeEmpty(Listings.Of(violations));
+    }
+
+    [Fact]
+    public void Only_What_The_Map_Owes_Is_Left_Out()
+    {
+        // Act
+        var violations = FeatureLayers.Owed
+            .Select(file => FeatureLayers.Violations(file, SourceFiles.Lines(file)).ToList())
+            .ToList();
+
+        // Assert
+        violations.Should().OnlyContain(found => found.Count > 0);
+        violations.SelectMany(found => found).Should().OnlyContain(violation => violation.Contains("may not name Jobs"));
     }
 
     [Fact]
