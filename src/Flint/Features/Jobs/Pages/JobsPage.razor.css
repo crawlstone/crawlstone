@@ -55,6 +55,12 @@
     color: var(--foreground);
 }
 
+.job-table ::deep .job-warning {
+    display: inline-flex;
+    flex: none;
+    align-self: center;
+}
+
 .job-table ::deep .job-counts {
     display: flex;
     align-items: center;

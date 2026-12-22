@@ -40,6 +40,13 @@
                             {
                                 <span class="job-expired" title="Its pages have been deleted">expired</span>
                             }
+                            @if (job.Warning is { } warning)
+                            {
+                                <span class="job-warning" title="@warning">
+                                    <Icon Name="IconName.TriangleExclamationPoint" Tone="Tone.Warning"
+                                          Label="@($"Warning: {warning}")" />
+                                </span>
+                            }
                         </span>
                     </Template>
                 </DataTableColumn>

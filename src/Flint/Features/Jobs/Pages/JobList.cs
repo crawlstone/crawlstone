@@ -118,6 +118,7 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
             StartedAt: job.StartedAt,
             FinishedAt: job.FinishedAt,
             ExpiresAt: job.ExpiresAt,
-            StartedBy: job.StartedBy);
+            StartedBy: job.StartedBy,
+            Warning: summary.Warnings is [] ? null : string.Join(' ', summary.Warnings));
     }
 }

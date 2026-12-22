@@ -48,6 +48,35 @@ public class JobsPageTests : JobsPageTestBase
     }
 
     [Fact]
+    public void Given_A_Job_With_A_Warning_Its_Row_Has_A_Sign_That_Says_It()
+    {
+        // Arrange
+        Jobs.Rows.Add(JobRows.Crawl with { Warning = "2 pages were read without the actions." });
+
+        // Act
+        var cut = Render<JobsPage>();
+
+        // Assert
+        var sign = cut.WaitForElement(".job-warning", Timeouts.Render);
+        sign.GetAttribute("title").Should().Be("2 pages were read without the actions.");
+        sign.QuerySelector("[role=img]")!.GetAttribute("aria-label").Should().StartWith("Warning: 2 pages");
+    }
+
+    [Fact]
+    public void Given_A_Job_Without_A_Warning_Its_Row_Has_No_Sign()
+    {
+        // Arrange
+        Jobs.Rows.Add(JobRows.Crawl);
+
+        // Act
+        var cut = Render<JobsPage>();
+
+        // Assert
+        cut.WaitForElement(".job-link", Timeouts.Render);
+        cut.FindAll(".job-warning").Should().BeEmpty();
+    }
+
+    [Fact]
     public void Given_Failed_Pages_The_Progress_Names_Them()
     {
         // Arrange

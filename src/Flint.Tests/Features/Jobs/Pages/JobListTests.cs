@@ -76,6 +76,27 @@ public class JobListTests(JobListFixture fixture) : TestBase(fixture), IClassFix
         first.Total.Should().Be(5);
     }
 
+    [Theory]
+    [InlineData(JobStatus.Completed)]
+    [InlineData(JobStatus.Running)]
+    public async Task Given_Pages_Read_Without_Their_Actions_The_Row_Has_The_Warning(JobStatus status)
+    {
+        // Arrange
+        var jobs = await StoreAsync(NewJob(status) with { WithoutActions = 2 }, NewJob());
+        await using (var session = NewSession())
+        {
+            session.Store(ProgressOf(jobs[0]) with { WithoutActions = 2 });
+            await session.SaveChangesAsync(Ct);
+        }
+
+        // Act
+        var found = await List.ListAsync(Own, null, 10, Ct);
+
+        // Assert
+        found.Rows.Single(row => row.Id == jobs[0].Id).Warning.Should().StartWith("2 pages were read without");
+        found.Rows.Single(row => row.Id == jobs[1].Id).Warning.Should().BeNull();
+    }
+
     [Fact]
     public async Task Given_A_Status_Only_Those_Jobs_Show()
     {
