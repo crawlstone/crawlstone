@@ -29,6 +29,7 @@ public static class FeatureRegistration
                 .AddApiKeys()
                 .AddProxies()
                 .AddFetching()
+                .AddActivity()
                 .AddContent()
                 .AddExtraction()
                 .AddScraping()
@@ -36,7 +37,6 @@ public static class FeatureRegistration
                 .AddMapping()
                 .AddJobs()
                 .AddCompat()
-                .AddActivity()
                 .AddPlayground();
     }
 
