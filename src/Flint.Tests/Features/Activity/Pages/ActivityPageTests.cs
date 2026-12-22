@@ -70,6 +70,21 @@ public class ActivityPageTests : ActivityPageTestBase
     }
 
     [Fact]
+    public void Given_The_Hours_Of_A_Day_The_Last_One_Has_No_Label_Beyond_The_Edge()
+    {
+        // Arrange
+        var hours = Enumerable.Range(0, 25).Select(number => new HourCount(Hour.AddHours(number), 1, 0, 0));
+        Stubbed.Summary = new ActivitySummary([.. hours], null, []);
+
+        // Act
+        var cut = Render<ActivityPage>();
+
+        // Assert
+        var labels = cut.FindAll(".chart-times span").Select(label => label.TextContent != "").ToList();
+        labels.Index().Where(label => label.Item).Select(label => label.Index).Should().Equal(0, 6, 12, 18);
+    }
+
+    [Fact]
     public void Given_Failures_Each_Links_To_The_Filtered_Log()
     {
         // Arrange

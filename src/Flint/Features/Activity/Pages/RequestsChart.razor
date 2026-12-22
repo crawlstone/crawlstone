@@ -20,7 +20,7 @@
         <div class="chart-times" aria-hidden="true">
             @foreach (var (hour, index) in Hours.Select((hour, index) => (hour, index)))
             {
-                <span>@(index % 6 == 0 ? Local(hour.Start) : "")</span>
+                <span>@(index % 6 == 0 && index < Hours.Count - 1 ? Local(hour.Start) : "")</span>
             }
         </div>
     </div>
