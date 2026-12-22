@@ -33,6 +33,8 @@ internal sealed class CompatJobs(
 
         // The state first: once it says that the job has ended, no page comes after those read then
         var job = await FindAsync(kind, id, caller, cancellationToken);
+
+        // The completed pages stand in the order they were completed, so `skip` is what the client has already
         var filter = new JobPageFilter(
             State: JobPageState.Completed,
             After: skip == 0 ? null : JobPageCursor.After(skip),

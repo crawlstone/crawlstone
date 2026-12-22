@@ -27,8 +27,9 @@ public sealed record CompatJobStatus
     // Why a job failed
     public string? Error { get; init; }
 
-    // Only when there is a further document now: the SDK follows it until there is none
+    // Only when there is a further document now, also while the job runs: the SDK follows it until there is none
     public string? Next { get; init; }
 
+    // In the order the pages were completed, so `skip` with the number a client has brings what came since
     public required IReadOnlyList<CompatDocument> Data { get; init; }
 }

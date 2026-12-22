@@ -8,7 +8,12 @@ using Wolverine.Http;
 
 namespace Flint.Features.Jobs;
 
-/// <summary>The pages of a job in order of discovery, with what was scraped when `include` says `content`.</summary>
+/// <summary>
+/// The pages of a job in order of discovery, with what was scraped when `include` says `content`. With
+/// `state=completed` they come in the order they were completed, so a running job adds pages at the end of the list
+/// alone. `next` is null at the end of what there is now: while the job runs, ask for the last part again to see what
+/// came since.
+/// </summary>
 public static class GetJobPagesEndpoint
 {
     public const string Route = "/api/v1/jobs/{id}/pages";

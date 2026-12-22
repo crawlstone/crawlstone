@@ -55,8 +55,9 @@ public sealed class JobReader(
     }
 
     /// <summary>
-    /// The pages of the caller's job in order of discovery. `not_found` once they have expired: an empty list would say
-    /// that there were none.
+    /// The pages of the caller's job in order of discovery, or the completed ones alone in the order they were
+    /// completed: while the job runs, that list grows at its end only. `not_found` once they have expired: an
+    /// empty list would say that there were none.
     /// </summary>
     public async Task<ItemPage<JobPageResult>> ListPagesAsync(
         Guid id, JobPageFilter filter, Caller caller, CancellationToken cancellationToken)
@@ -68,8 +69,7 @@ public sealed class JobReader(
         var job = EnsureVisible(stored, caller);
         EnsureNotExpired(job);
 
-        var pages = await Filtered(session.Query<JobPage>(), id, filter)
-            .OrderBy(page => page.Ordinal)
+        var pages = await Listed(session.Query<JobPage>(), id, filter)
             .Take(limit + 1)
             .ToListAsync(cancellationToken);
 
@@ -80,7 +80,7 @@ public sealed class JobReader(
             ? await WithContentAsync(job, asked, cancellationToken)
             : [.. asked.Select(page => ResultOf(page, content: null))];
         var next = pages.Count > items.Count
-            ? ListRules.CursorOf(pages[items.Count - 1].Ordinal)
+            ? CursorOf(pages[items.Count - 1], filter)
             : null;
 
         // The sweep may have taken pages while they were read, and a list that lacks some would pass for a whole one
@@ -129,14 +129,24 @@ public sealed class JobReader(
         return jobs;
     }
 
-    private static IQueryable<JobPage> Filtered(IQueryable<JobPage> pages, Guid jobId, JobPageFilter filter)
+    // By discovery a page that ends after those behind it would come up where a caller has already been
+    private static IQueryable<JobPage> Listed(IQueryable<JobPage> pages, Guid jobId, JobPageFilter filter)
     {
+        var after = ListRules.PlaceOf(filter.After) ?? 0;
         pages = pages.Where(page => page.JobId == jobId);
         if (filter.State is { } state) pages = pages.Where(page => page.State == state);
-        if (ListRules.OrdinalOf(filter.After) is { } after) pages = pages.Where(page => page.Ordinal > after);
 
-        return pages;
+        return filter.State is JobPageState.Completed
+            ? pages
+                .Where(page => page.Place > after)
+                .OrderBy(page => page.Place)
+            : pages
+                .Where(page => page.Ordinal > after)
+                .OrderBy(page => page.Ordinal);
     }
+
+    private static string CursorOf(JobPage last, JobPageFilter filter) =>
+        ListRules.CursorOf(filter.State is JobPageState.Completed ? last.Place!.Value : last.Ordinal);
 
     // At least one, however large it is, or the caller would never get past it
     private async Task<List<JobPageResult>> WithContentAsync(

@@ -82,7 +82,7 @@ public class JobContractTests(ContractFixture fixture) : ContractTestBase(fixtur
         var options = new BatchScrapeOptions
         {
             IgnoreInvalidURLs = true,
-            MaxConcurrency = 2,
+            MaxConcurrency = 1,
             Options = new ScrapeOptions
             {
                 Formats = ["markdown"]

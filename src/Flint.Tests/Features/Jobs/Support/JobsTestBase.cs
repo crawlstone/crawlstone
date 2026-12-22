@@ -111,6 +111,46 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
         }
     }
 
+    // The addresses of the completed pages as a client gets them that follows `next` while the job runs. At the end of
+    // what there is it asks the last part again, which has grown since
+    protected Task<IReadOnlyList<string>> FollowAsync(Guid id, Func<string?, Task<JobPart>> ask)
+    {
+        string? last = null;
+        var known = 0;
+
+        return ReadWhileItRunsAsync(id, async seen =>
+        {
+            JobPart part;
+
+            do
+            {
+                part = await ask(last);
+                seen.AddRange(part.Urls.Skip(known));
+                (last, known) = part.Next is null
+                    ? (last, part.Urls.Count)
+                    : (part.Next, 0);
+            }
+            while (part.Next is not null);
+        });
+    }
+
+    // Reads whenever there is more, and once more after the end
+    protected async Task<IReadOnlyList<string>> ReadWhileItRunsAsync(Guid id, Func<List<string>, Task> read)
+    {
+        var seen = new List<string>();
+        JobSummary job;
+
+        do
+        {
+            job = await WaitForAsync(
+                id, state => state.Status is not JobStatus.Running || state.Completed > seen.Count);
+            await read(seen);
+        }
+        while (job.Status is JobStatus.Running);
+
+        return seen;
+    }
+
     protected async Task<IReadOnlyList<JobPage>> PagesOfAsync(Guid id)
     {
         await using var session = NewSession();

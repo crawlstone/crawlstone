@@ -14,7 +14,7 @@ public class AppendToBatchTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
         var held = new HeldPages(expected: 1);
         var site = NewSite();
         site.Answer = held.AnswerAsync;
-        var id = await StartedAsync(Batches, new { urls = site.Urls(2) }, key);
+        var id = await StartedAsync(Batches, new { urls = site.Urls(2), maxConcurrency = 1 }, key);
 
         // Act
         var result = await StartAsync(Batches, new { urls = site.Urls(4), appendToId = id }, key);

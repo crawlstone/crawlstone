@@ -83,13 +83,14 @@ public static class JobsRegistration
             .Index(progress => progress.Status)
             .Index(progress => progress.PagesExpireAt!);
 
-        // The last but one finds the next pages of a job without sorting all that wait
+        // With `Attempts` it finds the next pages of a job without sorting all that wait
         options.Schema
             .For<JobPage>()
             .UniqueIndex(UniqueIndexType.Computed, page => page.JobId, page => page.UrlKey)
             .Index(page => new { page.JobId, page.FinalKey })
             .Index(page => new { page.JobId, page.State, page.Attempts, page.Ordinal })
-            .Index(page => new { page.JobId, page.Ordinal });
+            .Index(page => new { page.JobId, page.Ordinal })
+            .Index(page => new { page.JobId, page.Place });
 
         options.Schema.For<JobStartFingerprint>();
         options.Schema.For<WebhookLane>();

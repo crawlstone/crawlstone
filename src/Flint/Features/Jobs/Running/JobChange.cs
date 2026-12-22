@@ -57,14 +57,18 @@ public sealed class JobChange(
         Progress = Progress.WithNew(page.State);
     }
 
-    /// <summary>The page as it is now, on its way from the state it still has to another one.</summary>
+    /// <summary>
+    /// The page as it is now, on its way from the state it still has to another one. A completed one stays that, and
+    /// gets the next place among them: the lock goes after the commit, so whoever sees a place sees all before it.
+    /// </summary>
     public void Move(JobPage page, JobPageState state)
     {
         Progress = Progress.Moved(page.State, state);
 
         _pages[page.Id] = page with
         {
-            State = state
+            State = state,
+            Place = state is JobPageState.Completed ? Progress.Completed : null
         };
 
         if (state is JobPageState.Completed or JobPageState.Failed) Tell(WebhookEvent.Page, page.Id);

@@ -17,10 +17,10 @@ internal static class ListRules
 
     public static string CursorOf(Guid id) => Base64Url.EncodeToString(id.ToByteArray(bigEndian: true));
 
-    public static string CursorOf(int ordinal)
+    public static string CursorOf(int place)
     {
         var bytes = new byte[sizeof(int)];
-        BinaryPrimitives.WriteInt32BigEndian(bytes, ordinal);
+        BinaryPrimitives.WriteInt32BigEndian(bytes, place);
 
         return Base64Url.EncodeToString(bytes);
     }
@@ -30,7 +30,7 @@ internal static class ListRules
             ? null
             : new Guid(BytesOf(cursor, 16), bigEndian: true);
 
-    public static int? OrdinalOf(string? cursor) =>
+    public static int? PlaceOf(string? cursor) =>
         cursor is null
             ? null
             : BinaryPrimitives.ReadInt32BigEndian(BytesOf(cursor, sizeof(int)));

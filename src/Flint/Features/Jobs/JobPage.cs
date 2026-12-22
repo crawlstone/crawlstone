@@ -12,6 +12,9 @@ public sealed record JobPage
     // In order of discovery, from 1
     public required int Ordinal { get; init; }
 
+    // Among the completed ones, from 1 without gaps in the order they came to it; null for every other page
+    public int? Place { get; init; }
+
     public required Uri Url { get; init; }
 
     // What makes two addresses of a job the same page, see `PageKey`

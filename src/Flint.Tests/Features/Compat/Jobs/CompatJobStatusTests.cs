@@ -17,7 +17,7 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         var key = await IssueKeyAsync(Job.KeyName);
         var site = NewSite();
         site.Answer = FailOn("/2", ErrorCode.TlsFailed);
-        var id = await EndedAsync(Batches, new { urls = site.Urls(3) }, key);
+        var id = await EndedAsync(Batches, new { urls = site.Urls(3), maxConcurrency = 1 }, key);
 
         // Act
         var result = await GetAsync($"{Batches}/{id}", key);
@@ -83,7 +83,7 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         var key = await IssueKeyAsync(Job.KeyName);
         var site = NewSite();
         site.Answer = FailOn("/50", ErrorCode.TlsFailed);
-        var id = await EndedAsync(Batches, new { urls = site.Urls(202) }, key);
+        var id = await EndedAsync(Batches, new { urls = site.Urls(202), maxConcurrency = 1 }, key);
 
         // Act
         var parts = await FollowAsync($"{Batches}/{id}", key);
@@ -102,7 +102,7 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         var large = new string('x', 6_000_000);
         var site = NewSite();
         site.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url, markdown: large));
-        var id = await EndedAsync(Batches, new { urls = site.Urls(3) }, key);
+        var id = await EndedAsync(Batches, new { urls = site.Urls(3), maxConcurrency = 1 }, key);
 
         // Act
         var parts = await FollowAsync($"{Batches}/{id}", key);

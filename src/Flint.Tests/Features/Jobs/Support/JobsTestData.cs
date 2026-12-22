@@ -16,5 +16,7 @@ public class JobsTestData(Faker faker) : ITestData<JobsTestData>
 
     public string Text { get; } = $"Zirbenholz {faker.Random.AlphaNumeric(8)}";
 
+    public int Seed { get; } = faker.Random.Int();
+
     public static JobsTestData Create(Faker faker) => new(faker);
 }
