@@ -43,7 +43,8 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         var tried = page with
         {
             DurationMs = (long)outcome.Duration.TotalMilliseconds,
-            FetchedAt = time.GetUtcNow()
+            FetchedAt = time.GetUtcNow(),
+            Starts = 0
         };
 
         if (outcome.Error is { } error)

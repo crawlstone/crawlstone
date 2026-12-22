@@ -25,6 +25,9 @@ public sealed record JobPage
     // How often it was tried and failed
     public int Attempts { get; init; }
 
+    // How often it was begun without coming to any end since, see `PageStarts`
+    public int Starts { get; init; }
+
     public int? StatusCode { get; init; }
 
     public string? Title { get; init; }

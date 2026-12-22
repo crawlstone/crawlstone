@@ -9,8 +9,8 @@ using Marten;
 namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
-    RunningPages running, PageSlots slots, JobRequests requests, IScraper scraper, PageFinisher finisher,
-    IDocumentStore store, NetworkClock clock)
+    RunningPages running, PageSlots slots, PageStarts starts, JobRequests requests, IScraper scraper,
+    PageFinisher finisher, IDocumentStore store, NetworkClock clock)
     : IPageRunner
 {
     // On top of the request's own timeout, for a scrape that doesn't keep to it
@@ -22,23 +22,13 @@ internal sealed class PageRunner(
 
         try
         {
-            using var slot = await slots.EnterAsync(page.Token);
-            await ScrapeAsync(message, page.Token);
+            var work = await FindWorkAsync(message, page.Token);
+            if (work is not null) await RunAsync(work, page.Token);
         }
         catch (OperationCanceledException) when (page.IsCancelled)
         {
             // Whoever cancelled the job has settled its pages
         }
-    }
-
-    // No transaction is open while the page is fetched
-    private async Task ScrapeAsync(ScrapeJobPage message, CancellationToken cancellationToken)
-    {
-        var work = await FindWorkAsync(message, cancellationToken);
-        if (work is null) return;
-
-        var outcome = await ScrapeAsync(work, cancellationToken);
-        await finisher.FinishAsync(message.JobId, message.PageId, outcome, cancellationToken);
     }
 
     // Null when the page is done with or the job is over
@@ -49,19 +39,59 @@ internal sealed class PageRunner(
         var job = await session.LoadAsync<Job>(message.JobId, cancellationToken);
         if (page is not { State: JobPageState.Dispatched } || job is not { Status: JobStatus.Running }) return null;
 
-        return new PageWork(job, page.Url);
+        return new PageWork(job, page);
     }
 
-    private async Task<PageOutcome> ScrapeAsync(PageWork work, CancellationToken cancellationToken)
+    private async Task RunAsync(PageWork work, CancellationToken cancellationToken)
     {
-        var start = clock.Now;
-        using var span = JobsTelemetry.StartPage(work.Url);
+        if (work.Page.Starts >= PageStarts.Most)
+        {
+            await FinishAsync(work, PageOutcome.EndsFlint, cancellationToken);
+            return;
+        }
+
+        ScrapeRequest request;
 
         try
         {
-            var request = requests
+            request = requests
                 .OptionsOf(work.Job)
-                .For(work.Url);
+                .For(work.Page.Url);
+        }
+        catch (FlintException exception)
+        {
+            // The key to the job's request is lost, and its pages must end all the same
+            await FinishAsync(work, new PageOutcome(Result: null, exception.Error, TimeSpan.Zero), cancellationToken);
+            return;
+        }
+
+        using var slot = await slots.EnterAsync(cancellationToken);
+        await starts.CountAsync(work.Page.Id, cancellationToken);
+
+        try
+        {
+            var outcome = await ScrapeAsync(work, request, cancellationToken);
+            await FinishAsync(work, outcome, cancellationToken);
+        }
+        catch
+        {
+            await starts.UndoAsync(work.Page.Id);
+            throw;
+        }
+    }
+
+    private Task FinishAsync(PageWork work, PageOutcome outcome, CancellationToken cancellationToken) =>
+        finisher.FinishAsync(work.Job.Id, work.Page.Id, outcome, cancellationToken);
+
+    // No transaction is open while the page is fetched
+    private async Task<PageOutcome> ScrapeAsync(
+        PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
+    {
+        var start = clock.Now;
+        using var span = JobsTelemetry.StartPage(work.Page.Url);
+
+        try
+        {
             var result = await ScrapeAsync(request, work.Caller, cancellationToken);
 
             return new PageOutcome(result, Error: null, clock.Since(start));
