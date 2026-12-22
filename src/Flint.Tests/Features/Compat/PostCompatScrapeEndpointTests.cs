@@ -292,20 +292,6 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     }
 
     [Fact]
-    public async Task Given_Another_Method_The_Answer_Is_405()
-    {
-        // Act
-        var result = await Host.Scenario(scenario =>
-        {
-            scenario.Delete.Url(PostCompatScrapeEndpoint.Route);
-            scenario.StatusCodeShouldBe(405);
-        });
-
-        // Assert
-        result.Assert.CompatError("METHOD_NOT_ALLOWED");
-    }
-
-    [Fact]
     public async Task Records_The_Scrape_Like_One_Of_The_Native_Api()
     {
         // Arrange

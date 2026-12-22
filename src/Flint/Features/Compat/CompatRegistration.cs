@@ -19,6 +19,10 @@ public static class CompatRegistration
     extension(WebApplication app)
     {
         // The facade's minimal API routes, which Wolverine does not discover
-        public WebApplication MapCompat() => app;
+        public WebApplication MapCompat()
+        {
+            app.MapUnsupportedRoutes();
+            return app;
+        }
     }
 }

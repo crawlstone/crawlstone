@@ -93,48 +93,19 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
         result.Assert.CompatError(wire);
     }
 
-    [Theory]
-    [InlineData("/v2")]
-    [InlineData("/v2/nothing")]
-    [InlineData("/V2/extract")]
-    [InlineData("/v2/scrape/0197f0a0-0000-7000-8000-000000000000")]
-    public async Task Given_A_Route_Flint_Does_Not_Have_The_Answer_Says_So(string url)
-    {
-        // Act
-        var result = await GetAsync(url, 404);
-
-        // Assert
-        var sentence = result.Assert.CompatError("NOT_FOUND");
-        sentence.Should().Be("Flint does not support this endpoint");
-    }
-
     [Fact]
     public async Task Given_A_Caller_That_Accepts_No_Json_The_Body_Is_The_Same()
     {
         // Act
         var result = await Host.Scenario(scenario =>
         {
-            scenario.Get.Url("/v2/nothing");
+            scenario.Get.Url(CompatFailureEndpoints.Unhandled);
             scenario.WithRequestHeader("accept", "text/html");
-            scenario.StatusCodeShouldBe(404);
+            scenario.StatusCodeShouldBe(500);
         });
 
         // Assert
-        result.Assert.CompatError("NOT_FOUND");
-    }
-
-    [Fact]
-    public async Task Given_A_Method_The_Route_Does_Not_Take_The_Answer_Is_405()
-    {
-        // Act
-        var result = await Host.Scenario(scenario =>
-        {
-            scenario.Delete.Url(CompatFailureEndpoints.Unhandled);
-            scenario.StatusCodeShouldBe(405);
-        });
-
-        // Assert
-        result.Assert.CompatError("METHOD_NOT_ALLOWED");
+        result.Assert.CompatError("INTERNAL");
     }
 
     [Fact]

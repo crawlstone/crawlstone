@@ -23,7 +23,7 @@ public static class CompatFailureEndpoints
     [WolverineGet("/v2/test/problem/{code}")]
     public static string Fail(ErrorCode code) => ProblemEndpoints.Fail(code);
 
-    [WolverineGet("/v2/test/status/{status}")]
+    [WolverineGet("/v2/test/status/{status:int}")]
     public static IResult GetStatus(int status) => Results.StatusCode(status);
 
     // As Kestrel refuses a body
