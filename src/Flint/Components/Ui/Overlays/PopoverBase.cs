@@ -143,14 +143,20 @@ public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
     /// <summary>Moves focus into the open popup, to its first control or else the popup itself.</summary>
     protected Task FocusInsidePopupAsync() => Overlay.FocusInsideAsync(Popup);
 
+    /// <summary>Lets the arrows on the trigger inside this element open the popup in the browser, at once.</summary>
+    protected Task OpenOnArrowsAsync(ElementReference root) => Overlay.OpenOnArrowsAsync(root, Popup);
+
     /// <summary>Closes the popup once focus moves to an element outside it.</summary>
     protected Task CloseOnFocusOutAsync() => Overlay.CloseOnFocusOutAsync(Popup);
 
     // The toggle event carries no state, so the browser is asked; when it cannot answer, the state stays as it is
     protected async Task OnToggledAsync()
     {
+        var changes = _changes;
         var asked = await Overlay.IsPopoverOpenAsync(Popup);
-        if (asked is not { } open || open == _shown) return;
+
+        // Closed meanwhile, as by a click on an entry: the answer is old, and the close raises an event of its own
+        if (changes != _changes || asked is not { } open || open == _shown) return;
 
         var changed = TakeState(open);
         if (changed) await OpenChanged.InvokeAsync(open);

@@ -916,6 +916,62 @@ public class DropdownMenuTests : OverlaysTestBase
     }
 
     [Fact]
+    public void Given_A_Menu_The_Browser_Moves_Focus_Into_It_As_It_Opens()
+    {
+        // Act
+        var cut = RenderMenu(MenuItems(Overlays.MenuActions));
+
+        // Assert
+        cut.Find("[role=menu]").HasAttribute("autofocus").Should().BeTrue();
+        Overlay.VerifyInvoke("openOnArrows");
+    }
+
+    [Theory]
+    [InlineData("Enter", "ArrowDown", false)]
+    [InlineData("Enter", "End", true)]
+    [InlineData(" ", "ArrowUp", true)]
+    public async Task Given_A_Key_In_The_Menu_Before_The_News_That_It_Opened_It_Moves_On_From_Where_It_Opens(
+        string opening, string key, bool isLast)
+    {
+        // Arrange
+        var cut = RenderMenu(MenuItems(Overlays.MenuActions));
+        var expected = isLast ? Overlays.MenuActions.Count - 1 : 1;
+        var item = cut.FindAll("[role=menuitem]")[expected].ReferenceId;
+        GivenThePopoverIs(open: true);
+        await cut.TypeOnTriggerAsync(opening);
+        await cut.Find("[role=menu]").KeyDownAsync(new KeyboardEventArgs { Key = key });
+
+        // Act
+        await cut.Find("[role=menu]").TriggerEventAsync("ontoggle", EventArgs.Empty);
+
+        // Assert
+        cut.ActiveItemText().Should().Be(Overlays.MenuActions[expected]);
+        JSInterop.Assert.LastFocusOn(item);
+    }
+
+    [Fact]
+    public async Task Given_A_Click_On_An_Item_Before_The_News_That_The_Menu_Opened_It_Stays_Closed()
+    {
+        // Arrange
+        List<bool> changes = [];
+        var asking = Overlay.Setup<bool>("isPopoverOpen", _ => true);
+        var cut = RenderMenu(
+            MenuItems(Overlays.MenuActions),
+            menu => menu.Add(dropdown => dropdown.OpenChanged, (bool open) => changes.Add(open)));
+
+        var toggle = cut.Find("[role=menu]").TriggerEventAsync("ontoggle", EventArgs.Empty);
+        await cut.Find("[role=menuitem]").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => asking.SetResult(true));
+        await toggle;
+
+        // Assert
+        changes.Should().BeEmpty();
+        cut.Find("button").GetAttribute("aria-expanded").Should().Be("false");
+    }
+
+    [Fact]
     public async Task Given_The_Focused_Item_Is_Gone_From_The_Page_A_Key_Fails_Nothing()
     {
         // Arrange

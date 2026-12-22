@@ -49,6 +49,13 @@ internal sealed class OverlayModule(IJSRuntime js) : JsModule(js, ModulePath)
     /// </summary>
     public Task FocusInsideAsync(ElementReference element) => InvokeVoidAsync("focusInside", element);
 
+    /// <summary>
+    /// Shows the popover as ArrowDown or ArrowUp is pressed on its trigger, any control of the root outside it; a
+    /// second call does nothing.
+    /// </summary>
+    public Task OpenOnArrowsAsync(ElementReference root, ElementReference popover) =>
+        InvokeVoidAsync("openOnArrows", root, popover);
+
     /// <summary>Closes the open popover once focus moves to an element outside it.</summary>
     public Task CloseOnFocusOutAsync(ElementReference popover) => InvokeVoidAsync("closeOnFocusOut", popover);
 

@@ -142,6 +142,27 @@ async function palettes(page) {
     });
 }
 
+// Two keys with no round trip between them: the menu takes the second one, and the table behind it never scrolls
+async function menuKeys(page) {
+    const trigger = button(page, "Proxy actions");
+    const active = () => page.evaluate(() => document.activeElement.textContent.trim());
+    for (const [opening, key, expected] of [
+        ["Enter", "End", "Forget"], ["Enter", "ArrowDown", "Disable"], ["Space", "End", "Forget"],
+        ["ArrowDown", "End", "Forget"], ["ArrowDown", "ArrowDown", "Disable"], ["ArrowUp", "Home", "Test"]
+    ]) {
+        await trigger.focus();
+        const top = await page.evaluate(() => document.scrollingElement.scrollTop);
+        await page.keyboard.press(opening);
+        await page.keyboard.press(key);
+        await settle(page, line);
+        const now = await page.evaluate(() => document.scrollingElement.scrollTop);
+        const name = `${line.delay} ms, ${opening} then ${key} goes to ${expected} and scrolls nothing`;
+        all.check(name, await active() === expected && now === top, `on "${await active()}", scrolled ${now - top}`);
+        await page.keyboard.press("Escape");
+        await settle(page, line);
+    }
+}
+
 // A key of a menu whose page is left in the same moment moves the focus to an entry that is gone
 async function goneMenus(page) {
     await button(page, "Proxy actions").click();
@@ -161,7 +182,7 @@ async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
 
     for (line.delay of delays) {
-        const parts = { buttons, others, forms, menus, palettes, goneMenus };
+        const parts = { buttons, others, forms, menus, palettes, menuKeys, goneMenus };
         // Side by side, each on a page of its own
         await Promise.all(Object.entries(parts).map(async ([name, part]) => {
             const page = await openPage(browser, line, "/dev/ui", page => button(page, "Save limits"));

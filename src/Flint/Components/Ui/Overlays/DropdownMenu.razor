@@ -10,10 +10,12 @@
      style="@AnchorStyle"
      @onkeydown="OnTriggerKeyDownAsync">
     @Trigger?.Invoke(TriggerAttributes)
+    @* autofocus: the browser moves focus into the menu as it opens it, so the next key is the menu's, not the page's *@
     <div @ref="Popup"
          id="@PopupId"
          class="dropdown-menu-content"
          popover="auto"
+         autofocus
          role="menu"
          aria-labelledby="@TriggerId"
          tabindex="-1"

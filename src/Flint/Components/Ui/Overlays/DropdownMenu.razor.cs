@@ -104,6 +104,7 @@ public partial class DropdownMenu : PopoverBase
         await TriggerPreventedKeys.SetAsync(_root, KeysOnTrigger);
         await MenuPreventedKeys.SetAsync(Popup, MenuKeys);
         await Pointer.WatchAsync(Popup);
+        await OpenOnArrowsAsync(_root);
         await base.OnAfterRenderAsync(firstRender);
         await KeepFocusOnActiveAsync();
     }
@@ -115,7 +116,8 @@ public partial class DropdownMenu : PopoverBase
         _opening = false;
         if (open)
         {
-            await FocusOnOpenAsync(focus);
+            // A key in the menu may have come before the news that it opened, and has moved the focus already
+            if (_active is null) await FocusOnOpenAsync(focus);
             await MoveByKeysWhileOpeningAsync();
             return;
         }
@@ -223,8 +225,30 @@ public partial class DropdownMenu : PopoverBase
     }
 
     // Tab closes the menu here and keeps its default, which moves focus on (APG menu button)
-    private Task OnMenuKeyDownAsync(KeyboardEventArgs args) =>
-        args.KeyChord switch
+    private async Task OnMenuKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (_opening)
+        {
+            await OnKeyWhileOpeningAsync(args);
+            return;
+        }
+
+        await StartOnOpeningFocusAsync();
+        await MoveByKeyAsync(args.KeyChord);
+    }
+
+    // The browser shows the menu a round trip before the news of it arrives, and the key moves on from where it opens
+    private async Task StartOnOpeningFocusAsync()
+    {
+        if (_openingFocus == DropdownMenuFocus.Menu) return;
+
+        var focus = _openingFocus;
+        _openingFocus = DropdownMenuFocus.Menu;
+        await FocusOnOpenAsync(focus);
+    }
+
+    private Task MoveByKeyAsync(string key) =>
+        key switch
         {
             "ArrowDown" => FocusItemAsync(FirstOf(ItemsAroundActive())),
             "ArrowUp" => FocusItemAsync(LastOf(ItemsAroundActive())),
@@ -232,7 +256,7 @@ public partial class DropdownMenu : PopoverBase
             "End" => FocusItemAsync(LastOf(EnabledItems)),
             "Enter" or " " => SelectActiveAsync(),
             "Escape" or "Tab" => ClosePopupAsync(),
-            _ => FocusItemAsync(ItemStartingWith(args.KeyChord))
+            _ => FocusItemAsync(ItemStartingWith(key))
         };
 
     // An open menu takes the key as a move into it; a closed one opens and moves once it shows

@@ -16,6 +16,9 @@ const focusOrigins = new WeakMap();
 // The popovers that close as focus leaves them
 const closedOnFocusOut = new WeakSet();
 
+// The roots whose triggers open their popover with the arrows
+const openedOnArrows = new WeakSet();
+
 // The dialogs whose cancel event this module watches, so Escape leaves one that holds it open
 const escapeHeld = new WeakSet();
 
@@ -48,6 +51,20 @@ export function closeOnFocusOut(popover) {
         const outside = target && !popover.contains(target) && target.getAttribute("popovertarget") !== popover.id;
 
         if (outside && isPopoverOpen(popover)) popover.hidePopover();
+    });
+}
+
+// The arrows open a menu here, not after a round trip, in which the next key would scroll the page or a table. The
+// menu takes the focus as it opens, so that key is already its own
+export function openOnArrows(root, popover) {
+    if (!root || !popover || openedOnArrows.has(root)) return;
+
+    openedOnArrows.add(root);
+    root.addEventListener("keydown", event => {
+        const opens = (event.key === "ArrowDown" || event.key === "ArrowUp")
+            && !event.ctrlKey && !event.altKey && !event.metaKey;
+
+        if (opens && !popover.contains(event.target)) showPopover(popover);
     });
 }
 
