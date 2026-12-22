@@ -9,12 +9,20 @@
     @if (List.Latest.Count > 0)
     {
         <div class="job-deliveries-table">
-            <DataTable TItem="DeliveryRow" Items="List.Latest" Label="Webhook deliveries"
+            <DataTable TItem="DeliveryRow" Items="List.Latest" Label="Delivery list"
                        Density="DataTableDensity.Compact">
                 <Columns>
                     <DataTableColumn TItem="DeliveryRow" Title="Event">
                         <Template Context="row">
                             <span title="@row.Page?.AbsoluteUri">@EventOf(row)</span>
+                            @* At phone width, what the hidden columns say *@
+                            <span class="job-delivery-more">
+                                Tries: @row.Tries. @row.Answer.
+                                @if (row.NextTryAt is { } due)
+                                {
+                                    <span>Next try: @NextTry(due)</span>
+                                }
+                            </span>
                         </Template>
                     </DataTableColumn>
                     <DataTableColumn TItem="DeliveryRow" Title="State" Class="job-delivery-state">
@@ -35,14 +43,7 @@
                         <Template Context="row">
                             @if (row.NextTryAt is { } next)
                             {
-                                @if (next - Time.GetUtcNow() < TimeSpan.FromMinutes(1))
-                                {
-                                    <span>Shortly</span>
-                                }
-                                else
-                                {
-                                    <RelativeTime At="next" />
-                                }
+                                @NextTry(next)
                             }
                         </Template>
                     </DataTableColumn>
@@ -73,6 +74,18 @@
                 : $"{shown} {List.GivenUp:N0} given up.";
         }
     }
+
+    private RenderFragment NextTry(DateTimeOffset next) =>
+        @<text>
+            @if (next - Time.GetUtcNow() < TimeSpan.FromMinutes(1))
+            {
+                <span>Shortly</span>
+            }
+            else
+            {
+                <RelativeTime At="next" />
+            }
+        </text>;
 
     private static string EventOf(DeliveryRow row) =>
         row.Page is { } page

@@ -293,6 +293,12 @@ public sealed partial class JobDetailPage : IDisposable
         await LoadAsync();
     }
 
+    private void Act(JobDetails job)
+    {
+        if (job.IsRunning) _cancelling = true;
+        else _running = true;
+    }
+
     private void ShowStarted(Guid id)
     {
         _running = false;

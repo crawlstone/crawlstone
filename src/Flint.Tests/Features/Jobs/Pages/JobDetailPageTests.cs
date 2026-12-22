@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
@@ -545,6 +546,65 @@ public class JobDetailPageTests : ComponentTestBase
             + "for 24 hours. Its webhook isn't told, and events that still wait for it aren't sent.");
         _jobs.Cancelled.Select(cancel => (cancel.Job, cancel.By.Name)).Should().Equal((job.Id, "Anna Gruber"));
         cut.WaitForAssertion(() => ButtonNamed(cut, "Run again").Should().NotBeNull(), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_A_Cancelled_Job_The_Same_Button_Now_Runs_It_Again()
+    {
+        // Arrange
+        var cut = Show(Running);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        var button = cut.FindComponents<Button>().Single(found => found.Markup.Contains("Cancel job")).Instance;
+        await ButtonNamed(cut, "Cancel job").ClickAsync();
+
+        // Act
+        await cut.Find(".dialog-footer button[data-variant=destructive]").ClickAsync();
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.FindComponents<Button>()
+                .Single(found => found.Markup.Contains("Run again"))
+                .Instance.Should().BeSameAs(button),
+            Timeouts.Render);
+    }
+
+    [Fact]
+    public void Given_A_Job_With_A_Webhook_Its_Landmarks_Have_Names_Of_Their_Own()
+    {
+        // Arrange
+        _jobs.Deliveries = new DeliveryList(
+            [new DeliveryRow(1, WebhookEvent.Started, null, WebhookDeliveryState.Delivered, 1, "Delivered", null)],
+            1, 0);
+
+        // Act
+        var cut = Show(Running with { HasWebhook = true });
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.FindAll(".data-table").Select(table => table.GetAttribute("aria-label"))
+                .Should().Equal("Page list", "Delivery list"),
+            Timeouts.Render);
+    }
+
+    [Fact]
+    public void Given_A_Delivery_To_Be_Tried_Again_A_Line_Under_The_Event_Tells_It_For_Phones()
+    {
+        // Arrange
+        var next = JobDetailsFake.Start + TimeSpan.FromMinutes(5.5);
+        _jobs.Deliveries = new DeliveryList(
+            [new DeliveryRow(1, WebhookEvent.Started, null, WebhookDeliveryState.Pending, 2, "Answered HTTP 503",
+                next)],
+            1, 0);
+
+        // Act
+        var cut = Show(Running with { HasWebhook = true });
+
+        // Assert
+        cut.WaitForAssertion(
+            () => string.Join(' ', cut.Find(".job-delivery-more").TextContent
+                    .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+                .Should().Be("Tries: 2. Answered HTTP 503. Next try: Shortly"),
+            Timeouts.Render);
     }
 
     [Fact]

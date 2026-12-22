@@ -29,10 +29,20 @@
     }
 }
 
-/* On a phone the event and its state are what is left room for */
+.job-deliveries ::deep .job-delivery-more {
+    display: none;
+}
+
+/* On a phone two columns are what is left room for, and the rest goes under the event */
 @media (max-width: 34rem) {
     .job-deliveries ::deep .job-delivery-answer,
     .job-deliveries ::deep col:nth-child(4) {
         display: none;
+    }
+
+    .job-deliveries ::deep .job-delivery-more {
+        display: block;
+        color: var(--muted-foreground);
+        white-space: normal;
     }
 }

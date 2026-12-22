@@ -38,14 +38,10 @@ else
     var job = _job;
     <PageHeader Title="@TitleOf(job)">
         <Actions>
-            @if (job.IsRunning)
-            {
-                <Button Variant="ButtonVariant.Outline" OnClick="() => _cancelling = true">Cancel job</Button>
-            }
-            else
-            {
-                <Button Variant="ButtonVariant.Outline" OnClick="() => _running = true">Run again</Button>
-            }
+            @* One element whose words change, so a dialog can give focus back to it *@
+            <Button Variant="ButtonVariant.Outline" OnClick="() => Act(job)">
+                @(job.IsRunning ? "Cancel job" : "Run again")
+            </Button>
             <DropdownMenu Items="Overflow">
                 <Trigger>
                     <IconButton Icon="IconName.Ellipsis" Label="More actions" Variant="ButtonVariant.Outline"
