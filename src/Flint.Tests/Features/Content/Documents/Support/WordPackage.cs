@@ -1,0 +1,76 @@
+using System.IO.Compression;
+using System.Text;
+
+namespace Flint.Tests.Features.Content.Documents.Support;
+
+// The least a Word document is made of, each part of which a test may put otherwise than Word does
+public sealed class WordPackage
+{
+    public const string MainType =
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
+
+    public const string RelationshipTypes = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+    private const string Package = "http://schemas.openxmlformats.org/package/2006";
+
+    public required string Document { get; init; }
+
+    // Of the main part, to pictures and other parts
+    public string Relationships { get; init; } = "";
+
+    public string Name { get; init; } = "word/document.xml";
+
+    // How the content types name the main part
+    public string Declaration { get; init; } = $"<Override PartName=\"/word/document.xml\" ContentType=\"{MainType}\"/>";
+
+    // A part may lie in the zip in several files, one after the other
+    public int Pieces { get; init; } = 1;
+
+    public byte[] Build()
+    {
+        using var file = new MemoryStream();
+
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
+        {
+            Add(
+                zip,
+                "[Content_Types].xml",
+                $"<Types xmlns=\"{Package}/content-types\">"
+                + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+                + $"{Declaration}</Types>");
+            Add(
+                zip,
+                "_rels/.rels",
+                $"<Relationships xmlns=\"{Package}/relationships\"><Relationship Id=\"r1\" "
+                + $"Type=\"{RelationshipTypes}/officeDocument\" Target=\"{Name}\"/></Relationships>");
+            Add(
+                zip,
+                "word/_rels/document.xml.rels",
+                $"<Relationships xmlns=\"{Package}/relationships\">{Relationships}</Relationships>");
+            AddDocument(zip);
+        }
+
+        return file.ToArray();
+    }
+
+    private void AddDocument(ZipArchive zip)
+    {
+        if (Pieces == 1)
+        {
+            Add(zip, Name, Document);
+            return;
+        }
+
+        foreach (var (piece, text) in Document.Chunk(Document.Length / Pieces + 1).Index())
+        {
+            var last = piece == Pieces - 1 ? ".last" : "";
+            Add(zip, $"{Name}/[{piece}]{last}.piece", new string(text));
+        }
+    }
+
+    private static void Add(ZipArchive zip, string name, string content)
+    {
+        using var entry = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
+        entry.Write(Encoding.UTF8.GetBytes(content));
+    }
+}

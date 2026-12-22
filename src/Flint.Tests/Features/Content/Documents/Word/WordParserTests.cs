@@ -198,6 +198,28 @@ public class WordParserTests : UnitTestBase
         metadata.Author.Should().Be("Jo Example");
     }
 
+    [Fact]
+    public void Given_Parts_That_Are_No_Xml_They_Are_Passed_By()
+    {
+        // Arrange
+        var document = WordSources.Of(AddPictureAndPage, WordSources.Text("Text"));
+
+        // Act
+        var markdown = Parse(document).Markdown;
+
+        // Assert
+        markdown.Should().Be("Text\n");
+    }
+
+    private static void AddPictureAndPage(MainDocumentPart main)
+    {
+        using var picture = new MemoryStream([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+        using var page = new MemoryStream("<!doctype html><p>One<br><p>Two"u8.ToArray());
+
+        main.AddImagePart(ImagePartType.Png).FeedData(picture);
+        main.AddAlternativeFormatImportPart(AlternativeFormatImportPartType.Html).FeedData(page);
+    }
+
     private static void AddNoteAndHead(MainDocumentPart main)
     {
         var note = new Footnote(WordSources.Text("With the valve."))

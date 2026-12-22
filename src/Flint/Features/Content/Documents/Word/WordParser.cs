@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.IO.Packaging;
 using System.Xml;
 using DocumentFormat.OpenXml.Packaging;
 using Flint.Infrastructure.Errors;
@@ -20,14 +21,20 @@ public static class WordParser
 
     public static ParsedDocument Parse(Stream body)
     {
-        CheckParts(body);
+        CheckSize(body);
 
         var settings = new OpenSettings
         {
             MaxCharactersInPart = MaxPartCharacters
         };
 
-        using var document = WordprocessingDocument.Open(body, isEditable: false, settings);
+        using var package = Package.Open(body, FileMode.Open, FileAccess.Read);
+        foreach (var part in package.GetParts())
+        {
+            CheckPart(part);
+        }
+
+        using var document = WordprocessingDocument.Open(package, settings);
         var main = document.MainDocumentPart;
         if (main?.Document?.Body is not { } content) throw Failed(ErrorCode.Unprocessable, "The document has no text.");
 
@@ -37,33 +44,34 @@ public static class WordParser
         return new ParsedDocument(html.ToString(), MetadataOf(document, main), []);
     }
 
-    private static void CheckParts(Stream body)
+    private static void CheckSize(Stream body)
     {
         using var zip = new ZipArchive(body, ZipArchiveMode.Read, leaveOpen: true);
-        var isLong = zip.Entries.Any(entry => IsXml(entry) && entry.Length > MaxPartCharacters);
-        if (isLong || zip.Entries.Sum(entry => entry.Length) > MaxUnpackedBytes)
-            throw Failed(ErrorCode.TooLarge, "The document is too large once it is unpacked.");
-
-        foreach (var entry in zip.Entries.Where(IsXml))
-        {
-            CheckDepth(entry);
-        }
+        if (zip.Entries.Sum(entry => entry.Length) > MaxUnpackedBytes) throw TooLarge();
 
         body.Position = 0;
     }
 
-    private static void CheckDepth(ZipArchiveEntry entry)
+    // Neither the name nor the type of a part tells: the SDK reads the document itself whatever type it is given
+    private static void CheckPart(PackagePart part)
     {
-        using var part = entry.Open();
-        using var xml = XmlReader.Create(part);
-
-        while (xml.Read())
+        try
         {
-            if (xml.Depth > MaxDepth) throw Failed(ErrorCode.Unprocessable, "The document is nested too deeply.");
+            using var stream = part.GetStream(FileMode.Open, FileAccess.Read);
+            using var xml = XmlReader.Create(stream);
+            var isLong = stream.Length > MaxPartCharacters;
+
+            while (xml.Read())
+            {
+                if (isLong) throw TooLarge();
+                if (xml.Depth > MaxDepth) throw Failed(ErrorCode.Unprocessable, "The document is nested too deeply.");
+            }
+        }
+        catch (Exception exception) when (exception is XmlException or InvalidDataException)
+        {
+            // A picture or the like, or damage that ends the reader of the SDK at the same place
         }
     }
-
-    private static bool IsXml(ZipArchiveEntry entry) => entry.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
 
     private static PageMetadata MetadataOf(WordprocessingDocument document, MainDocumentPart main)
     {
@@ -87,6 +95,9 @@ public static class WordParser
 
     private static string? Iso(DateTime? time) =>
         time?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+    private static FlintException TooLarge() =>
+        Failed(ErrorCode.TooLarge, "The document is too large once it is unpacked.");
 
     private static FlintException Failed(ErrorCode code, string message) => new(new FlintError(code, message));
 }

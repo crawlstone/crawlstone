@@ -1,15 +1,12 @@
-using System.IO.Compression;
-using System.Text;
-
 namespace Flint.Tests.Features.Content.Documents.Support;
 
 // Documents made to break, fill or hold up whatever reads them
 public static class HostileDocuments
 {
-    private const string Word =
-        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>{0}</w:body></w:document>";
+    private const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
-    private const string Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    public static string Word(string body) =>
+        $"<w:document xmlns:w=\"{WordNamespace}\"><w:body>{body}</w:body></w:document>";
 
     // A color made by a function that is made of itself; reading it overflows the stack
     public static byte[] LoopingFunction() =>
@@ -66,14 +63,16 @@ public static class HostileDocuments
 
     /// <summary>A Word document whose text is so many megabytes long once it is unpacked.</summary>
     public static byte[] PackedWord(int megabytes) =>
-        WordOf(string.Format(Word, $"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));
+        WordOf(Word($"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));
 
-    public static byte[] NestedWord(int depth)
+    public static byte[] NestedWord(int depth) => WordOf(NestedText(depth));
+
+    public static string NestedText(int depth)
     {
         var start = string.Concat(Enumerable.Repeat("<w:sdt><w:sdtContent>", depth));
         var end = string.Concat(Enumerable.Repeat("</w:sdtContent></w:sdt>", depth));
 
-        return WordOf(string.Format(Word, start + end));
+        return Word(start + end);
     }
 
     // Each entity is ten of the one before it, a billion in all
@@ -84,7 +83,7 @@ public static class HostileDocuments
             .Select(number => $"<!ENTITY e{number} \"{string.Concat(Enumerable.Repeat($"&e{number - 1};", 10))}\">");
         var type = $"<!DOCTYPE w:document [<!ENTITY e0 \"pump\">{string.Concat(entities)}]>";
 
-        return WordOf(type + string.Format(Word, "<w:p><w:r><w:t>&e9;</w:t></w:r></w:p>"));
+        return WordOf(type + Word("<w:p><w:r><w:t>&e9;</w:t></w:r></w:p>"));
     }
 
     /// <summary>A document whose template, picture and text of another file stand at an address.</summary>
@@ -92,42 +91,21 @@ public static class HostileDocuments
     {
         var parts = new[] { "image", "attachedTemplate", "aFChunk", "subDocument" }
             .Select((type, index) =>
-                $"<Relationship Id=\"r{index}\" Type=\"{Relationships}/{type}\" Target=\"{address}\" TargetMode=\"External\"/>");
+                $"<Relationship Id=\"r{index}\" Type=\"{WordPackage.RelationshipTypes}/{type}\" Target=\"{address}\" TargetMode=\"External\"/>");
 
         return WordOf(
-            string.Format(Word, "<w:p><w:r><w:t>Hello pump world</w:t></w:r></w:p>"),
+            Word("<w:p><w:r><w:t>Hello pump world</w:t></w:r></w:p>"),
             string.Concat(parts));
     }
 
     private static byte[] WordOf(string document, string relationships = "")
     {
-        const string package = "http://schemas.openxmlformats.org/package/2006";
-        using var file = new MemoryStream();
-
-        using (var zip = new ZipArchive(file, ZipArchiveMode.Create))
+        var package = new WordPackage
         {
-            Add(
-                "[Content_Types].xml",
-                $"<Types xmlns=\"{package}/content-types\">"
-                + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
-                + "<Override PartName=\"/word/document.xml\" ContentType="
-                + "\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>");
-            Add(
-                "_rels/.rels",
-                $"<Relationships xmlns=\"{package}/relationships\"><Relationship Id=\"r1\" "
-                + $"Type=\"{Relationships}/officeDocument\" Target=\"word/document.xml\"/></Relationships>");
-            Add(
-                "word/_rels/document.xml.rels",
-                $"<Relationships xmlns=\"{package}/relationships\">{relationships}</Relationships>");
-            Add("word/document.xml", document);
+            Document = document,
+            Relationships = relationships
+        };
 
-            void Add(string name, string content)
-            {
-                using var entry = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
-                entry.Write(Encoding.UTF8.GetBytes(content));
-            }
-        }
-
-        return file.ToArray();
+        return package.Build();
     }
 }

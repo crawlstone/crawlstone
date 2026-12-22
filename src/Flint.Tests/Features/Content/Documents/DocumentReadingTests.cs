@@ -203,6 +203,69 @@ public class DocumentReadingTests : UnitTestBase
             { "large", () => [.. "%PDF-"u8, .. new byte[ContentReader.MaxDocumentBytes]], ErrorCode.TooLarge }
         };
 
+    [Theory]
+    [InlineData("word/document.bin", "<Override PartName=\"/word/document.bin\" ContentType=\"{0}\"/>", 1)]
+    [InlineData("word/document", "<Override PartName=\"/word/document\" ContentType=\"{0}\"/>", 1)]
+    [InlineData("word/document.xml", "<Default Extension=\"xml\" ContentType=\"text/plain\"/>", 1)]
+    [InlineData("word/document.bin", "<Default Extension=\"BIN\" ContentType=\"{0}\"/>", 1)]
+    [InlineData("word/document.XML", "<Default Extension=\"xml\" ContentType=\"{0}\"/>", 1)]
+    [InlineData("word/document.xml", "<Default Extension=\"xml\" ContentType=\"{0}\"/>", 3)]
+    public async Task Given_A_Word_Document_That_Is_Nested_Too_Deeply_It_Is_Refused_Under_Any_Name_And_Type(
+        string name, string declaration, int pieces)
+    {
+        // Arrange
+        var word = new WordPackage
+        {
+            Name = name,
+            Pieces = pieces,
+            Document = HostileDocuments.NestedText(2_000),
+            Declaration = string.Format(declaration, WordPackage.MainType)
+        };
+
+        // Act
+        var error = await ErrorOfAsync(word.Build(), new DocumentOptions());
+
+        // Assert
+        error.Message.Should().Be("The document is nested too deeply.");
+    }
+
+    [Fact]
+    public async Task Given_A_Word_Document_Of_Another_Name_And_In_Pieces_It_Is_Read()
+    {
+        // Arrange
+        var word = new WordPackage
+        {
+            Name = "word/document.bin",
+            Pieces = 3,
+            Document = HostileDocuments.Word("<w:p><w:r><w:t>Hello pump world</w:t></w:r></w:p>"),
+            Declaration = $"<Default Extension=\"bin\" ContentType=\"{WordPackage.MainType}\"/>"
+        };
+
+        // Act
+        var content = await ReadAsync(word.Build());
+
+        // Assert
+        content.Markdown.Should().Be("Hello pump world\n");
+    }
+
+    [Fact]
+    public async Task Given_A_Long_Part_Of_Another_Name_It_Is_Too_Large()
+    {
+        // Arrange
+        var word = new WordPackage
+        {
+            Name = "word/document.bin",
+            Document = HostileDocuments.Word($"<w:p>{new string(' ', 70 * 1024 * 1024)}</w:p>"),
+            Declaration = $"<Default Extension=\"bin\" ContentType=\"{WordPackage.MainType}\"/>"
+        };
+
+        // Act
+        var error = await ErrorOfAsync(word.Build(), new DocumentOptions());
+
+        // Assert
+        error.Code.Should().Be(ErrorCode.TooLarge);
+    }
+
     [Fact]
     public async Task Given_A_Document_That_Takes_Too_Long_It_Is_Stopped_And_Its_Place_Is_Free()
     {
