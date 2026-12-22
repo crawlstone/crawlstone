@@ -1,0 +1,13 @@
+<figure class="screenshot">
+    <a href="@File.Url" target="_blank" rel="noopener">
+        <img src="@File.Url" alt="@Alt" loading="lazy" />
+    </a>
+</figure>
+
+@code {
+    [Parameter, EditorRequired]
+    public BlobLink File { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Alt { get; set; } = "";
+}

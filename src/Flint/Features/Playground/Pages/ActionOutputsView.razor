@@ -1,0 +1,58 @@
+@using Flint.Infrastructure.Json
+@using System.Text.Json
+
+@* What the actions of a scrape produced, by kind *@
+@if (IsEmpty)
+{
+    <EmptyState Text="The actions ran and left nothing to show." />
+}
+else
+{
+    <div class="outputs">
+        @for (var index = 0; index < Outputs.Screenshots.Count; index++)
+        {
+            var name = $"Screenshot {index + 1}";
+            <section>
+                <h3>@name</h3>
+                <Screenshot File="Outputs.Screenshots[index]" Alt="@name" />
+            </section>
+        }
+        @for (var index = 0; index < Outputs.Pdfs.Count; index++)
+        {
+            <section>
+                <h3>PDF @(index + 1)</h3>
+                <p><a href="@Outputs.Pdfs[index].Url" download>Download the PDF</a></p>
+            </section>
+        }
+        @for (var index = 0; index < Outputs.Scripts.Count; index++)
+        {
+            var name = $"Result of script {index + 1}";
+            <section>
+                <h3>@name</h3>
+                <ResultText Text="@Written(Outputs.Scripts[index].Value)" Label="@name" FileName="script.json" />
+            </section>
+        }
+        @for (var index = 0; index < Outputs.Scrapes.Count; index++)
+        {
+            var name = $"HTML {index + 1}";
+            <section>
+                <h3>@name</h3>
+                <p class="text-secondary"><OutsideLink Address="@Outputs.Scrapes[index].Url.AbsoluteUri" /></p>
+                <ResultText Text="@Outputs.Scrapes[index].Html" Label="@name" FileName="page.html" />
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ActionOutputs Outputs { get; set; } = null!;
+
+    private bool IsEmpty =>
+        Outputs is { Screenshots.Count: 0, Pdfs.Count: 0, Scripts.Count: 0, Scrapes.Count: 0 };
+
+    private static string Written(JsonElement? value) =>
+        value is null
+            ? "undefined"
+            : JsonSerializer.Serialize(value, FlintJson.Options);
+}

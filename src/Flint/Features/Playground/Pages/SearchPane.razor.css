@@ -1,0 +1,25 @@
+/* The line on top, the options left of the result; one below the other where two don't fit */
+.pane {
+    display: grid;
+    grid-template-columns: var(--popover-width) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+    padding-block-start: var(--space-4);
+}
+
+.pane > ::deep .bar {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 56rem) {
+    .pane {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.options {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-width: 0;
+}

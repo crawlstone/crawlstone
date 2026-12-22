@@ -1,0 +1,24 @@
+@* Whatever a page holds is shown as text here, never as markup *@
+<div class="result-text">
+    <div class="result-text-bar">
+        <p class="text-secondary text-muted">@Size</p>
+        @Actions
+        @if (CanCopy)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CopyAsync">
+                <Icon Name="IconName.Copy" />Copy
+            </Button>
+        }
+        <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="DownloadAsync">
+            <Icon Name="IconName.Download" />Download
+        </Button>
+    </div>
+    @if (Rendered is { } html)
+    {
+        <div class="result-text-rendered" role="region" aria-label="@Label" tabindex="0">@((MarkupString)html)</div>
+    }
+    else
+    {
+        <pre class="result-text-source" role="region" aria-label="@Label" tabindex="0">@Shown</pre>
+    }
+</div>

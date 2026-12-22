@@ -1,0 +1,46 @@
+@* The options few runs need: closed until somebody asks, one of them is set by a link, or one is wrong *@
+<div class="more">
+    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Class="more-toggle" OnClick="() => _isOpen = !_isOpen"
+            aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@BodyId">
+        <Icon Name="@(_isOpen ? IconName.ChevronDown : IconName.ChevronRight)" />
+        More options
+        @if (SetCount > 0)
+        {
+            <span class="text-muted">(@SetCount set)</span>
+        }
+    </Button>
+    <div class="more-body" id="@BodyId" hidden="@(!_isOpen)">
+        @if (_isOpen)
+        {
+            @ChildContent
+        }
+    </div>
+</div>
+
+@code {
+    private bool _isOpen;
+
+    private bool _wasWrong;
+
+    /// <summary>How many of these options differ from their default.</summary>
+    [Parameter, EditorRequired]
+    public int SetCount { get; set; }
+
+    /// <summary>One of the options was refused, so it has to be seen.</summary>
+    [Parameter]
+    public bool IsWrong { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    private string BodyId { get; } = ElementIds.Next("more-options");
+
+    protected override void OnInitialized() => _isOpen = SetCount > 0;
+
+    // Only as it turns wrong, so it can be closed again
+    protected override void OnParametersSet()
+    {
+        _isOpen = _isOpen || (IsWrong && !_wasWrong);
+        _wasWrong = IsWrong;
+    }
+}

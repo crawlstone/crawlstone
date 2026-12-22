@@ -1,0 +1,10 @@
+.screenshot {
+    max-height: var(--data-table-page-height);
+    overflow: auto;
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.screenshot img {
+    display: block;
+}

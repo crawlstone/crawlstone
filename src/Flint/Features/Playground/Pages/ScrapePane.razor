@@ -1,0 +1,20 @@
+<div class="pane">
+    <RunBar @ref="_bar" Label="Address" Verb="Scrape" Placeholder="example.com" MaxLength="FieldLimits.Address"
+            Value="@Draft.Url" ValueChanged="SetUrlAsync" Error="@_errors.GetValueOrDefault("url")"
+            IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel" Snippet="CreateSnippet" />
+
+    <ScrapeOptionsForm Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
+
+    <RunOutcome TResult="ScrapeResult" Run="Run" Doing="@PlaygroundWords.Doing(Run.Rung)" AfterCancel="@AfterCancel">
+        <ChildContent Context="result">
+            <ScrapeResultView Result="result" />
+        </ChildContent>
+        <Empty>
+            <EmptyState Icon="IconName.Terminal" Text="Enter an address and scrape it to see what Flint returns.">
+                <Action>
+                    <Button Variant="ButtonVariant.Outline" OnClick="UseExampleAsync">Use example.com</Button>
+                </Action>
+            </EmptyState>
+        </Empty>
+    </RunOutcome>
+</div>

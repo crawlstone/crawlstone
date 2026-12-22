@@ -1,0 +1,101 @@
+@* The fields one kind of action has *@
+@switch (Action.Kind)
+{
+    case ActionKind.Wait:
+        <FormField Label="Milliseconds" Error="@Error">
+            <Input Value="@Action.Milliseconds" ValueChanged="text => SetAsync(() => Action.Milliseconds = text!)"
+                   inputmode="numeric" maxlength="6" />
+        </FormField>
+        break;
+
+    case ActionKind.WaitFor:
+        @Selector("CSS selector", Error)
+        break;
+
+    case ActionKind.Click:
+        @Selector("CSS selector", Error)
+        @Whole("Click every match")
+        break;
+
+    case ActionKind.Type:
+        <FormField Label="Text" Error="@Error" Description="It stays out of the page's address and the request log.">
+            <Input Value="@Action.Text" ValueChanged="text => SetAsync(() => Action.Text = text!)"
+                   maxlength="@FieldLimits.LongText" autocomplete="off" />
+        </FormField>
+        @Selector("CSS selector of the field, if none has the focus", null)
+        break;
+
+    case ActionKind.Press:
+        <FormField Label="Key" Error="@Error">
+            <Input Value="@Action.Text" ValueChanged="text => SetAsync(() => Action.Text = text!)" Placeholder="Enter"
+                   maxlength="50" />
+        </FormField>
+        break;
+
+    case ActionKind.Scroll:
+        <FormField Label="Direction" Error="@Error">
+            <Select TValue="ScrollDirection" Items="Enum.GetValues<ScrollDirection>()" Value="Action.Direction"
+                    ValueChanged="direction => SetAsync(() => Action.Direction = direction)" />
+        </FormField>
+        @Whole("To the end")
+        @Selector("CSS selector of the area, if not the page", null)
+        break;
+
+    case ActionKind.Screenshot:
+        @Whole("Full page")
+        @Problem
+        break;
+
+    case ActionKind.Script:
+        <FormField Label="JavaScript" Error="@Error"
+                   Description="It stays out of the page's address and the request log.">
+            <Textarea Value="@Action.Text" ValueChanged="text => SetAsync(() => Action.Text = text!)" Rows="3"
+                      Class="mono" maxlength="@FieldLimits.LongText" spellcheck="false" />
+        </FormField>
+        break;
+
+    case ActionKind.Pdf:
+        @Whole("Landscape")
+        @Problem
+        break;
+
+    default:
+        @Problem
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ActionDraft Action { get; set; } = null!;
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private RenderFragment Problem =>
+        @<text>
+            @if (Error is not null)
+            {
+                <p role="alert">@Error</p>
+            }
+        </text>;
+
+    private RenderFragment Selector(string label, string? error) =>
+        @<FormField Label="@label" Error="@error">
+            <Input Value="@Action.Selector" ValueChanged="text => SetAsync(() => Action.Selector = text!)"
+                   maxlength="500" />
+        </FormField>;
+
+    private RenderFragment Whole(string label) =>
+        @<Checkbox Checked="Action.Whole" CheckedChanged="on => SetAsync(() => Action.Whole = on is true)">
+            @label
+        </Checkbox>;
+
+    private Task SetAsync(Action set)
+    {
+        set();
+        return OnChanged.InvokeAsync();
+    }
+}

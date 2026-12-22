@@ -1,0 +1,49 @@
+/* The buttons stand beside the control, under the line of its label, wherever an error ends */
+.bar {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.bar ::deep .bar-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.bar ::deep .bar-start,
+.bar-side {
+    margin-block-start: calc(var(--leading-base) + var(--space-2));
+}
+
+/* Wide enough for its spinner, so starting doesn't move the field's end */
+.bar ::deep .bar-start {
+    min-width: calc(var(--space-12) * 2 + var(--space-1));
+}
+
+.bar-side {
+    display: grid;
+}
+
+.bar-side > * ,
+.bar-side ::deep .bar-cancel {
+    grid-area: 1 / 1;
+}
+
+.bar-side[data-running] .bar-copy {
+    visibility: hidden;
+}
+
+@media (max-width: 40rem) {
+    .bar {
+        flex-wrap: wrap;
+    }
+
+    .bar ::deep .bar-field {
+        flex-basis: 100%;
+    }
+
+    .bar ::deep .bar-start,
+    .bar-side {
+        margin-block-start: 0;
+    }
+}

@@ -1,0 +1,78 @@
+<div class="pane">
+    <RunBar @ref="_bar" Label="Search for" Verb="Search" Placeholder="Words, as in any search engine"
+            MaxLength="FieldLimits.Query" Value="@Draft.Query" ValueChanged="text => SetAsync(() => Draft.Query = text)"
+            Error="@ErrorOf("query")" IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel"
+            Snippet="CreateSnippet" />
+
+    <div class="options">
+        <OptionChecks TValue="SearchSource" Label="Sources" Chosen="Draft.Sources" Text="source => source.ToString()"
+                      Error="@ErrorOf("sources")" OnChanged="ChangedAsync" />
+
+        <Checkbox Checked="Draft.ReadPages" CheckedChanged="on => SetAsync(() => Draft.ReadPages = on is true)">
+            Scrape the pages found
+        </Checkbox>
+
+        <FormField Label="Results per source" Error="@ErrorOf("limit")">
+            <Input Value="@Draft.Limit" ValueChanged="text => SetAsync(() => Draft.Limit = text!)" Placeholder="10"
+                   inputmode="numeric" maxlength="3" />
+        </FormField>
+
+        <FormField Label="Time" Error="@(Draft.Range == SearchDraft.CustomRange ? null : ErrorOf("timeRange"))">
+            <Select TValue="string" Items="Ranges" ItemText="PlaygroundWords.OfRange" Value="@Draft.Range"
+                    ValueChanged="range => SetAsync(() => Draft.Range = range)" />
+        </FormField>
+        @if (Draft.Range == SearchDraft.CustomRange)
+        {
+            <FormField Label="First day">
+                <Input Value="@Draft.From" ValueChanged="text => SetAsync(() => Draft.From = text!)"
+                       Placeholder="2026-01-31" maxlength="10" />
+            </FormField>
+            <FormField Label="Last day" Error="@ErrorOf("timeRange")">
+                <Input Value="@Draft.To" ValueChanged="text => SetAsync(() => Draft.To = text!)"
+                       Placeholder="2026-12-31" maxlength="10" />
+            </FormField>
+        }
+
+        <MoreOptions SetCount="DraftFields.CountMore(Draft)" IsWrong="MoreFields.Any(_errors.ContainsKey)">
+            <FormField Label="Country" Description="Two letters, such as at." Error="@ErrorOf("country")">
+                <Input Value="@Draft.Country" ValueChanged="text => SetAsync(() => Draft.Country = text!)"
+                       maxlength="2" />
+            </FormField>
+            <FormField Label="Language" Description="Such as de or de-AT." Error="@ErrorOf("language")">
+                <Input Value="@Draft.Language" ValueChanged="text => SetAsync(() => Draft.Language = text!)"
+                       maxlength="10" />
+            </FormField>
+            <FormField Label="Only these sites" Description="Host names, one per line." Error="@ErrorOf("includeDomains")">
+                <Textarea Value="@Draft.IncludeDomains"
+                          ValueChanged="text => SetAsync(() => Draft.IncludeDomains = text!)" Rows="2"
+                          maxlength="@FieldLimits.Lines" />
+            </FormField>
+            <FormField Label="Without these sites" Description="Host names, one per line."
+                       Error="@ErrorOf("excludeDomains")">
+                <Textarea Value="@Draft.ExcludeDomains"
+                          ValueChanged="text => SetAsync(() => Draft.ExcludeDomains = text!)" Rows="2"
+                          maxlength="@FieldLimits.Lines" />
+            </FormField>
+            <FormField Label="Timeout (ms)" Error="@ErrorOf("timeoutMs")">
+                <Input Value="@Draft.TimeoutMs" ValueChanged="text => SetAsync(() => Draft.TimeoutMs = text!)"
+                       Placeholder="60000" inputmode="numeric" maxlength="6" />
+            </FormField>
+            <Checkbox Checked="Draft.SafeSearch" CheckedChanged="on => SetAsync(() => Draft.SafeSearch = on is true)">
+                Leave out adult content
+            </Checkbox>
+        </MoreOptions>
+    </div>
+
+    <RunOutcome TResult="AnsweredSearch" Run="Run" Doing="@Doing">
+        <ChildContent Context="answered">
+            <SearchResultView Answered="answered" Duration="Run.Duration" OnScrape="OnScrape" />
+        </ChildContent>
+        <Empty>
+            <EmptyState Icon="IconName.Search" Text="Search the web to see what Flint returns.">
+                <Action>
+                    <Button Variant="ButtonVariant.Outline" OnClick="UseExampleAsync">Use an example</Button>
+                </Action>
+            </EmptyState>
+        </Empty>
+    </RunOutcome>
+</div>

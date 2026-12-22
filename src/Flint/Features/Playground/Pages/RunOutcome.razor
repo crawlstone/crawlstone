@@ -1,0 +1,32 @@
+@typeparam TResult where TResult : class
+
+@* The result side of a tab: nothing yet, under way, failed, cancelled or the result *@
+<section class="outcome" aria-label="Result" aria-busy="@(Run.IsRunning ? "true" : null)">
+    @* Always there, since a screen reader only tells of changes in a region it knows *@
+    <p class="sr-only" role="status">@Announcement</p>
+    @if (Run.IsRunning)
+    {
+        <p class="outcome-status">
+            <Spinner Decorative="true" />
+            <span class="outcome-doing">@Doing</span>
+            <span class="text-muted tabular-nums">@Seconds</span>
+        </p>
+        <Skeleton Lines="8" />
+    }
+    else if (Run.Failure is { } failure)
+    {
+        <RunProblem Failure="failure" />
+    }
+    else if (Run.IsCancelled)
+    {
+        <p class="outcome-cancelled">Cancelled after @PlaygroundWords.DurationOf(Run.Duration). @AfterCancel</p>
+    }
+    else if (Run.Result is { } result)
+    {
+        @ChildContent(result)
+    }
+    else
+    {
+        @Empty
+    }
+</section>

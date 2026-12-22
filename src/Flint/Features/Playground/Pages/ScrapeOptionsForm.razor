@@ -1,0 +1,121 @@
+@* What a scrape may be asked besides its address: the usual options first, the rest under "More options" *@
+<div class="options">
+    <OptionChecks TValue="ResultFormat" Label="Formats" Chosen="Draft.Formats" Text="PlaygroundWords.Of"
+                  Error="@ErrorOf("formats")" OnChanged="ChangedAsync" />
+    @if (Draft.Formats.Contains(ResultFormat.Screenshot))
+    {
+        <Checkbox Checked="Draft.FullPage" CheckedChanged="on => SetAsync(() => Draft.FullPage = on is true)">
+            Screenshot of the full page
+        </Checkbox>
+    }
+
+    <div class="options-switches">
+        <Checkbox Checked="Draft.MainOnly" CheckedChanged="on => SetAsync(() => Draft.MainOnly = on is true)">
+            Main content only
+        </Checkbox>
+        <Checkbox Checked="Draft.Mobile" CheckedChanged="on => SetAsync(() => Draft.Mobile = on is true)">
+            As a phone
+        </Checkbox>
+        <Checkbox Checked="Draft.Fresh" CheckedChanged="on => SetAsync(() => Draft.Fresh = on is true)">
+            Skip the cache
+        </Checkbox>
+    </div>
+
+    <FormField Label="Wait after loading (ms)" Error="@ErrorOf("browser.waitForMs")">
+        <Input Value="@Draft.WaitMs" ValueChanged="text => SetAsync(() => Draft.WaitMs = text!)" Placeholder="0"
+               inputmode="numeric" maxlength="6" />
+    </FormField>
+
+    <MoreOptions SetCount="DraftFields.CountMore(Draft)" IsWrong="IsMoreWrong">
+        <FormField Label="Use the browser" Error="@ErrorOf("browser.mode")">
+            <Select TValue="BrowserMode" Items="Enum.GetValues<BrowserMode>()" ItemText="PlaygroundWords.Of"
+                    Value="Draft.Mode" ValueChanged="mode => SetAsync(() => Draft.Mode = mode)" />
+        </FormField>
+        <FormField Label="Wait for an element" Description="A CSS selector, such as .prices."
+                   Error="@ErrorOf("browser.waitForSelector")">
+            <Input Value="@Draft.WaitFor" ValueChanged="text => SetAsync(() => Draft.WaitFor = text!)"
+                   maxlength="500" />
+        </FormField>
+        <FormField Label="Use a proxy">
+            <Select TValue="ProxyUse" Items="Enum.GetValues<ProxyUse>()" ItemText="PlaygroundWords.Of"
+                    Value="Draft.Proxy" ValueChanged="use => SetAsync(() => Draft.Proxy = use)" />
+        </FormField>
+        <FormField Label="Country" Description="Two letters, such as at." Error="@ErrorOf("request.country")">
+            <Input Value="@Draft.Country" ValueChanged="text => SetAsync(() => Draft.Country = text!)" maxlength="2" />
+        </FormField>
+        <FormField Label="Languages" Description="With commas between them, such as de-AT, en."
+                   Error="@ErrorOf("request.languages")">
+            <Input Value="@Draft.Languages" ValueChanged="text => SetAsync(() => Draft.Languages = text!)"
+                   maxlength="200" />
+        </FormField>
+        <FormField Label="Keep only" Description="CSS selectors, one per line." Error="@ErrorOf("content.include")">
+            <Textarea Value="@Draft.Include" ValueChanged="text => SetAsync(() => Draft.Include = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" />
+        </FormField>
+        <FormField Label="Leave out" Description="CSS selectors, one per line." Error="@ErrorOf("content.exclude")">
+            <Textarea Value="@Draft.Exclude" ValueChanged="text => SetAsync(() => Draft.Exclude = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" />
+        </FormField>
+        <FormField Label="Headers" Description="One per line, such as Accept: text/html. They stay out of the page's address."
+                   Error="@ErrorOf("request.headers")">
+            <Textarea Value="@Draft.Headers" ValueChanged="text => SetAsync(() => Draft.Headers = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" autocomplete="off" spellcheck="false" />
+        </FormField>
+        <FormField Label="Timeout (ms)" Error="@ErrorOf("request.timeoutMs")">
+            <Input Value="@Draft.TimeoutMs" ValueChanged="text => SetAsync(() => Draft.TimeoutMs = text!)"
+                   Placeholder="60000" inputmode="numeric" maxlength="6" />
+        </FormField>
+        <FormField Label="Pages read of a document" Error="@ErrorOf("documents.maxPages")">
+            <Input Value="@Draft.MaxPages" ValueChanged="text => SetAsync(() => Draft.MaxPages = text!)"
+                   Placeholder="All" inputmode="numeric" maxlength="6" />
+        </FormField>
+        <div class="options-switches">
+            <Checkbox Checked="Draft.BlockAds" CheckedChanged="on => SetAsync(() => Draft.BlockAds = on is true)">
+                Block ads and consent banners
+            </Checkbox>
+            <Checkbox Checked="Draft.ParseDocuments"
+                      CheckedChanged="on => SetAsync(() => Draft.ParseDocuments = on is true)">
+                Read PDFs and office documents
+            </Checkbox>
+            <Checkbox Checked="Draft.Store" CheckedChanged="on => SetAsync(() => Draft.Store = on is true)">
+                Keep the page in the cache
+            </Checkbox>
+            <Checkbox Checked="Draft.SkipTls" CheckedChanged="on => SetAsync(() => Draft.SkipTls = on is true)">
+                Accept any certificate
+            </Checkbox>
+        </div>
+    </MoreOptions>
+
+    <ActionList Actions="Draft.Actions" Errors="Errors" OnChanged="ChangedAsync" />
+</div>
+
+@code {
+    // What these hold is wrong, but closed away nobody would see it
+    private static readonly string[] MoreFields =
+    [
+        "browser.mode", "browser.waitForSelector", "content.include", "content.exclude", "documents.maxPages",
+        "request.country", "request.headers", "request.languages", "request.timeoutMs"
+    ];
+
+    [Parameter, EditorRequired]
+    public ScrapeDraft Draft { get; set; } = null!;
+
+    /// <summary>What is wrong, by the field of the API.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, string> Errors { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool IsMoreWrong => MoreFields.Any(Errors.ContainsKey);
+
+    private string? ErrorOf(string field) => Errors.GetValueOrDefault(field);
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+
+    private Task SetAsync(Action set)
+    {
+        set();
+        return ChangedAsync();
+    }
+}

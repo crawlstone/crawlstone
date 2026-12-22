@@ -1,0 +1,28 @@
+@* An address out of a fetched page: a link only where it opens a page, else its text *@
+@if (WebAddress.LinkOf(Address) is { } link)
+{
+    <a href="@link" title="@Short" target="_blank" rel="noopener noreferrer">@(ChildContent ?? Written)</a>
+}
+else
+{
+    <span title="@Short">@(ChildContent ?? Written)</span>
+}
+
+@code {
+    // A data: address can hold a whole picture
+    private const int MaxLength = 500;
+
+    [Parameter, EditorRequired]
+    public string Address { get; set; } = "";
+
+    /// <summary>What stands for the address, by default the address itself.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private RenderFragment Written => builder => builder.AddContent(0, Short);
+
+    private string Short =>
+        Address.Length > MaxLength
+            ? $"{Address[..MaxLength]}…"
+            : Address;
+}

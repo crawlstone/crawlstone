@@ -1,0 +1,134 @@
+using Flint.Features.Fetching;
+using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Playground.Support;
+
+namespace Flint.Tests.Features.Playground.Pages;
+
+// What the result side shows while a run is under way and once it ended badly
+public class RunStateTests : PlaygroundPageTestBase
+{
+    [Fact]
+    public async Task Given_A_Run_It_Shows_What_It_Does_And_For_How_Long()
+    {
+        // Arrange
+        var cut = await StartScrapeAsync();
+
+        // Act
+        Clock.Advance(TimeSpan.FromSeconds(3));
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => cut.Find(".outcome-status").TextContent.Should().Contain("3 s"));
+        cut.Find(".outcome-doing").TextContent.Should().Be("Getting the page");
+        cut.Find(".outcome").GetAttribute("aria-busy").Should().Be("true");
+    }
+
+    [Fact]
+    public async Task Given_Cancel_It_Says_So_At_Once_And_Stops_The_Scrape()
+    {
+        // Arrange
+        var cut = await StartScrapeAsync();
+
+        // Act
+        await cut.Find(".bar-cancel").ClickAsync();
+
+        // Assert
+        cut.Find(".outcome-cancelled").TextContent.Should().StartWith("Cancelled after");
+        cut.FindAll(".bar-cancel").Should().BeEmpty();
+        await Scraper.Cancelled.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+    }
+
+    [Fact]
+    public async Task Given_An_Answer_After_Cancel_It_Is_Not_Shown()
+    {
+        // Arrange
+        var cut = await StartScrapeAsync();
+        await cut.Find(".bar-cancel").ClickAsync();
+
+        // Act
+        Scraper.Answer(Playground.Result);
+        await cut.InvokeAsync(() => { });
+
+        // Assert
+        cut.FindAll(".scraped").Should().BeEmpty();
+        cut.FindAll(".problem").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Actions_A_Cancelled_Run_Says_That_Their_Effect_Stays()
+    {
+        // Arrange
+        var actions = Uri.EscapeDataString("""[{"type":"press","key":"Enter"}]""");
+        var cut = await StartScrapeAsync($"&actions={actions}");
+
+        // Act
+        await cut.Find(".bar-cancel").ClickAsync();
+
+        // Assert
+        cut.Find(".outcome-cancelled").TextContent.Should().Contain("What the actions had done on the site");
+    }
+
+    [Theory]
+    [InlineData(ErrorCode.Timeout, "Raise the timeout")]
+    [InlineData(ErrorCode.DnsFailed, "Check the address")]
+    [InlineData(ErrorCode.TlsFailed, "Accept any certificate")]
+    [InlineData(ErrorCode.ConnectionFailed, "Try again later")]
+    [InlineData(ErrorCode.NotCached, "Skip the cache")]
+    [InlineData(ErrorCode.RobotsDenied, "robots.txt in the settings")]
+    public async Task Given_A_Failure_It_Says_What_Happened_And_What_To_Do(ErrorCode code, string advice)
+    {
+        // Act
+        var cut = await FailAsync(new FlintException(new FlintError(code, Playground.Text)));
+
+        // Assert
+        cut.Find(".problem p").TextContent.Should().Be(Playground.Text);
+        cut.Find(".problem").TextContent.Should().Contain(advice);
+        cut.Find(".problem").GetAttribute("role").Should().Be("alert");
+    }
+
+    [Fact]
+    public async Task Given_An_Unexpected_Failure_Its_Own_Words_Stay_In_The_Log()
+    {
+        // Act
+        var cut = await FailAsync(new InvalidOperationException(Playground.Secret));
+
+        // Assert
+        cut.Markup.Should().NotContain(Playground.Secret);
+        cut.Find(".problem h2").TextContent.Should().Be("Internal error");
+    }
+
+    [Fact]
+    public async Task Given_A_Failed_Fetch_It_Shows_The_Attempts()
+    {
+        // Arrange
+        var cause = new FlintException(new FlintError(ErrorCode.ConnectionFailed, Playground.Text));
+        var direct = new FetchAttempt(FetchRung.Http, AttemptOutcome.Blocked, "A challenge", 403, TimeSpan.FromSeconds(1));
+        var browser = new FetchAttempt(FetchRung.Browser, AttemptOutcome.Failed, "It hung", null, TimeSpan.FromSeconds(2));
+
+        // Act
+        var cut = await FailAsync(new FetchException(cause, [direct, browser]));
+
+        // Assert
+        cut.FindAll(".attempts li").Should().HaveCount(2);
+        cut.FindAll(".attempts li")[0].TextContent.Should().Contain("A challenge.");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Option_The_Message_Stands_At_Its_Field_Which_Opens()
+    {
+        // Arrange
+        var error = new FlintError(ErrorCode.InvalidRequest, Playground.Text)
+        {
+            Details = new Dictionary<string, string[]>
+            {
+                ["request.country"] = [Playground.Text]
+            }
+        };
+
+        // Act
+        var cut = await FailAsync(new FlintException(error));
+
+        // Assert
+        await cut.WaitForAssertionAsync(
+            () => cut.Find(".more .form-field-error").TextContent.Trim().Should().Be(Playground.Text));
+    }
+}

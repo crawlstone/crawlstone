@@ -1,0 +1,29 @@
+.problem {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+}
+
+.problem ::deep .icon {
+    flex-shrink: 0;
+    color: var(--destructive);
+}
+
+.problem-text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.problem h2 {
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+}
+
+.problem ul {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+}

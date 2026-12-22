@@ -1,0 +1,90 @@
+.result-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.result-text-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.result-text-bar p {
+    margin-inline-end: auto;
+}
+
+.result-text-source,
+.result-text-rendered {
+    max-height: var(--data-table-page-height);
+    margin: 0;
+    overflow: auto;
+    padding: var(--space-4);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--card-foreground);
+    overflow-wrap: anywhere;
+}
+
+.result-text-source {
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    white-space: pre-wrap;
+}
+
+.result-text-rendered ::deep :is(p, ul, ol, pre, blockquote, table, hr) {
+    margin-block: 0 var(--space-3);
+}
+
+.result-text-rendered ::deep :is(h3, h4, h5, h6) {
+    margin-block: var(--space-4) var(--space-2);
+}
+
+.result-text-rendered ::deep h3 {
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
+}
+
+.result-text-rendered ::deep h4 {
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
+}
+
+.result-text-rendered ::deep > :first-child {
+    margin-block-start: 0;
+}
+
+.result-text-rendered ::deep :is(ul, ol) {
+    padding-inline-start: var(--space-6);
+}
+
+.result-text-rendered ::deep blockquote {
+    margin-inline: 0;
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--ring-width) solid var(--border);
+    color: var(--muted-foreground);
+}
+
+.result-text-rendered ::deep pre {
+    overflow-x: auto;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--muted);
+}
+
+.result-text-rendered ::deep code {
+    font-size: var(--text-sm);
+}
+
+.result-text-rendered ::deep table {
+    display: block;
+    overflow-x: auto;
+}
+
+.result-text-rendered ::deep :is(th, td) {
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-width) solid var(--border);
+    text-align: start;
+    overflow-wrap: normal;
+}

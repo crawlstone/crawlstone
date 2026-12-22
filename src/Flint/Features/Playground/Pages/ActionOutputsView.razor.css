@@ -1,0 +1,15 @@
+.outputs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.outputs section {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.outputs p {
+    overflow-wrap: anywhere;
+}

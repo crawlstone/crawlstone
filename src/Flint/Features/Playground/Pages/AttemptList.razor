@@ -1,0 +1,33 @@
+@* How a page was got, step by step *@
+<section class="attempts" aria-label="Attempts">
+    <h3>Attempts</h3>
+    <ol>
+        @foreach (var attempt in Attempts)
+        {
+            <li>
+                <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
+                <p class="text-secondary text-muted">
+                    @attempt.Outcome.Label after @PlaygroundWords.DurationOf(attempt.Duration). @Sentence(attempt.Reason)
+                </p>
+            </li>
+        }
+    </ol>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FetchAttempt> Attempts { get; set; } = [];
+
+    private static string? Sentence(string? reason) =>
+        string.IsNullOrEmpty(reason) || reason.EndsWith('.')
+            ? reason
+            : $"{reason}.";
+
+    private static Tone ToneOf(AttemptOutcome outcome) =>
+        outcome switch
+        {
+            AttemptOutcome.Ok => Tone.Success,
+            AttemptOutcome.Failed => Tone.Danger,
+            _ => Tone.Warning
+        };
+}

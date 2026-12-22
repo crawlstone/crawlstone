@@ -1,0 +1,145 @@
+@* A scraped page: how it was got, what to know about it, and a tab for each format *@
+<div class="scraped">
+    <header class="scraped-head">
+        @if (Result.Metadata.Title is { Length: > 0 } title)
+        {
+            <h2 dir="auto">@title</h2>
+        }
+        <p class="scraped-address">
+            <a href="@Result.FinalUrl.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Result.FinalUrl.AbsoluteUri</a>
+        </p>
+        <p class="text-secondary text-muted">
+            @if (Result.Fetch.Cache is CacheStatus.Hit)
+            {
+                <text>From the cache</text>
+                @if (Result.Fetch.CachedAt is { } cachedAt)
+                {
+                    <text>, fetched <RelativeTime At="cachedAt" /></text>
+                }
+                <text>.</text>
+            }
+            else
+            {
+                <text>@Result.Fetch.Rung.Label in @PlaygroundWords.DurationOf(Result.Fetch.Duration).</text>
+            }
+        </p>
+        <p class="text-secondary text-muted">
+            <StatusDot Tone="@(IsRefusal ? Tone.Warning : Tone.Success)">
+                The site answered with status @Result.StatusCode.
+            </StatusDot>
+        </p>
+    </header>
+
+    @if (Result.Warnings.Count > 0)
+    {
+        <ul class="scraped-warnings" aria-label="Warnings">
+            @foreach (var warning in Result.Warnings)
+            {
+                <li><Icon Name="IconName.TriangleExclamationPoint" /><span>@warning</span></li>
+            }
+        </ul>
+    }
+
+    @if (HasDetour)
+    {
+        <AttemptList Attempts="Result.Fetch.Attempts" />
+    }
+
+    <Tabs Label="Formats" Variant="TabsVariant.Line" @bind-Value="_format">
+        @if (Result.Markdown is { } markdown)
+        {
+            <TabItem Value="markdown" Title="Markdown">
+                @if (markdown.Length == 0)
+                {
+                    <EmptyState Text="The page has no readable text. Try it with “Main content only” turned off." />
+                }
+                else if (IsRendering)
+                {
+                    <Skeleton Lines="8" />
+                }
+                else
+                {
+                    @if (_isTooComplex)
+                    {
+                        <p class="text-secondary text-muted">
+                            This markdown is too complex to show as a page, so here is its source.
+                        </p>
+                    }
+                    <ResultText Text="@markdown" Label="Markdown" FileName="@FileNameOf("md")"
+                                Rendered="@(_isSource ? null : _rendered)">
+                        <Actions>
+                            @if (!_isTooComplex)
+                            {
+                                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small"
+                                        OnClick="() => _isSource = !_isSource">
+                                    <Icon Name="@(_isSource ? IconName.Eye : IconName.Code)" />
+                                    @(_isSource ? "Show as page" : "Show source")
+                                </Button>
+                            }
+                        </Actions>
+                    </ResultText>
+                }
+            </TabItem>
+        }
+        @if (Result.Html is { } html)
+        {
+            <TabItem Value="html" Title="HTML">
+                <ResultText Text="@html" Label="HTML" FileName="@FileNameOf("html")" />
+            </TabItem>
+        }
+        @if (Result.RawHtml is { } rawHtml)
+        {
+            <TabItem Value="rawHtml" Title="Raw HTML">
+                <ResultText Text="@rawHtml" Label="Raw HTML" FileName="@FileNameOf("raw.html")" />
+            </TabItem>
+        }
+        @if (Result.Links is { } links)
+        {
+            <TabItem Value="links" Title="Links">
+                <div class="scraped-table">
+                    <DataTable TItem="PageLink" Items="links" Label="Links" Density="DataTableDensity.Compact">
+                        <Columns>
+                            <DataTableColumn TItem="PageLink" Title="Text" Width="40">
+                                <Template Context="link"><span dir="auto" title="@link.Text">@link.Text</span></Template>
+                            </DataTableColumn>
+                            <DataTableColumn TItem="PageLink" Title="Address">
+                                <Template Context="link"><OutsideLink Address="@link.Url" /></Template>
+                            </DataTableColumn>
+                        </Columns>
+                        <EmptyContent><EmptyState Text="The page has no links." /></EmptyContent>
+                    </DataTable>
+                </div>
+            </TabItem>
+        }
+        @if (Result.Images is { } images)
+        {
+            <TabItem Value="images" Title="Images">
+                <div class="scraped-table">
+                    <DataTable TItem="PageImage" Items="images" Label="Images" Density="DataTableDensity.Compact">
+                        <Columns>
+                            <DataTableColumn TItem="PageImage" Title="Description" Width="40">
+                                <Template Context="image"><span dir="auto" title="@image.Alt">@image.Alt</span></Template>
+                            </DataTableColumn>
+                            <DataTableColumn TItem="PageImage" Title="Address">
+                                <Template Context="image"><OutsideLink Address="@image.Url" /></Template>
+                            </DataTableColumn>
+                        </Columns>
+                        <EmptyContent><EmptyState Text="The page has no images." /></EmptyContent>
+                    </DataTable>
+                </div>
+            </TabItem>
+        }
+        @if (Result.Screenshot is { } screenshot)
+        {
+            <TabItem Value="screenshot" Title="Screenshot">
+                <Screenshot File="screenshot" Alt="@($"Screenshot of {Result.FinalUrl.Host}")" />
+            </TabItem>
+        }
+        @if (Result.Actions is { } actions)
+        {
+            <TabItem Value="actions" Title="Actions">
+                <ActionOutputsView Outputs="actions" />
+            </TabItem>
+        }
+    </Tabs>
+</div>

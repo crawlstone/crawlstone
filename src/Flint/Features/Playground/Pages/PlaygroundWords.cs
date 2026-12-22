@@ -1,0 +1,112 @@
+using System.Globalization;
+using Flint.Features.Fetching;
+using Flint.Features.Playground.Drafts;
+using Flint.Features.Searching;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Playground.Pages;
+
+// How the playground words what it offers, does and got
+internal static class PlaygroundWords
+{
+    public static string Of(ResultFormat format) =>
+        format switch
+        {
+            ResultFormat.Html => "HTML",
+            ResultFormat.RawHtml => "Raw HTML",
+            _ => format.ToString()
+        };
+
+    public static string Of(BrowserMode mode) =>
+        mode switch
+        {
+            BrowserMode.Always => "Always",
+            BrowserMode.Never => "Never",
+            _ => "When the page needs it"
+        };
+
+    public static string Of(ProxyUse use) =>
+        use switch
+        {
+            ProxyUse.Always => "Always",
+            ProxyUse.Never => "Never",
+            _ => "When the site blocks Flint"
+        };
+
+    public static string Of(ActionKind kind) =>
+        kind switch
+        {
+            ActionKind.WaitFor => "Wait for an element",
+            ActionKind.Type => "Type text",
+            ActionKind.Press => "Press a key",
+            ActionKind.Screenshot => "Take a screenshot",
+            ActionKind.Script => "Run a script",
+            ActionKind.Pdf => "Save as PDF",
+            ActionKind.Scrape => "Keep the HTML",
+            _ => kind.ToString()
+        };
+
+    public static string Of(SearchProviderKind provider) =>
+        provider is SearchProviderKind.SearXng
+            ? "SearXNG"
+            : provider.ToString();
+
+    public static string OfRange(string range) =>
+        range switch
+        {
+            "" => "Any time",
+            nameof(TimeRangePreset.Day) => "Past day",
+            nameof(TimeRangePreset.Week) => "Past week",
+            nameof(TimeRangePreset.Month) => "Past month",
+            nameof(TimeRangePreset.Year) => "Past year",
+            _ => "Between two days"
+        };
+
+    public static string Doing(FetchRung? rung) =>
+        rung switch
+        {
+            FetchRung.Http => "Fetching directly",
+            FetchRung.Browser => "Rendering in the browser",
+            FetchRung.ProxyHttp => "Fetching through a proxy",
+            FetchRung.ProxyBrowser => "Rendering in the browser through a proxy",
+            _ => "Getting the page"
+        };
+
+    public static string DurationOf(TimeSpan duration) =>
+        duration.TotalSeconds switch
+        {
+            < 1 => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalMilliseconds:0} ms"),
+            < 60 => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalSeconds:0.0} s"),
+            _ => string.Create(CultureInfo.CurrentCulture, $"{duration.TotalMinutes:0.0} min")
+        };
+
+    public static string SizeOf(int characters) =>
+        characters switch
+        {
+            < 1_000 => string.Create(CultureInfo.CurrentCulture, $"{characters} characters"),
+            < 1_000_000 => string.Create(CultureInfo.CurrentCulture, $"{characters / 1_000.0:0} KB"),
+            _ => string.Create(CultureInfo.CurrentCulture, $"{characters / 1_000_000.0:0.0} MB")
+        };
+
+    /// <summary>What to do about a failure, or null where its message says all there is.</summary>
+    public static string? AdviceOn(ErrorCode code) =>
+        code switch
+        {
+            ErrorCode.BlockedAddress => "Flint only visits public web addresses.",
+            ErrorCode.RobotsDenied => "Choose another page, or change how Flint treats robots.txt in the settings.",
+            ErrorCode.NotCached => "Turn on “Skip the cache” to fetch the page.",
+            ErrorCode.Timeout => "Raise the timeout under “More options”, or wait for less.",
+            ErrorCode.TooLarge => "Raise the page size in the settings, or choose a smaller page.",
+            ErrorCode.RateLimited => "Try again in a moment.",
+            ErrorCode.DnsFailed => "Check the address for typing errors.",
+            ErrorCode.ConnectionFailed => "The site may be down. Try again later, or through a proxy.",
+            ErrorCode.TlsFailed => "If you trust the site, turn on “Accept any certificate” under “More options”.",
+            ErrorCode.Internal => "Try again. If it stays, the log of the server tells more.",
+            _ => null
+        };
+
+    /// <summary>Whether the settings are where the failure ends.</summary>
+    public static bool IsFixedInSettings(ErrorCode code) =>
+        code is ErrorCode.RobotsDenied or ErrorCode.TooLarge or ErrorCode.LlmUnavailable
+            or ErrorCode.SearchUnavailable;
+}

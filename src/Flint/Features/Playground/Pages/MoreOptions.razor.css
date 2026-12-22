@@ -1,0 +1,9 @@
+.more ::deep .more-toggle {
+    margin-inline-start: calc(var(--space-3) * -1);
+}
+
+.more-body {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-3);
+}

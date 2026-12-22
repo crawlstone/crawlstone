@@ -1,0 +1,49 @@
+@* The steps the browser takes on the page, in order; buttons move them, so a keyboard does all of it *@
+<section class="actions" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId">Actions</h2>
+    <p class="sr-only" role="status">@_told</p>
+    @if (Errors.GetValueOrDefault("browser.actions") is { } problem)
+    {
+        <p class="actions-error" role="alert">@problem</p>
+    }
+    @if (Actions.Count > 0)
+    {
+        <ol>
+            @for (var index = 0; index < Actions.Count; index++)
+            {
+                var position = index;
+                var action = Actions[position];
+                var name = $"{PlaygroundWords.Of(action.Kind)}, step {position + 1}";
+                <li @key="action" aria-label="@name">
+                    <div class="actions-head">
+                        <h3>@(position + 1). @PlaygroundWords.Of(action.Kind)</h3>
+                        <Button @ref="RowOf(action).Up" Variant="ButtonVariant.Ghost" Size="ButtonSize.ExtraSmall"
+                                 Disabled="position == 0" OnClick="() => MoveAsync(action, -1)" aria-label="@($"Move up: {name}")"
+                                data-icon-only="true">
+                            <Icon Name="IconName.ArrowUp" />
+                        </Button>
+                        <Button @ref="RowOf(action).Down" Variant="ButtonVariant.Ghost" Size="ButtonSize.ExtraSmall"
+                                 Disabled="position == Actions.Count - 1" OnClick="() => MoveAsync(action, 1)" aria-label="@($"Move down: {name}")"
+                                data-icon-only="true">
+                            <Icon Name="IconName.ArrowDown" />
+                        </Button>
+                        <Button @ref="RowOf(action).Remove" Variant="ButtonVariant.Ghost" Size="ButtonSize.ExtraSmall"
+                                OnClick="() => RemoveAsync(action)" aria-label="@($"Remove: {name}")"
+                                data-icon-only="true">
+                            <Icon Name="IconName.X" />
+                        </Button>
+                    </div>
+                    <ActionFields Action="action" Error="@Errors.GetValueOrDefault(ScrapeDraft.ActionField(position))"
+                                  OnChanged="OnChanged" />
+                </li>
+            }
+        </ol>
+    }
+    <DropdownMenu Items="Choices">
+        <Trigger>
+            <Button @ref="_add" Variant="ButtonVariant.Outline" Size="ButtonSize.Small" @attributes="context">
+                <Icon Name="IconName.Plus" />Add action
+            </Button>
+        </Trigger>
+    </DropdownMenu>
+</section>
