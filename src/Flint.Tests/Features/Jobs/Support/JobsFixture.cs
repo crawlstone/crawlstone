@@ -6,6 +6,7 @@ using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
@@ -37,7 +38,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
     }
 
     // What an exporter would get of the first instance
-    public SpanRecorder Spans { get; } = new();
+    public FullTrace Spans { get; } = new();
 
     protected override void Configure(IWebHostBuilder builder) =>
         builder.ConfigureTestServices(services =>

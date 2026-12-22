@@ -3,7 +3,7 @@ using Flint.Features.Proxies.Checking;
 using Flint.Features.Proxies.Health;
 using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Callers;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -21,7 +21,7 @@ public abstract class ProxiesTestBase(ProxiesFixture fixture) : TestBase(fixture
 
     protected SiteHost TestPage => fixture.TestPage;
 
-    protected LogRecorder Logs => fixture.Logs;
+    protected FullLog Logs => fixture.Logs;
 
     protected DateTimeOffset Now => fixture.Clock.GetUtcNow();
 

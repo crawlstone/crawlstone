@@ -1,7 +1,7 @@
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +12,7 @@ namespace Flint.Tests.Features.ApiKeys.Support;
 // Two instances on one database; the first one records everything it logs
 public sealed class ApiKeysFixture(PostgresServer server) : FixtureBase(server)
 {
-    public LogRecorder Logs { get; } = new();
+    public FullLog Logs { get; } = new();
 
     public IAlbaHost Other { get; private set; } = null!;
 

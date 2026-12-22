@@ -7,7 +7,7 @@ using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Settings;
 using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Features.Fetching.Support;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +19,7 @@ namespace Flint.Tests.Features.Proxies.Support;
 // Two instances on one database that may use the proxies of the tests; the first one records everything it logs
 public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
 {
-    public LogRecorder Logs { get; } = new();
+    public FullLog Logs { get; } = new();
 
     // Answers the tests of proxies
     public SiteHost TestPage { get; private set; } = null!;

@@ -7,6 +7,7 @@ using Flint.Features.Proxies.Selection;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Features.Proxies.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Npgsql;
@@ -523,6 +524,25 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
     }
 
     [Fact]
+    public async Task Given_A_Planted_Password_Every_Look_Finds_It()
+    {
+        // Arrange
+        using var spans = new SpanRecorder();
+        string secret = Proxy.Password;
+
+        // Act
+        var traced = Planted.PlantInSpan(secret);
+        var logged = Host.Services.PlantInLog(secret);
+        var rows = await Host.Services.PlantInTableAsync(secret, Ct);
+        var found = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [secret], Ct);
+
+        // Assert
+        found.Should().HaveCount(rows);
+        Logs.Text.Should().ContainAll(logged);
+        spans.Text.Should().ContainAll(traced);
+    }
+
+    [Fact]
     public async Task Given_A_Password_Used_Refused_And_Changed_It_Is_In_No_Log_Span_Failure_Or_Table()
     {
         // Arrange
@@ -542,16 +562,17 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
         await Fetcher.FetchAsync(Through(host.SecureUrl("/")) with { SkipTls = true }, Ct);
         await ChangeAsync(id, details with { Password = Proxy.Password.Updated });
-        await Proxies.TestAsync(id, Ct);
         var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct));
+        await Proxies.TestAsync(id, Ct);
         await Service<ProxyHealthWriter>().FlushAsync(Ct);
 
         // Assert
+        var attempts = string.Join(' ', ((FetchException)failure!).Attempts);
         var rows = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), secrets, Ct);
         rows.Should().BeEmpty();
         spans.Text.Should().Contain("fetch.proxyhttp");
         spans.Text.Should().NotContainAny(secrets);
-        $"{failure}".Should().NotContainAny(secrets);
+        $"{failure} {attempts}".Should().NotContainAny(secrets);
         Logs.Text.Should().Contain("Added the proxy");
         Logs.Text.Should().NotContainAny(secrets);
     }

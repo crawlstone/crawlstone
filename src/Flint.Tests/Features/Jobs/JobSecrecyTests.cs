@@ -3,6 +3,7 @@ using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Features.Proxies.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -11,6 +12,19 @@ namespace Flint.Tests.Features.Jobs;
 
 public class JobSecrecyTests(JobsFixture fixture) : JobsTestBase(fixture)
 {
+    [Fact]
+    public async Task Given_A_Planted_Secret_The_Looks_At_The_Spans_And_The_Tables_Find_It()
+    {
+        // Act
+        var planted = Planted.PlantInSpan(Job.Secret);
+        var rows = await Host.Services.PlantInTableAsync(Job.Secret, Ct);
+        var found = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [Job.Secret], Ct);
+
+        // Assert
+        found.Should().HaveCount(rows);
+        string.Join('\n', Fixture.Spans.Lines).Should().ContainAll(planted);
+    }
+
     [Fact]
     public async Task Given_A_Secret_Header_No_Table_Holds_It_In_Clear_And_Every_Page_Gets_It()
     {
@@ -60,7 +74,7 @@ public class JobSecrecyTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         rows.Should().BeEmpty();
-        Fixture.Spans.Names.Should().Contain("job.webhook");
-        Fixture.Spans.Texts.Should().NotContain(text => text.Contains(Job.Secret, StringComparison.Ordinal));
+        Fixture.Spans.Lines.Should().Contain(line => line.StartsWith("job.webhook"));
+        string.Join('\n', Fixture.Spans.Lines).Should().NotContain(Job.Secret);
     }
 }

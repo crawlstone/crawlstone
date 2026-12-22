@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Callers;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.ApiKeys.Support;
@@ -15,7 +15,7 @@ public abstract class ApiKeysTestBase(ApiKeysFixture fixture) : TestBase(fixture
 
     protected IAlbaHost Other => fixture.Other;
 
-    protected LogRecorder Logs => fixture.Logs;
+    protected FullLog Logs => fixture.Logs;
 
     protected DateTimeOffset Now => Fixture.Clock.GetUtcNow();
 

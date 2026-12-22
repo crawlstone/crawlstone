@@ -3,7 +3,7 @@ using Flint.Components.Ui.Overlays;
 using Flint.Features.Proxies;
 using Flint.Features.Proxies.Health;
 using Flint.Infrastructure.Live;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -25,7 +25,7 @@ public abstract class ProxyPageTestBase : ComponentTestBase
 
     protected LiveFeed Feed { get; } = new(NullLogger<LiveFeed>.Instance);
 
-    protected LogRecorder Logs { get; } = new();
+    protected FullLog Logs { get; } = new();
 
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
 

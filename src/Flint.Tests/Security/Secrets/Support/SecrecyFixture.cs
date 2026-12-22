@@ -5,7 +5,6 @@ using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using OpenTelemetry.Trace;
 
 namespace Flint.Tests.Security.Secrets.Support;
@@ -33,7 +32,7 @@ public sealed class SecrecyFixture(PostgresServer server) : FixtureBase(server)
         builder.UseSetting(KeyOf($"Proxies:{nameof(ProxiesOptions.AllowedPrivateHosts)}:0"), "127.0.0.1");
         builder.ConfigureServices(services =>
         {
-            services.AddLogging(logging => logging.AddProvider(Log).AddFilter<FullLog>(null, LogLevel.Trace));
+            Log.Register(services);
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(Trace));
         });
     }

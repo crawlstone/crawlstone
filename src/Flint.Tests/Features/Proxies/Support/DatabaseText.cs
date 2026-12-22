@@ -1,3 +1,4 @@
+using Flint.Tests.Security.Secrets.Support;
 using Npgsql;
 
 namespace Flint.Tests.Features.Proxies.Support;
@@ -14,11 +15,15 @@ public static class DatabaseText
     public static async Task<IReadOnlyList<string>> WithAsync(
         NpgsqlDataSource database, string[] texts, CancellationToken ct)
     {
+        var forms = texts
+            .SelectMany(SecretForms.Of)
+            .ToList();
+
         var found = new List<string>();
         foreach (var table in await ReadAsync(database, Tables, ct))
         {
             var rows = await ReadAsync(database, $"select t::text from {table} t", ct);
-            found.AddRange(rows.Where(row => texts.Any(row.Contains)));
+            found.AddRange(rows.Where(row => forms.Any(row.Contains)));
         }
 
         return found;

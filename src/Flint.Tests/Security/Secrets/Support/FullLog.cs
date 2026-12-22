@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Flint.Tests.Security.Secrets.Support;
@@ -12,6 +13,13 @@ public sealed class FullLog : ILoggerProvider, ISupportExternalScope
     private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
 
     public IReadOnlyList<string> Lines => [.. _lines];
+
+    public string Text => string.Join(Environment.NewLine, _lines);
+
+    public void Register(IServiceCollection services) =>
+        services.AddLogging(logging => logging
+            .AddProvider(this)
+            .AddFilter<FullLog>(null, LogLevel.Trace));
 
     public ILogger CreateLogger(string categoryName) => new Category(this, categoryName);
 

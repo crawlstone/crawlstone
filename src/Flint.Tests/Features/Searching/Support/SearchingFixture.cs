@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Flint.Features.Fetching.Browsing;
 using Flint.Features.Searching;
 using Flint.Infrastructure.Settings;
-using Flint.Tests.Features.Settings.Support;
+using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -22,7 +22,7 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
 
     private readonly ConcurrentDictionary<string, RequestDelegate> _serper = new();
 
-    public LogRecorder Logs { get; } = new();
+    public FullLog Logs { get; } = new();
 
     // What SearXNG answers to a query; to any other it answers without a hit
     public void SearXngAnswers(string query, RequestDelegate answer) => _searXng[query] = answer;
