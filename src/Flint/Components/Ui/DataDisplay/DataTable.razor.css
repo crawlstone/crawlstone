@@ -72,6 +72,11 @@
     background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 
+/* A click anywhere on such a row does what its control does, by data-table.js */
+.data-table-row:has([data-row-action]) {
+    cursor: pointer;
+}
+
 .data-table-cell {
     padding-inline: var(--space-3);
     overflow: hidden;
