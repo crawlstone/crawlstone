@@ -240,3 +240,16 @@ All accepted, for S10 before its own work. Paths under `Features/Fetching/`.
   `src/Flint/Infrastructure/Http/` for it.
 - **D48.** The contract tests that pin today's refusals (list in `ledger/reports/S08.md`) are changed by S11, S13, S15 and S20 as each
   feature arrives; that is no weakening.
+
+## Review of S08 (2026-12-22)
+
+All accepted, for the next slice that owns F:Compat (S11 or S15, whichever starts first), before its own work. Paths under
+`Features/Compat/`.
+
+- **R8-1.** `Requests/CompatActions.cs:34`: an action given as a bare string is a 400, not a 500 the SDK repeats. Test it.
+- **R8-2.** `Requests/NamedOption.cs:20`, `CompatWaits.cs:25,36`, `UnsupportedOptions.cs:71`: strings with an unpaired surrogate are a 400,
+  checked once after parsing. The native API gets the same test.
+- **R8-3.** `UnsupportedRoutes.cs:27`: 405 only when a matching template exists and none of the matching ones takes the method.
+- **R8-4.** `Requests/CompatProxies.cs:41`: no proxy is picked before the request is validated. S10 makes the picker tolerate unchecked
+  values as well.
+- **R8-5.** `AccountContractTests.cs:31` asserts the concurrency while a scrape is held, so a renamed field fails.
