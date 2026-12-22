@@ -80,7 +80,7 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         var result = await GetAsync($"{Crawls}/{id}", key);
 
         // Assert
-        Body(result)["warning"]!.GetValue<string>().Should().StartWith("1 page was read without the actions");
+        Body(result)["warning"]!.GetValue<string>().Should().StartWith("1 page was read without the job's actions");
     }
 
     [Fact]

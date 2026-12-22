@@ -9,12 +9,12 @@ namespace Flint.Tests.Features.Jobs.Running;
 public class PagesWithoutActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
 {
     private const string OnePage =
-        "1 page was read without the actions, which run only on the site that was asked for, "
-        + "and not over http when that is https.";
+        "1 page was read without the job's actions, such as clicks and typing. Those run only on the site that was "
+        + "asked for, and never over http when its address is https.";
 
     private const string TwoPages =
-        "2 pages were read without the actions, which run only on the site that was asked for, "
-        + "and not over http when that is https.";
+        "2 pages were read without the job's actions, such as clicks and typing. Those run only on the site that was "
+        + "asked for, and never over http when its address is https.";
 
     [Fact]
     public async Task Given_One_Page_Of_Another_Site_The_Job_Says_So()

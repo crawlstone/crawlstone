@@ -4,8 +4,8 @@ namespace Flint.Features.Jobs;
 internal static class JobWarnings
 {
     private const string Where =
-        "read without the actions, which run only on the site that was asked for, "
-        + "and not over http when that is https.";
+        "read without the job's actions, such as clicks and typing. Those run only on the site that was asked for, "
+        + "and never over http when its address is https.";
 
     public static IReadOnlyList<string> Of(int withoutActions) =>
         withoutActions switch
