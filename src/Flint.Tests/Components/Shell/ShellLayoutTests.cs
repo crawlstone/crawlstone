@@ -1,5 +1,8 @@
+using Flint.Components.Shell;
 using Flint.Components.Shell.Navigation;
+using Flint.Components.Shell.Theming;
 using Flint.Tests.Components.Shell.Support;
+using Microsoft.AspNetCore.Components;
 
 namespace Flint.Tests.Components.Shell;
 
@@ -72,5 +75,21 @@ public class ShellLayoutTests : ShellTestBase
 
         // Assert
         cut.Find(".shell-command").GetAttribute("aria-keyshortcuts").Should().Be("Control+K");
+    }
+
+    [Fact]
+    public void Given_A_Page_That_Throws_The_Shell_Stays_And_Offers_Another_Try()
+    {
+        // Arrange
+        RenderFragment failing = _ => throw new InvalidOperationException(Data.Overlays.Paragraph);
+
+        // Act
+        var cut = Render<ShellLayout>(layout => layout
+            .Add(shell => shell.Body, failing)
+            .AddCascadingValue(Theme.System));
+
+        // Assert
+        cut.Find("main [role=alert] button").TextContent.Trim().Should().Be("Try again");
+        cut.FindAll(".shell-sidebar a").Should().NotBeEmpty();
     }
 }
