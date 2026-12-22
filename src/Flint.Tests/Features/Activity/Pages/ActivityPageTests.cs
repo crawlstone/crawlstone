@@ -1,6 +1,5 @@
 using Flint.Features.Activity;
 using Flint.Features.Activity.Pages;
-using Flint.Features.Jobs;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Activity.Support;
 
@@ -102,7 +101,7 @@ public class ActivityPageTests : ActivityPageTestBase
     public void Given_A_Running_Job_And_An_Outage_Both_Show()
     {
         // Arrange
-        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Crawl, "docs.example", 74, 128)];
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Crawl, "docs.example", 74, 128)];
         Stubbed.Notices = [new ActivityNotice("All proxies are unavailable.", "/proxies", "Open proxies")];
 
         // Act
@@ -118,7 +117,7 @@ public class ActivityPageTests : ActivityPageTestBase
     {
         // Arrange
         var cut = Render<ActivityPage>();
-        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Batch, null, 1, 2)];
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Batch, null, 1, 2)];
 
         // Act
         Feed.Publish(new LiveUpdate(LiveTopics.Jobs));
@@ -133,7 +132,7 @@ public class ActivityPageTests : ActivityPageTestBase
     {
         // Arrange
         var cut = Render<ActivityPage>();
-        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), JobKind.Batch, null, 1, 2)];
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Batch, null, 1, 2)];
 
         // Act
         Feed.Publish(new LiveUpdate(LiveTopics.Jobs));

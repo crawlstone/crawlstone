@@ -1,8 +1,11 @@
+using Flint.Features.Activity;
 using Flint.Features.Audit;
 using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Crawling.Sitemaps;
+using Flint.Features.Jobs.Demo;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
+using Flint.Infrastructure.DemoData;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -42,9 +45,11 @@ public static class JobsRegistration
             services.AddSingleton<RunningPages>();
             services.AddSingleton<PageFinisher>();
             services.AddSingleton<IPageRunner, PageRunner>();
+            services.AddSingleton<IRunningJobs, RunningJobs>();
             services.AddHostedService<JobWatch>();
             services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
             services.AddAuditSource<JobsAuditSource>();
+            services.AddDemoData<JobsDemoData>();
             services.ConfigureMarten(Configure);
             services.ConfigureWolverine(Configure);
             return services;

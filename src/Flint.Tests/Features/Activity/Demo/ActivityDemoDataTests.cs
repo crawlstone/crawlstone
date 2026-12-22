@@ -1,7 +1,6 @@
 using Flint.Features.Activity;
 using Flint.Features.Activity.Demo;
 using Flint.Features.ApiKeys;
-using Flint.Features.Jobs;
 using Flint.Infrastructure.DemoData;
 using Flint.Tests.Features.Activity.Support;
 using Marten;
@@ -30,11 +29,9 @@ public class ActivityDemoDataTests(ActivityDemoFixture fixture)
         // Assert
         await using var session = Host.Services.GetRequiredService<IDocumentStore>().QuerySession();
         var requests = await session.Query<RequestRecord>().CountAsync(Ct);
-        var jobs = await session.Query<Job>().CountAsync(Ct);
         var keys = await Host.Services.GetRequiredService<ApiKeyAdministration>().ListAsync(Ct);
 
         requests.Should().Be(ActivityDemoFixture.Requests);
-        jobs.Should().Be(2);
         keys.Should().HaveCount(2);
     }
 

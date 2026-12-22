@@ -236,7 +236,7 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
         var jobs = await Reader.ListRunningJobsAsync(Ct);
 
         // Assert
-        jobs.Should().Equal(new RunningJob(running.Id, JobKind.Crawl, "docs.example", Done: 5, Total: 10));
+        jobs.Should().Equal(new RunningJob(running.Id, RequestKind.Crawl, "docs.example", Done: 5, Total: 10));
     }
 
     private Guid NewId() => Host.Services.GetRequiredService<Ids>().New();

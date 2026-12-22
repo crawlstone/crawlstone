@@ -1,6 +1,4 @@
-using Flint.Features.Jobs;
 using Flint.Features.Proxies;
-using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Marten;
 using Npgsql;
@@ -9,7 +7,7 @@ namespace Flint.Features.Activity;
 
 // Counted in the database, so a day of 100,000 requests costs a few rows
 internal sealed class ActivityReader(
-    IDocumentStore store, JobReader jobs, ProxyCatalog proxies, IRequestLogReader log, TimeProvider time)
+    IDocumentStore store, IRunningJobs jobs, ProxyCatalog proxies, IRequestLogReader log, TimeProvider time)
     : IActivityReader
 {
     private const int HoursShown = 24;
@@ -25,8 +23,6 @@ internal sealed class ActivityReader(
 
     private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(15);
 
-    private static readonly Caller Dashboard = new(CallerKind.User, null, "Dashboard");
-
     // One reference, which another thread sees whole or not at all
     private CachedSummary? _cached;
 
@@ -41,17 +37,8 @@ internal sealed class ActivityReader(
         return fresh;
     }
 
-    public async Task<IReadOnlyList<RunningJob>> ListRunningJobsAsync(CancellationToken cancellationToken)
-    {
-        var filter = new JobFilter(Status: JobStatus.Running, Limit: JobsShown);
-        var running = await jobs.ListAsync(filter, Dashboard, cancellationToken);
-
-        return
-        [
-            .. running.Items.Select(job => new RunningJob(
-                job.Id, job.Kind, job.Url is { } url ? url.Host : null, job.Completed + job.Failed, job.Total))
-        ];
-    }
+    public Task<IReadOnlyList<RunningJob>> ListRunningJobsAsync(CancellationToken cancellationToken) =>
+        jobs.ListAsync(JobsShown, cancellationToken);
 
     public async Task<IReadOnlyList<ActivityNotice>> ListNoticesAsync(CancellationToken cancellationToken)
     {
