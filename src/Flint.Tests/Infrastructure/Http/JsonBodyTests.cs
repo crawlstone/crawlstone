@@ -3,6 +3,8 @@ using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Callers;
 using Flint.Tests.Features.ApiKeys.Support;
 using Flint.Tests.Features.Searching.Support;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Infrastructure.Http;
@@ -121,6 +123,37 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_The_Content_Type_Of_A_Form_Every_Route_Asks_For_Json()
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+        var routes = Host.Services
+            .GetServices<EndpointDataSource>()
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText!.StartsWith("/api/v1/", StringComparison.Ordinal))
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IAcceptsMetadata>() is not null)
+            .Select(endpoint => endpoint.RoutePattern.RawText!)
+            .ToList();
+
+        // Act & Assert
+        routes.Should().Contain([Scrape, Search, "/api/v1/map", "/api/v1/crawls", "/api/v1/batches"]);
+        foreach (var route in routes)
+        {
+            var result = await Host.Scenario(scenario =>
+            {
+                scenario.Post.Text("""{"url":"a.test"}""").ToUrl(route);
+                scenario.WithBearer(key);
+                scenario.WithRequestHeader("content-type", "application/x-www-form-urlencoded");
+                scenario.StatusCodeShouldBe(415);
+            });
+
+            var body = await result.ReadAsTextAsync();
+            body.Should().Contain("sent with the header `Content-Type: application/json`", route);
+        }
+    }
+
+    [Fact]
     public async Task Given_Several_Mistakes_Each_Is_Named()
     {
         // Act
@@ -158,16 +191,23 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
         problem.ToJsonString().Length.Should().BeLessThan(1_000);
     }
 
-    private async Task<JsonNode> RefusedAsync(string route, string body)
+    private async Task<ApiKeySecret> IssueKeyAsync()
     {
-        var key = await Host.Services
+        var issued = await Host.Services
             .GetRequiredService<ApiKeyAdministration>()
             .IssueAsync(new IssueApiKey(Data.Of<SearchingTestData>().Title), new(CallerKind.User, null, "Anna Gruber"), Ct);
+
+        return issued.Secret;
+    }
+
+    private async Task<JsonNode> RefusedAsync(string route, string body)
+    {
+        var key = await IssueKeyAsync();
 
         var result = await Host.Scenario(scenario =>
         {
             scenario.Post.Text(body).ToUrl(route);
-            scenario.WithBearer(key.Secret);
+            scenario.WithBearer(key);
             scenario.WithRequestHeader("content-type", "application/json");
             scenario.StatusCodeShouldBe(400);
         });
