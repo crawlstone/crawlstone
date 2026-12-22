@@ -112,6 +112,16 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     }
 
     [Fact]
+    public async Task Given_A_Country_Alone_It_Has_An_Effect_With_SearXng()
+    {
+        // Act
+        var result = await SearchAsync(new { query = Searching.Query, country = "AT" }, 200);
+
+        // Assert
+        Body(result)["warning"].Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_A_Refused_Request_The_Log_Keeps_Its_Query()
     {
         // Act

@@ -29,6 +29,7 @@ internal static class BraveLocales
         var primary = tag.Split('-')[0];
         var variant = primary switch
         {
+            "zh" when tag is "zh-tw" or "zh-hk" or "zh-mo" => "zh-hant",
             "zh" => "zh-hans",
             "pt" => "pt-pt",
             _ => primary

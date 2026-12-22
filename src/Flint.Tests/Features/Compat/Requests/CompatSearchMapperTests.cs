@@ -52,7 +52,11 @@ public class CompatSearchMapperTests : UnitTestBase
     [Theory]
     [InlineData("Vienna,Vienna,Austria", "AT")]
     [InlineData("Germany", "DE")]
-    [InlineData("ch", "CH")]
+    [InlineData("at", "AT")]
+    [InlineData("Wien, Österreich", "AT")]
+    [InlineData("Köln,Deutschland", "DE")]
+    [InlineData("Milano, Italia", "IT")]
+    [InlineData("Praha, česko", "CZ")]
     [InlineData("Atlantis", null)]
     [InlineData("San Francisco, CA", null)]
     public async Task Given_A_Location_Only_Its_Country_Counts(string location, string? country)
@@ -63,6 +67,62 @@ public class CompatSearchMapperTests : UnitTestBase
         // Assert
         search.Request.Country.Should().Be(country);
         search.Warnings.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("Zürich, Schweiz")]
+    [InlineData("Genève, Suisse")]
+    [InlineData("Lugano, Svizzera")]
+    public async Task Given_A_Country_In_Any_Of_Its_Languages_It_Is_Known(string location)
+    {
+        // Act
+        var search = await MapAsync($$"""{ "query": "a", "location": "{{location}}" }""");
+
+        // Assert
+        search.Request.Country.Should().Be("CH");
+    }
+
+    [Theory]
+    [InlineData("AT", "de")]
+    [InlineData("at", "de")]
+    [InlineData("US", "en")]
+    [InlineData("BR", "pt-BR")]
+    public async Task Given_A_Country_It_Is_Searched_In_Its_Language(string country, string language)
+    {
+        // Act
+        var search = await MapAsync($$"""{ "query": "a", "country": "{{country}}" }""");
+
+        // Assert
+        search.Request.Country.Should().Be(country);
+        search.Request.Language.Should().Be(language);
+        search.Warnings.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("CH", "de")]
+    [InlineData("BE", "nl")]
+    [InlineData("CA", "en")]
+    public async Task Given_A_Country_Of_Several_Languages_The_Warning_Names_The_One_Used(
+        string country, string language)
+    {
+        // Act
+        var search = await MapAsync($$"""{ "query": "a", "country": "{{country}}" }""");
+
+        // Assert
+        search.Request.Language.Should().Be(language);
+        search.Warnings.Should().ContainSingle();
+        search.Warnings[0].Should().Contain($"`{country}` in `{language}`");
+    }
+
+    [Fact]
+    public async Task Given_A_Country_Without_A_Known_Language_None_Is_Made_Up()
+    {
+        // Act
+        var search = await MapAsync("""{ "query": "a", "country": "AQ" }""");
+
+        // Assert
+        search.Request.Country.Should().Be("AQ");
+        search.Request.Language.Should().BeNull();
     }
 
     [Theory]

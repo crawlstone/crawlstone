@@ -34,6 +34,29 @@ public class BraveProviderTests : UnitTestBase
         site.Loopback.Paths[0].Should().Contain("offset=1&freshness=2026-11-01to2026-11-20&text_decorations=false");
     }
 
+    [Theory]
+    [InlineData("zh-TW", "TW", "country=TW&search_lang=zh-hant")]
+    [InlineData("zh", "CN", "country=CN&search_lang=zh-hans")]
+    [InlineData("pt-BR", "BR", "country=BR&search_lang=pt-br")]
+    public async Task Given_A_Language_With_Variants_Brave_Gets_That_Of_The_Country(
+        string language, string country, string expected)
+    {
+        // Arrange
+        var query = ProviderQueries.Of(Searching.Query) with
+        {
+            Country = country,
+            Language = language
+        };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/brave/web/search", ProviderAnswers.Json(new { type = "search" }));
+
+        // Act
+        await site.Brave.SearchAsync(query, Ct);
+
+        // Assert
+        site.Loopback.Paths[0].Should().Contain(expected);
+    }
+
     [Fact]
     public async Task Given_Markup_In_A_Hit_Its_Text_Is_Plain()
     {

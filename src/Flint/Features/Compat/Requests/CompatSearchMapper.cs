@@ -36,6 +36,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
         var filter = CompatTimeFilter.Of(tbs, sent.Date, today);
         var location = AgreedOn(sources, "location", sent.Location, warnings);
         var country = CountryOf(sent.Country, location, warnings);
+        var language = LanguageOf(country, warnings);
         var chosen = categories
             .Select(entry => entry.Category)
             .Distinct()
@@ -61,6 +62,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             Sources = kinds.Count == 0 ? defaults.Sources : kinds,
             TimeRange = filter.Range,
             Country = country,
+            Language = language,
             IncludeDomains = DomainsOf(sent.IncludeDomains, chosen),
             ExcludeDomains = sent.ExcludeDomains ?? defaults.ExcludeDomains,
             SafeSearch = sent.Safe ?? defaults.SafeSearch,
@@ -117,6 +119,17 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             : $"Flint searches by country only, so of `location` and `country` just `{found}` counts.");
 
         return found;
+    }
+
+    // Firecrawl's request can't name one, and without it SearXNG would ignore the country
+    private static string? LanguageOf(string? country, List<string> warnings)
+    {
+        if (country is null || CountryLanguages.Of(country) is not var (language, isOneOfSeveral)) return null;
+
+        if (isOneOfSeveral)
+            warnings.Add($"Flint searches `{country}` in `{language}`, though it has other languages too.");
+
+        return language;
     }
 
     private static string QueryOf(string? query, IReadOnlyList<CompatCategory> categories)

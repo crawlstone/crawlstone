@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Flint.Features.Compat.Requests;
 
 /// <summary>
-/// The country of a `location` such as `Vienna,Austria`: Flint's providers take a country and no place.
+/// The country of a `location` such as `Vienna,Austria` or `Wien, Österreich`: Flint's providers take a country and no
+/// place.
 /// </summary>
 internal static class CompatPlaces
 {
@@ -25,15 +26,24 @@ internal static class CompatPlaces
             : null;
     }
 
+    // In English and in each language of the country, as `Schweiz` and `Suisse`
     private static Dictionary<string, string> NamesOfCountries()
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var regions = CultureInfo
             .GetCultures(CultureTypes.SpecificCultures)
             .Select(culture => new RegionInfo(culture.Name))
-            .Where(region => region.TwoLetterISORegionName.Length == 2);
+            .Where(region => region.TwoLetterISORegionName.Length == 2)
+            .ToList();
 
         foreach (var region in regions) names[region.EnglishName] = region.TwoLetterISORegionName;
+
+        // A name that two countries share says neither, unless it is the English one of the first
+        var local = regions
+            .GroupBy(region => region.NativeName, region => region.TwoLetterISORegionName)
+            .Where(countries => countries.Distinct().Count() == 1);
+
+        foreach (var countries in local) names.TryAdd(countries.Key, countries.First());
 
         return names;
     }
