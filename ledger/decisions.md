@@ -444,3 +444,15 @@ All accepted, for S21 before its own work; it owns the paths for them. Paths und
 - **D77 → S28.** Two flakes seen by S16, causes open: `ApiKeyUsageTests.Given_Two_Instances_That_Stop_The_Uses_Of_Both_Add_Up`, where a write
   that fails during disposal after its commit may count uses twice, and `PageThroughProxyTests`, 15 red in one run ("proxy refused the
   connection").
+
+## Review of S16 (2026-12-22)
+
+All accepted, for S17 before its own work, together with D76. Paths under `Features/Jobs/`.
+
+- **R16-1.** `Running/PageRunner.cs:79`: waiting for a slow host (robots `Crawl-delay`) uses up a page's timeout and the workers. A job keeps
+  no more pages of a delayed host under way than can start in time. Inside F:Jobs if possible; a change in F:Scraping or F:Fetching is
+  reported instead, since S11 may own them then. Test: a batch on a site with a crawl delay ends without a page timed out unfetched.
+- **R16-2.** `JobSweepTests.cs:95`: the test lets the retention pass on the clock after a real end, so it covers `PagesExpireAt`.
+- **R16-3.** `PageRedeliveryTests.cs:29`: a second `RunningPages.BeginAsync` waits for the first, then goes on.
+- **R16-4.** `Running/JobSweep.cs:88`: a job whose pages wait behind other jobs is not revived.
+- **R16-5.** `JobReader.cs:67,129`: expiry is checked again after the read; pages lost in between answer 404, never a short list.
