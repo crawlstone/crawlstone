@@ -46,14 +46,14 @@ The owner's word: 11 % of the weekly usage was left at 14:47 UTC and has to last
 one builder or reviewer at a time, F13 first, then S26 and S23, since others wait for them; no new slices. After 21:00 UTC full speed again, and this section goes.
 
 The leads are **paused, not dead**: the rule of 4 hours without a push doesn't count today. The bootstrap session wakes them one by one, and all after
-the reset. Only F17, and the parts in hand of S24 and S28A, go on.
+the reset. F17 and S28A are done; only S24's part in hand goes on.
 
 ## Slice leads
 
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14, F16, F17**
+**S13, S18, S20, S24, S25, S27A, S27B, S28B, S28C, F14, F16**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
@@ -145,7 +145,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   its code reviewer (feature, medium).
 - S26 has landed (`2b9b0fd^..fb36b99`); its code reviewer (risky, high) goes after the one of F13.
 - Running: eleven slices with leads. Locally: the small run for S23 (D121), then the reviewers of F13 and S26, one at a time.
-- S22 has landed and is reviewed: four high findings, F17.
+- S22's four high findings are closed by F17. S28A is done.
 - S13 has **not** given up, whatever `remote.sh` says of a progress file: its lead waits for F13 with part 2. Leave it alone.
 - Next, locally: F15 after F13, F14 and S26. F14, F16, F17 and the rest have leads ("Slice leads"). S29A is done.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.

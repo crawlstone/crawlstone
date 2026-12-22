@@ -935,3 +935,14 @@ bUnit tests hold, S26 lands without a third look.
 - **S26 landed.** Its last run leaves two more for D125: `DropdownMenu.razor.cs:243`, End in a row's menu while the table scrolls the row away focuses an
   element that is gone (logged, over a slow line); a row menu's Test takes a double click twice. And for S28: over a slow line "Clear filters" can
   leave the old text in the search field.
+
+## Reports of the leads: F17, S28A, first parts of S13, S20, S24, S27A (2026-12-22)
+
+- **F17 closes RS22-1 to 6.** Open → S28C, which owns `Features/ApiKeys` without its pages: when something throws after the save went through, the key
+  is read back by its hash and returned, or a key exists that nobody has.
+- **D126 → S28.** One place in `Components/` for a secret that is shown once: the rules of `KeyDialogBase` and `KeySecret`, used by S23's `NewSecret` too.
+- **SA-1, low → F15** (`reports/S28A.md`, Fetching/Browsing), unless F14 has taken it.
+- **D125 also covers** a double click on a `DropdownMenu` entry over a slow line, seen by S24.
+- **→ S28, small:** `NJsonSchema` is referenced and unused; `DurationOf` stands twice; "Check the search settings." repeats its heading; a progress
+  contract in `IScraper` instead of `FetchWatch` reading spans, if it stays cheap.
+- Confirmed: the schema check of S13 instead of NJsonSchema, Markdig for the playground.
