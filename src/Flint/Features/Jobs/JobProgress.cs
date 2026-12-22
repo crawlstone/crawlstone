@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Flint.Features.Jobs;
 
 /// <summary>How many pages of a job are where. Only a `JobChange` writes it, under the job's lock.</summary>
@@ -26,8 +28,10 @@ public sealed record JobProgress
     // Until the pages and their results are deleted, null while the job runs and once they are
     public DateTimeOffset? PagesExpireAt { get; init; }
 
+    [JsonIgnore]
     public int Total => Discovered - Skipped;
 
+    [JsonIgnore]
     public bool IsDone => Pending == 0 && Dispatched == 0;
 
     public JobProgress WithNew(JobPageState state) =>

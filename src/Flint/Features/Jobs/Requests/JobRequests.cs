@@ -74,6 +74,7 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
     {
         var request = JsonNode.Parse(json)!.AsObject();
         request.Remove("webhook");
+        request.Remove("urls");
         request["scrape"] = JsonNode.Parse(LoggedOptions.Of(options.For(AnyPage)));
 
         return JsonSerializer.SerializeToElement(request);
