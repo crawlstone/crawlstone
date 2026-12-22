@@ -33,6 +33,7 @@ public class WebhookDeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
         received.Should().OnlyContain(webhook => webhook.Json["kind"]!.GetValue<string>() == "batch");
         received[0].Json["job"]!["status"]!.GetValue<string>().Should().Be("running");
         received[0].Json["job"]!["completed"]!.GetValue<int>().Should().Be(0);
+        received[0].Json["job"]!["total"]!.GetValue<int>().Should().Be(3);
         received[2].Json["page"]!["id"]!.GetValue<Guid>().Should().Be(pages[1].Id);
         received[2].Json["page"]!["state"]!.GetValue<string>().Should().Be("failed");
         received[4].Json["job"]!["status"]!.GetValue<string>().Should().Be("completed");

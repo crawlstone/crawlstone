@@ -85,12 +85,14 @@ public sealed class JobStarter(
 
         var change = changes.Start(session, job.Id);
         session.Events.StartStream<Job>(job.Id, job.Event);
-        if (job.Webhook is { } webhook) change.ReportTo(webhook);
 
         foreach (var (index, page) in job.Pages.Index())
         {
             change.Add(PageOf(job.Id, index + 1, page));
         }
+
+        // Told with the pages there are, and before any of them goes out
+        if (job.Webhook is { } webhook) change.ReportTo(webhook);
 
         if (job.Pages.Count == 0) change.Fail(NothingToScrape);
         else await change.AdvanceAsync(JobRequests.ConcurrencyOf(job.Event.Request), cancellationToken);
