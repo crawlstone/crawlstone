@@ -86,10 +86,11 @@ public class CallerScriptTests(BrowserFixture fixture) : BrowserTestBase(fixture
 
         // Act
         var output = await script.RunAsync(source, Ct);
+        var written = output.Value?.GetRawText();
 
         // Assert
+        written.Should().Be(value);
         output.Type.Should().Be(type);
-        output.Value?.GetRawText().Should().Be(value);
     }
 
     [Fact]

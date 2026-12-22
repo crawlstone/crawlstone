@@ -255,6 +255,31 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         result.Markdown.Should().Contain("Second page");
     }
 
+    // Each frame moves the numbers Chrome gives to the worlds of the second page
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Given_A_Click_To_Another_Site_Each_Script_Answers_With_Its_Page(int frames)
+    {
+        // Arrange
+        var html = $"<title>Second</title>{string.Concat(Enumerable.Repeat("<iframe srcdoc='frame'></iframe>", frames))}";
+        var other = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(html));
+        var site = Fixture.Site.NewHost()
+            .Answer("/", SiteAnswers.Html($"<title>First</title><a id=\"next\" href=\"{other.Url("/")}\">Next</a>"));
+
+        var script = new ScriptAction { Source = "document.title" };
+        var request = With(site, script, new ClickAction { Selector = "#next" }, script);
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var titles = result.Actions!.Scripts.Select(output => $"{output.Type} {output.Value}");
+        titles.Should().Equal("string First", "string Second");
+        result.FinalUrl.Should().Be(other.Url("/"));
+    }
+
     [Fact]
     public async Task Given_A_Script_Under_A_Strict_Content_Policy_It_Still_Runs()
     {

@@ -63,6 +63,14 @@ public static class SiteAnswers
             return Status(StatusCodes.Status204NoContent)(context);
         };
 
+    // Tells the test that the request has come, before it is answered
+    public static RequestDelegate Tells(TaskCompletionSource arrived, RequestDelegate answer) =>
+        context =>
+        {
+            arrived.TrySetResult();
+            return answer(context);
+        };
+
     // Sends the headers of a body that never comes
     public static RequestDelegate HeadersOf(string contentType, Task gate) =>
         async context =>

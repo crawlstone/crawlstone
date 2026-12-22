@@ -8,9 +8,12 @@ namespace Flint.Features.Fetching.Browsing;
 /// Runs a caller's scripts in a world of their own: they see the page's elements, not its variables. A script can
 /// change everything in that world, so what brings its result to Flint was made there before the first one ran.
 /// </summary>
-internal sealed partial class CallerScript(IPage page, ICDPSession session, NetworkClock clock)
+internal sealed partial class CallerScript
 {
     private const string World = "caller";
+
+    // Tells Flint at once that a script begins, even when the page leaves before it can answer
+    private const string Beginning = "flintBegins";
 
     private const int MostCharacters = 1_000_000;
 
@@ -26,15 +29,30 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
 
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(50);
 
+    // Chrome had passed the call on when the page left. With any other message nothing of the call has run
+    private const string CutOff = "target navigated";
+
+    private static readonly string[] Navigations =
+    [
+        CutOff,
+        "No frame",
+        "Cannot find context",
+        "Could not find object",
+        "context was destroyed",
+        "same JavaScript world"
+    ];
+
     // What `typeof` says, and `null`
     private static readonly HashSet<string> Types =
         ["undefined", "null", "boolean", "number", "bigint", "string", "symbol", "function", "object"];
 
     // Measured in the page, so no flood crosses to Flint; strict, or a script finds it through the call stack
     private const string Prepare =
-        """
+        $$"""
         () => {
             'use strict';
+            const begins = globalThis.{{Beginning}};
+            delete globalThis.{{Beginning}};
             const evaluate = eval;
             const { stringify } = JSON;
             const { is } = Object;
@@ -53,54 +71,111 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
 
             return {
                 __proto__: null,
-                start: (source, most) => { outcome = null; perform(source, most); },
+                start: (run, source, most) => { outcome = null; begins(run); perform(source, most); },
                 take: () => outcome
             };
         }
         """;
 
-    private const string Start = "function (source, most) { this.start(source, most); }";
+    private const string Start = "function (runner, run, source, most) { runner.start(run, source, most); }";
 
-    private const string Take = "function () { return this.take(); }";
+    private const string Take = "function (runner) { return runner.take(); }";
 
-    private (int World, string Runner)? _prepared;
+    private readonly IPage _page;
+
+    private readonly ICDPSession _session;
+
+    private readonly NetworkClock _clock;
+
+    private string? _runner;
+
+    private string? _begun;
+
+    private int _run;
+
+    public CallerScript(IPage page, ICDPSession session, NetworkClock clock)
+    {
+        _page = page;
+        _clock = clock;
+        _session = session;
+
+        session.Event("Runtime.bindingCalled").OnEvent += (_, call) =>
+            _begun = call?.GetProperty("payload").GetString();
+    }
+
+    // Told ahead of whatever becomes of the call that started it
+    private bool HasBegun => _begun == $"{_run}";
 
     /// <summary>The script's result, or a `ActionFailedException` when it has none that can be passed on.</summary>
     public async Task<ScriptOutput> RunAsync(string source, CancellationToken cancellationToken)
     {
-        var runner = await PrepareAsync();
+        _run++;
 
         try
         {
-            return OutputOf(await PerformAsync(runner, source, cancellationToken));
+            var world = await StartAsync(source);
+            var outcome = await TakeAsync(world, cancellationToken);
+
+            return OutputOf(outcome);
         }
-        catch (PlaywrightException exception) when (!page.IsClosed && IsOfNavigation(exception))
+        catch (PlaywrightException exception) when (HasBegun && !_page.IsClosed && IsOfNavigation(exception))
         {
             // It left the page, which takes the result with it and is no reason to run it again
             return new ScriptOutput("undefined", Value: null);
         }
     }
 
-    private async Task<string> PrepareAsync()
+    // The world it runs in
+    private async Task<int> StartAsync(string source)
     {
-        for (var attempt = 1; ; attempt++)
+        for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            try
-            {
-                return await TryPrepareAsync();
-            }
-            catch (PlaywrightException exception) when (
-                attempt < Attempts && !page.IsClosed && IsOfNavigation(exception))
-            {
-                // The script has not run yet, and the next page has a world too
-            }
+            if (await TryStartAsync(source) is { } world) return world;
+
+            // Nothing of the script has run, and the next page has a world too
+            _runner = null;
+        }
+
+        throw new ActionFailedException("found no page that stayed long enough to run it");
+    }
+
+    // Null when the page left before the script could begin
+    private async Task<int?> TryStartAsync(string source)
+    {
+        var isPassedOn = false;
+
+        try
+        {
+            _runner ??= await MakeRunnerAsync();
+            if (_runner is null) return null;
+
+            var world = await IsolatedWorld.CreateAsync(_session, World);
+            isPassedOn = true;
+            await CallAsync(world, Start, $"{_run}", source, MostCharacters);
+
+            return world;
+        }
+        catch (PlaywrightException exception) when (!HasBegun && !_page.IsClosed && IsOfNavigation(exception))
+        {
+            // The page may have begun it all the same, and a second time it could send a form again
+            if (isPassedOn && IsCutOff(exception))
+                throw new ActionFailedException("was cut off by a page that left, and may not have run");
+
+            return null;
         }
     }
 
-    private async Task<string> TryPrepareAsync()
+    // Null when the page left meanwhile, and a world of the next one that has the same number changed the language
+    private async Task<string?> MakeRunnerAsync()
     {
-        var world = await IsolatedWorld.CreateAsync(session, World);
-        if (_prepared is { } prepared && prepared.World == world) return prepared.Runner;
+        var binding = new Dictionary<string, object>
+        {
+            ["name"] = Beginning,
+            ["executionContextName"] = World
+        };
+
+        var world = await IsolatedWorld.CreateAsync(_session, World);
+        await _session.SendAsync("Runtime.addBinding", binding);
 
         var call = new Dictionary<string, object>
         {
@@ -108,43 +183,41 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
             ["executionContextId"] = world
         };
 
-        var answer = await session.SendAsync("Runtime.callFunctionOn", call);
-        var runner = answer!.Value
-            .GetProperty("result")
-            .GetProperty("objectId")
-            .GetString()!;
+        var answer = await _session.SendAsync("Runtime.callFunctionOn", call);
 
-        _prepared = (world, runner);
-
-        return runner;
+        return answer!.Value.GetProperty("result").TryGetProperty("objectId", out var runner)
+            ? runner.GetString()
+            : null;
     }
 
     // Chrome could wait for the script itself, but asks the world's own `Promise` then, which may be the script's
-    private async Task<JsonElement> PerformAsync(string runner, string source, CancellationToken cancellationToken)
+    private async Task<JsonElement> TakeAsync(int world, CancellationToken cancellationToken)
     {
-        await CallAsync(runner, Start, source, MostCharacters);
-
         while (true)
         {
-            var outcome = await CallAsync(runner, Take);
+            var outcome = await CallAsync(world, Take);
             if (outcome.ValueKind is not JsonValueKind.Null) return outcome;
 
-            await Task.Delay(Pause, clock.Provider, cancellationToken);
+            await Task.Delay(Pause, _clock.Provider, cancellationToken);
         }
     }
 
-    private async Task<JsonElement> CallAsync(string runner, string function, params object[] arguments)
+    // Another site's world can have the same number, but Chrome refuses a runner that was made elsewhere
+    private async Task<JsonElement> CallAsync(int world, string function, params object[] values)
     {
+        var runner = new { objectId = _runner };
+        var arguments = values.Select(object (value) => new { value });
+
         var call = new Dictionary<string, object>
         {
             ["functionDeclaration"] = function,
-            ["objectId"] = runner,
-            ["arguments"] = arguments.Select(argument => new { value = argument }).ToArray(),
+            ["executionContextId"] = world,
+            ["arguments"] = arguments.Prepend(runner).ToArray(),
             ["returnByValue"] = true,
             ["userGesture"] = true
         };
 
-        var answer = await session.SendAsync("Runtime.callFunctionOn", call);
+        var answer = await _session.SendAsync("Runtime.callFunctionOn", call);
 
         return answer!.Value.GetProperty("result").TryGetProperty("value", out var value)
             ? value
@@ -194,8 +267,8 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
     private static partial Regex HalfCharacter();
 
     private static bool IsOfNavigation(PlaywrightException exception) =>
-        exception.Message.Contains("context was destroyed", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("Cannot find context", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("Could not find object", StringComparison.OrdinalIgnoreCase);
+        Navigations.Any(part => exception.Message.Contains(part, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsCutOff(PlaywrightException exception) =>
+        exception.Message.Contains(CutOff, StringComparison.OrdinalIgnoreCase);
 }

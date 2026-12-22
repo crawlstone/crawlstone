@@ -228,6 +228,8 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   the gateway answers a broken form over http, and `RequestHook` ends the host's tunnels before a form goes out over https.
 - A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
   Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
+- A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for
+  passes an object made there, which Chrome refuses anywhere else.
 - A table that others add to while it is read takes its rows from `LiveRows`: `Show(load, countNew)` per filter,
   `Provider` for the `DataTable`, `NewCount` and `ShowNew` for a `NewRowsButton`. Reload it with `ShowNew`, never on an
   update. Any other live page takes `LiveRefresh` and hands the token it gets to every query. `tools/qa/live.js` checks.

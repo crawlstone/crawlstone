@@ -1,0 +1,48 @@
+using System.Text.Json;
+using Microsoft.Playwright;
+
+namespace Flint.Tests.Features.Fetching.Browsing.Support;
+
+// Does something to the page just before it gets a call that holds the text, and again once the call is on its way
+public sealed class InterruptedSession(ICDPSession session, string text, Func<Task> before, Action after)
+    : ICDPSession
+{
+    // How often such a call went out
+    public int Starts { get; private set; }
+
+    public event EventHandler<ICDPSession> Close
+    {
+        add => session.Close += value;
+        remove => session.Close -= value;
+    }
+
+    public event EventHandler<CDPEvent> AnyEvent
+    {
+        add => session.AnyEvent += value;
+        remove => session.AnyEvent -= value;
+    }
+
+    public async Task<JsonElement?> SendAsync(
+        string method, Dictionary<string, object>? args = null, CDPSessionSendOptions? options = null)
+    {
+        if (!IsMeant(args) || ++Starts > 1) return await session.SendAsync(method, args, options);
+
+        await before();
+        var sending = session.SendAsync(method, args, options);
+
+        // Chrome itself answers this one, once it has passed the call on
+        await session.SendAsync("Target.getTargetInfo");
+        after();
+
+        return await sending;
+    }
+
+    public ICDPSessionEvent Event(string eventName) => session.Event(eventName);
+
+    public Task DetachAsync() => session.DetachAsync();
+
+    public ValueTask DisposeAsync() => session.DisposeAsync();
+
+    private bool IsMeant(Dictionary<string, object>? args) =>
+        args is not null && JsonSerializer.Serialize(args).Contains($"{JsonEncodedText.Encode(text)}");
+}
