@@ -137,8 +137,14 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   as when a robots.txt expires, follows the fixture's `Clock`.
 - AngleSharp matches a selector with combinators in exponential time on a deep DOM. A caller's selector goes through
   `SelectorMatcher`, never `QuerySelectorAll`.
-- ReverseMarkdown and SmartReader take no token: `MarkdownWriter` stops the first through its element filter, the
-  second is only given pages of up to 20,000 elements. Both read a wrapper's class: a fence's language is on `code`.
+- ReverseMarkdown takes no token: `MarkdownWriter` stops it through its element filter. It reads a wrapper's class: a
+  fence's language is on `code`.
+- What `Boilerplate` or `HiddenElements` takes for a frame is gone without a word, and that is worse than a menu too many.
+  A class or an id names chapters as well (`#related-objects`, `a.header`): try a new word on many real pages first.
+- `LiteralText` sends signs past ReverseMarkdown as noncharacters (U+FDD0 to U+FDD7). Text put into the DOM after it is
+  escaped as usual; a formula stands in `span.flint-formula`.
+- A test of cost measures its own thread's work (`ThreadWork`) or memory, for a page and one four times as large, never
+  the clock: a busy machine fails the clock.
 - AngleSharp goes through every script, frame, embed and base of a document whenever a node leaves it, copies open
   formatting elements into each block, and ReverseMarkdown pads each row to the widest. Clean the `ReadingCopy`, count
   what you add in `PageBudget`, and look things up once with `Descendants`.
