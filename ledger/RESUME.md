@@ -145,8 +145,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Nothing runs locally, no slot is taken, no worktree is left.
 - With leads, most of them paused until the reset: the list under "Slice leads". S13 and S28C have a progress file and have **not** given up; both waited
   for F13 (S28C for S26 too), which are on main now. `remote.sh wait` on that list, once they run again.
-- **First launch after 21:00 UTC, one message: F18** (strong, xhigh, slot 1; a login can still type its password into another site) **and F19** (strong,
-  high, slot 2). Then F20 (mid, medium). F15 after F14 and F18.
+- **First launch after 21:00 UTC, one message: F18** (strong, xhigh, slot 1; a login can still type its password into another site) (F19 is with the lead of S24
+  since 18:31 UTC, never launch it). Then F20 (mid, medium). F15 after F14 and F18.
 - Before the brief of F18: F14's lead works in `Fetching/Browsing/PageVisit.cs`; before the one of F20: tell S28C's lead nothing, but F20 goes first in F:Proxies.
 - Then what is left: S28, S29, S30, which run alone when the leads are done. Reports of leads read so far: S13-1, S18-1, S20-1, S24-1, S27A-1, S28A, S28C-1, F17.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
