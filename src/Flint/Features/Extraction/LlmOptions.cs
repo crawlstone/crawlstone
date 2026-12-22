@@ -30,6 +30,12 @@ public sealed class LlmOptions : IValidatableObject
     [Range(5, 300)]
     public int TimeoutSeconds { get; set; } = 90;
 
+    [Setting(
+        "Pages at once",
+        "How many pages a model reads at the same time; those of jobs get half, so that single scrapes come through.")]
+    [Range(1, 256)]
+    public int ConcurrentPages { get; set; } = 16;
+
     [Setting("Temperature", "0 for the steadiest answers. Some models take only 1."), Range(0.0, 2.0)]
     public double Temperature { get; set; }
 
@@ -40,6 +46,9 @@ public sealed class LlmOptions : IValidatableObject
 
     /// <summary>Whether there is a model to ask; a key is not needed everywhere.</summary>
     public bool NamesModel() => BaseUrl.Trim().Length > 0 && Model.Trim().Length > 0;
+
+    /// <summary>Of the pages at once, how many can be of jobs. A single one has to do for all.</summary>
+    public int PagesOfJobs() => Math.Max(1, ConcurrentPages / 2);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

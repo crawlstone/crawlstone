@@ -25,6 +25,10 @@ internal static class ModelFailures
     public static FlintException NoTime() =>
         new(new FlintError(ErrorCode.Timeout, "The page took so long that no time was left for the language model."));
 
+    public static FlintException NoPlace() =>
+        new(new FlintError(
+            ErrorCode.Timeout, "The language model was busy with other pages for all the time that was left."));
+
     public static FlintException Unreachable() => Unavailable("The model provider could not be reached.");
 
     public static FlintException Unreadable() =>

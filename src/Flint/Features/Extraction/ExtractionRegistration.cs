@@ -1,5 +1,6 @@
 using System.Net;
 using Flint.Features.Extraction.Models;
+using Flint.Features.Extraction.Places;
 using Flint.Features.Fetching;
 using Flint.Features.Settings;
 using Microsoft.Extensions.Options;
@@ -15,7 +16,9 @@ public static class ExtractionRegistration
     {
         public IServiceCollection AddExtraction()
         {
+            services.AddSingleton<ModelRoom>();
             services.AddSingleton<ModelCalls>();
+            services.AddSingleton<ModelPlaces>();
             services.AddSingleton<ModelConnections>();
             services.AddTransient<AnswerLimitHandler>();
             services.AddSingleton<ISettingsTest, ModelTrial>();
