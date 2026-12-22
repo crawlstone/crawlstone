@@ -180,6 +180,20 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Short_Page_With_A_Library_In_It_Its_Messages_Do_Not_Count()
+    {
+        // Arrange
+        var code = string.Concat(Enumerable.Repeat("a=b.replace(/'/g,c);", 70));
+        var library = string.Concat(Enumerable.Repeat($"{code}throw\"Unknown option\";", 60));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<p>{Pages.Notice}</p><script>{library}</script>"));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
+    }
+
+    [Fact]
     public void Given_An_Article_With_A_Long_Script_It_Is_Ok()
     {
         // Act

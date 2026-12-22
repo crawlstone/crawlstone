@@ -20,6 +20,24 @@ public class ScriptTextTests : UnitTestBase
     public void Given_A_Literal_With_Words_Its_Letters_Count(string script, int expected) =>
         ScriptText.CountIn(script).Should().Be(expected);
 
+    // Each of them would hide what follows on the line
+    [Theory]
+    [InlineData("a=b.replace(/\\//g,c);")]
+    [InlineData("a=/^https?:\\/\\//.test(b);")]
+    [InlineData("a=b.replace(/'/g,c);")]
+    [InlineData("a=b.split(/[/\"]/);")]
+    [InlineData("a=b.replace(/\\/*$/,c);")]
+    [InlineData("function a(b){return/'/.test(b)}")]
+    [InlineData("a=b=>/`/.test(b);")]
+    [InlineData("a=b/2;c=d/3;")]
+    [InlineData("a=(b+c)/2;")]
+    [InlineData("a=b++/2;")]
+    [InlineData("a=b[0]/2;")]
+    [InlineData("a=myreturn/2;")]
+    [InlineData("a=1/* it's */;")]
+    public void Given_A_Slash_Before_A_Literal_Its_Letters_Count_All_The_Same(string code) =>
+        ScriptText.CountIn($"{code}d=\"Two words\";e=f/2").Should().Be(8);
+
     [Theory]
     [InlineData("")]
     [InlineData("var a = 'https://a.example/b', c = \"key\";")]
@@ -41,6 +59,10 @@ public class ScriptTextTests : UnitTestBase
     [InlineData("/*")]
     [InlineData("` ")]
     [InlineData("\\u")]
+    [InlineData("=/[")]
+    [InlineData("(/a")]
+    [InlineData("=/a/")]
+    [InlineData("return ")]
     public async Task Given_Megabytes_Of_A_Mark_That_Opens_Something_They_Are_Read_Once(string mark)
     {
         // Arrange
