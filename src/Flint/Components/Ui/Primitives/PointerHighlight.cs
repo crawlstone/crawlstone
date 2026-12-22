@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Flint.Components.Ui.Primitives;
+
+/// <summary>
+/// Tells a component which option of its list the pointer is on, through pointer.js, which calls only when that
+/// changes: a Blazor pointer handler would send every move over the circuit. An option carries its place in
+/// <c>data-option</c> and says it is highlighted with <c>data-active="true"</c> or by having focus.
+/// </summary>
+internal sealed class PointerHighlight(IJSRuntime js, PointerTarget target) : JsModule(js, ModulePath)
+{
+    public const string ModulePath = "./js/pointer.js";
+
+    private DotNetObjectReference<PointerTarget>? _target;
+
+    private ElementReference? _list;
+
+    /// <summary>Watches the list, in place of the one watched before; does nothing for the same element.</summary>
+    public async Task WatchAsync(ElementReference list)
+    {
+        if (_list?.Id == list.Id) return;
+
+        _target ??= DotNetObjectReference.Create(target);
+        var watched = await InvokeVoidAsync("watch", list, _target, target.Left is not null);
+        if (watched) _list = list;
+    }
+
+    protected override async ValueTask ReleaseAsync(IJSObjectReference module)
+    {
+        if (_list is { } list) await CallOnReleaseAsync(module, "release", list);
+        _target?.Dispose();
+    }
+}

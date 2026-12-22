@@ -18,6 +18,8 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
     private ElementReference _input;
 
+    private ElementReference _list;
+
     // Every command in the order the palette shows it, a group's commands where the group stands
     private List<CommandItem> _commands = [];
 
@@ -79,6 +81,12 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
     private PreventedKeys PreventedKeys => field ??= new(JS);
 
+    private PointerHighlight Pointer => field ??= new(JS, new PointerTarget
+    {
+        Over = (option, pointerType) => InvokeAsync(() => Highlight(option, pointerType)),
+        Wheeled = () => InvokeAsync(UsePointer)
+    });
+
     // New records every render: the moved command stays active as the nth command of its text
     protected override void OnParametersSet()
     {
@@ -93,7 +101,10 @@ public partial class CommandPalette() : ModalBase("command-palette")
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
-        if (IsRendered) await PreventedKeys.SetAsync(_input, HandledKeys);
+        if (!IsRendered) return;
+
+        await PreventedKeys.SetAsync(_input, HandledKeys);
+        await Pointer.WatchAsync(_list);
     }
 
     // Typing filters the commands and makes the first one that matches active, as cmdk does
@@ -170,17 +181,15 @@ public partial class CommandPalette() : ModalBase("command-palette")
         await _commands[index].OnSelect.InvokeAsync();
     }
 
-    private void Highlight(int index, PointerEventArgs args)
+    // A mouse on an enabled command; touch runs a command without a highlight
+    private void Highlight(int index, string pointerType)
     {
-        if (!IsHighlightedBy(index, args)) return;
+        if (pointerType != "mouse" || index >= _commands.Count || _commands[index].Disabled) return;
 
         _navigation = ListNavigation.Pointer;
         _moved = index;
+        StateHasChanged();
     }
-
-    // A mouse moving over an enabled command that is not active yet; touch runs a command without a highlight
-    private bool IsHighlightedBy(int index, PointerEventArgs args) =>
-        args.PointerType == "mouse" && ResolveActive() != index && !_commands[index].Disabled;
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)
     {
@@ -224,7 +233,11 @@ public partial class CommandPalette() : ModalBase("command-palette")
         if (to >= 0) _moved = available[to];
     }
 
-    private void UsePointer() => _navigation = ListNavigation.Pointer;
+    private void UsePointer()
+    {
+        _navigation = ListNavigation.Pointer;
+        StateHasChanged();
+    }
 
     // An option may carry aria-checked, so a choice of a set says which one is in effect; a plain command says nothing
     private static string? CheckedOf(CommandItem command) =>
@@ -252,5 +265,6 @@ public partial class CommandPalette() : ModalBase("command-palette")
     {
         await base.DisposeAsync();
         await PreventedKeys.DisposeAsync();
+        await Pointer.DisposeAsync();
     }
 }

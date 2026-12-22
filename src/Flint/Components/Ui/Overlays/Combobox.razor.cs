@@ -28,6 +28,8 @@ public partial class Combobox<TItem> : IAsyncDisposable
 
     private ElementReference _popup;
 
+    private ElementReference _list;
+
     // What the browser shows, which follows Open once the render landed
     private bool _shown;
 
@@ -126,6 +128,12 @@ public partial class Combobox<TItem> : IAsyncDisposable
 
     private OverlayModule Overlay => field ??= new(JS);
 
+    private PointerHighlight Pointer => field ??= new(JS, new PointerTarget
+    {
+        Over = (option, _) => InvokeAsync(() => Highlight(option)),
+        Wheeled = () => InvokeAsync(UsePointer)
+    });
+
     // Items or text that change while the list is open keep it open on what still matches
     protected override void OnParametersSet()
     {
@@ -136,6 +144,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await PreventedKeys.SetAsync(_input, HandledKeys);
+        await Pointer.WatchAsync(_list);
         await ShowOrHideListAsync();
     }
 
@@ -261,13 +270,21 @@ public partial class Combobox<TItem> : IAsyncDisposable
         await InputValueChanged.InvokeAsync(text);
     }
 
+    // The matches may have shrunk since the browser saw the option
     private void Highlight(int index)
     {
+        if (index >= _matches.Count) return;
+
         _active = index;
         _navigation = ListNavigation.Pointer;
+        StateHasChanged();
     }
 
-    private void UsePointer() => _navigation = ListNavigation.Pointer;
+    private void UsePointer()
+    {
+        _navigation = ListNavigation.Pointer;
+        StateHasChanged();
+    }
 
     private List<TItem> FindMatches()
     {
@@ -285,6 +302,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await PreventedKeys.DisposeAsync();
+        await Pointer.DisposeAsync();
         await Overlay.DisposeAsync();
     }
 }

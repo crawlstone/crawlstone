@@ -27,6 +27,8 @@ public partial class Select<TValue> : IAsyncDisposable
 
     private ElementReference _popup;
 
+    private ElementReference _list;
+
     private bool _open;
 
     // What the browser shows, which follows _open once the render landed
@@ -108,6 +110,12 @@ public partial class Select<TValue> : IAsyncDisposable
 
     private OverlayModule Overlay => field ??= new(JS);
 
+    private PointerHighlight Pointer => field ??= new(JS, new PointerTarget
+    {
+        Over = (option, _) => InvokeAsync(() => Highlight(option)),
+        Wheeled = () => InvokeAsync(UsePointer)
+    });
+
     private TypeAhead TypeAhead => field ??= new(Time);
 
     /// <summary>
@@ -125,6 +133,7 @@ public partial class Select<TValue> : IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await PreventedKeys.SetAsync(_control, _open ? OpenKeys : ClosedKeys);
+        await Pointer.WatchAsync(_list);
         await ShowOrHideListAsync();
     }
 
@@ -243,19 +252,28 @@ public partial class Select<TValue> : IAsyncDisposable
         NotifyValueCommitted();
     }
 
+    // The list may have shrunk since the browser saw the option
     private void Highlight(int index)
     {
+        if (index >= Items.Count) return;
+
         _active = index;
         _navigation = ListNavigation.Pointer;
+        StateHasChanged();
     }
 
-    private void UsePointer() => _navigation = ListNavigation.Pointer;
+    private void UsePointer()
+    {
+        _navigation = ListNavigation.Pointer;
+        StateHasChanged();
+    }
 
     private string OptionId(int index) => $"{_listId}-option-{index}";
 
     public async ValueTask DisposeAsync()
     {
         await PreventedKeys.DisposeAsync();
+        await Pointer.DisposeAsync();
         await Overlay.DisposeAsync();
     }
 }

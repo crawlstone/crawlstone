@@ -1,3 +1,4 @@
+using Flint.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
@@ -127,7 +128,7 @@ public class CommandItemTests : OverlaysTestBase
         var cut = RenderPalette(CommandItems(Overlays.PaletteCommands));
 
         // Act
-        await cut.FindAll("[role=option]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Assert
         cut.ActiveId.Should().Be(cut.OptionId(2));
@@ -142,7 +143,7 @@ public class CommandItemTests : OverlaysTestBase
         var cut = RenderPalette(CommandItems(Overlays.PaletteCommands));
 
         // Act
-        await cut.FindAll("[role=option]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "touch" });
+        await Pointer.Target.PointerOverAsync(2, "touch");
 
         // Assert
         cut.ActiveId.Should().Be(cut.OptionId(0));
@@ -155,7 +156,7 @@ public class CommandItemTests : OverlaysTestBase
         var cut = RenderPalette(CommandItems(Overlays.PaletteCommands, disabledIndex: 2));
 
         // Act
-        await cut.FindAll("[role=option]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Assert
         cut.ActiveId.Should().Be(cut.OptionId(0));

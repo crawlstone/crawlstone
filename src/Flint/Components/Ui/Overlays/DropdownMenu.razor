@@ -55,12 +55,11 @@
         @<div @ref="_elements[index]"
               class="dropdown-menu-item"
               role="menuitem"
+              data-option="@index"
               tabindex="@TabIndexOf(index)"
               aria-disabled="@(item.Disabled ? "true" : null)"
               data-variant="@(item.Destructive ? "destructive" : null)"
-              @onclick="() => SelectAsync(index)"
-              @onpointermove="args => HighlightAsync(index, args)"
-              @onpointerleave="() => UnhighlightAsync(index)">
+              @onclick="() => SelectAsync(index)">
             @if (item.Icon is { } icon)
             {
                 <Icon Name="icon" />
@@ -82,12 +81,11 @@
         @<div @ref="_elements[index]"
               class="dropdown-menu-item"
               role="menuitemradio"
+              data-option="@index"
               tabindex="@TabIndexOf(index)"
               aria-checked="@(radio.Checked ? "true" : "false")"
               aria-disabled="@(radio.Disabled ? "true" : null)"
-              @onclick="() => SelectAsync(index)"
-              @onpointermove="args => HighlightAsync(index, args)"
-              @onpointerleave="() => UnhighlightAsync(index)">
+              @onclick="() => SelectAsync(index)">
             <span class="dropdown-menu-item-indicator">
                 @if (radio.Checked)
                 {

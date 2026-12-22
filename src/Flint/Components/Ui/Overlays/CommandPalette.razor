@@ -40,12 +40,12 @@
                    @onkeydown="OnKeyDownAsync" />
             <Kbd aria-hidden="true">Esc</Kbd>
         </div>
-        <div id="@ListId"
+        <div @ref="_list"
+             id="@ListId"
              class="command-palette-list"
              role="listbox"
              aria-labelledby="@TitleId"
-             data-navigation="@_navigation.DataValue"
-             @onwheel="UsePointer">
+             data-navigation="@_navigation.DataValue">
             @foreach (var (entry, position, first) in Entries)
             {
                 if (entry is CommandGroup group)
@@ -90,11 +90,12 @@
                 <div id="@OptionId(index)"
                      class="command-item"
                      role="option"
+                     data-option="@index"
+                     data-active="@(active == index ? "true" : null)"
                      aria-selected="@(active == index ? "true" : "false")"
                      aria-disabled="@(command.Disabled ? "true" : null)"
                      aria-checked="@CheckedOf(command)"
-                     @onclick="() => RunAsync(index)"
-                     @onpointermove="args => Highlight(index, args)">
+                     @onclick="() => RunAsync(index)">
                     @if (command.Checked is { } isChecked)
                     {
                         <span class="command-item-indicator">

@@ -27,23 +27,23 @@
     <Icon Name="IconName.ChevronsUpDown" />
     @* A pressed option keeps focus on the trigger, which closes the list once focus leaves it *@
     <div @ref="_popup" class="select-content" popover="manual" style="@PositionStyle" @onmousedown:preventDefault>
-        <div id="@_listId"
+        <div @ref="_list"
+             id="@_listId"
              class="select-list"
              role="listbox"
              aria-label="@AccessibleLabel"
              aria-labelledby="@LabelledBy"
-             data-navigation="@_navigation.DataValue"
-             @onwheel="UsePointer">
+             data-navigation="@_navigation.DataValue">
             @for (var index = 0; index < Items.Count; index++)
             {
                 var position = index;
                 <div id="@OptionId(position)"
                      class="select-option"
                      role="option"
+                     data-option="@position"
                      aria-selected="@(position == SelectedIndex ? "true" : "false")"
                      data-active="@(position == _active ? "true" : null)"
-                     @onclick="() => ChooseAsync(position)"
-                     @onpointermove="() => Highlight(position)">
+                     @onclick="() => ChooseAsync(position)">
                     <span class="select-option-text">@ItemText(Items[position])</span>
                     @if (position == SelectedIndex)
                     {

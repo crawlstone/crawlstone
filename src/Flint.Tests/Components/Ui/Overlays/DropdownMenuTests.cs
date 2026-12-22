@@ -1,3 +1,4 @@
+using Flint.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 using Flint.Components.Ui.Overlays;
 using Flint.Tests.Components.Ui.Overlays.Support;
@@ -655,7 +656,7 @@ public class DropdownMenuTests : OverlaysTestBase
         var items = cut.FindAll("[role=menuitem]").Select(item => item.ReferenceId).ToList();
 
         // Act
-        await cut.FindAll("[role=menuitem]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Assert
         JSInterop.Assert.LastFocusOn(items[2]);
@@ -669,7 +670,7 @@ public class DropdownMenuTests : OverlaysTestBase
         var cut = RenderMenu(MenuItems(Overlays.MenuActions));
 
         // Act
-        await cut.FindAll("[role=menuitem]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "touch" });
+        await Pointer.Target.PointerOverAsync(2, "touch");
 
         // Assert
         JSInterop.FocusCalls.Should().BeEmpty();
@@ -682,7 +683,7 @@ public class DropdownMenuTests : OverlaysTestBase
         var cut = RenderMenu(MenuItems(Overlays.MenuActions, disabledIndex: 2));
 
         // Act
-        await cut.FindAll("[role=menuitem]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Assert
         JSInterop.FocusCalls.Should().BeEmpty();
@@ -694,10 +695,10 @@ public class DropdownMenuTests : OverlaysTestBase
         // Arrange
         var cut = RenderMenu(MenuItems(Overlays.MenuActions));
         var menu = cut.Find("[role=menu]").ReferenceId;
-        await cut.FindAll("[role=menuitem]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Act
-        await cut.FindAll("[role=menuitem]")[2].PointerLeaveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerLeftAsync(2);
 
         // Assert
         JSInterop.Assert.LastFocusOn(menu);

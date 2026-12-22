@@ -46,6 +46,12 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     private PreventedKeys MenuPreventedKeys => field ??= new(JS);
 
+    private PointerHighlight Pointer => field ??= new(JS, new PointerTarget
+    {
+        Over = (item, pointerType) => InvokeAsync(() => HighlightAsync(item, pointerType)),
+        Left = item => InvokeAsync(() => UnhighlightAsync(item))
+    });
+
     private IEnumerable<int> EnabledItems =>
         Enumerable
             .Range(0, Items.Count)
@@ -69,6 +75,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     {
         await TriggerPreventedKeys.SetAsync(_root, KeysOnTrigger);
         await MenuPreventedKeys.SetAsync(Popup, MenuKeys);
+        await Pointer.WatchAsync(Popup);
         await base.OnAfterRenderAsync(firstRender);
     }
 
@@ -119,17 +126,13 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         await ((IDropdownMenuAction)Items[index]).OnSelect.InvokeAsync();
     }
 
-    // A move, not an enter, so a menu that opens under a resting pointer keeps the item the keyboard picked
-    private async Task HighlightAsync(int index, PointerEventArgs args)
+    // Told of a move, not an enter, so a menu opening under a resting pointer keeps the keyboard's item; mouse only
+    private async Task HighlightAsync(int index, string pointerType)
     {
-        if (!IsHighlightedBy(index, args)) return;
+        if (pointerType != "mouse" || _active == index || !IsEnabled(index)) return;
 
         await FocusItemAsync(index);
     }
-
-    // A mouse moving over an enabled item that is not highlighted yet; touch and pen select without a highlight
-    private bool IsHighlightedBy(int index, PointerEventArgs args) =>
-        args.PointerType == "mouse" && _active != index && IsEnabled(index);
 
     // An item the pointer left gives focus back to the menu, so no item stays highlighted behind the pointer
     private async Task UnhighlightAsync(int index)
@@ -272,5 +275,6 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         await base.DisposeAsync();
         await TriggerPreventedKeys.DisposeAsync();
         await MenuPreventedKeys.DisposeAsync();
+        await Pointer.DisposeAsync();
     }
 }

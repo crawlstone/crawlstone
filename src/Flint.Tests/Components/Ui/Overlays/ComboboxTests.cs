@@ -1,3 +1,4 @@
+using Flint.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Flint.Tests.Components.Ui.Overlays.Support;
@@ -287,7 +288,7 @@ public class ComboboxTests : OverlaysTestBase
         await cut.Find("input").KeyDownAsync(Key.Down);
 
         // Act
-        await cut.FindAll("[role=option]")[2].PointerMoveAsync(new PointerEventArgs { PointerType = "mouse" });
+        await Pointer.Target.PointerOverAsync(2, "mouse");
 
         // Assert
         cut.ActiveId.Should().Be(cut.FindAll("[role=option]")[2].Id);
@@ -586,5 +587,33 @@ public class ComboboxTests : OverlaysTestBase
         // Assert
         cut.Find(".combobox").ClassList.Should().Equal("combobox", Overlays.CssClass);
         cut.Find("input").GetAttribute("name").Should().Be(Overlays.CssClass);
+    }
+
+    [Fact]
+    public async Task Given_The_Wheel_After_The_Arrows_The_List_Stops_Snapping()
+    {
+        // Arrange
+        var cut = RenderCombobox();
+        await cut.Find("input").KeyDownAsync(Key.Down);
+
+        // Act
+        await Pointer.Target.WheelAsync();
+
+        // Assert
+        cut.Find("[role=listbox]").GetAttribute("data-navigation").Should().Be("pointer");
+    }
+
+    [Fact]
+    public async Task Given_The_Pointer_On_An_Option_The_Matches_No_Longer_Have_The_Active_One_Stays()
+    {
+        // Arrange
+        var cut = RenderCombobox();
+        await cut.Find("input").KeyDownAsync(Key.Down);
+
+        // Act
+        await Pointer.Target.PointerOverAsync(Overlays.Cities.Count, "mouse");
+
+        // Assert
+        cut.ActiveId.Should().Be(cut.FindAll("[role=option]")[0].Id);
     }
 }

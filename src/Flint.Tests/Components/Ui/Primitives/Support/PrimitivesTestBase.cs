@@ -25,4 +25,11 @@ public abstract class PrimitivesTestBase : ComponentTestBase
         keyboard.Mode = JSRuntimeMode.Loose;
         return keyboard;
     }
+
+    protected BunitJSModuleInterop SetUpPointer()
+    {
+        var pointer = JSInterop.SetupModule(PointerHighlight.ModulePath);
+        pointer.Mode = JSRuntimeMode.Loose;
+        return pointer;
+    }
 }

@@ -173,3 +173,5 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - `SocketsHttpHandler` sends a GET again over a new connection when the first one closes without an answer.
 - Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
+- A Blazor pointer, wheel or scroll handler sends every move over the circuit. Report changes from a script, as
+  `PointerHighlight` does for lists; `PointerConventionTests` refuses the handlers and `tools/qa/hover.js` counts.

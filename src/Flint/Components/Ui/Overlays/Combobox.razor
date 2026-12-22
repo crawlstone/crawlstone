@@ -38,13 +38,13 @@
     </span>
     @* Pressing an option keeps focus in the field too, which closes the list once it leaves *@
     <div @ref="_popup" class="combobox-content" popover="manual" style="@PositionStyle" @onmousedown:preventDefault>
-        <div id="@_listId"
+        <div @ref="_list"
+             id="@_listId"
              class="combobox-list"
              role="listbox"
              aria-label="@AccessibleLabel"
              aria-labelledby="@LabelledBy"
-             data-navigation="@_navigation.DataValue"
-             @onwheel="UsePointer">
+             data-navigation="@_navigation.DataValue">
             @for (var index = 0; index < _matches.Count; index++)
             {
                 var item = _matches[index];
@@ -52,9 +52,10 @@
                 <div id="@OptionId(position)"
                      class="combobox-option"
                      role="option"
+                     data-option="@position"
+                     data-active="@(position == _active ? "true" : null)"
                      aria-selected="@(position == _active ? "true" : "false")"
-                     @onclick="() => ChooseAsync(item)"
-                     @onpointermove="() => Highlight(position)">
+                     @onclick="() => ChooseAsync(item)">
                     <span class="combobox-option-text">@ItemText(item)</span>
                     @if (IsChosen(item))
                     {

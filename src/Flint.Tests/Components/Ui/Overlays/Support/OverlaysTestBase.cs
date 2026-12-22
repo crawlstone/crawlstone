@@ -15,6 +15,7 @@ public abstract class OverlaysTestBase : ComponentTestBase
     {
         Overlay = JSInterop.SetupModule(OverlayModule.ModulePath);
         Keyboard = JSInterop.SetupModule(PreventedKeys.ModulePath);
+        Pointer = JSInterop.SetupModule(PointerHighlight.ModulePath);
     }
 
     protected OverlaysTestData Overlays => Data.Overlays;
@@ -52,6 +53,8 @@ public abstract class OverlaysTestBase : ComponentTestBase
     private const int NoIndex = -1;
 
     protected BunitJSModuleInterop Keyboard { get; }
+
+    private protected BunitJSModuleInterop Pointer { get; }
 
     // What the browser answers when a toggle event makes the component ask whether its popover is open
     protected void GivenThePopoverIs(bool open) => Overlay.Setup<bool>("isPopoverOpen", _ => true).SetResult(open);

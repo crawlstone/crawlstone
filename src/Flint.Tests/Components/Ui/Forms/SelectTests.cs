@@ -446,4 +446,35 @@ public class SelectTests : FormsTestBase
         cut.Find(".select").ClassList.Should().Equal("select", Forms.ClassName);
         cut.Trigger().GetAttribute("name").Should().Be(Forms.FieldName);
     }
+
+    [Fact]
+    public async Task Given_The_Pointer_Moves_Over_An_Option_That_Option_Becomes_Active()
+    {
+        // Arrange
+        var pointer = JSInterop.SetupModule(PointerHighlight.ModulePath);
+        var cut = RenderDistricts();
+        await cut.PressAsync("ArrowDown");
+
+        // Act
+        await pointer.Target.PointerOverAsync(2, "mouse");
+
+        // Assert
+        cut.ActiveOption().Should().Be(Forms.Districts[2].Name);
+        cut.Find("[role=listbox]").GetAttribute("data-navigation").Should().Be("pointer");
+    }
+
+    [Fact]
+    public async Task Given_The_Wheel_After_The_Arrows_The_List_Stops_Snapping()
+    {
+        // Arrange
+        var pointer = JSInterop.SetupModule(PointerHighlight.ModulePath);
+        var cut = RenderDistricts();
+        await cut.PressAsync("ArrowDown");
+
+        // Act
+        await pointer.Target.WheelAsync();
+
+        // Assert
+        cut.Find("[role=listbox]").GetAttribute("data-navigation").Should().Be("pointer");
+    }
 }
