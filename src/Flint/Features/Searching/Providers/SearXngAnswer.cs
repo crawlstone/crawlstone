@@ -7,7 +7,7 @@ namespace Flint.Features.Searching.Providers;
 internal sealed record SearXngAnswer
 {
     [JsonPropertyName("results")]
-    public required IReadOnlyList<SearXngResult?> Results { get; init; }
+    public required IReadOnlyList<SearXngResult?>? Results { get; init; }
 
     // Pairs of engine and reason
     [JsonPropertyName("unresponsive_engines")]

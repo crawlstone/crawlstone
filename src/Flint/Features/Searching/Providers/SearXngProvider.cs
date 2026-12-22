@@ -30,7 +30,11 @@ internal sealed class SearXngProvider(
         using var client = clients.CreateClient(ClientName);
         var answer = await new ProviderHttp(client).SendAsync<SearXngAnswer>(
             request, ClassifyAsync, cancellationToken);
-        var hits = answer.Results
+        // `"results": null` is an answer of another shape, not a search without a hit
+        var results = answer.Results
+            ?? throw new SearchProviderException(SearchFailureReason.BadResponse, "answered without results");
+
+        var hits = results
             .OfType<SearXngResult>()
             .Select(result => HitOf(result, query.Source))
             .ToList();

@@ -115,6 +115,43 @@ public class SearXngProviderTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{"results":null}""", "answered without results")]
+    [InlineData("""{"results":{}}""", "answered with something Flint can't read")]
+    [InlineData("""{"results":[7]}""", "answered with something Flint can't read")]
+    [InlineData("""[]""", "answered with something Flint can't read")]
+    [InlineData("null", "answered with something Flint can't read")]
+    public async Task Given_Json_Of_Another_Shape_It_Is_A_Bad_Response(string answer, string detail)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", SiteAnswers.Text(answer, "application/json"));
+
+        // Act
+        var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        var failure = await search.Should().ThrowAsync<SearchProviderException>();
+        failure.Which.Reason.Should().Be(SearchFailureReason.BadResponse);
+        failure.Which.Message.Should().Be(detail);
+    }
+
+    [Fact]
+    public async Task Given_An_Answer_Past_8_MB_It_Is_A_Bad_Response()
+    {
+        // Arrange
+        var answer = $$"""{"results":[{"content":"{{new string('a', 8 * 1_024 * 1_024)}}"}]}""";
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", SiteAnswers.Text(answer, "application/json"));
+
+        // Act
+        var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        var failure = await search.Should().ThrowAsync<SearchProviderException>();
+        failure.Which.Message.Should().Be("answered too much");
+    }
+
+    [Theory]
     [InlineData(403, "BadResponse", "answered 403. Its settings.yml needs `json` among `search.formats`")]
     [InlineData(429, "RateLimited", "has reached its rate limit or quota")]
     [InlineData(500, "Unavailable", "answered with the error 500")]
