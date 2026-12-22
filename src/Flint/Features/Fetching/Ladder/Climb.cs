@@ -8,6 +8,13 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 {
     private const string Refused = "The site refused automated access.";
 
+    private const string Empty = "The page shows no text and no image.";
+
+    private const string NoScript = "The page is filled by its script, which did not run.";
+
+    private const string Unfinished =
+        "The page still waited for its script when it was read, so its content may be missing.";
+
     private const string NoPicture = "The address holds a file, so there is no screenshot.";
 
     private const string NoActions = "The address holds a file, so no action ran.";
@@ -124,7 +131,7 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         step?.Result switch
         {
             StepResult.Ok => 4,
-            StepResult.NeedsScript or StepResult.MayNeedScript => 3,
+            StepResult.NeedsScript or StepResult.MayNeedScript or StepResult.Unfinished => 3,
             StepResult.Empty or StepResult.EmptyFile => 2,
             StepResult.Blocked or StepResult.BlockedFile => 1,
             _ => 0
@@ -133,6 +140,9 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     private IEnumerable<string> WarningsAbout(FetchedPage page, LadderStep step)
     {
         if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
+        if (step.Result is StepResult.Unfinished) yield return Unfinished;
+        if (step.Result is StepResult.NeedsScript) yield return NoScript;
+        if (step.Result is StepResult.Empty) yield return Empty;
         if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
         if (original.Needs.Actions.Count > 0 && page.Actions is null) yield return NoActions;
     }

@@ -213,6 +213,73 @@ public class PageJudgeTests : UnitTestBase
         verdict.State.Should().Be(PageState.Ok);
     }
 
+    [Theory]
+    [InlineData("<dialog hidden><p>", "</p></dialog><dialog hidden><p>", "</p></dialog>")]
+    [InlineData("<div class=\"x\" hidden><div>", "</div></div><div hidden=\"until-found\">", "</div>")]
+    public void Given_A_Shell_Beside_Hidden_Text_It_Needs_The_Script(string first, string second, string end)
+    {
+        // Arrange
+        var hidden = $"{first}{Text(400)}{second}{Text(400)}{end}";
+        var html = $"<body><div id=\"root\"></div>{hidden}{hidden}</body>";
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(html));
+
+        // Assert
+        verdict.State.Should().Be(PageState.NeedsScript);
+    }
+
+    [Theory]
+    [InlineData("<div hidden id=\"S:0\">", "<div hidden id=\"S:1\">")]
+    [InlineData("<div hidden id=\":R1:S:a\">", "<div hidden id=\":R1:S:1f\">")]
+    [InlineData("<div class=\"hidden\">", "<div style=\"overflow: hidden\">")]
+    [InlineData("<div hidden>", "<div>")]
+    public void Given_Text_That_The_Content_Keeps_The_Page_Is_Ok(string first, string second)
+    {
+        // Arrange
+        var html = $"<div id=\"root\"></div>{first}{Text(800)}</div>{second}{Text(400)}</div>";
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(html));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_A_Long_Page_Behind_A_Hidden_Menu_It_Is_Ok()
+    {
+        // Arrange
+        var menu = string.Concat(Enumerable.Repeat($"<nav hidden><p>{Text(900)}</p></nav>", 3));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<div id=\"app\"></div>{menu}{Pages.Article}"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData("<p>Loading, please wait</p>", "The page still waited for its script")]
+    [InlineData("<svg></svg>", "The page still waited for its script")]
+    [InlineData("<div id=\"root\"></div>", "The page shows no text and no image")]
+    public void Given_A_Rendered_Page_That_Still_Waited_It_Is_No_Page_Yet(string body, string reason)
+    {
+        // Arrange
+        var page = FetchedPages.Html(body) with
+        {
+            IsRendered = true,
+            IsUnfinished = true
+        };
+
+        // Act
+        var verdict = PageJudge.Judge(page);
+
+        // Assert
+        verdict.Reason.Should().Be(reason);
+        verdict.Outcome.Should().Be(AttemptOutcome.Empty);
+    }
+
     [Fact]
     public void Given_A_Rendered_Shell_The_Browser_Found_Nothing()
     {

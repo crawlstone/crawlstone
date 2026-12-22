@@ -36,8 +36,11 @@ internal static class PageJudge
         if (!page.IsRendered && IsFrame(outline))
             return new PageVerdict(PageState.MayNeedScript, "Most of the page's text is in its script");
 
-        return outline is { VisibleCharacters: 0, HasImage: false }
-            ? new PageVerdict(PageState.Empty, "The page shows no text and no image")
+        if (outline is { ShownCharacters: 0, HasImage: false })
+            return new PageVerdict(PageState.Empty, "The page shows no text and no image");
+
+        return page.IsUnfinished
+            ? new PageVerdict(PageState.Unfinished, "The page still waited for its script")
             : PageVerdict.Ok;
     }
 
@@ -81,7 +84,7 @@ internal static class PageJudge
         && outline.ScriptText > outline.VisibleCharacters;
 
     private static bool IsShell(HtmlOutline outline) =>
-        outline.VisibleCharacters < ShellText
+        outline.ShownCharacters < ShellText
         && (outline.HasEmptyRoot
             || outline.AsksForScript
             || outline is { Scripts: > ShellScripts, HasParagraph: false });

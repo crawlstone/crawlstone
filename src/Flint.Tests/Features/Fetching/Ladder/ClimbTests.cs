@@ -44,6 +44,49 @@ public class ClimbTests : UnitTestBase
         finish.Should().Throw<FetchException>().Where(failure => failure.Attempts.Contains(attempt));
     }
 
+    [Theory]
+    [InlineData(StepResult.Ok, null)]
+    [InlineData(StepResult.MayNeedScript, null)]
+    [InlineData(StepResult.Empty, "The page shows no text and no image.")]
+    [InlineData(StepResult.NeedsScript, "The page is filled by its script, which did not run.")]
+    [InlineData(StepResult.Unfinished,
+        "The page still waited for its script when it was read, so its content may be missing.")]
+    public void Given_A_Page_Without_Its_Content_The_Outcome_Warns(StepResult result, string? expected)
+    {
+        // Arrange
+        using var deadline = new Deadline(Timeouts.Fetch, new NetworkClock(TimeProvider.System), Ct);
+        var climb = new Climb(FetchRequests.Page(new Uri($"https://{SiteHosts.Shop}/")), HostMemory.None, deadline);
+        string[] warnings = expected is null ? [] : [expected];
+
+        // Act
+        climb.Add(Found(FetchRung.Http, result));
+
+        // Assert
+        climb.Finish().Warnings.Should().Equal(warnings);
+    }
+
+    [Fact]
+    public void Given_A_Shell_And_What_The_Browser_Made_Of_It_The_Browser_S_Page_Counts()
+    {
+        // Arrange
+        using var deadline = new Deadline(Timeouts.Fetch, new NetworkClock(TimeProvider.System), Ct);
+        var climb = new Climb(FetchRequests.Page(new Uri($"https://{SiteHosts.Shop}/")), HostMemory.None, deadline);
+
+        // Act
+        climb.Add(Found(FetchRung.Http, StepResult.NeedsScript));
+        climb.Add(Found(FetchRung.Browser, StepResult.Unfinished));
+
+        // Assert
+        climb.Finish().Rung.Should().Be(FetchRung.Browser);
+    }
+
+    private static AttemptReport Found(FetchRung rung, StepResult result)
+    {
+        var attempt = new FetchAttempt(rung, AttemptOutcome.Empty, null, 200, TimeSpan.Zero);
+
+        return new AttemptReport(new LadderStep(rung, result), attempt, FetchedPages.Html(""), null);
+    }
+
     private static AttemptReport Failed(FetchRung rung, StepResult result, ErrorCode code)
     {
         var failure = new FlintException(new FlintError(code, "It failed"));

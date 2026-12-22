@@ -20,6 +20,8 @@ internal sealed partial class HtmlScanner(string html)
             ["script", "style", "title", "template", "noscript", "textarea", "iframe", "svg", "noembed", "noframes"],
             StringComparer.Ordinal);
 
+    private readonly HiddenText _hidden = new();
+
     private int _position;
 
     private int _visible;
@@ -42,7 +44,7 @@ internal sealed partial class HtmlScanner(string html)
 
     public HtmlOutline Read()
     {
-        while (_position < html.Length && _visible < EnoughText)
+        while (_position < html.Length && _visible - _hidden.LengthAt(_visible) < EnoughText)
         {
             if (IsMarkup())
                 ReadMarkup();
@@ -59,7 +61,8 @@ internal sealed partial class HtmlScanner(string html)
             HasParagraph = _hasParagraph,
             HasEmptyRoot = _hasEmptyRoot,
             AsksForScript = _asksForScript,
-            VisibleCharacters = _visible
+            VisibleCharacters = _visible,
+            ShownCharacters = _hidden.ShownOf(_visible)
         };
     }
 
@@ -104,7 +107,14 @@ internal sealed partial class HtmlScanner(string html)
         var start = _position + 1;
         _position = EndOfTag(start);
         if (char.IsAsciiLetter(html[start])) ReadElement(html[start.._position]);
+        else if (html[start] == '/' && _hidden.IsOpen) _hidden.Leave(NameOf(html[(start + 1).._position]), _visible);
     }
+
+    // React streams a part of the page as `<div hidden id="S:0">`, which the content puts in its place
+    private static bool IsHidden(string tag) =>
+        tag.Contains("hidden", StringComparison.OrdinalIgnoreCase)
+        && HiddenAttribute().IsMatch(QuotedValue().Replace(tag, "=\"\""))
+        && !StreamedPart().IsMatch(AttributeOf(tag, "id") ?? "");
 
     private void ReadElement(string tag)
     {
@@ -114,7 +124,11 @@ internal sealed partial class HtmlScanner(string html)
         if (name == "meta") ReadMeta(tag);
         if (name is "img" or "svg" or "picture" or "video" or "canvas") _hasImage = true;
         if (IsAppRoot(name, tag) && IsEmptyFrom(_position)) _hasEmptyRoot = true;
-        if (!HiddenElements.Contains(name)) return;
+        if (!HiddenElements.Contains(name))
+        {
+            _hidden.Enter(name, IsHidden(tag), _visible);
+            return;
+        }
 
         var content = SkipContent(name);
         if (name == "script" && IsInline(tag)) _scriptText += ScriptText.CountIn(content);
@@ -226,6 +240,15 @@ internal sealed partial class HtmlScanner(string html)
     // Stops at the next `<`, or each of a million unclosed ones would read on to the end
     [GeneratedRegex(@"<[^<>]*>")]
     private static partial Regex Tag();
+
+    [GeneratedRegex(@"[\s""/]hidden(?=[\s=/>]|$)", RegexOptions.IgnoreCase)]
+    private static partial Regex HiddenAttribute();
+
+    [GeneratedRegex("""=\s*(?:"[^"]*"|'[^']*')""")]
+    private static partial Regex QuotedValue();
+
+    [GeneratedRegex("S:[0-9a-f]+$")]
+    private static partial Regex StreamedPart();
 
     [GeneratedRegex(
         """(?<=[\s"'/])(?<name>[a-zA-Z-]+)\s*=\s*"""

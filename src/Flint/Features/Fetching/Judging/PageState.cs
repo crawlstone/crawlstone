@@ -8,5 +8,8 @@ internal enum PageState
     NeedsScript,
 
     // There is a page, and its script holds more to read than it shows
-    MayNeedScript
+    MayNeedScript,
+
+    // Its script ran, and the time was up before it had written the page
+    Unfinished
 }

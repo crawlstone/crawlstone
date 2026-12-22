@@ -55,6 +55,23 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_Its_Script_Never_Fills_It_Is_No_Success_And_Warns()
+    {
+        // Arrange
+        var page = "<body><div id=\"root\"></div><svg></svg><p>Loading</p><script>setTimeout(() => 1, 60000)</script></body>";
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(page));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.HasPage.Should().BeFalse();
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        outcome.Warnings.Should().Equal(
+            "The page still waited for its script when it was read, so its content may be missing.");
+    }
+
+    [Fact]
     public async Task Given_A_Page_With_Its_Text_In_The_Script_The_Browser_Gets_It_And_The_Host_Is_Not_Remembered()
     {
         // Arrange

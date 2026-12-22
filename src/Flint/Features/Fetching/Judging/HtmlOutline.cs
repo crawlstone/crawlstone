@@ -3,8 +3,11 @@ namespace Flint.Features.Fetching.Judging;
 /// <summary>What the judge needs to know of a page's markup.</summary>
 internal sealed record HtmlOutline
 {
-    // Runs of white space count once; counting stops at HtmlScanner.EnoughText
+    // Runs of white space count once; counting stops once HtmlScanner.EnoughText is shown
     public int VisibleCharacters { get; init; }
+
+    // Without what `hidden` keeps out of the content, such as dialogs beside an app that is not there yet
+    public int ShownCharacters { get; init; }
 
     public int Scripts { get; init; }
 

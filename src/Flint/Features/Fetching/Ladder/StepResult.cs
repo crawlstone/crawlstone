@@ -18,6 +18,9 @@ public enum StepResult
     // A guess, which is worth a browser for this page and says nothing about the host
     MayNeedScript,
 
+    // The browser's page, whose script had not written it in time
+    Unfinished,
+
     // The browser's address holds a file, which the HTTP rung reads
     Download,
 
