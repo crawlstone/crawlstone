@@ -1,15 +1,21 @@
 using System.Globalization;
 using Flint.Components.Ui.Forms;
+using Flint.Components.Ui.Overlays;
 using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Authentication;
+using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Proxies.Pages;
 
-/// <summary>The sheet that adds a proxy or changes one. It never holds the password the proxy has.</summary>
+/// <summary>
+/// The sheet that adds a proxy or changes one. It never holds the password the proxy has. What somebody else changed
+/// meanwhile is shown, and only a press after that saves over it.
+/// </summary>
 public sealed partial class ProxyEditor : IDisposable
 {
     private static readonly IReadOnlyList<ProxyScheme> Schemes = Enum.GetValues<ProxyScheme>();
@@ -51,6 +57,23 @@ public sealed partial class ProxyEditor : IDisposable
     private bool _saved;
 
     private int _opened;
+
+    // The proxy the form was filled from, none for a new one
+    private ProxyEndpoint? _filledFrom;
+
+    // As the list had it last
+    private ProxyEndpoint? _listed;
+
+    // As it became since the form was filled, if somebody changed it
+    private ProxyEndpoint? _changed;
+
+    // The change a press on Save was held back for, and the one the browser has shown for certain after that
+    private ProxyEndpoint? _warnedOf;
+
+    private ProxyEndpoint? _shown;
+
+    // The Save button's click was the second or later of a double click
+    private bool _repeatedSave;
 
     private string? _failure;
 
@@ -99,12 +122,34 @@ public sealed partial class ProxyEditor : IDisposable
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    [Inject]
+    private ILogger<ProxyEditor> Logger { get; set; } = null!;
+
     private string? PasswordHint =>
         Proxy?.Proxy.PasswordProtected is null
             ? null
             : "Leave empty to keep the password. A new host, port, user or type needs it again.";
 
     private bool IsGone => IsRemoved || _foundRemoved;
+
+    // What somebody else made of the proxy; while a save is under way it may be the save's own
+    private ProxyEndpoint? Theirs =>
+        _saving || _saved || IsGone || _filledFrom is null || _changed?.HasFieldsOf(_filledFrom) is not false
+            ? null
+            : _changed;
+
+    private bool IsWarned => Theirs is { } theirs && _warnedOf?.HasFieldsOf(theirs) is true;
+
+    private string SaveLabel =>
+        this switch
+        {
+            { Proxy: null } => "Add proxy",
+            { IsWarned: true } => "Save over it",
+            _ => "Save"
+        };
 
     private string? Notice =>
         IsGone
@@ -129,6 +174,8 @@ public sealed partial class ProxyEditor : IDisposable
         if (Open && !_wasOpen) Fill(Proxy?.Proxy);
         else if (Open && IsRemoved && !_wasRemoved) _focusNotice = true;
 
+        if (Proxy?.Proxy is { } listed && _listed?.HasFieldsOf(listed) is false) _changed = listed;
+        _listed = Proxy?.Proxy;
         _wasOpen = Open;
         _wasRemoved = IsRemoved;
     }
@@ -141,13 +188,30 @@ public sealed partial class ProxyEditor : IDisposable
         if (_focusNotice)
         {
             _focusNotice = false;
-            await _notice.FocusIfRenderedAsync();
+            var warnedOf = _warnedOf;
+            if (await FocusNoticeAsync()) _shown = warnedOf;
         }
 
         if (_focusProblem)
         {
             _focusProblem = false;
             await FocusFirstProblemAsync();
+        }
+    }
+
+    // Both sides keep their order, so with the browser's answer the notice is on screen and every earlier click is here
+    private async Task<bool> FocusNoticeAsync()
+    {
+        if (_notice.Context is null) return false;
+
+        try
+        {
+            await _notice.FocusAsync();
+            return true;
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            return false;
         }
     }
 
@@ -163,6 +227,11 @@ public sealed partial class ProxyEditor : IDisposable
         _note = proxy?.Note;
         _problems = new Dictionary<string, string[]>();
         _failure = null;
+        _filledFrom = proxy;
+        _listed = proxy;
+        _changed = null;
+        _warnedOf = null;
+        _shown = null;
         _foundRemoved = false;
         _saved = false;
         _opened++;
@@ -178,9 +247,18 @@ public sealed partial class ProxyEditor : IDisposable
 
     private async Task SaveAsync()
     {
-        if (!Open || _saving || _saved || IsGone) return;
+        // A second click would save over a change nobody has seen
+        if (!Open || _saving || _saved || _repeatedSave || IsGone) return;
+
+        var theirs = Theirs;
+        if (theirs is not null && _shown?.HasFieldsOf(theirs) is not true)
+        {
+            WarnOf(theirs);
+            return;
+        }
 
         var sheet = _opened;
+        var seen = theirs ?? _filledFrom;
 
         _saving = true;
         _problems = new Dictionary<string, string[]>();
@@ -191,12 +269,14 @@ public sealed partial class ProxyEditor : IDisposable
             var authentication = await Authentication;
             var by = authentication.User.Caller;
 
-            if (Proxy is { } known)
-                await Proxies.ChangeAsync(known.Proxy.Id, Entered(), by, _left.Token);
-            else
-                await Proxies.AddAsync(Entered(), by, _left.Token);
+            var changed = await SendAsync(seen, by);
 
-            if (IsStill(sheet))
+            if (changed is not null)
+            {
+                if (IsStill(sheet)) WarnOf(changed);
+                else TellNotSaved("Somebody else changed it meanwhile.");
+            }
+            else if (IsStill(sheet))
             {
                 _saved = true;
                 _password = null;
@@ -218,28 +298,60 @@ public sealed partial class ProxyEditor : IDisposable
                 _foundRemoved = true;
                 _focusNotice = true;
             }
+            else
+            {
+                TellNotSaved(exception.Message);
+            }
 
             await OnSaved.InvokeAsync();
         }
-        catch (FlintException exception) when (IsStill(sheet))
+        catch (FlintException exception)
         {
-            _failure = exception.Message;
-            _focusNotice = true;
+            Tell(sheet, exception.Message);
         }
-        catch (Exception exception) when (IsStill(sheet) && exception is not OperationCanceledException)
+        catch (Exception exception) when (!_left.IsCancellationRequested)
         {
-            _failure = "The proxy wasn't saved. Try again in a moment.";
-            _focusNotice = true;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // The sheet it was sent from is gone, so there is nowhere to say it
+            // The type alone: a message could quote what was entered, a password included
+            Logger.LogWarning("The proxy wasn't saved: {Error}", exception.GetType().Name);
+            Tell(sheet, "Try again in a moment.");
         }
         finally
         {
             _saving = false;
         }
     }
+
+    private async Task<ProxyEndpoint?> SendAsync(ProxyEndpoint? seen, Caller by)
+    {
+        if (seen is not null) return await Proxies.ChangeAsync(seen, Entered(), by, _left.Token);
+
+        await Proxies.AddAsync(Entered(), by, _left.Token);
+        return null;
+    }
+
+    // Nothing is sent before the notice was on screen; its focus says when
+    private void WarnOf(ProxyEndpoint theirs)
+    {
+        _changed = theirs;
+        _warnedOf = theirs;
+        _failure = null;
+        _focusNotice = true;
+    }
+
+    // In the sheet it was sent from, or in a toast once that is gone
+    private void Tell(int sheet, string reason)
+    {
+        if (!IsStill(sheet))
+        {
+            TellNotSaved(reason);
+            return;
+        }
+
+        _failure = $"The proxy wasn't saved. {reason}";
+        _focusNotice = true;
+    }
+
+    private void TellNotSaved(string reason) => Toasts.Show("The proxy wasn't saved", reason, Tone.Warning);
 
     private bool IsStill(int sheet) => Open && sheet == _opened;
 

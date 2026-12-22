@@ -11,7 +11,7 @@ public class ProxiesAuditSourceTests(ProxiesFixture fixture) : ProxiesTestBase(f
         // Arrange
         var id = await AddAsync(Proxy.Details);
         MomentPasses();
-        await Proxies.ChangeAsync(id, Proxy.Details.Updated, Member, Ct);
+        await ChangeAsync(id, Proxy.Details.Updated);
         MomentPasses();
         await Proxies.DisableAsync(id, Member, Ct);
         MomentPasses();
@@ -47,7 +47,7 @@ public class ProxiesAuditSourceTests(ProxiesFixture fixture) : ProxiesTestBase(f
         };
 
         MomentPasses();
-        await Proxies.ChangeAsync(id, changed, Member, Ct);
+        await ChangeAsync(id, changed);
 
         // Act
         var entries = await MineAsync();

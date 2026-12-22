@@ -479,10 +479,11 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         if (change is "add") SetTestPage();
         var id = await proxies.AddAsync(Proxy.Details, Member, Ct);
         if (change is "enable") await proxies.DisableAsync(id, Member, Ct);
+        var added = await LoadAsync<ProxyEndpoint>(id);
         SetTestPage();
 
         // Act
-        if (change is "change") await proxies.ChangeAsync(id, Proxy.Details.Updated, Member, Ct);
+        if (change is "change") await proxies.ChangeAsync(added!, Proxy.Details.Updated, Member, Ct);
         if (change is "enable") await proxies.EnableAsync(id, Member, Ct);
 
         // Assert
@@ -501,10 +502,11 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         var checks = CreateChecksAt(clock, tester);
         var proxies = ProxiesOf(checks);
         var id = await proxies.AddAsync(Proxy.Details, Member, Ct);
+        var added = await LoadAsync<ProxyEndpoint>(id);
         var testing = RunNextAsync(checks, Ct);
         await tester.Reached.WaitAsync(Ct);
         MomentPasses();
-        await proxies.ChangeAsync(id, Proxy.Details.Updated, Member, Ct);
+        await proxies.ChangeAsync(added!, Proxy.Details.Updated, Member, Ct);
 
         // Act
         tester.Release();

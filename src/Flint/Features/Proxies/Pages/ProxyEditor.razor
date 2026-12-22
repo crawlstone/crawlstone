@@ -1,8 +1,23 @@
 <Sheet Title="@(Proxy is null ? "Add proxy" : Proxy.Proxy.Name)" Open="Open" OpenChanged="OnOpenChangedAsync">
     <ChildContent>
-        @if (Notice is { } notice)
+        @if (Notice is not null || Theirs is not null)
         {
-            <p class="proxy-failure" role="alert" tabindex="-1" @ref="_notice">@notice</p>
+            <div class="proxy-notice" role="alert" tabindex="-1" @ref="_notice">
+                @if (Notice is { } notice)
+                {
+                    <p class="proxy-failure">@notice</p>
+                }
+                @if (Theirs is { } theirs && _filledFrom is { } seen)
+                {
+                    <p>Somebody else changed this proxy just now. Your input is kept.</p>
+                    <ul class="proxy-changes">
+                        @foreach (var change in ProxyWords.ChangesOf(seen, theirs))
+                        {
+                            <li>@change</li>
+                        }
+                    </ul>
+                }
+            </div>
         }
         @if (Proxy?.Health?.LastCheck is { } check)
         {
@@ -50,8 +65,9 @@
                     Test
                 </Button>
             }
-            <Button Type="ButtonType.Submit" Loading="_saving" form="proxy-form">
-                @(Proxy is null ? "Add proxy" : "Save")
+            <Button Type="ButtonType.Submit" Loading="_saving" form="proxy-form"
+                    OnClick="args => _repeatedSave = args.Detail > 1">
+                @SaveLabel
             </Button>
         }
     </Footer>

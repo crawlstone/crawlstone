@@ -400,7 +400,7 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         var id = await AddAsync(details);
         await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
         await Fetcher.FetchAsync(Through(host.SecureUrl("/")) with { SkipTls = true }, Ct);
-        await Proxies.ChangeAsync(id, details with { Password = Proxy.Password.Updated }, Member, Ct);
+        await ChangeAsync(id, details with { Password = Proxy.Password.Updated });
         await Proxies.TestAsync(id, Ct);
         var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(host.Url("/")), Ct));
         await Service<ProxyHealthWriter>().FlushAsync(Ct);

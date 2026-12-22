@@ -1,9 +1,11 @@
 using AngleSharp.Dom;
 using Flint.Components.Ui.Forms;
 using Flint.Features.Proxies;
+using Flint.Features.Proxies.Health;
 using Flint.Features.Proxies.Pages;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Proxies.Pages.Support;
+using Flint.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Tests.Features.Proxies.Pages;
@@ -70,11 +72,180 @@ public class ProxyEditorTests : ProxyPageTestBase
         await TypeAsync(cut, "Host", "typed.example");
 
         // Act
-        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Proxy(2)));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+
+        // Assert
+        InputOf(cut, "Host").GetAttribute("value").Should().Be("typed.example");
+        cut.Find("[role=alert]").TextContent.Should().ContainAll("Your input is kept.", "Host: other.example");
+    }
+
+    [Fact]
+    public async Task Given_A_Change_By_Somebody_Else_The_First_Submit_Asks_For_Nothing_And_Shows_It()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+
+        // Act
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        Proxies.Saved.Select(saved => saved.Host).Should().Equal("typed.example");
+        Proxies.Asked.Should().BeEmpty();
+        JSInterop.FocusedReferenceId.Should().NotBeNullOrEmpty();
+        SaveButton(cut).Should().Be("Save over it");
+    }
+
+    [Fact]
+    public async Task Given_A_Change_That_Was_Shown_The_Second_Submit_Saves_Over_It()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Saved.Select(saved => saved.Host).Should().Equal("proxy1.example");
+    }
+
+    [Fact]
+    public async Task Given_A_Warning_The_Browser_Has_Not_Shown_A_Second_Submit_Saves_Nothing()
+    {
+        // Arrange
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true);
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Asked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Another_Change_After_The_Warning_It_Is_Shown_First_As_Well()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("third.example")));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Asked.Should().BeEmpty();
+        cut.Find("[role=alert]").TextContent.Should().Contain("Host: third.example");
+    }
+
+    [Fact]
+    public async Task Given_The_Second_Click_Of_A_Double_Click_On_Save_It_Does_Not_Save_Over_A_Change()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+        await cut.Find("dialog button[type=submit]").ClickAsync(new MouseEventArgs { Detail = 2 });
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Asked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Save_That_Crossed_A_Change_The_Input_Is_Kept_And_The_Next_One_Goes_Over_It()
+    {
+        // Arrange
+        Proxies.Theirs = Elsewhere("other.example").Proxy;
+        var cut = RenderOf(Proxy(1));
+        await TypeAsync(cut, "Host", "typed.example");
+        await cut.Find("form").SubmitAsync();
+        var told = cut.Find("[role=alert]").TextContent;
+        var saved = Proxies.Saved.Count;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        saved.Should().Be(0);
+        told.Should().ContainAll("Your input is kept.", "Host: other.example");
+        Proxies.Saved.Select(details => details.Host).Should().Equal("typed.example");
+    }
+
+    [Fact]
+    public async Task Given_A_Save_Over_It_That_Fails_The_Change_Stays_On_Screen()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+        Proxies.Failure = new InvalidOperationException("secret-word");
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        SaveButton(cut).Should().Be("Save over it");
+        cut.Find("[role=alert]").TextContent.Should().ContainAll("The proxy wasn't saved.", "Host: other.example");
+        cut.Markup.Should().NotContain("secret-word");
+    }
+
+    [Fact]
+    public void Given_A_Password_Changed_By_Somebody_Else_It_Says_Only_That()
+    {
+        // Arrange
+        const string other = "CfDJ8-another-ciphertext";
+        var state = Proxy(1);
+        var cut = RenderOf(state);
+
+        // Act
+        cut.Render(editor => editor.Add(
+            sheet => sheet.Proxy, state with { Proxy = state.Proxy with { PasswordProtected = other } }));
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Should().Contain("The password is another one.");
+        cut.Markup.Should().NotContainAny(Ciphertext, other);
+    }
+
+    [Fact]
+    public void Given_A_Test_Result_Or_A_Switch_While_Open_It_Is_No_Change()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+
+        // Act
+        cut.Render(editor => editor.Add(
+            sheet => sheet.Proxy, Proxy(1, new ProxyHealth(Guid.Empty), isEnabled: false)));
+
+        // Assert
+        cut.FindAll("[role=alert]").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_An_Unexpected_Failure_After_The_Sheet_Closed_A_Toast_Says_So()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        var cut = RenderOf(Proxy(1));
+        Proxies.HeldAnswer = answer.Task;
+        var submitted = cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Open, false));
+
+        // Act
+        answer.SetException(new InvalidOperationException("secret-word"));
+        await submitted.WaitAsync(Ct);
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Title).Should().Equal("The proxy wasn't saved");
+        Logs.Text.Should().Contain(nameof(InvalidOperationException));
+        Logs.Text.Should().NotContain("secret-word");
     }
 
     [Theory]
@@ -187,6 +358,28 @@ public class ProxyEditorTests : ProxyPageTestBase
         // Assert
         tested.Should().Be(1);
     }
+
+    private IRenderedComponent<ProxyEditor> RenderOf(ProxyState proxy) =>
+        Render<ProxyEditor>(editor => editor
+            .Add(sheet => sheet.Open, true)
+            .Add(sheet => sheet.Proxy, proxy));
+
+    // The first proxy as somebody else changed it meanwhile
+    private static ProxyState Elsewhere(string host)
+    {
+        var state = Proxy(1);
+
+        return state with
+        {
+            Proxy = state.Proxy with
+            {
+                Host = host
+            }
+        };
+    }
+
+    private static string SaveButton(IRenderedComponent<ProxyEditor> cut) =>
+        cut.Find("dialog button[type=submit]").TextContent.Trim();
 
     private static IElement InputOf(IRenderedComponent<ProxyEditor> cut, string label)
     {

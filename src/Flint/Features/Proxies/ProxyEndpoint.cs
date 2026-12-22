@@ -29,6 +29,17 @@ public sealed record ProxyEndpoint(
             ? $"[{host}]:{port}"
             : $"{host}:{port}";
 
+    /// <summary>Whether every field a member can change is the same; being enabled is no field of the form.</summary>
+    public bool HasFieldsOf(ProxyEndpoint other)
+    {
+        var switched = this with
+        {
+            Enabled = other.Enabled
+        };
+
+        return switched == other;
+    }
+
     // For a log or an exception, where not even the ciphertext belongs
     public override string ToString() => $"{Scheme} {Address}";
 }

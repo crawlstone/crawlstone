@@ -5,8 +5,19 @@
 }
 
 .proxy-check,
-.proxy-failure {
+.proxy-notice {
     margin: 0 0 var(--space-4);
+}
+
+.proxy-notice p {
+    margin: 0;
+}
+
+.proxy-changes {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-4);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
 }
 
 .proxy-check {

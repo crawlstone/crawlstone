@@ -66,24 +66,31 @@ public sealed class ProxyAdministration(
 
     /// <summary>
     /// Changes the fields of a proxy. Without a password it keeps its own, but only for the same address and user:
-    /// nobody learns a password by sending it to a proxy of their own.
+    /// nobody learns a password by sending it to a proxy of their own. When it isn't as `seen` any more, somebody else
+    /// changed it: nothing is saved, and the answer is the proxy as it is now, else null.
     /// </summary>
-    public async Task ChangeAsync(Guid id, ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
+    public async Task<ProxyEndpoint?> ChangeAsync(
+        ProxyEndpoint seen, ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
     {
+        var id = seen.Id;
         var details = ProxyRules.Normalize(proxy);
         ProxyRules.Check(details);
 
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
         var stream = await storage.LoadAsync(session, id, cancellationToken);
         var known = stream.Aggregate!;
+        if (!known.HasFieldsOf(seen)) return known;
+
         var changed = ChangedFrom(details, PasswordFor(details, known));
-        if (changed == ChangedFrom(DetailsOf(known), known.PasswordProtected)) return;
+        if (changed == ChangedFrom(DetailsOf(known), known.PasswordProtected)) return null;
 
         await storage.CheckIsNewAsync(session, details.Key, id, cancellationToken);
         stream.AppendOne(changed);
         await health.OweTestsAsync(session, [id], cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
         checks.Enqueue(id);
+
+        return null;
     }
 
     public async Task EnableAsync(Guid id, Caller by, CancellationToken cancellationToken)

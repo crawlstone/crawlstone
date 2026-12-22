@@ -3,6 +3,7 @@ using Flint.Components.Ui.Overlays;
 using Flint.Features.Proxies;
 using Flint.Features.Proxies.Health;
 using Flint.Infrastructure.Live;
+using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -24,6 +25,8 @@ public abstract class ProxyPageTestBase : ComponentTestBase
 
     protected LiveFeed Feed { get; } = new(NullLogger<LiveFeed>.Instance);
 
+    protected LogRecorder Logs { get; } = new();
+
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
 
     // In the constructor, so a test may use the navigation manager before it renders
@@ -34,6 +37,7 @@ public abstract class ProxyPageTestBase : ComponentTestBase
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<IOptionsMonitor<ProxiesOptions>>(new FixedOptions<ProxiesOptions>(Settings));
         Services.AddSingleton<ToastService>();
+        Logs.Register(Services);
         AddAuthorization().SetAuthorized(Member);
     }
 

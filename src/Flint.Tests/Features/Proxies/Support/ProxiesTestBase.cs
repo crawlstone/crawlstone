@@ -60,6 +60,13 @@ public abstract class ProxiesTestBase(ProxiesFixture fixture) : TestBase(fixture
 
     protected Task<Guid> AddAsync(ProxyDetails proxy) => Proxies.AddAsync(proxy, Member, Ct);
 
+    // As somebody who has seen the proxy the way it is
+    protected async Task ChangeAsync(Guid id, ProxyDetails proxy)
+    {
+        var seen = await StateOfAsync(id);
+        await Proxies.ChangeAsync(seen.Proxy, proxy, Member, Ct);
+    }
+
     protected async Task<ProxyState> StateOfAsync(Guid id)
     {
         await Service<ProxyHealthWriter>().FlushAsync(Ct);

@@ -92,7 +92,7 @@ public class ProxyAdministrationTests(ProxiesFixture fixture) : ProxiesTestBase(
         var before = (await StateOfAsync(id)).Proxy;
 
         // Act
-        await Proxies.ChangeAsync(id, WithLogin with { Password = null, Label = "Renamed" }, Member, Ct);
+        await ChangeAsync(id, WithLogin with { Password = null, Label = "Renamed" });
 
         // Assert
         var after = (await StateOfAsync(id)).Proxy;
@@ -110,7 +110,7 @@ public class ProxyAdministrationTests(ProxiesFixture fixture) : ProxiesTestBase(
             Host = Proxy.Details.Updated.Host
         };
 
-        var change = () => Proxies.ChangeAsync(id, elsewhere, Member, Ct);
+        var change = () => ChangeAsync(id, elsewhere);
 
         // Act
         var error = await change.Assert.FailsWithAsync(ErrorCode.InvalidRequest);
@@ -120,13 +120,57 @@ public class ProxyAdministrationTests(ProxiesFixture fixture) : ProxiesTestBase(
     }
 
     [Fact]
+    public async Task Given_A_Change_By_Somebody_Else_Nothing_Is_Saved_Before_It_Was_Seen()
+    {
+        // Arrange
+        var id = await AddAsync(WithLogin);
+        var seen = (await StateOfAsync(id)).Proxy;
+        await ChangeAsync(id, WithLogin with { Password = Proxy.Password.Updated });
+        var theirs = (await StateOfAsync(id)).Proxy;
+        var mine = WithLogin with
+        {
+            Label = "Mine",
+            Password = null
+        };
+
+        // Act
+        var refused = await Proxies.ChangeAsync(seen, mine, Member, Ct);
+        var afterRefusal = (await StateOfAsync(id)).Proxy;
+        var saved = await OtherProxies.ChangeAsync(refused!, mine, Member, Ct);
+        var afterSave = (await StateOfAsync(id)).Proxy;
+
+        // Assert
+        refused.Should().Be(theirs);
+        afterRefusal.Should().Be(theirs);
+        saved.Should().BeNull();
+        afterSave.Should().Be(theirs with { Label = "Mine" });
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Switched_Off_Meanwhile_A_Change_Of_Its_Fields_Is_Saved()
+    {
+        // Arrange
+        var id = await AddAsync(WithLogin);
+        var seen = (await StateOfAsync(id)).Proxy;
+        await Proxies.DisableAsync(id, Member, Ct);
+
+        // Act
+        var theirs = await Proxies.ChangeAsync(seen, WithLogin with { Label = "Renamed" }, Member, Ct);
+
+        // Assert
+        var after = (await StateOfAsync(id)).Proxy;
+        theirs.Should().BeNull();
+        after.Should().Be(seen with { Label = "Renamed", Enabled = false });
+    }
+
+    [Fact]
     public async Task Given_Nothing_New_No_Event_Is_Written()
     {
         // Arrange
         var id = await AddAsync(WithLogin);
 
         // Act
-        await Proxies.ChangeAsync(id, WithLogin, Member, Ct);
+        await ChangeAsync(id, WithLogin);
         await Proxies.EnableAsync(id, Member, Ct);
 
         // Assert

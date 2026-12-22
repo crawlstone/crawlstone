@@ -15,7 +15,8 @@ public interface IProxyAdministration
 
     Task<ProxyImport> ImportAsync(ProxyList list, Caller by, CancellationToken cancellationToken);
 
-    Task ChangeAsync(Guid id, ProxyDetails proxy, Caller by, CancellationToken cancellationToken);
+    Task<ProxyEndpoint?> ChangeAsync(
+        ProxyEndpoint seen, ProxyDetails proxy, Caller by, CancellationToken cancellationToken);
 
     Task EnableAsync(Guid id, Caller by, CancellationToken cancellationToken);
 

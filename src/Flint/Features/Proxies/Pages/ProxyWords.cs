@@ -48,6 +48,35 @@ internal static class ProxyWords
             _ => "SOCKS5"
         };
 
+    /// <summary>The fields somebody else changed, as they are now; of a password only that it is another one.</summary>
+    public static IReadOnlyList<string> ChangesOf(ProxyEndpoint seen, ProxyEndpoint now)
+    {
+        var fields = new (string Label, string? Old, string? New)[]
+        {
+            ("Type", SchemeOf(seen.Scheme), SchemeOf(now.Scheme)),
+            ("Host", seen.Host, now.Host),
+            ("Port", $"{seen.Port}", $"{now.Port}"),
+            ("User", seen.User, now.User),
+            ("Country", seen.Country, now.Country),
+            ("Name", seen.Label, now.Label),
+            ("Note", seen.Note, now.Note)
+        };
+
+        var changes = fields
+            .Where(field => field.Old != field.New)
+            .Select(field => $"{field.Label}: {field.New ?? "empty"}")
+            .ToList();
+
+        if (seen.PasswordProtected != now.PasswordProtected) changes.Add(PasswordOf(now));
+
+        return changes;
+    }
+
+    private static string PasswordOf(ProxyEndpoint now) =>
+        now.PasswordProtected is null
+            ? "The password was removed."
+            : "The password is another one.";
+
     public static string LastDayOf(ProxyHealth? health, DateTimeOffset now)
     {
         var hours = health?.Hours.Where(hour => hour.Start > now - Day).ToList() ?? [];
