@@ -84,7 +84,8 @@ internal sealed class CallerScript
                     return false;
                 } catch (error) {
                     // With both, the parser may stumble over an `await` of the script first
-                    return apply(test, /^(Illegal return|await is only valid)/, [error.message]);
+                    const ofFunctions = /^(Illegal return|await is only valid|Unexpected reserved word)/;
+                    return apply(test, ofFunctions, [error.message]);
                 }
             };
 

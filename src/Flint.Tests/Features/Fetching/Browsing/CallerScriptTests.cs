@@ -109,6 +109,7 @@ public class CallerScriptTests(BrowserFixture fixture) : BrowserTestBase(fixture
     [InlineData("new Promise(done => setTimeout(() => done(true), 120))", "boolean", "true")]
     [InlineData("'x'.repeat(999998).length", "number", "999998")]
     [InlineData("return 1 + 1", "number", "2")]
+    [InlineData("let n = 0; for await (const x of [1, 2]) n += x; return n", "number", "3")]
     [InlineData("var f; function f() { return 5; } f()", "number", "5")]
     [InlineData("const a = await Promise.resolve(3); return a // the end", "number", "3")]
     [InlineData("if (document.body) return; 'never'", "undefined", null)]
