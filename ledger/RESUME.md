@@ -45,7 +45,7 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14, F16**
+**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14, F16, F17**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
@@ -138,7 +138,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and the fixes of S23.
 - S22 has landed and is reviewed: four high findings, F17.
-- Next, locally: F17 as soon as fewer than three builders run; F15 after F13, F14 and S26. F14, F16 and the rest have leads ("Slice leads"). S29A is done.
+- S13 has **not** given up, whatever `remote.sh` says of a progress file: its lead waits for F13 with part 2. Leave it alone.
+- Next, locally: F15 after F13, F14 and S26. F14, F16, F17 and the rest have leads ("Slice leads"). S29A is done.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
