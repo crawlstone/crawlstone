@@ -1,4 +1,5 @@
-# SearXNG as Flint's default search provider: its defaults, plus the JSON format its API answers in
+# SearXNG as Flint's default search provider: its defaults, the JSON format its API answers in, and engines that
+# answered from a cloud address (checked 2026-12-22)
 use_default_settings: true
 
 general:
@@ -14,3 +15,18 @@ server:
   # Flint is the only caller and has limits of its own; the limiter would also need a Valkey server
   limiter: false
   image_proxy: false
+
+engines:
+  - name: bing
+    disabled: false
+  - name: bing news
+    disabled: false
+  - name: bing images
+    disabled: false
+  - name: mwmbl
+    disabled: false
+
+# Stays the last block: scripts/dev-services.sh adds the VM's proxy to it
+outgoing:
+  # Seconds an engine has to answer
+  request_timeout: 6.0

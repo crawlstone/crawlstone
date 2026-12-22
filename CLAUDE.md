@@ -163,3 +163,8 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - PdfPig runs only in `DocumentWorker`, a process `DocumentProcess` starts through `StartupHook`: a PDF of 800 bytes
   overflows its stack, and `PdfDocument.Open` takes no token. Nothing in that process may expect the host, its settings
   or its secrets. Only the parser tests, on documents they made, call `PdfParser` in their own process.
+- `scripts/dev-services.sh` run in a worktree recreates the shared SearXNG with that worktree's settings. To try other
+  settings, start a container of your own on a port of your slot.
+- SearXNG answers 200 without a hit when its engines are refused (`unresponsive_engines`): that is a failure, and an
+  engine name it doesn't know is silently replaced by the defaults.
+

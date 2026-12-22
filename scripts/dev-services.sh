@@ -74,6 +74,8 @@ write_proxy_override() {
     cat deploy/searxng/settings.yml
     printf '\noutgoing:\n  proxies:\n    all://:\n      - %s\n' "$HTTPS_PROXY"
   } >"$generated/searxng.yml"
+  # settings.yml ends in an `outgoing` block of its own, and YAML would let the second key replace it
+  sed -i '0,/^outgoing:$/!{/^outgoing:$/d}' "$generated/searxng.yml"
 
   cat >"$generated/compose.yml" <<YAML
 services:
