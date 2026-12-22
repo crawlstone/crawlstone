@@ -269,8 +269,9 @@ public sealed partial class JobDetailPage : IDisposable
             null => "The job no longer exists",
             _ => "The job had already ended"
         });
-        await ReadAsync(shown, shown.Token);
+        // The cancel is through: the dialog closes now, and a read that fails is none of its business
         StateHasChanged();
+        await RefreshAsync(shown.Token);
     }
 
     private void ShowStarted(Guid id)

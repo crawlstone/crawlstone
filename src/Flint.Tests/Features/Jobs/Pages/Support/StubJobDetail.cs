@@ -21,6 +21,8 @@ public sealed class StubJobDetail : IJobDetail
 
     public Exception? Failure { get; set; }
 
+    public Exception? FailureAfterCancel { get; set; }
+
     public Task? Held { get; set; }
 
     public Task? HeldRun { get; set; }
@@ -76,6 +78,7 @@ public sealed class StubJobDetail : IJobDetail
     {
         Cancelled.Add((jobId, caller));
         Jobs[jobId] = Jobs[jobId] with { Status = JobStatus.Cancelled };
+        Failure = FailureAfterCancel;
 
         return Task.FromResult<JobStatus?>(JobStatus.Cancelled);
     }

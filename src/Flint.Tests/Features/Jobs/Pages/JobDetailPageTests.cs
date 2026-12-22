@@ -402,6 +402,29 @@ public class JobDetailPageTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_A_Read_That_Fails_After_The_Cancel_The_Dialog_Closes_And_The_Page_Catches_Up()
+    {
+        // Arrange
+        var job = Running;
+        var cut = Show(job);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        _jobs.FailureAfterCancel = new InvalidOperationException("down");
+        await ButtonNamed(cut, "Cancel job").ClickAsync();
+
+        // Act
+        await cut.Find(".dialog-footer button[data-variant=destructive]").ClickAsync();
+        var open = cut.FindComponent<CancelJobDialog>().Instance.Open;
+        var failed = cut.Markup.Contains("The job couldn't be cancelled.");
+        _jobs.Failure = null;
+        await PublishAsync(cut, job.Id);
+
+        // Assert
+        open.Should().BeFalse();
+        failed.Should().BeFalse();
+        cut.WaitForAssertion(() => ButtonNamed(cut, "Run again").Should().NotBeNull(), Timeouts.Render);
+    }
+
+    [Fact]
     public async Task Given_The_Job_Ends_While_The_Cancel_Dialog_Is_Open_The_Dialog_Says_So()
     {
         // Arrange
