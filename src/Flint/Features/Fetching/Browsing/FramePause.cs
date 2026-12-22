@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Flint.Features.Fetching.Http;
 using Microsoft.Playwright;
 
 namespace Flint.Features.Fetching.Browsing;
@@ -6,15 +7,12 @@ namespace Flint.Features.Fetching.Browsing;
 /// <summary>
 /// Stops the scripts of all frames of other sites until it is disposed. Without a script none of them can take the
 /// focus or hear a key, also not through a child that runs no script and so has no `FrameGuard`. It works from
-/// outside, on their processes: `ChromeLaunch` gives each origin its own, over https and for other domains.
+/// outside, on their processes, of which `ChromeLaunch` gives each origin its own.
 /// </summary>
 internal sealed class FramePause : IAsyncDisposable
 {
-    // A page can ask Chrome for less, and shares its process then with a frame of its domain that asks for it too
-    private const string IsApart = "() => self.originAgentCluster !== false";
-
-    // The page can look into what it made itself, whatever address that has
-    private const string IsClosed = "element => (element.contentDocument ?? null) === null";
+    // A frame that is just going to another page can't be stopped at that moment
+    private const int Attempts = 3;
 
     // Whether each could be stopped
     private readonly ConcurrentDictionary<IFrame, Task<bool>> _stops = new();
@@ -35,24 +33,35 @@ internal sealed class FramePause : IAsyncDisposable
     /// <summary>Stops those that run by now; false when one can't be stopped.</summary>
     public async Task<bool> StopAsync()
     {
-        var foreign = _page.Frames
-            .Where(IsForeign)
-            .ToList();
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            await Task.WhenAll(Running().Select(StopOnceAsync));
+            if (!Running().Any(frame => OriginOf(frame) is not null)) return true;
+        }
 
-        var stopping = foreign.Select(frame => _stops.GetOrAdd(frame, StopAsync));
-        await Task.WhenAll(stopping);
-        var others = foreign
-            .Where(frame => !Stands(frame))
-            .ToList();
-
-        // A page over plain http can be read on the way, frame or not, so only one over https is worth a refusal
-        if (others is [] || !_page.Url.StartsWith("https:", StringComparison.OrdinalIgnoreCase)) return true;
-        if (await _page.EvaluateAsync<bool>(IsApart)) return true;
-
-        var areClosed = await Task.WhenAll(others.Select(IsClosedAsync));
-
-        return !areClosed.Contains(true);
+        return false;
     }
+
+    private List<IFrame> Running() =>
+    [
+        .. _page.Frames.Where(frame => IsForeign(frame) && !Stands(frame))
+    ];
+
+    // A frame without one is empty or made by another page, whose process it shares and with which it stops
+    private static string? OriginOf(IFrame frame)
+    {
+        const string blob = "blob:";
+        var address = frame.Url.StartsWith(blob, StringComparison.OrdinalIgnoreCase)
+            ? frame.Url[blob.Length..]
+            : frame.Url;
+
+        return Uri.TryCreate(address, UriKind.Absolute, out var url) && url.Scheme is ("http" or "https")
+            ? Origins.Of(url)
+            : null;
+    }
+
+    private Task<bool> StopOnceAsync(IFrame frame) =>
+        _stops.AddOrUpdate(frame, StopAsync, (_, last) => last.IsCompleted ? StopAsync(frame) : last);
 
     public async ValueTask DisposeAsync()
     {
@@ -72,31 +81,22 @@ internal sealed class FramePause : IAsyncDisposable
         && Uri.TryCreate(_page.Url, UriKind.Absolute, out var url)
         && !new NamedSite(url).Covers(frame.Url);
 
-    // By itself, or with the frame around it
+    // By itself, or with one around it in whose process it is
     private bool Stands(IFrame frame)
     {
+        var origin = OriginOf(frame);
+
         for (var around = frame; around is not null; around = around.ParentFrame)
         {
-            if (_stops.TryGetValue(around, out var stop) && stop is { IsCompletedSuccessfully: true, Result: true })
-                return true;
+            var isShared = around == frame || origin is null || origin == OriginOf(around);
+            if (isShared && IsStopped(around)) return true;
         }
 
         return false;
     }
 
-    private static async Task<bool> IsClosedAsync(IFrame frame)
-    {
-        try
-        {
-            await using var element = await frame.FrameElementAsync();
-            return await element.EvaluateAsync<bool>(IsClosed);
-        }
-        catch (PlaywrightException)
-        {
-            // It is gone
-            return false;
-        }
-    }
+    private bool IsStopped(IFrame frame) =>
+        _stops.TryGetValue(frame, out var stop) && stop is { IsCompletedSuccessfully: true, Result: true };
 
     private async Task<bool> StopAsync(IFrame frame)
     {

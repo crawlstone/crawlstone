@@ -76,12 +76,14 @@ internal sealed class RequestHook
 
     private object[] Patterns()
     {
-        var documents = new { urlPattern = "*", resourceType = "Document" };
-        if (_headers.Count == 0) return [documents];
+        object documents = new { urlPattern = "*", resourceType = "Document" };
+        object answers = new { urlPattern = "*", resourceType = "Document", requestStage = "Response" };
+        object[] always = HasActions ? [documents, answers] : [documents];
+        if (_headers.Count == 0) return always;
 
         var host = _request.Url.HostNameType is UriHostNameType.IPv6 ? "*" : _request.Url.IdnHost;
 
-        return [documents, new { urlPattern = $"*://{host}*" }];
+        return [.. always, new { urlPattern = $"*://{host}*" }];
     }
 
     private async Task HandleAsync(JsonElement paused)
@@ -92,6 +94,12 @@ internal sealed class RequestHook
         {
             var target = paused.GetProperty("request");
             if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url)) return;
+            if (IsAnswer(paused))
+            {
+                await PassOnAsync(id, url, IsPageItself(paused));
+                return;
+            }
+
             if (IsPageItself(paused)) await LetGoAsync(TripOf(paused), url);
             else if (IsDocument(paused)) await LetFrameGoAsync(url);
 
@@ -150,8 +158,23 @@ internal sealed class RequestHook
         paused.GetProperty("resourceType").GetString() == "Document";
 
     // A page without actions keeps its tunnels, whose streams would end with them
-    private bool IsFormOfActions(JsonElement paused) =>
-        _request.Needs.Actions.Count > 0 && IsForm(paused);
+    private bool IsFormOfActions(JsonElement paused) => HasActions && IsForm(paused);
+
+    private bool HasActions => _request.Needs.Actions.Count > 0;
+
+    private static bool IsAnswer(JsonElement paused) =>
+        paused.TryGetProperty("responseStatusCode", out _) || paused.TryGetProperty("responseErrorReason", out _);
+
+    // A frame whose request had left before the page was held doesn't get its page before that is over
+    private async Task PassOnAsync(string id, Uri url, bool isPageItself)
+    {
+        if (!isPageItself) await LetFrameGoAsync(url);
+
+        await _session.SendAsync("Fetch.continueResponse", new Dictionary<string, object>
+        {
+            ["requestId"] = id
+        });
+    }
 
     private static bool IsForm(JsonElement paused) =>
         IsDocument(paused) && paused.GetProperty("request").GetProperty("method").GetString() is not ("GET" or "HEAD");

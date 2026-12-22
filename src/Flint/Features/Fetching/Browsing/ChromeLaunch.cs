@@ -14,8 +14,8 @@ internal static class ChromeLaunch
     private const string NothingFetchedAhead =
         "PrefetchUseContentRefactor:cacheable_duration/0/prefetch_timeout_ms/1";
 
-    // Else a frame of another host of the same domain shares the page's process, where `FramePause` can't stop it alone
-    private const string ProcessPerOrigin = "OriginKeyedProcessesByDefault";
+    // Whatever a page asks for: in a process they share `FramePause` couldn't stop a frame without the page
+    private const string ProcessPerOrigin = "OriginKeyedProcessesByDefault,StrictOriginIsolation";
 
     // Chrome takes the argument once, and Playwright's own stands in front of this one
     private const string FeaturesOfPlaywright = "CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies";
