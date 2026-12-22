@@ -109,18 +109,25 @@ public class ProxyLoginsTests : NetworkTestBase
 
     [Theory]
     [MemberData(nameof(OpenQuestions))]
-    public async Task Given_A_Page_Nobody_Has_Left_Open_The_Tunnel_Shows_That_The_Proxy_Asks(int way)
+    public async Task Given_A_Page_Nobody_Has_Left_Open_A_Tunnel_That_Asks_Is_No_Word_On_Pages(int way)
     {
         // Arrange
-        await using var proxy = NewProxy();
-        proxy.AnswersTunnels = true;
-        proxy.LeavesQuestionsWith = way;
+        await using var proxy = new TestProxy
+        {
+            AnswersTunnels = true,
+            ForbidTunnelsWith = 407,
+            LeavesQuestionsWith = way,
+            PassesOnEveryHeader = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteLogins.Asking());
 
         // Act
-        var answer = await FetchAsync(proxy, NewHost().Url("/"));
+        var fault = await FaultOfAsync(proxy, host.Url("/"));
 
         // Assert
-        answer.StatusCode.Should().Be(200);
+        fault.Should().Be(ProxyFault.Suspect);
+        host.PasswordsSeen.Should().BeEmpty();
     }
 
     [Theory]

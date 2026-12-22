@@ -6,7 +6,7 @@ namespace Flint.Features.Fetching.Http;
 
 /// <summary>
 /// Knows whose a 407 is where a proxy carries the request, since a site can send one as well. Only a clear word of the
-/// proxy itself counts: a 407 to a page nobody has or to a tunnel, or a tunnel that opens.
+/// proxy itself counts: it asks when it answers 407 for a page nobody has, the site does once a tunnel to it opens.
 /// </summary>
 internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
 {
@@ -43,26 +43,22 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         var canLogIn = proxy.Credentials is not null && !isLoggedIn;
         if (canLogIn && HasAskedWithin(Memory, proxy)) return true;
 
-        var failure = await FindFailureAsync(
-            canLogIn ? WithoutLogin(proxy) : proxy, visit.Url, cancellationToken);
+        var asked = canLogIn ? WithoutLogin(proxy) : proxy;
+        var asks = await AsksAsync(asked, cancellationToken);
+        if (asks && canLogIn) return true;
+        if (asks) throw network.RefusalOf(proxy);
 
+        var failure = await FindFailureAsync(asked, visit.Url, cancellationToken);
         if (failure is null) return false;
-
-        var isRefusal = NetworkFailures.FaultBehind(failure) is ProxyFault.WrongPassword;
-        if (canLogIn && isRefusal) Remember(proxy);
         if (canLogIn && HasAskedWithin(LongestMemory, proxy)) return true;
 
-        throw NetworkFailures.IsLikelyOfProxy(failure)
-            ? failure
-            : HttpTunnel.Suspect("The proxy does not say whether it or the site asks for a password", failure);
+        throw Judge(failure, canLogIn);
     }
 
-    // What keeps the proxy from letting the visit in, or null when it opened a tunnel to the site
+    // What keeps a tunnel to the site from opening, or null when it opened
     private async Task<FlintException?> FindFailureAsync(
         EgressProxy proxy, Uri url, CancellationToken cancellationToken)
     {
-        if (await AsksAsync(proxy, cancellationToken)) return network.RefusalOf(proxy);
-
         var egress = Egress.Through(proxy);
         var site = new DnsEndPoint(url.IdnHost, url.Port);
         var failure = await network.FindFailureAsync(site, egress, cancellationToken, QuestionLimit);
@@ -72,6 +68,16 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         var secureSite = new DnsEndPoint(url.IdnHost, SecurePort);
 
         return await network.FindFailureAsync(secureSite, egress, cancellationToken, QuestionLimit);
+    }
+
+    // One that wants a password for tunnels may take pages without, and hand it to the site if it got it
+    private static FlintException Judge(FlintException failure, bool canLogIn)
+    {
+        var isOfTunnels = canLogIn && NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword;
+
+        return NetworkFailures.IsLikelyOfProxy(failure) && !isOfTunnels
+            ? failure
+            : HttpTunnel.Suspect("The proxy does not say whether it or the site asks for a password", failure);
     }
 
     // On a limit of its own, so that a caller who gives up leaves the others their answer
