@@ -104,7 +104,7 @@ public class PdfParserTests : UnitTestBase
     {
         // Arrange
         var pdf = new PdfSources()
-            .Line("The parts of the pump are named in the list below this line.", 100)
+            .Line("The parts are named in the list below it.", 100)
             .Line("3. A motor that turns", 125)
             .Line("4. A wheel that is turned", 140)
             .Line("• by the motor, or by a hand that takes the", 155, 90)
@@ -118,7 +118,7 @@ public class PdfParserTests : UnitTestBase
         // Assert
         markdown.Should().Be(
             """
-            The parts of the pump are named in the list below this line.
+            The parts are named in the list below it.
 
             3. A motor that turns
             4. A wheel that is turned
@@ -197,6 +197,49 @@ public class PdfParserTests : UnitTestBase
         markdown.Should().NotContain("of 4");
         markdown.Should().NotContain("edition");
         markdown.Should().Contain("The page about the part 4 has this one line and no other.");
+    }
+
+    [Fact]
+    public void Given_The_Title_Of_A_Chapter_On_Each_Of_Its_Pages_Only_The_First_Stays()
+    {
+        // Arrange
+        string[] parts = ["motor", "wheel", "tank"];
+        var pdf = new PdfSources();
+
+        for (var page = 1; page <= 12; page++)
+        {
+            if (page > 1) pdf.Page();
+            pdf
+                .Line($"About the {parts[(page - 1) / 4]}", 40)
+                .Line($"The page about the part {page} has this one line and no other.", 300);
+        }
+
+        // Act
+        var markdown = MarkdownOf(pdf);
+
+        // Assert
+        markdown.Split("About the motor").Should().HaveCount(2);
+        markdown.Split("About the wheel").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Given_Entries_Whose_Further_Lines_Stand_In_Each_Is_A_Paragraph()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Line("Motor: the part that turns the wheel and that needs power from", 100)
+            .Line("the grid or from a battery which stands beside it in the box", 113, 100)
+            .Line("and is loaded there", 126, 100)
+            .Line("Wheel: the part that is turned by the motor and that moves the", 139)
+            .Line("water from the well up to the tank which stands on the roof", 152, 100)
+            .Line("and that needs oil", 165, 100)
+            .Line("Tank: the last part", 178);
+
+        // Act
+        var markdown = MarkdownOf(pdf);
+
+        // Assert
+        markdown.Should().MatchRegex("^Motor: .* is loaded there\n\nWheel: .* needs oil\n\nTank: the last part\n$");
     }
 
     [Fact]

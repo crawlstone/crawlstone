@@ -1,7 +1,9 @@
+using System.Text.RegularExpressions;
+
 namespace Flint.Features.Content.Documents.Pdf;
 
 // Tells the lines of a region that go on with the paragraph before them from those that start one
-public sealed class PdfFlow
+public sealed partial class PdfFlow
 {
     // A larger gap than the usual one between lines ends a paragraph
     private const double MaxLeading = 1.3;
@@ -47,18 +49,15 @@ public sealed class PdfFlow
     /// <summary>Whether a line belongs to the paragraph of the one before it.</summary>
     public bool Continues(int index)
     {
-        if (!IsClose(index)) return false;
+        var isEnded = EndsSentence(index - 1) && _lines[index - 1].Right < _left + ShortLine * (_right - _left);
 
-        var (line, before) = (_lines[index], _lines[index - 1]);
-        var isIndented = line.Left > _left + Indent * line.Size && before.Left <= _left + Indent * line.Size;
-        var isEnded = before.Text[^1] is '.' or '!' or '?' or ':'
-            && before.Right < _left + ShortLine * (_right - _left);
-
-        return !isIndented && !isEnded && !IsBroken(index);
+        return !isEnded && !IsFirst(index) && !IsBroken(index);
     }
 
-    // The next word had room on the line before, so the author ended it: a row of a table, an address, a verse
-    private bool IsBroken(int index)
+    /// <summary>
+    /// Whether the word had room on the line before, so the author ended that: a row of a table, an address, a verse.
+    /// </summary>
+    public bool IsBroken(int index)
     {
         var (word, before) = (_lines[index].Words[0], _lines[index - 1]);
         var around = _lines
@@ -77,5 +76,29 @@ public sealed class PdfFlow
         return GapAt(index) <= MaxLeading * _leading && Math.Abs(line.Size - before.Size) <= 0.15 * before.Size;
     }
 
+    // Of a paragraph it stands further in than the others, of an entry in a glossary further out
+    private bool IsFirst(int index)
+    {
+        if (index == 0 || !IsClose(index) || Section().IsMatch(_lines[index].Text)) return true;
+
+        if (IsFurtherIn(index, index - 1))
+            return index + 1 < _lines.Count && IsClose(index + 1) && IsFurtherIn(index, index + 1);
+
+        return index > 1
+            && !char.IsLower(_lines[index].Text[0])
+            && IsFurtherIn(index - 1, index)
+            && !IsFirst(index - 1)
+            && !EndsSentence(index - 2);
+    }
+
+    private bool IsFurtherIn(int index, int other) =>
+        _lines[index].Left > _lines[other].Left + Indent * _lines[index].Size;
+
+    private bool EndsSentence(int index) => _lines[index].Text[^1] is '.' or '!' or '?' or ':';
+
     private double GapAt(int index) => (_lines[index - 1].Baseline - _lines[index].Baseline) / _lines[index].Size;
+
+    // An entry of a table of contents, such as `5.2. Field Lines`
+    [GeneratedRegex(@"^[0-9]+(\.[0-9]+)+\.? \p{Lu}")]
+    private static partial Regex Section();
 }

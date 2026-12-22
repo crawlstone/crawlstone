@@ -54,9 +54,12 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
         // A sentence goes on in the next column or on the next page
         if (index == 0) return !_paragraph.EndsSentence && char.IsLower(line.Text[0]);
 
-        return _lists.IsOpen
-            ? flow.IsClose(index) && line.Left >= _lists.TextLeft - 2 * line.Size
-            : flow.Continues(index);
+        if (!_lists.IsOpen) return flow.Continues(index);
+
+        // The text after a list often stands as far in as its items
+        var isAfterList = !char.IsLower(line.Text[0]) && flow.IsBroken(index);
+
+        return !isAfterList && flow.IsClose(index) && line.Left >= _lists.TextLeft - 2 * line.Size;
     }
 
     private void WriteLine(PdfLine line, bool isNext)
