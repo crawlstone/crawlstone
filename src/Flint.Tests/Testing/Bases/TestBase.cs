@@ -23,6 +23,9 @@ public abstract class TestBase(FixtureBase fixture)
 
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    // Events have the time of the fixture's clock, which stands still: without it what follows happens in the same moment
+    protected void MomentPasses() => Fixture.Clock.Advance(TimeSpan.FromMilliseconds(1));
+
     protected async Task Given(params object[] events) => await Given(AggregateId, events);
 
     protected async Task Given(Guid aggregateId, params object[] events)

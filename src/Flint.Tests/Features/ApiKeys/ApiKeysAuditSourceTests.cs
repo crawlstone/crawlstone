@@ -14,9 +14,13 @@ public class ApiKeysAuditSourceTests(ApiKeysFixture fixture) : ApiKeysTestBase(f
     {
         // Arrange
         var issued = await IssueAsync();
+        MomentPasses();
         await Keys.ChangeLimitAsync(issued.Id, Key.Limit, Member, Ct);
+        MomentPasses();
         await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct);
+        MomentPasses();
         await Keys.RenameAsync(issued.Id, Key.Name.Updated, Member, Ct);
+        MomentPasses();
         await Keys.RevokeAsync(issued.Id, Member, Ct);
 
         // Act
@@ -55,6 +59,7 @@ public class ApiKeysAuditSourceTests(ApiKeysFixture fixture) : ApiKeysTestBase(f
     {
         // Arrange
         var issued = await IssueAsync();
+        MomentPasses();
         await Keys.ChangeLimitAsync(issued.Id, Key.Limit, Member, Ct);
 
         // Act
@@ -70,7 +75,9 @@ public class ApiKeysAuditSourceTests(ApiKeysFixture fixture) : ApiKeysTestBase(f
     {
         // Arrange
         var issued = await IssueAsync();
+        MomentPasses();
         await Keys.RotateAsync(issued.Id, TimeSpan.Zero, Member, Ct);
+        MomentPasses();
         await Keys.RenameAsync(issued.Id, Key.Name.Updated, Member, Ct);
         var stream = await FetchStreamAsync(issued.Id);
         await using var session = NewSession();

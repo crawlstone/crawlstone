@@ -38,11 +38,17 @@ public abstract class SettingsTestBase(SettingsFixture fixture) : TestBase(fixtu
         await Other.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
     }
 
-    protected Task<SettingResult> ChangeAsync(string path, string value) =>
-        Runtime.ChangeAsync(path, value, Runtime.Get(path).Version, Administrator, Ct);
+    protected Task<SettingResult> ChangeAsync(string path, string value)
+    {
+        MomentPasses();
+        return Runtime.ChangeAsync(path, value, Runtime.Get(path).Version, Administrator, Ct);
+    }
 
-    protected Task<SettingResult> ResetAsync(string path) =>
-        Runtime.ResetAsync(path, Runtime.Get(path).Version, Administrator, Ct);
+    protected Task<SettingResult> ResetAsync(string path)
+    {
+        MomentPasses();
+        return Runtime.ResetAsync(path, Runtime.Get(path).Version, Administrator, Ct);
+    }
 
     protected Task<IAlbaHost> StartInstanceAsync(LogRecorder? recorder = null) =>
         fixture.StartInstanceAsync(builder =>
