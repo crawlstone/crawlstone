@@ -13,13 +13,16 @@ internal static partial class NavigationFailures
 
     public static bool IsAborted(string message) => ErrorIn(message) is "ERR_ABORTED";
 
-    /// <summary>
-    /// Whether the gateway may have made no connection, which then knows better than Chrome why. Over http its empty
-    /// refusal is an answer like that of a site.
-    /// </summary>
-    public static bool IsOfGateway(string message) =>
-        ErrorIn(message)
-            is "ERR_TUNNEL_CONNECTION_FAILED" or "ERR_PROXY_CONNECTION_FAILED" or "ERR_HTTP_RESPONSE_CODE_FAILURE";
+    /// <summary>Whether the gateway may have made no connection, which then knows better than Chrome why.</summary>
+    public static bool IsOfGateway(string message, Uri url) =>
+        ErrorIn(message) switch
+        {
+            "ERR_TUNNEL_CONNECTION_FAILED" or "ERR_PROXY_CONNECTION_FAILED" => true,
+
+            // Its empty refusal over http looks like one of the site; inside a tunnel only the site answers
+            "ERR_HTTP_RESPONSE_CODE_FAILURE" => url.Scheme == Uri.UriSchemeHttp,
+            _ => false
+        };
 
     public static FlintException Translate(string message, Uri url, Exception? cause)
     {

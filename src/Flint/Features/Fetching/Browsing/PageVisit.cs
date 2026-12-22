@@ -289,7 +289,7 @@ internal sealed class PageVisit
         if (_gateway.HasUsedUp) return BodyReader.TooLarge(new BodyLimit(GatewaySession.MostBytes));
 
         var url = PageAddress();
-        var known = NavigationFailures.IsOfGateway(message) ? _gateway.FailureAt(url) : null;
+        var known = NavigationFailures.IsOfGateway(message, url) ? _gateway.FailureAt(url) : null;
 
         return known ?? NavigationFailures.Translate(message, url, cause);
     }

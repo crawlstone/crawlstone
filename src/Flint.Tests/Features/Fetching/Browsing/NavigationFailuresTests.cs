@@ -22,4 +22,18 @@ public class NavigationFailuresTests : UnitTestBase
         failure.Error.Code.Should().Be(expected);
         failure.Error.Message.Should().Contain(Url.Host).And.NotContain("ERR_");
     }
+
+    [Theory]
+    [InlineData("ERR_TUNNEL_CONNECTION_FAILED", "https://shop.example/", true)]
+    [InlineData("ERR_HTTP_RESPONSE_CODE_FAILURE", "http://shop.example/", true)]
+    [InlineData("ERR_HTTP_RESPONSE_CODE_FAILURE", "https://shop.example/", false)]
+    [InlineData("ERR_CONNECTION_RESET", "http://shop.example/", false)]
+    public void Given_An_Error_Only_What_The_Gateway_Can_Cause_Is_Asked_Of_It(string error, string url, bool expected)
+    {
+        // Act
+        var isOfGateway = NavigationFailures.IsOfGateway($"net::{error} at {url}", new Uri(url));
+
+        // Assert
+        isOfGateway.Should().Be(expected);
+    }
 }
