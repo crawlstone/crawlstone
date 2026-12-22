@@ -3,8 +3,7 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Markdown;
 
-// Spaces a reader sees and the markup hides: at the edges of a link, whose text is trimmed, and between neighbours
-// that only a style sheet sets apart
+// Spaces a reader sees and the converter does not: at a link's edges, and between neighbours a style sheet sets apart
 public static class SpacingPreparation
 {
     public static void Prepare(IElement body, CancellationToken cancellationToken)

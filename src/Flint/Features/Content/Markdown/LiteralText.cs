@@ -6,8 +6,7 @@ using Flint.Features.Content.Dom;
 
 namespace Flint.Features.Content.Markdown;
 
-// The converter writes `&lt;` for every "<" and `\_` for every "_": signs that mean nothing where they stand go past
-// it as characters no text may hold
+// Signs that mean nothing where they stand go past the converter, which would escape each, as characters no text holds
 public static class LiteralText
 {
     private const string Signs = "<>_*[]";
@@ -55,13 +54,17 @@ public static class LiteralText
             if (isRead) restored.Append('\\');
 
             restored.Append(sign < 0 ? character : Signs[sign]);
-            isStart = character == '\n' || (isStart && (char.IsAsciiDigit(character) || " \t>-*+.)".Contains(character)));
+            isStart = character == '\n' || (isStart && IsListMark(character));
         }
 
         return restored.ToString();
     }
 
-    private static string WithoutMarks(string text) => string.Concat(text.Where(character => !Marks.Contains(character)));
+    private static bool IsListMark(char character) =>
+        char.IsAsciiDigit(character) || " \t>-*+.)".Contains(character);
+
+    private static string WithoutMarks(string text) =>
+        string.Concat(text.Where(character => !Marks.Contains(character)));
 
     private static string Marked(string text, bool isFormula)
     {
@@ -77,9 +80,11 @@ public static class LiteralText
             if (character == ':' && text.AsSpan(index).StartsWith("://")) isAddress = true;
 
             var sign = Signs.IndexOf(character);
-            var isLiteral = sign >= 0
-                && (isFormula || character is '<' or '>' || (character is '_' or '*' && isAddress) || IsInWord(text, index));
-            marked.Append(isLiteral ? Marks[sign] : character);
+            var isLiteral = isFormula
+                || character is '<' or '>'
+                || (character is '_' or '*' && isAddress)
+                || IsInWord(text, index);
+            marked.Append(sign >= 0 && isLiteral ? Marks[sign] : character);
         }
 
         return marked.ToString();
