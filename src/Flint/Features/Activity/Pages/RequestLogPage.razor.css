@@ -16,8 +16,12 @@
 }
 
 .request-filters ::deep input {
-    flex: 1 1 var(--popover-width);
+    flex: 1 1 calc(var(--popover-width) / 2);
     width: auto;
+}
+
+.request-clear-place {
+    visibility: hidden;
 }
 
 .request-reason {
@@ -68,10 +72,6 @@
     width: calc(var(--space-12) * 4 - var(--space-2));
 }
 
-.request-table ::deep .request-cache {
-    width: calc(var(--space-12) * 2 + var(--space-4));
-}
-
 .request-table ::deep .request-duration {
     width: calc(var(--space-12) * 2);
 }
@@ -85,18 +85,13 @@
     table-layout: auto;
 }
 
-/* A column goes before the address gets too narrow to tell pages apart, the sheet still has it. The colgroup keeps a
-   column for every hidden cell, which would take a share of the address's width */
-@media (max-width: 96rem) {
-    .request-table ::deep .request-widest {
-        display: none;
-    }
-
-    .request-table ::deep col:nth-child(8) {
-        display: none;
-    }
+/* A click anywhere on the row opens it, see row-arrows.js */
+.request-table ::deep .data-table-row:has([data-row-action]) {
+    cursor: pointer;
 }
 
+/* A column goes before the address gets too narrow to tell pages apart, the sheet still has it. The colgroup keeps a
+   column for every hidden cell, which would take a share of the address's width */
 @media (max-width: 88rem) {
     .request-table ::deep .request-wider {
         display: none;

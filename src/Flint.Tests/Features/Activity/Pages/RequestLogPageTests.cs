@@ -2,6 +2,7 @@ using Flint.Components.Ui.DataDisplay;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Activity;
 using Flint.Features.Activity.Pages;
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Activity.Support;
 using Microsoft.AspNetCore.Components;
@@ -31,6 +32,37 @@ public class RequestLogPageTests : ActivityPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Find(".request-open").TextContent.Trim().Should().Be(Address));
+    }
+
+    [Fact]
+    public void Given_A_Page_From_The_Cache_Its_Row_Says_So()
+    {
+        // Arrange
+        Log.Records.Add(Record with { Fetch = new RequestFetch(200, FetchRung.Http, "hit", []) });
+
+        // Act
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Assert
+        cut.Find("td.request-wide").TextContent.Trim().Should().Be("From cache");
+    }
+
+    [Theory]
+    [InlineData("""{"search":"Gr\u00F6\u00DFe","limit":5}""", "{\n  \"search\": \"Größe\",\n  \"limit\": 5\n}")]
+    [InlineData("""{"search":"cut of…""", """{"search":"cut of…""")]
+    public async Task Given_Options_They_Read_As_Indented_Lines_With_Their_Own_Letters(string options, string shown)
+    {
+        // Arrange
+        Log.Records.Add(Record with { Options = options });
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        cut.FindComponent<CodeBlock>().Instance.Code.ReplaceLineEndings("\n").Should().Be(shown);
     }
 
     [Fact]

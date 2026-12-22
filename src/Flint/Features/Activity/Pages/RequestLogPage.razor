@@ -46,6 +46,13 @@
         {
             <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
         }
+        else
+        {
+            @* Its place is kept, or the first filter would push the table down by a line *@
+            <span class="request-clear-place" aria-hidden="true">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="true">Clear filters</Button>
+            </span>
+        }
     </div>
 
     <div class="request-table" @ref="_tableBox">
@@ -77,10 +84,6 @@
                     <Template Context="record">
                         <span title="@RequestWords.FetchedBy(record)">@RequestWords.FetchedBy(record)</span>
                     </Template>
-                </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Cache" Class="request-widest request-cache"
-                                 CellClass="request-widest">
-                    <Template Context="record">@RequestWords.CacheOf(record.Fetch?.Cache)</Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Duration" Class="request-most request-duration"
                                  CellClass="request-most" Align="DataTableAlign.End">
