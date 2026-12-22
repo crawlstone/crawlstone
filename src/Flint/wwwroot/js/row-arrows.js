@@ -1,7 +1,10 @@
 // The arrow keys move between the row actions of a table, which Enter and Space then press on their own, and a click
-// anywhere on a row is one on its action. Imported by RowArrows.cs of Activity and JobRowArrows.cs of Jobs.
+// anywhere on a row is one on its action. Imported by RowArrows.cs of Activity, JobRowArrows.cs and ProxyRowArrows.cs.
 
 const listeners = new WeakMap();
+
+// What a row holds that takes a click for itself, its menu and all that lies in it included
+const own = "a, button, input, select, summary, label, dialog, [popover], [role=menu]";
 
 export function watch(container) {
     if (!container || listeners.has(container)) return;
@@ -19,17 +22,17 @@ export function watch(container) {
     };
 
     const onClick = event => {
-        // The later clicks of a double click, a click on a control of its own, and text that was just marked
-        if (event.detail > 1 || event.target.closest("a, button, input, select, summary, label")) return;
-        if (getSelection()?.type === "Range") return;
+        // The later clicks of a double click, and text that was just marked, which Shift goes on with
+        if (event.detail > 1 || event.shiftKey || getSelection()?.type === "Range") return;
+        if (event.target.closest(own)) return;
 
         const action = event.target.closest("tbody tr")?.querySelector("[data-row-action]");
         if (!action) return;
 
         // First the focus, which whatever opens gives back when it closes
         action.focus({ preventScroll: true });
-        const { ctrlKey, metaKey, shiftKey } = event;
-        action.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
+        const { ctrlKey, metaKey } = event;
+        action.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey, metaKey }));
     };
 
     container.addEventListener("keydown", onKeyDown);

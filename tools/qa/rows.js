@@ -1,4 +1,4 @@
-// A click anywhere on a row that lights up opens it, on the job list, a job's pages and the request log, and the first
+// A click anywhere on a row that lights up opens it, on the job list, a job's pages, the request log and the proxies, and the first
 // filter of the request log leaves its table where it was. Against a running app with the demo data, under a minute.
 //   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/rows.js [appPort]
 const { chromium } = require("playwright");
@@ -37,6 +37,22 @@ async function sheetRow(page, name, path) {
     say(`${name}: closed, the focus is on the row`, back && await sheet(page) === 0);
     await clickRow(page, { clickCount: 2 });
     say(`${name}: a double click opens it once`, await sheet(page) === 1);
+}
+
+async function proxies(page) {
+    await open(page, "/proxies");
+    const editor = () => page.evaluate(() => document.querySelector("dialog[open]")?.innerText.split("\n")[0] ?? "");
+    await row(page).locator("button[aria-haspopup=menu]").click();
+    await page.getByRole("menuitem", { name: "Remove" }).click();
+    await page.waitForTimeout(700);
+    say("proxies: a choice from the row's menu opens its dialog alone",
+        await sheet(page) === 1 && /Remove/.test(await editor()), `"${await editor()}"`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(500);
+    const box = await row(page).locator("td").nth(1).boundingBox();
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+    await page.waitForTimeout(700);
+    say("proxies: a click on the row opens its editor", await sheet(page) === 1, `"${await editor()}"`);
 }
 
 async function marksText(page) {
@@ -85,6 +101,7 @@ async function filter(page, width) {
     const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
     await sheetRow(page, "a job's pages", manyPages);
     await sheetRow(page, "request log", "/request-log");
+    await proxies(page);
     await marksText(page);
     await list(page);
     for (const width of [1440, 1366, 1280, 1024]) await filter(page, width);

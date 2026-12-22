@@ -63,6 +63,11 @@
     height: var(--data-table-row-height);
 }
 
+/* A click anywhere on such a row opens it, see row-arrows.js */
+.data-table-row:has([data-row-action]) {
+    cursor: pointer;
+}
+
 .data-table-row:hover {
     background: color-mix(in oklab, var(--muted) 50%, transparent);
 }

@@ -85,11 +85,6 @@
     table-layout: auto;
 }
 
-/* A click anywhere on the row opens it, see row-arrows.js */
-.request-table ::deep .data-table-row:has([data-row-action]) {
-    cursor: pointer;
-}
-
 /* A column goes before the address gets too narrow to tell pages apart, the sheet still has it. The colgroup keeps a
    column for every hidden cell, which would take a share of the address's width */
 @media (max-width: 88rem) {
