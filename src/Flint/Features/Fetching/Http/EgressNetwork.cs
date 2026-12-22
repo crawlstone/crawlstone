@@ -107,6 +107,24 @@ internal sealed class EgressNetwork(
         }
     }
 
+    /// <summary>
+    /// Whether a proxy that carries requests asks for a password. One that says anything else, or nothing, does not.
+    /// </summary>
+    public async Task<bool> AsksForPasswordAsync(EgressProxy proxy, CancellationToken cancellationToken)
+    {
+        await using var stream = await DialProxyAsync(proxy, cancellationToken);
+
+        try
+        {
+            return await WithinLimitAsync(
+                ct => HttpTunnel.AsksForPasswordAsync(stream, ct), limit: null, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or TimeoutException)
+        {
+            return false;
+        }
+    }
+
     private async Task<Stream> ReachProxyAsync(
         EgressProxy proxy, TimeSpan? limit, CancellationToken cancellationToken)
     {
@@ -145,8 +163,8 @@ internal sealed class EgressNetwork(
             new FlintError(ErrorCode.ConnectionFailed, message),
             new ProxyFaultException(ProxyFault.Unreachable, message, cause));
 
-    private async Task<Stream> WithinLimitAsync(
-        Func<CancellationToken, Task<Stream>> dial, TimeSpan? limit, CancellationToken cancellationToken)
+    private async Task<T> WithinLimitAsync<T>(
+        Func<CancellationToken, Task<T>> dial, TimeSpan? limit, CancellationToken cancellationToken)
     {
         var connectTimeout = TimeSpan.FromSeconds(options.CurrentValue.ConnectTimeoutSeconds);
         using var timeout = new CancellationTokenSource(limit ?? connectTimeout, clock.Provider);

@@ -35,9 +35,13 @@ internal sealed class HttpEgressPool : IDisposable
     {
         _clock = clock;
         _network = network;
+        Logins = new ProxyLogins(network, clock);
         _options = options;
         _sweep = clock.Provider.CreateTimer(_ => CloseIdle(), null, SweepInterval, SweepInterval);
     }
+
+    /// <summary>Which proxies a handler that logs in is for.</summary>
+    public ProxyLogins Logins { get; }
 
     public int Count
     {
@@ -47,10 +51,11 @@ internal sealed class HttpEgressPool : IDisposable
         }
     }
 
-    public HttpEgress Rent(Egress egress, bool skipTls)
+    /// <summary>A way out; one that `logsIn` gives a proxy its password as soon as a request is answered 407.</summary>
+    public HttpEgress Rent(Egress egress, bool skipTls, bool logsIn = false)
     {
         var timeout = TimeSpan.FromSeconds(_options.CurrentValue.ConnectTimeoutSeconds);
-        var key = new HttpEgressKey(egress, skipTls, timeout);
+        var key = new HttpEgressKey(egress, skipTls, logsIn, timeout);
 
         lock (_lock)
         {
@@ -77,7 +82,9 @@ internal sealed class HttpEgressPool : IDisposable
 
             // Dialing keeps the limit itself, step by step, and the handshake comes on top
             ConnectTimeout = key.ConnectTimeout * ConnectSteps,
-            PooledConnectionLifetime = ConnectionLifetime,
+
+            // Some proxies read the first request of a connection and hand on all others as they are, password included
+            PooledConnectionLifetime = key.LogsIn ? TimeSpan.Zero : ConnectionLifetime,
             AutomaticDecompression = DecompressionMethods.All,
 
             // A trace header would tell every site that Flint asks
@@ -89,13 +96,15 @@ internal sealed class HttpEgressPool : IDisposable
 
         if (key.SkipTls) handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
-        Route(handler, key.Egress);
+        Route(handler, key);
 
         return handler;
     }
 
-    private void Route(SocketsHttpHandler handler, Egress egress)
+    private void Route(SocketsHttpHandler handler, HttpEgressKey key)
     {
+        var egress = key.Egress;
+
         // Without a proxy of its own the handler would take the environment's
         handler.UseProxy = egress.Proxy is not null;
 
@@ -105,7 +114,7 @@ internal sealed class HttpEgressPool : IDisposable
             return;
         }
 
-        handler.Proxy = new PoolWebProxy(proxy);
+        handler.Proxy = new PoolWebProxy(proxy, key.LogsIn);
         handler.ConnectCallback = async (context, ct) => proxy.Carries(context.InitialRequestMessage.RequestUri!)
             ? await _network.DialProxyAsync(proxy, ct)
             : await _network.DialAsync(context.DnsEndPoint, egress, ct);

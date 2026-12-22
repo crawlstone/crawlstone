@@ -4,4 +4,4 @@ namespace Flint.Features.Fetching.Http;
 /// What a handler's connections have in common. The credentials are part of the egress, because an open tunnel is
 /// used again whatever the password.
 /// </summary>
-internal sealed record HttpEgressKey(Egress Egress, bool SkipTls, TimeSpan ConnectTimeout);
+internal sealed record HttpEgressKey(Egress Egress, bool SkipTls, bool LogsIn, TimeSpan ConnectTimeout);

@@ -41,14 +41,24 @@ internal sealed class HttpExchange(
         }
     }
 
-    private async Task<HttpAnswer> SendAsync(HttpVisit visit, Version version, CancellationToken cancellationToken)
+    private Task<HttpAnswer> SendAsync(HttpVisit visit, Version version, CancellationToken cancellationToken) =>
+        SendAsync(visit, version, pool.Logins.HasAsked(visit), cancellationToken);
+
+    private async Task<HttpAnswer> SendAsync(
+        HttpVisit visit, Version version, bool logsIn, CancellationToken cancellationToken)
     {
         using var message = CreateMessage(visit, version);
-        using var egress = pool.Rent(visit.Egress, visit.SkipTls);
+        using var egress = pool.Rent(visit.Egress, visit.SkipTls, logsIn);
         using var response = await AskAsync(egress, message, visit, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
-        await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);
+        if (!logsIn && await pool.Logins.IsAskedForAsync(visit, answer, cancellationToken))
+        {
+            response.Dispose();
+            return await SendAsync(visit, version, logsIn: true, cancellationToken);
+        }
+
+        await _carried.EnsureOfSiteAsync(visit, answer, logsIn, cancellationToken);
         CloseGateWhenAsked(answer);
         if (answer.Location is not null) return answer;
         if (visit.Purpose is FetchPurpose.Page) MediaTypes.EnsureReadable(answer.ContentType);

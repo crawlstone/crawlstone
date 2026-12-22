@@ -11,10 +11,14 @@ internal sealed class CarriedAnswers(EgressNetwork network)
 {
     private const int SecurePort = 443;
 
-    /// <summary>Throws when the answer is the proxy's own.</summary>
-    public async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
+    /// <summary>Throws when the answer is the proxy's own; `isLoggedIn` when the proxy got its password.</summary>
+    public async Task EnsureOfSiteAsync(
+        HttpVisit visit, HttpAnswer answer, bool isLoggedIn, CancellationToken cancellationToken)
     {
         if (visit.Egress.Proxy is not { } proxy || !proxy.Carries(visit.Url)) return;
+
+        // Without the login it did not ask for its password when it was asked itself, so the site did
+        if (answer.StatusCode is 407 && proxy.Credentials is not null && !isLoggedIn) return;
 
         if (answer.StatusCode is 407)
             await EnsurePasswordIsRightAsync(visit, cancellationToken);

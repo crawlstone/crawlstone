@@ -5,10 +5,14 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching.Http;
 
-/// <summary>Asks an HTTP proxy for a tunnel by CONNECT; afterwards the stream is the target's.</summary>
+/// <summary>Talks to an HTTP proxy itself: it opens a tunnel by CONNECT, after which the stream is the target's.</summary>
 internal static class HttpTunnel
 {
     private const int LongestAnswer = 16 * 1024;
+
+    // No such name ever exists (RFC 6761)
+    private static readonly byte[] RequestForNobody =
+        "GET http://nobody.invalid/ HTTP/1.1\r\nHost: nobody.invalid\r\nConnection: close\r\n\r\n"u8.ToArray();
 
     public static async Task OpenAsync(
         Stream proxy, DnsEndPoint target, NetworkCredential? credentials, CancellationToken cancellationToken)
@@ -25,6 +29,14 @@ internal static class HttpTunnel
             (int)HttpStatusCode.ProxyAuthenticationRequired => WrongPassword(),
             _ => RefusedWith(status, target.Host)
         };
+    }
+
+    /// <summary>Whether the proxy wants a password, asked for a page that no site can answer for.</summary>
+    public static async Task<bool> AsksForPasswordAsync(Stream proxy, CancellationToken cancellationToken)
+    {
+        await proxy.WriteAsync(RequestForNobody, cancellationToken);
+
+        return await ReadStatusAsync(proxy, cancellationToken) is (int)HttpStatusCode.ProxyAuthenticationRequired;
     }
 
     public static FlintException Refused(string message, Exception? cause = null) =>
