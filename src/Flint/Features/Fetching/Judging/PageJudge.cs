@@ -1,9 +1,10 @@
+using System.Text.RegularExpressions;
 using Flint.Features.Fetching.Http;
 
 namespace Flint.Features.Fetching.Judging;
 
 /// <summary>Tells a page from a refusal, a shell and nothing at all (docs/plan/20-fetch-engine.md §3).</summary>
-internal static class PageJudge
+internal static partial class PageJudge
 {
     // Below it an app's shell is more likely than a short page
     private const int ShellText = 200;
@@ -35,6 +36,9 @@ internal static class PageJudge
 
         if (!page.IsRendered && IsFrame(outline))
             return new PageVerdict(PageState.MayNeedScript, "Most of the page's text is in its script");
+
+        if (!page.IsRendered && StreamedPart().IsMatch(text))
+            return new PageVerdict(PageState.MayNeedScript, "Parts of the page are put in place by its script");
 
         if (outline is { ShownCharacters: 0, HasImage: false })
             return new PageVerdict(PageState.Empty, "The page shows no text and no image");
@@ -92,4 +96,8 @@ internal static class PageJudge
         && (outline.HasEmptyRoot
             || outline.AsksForScript
             || outline is { Scripts: > ShellScripts, HasParagraph: false });
+
+    // How React streams what comes late, behind the page it belongs into
+    [GeneratedRegex("""<[a-z]+ hidden(?:="")? id="[^"<>]{0,64}S:[0-9a-f]+">""")]
+    private static partial Regex StreamedPart();
 }

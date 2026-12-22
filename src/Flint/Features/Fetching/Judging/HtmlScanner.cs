@@ -110,11 +110,9 @@ internal sealed partial class HtmlScanner(string html)
         else if (html[start] == '/' && _hidden.IsOpen) _hidden.Leave(NameOf(html[(start + 1).._position]), _visible);
     }
 
-    // React streams a part of the page as `<div hidden id="S:0">`, which the content puts in its place
     private static bool IsHidden(string tag) =>
         tag.Contains("hidden", StringComparison.OrdinalIgnoreCase)
-        && HiddenAttribute().IsMatch(QuotedValue().Replace(tag, "=\"\""))
-        && !StreamedPart().IsMatch(AttributeOf(tag, "id") ?? "");
+        && HiddenAttribute().IsMatch(QuotedValue().Replace(tag, "=\"\""));
 
     private void ReadElement(string tag)
     {
@@ -246,9 +244,6 @@ internal sealed partial class HtmlScanner(string html)
 
     [GeneratedRegex("""=\s*(?:"[^"]*"|'[^']*')""")]
     private static partial Regex QuotedValue();
-
-    [GeneratedRegex("S:[0-9a-f]+$")]
-    private static partial Regex StreamedPart();
 
     [GeneratedRegex(
         """(?<=[\s"'/])(?<name>[a-zA-Z-]+)\s*=\s*"""

@@ -230,8 +230,7 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("<div hidden id=\"S:0\">", "<div hidden id=\"S:1\">")]
-    [InlineData("<div hidden id=\":R1:S:a\">", "<div hidden id=\":R1:S:1f\">")]
+    [InlineData("<div id=\"S:0\">", "<div data-id=\"S:1\">")]
     [InlineData("<div class=\"hidden\">", "<div style=\"overflow: hidden\">")]
     [InlineData("<div hidden>", "<div>")]
     public void Given_Text_That_The_Content_Keeps_The_Page_Is_Ok(string first, string second)
@@ -244,6 +243,19 @@ public class PageJudgeTests : UnitTestBase
 
         // Assert
         verdict.State.Should().Be(PageState.Ok);
+    }
+
+    // The frame alone would be a page, and its missing parts would never show
+    [Theory]
+    [InlineData("<div hidden id=\"S:0\">")]
+    [InlineData("<table hidden=\"\" id=\":R1:S:1f\">")]
+    public void Given_Parts_That_React_Streamed_Behind_The_Page_It_May_Need_The_Script(string part)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<main>{Pages.Article}{Pages.Article}</main>{part}<p>Late</p>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.MayNeedScript);
     }
 
     [Fact]
