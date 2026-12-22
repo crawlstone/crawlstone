@@ -58,18 +58,35 @@ internal sealed partial class PageFetcher(
             : HostMemory.None;
 
         var climb = new Climb(request, memory, deadline);
-        await PickProxyAsync(climb);
-        if (NextRung(climb) is null) throw Unavailable(asked, request);
 
-        for (var rung = await EnterAsync(climb); rung is not null; rung = NextRung(climb))
+        try
         {
-            await TryAsync(climb, rung.Value);
             await PickProxyAsync(climb);
+            if (NextRung(climb) is null) throw Unavailable(asked, request);
+
+            await GoUpAsync(climb);
+        }
+        catch (FlintException refusal) when (climb.Attempts.Count > 0)
+        {
+            throw new FetchException(refusal, climb.Attempts);
+        }
+        catch (OperationCanceledException exception) when (deadline.HasPassed && climb.Attempts.Count > 0)
+        {
+            throw new FetchException(new FlintException(TimedOut(request.Timeout), exception), climb.Attempts);
         }
 
         await ReportRefusalsAsync(climb);
         if (isRemembered) await LearnAsync(climb);
         return climb.Finish();
+    }
+
+    private async Task GoUpAsync(Climb climb)
+    {
+        for (var rung = await EnterAsync(climb); rung is not null; rung = NextRung(climb))
+        {
+            await TryAsync(climb, rung.Value);
+            await PickProxyAsync(climb);
+        }
     }
 
     // Whether the host needs a browser or a proxy shows only where the request leaves both open

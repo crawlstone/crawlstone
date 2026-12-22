@@ -350,6 +350,45 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Refusal_By_Robots_Txt_After_A_Dead_Proxy_It_Carries_That_Attempt()
+    {
+        // Arrange
+        await using var good = new TestSocksProxy();
+        var host = Site.NewHost().Robots("User-agent: *\nDisallow: /");
+        Proxies.Add(host.Name, new Uri($"socks5://127.0.0.1:{DeadPorts.Next()}"), good.Address);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Proxied(host.Url("/")), Ct));
+
+        // Assert
+        var refusal = (FetchException)failure!;
+        refusal.Error.Code.Should().Be(ErrorCode.RobotsDenied);
+        refusal.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+    }
+
+    [Fact]
+    public async Task Given_No_Time_Left_After_A_Dead_Proxy_The_Timeout_Carries_That_Attempt()
+    {
+        // Arrange
+        await using var good = new TestSocksProxy();
+        var never = new TaskCompletionSource().Task;
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Held(never, SiteAnswers.Status(404)));
+        Proxies.Add(host.Name, new Uri($"socks5://127.0.0.1:{DeadPorts.Next()}"), good.Address);
+        var request = Proxied(host.Url("/")) with
+        {
+            Timeout = LadderPlanner.LeastTime + Timeouts.ShortFetch
+        };
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(request, Ct));
+
+        // Assert
+        var timeout = (FetchException)failure!;
+        timeout.Error.Code.Should().Be(ErrorCode.Timeout);
+        timeout.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.ProxyHttp);
+    }
+
+    [Fact]
     public async Task Given_A_Request_That_Wants_A_Proxy_And_None_It_Is_Invalid()
     {
         // Arrange

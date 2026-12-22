@@ -35,6 +35,8 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     public IReadOnlyList<LadderStep> Steps => _steps;
 
+    public IReadOnlyList<FetchAttempt> Attempts => _attempts;
+
     public IReadOnlyList<EgressProxy> TriedProxies => _triedProxies;
 
     /// <summary>The proxy the next proxied attempt takes, the same one until it did not help.</summary>
