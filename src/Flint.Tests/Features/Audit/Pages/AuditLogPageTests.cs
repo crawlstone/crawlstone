@@ -43,16 +43,17 @@ public class AuditLogPageTests : ComponentTestBase
     }
 
     [Theory]
-    [InlineData("Http", "HTTP")]
-    [InlineData("Https", "HTTPS")]
-    [InlineData("Socks5", "SOCKS5")]
-    public void Given_A_New_Proxy_Its_Scheme_Reads_As_On_The_Proxies_Page(string stored, string shown)
+    [InlineData("Scheme", "Http", "HTTP")]
+    [InlineData("Scheme", "Https", "HTTPS")]
+    [InlineData("Scheme", "Socks5", "SOCKS5")]
+    [InlineData("Note", "Http", "Http")]
+    public void Given_A_New_Proxy_Its_Scheme_Reads_As_On_The_Proxies_Page(string label, string stored, string shown)
     {
         // Arrange
         _log.Entries.Add(Entry(1, Now, "Anna", "added the proxy Vienna") with
         {
             Area = "Proxies",
-            Changes = [new AuditChange("Scheme", null, stored)]
+            Changes = [new AuditChange(label, null, stored)]
         });
 
         // Act

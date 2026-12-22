@@ -79,7 +79,7 @@
                                             else if (isNew)
                                             {
                                                 <dd class="audit-value">
-                                                    @AuditWords.ValueOf(entry.Area, change.New)
+                                                    @AuditWords.ValueOf(entry.Area, change.Label, change.New)
                                                 </dd>
                                             }
                                             else
@@ -87,11 +87,11 @@
                                                 <dd>
                                                     <span class="audit-value">
                                                         <span class="audit-side">Before</span>
-                                                        @AuditWords.ValueOf(entry.Area, change.Old)
+                                                        @AuditWords.ValueOf(entry.Area, change.Label, change.Old)
                                                     </span>
                                                     <span class="audit-value">
                                                         <span class="audit-side">After</span>
-                                                        @AuditWords.ValueOf(entry.Area, change.New)
+                                                        @AuditWords.ValueOf(entry.Area, change.Label, change.New)
                                                     </span>
                                                 </dd>
                                             }

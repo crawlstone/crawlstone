@@ -12,14 +12,14 @@ public static class AuditWords
     public static bool IsNew(AuditEntry entry) => entry.Changes.All(change => change.IsSecret || change.Old is null);
 
     // Settings hold the raw words of a switch and of the search providers, proxies the name of their scheme
-    public static string ValueOf(string area, string? value) =>
+    public static string ValueOf(string area, string label, string? value) =>
         value switch
         {
             null or "" => "empty",
             "true" when area == "Settings" => "On",
             "false" when area == "Settings" => "Off",
             _ when area == "Settings" => NameProviders(value),
-            "Http" or "Https" or "Socks5" when area == "Proxies" => value.ToUpperInvariant(),
+            "Http" or "Https" or "Socks5" when (area, label) == ("Proxies", "Scheme") => value.ToUpperInvariant(),
             _ => value
         };
 
