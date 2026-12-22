@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
 using Flint.Features.Fetching;
 using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Conventions;
 using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -10,6 +12,11 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     private const int Tall = 20_000;
 
     private const int Highest = 16_384;
+
+    private const string FontPath = "/own.woff2";
+
+    private static readonly string Font = Path.Combine(
+        TestSources.RepositoryDirectory, "src/Flint/wwwroot/fonts/jetbrains-mono-latin.woff2");
 
     private static readonly ScreenshotSpec FullPage = new(true, null, ImageFormat.Png, null);
 
@@ -102,6 +109,70 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         good.Screenshot.Content.Should().StartWith([0xFF, 0xD8, 0xFF]);
         poor.Screenshot!.Content.Length.Should().BeLessThan(good.Screenshot.Content.Length);
     }
+
+    [Fact]
+    public async Task Given_A_Font_Of_The_Site_The_Picture_Shows_It_And_The_Text_Does_Without()
+    {
+        // Arrange
+        var font = await File.ReadAllBytesAsync(Font, Ct);
+        var host = Lettered(SiteAnswers.Bytes(font, "font/woff2"));
+        var bare = Lettered(SiteAnswers.Status(404));
+
+        // Act
+        await LoadAsync(PageAt(host.Url("/")));
+        var pathsOfText = host.Paths;
+        var shown = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+        var fallback = await LoadAsync(PageAt(bare.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        pathsOfText.Should().NotContain(FontPath);
+        host.Paths.Should().Contain(FontPath);
+        shown.Screenshot!.Content.Should().NotEqual(fallback.Screenshot!.Content);
+    }
+
+    [Fact]
+    public async Task Given_A_Font_That_Never_Comes_There_Is_A_Picture()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var host = Lettered(SiteAnswers.HeadersOf("font/woff2", never.Task));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        host.Paths.Should().Contain(FontPath);
+        page.Screenshot.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Font_Inside_The_Network_Nothing_Asks_For_It()
+    {
+        // Arrange
+        const string inside = "/inside.woff2";
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $$"""
+            <style>@font-face { font-family: own; src: url(http://127.0.0.1:{{Site.Port}}{{inside}}) }
+            body { font-family: own }</style>{{Pages.Article}}
+            """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        page.Screenshot.Should().NotBeNull();
+        Site.Requests.Should().NotContain(request => request.Path == inside);
+    }
+
+    // A page in letters of its own
+    private SiteHost Lettered(RequestDelegate font) =>
+        Site.NewHost()
+            .Answer(FontPath, font)
+            .Answer("/", SiteAnswers.Html(
+                $$"""
+                <style>@font-face { font-family: own; src: url({{FontPath}}) } body { font-family: own, serif }</style>
+                {{Pages.Article}}
+                """));
 
     private async Task<FetchedPage> ShootAsync(ScreenshotSpec spec, int height)
     {

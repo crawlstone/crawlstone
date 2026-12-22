@@ -7,6 +7,7 @@ public class AdHostsTests
     [Theory]
     [InlineData("doubleclick.net", true)]
     [InlineData("stats.g.DoubleClick.net", true)]
+    [InlineData("cdn.consentmanager.net", true)]
     [InlineData("notdoubleclick.net", false)]
     [InlineData("net", false)]
     [InlineData("shop.test", false)]

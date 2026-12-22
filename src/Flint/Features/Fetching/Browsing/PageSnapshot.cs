@@ -9,6 +9,14 @@ internal static class PageSnapshot
 
     public const string Height = "() => (document.scrollingElement ?? document.documentElement).scrollHeight";
 
+    /// <summary>Completes when the page's letters are there, or after so many ms without them.</summary>
+    public const string FontsLoaded =
+        """
+        async longest => {
+          await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, longest))]);
+        }
+        """;
+
     /// <summary>
     /// The page as HTML, null when it is longer than the first argument. What open shadow roots show stands where
     /// their host is, and frames of the same origin (at most as many and as long as the arguments say) in place.

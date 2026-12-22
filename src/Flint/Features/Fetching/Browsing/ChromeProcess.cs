@@ -7,6 +7,9 @@ namespace Flint.Features.Fetching.Browsing;
 /// <summary>One running Chrome with the Playwright driver that steers it.</summary>
 internal sealed class ChromeProcess
 {
+    // Playwright takes a picture only once every font has come, however long a site holds one back
+    private const string NoWaitForFonts = "PW_TEST_SCREENSHOT_NO_FONTS_READY";
+
     private const string ProfileArgument = "--user-data-dir=";
 
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
@@ -58,6 +61,8 @@ internal sealed class ChromeProcess
 
     public static async Task<ChromeProcess> StartAsync(string path, bool isSandboxed, NetworkClock clock)
     {
+        // Read by Playwright's own process, which inherits it; PageVisit waits for them with a limit
+        Environment.SetEnvironmentVariable(NoWaitForFonts, "1");
         var playwright = await Playwright.CreateAsync();
 
         try

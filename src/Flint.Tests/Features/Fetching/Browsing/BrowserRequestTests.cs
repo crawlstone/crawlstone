@@ -106,6 +106,27 @@ public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixtu
     }
 
     [Theory]
+    [InlineData("/consent/", true)]
+    [InlineData("/news/", false)]
+    public async Task Given_A_Consent_Service_Only_The_Page_That_Is_There_For_Consent_Gets_It(string path, bool isAsked)
+    {
+        // Arrange
+        var host = Site.NewHost();
+        var service = $"{host.Name}.consentmanager.net";
+        var tracker = $"{host.Name}.hotjar.com";
+        host.Answer("/", SiteAnswers.Redirect(path))
+            .Answer(path, SiteAnswers.Html(
+                $"<script src='http://{service}/a.js'></script><script src='http://{tracker}/a.js'></script>{Pages.Article}"));
+
+        // Act
+        await LoadAsync(PageAt(host.Url("/"), needs => needs with { BlockAds = true }));
+
+        // Assert
+        Site.Resolver.Lookups.Contains(service).Should().Be(isAsked);
+        Site.Resolver.Lookups.Should().NotContain(tracker);
+    }
+
+    [Theory]
     [InlineData("<script>location = '{0}'</script>")]
     [InlineData("<meta http-equiv=refresh content='0; url={0}'>")]
     public async Task Given_A_Site_Whose_Robots_Txt_Forbids_It_The_Page_Does_Not_Lead_There(string html)

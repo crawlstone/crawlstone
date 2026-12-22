@@ -29,7 +29,7 @@ public sealed class BrowserSettings
     [Range(1, 30)]
     public int ActionTimeoutSeconds { get; set; } = 30;
 
-    [Setting("Skip media", "Leaves out video, sound and fonts, and images too when no screenshot is asked for.")]
+    [Setting("Skip media", "Leaves out video and sound, and images and fonts too when no picture is asked for.")]
     public bool BlockMedia { get; set; } = true;
 
     [Setting("Block ads", "Leaves out known hosts of ads, tracking and consent banners, unless a request wants them.")]

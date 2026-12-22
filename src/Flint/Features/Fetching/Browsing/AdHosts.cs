@@ -36,9 +36,13 @@ internal static class AdHosts
                 "px.ads.linkedin.com", "quantcount.com", "quantserve.com", "scorecardresearch.com", "segment.com",
                 "segment.io", "sentry-cdn.com", "smartlook.com", "snap.licdn.com", "statcounter.com", "tapad.com",
                 "tiqcdn.com", "tns-counter.ru", "mc.yandex.ru", "visualwebsiteoptimizer.com", "vwo.com",
-                "wt-safetag.com", "zemanta.com",
+                "wt-safetag.com", "zemanta.com"
+            ],
+            StringComparer.OrdinalIgnoreCase);
 
-                // Consent banners
+    private static readonly HashSet<string> ConsentDomains =
+        new(
+            [
                 "axept.io", "consensu.org", "consentmanager.net", "cookie-script.com", "cookiebot.com",
                 "cookiefirst.com", "cookielaw.org", "cookiepro.com", "didomi.io", "iubenda.com", "onetrust.com",
                 "osano.com", "privacy-center.org", "privacy-mgmt.com", "quantcast.com", "quantcast.mgr.consensu.org",
@@ -47,11 +51,15 @@ internal static class AdHosts
             StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether the host is one of them or below one.</summary>
-    public static bool Contains(string host)
+    public static bool Contains(string host) => IsIn(Domains, host) || IsConsentService(host);
+
+    public static bool IsConsentService(string host) => IsIn(ConsentDomains, host);
+
+    private static bool IsIn(HashSet<string> domains, string host)
     {
         while (true)
         {
-            if (Domains.Contains(host)) return true;
+            if (domains.Contains(host)) return true;
 
             var dot = host.IndexOf('.');
             if (dot < 0) return false;
