@@ -69,7 +69,7 @@
         {
             @if (Proxy is { } tested)
             {
-                <Button Variant="ButtonVariant.Outline" Loading="IsTesting" OnClick="args => TestAsync(args, tested)">
+                <Button Variant="ButtonVariant.Outline" Loading="IsTesting" OnClick="() => OnTest.InvokeAsync(tested)">
                     Test
                 </Button>
             }

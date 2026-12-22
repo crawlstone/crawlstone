@@ -6,8 +6,6 @@ using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.JSInterop;
 
 namespace Flint.Features.Proxies.Pages;
 
@@ -171,9 +169,6 @@ public sealed partial class ProxyEditor : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // A field of a closed sheet is gone, and focusing it would end the circuit
-        if (!Open) return;
-
         if (_focusNotice)
         {
             _focusNotice = false;
@@ -217,8 +212,8 @@ public sealed partial class ProxyEditor : IDisposable
 
     private async Task SaveAsync()
     {
-        // A second click would save over a change nobody has seen
-        if (!Open || _saving || _saved || _repeatedSave || IsGone) return;
+        // Another press would save over a change nobody has seen
+        if (!Open || _saved || _repeatedSave || IsGone) return;
 
         if (_news is not null || (IsWarned && !_isShown))
         {
@@ -349,12 +344,6 @@ public sealed partial class ProxyEditor : IDisposable
     }
 
     private bool IsStill(int sheet) => Open && sheet == _opened;
-
-    // The second click of a double click comes after a quick test has ended
-    private Task TestAsync(MouseEventArgs args, ProxyState tested) =>
-        args.Detail > 1
-            ? Task.CompletedTask
-            : OnTest.InvokeAsync(tested);
 
     private async Task OnOpenChangedAsync(bool open)
     {

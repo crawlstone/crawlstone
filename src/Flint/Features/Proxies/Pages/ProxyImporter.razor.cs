@@ -88,9 +88,6 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // What a closed sheet showed is gone, and focusing it would end the circuit
-        if (!Open) return;
-
         // Back leaves with the preview, so the focus it had goes to the list again
         if (_isListBack)
         {
@@ -196,8 +193,6 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     private async Task RunAsync(string failure, CancellationToken token, Func<CancellationToken, Task> run)
     {
-        if (_busy) return;
-
         var sheet = _opened;
         _busy = true;
         _failure = null;
