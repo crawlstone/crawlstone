@@ -23,14 +23,13 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Fact]
-    public async Task Given_Megabytes_Of_Unclosed_Tags_It_Is_Judged_At_Once()
+    public void Given_Megabytes_Of_Unclosed_Tags_It_Is_Judged_At_Once()
     {
         // Arrange
         var page = FetchedPages.Html("<noscript>" + new string('<', 5_000_000));
 
         // Act
-        var judging = Task.Run(() => PageJudge.Judge(page), Ct);
-        var verdict = await judging.WaitAsync(Timeouts.LinearWork, TimeProvider.System, Ct);
+        var verdict = ThreadWork.Within(Timeouts.LinearWork, () => PageJudge.Judge(page));
 
         // Assert
         verdict.State.Should().Be(PageState.Empty);

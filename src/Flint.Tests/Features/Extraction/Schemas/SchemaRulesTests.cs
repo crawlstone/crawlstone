@@ -94,11 +94,10 @@ public class SchemaRulesTests : UnitTestBase
             $$$"""{"$defs":{"abcdefghij":{"properties":{ {{{string.Join(",", targets)}}} } }},"items":[{{{string.Join(",", references)}}}]}""";
 
         // Act
-        string? problem = null;
-        var act = () => { problem = SchemaRules.ProblemOf(ExtractorBench.Schema(schema)); };
+        var problem = ThreadWork.Within(
+            Timeouts.LinearWork, () => SchemaRules.ProblemOf(ExtractorBench.Schema(schema)));
 
         // Assert
-        act.ExecutionTime().Should().BeLessThan(Timeouts.LinearWork);
         problem.Should().BeNull();
     }
 

@@ -118,13 +118,11 @@ public class SafeMarkdownTests : UnitTestBase
     {
         // Arrange
         var markdown = new StringBuilder().Insert(0, piece, ShownText.MaxLength / piece.Length).ToString();
-        var start = TimeProvider.System.GetTimestamp();
 
         // Act
-        var html = SafeMarkdown.Render(markdown);
+        var html = ThreadWork.Within(Timeouts.LinearWork, () => SafeMarkdown.Render(markdown));
 
         // Assert
-        TimeProvider.System.GetElapsedTime(start).Should().BeLessThan(Timeouts.LinearWork);
         (html?.Length ?? 0).Should().BeLessThan(2_000_001);
     }
 

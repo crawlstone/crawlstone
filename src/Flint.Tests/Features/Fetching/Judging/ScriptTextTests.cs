@@ -77,13 +77,13 @@ public class ScriptTextTests : UnitTestBase
     [InlineData("(/a")]
     [InlineData("=/a/")]
     [InlineData("return ")]
-    public async Task Given_Megabytes_Of_A_Mark_That_Opens_Something_They_Are_Read_Once(string mark)
+    public void Given_Megabytes_Of_A_Mark_That_Opens_Something_They_Are_Read_Once(string mark)
     {
         // Arrange
         var script = string.Concat(Enumerable.Repeat(mark, 3_000_000));
 
         // Act
-        var count = await Task.Run(() => ScriptText.CountIn(script), Ct).WaitAsync(Timeouts.LinearWork, TimeProvider.System, Ct);
+        var count = ThreadWork.Within(Timeouts.LinearWork, () => ScriptText.CountIn(script));
 
         // Assert
         count.Should().Be(0);

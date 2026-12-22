@@ -123,11 +123,11 @@ public class SchemaValidatorTests : UnitTestBase
         act.Should().Throw<FlintException>();
     }
 
-    // A check that doesn't end by itself fails as cancelled
+    // A check has to end by itself
     private static IReadOnlyList<string> ProblemsOf(string schema, string value)
     {
-        using var limit = new CancellationTokenSource(Timeouts.LinearWork, TimeProvider.System);
+        var validator = new SchemaValidator(ExtractorBench.Schema(schema));
 
-        return new SchemaValidator(ExtractorBench.Schema(schema)).ProblemsOf(ExtractorBench.Schema(value), limit.Token);
+        return ThreadWork.Within(Timeouts.LinearWork, () => validator.ProblemsOf(ExtractorBench.Schema(value), Ct));
     }
 }

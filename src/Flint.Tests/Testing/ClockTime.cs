@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Flint.Tests.Features.Content.Support;
+namespace Flint.Tests.Testing;
 
 // `struct timespec` of Linux on 64 bits
 [StructLayout(LayoutKind.Sequential)]
