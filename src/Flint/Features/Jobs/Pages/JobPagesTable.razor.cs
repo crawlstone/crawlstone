@@ -17,7 +17,7 @@ public sealed partial class JobPagesTable : IAsyncDisposable
 
     private ElementReference _tableBox;
 
-    private PageRowArrows? _arrows;
+    private JobRowArrows? _arrows;
 
     private JobPageState? _shownState;
 
@@ -73,7 +73,7 @@ public sealed partial class JobPagesTable : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _arrows ??= new PageRowArrows(JS);
+        _arrows ??= new JobRowArrows(JS);
         await _arrows.WatchAsync(_tableBox);
     }
 

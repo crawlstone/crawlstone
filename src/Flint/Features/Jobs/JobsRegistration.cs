@@ -63,7 +63,6 @@ public static class JobsRegistration
             services.AddHostedService<WebhookSender>();
             services.AddAuditSource<JobsAuditSource>();
             services.AddDemoData<JobsDemoData>();
-            services.AddJobPages();
             services.ConfigureMarten(Configure);
             services.ConfigureWolverine(Configure);
             return services;
