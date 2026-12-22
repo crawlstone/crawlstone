@@ -6,7 +6,7 @@ using Npgsql;
 namespace Flint.Features.ApiKeys;
 
 /// <summary>The keys in Postgres.</summary>
-public sealed class ApiKeyStorage(IDocumentStore store)
+public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeyStorage> logger)
 {
     // Names compare without case among the keys that are not revoked
     public const string NameIndex = "mt_doc_apikey_uidx_name";
@@ -83,6 +83,8 @@ public sealed class ApiKeyStorage(IDocumentStore store)
         catch (Exception exception) when (exception is not FlintException)
         {
             if (!await HasSecretAsync(id, secret)) throw;
+
+            LogSavedAllTheSame(exception, id);
         }
     }
 
@@ -128,4 +130,9 @@ public sealed class ApiKeyStorage(IDocumentStore store)
             PostgresException { ConstraintName: NameIndex } => true,
             _ => IsNameTaken(exception.InnerException)
         };
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "The API key {KeyId} was saved, but something failed after that")]
+    private partial void LogSavedAllTheSame(Exception exception, Guid keyId);
 }

@@ -10,7 +10,8 @@ public class SecretKeptTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture)
     private ApiKeyAdministration FailingAt(bool afterCommit)
     {
         var store = Host.Services.GetRequiredService<IDocumentStore>();
-        var storage = new ApiKeyStorage(FailingStore.Of(store, afterCommit));
+        var storage = ActivatorUtilities.CreateInstance<ApiKeyStorage>(
+            Host.Services, FailingStore.Of(store, afterCommit));
 
         return ActivatorUtilities.CreateInstance<ApiKeyAdministration>(Host.Services, storage);
     }

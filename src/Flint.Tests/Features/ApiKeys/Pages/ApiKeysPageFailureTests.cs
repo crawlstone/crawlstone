@@ -16,7 +16,7 @@ public sealed class ApiKeysPageFailureTests : ApiKeysPageTestBase
 
     public ApiKeysPageFailureTests(ApiKeysPageFixture fixture) : base(fixture)
     {
-        var storage = new ApiKeyStorage(_away);
+        var storage = new ApiKeyStorage(_away, NullLogger<ApiKeyStorage>.Instance);
         var unread = new ApiKeyAdministration(
             storage, new Ids(fixture.Clock), fixture.Clock, NullLogger<ApiKeyAdministration>.Instance);
 
