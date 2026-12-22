@@ -27,7 +27,8 @@ internal sealed class ActivityReader(
 
     private static readonly Caller Dashboard = new(CallerKind.User, null, "Dashboard");
 
-    private (ActivitySummary Summary, DateTimeOffset At)? _cached;
+    // One reference, which another thread sees whole or not at all
+    private CachedSummary? _cached;
 
     public async Task<ActivitySummary> GetSummaryAsync(CancellationToken cancellationToken)
     {
@@ -35,7 +36,7 @@ internal sealed class ActivityReader(
         if (_cached is var (summary, at) && now - at < CacheFor) return summary;
 
         var fresh = await CountAsync(now, cancellationToken);
-        _cached = (fresh, now);
+        _cached = new CachedSummary(fresh, now);
 
         return fresh;
     }
@@ -192,4 +193,6 @@ internal sealed class ActivityReader(
             counts.GetValueOrDefault((start, RequestOutcome.Succeeded)),
             counts.GetValueOrDefault((start, RequestOutcome.Failed)),
             counts.GetValueOrDefault((start, RequestOutcome.Cancelled)));
+
+    private sealed record CachedSummary(ActivitySummary Summary, DateTimeOffset At);
 }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using Flint.Features.Activity;
 using Flint.Features.Jobs;
@@ -74,6 +75,21 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
         // Assert
         opened.Records.Should().ContainSingle();
         summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 1));
+    }
+
+    // Two threads share the reader, and a value of several words can be read while another writes half of it
+    [Fact]
+    public void Its_Cache_Is_One_Reference()
+    {
+        // Act
+        var changing = typeof(ActivityReader)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Where(field => !field.IsInitOnly && !field.Name.StartsWith('<'))
+            .ToList();
+
+        // Assert
+        changing.Should().ContainSingle();
+        changing[0].FieldType.IsValueType.Should().BeFalse();
     }
 
     [Fact]
