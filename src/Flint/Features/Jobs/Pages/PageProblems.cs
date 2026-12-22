@@ -20,11 +20,13 @@ internal static class PageProblems
 
     /// <summary>The words and the sentence that goes with them, or null for a page without a problem.</summary>
     public static string? Of(JobPageRow page) =>
-        (LabelOf(page.ErrorCode), page.Error) switch
+        (LabelOf(page.ErrorCode), page.Error is { } raw ? BrowserErrorCodes.Without(raw) : null) switch
         {
             (null, null) => AnswerOf(page.StatusCode),
             (null, var error) => error,
             (var label, null) => label,
+            // The sentence of a refusal by robots.txt says what the label says
+            (_, { } error) when error.StartsWith("robots.txt ", StringComparison.Ordinal) => error,
             var (label, error) => $"{label}. {error}"
         };
 

@@ -17,16 +17,15 @@ internal static class ProgressWords
     private static string Running(JobDetails job)
     {
         var isCrawl = job.Kind is JobKind.Crawl;
-        if (job.Completed + job.Failed == 0)
+        if (Done(job) == 0)
         {
             return isCrawl
                 ? $"No pages done yet. {job.Total:N0} found so far.{SkippedOf(job)}"
                 : $"No pages done yet. {job.Total:N0} to go.{SkippedOf(job)}";
         }
 
-        var done = isCrawl
-            ? $"{job.Completed:N0} of {job.Total:N0} pages found so far done{FailedOf(job)}."
-            : $"{job.Completed:N0} of {job.Total:N0} pages done{FailedOf(job)}.";
+        var found = isCrawl ? " found so far" : "";
+        var done = $"{Done(job):N0} of {job.Total:N0} pages{found} done{FailedOf(job)}.";
         var toGo = isCrawl
             ? $"{job.ToGo:N0} to go, and the crawl may find more."
             : $"{job.ToGo:N0} to go.";
@@ -34,24 +33,21 @@ internal static class ProgressWords
         return $"{done} {toGo}{SkippedOf(job)}";
     }
 
-    // A crawl or batch that ended has nothing to go, a cancelled one leaves pages unfetched
-    private static string Fetched(JobDetails job)
-    {
-        var fetched = job.Status is JobStatus.Cancelled
-            ? $"{job.Completed:N0} of {Pages(job.Total)} fetched{FailedOf(job)}."
-            : $"{Pages(job.Completed)} fetched{FailedOf(job)}.";
+    // What ended counts as the list does, and a cancel leaves pages that were never done
+    private static string Fetched(JobDetails job) =>
+        $"{Done(job):N0} of {Pages(job.Total)} done{FailedOf(job)}.{SkippedOf(job)}";
 
-        return fetched + SkippedOf(job);
-    }
+    // Done is every page that came to an end, a failed one too
+    private static int Done(JobDetails job) => job.Completed + job.Failed;
 
     private static string Reason(JobDetails job) =>
         job.Error is { Length: > 0 } reason
-            ? $"{reason.TrimEnd('.')}."
+            ? $"{BrowserErrorCodes.Without(reason).TrimEnd('.')}."
             : "No reason was recorded.";
 
     private static string FailedOf(JobDetails job) =>
         job.Failed > 0
-            ? $", {job.Failed:N0} failed"
+            ? $", {job.Failed:N0} of them failed"
             : "";
 
     private static string SkippedOf(JobDetails job) =>

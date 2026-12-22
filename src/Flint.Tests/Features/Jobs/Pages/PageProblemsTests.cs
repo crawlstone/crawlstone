@@ -40,6 +40,30 @@ public class PageProblemsTests : UnitTestBase
         said.Should().Be((words, tone));
     }
 
+    [Theory]
+    [InlineData(
+        "connection_failed",
+        "The page of docs.example did not load (ERR_EMPTY_RESPONSE).",
+        "Connection failed. The page of docs.example did not load.")]
+    [InlineData(
+        "robots_denied",
+        "robots.txt of docs.example does not allow this page.",
+        "robots.txt of docs.example does not allow this page.")]
+    public void Given_A_Stored_Sentence_It_Is_Said_Once_And_Without_The_Browsers_Code(
+        string code, string error, string words)
+    {
+        // Arrange
+        var page = new JobPageRow(
+            new Guid("0194e000-0000-7000-8000-000000000031"), 1, new Uri("https://docs.example/a"),
+            JobPageState.Failed, null, null, null, code, error);
+
+        // Act
+        var problem = PageProblems.Of(page);
+
+        // Assert
+        problem.Should().Be(words);
+    }
+
     [Fact]
     public void Given_A_Failed_Page_Its_Words_And_Sentence_Are_Said_Together()
     {

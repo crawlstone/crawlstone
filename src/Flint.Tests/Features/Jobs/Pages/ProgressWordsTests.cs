@@ -16,7 +16,21 @@ public class ProgressWordsTests : UnitTestBase
         var said = ProgressWords.Of(job);
 
         // Assert
-        said.Should().Be("74 of 128 pages done, 3 failed. 51 to go.");
+        said.Should().Be("77 of 128 pages done, 3 of them failed. 51 to go.");
+    }
+
+    [Fact]
+    public void Given_A_Running_Crawl_With_Failed_Pages_It_Counts_Them_As_Done()
+    {
+        // Arrange
+        var job = JobDetailsFake.Running(JobKind.Crawl) with { Total = 128, Completed = 74, Failed = 3 };
+
+        // Act
+        var said = ProgressWords.Of(job);
+
+        // Assert
+        said.Should().Be(
+            "77 of 128 pages found so far done, 3 of them failed. 51 to go, and the crawl may find more.");
     }
 
     [Fact]
@@ -52,7 +66,23 @@ public class ProgressWordsTests : UnitTestBase
         var said = ProgressWords.Of(job);
 
         // Assert
-        said.Should().Be("Completed in 3 min 12 s. 125 pages fetched, 3 failed.");
+        said.Should().Be("Completed in 3 min 12 s. 128 of 128 pages done, 3 of them failed.");
+    }
+
+    [Fact]
+    public void Given_A_Reason_With_The_Browsers_Code_It_Is_Left_Out()
+    {
+        // Arrange
+        var job = JobDetailsFake.Ended(JobStatus.Failed) with
+        {
+            Error = "The page of docs.example did not load (ERR_EMPTY_RESPONSE)."
+        };
+
+        // Act
+        var said = ProgressWords.Of(job);
+
+        // Assert
+        said.Should().Be("Failed after 3 min 12 s. The page of docs.example did not load.");
     }
 
     [Theory]
@@ -85,6 +115,6 @@ public class ProgressWordsTests : UnitTestBase
         var said = ProgressWords.Of(job);
 
         // Assert
-        said.Should().Be("Cancelled by Anna after 3 min 12 s. 74 of 128 pages fetched.");
+        said.Should().Be("Cancelled by Anna after 3 min 12 s. 74 of 128 pages done.");
     }
 }

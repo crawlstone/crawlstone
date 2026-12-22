@@ -155,7 +155,7 @@ public class JobDetailPageTests : ComponentTestBase
         // Assert
         cut.WaitForAssertion(() => Text(cut, ".job-started").Should().Be("Running Started by Anna Gruber 5 min ago"));
         Text(cut, ".job-asked").Should().Be("Up to 500 pages, 3 links deep.");
-        Text(cut, ".job-progress-words").Should().Contain("74 of 128 pages found so far done, 3 failed.");
+        Text(cut, ".job-progress-words").Should().Contain("77 of 128 pages found so far done, 3 of them failed.");
         cut.Find("[role=progressbar]").GetAttribute("aria-valuenow").Should().Be("77");
         cut.Find(".job-request .code-block").TextContent.Should().Contain("\"maxDepth\": 3");
     }
@@ -317,7 +317,7 @@ public class JobDetailPageTests : ComponentTestBase
             () => Text(cut, ".job-expired").Should().StartWith("The pages of this job were deleted"), Timeouts.Render);
         cut.FindAll(".job-pages").Should().BeEmpty();
         cut.FindAll(".job-deliveries").Should().BeEmpty();
-        Text(cut, ".job-progress-words").Should().Contain("125 pages fetched, 3 failed.");
+        Text(cut, ".job-progress-words").Should().Contain("128 of 128 pages done, 3 of them failed.");
     }
 
     [Fact]
