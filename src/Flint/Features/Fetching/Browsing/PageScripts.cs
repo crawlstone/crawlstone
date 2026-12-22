@@ -7,25 +7,39 @@ namespace Flint.Features.Fetching.Browsing;
 /// Runs Flint's own scripts beside those of the page: they see its elements, but nothing of what its scripts
 /// changed in the language, which old libraries and hostile pages do.
 /// </summary>
-internal sealed class PageScripts(IPage page, ICDPSession session)
+internal sealed class PageScripts(ICDPSession session)
 {
     private const string World = "flint";
 
     // A page that keeps on navigating is taken where it is, or not at all
     private const int Attempts = 5;
 
-    /// <summary>The function's result; one that a navigation interrupts runs again on the next page.</summary>
+    // Playwright's own wait never ends for a page whose script leaves for a file or for nothing while it loads
+    private const string Elements =
+        """
+        () => document.readyState !== 'loading'
+            || new Promise(resolve => document.addEventListener('DOMContentLoaded', () => resolve(true)))
+        """;
+
+    /// <summary>Waits until the elements of the page are there.</summary>
+    public Task WaitForElementsAsync() => RunAsync<bool>(Elements);
+
+    /// <summary>
+    /// The function's result once the elements are there; one that a navigation interrupts runs again on the next
+    /// page.
+    /// </summary>
     public async Task<T?> RunAsync<T>(string function, params object[] arguments)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
+                await TryRunAsync<bool>(Elements, []);
                 return await TryRunAsync<T>(function, arguments);
             }
             catch (PlaywrightException exception) when (attempt < Attempts && IsInterruption(exception))
             {
-                await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
+                // The next page has its own elements to wait for
             }
         }
     }
@@ -69,7 +83,8 @@ internal sealed class PageScripts(IPage page, ICDPSession session)
     }
 
     private static bool IsInterruption(PlaywrightException exception) =>
-        exception.Message.Contains("context", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
-        || exception.Message.Contains("No frame", StringComparison.OrdinalIgnoreCase);
+        !exception.Message.Contains("closed", StringComparison.OrdinalIgnoreCase)
+        && (exception.Message.Contains("context", StringComparison.OrdinalIgnoreCase)
+            || exception.Message.Contains("navigated", StringComparison.OrdinalIgnoreCase)
+            || exception.Message.Contains("No frame", StringComparison.OrdinalIgnoreCase));
 }

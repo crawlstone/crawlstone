@@ -176,6 +176,26 @@ public class BrowserRungTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Title);
     }
 
+    [Theory]
+    [InlineData("/none")]
+    [InlineData("/file")]
+    public async Task Given_A_Script_That_Leads_To_No_Page_The_Text_That_Stands_Counts(string address)
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/none", SiteAnswers.Status(204))
+            .Answer("/file", SiteAnswers.Bytes([1, 2, 3], "application/octet-stream"))
+            .Answer("/", SiteAnswers.Html($"<body>{Pages.Article}<script>location = '{address}'</script></body>"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.StatusCode.Should().Be(200);
+        page.FinalUrl.Should().Be(host.Url("/"));
+        TextOf(page).Should().Contain(Pages.Article);
+    }
+
     [Fact]
     public async Task Given_Dialogs_Popups_And_A_Farewell_The_Page_Loads_On()
     {

@@ -49,7 +49,7 @@ internal sealed class PageVisit
         _gateway = gateway;
         _request = plan.Request;
         _activity = new PageActivity(page);
-        _scripts = new PageScripts(page, session);
+        _scripts = new PageScripts(session);
         page.Crash += (_, _) => _crash.TrySetResult();
     }
 
@@ -83,8 +83,12 @@ internal sealed class PageVisit
         await NavigateAsync();
         if (!IsHtml(Arrived())) return await ReadFileAsync(Arrived());
 
+        await _scripts.WaitForElementsAsync();
         await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
+
+        // With a text of its own the page is more than the way to a file
+        if (_activity.Download.IsCompleted && await ReadTextLengthAsync() < EnoughText) throw await FileAsync();
 
         // The page's own script may have moved on since
         var response = Arrived();
@@ -108,7 +112,7 @@ internal sealed class PageVisit
         {
             // The caller's deadline closes the page
             Timeout = 0,
-            WaitUntil = WaitUntilState.DOMContentLoaded
+            WaitUntil = WaitUntilState.Commit
         };
 
         try
@@ -118,6 +122,10 @@ internal sealed class PageVisit
         catch (PlaywrightException exception) when (exception.Message.Contains("Download is starting"))
         {
             throw await FileAsync();
+        }
+        catch (PlaywrightException exception) when (exception.Message.Contains("interrupted by another navigation"))
+        {
+            // The page is there, and its script went on already
         }
         catch (PlaywrightException exception) when (IsBodiless(exception))
         {
@@ -188,10 +196,12 @@ internal sealed class PageVisit
             if (_activity.Started == started && !_activity.IsLoading) return;
 
             var before = length;
-            length = await _scripts.RunAsync<int>(PageSnapshot.TextLength);
+            length = await ReadTextLengthAsync();
             if (length == before && length >= EnoughText) return;
         }
     }
+
+    private Task<int> ReadTextLengthAsync() => _scripts.RunAsync<int>(PageSnapshot.TextLength);
 
     private async Task WaitAsAskedAsync(CancellationToken cancellationToken)
     {
@@ -246,13 +256,16 @@ internal sealed class PageVisit
 
         try
         {
-            return await response.BodyAsync();
+            // Of a file it keeps, Chrome never hands out the content
+            var reading = response.BodyAsync();
+            if (await Task.WhenAny(reading, _activity.Download) == reading) return await reading;
         }
         catch (PlaywrightException) when (!_page.IsClosed)
         {
-            // Chrome keeps no long body, the HTTP rung reads it again
-            throw await FileAsync();
+            // Nor of one that was too long for it
         }
+
+        throw await FileAsync();
     }
 
     private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(

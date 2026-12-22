@@ -13,11 +13,18 @@ internal sealed class PageActivity
 
     private readonly IPage _page;
 
+    private readonly TaskCompletionSource _download = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // What answered with the page Chrome shows now
+    private IResponse? _shown;
+
     private int _started;
 
     public PageActivity(IPage page)
     {
         _page = page;
+        page.Download += (_, _) => OnDownload();
+        page.FrameNavigated += (_, frame) => OnNavigated(frame);
         page.Request += (_, request) => OnStarted(request);
         page.Response += (_, response) => OnAnswered(response);
         page.RequestFailed += (_, request) => OnEnded(request);
@@ -27,6 +34,9 @@ internal sealed class PageActivity
     public int Started => Volatile.Read(ref _started);
 
     public bool IsLoading => !_loading.IsEmpty;
+
+    /// <summary>Completes when an address the page went to turned out to be a file.</summary>
+    public Task Download => _download.Task;
 
     /// <summary>The last request for the page itself, also one that brought no answer.</summary>
     public IRequest? Request { get; private set; }
@@ -45,12 +55,27 @@ internal sealed class PageActivity
     {
         // Its body never ends
         if (IsEventStream(response)) OnEnded(response.Request);
-        if (IsPageItself(response.Request) && !IsRedirect(response)) Response = response;
+        if (IsPageItself(response.Request) && !IsRedirect(response) && !StaysOnPage(response)) Response = response;
+    }
+
+    private void OnNavigated(IFrame frame)
+    {
+        if (frame == _page.MainFrame) _shown = Response;
+    }
+
+    // Chrome stays on the page it was on
+    private void OnDownload()
+    {
+        Response = _shown;
+        _download.TrySetResult();
     }
 
     private void OnEnded(IRequest request) => _loading.TryRemove(request, out _);
 
     private bool IsPageItself(IRequest request) => request.IsNavigationRequest && request.Frame == _page.MainFrame;
+
+    // After an answer without content Chrome shows what it did before
+    private bool StaysOnPage(IResponse response) => _shown is not null && response.Status is 204 or 205;
 
     private static bool IsEventStream(IResponse response) =>
         response.Headers.TryGetValue("content-type", out var type)
