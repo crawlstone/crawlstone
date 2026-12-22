@@ -23,3 +23,10 @@
   through JasperFx and hand their exceptions to the test.
 - The settings read their secrets in `StartingAsync`, before any service starts. What has to come before that, as
   `KeyRingRotation` does, is a lifecycle service registered ahead of the features.
+- A tab whose circuit ends connects again at once, and the port stays open while requests and jobs end. So
+  `DashboardDrain` refuses `/_blazor` as soon as the host stops: one circuit let in holds the stop up for 30 seconds.
+  No suite test sees Kestrel or the scripts: a change there runs `tools/qa/restart.js` against a published copy.
+- `JSInteropDefaultCallTimeout` stays longer than `DisconnectedCircuitRetentionPeriod`. Shorter, each call to a closed
+  tab ends as an unhandled exception in the log. Blazor's log of navigations is off, since it writes the whole address.
+- A health check that fails is an error in the log at every probe. What is expected, such as a stop, answers by itself
+  (`StoppingProbe`).
