@@ -24,6 +24,10 @@ public partial class Sidebar
     [Parameter]
     public RenderFragment? Header { get; set; }
 
+    /// <summary>Above the toggle while the sidebar is collapsed, such as the logo's icon alone.</summary>
+    [Parameter]
+    public RenderFragment? CollapsedHeader { get; set; }
+
     /// <summary>Below the groups in both states, such as the signed-in person; it fits the collapsed width.</summary>
     [Parameter]
     public RenderFragment? Footer { get; set; }

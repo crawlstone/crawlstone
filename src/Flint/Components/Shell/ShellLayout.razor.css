@@ -11,14 +11,12 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding-inline: var(--space-2);
     border-radius: var(--radius-md);
     text-decoration: none;
 }
 
 .shell-app-name {
-    color: var(--muted-foreground);
-    font-weight: var(--font-medium);
+    font-weight: var(--font-semibold);
     white-space: nowrap;
 }
 

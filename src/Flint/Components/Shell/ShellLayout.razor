@@ -10,10 +10,15 @@
     <Sidebar Class="shell-sidebar" Label="Main" @bind-Collapsed="_collapsed">
         <Header>
             <a class="shell-home" href="@NavEntries.Home">
-                <Logo Size="LogoSize.Small" Decorative="true" />
+                <Logo Kind="LogoKind.Icon" Decorative="true" />
                 <span class="shell-app-name">Flint</span>
             </a>
         </Header>
+        <CollapsedHeader>
+            <a class="shell-home" href="@NavEntries.Home" aria-label="Flint">
+                <Logo Kind="LogoKind.Icon" Decorative="true" />
+            </a>
+        </CollapsedHeader>
         <ChildContent>
             <NavItems CurrentPath="@CurrentPath" />
         </ChildContent>

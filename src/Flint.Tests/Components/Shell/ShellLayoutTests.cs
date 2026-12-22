@@ -3,6 +3,7 @@ using Flint.Components.Shell.Navigation;
 using Flint.Components.Shell.Theming;
 using Flint.Tests.Components.Shell.Support;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Tests.Components.Shell;
 
@@ -31,6 +32,32 @@ public class ShellLayoutTests : ShellTestBase
         // Assert
         cut.Find(".shell-sidebar [aria-current=page]").GetAttribute("href").Should().Be("/jobs");
         cut.FindAll(".shell-sidebar [aria-current=page]").Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Shows_The_Icon_With_The_Name_Flint()
+    {
+        // Act
+        var cut = RenderShellAt(NavEntries.Home);
+
+        // Assert
+        cut.Find(".shell-sidebar .shell-home .logo").GetAttribute("data-kind").Should().Be("icon");
+        cut.Find(".shell-sidebar .shell-home").TextContent.Trim().Should().Be("Flint");
+    }
+
+    [Fact]
+    public async Task Given_A_Collapsed_Sidebar_The_Icon_Alone_Leads_Home()
+    {
+        // Arrange
+        var cut = RenderShellAt(NavEntries.Home);
+
+        // Act
+        await cut.Find(".shell-sidebar .sidebar-header button").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        cut.Find(".shell-sidebar .shell-home .logo").GetAttribute("data-kind").Should().Be("icon");
+        cut.Find(".shell-sidebar .shell-home").GetAttribute("aria-label").Should().Be("Flint");
+        cut.Find(".shell-sidebar .shell-home").TextContent.Trim().Should().BeEmpty();
     }
 
     [Fact]

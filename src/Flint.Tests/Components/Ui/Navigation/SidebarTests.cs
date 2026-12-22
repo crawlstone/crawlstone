@@ -104,6 +104,18 @@ public class SidebarTests : NavigationTestBase
     }
 
     [Fact]
+    public void Given_Collapsed_The_Collapsed_Header_Shows_Above_The_Toggle()
+    {
+        // Act
+        var cut = RenderSidebar(parameters => parameters
+            .Add(sidebar => sidebar.Collapsed, true)
+            .Add(sidebar => sidebar.CollapsedHeader, Text(Navigation.Workspace)));
+
+        // Assert
+        cut.Find(".sidebar-header").TextContent.Trim().Should().Be(Navigation.Workspace);
+    }
+
+    [Fact]
     public void Given_A_Footer_It_Stays_While_Collapsed()
     {
         // Act

@@ -24,6 +24,7 @@
 }
 
 .sidebar[data-state="collapsed"] .sidebar-header {
+    flex-direction: column;
     justify-content: center;
 }
 
