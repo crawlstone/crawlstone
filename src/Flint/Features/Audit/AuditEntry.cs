@@ -8,4 +8,8 @@ public sealed record AuditEntry(
     string Area,
     string Action,
     IReadOnlyList<AuditChange> Changes
-);
+)
+{
+    /// <summary>Who did what nobody is named for.</summary>
+    public const string Flint = "Flint";
+}

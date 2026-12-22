@@ -6,7 +6,7 @@ namespace Flint.Features.Audit.Pages;
 public static class AuditWords
 {
     // What Flint did by itself has nobody's name
-    public static string ActorOf(AuditEntry entry) => entry.Actor ?? "Flint";
+    public static string ActorOf(AuditEntry entry) => entry.Actor ?? AuditEntry.Flint;
 
     // Something new had no value before, so there is no before to show
     public static bool IsNew(AuditEntry entry) => entry.Changes.All(change => change.IsSecret || change.Old is null);

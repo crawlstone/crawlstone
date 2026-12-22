@@ -218,6 +218,29 @@ public class AuditLogTests(SettingsFixture fixture) : SettingsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Change_Nobody_Is_Named_For_Flint_Is_Listed_And_Finds_It()
+    {
+        // Arrange
+        var path = $"Gone:{AggregateId:N}";
+        await using var session = NewSession();
+        session.Events.Append(SettingOverrides.StreamId, new SettingChanged(path, "1", "2", false));
+        await session.SaveChangesAsync(Ct);
+
+        var filter = new AuditFilter
+        {
+            Actor = "Flint"
+        };
+
+        // Act
+        var actors = await Log.ListActorsAsync(Ct);
+        var entries = await Log.ListAsync(filter, after: null, count: AuditLog.MostEntries, Ct);
+
+        // Assert
+        actors.Should().ContainSingle(actor => actor == "Flint");
+        entries.Should().ContainSingle(entry => entry.Action == $"changed {path}");
+    }
+
+    [Fact]
     public async Task Given_Another_Area_The_Settings_Are_Left_Out()
     {
         // Arrange

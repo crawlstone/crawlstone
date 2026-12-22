@@ -24,7 +24,12 @@ public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sou
             .Take(MostActors)
             .ToListAsync(cancellationToken);
 
-        return [.. actors.OfType<string>().Order(StringComparer.CurrentCultureIgnoreCase)];
+        var names = actors
+            .Select(actor => (string?)actor ?? AuditEntry.Flint)
+            .Distinct()
+            .Order(StringComparer.CurrentCultureIgnoreCase);
+
+        return [.. names];
     }
 
     /// <summary>
@@ -51,7 +56,11 @@ public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sou
 
     private static IQueryable<AuditEntry> Filtered(IQueryable<AuditEntry> entries, AuditFilter filter)
     {
-        if (filter.Actor is { } actor) entries = entries.Where(entry => entry.Actor == actor);
+        if (filter.Actor is AuditEntry.Flint)
+            entries = entries.Where(entry => string.IsNullOrEmpty(entry.Actor) || entry.Actor == AuditEntry.Flint);
+        else if (filter.Actor is { } actor)
+            entries = entries.Where(entry => entry.Actor == actor);
+
         if (filter.Area is { } area) entries = entries.Where(entry => entry.Area == area);
         // Postgres takes a time with an offset only as the same moment in UTC
         if (filter.From?.ToUniversalTime() is { } from) entries = entries.Where(entry => entry.At >= from);
