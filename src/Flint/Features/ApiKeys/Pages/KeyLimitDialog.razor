@@ -9,7 +9,7 @@
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
             <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
                        Description="@($"Leave empty for the default of {KeyWords.PerMinute(Default)}.")">
-                <Input @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
+                <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
             </FormField>
             @if (Failure is not null)
             {
@@ -27,6 +27,8 @@
 
 @code {
     private string? _limit;
+
+    private Input? _limitInput;
 
     [Inject]
     private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
@@ -46,6 +48,11 @@
         base.OnInitialized();
         _limit = Key.RequestsPerMinute?.ToString(CultureInfo.CurrentCulture);
     }
+
+    protected override Input? RefusedInput =>
+        ProblemOf("requestsPerMinute") is null
+            ? null
+            : _limitInput;
 
     private async Task ChangeAsync()
     {

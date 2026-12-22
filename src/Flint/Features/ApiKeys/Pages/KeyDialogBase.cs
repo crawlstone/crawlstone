@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
@@ -11,6 +12,8 @@ namespace Flint.Features.ApiKeys.Pages;
 public abstract class KeyDialogBase : ComponentBase
 {
     private IReadOnlyDictionary<string, string[]> _problems = new Dictionary<string, string[]>();
+
+    private bool _isRefused;
 
     [Inject]
     protected ApiKeyAdministration Keys { get; set; } = null!;
@@ -34,16 +37,19 @@ public abstract class KeyDialogBase : ComponentBase
     /// <summary>A refusal that names no field.</summary>
     protected string? Failure { get; private set; }
 
+    /// <summary>The first field the refusal names, to be put right.</summary>
+    protected virtual Input? RefusedInput => null;
+
     protected string? ProblemOf(string field) =>
         _problems.TryGetValue(field, out var messages)
             ? messages[0]
             : null;
 
     protected void Refuse(string field, string message) =>
-        _problems = new Dictionary<string, string[]>
+        Refuse(new Dictionary<string, string[]>
         {
             [field] = [message]
-        };
+        });
 
     protected void Close() => IsOpen = false;
 
@@ -52,6 +58,15 @@ public abstract class KeyDialogBase : ComponentBase
         IsOpen
             ? Task.CompletedTask
             : OnDone.InvokeAsync();
+
+    // After the render that shows the errors, so the field is read with its own
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_isRefused) return;
+
+        _isRefused = false;
+        if (RefusedInput is { } input) await input.FocusAsync();
+    }
 
     // Runs one change at a time and tells the page about it
     protected async Task RunAsync(Func<Task> change)
@@ -84,8 +99,14 @@ public abstract class KeyDialogBase : ComponentBase
     private void Show(FlintError error)
     {
         if (error.Details is { } details)
-            _problems = details;
+            Refuse(details);
         else
             Failure = error.Message;
+    }
+
+    private void Refuse(IReadOnlyDictionary<string, string[]> problems)
+    {
+        _problems = problems;
+        _isRefused = true;
     }
 }

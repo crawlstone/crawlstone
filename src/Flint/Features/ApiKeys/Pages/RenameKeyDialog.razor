@@ -6,7 +6,7 @@
         <form id="rename-key" class="key-form" @onsubmit="RenameAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
             <FormField Label="Name" Required="true" Error="@ProblemOf("name")">
-                <Input @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
+                <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
             </FormField>
             @if (Failure is not null)
             {
@@ -25,6 +25,8 @@
 @code {
     private string? _name;
 
+    private Input? _nameInput;
+
     [Inject]
     private ToastService Toasts { get; set; } = null!;
 
@@ -38,6 +40,11 @@
         base.OnInitialized();
         _name = Key.Name;
     }
+
+    protected override Input? RefusedInput =>
+        ProblemOf("name") is null
+            ? null
+            : _nameInput;
 
     private Task RenameAsync() =>
         RunAsync(async () =>

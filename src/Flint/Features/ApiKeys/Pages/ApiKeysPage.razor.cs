@@ -38,6 +38,8 @@ public sealed partial class ApiKeysPage : IDisposable
 
     private bool _isAsked;
 
+    private bool _hasChanged;
+
     private int _opened;
 
     private int _loads;
@@ -131,6 +133,7 @@ public sealed partial class ApiKeysPage : IDisposable
 
     private async Task ChangedAsync()
     {
+        _hasChanged = true;
         Feed.Publish(new LiveUpdate(Topic));
         await LoadFirstAsync();
     }
@@ -154,21 +157,31 @@ public sealed partial class ApiKeysPage : IDisposable
     private DropdownMenuItem Entry(string text, IconName icon, KeyAction action, ApiKey key) =>
         new(text, icon, OnSelect: EventCallback.Factory.Create(this, () => OpenDialog(action, key.Id)));
 
-    private void OpenDialog(KeyAction action, Guid keyId = default) =>
+    private void OpenDialog(KeyAction action, Guid keyId = default)
+    {
+        _hasChanged = false;
         _dialog = new PageDialog(action, keyId, ++_opened);
+    }
 
     private ApiKeyOverview? TargetOf(PageDialog dialog) =>
         _keys?.FirstOrDefault(overview => overview.Key.Id == dialog.KeyId);
 
-    // A revoked key has no menu to return to, so focus goes to the page's action
     private async Task CloseDialogAsync()
     {
-        var wasRevoke = _dialog?.Action == KeyAction.Revoke;
-        var isRevoked = _dialog is { } dialog && TargetOf(dialog)?.Key.RevokedAt is not null;
+        var isLost = IsOpenerGone(_dialog);
         _dialog = null;
 
-        if (wasRevoke && isRevoked && _issueButton is not null) await _issueButton.FocusAsync();
+        if (isLost && _issueButton is not null) await _issueButton.FocusAsync();
     }
+
+    // A revoked key has no menu to return to, and a new secret's opener is gone, so focus goes to the page's action
+    private bool IsOpenerGone(PageDialog? dialog) =>
+        dialog?.Action switch
+        {
+            KeyAction.Issue or KeyAction.Rotate => _hasChanged,
+            KeyAction.Revoke => TargetOf(dialog)?.Key.RevokedAt is not null,
+            _ => false
+        };
 
     public void Dispose()
     {

@@ -1,5 +1,6 @@
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys;
+using Flint.Tests.Components.Ui.Overlays.Support;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 
 namespace Flint.Tests.Features.ApiKeys.Pages;
@@ -59,6 +60,61 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     }
 
     [Fact]
+    public async Task Given_The_First_Key_Was_Stored_Focus_Goes_To_The_Header_Button()
+    {
+        // Arrange
+        var cut = RenderPage();
+        var header = cut.HeaderButtonReference();
+        await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
+        await cut.ClickAsync("Issue key");
+        await IssueInTheDialogAsync(cut);
+
+        // Act
+        await cut.ClickAsync("I have stored it");
+        await cut.CloseDialogAsync();
+
+        // Assert
+        JSInterop.Assert.LastFocusOn(header);
+    }
+
+    [Fact]
+    public async Task Given_A_Copied_Key_A_Dismissal_No_Longer_Asks_For_The_Copy()
+    {
+        // Arrange
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        clipboard.Setup<bool>("writeText", _ => true).SetResult(true);
+        var cut = await OpenAsync();
+        await IssueInTheDialogAsync(cut);
+        await cut.ClickAsync("Copy");
+
+        // Act
+        await cut.InvokeAsync(() => cut.FindComponent<Dialog>().Instance.OnDismiss.InvokeAsync());
+
+        // Assert
+        cut.Dialog().Should().Contain("Choose \"I have stored it\" to close this.");
+        cut.Dialog().Should().NotContain("Copy the key, then choose");
+    }
+
+    [Theory]
+    [InlineData("many")]
+    [InlineData("0")]
+    public async Task Given_A_Refused_Limit_Focus_Goes_To_The_Limit_Field(string limit)
+    {
+        // Arrange
+        var cut = await OpenAsync();
+        var reference = cut.FieldReference(1);
+        await cut.TypeAsync(0, Key.Name);
+        await cut.TypeAsync(1, limit);
+
+        // Act
+        await cut.SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(reference), Timeouts.Render);
+    }
+
+    [Fact]
     public async Task Given_A_Browser_That_Closes_It_Anyway_The_Secret_Stays()
     {
         // Arrange
@@ -85,6 +141,22 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
 
         // Assert
         await cut.WaitForStateAsync(() => cut.Dialog().Contains("Another key has this name"), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_A_Name_Another_Key_Has_Focus_Goes_To_The_Name_Field()
+    {
+        // Arrange
+        await IssueAsync();
+        var cut = await OpenAsync(withKeys: true);
+        var name = cut.FieldReference(0);
+        await cut.TypeAsync(0, Key.Name);
+
+        // Act
+        await cut.SubmitAsync();
+
+        // Assert
+        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(name), Timeouts.Render);
     }
 
     [Fact]

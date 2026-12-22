@@ -7,12 +7,8 @@
     <ChildContent>
         @if (_issued is { } issued)
         {
-            <KeySecret Secret="issued.Secret" OnCopied="() => _isHeldBack = false" />
+            <KeySecret Secret="issued.Secret" IsHeldBack="_isHeldBack" OnCopied="() => _isHeldBack = false" />
             <p class="key-note">@OldKeyAfter(issued.OldExpiresAt)</p>
-            @if (_isHeldBack)
-            {
-                <p class="key-note" role="alert">Copy the key, then choose "I have stored it".</p>
-            }
         }
         else
         {

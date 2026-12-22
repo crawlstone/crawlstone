@@ -10,6 +10,14 @@ public static class ApiKeysPageExtensions
     {
         public string Dialog() => cut.Find("dialog").TextContent;
 
+        public string? HeaderButtonReference() =>
+            cut.FindAll("button")
+                .First(button => button.TextContent.Trim() == "Issue key")
+                .GetAttribute("blazor:elementReference");
+
+        public string? FieldReference(int field) =>
+            cut.FindAll("dialog input")[field].GetAttribute("blazor:elementReference");
+
         public string Table() => cut.Find("table").TextContent;
 
         public async Task ClickAsync(string text)
