@@ -49,7 +49,7 @@
     private Task RenameAsync() =>
         RunAsync(async () =>
         {
-            await Keys.RenameAsync(Key.Id, _name ?? "", By, CancellationToken.None);
+            await Keys.RenameAsync(Seen, _name ?? "", By, CancellationToken.None);
             Toasts.Show("Key renamed");
             Close();
         });

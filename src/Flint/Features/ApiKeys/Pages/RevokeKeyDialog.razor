@@ -18,7 +18,7 @@
         {
             <p class="key-note">The old key from the last rotation stops too.</p>
         }
-        <KeyChanged Revoked="IsRevokedMeanwhile" />
+        <KeyChanged Revoked="IsRevokedMeanwhile" Note="@RotatedNote" />
         @if (Failure is not null)
         {
             <p class="key-failure" role="alert">@Failure</p>
@@ -46,7 +46,7 @@
     private Task RevokeAsync() =>
         RunAsync(async () =>
         {
-            await Keys.RevokeAsync(Key.Id, By, CancellationToken.None);
+            await Keys.RevokeAsync(Seen, By, CancellationToken.None);
             Toasts.Show("Key revoked");
             Close();
         });

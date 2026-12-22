@@ -1,4 +1,5 @@
 using Flint.Features.ApiKeys;
+using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.ApiKeys.Support;
 
 namespace Flint.Tests.Features.ApiKeys;
@@ -56,25 +57,28 @@ public class RevokeApiKeyTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
     }
 
     [Fact]
-    public async Task Given_A_Rotation_At_The_Same_Moment_No_Secret_Works_Afterwards()
+    public async Task Given_A_Rotation_At_The_Same_Moment_One_Is_Refused_And_A_Revoke_That_Saw_It_Ends_Both_Secrets()
     {
         // Arrange
         var issued = await IssueAsync();
+        var seen = (await Keys.ListAsync(Ct)).Single(overview => overview.Key.Id == issued.Id).Key;
         IssuedApiKey? rotated = null;
 
         // Act
-        await Task.WhenAll(
-            Keys.RevokeAsync(issued.Id, Member, Ct),
+        var refusals = await Task.WhenAll(
+            Record.ExceptionAsync(() => Keys.RevokeAsync(seen, Member, Ct)).AsTask(),
             Record.ExceptionAsync(RotateAsync).AsTask());
+        await Keys.RevokeAsync(issued.Id, Member, Ct);
         var old = await StatusOfAsync(issued.Secret);
         var current = rotated is null ? 401 : await StatusOfAsync(rotated.Secret);
 
         // Assert
+        refusals.OfType<FlintException>().Should().ContainSingle();
         old.Should().Be(401);
         current.Should().Be(401);
 
         async Task RotateAsync() =>
-            rotated = await OtherKeys.RotateAsync(issued.Id, ApiKeyAdministration.DefaultGrace, Member, Ct);
+            rotated = await OtherKeys.RotateAsync(seen, ApiKeyAdministration.DefaultGrace, Member, Ct);
     }
 
     [Fact]

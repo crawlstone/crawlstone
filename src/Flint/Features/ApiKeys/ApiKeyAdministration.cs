@@ -6,7 +6,9 @@ namespace Flint.Features.ApiKeys;
 
 /// <summary>
 /// The one way to change keys, in force for the next request on every instance. A refusal is a `FlintException`. No
-/// Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear.
+/// Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear. A change
+/// takes the key as whoever asks saw it, and is refused when somebody else changed the same meanwhile: they may hold a
+/// new secret that nobody could show them again.
 /// </summary>
 public sealed class ApiKeyAdministration(
     ApiKeyStorage storage, Ids ids, TimeProvider time, ILogger<ApiKeyAdministration> logger)
@@ -43,30 +45,34 @@ public sealed class ApiKeyAdministration(
         return new IssuedApiKey(id, name, secret);
     }
 
-    public async Task RenameAsync(Guid id, string name, Caller by, CancellationToken cancellationToken)
+    public async Task RenameAsync(ApiKey seen, string name, Caller by, CancellationToken cancellationToken)
     {
         var newName = name.Trim();
         ApiKeyRules.CheckName(newName);
 
         await using var session = storage.OpenChange(by.Name);
-        var stream = await storage.LockAsync(session, id, cancellationToken);
+        var stream = await storage.LockAsync(session, seen.Id, cancellationToken);
         var key = Unrevoked(stream.Aggregate!);
         if (key.Name == newName) return;
+        if (key.Name != seen.Name)
+            throw Refused($"Someone renamed it to {key.Name} in the meantime. Rename it again to replace their name.");
 
-        await storage.CheckNameIsFreeAsync(session, newName, id, cancellationToken);
+        await storage.CheckNameIsFreeAsync(session, newName, seen.Id, cancellationToken);
         stream.AppendOne(new ApiKeyRenamed(key.Name, newName));
         await storage.SaveAsync(session, cancellationToken);
     }
 
     /// <summary>Requests per minute, or null for the setting's.</summary>
-    public async Task ChangeLimitAsync(Guid id, int? limit, Caller by, CancellationToken cancellationToken)
+    public async Task ChangeLimitAsync(ApiKey seen, int? limit, Caller by, CancellationToken cancellationToken)
     {
         ApiKeyRules.CheckLimit(limit);
 
         await using var session = storage.OpenChange(by.Name);
-        var stream = await storage.LockAsync(session, id, cancellationToken);
+        var stream = await storage.LockAsync(session, seen.Id, cancellationToken);
         var key = Unrevoked(stream.Aggregate!);
         if (key.RequestsPerMinute == limit) return;
+        if (key.RequestsPerMinute != seen.RequestsPerMinute)
+            throw Refused("Someone changed the limit in the meantime. Change it again to replace theirs.");
 
         stream.AppendOne(new ApiKeyLimitChanged(key.RequestsPerMinute, limit));
         await storage.SaveAsync(session, cancellationToken);
@@ -77,13 +83,17 @@ public sealed class ApiKeyAdministration(
     /// stops at once.
     /// </summary>
     public async Task<IssuedApiKey> RotateAsync(
-        Guid id, TimeSpan grace, Caller by, CancellationToken cancellationToken)
+        ApiKey seen, TimeSpan grace, Caller by, CancellationToken cancellationToken)
     {
         ApiKeyRules.CheckGrace(grace);
 
+        var id = seen.Id;
         await using var session = storage.OpenChange(by.Name);
         var stream = await storage.LockAsync(session, id, cancellationToken);
         var key = Unrevoked(stream.Aggregate!);
+        if (key.Hash != seen.Hash)
+            throw Refused("Someone rotated this key in the meantime. Rotate it again to replace their new key.");
+
         var now = time.GetUtcNow();
         if (!key.IsActiveAt(now)) throw Refused("The key has expired, so a new secret would not work either.");
 
@@ -97,11 +107,15 @@ public sealed class ApiKeyAdministration(
     }
 
     /// <summary>Ends the key for good, with both its secrets during a rotation. Repeating it is fine.</summary>
-    public async Task RevokeAsync(Guid id, Caller by, CancellationToken cancellationToken)
+    public async Task RevokeAsync(ApiKey seen, Caller by, CancellationToken cancellationToken)
     {
+        var id = seen.Id;
         await using var session = storage.OpenChange(by.Name);
         var stream = await storage.LockAsync(session, id, cancellationToken);
-        if (stream.Aggregate!.RevokedAt is not null) return;
+        var key = stream.Aggregate!;
+        if (key.RevokedAt is not null) return;
+        if (key.Hash != seen.Hash)
+            throw Refused("Someone rotated this key in the meantime. Revoke it again to end their new key too.");
 
         stream.AppendOne(new ApiKeyRevoked());
         await storage.SaveAsync(session, cancellationToken);

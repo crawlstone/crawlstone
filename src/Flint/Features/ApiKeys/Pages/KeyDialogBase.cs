@@ -137,6 +137,7 @@ public abstract class KeyDialogBase : ComponentBase
         catch (FlintException refusal)
         {
             Show(refusal.Error);
+            await RefusedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -157,19 +158,33 @@ public abstract class KeyDialogBase : ComponentBase
             StateHasChanged();
         });
 
+    /// <summary>What to do after a refusal, once it shows.</summary>
+    protected virtual Task RefusedAsync() => Task.CompletedTask;
+
     // Asks the browser for an answer after the submit, so no key is made for a page that is gone
     private async Task BeSeenAsync()
     {
         StateHasChanged();
+        if (await AnswersAsync()) return;
 
+        const string message = "The browser didn't answer, so no key was made. Try again.";
+        throw new FlintException(new FlintError(ErrorCode.InvalidRequest, message));
+    }
+
+    /// <summary>
+    /// Asks the browser, which answers once it has shown everything rendered before. False when it is gone or its line
+    /// is broken.
+    /// </summary>
+    protected async Task<bool> AnswersAsync()
+    {
         try
         {
             await JS.InvokeVoidAsync("Date.now", AnswerTimeout);
+            return true;
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
         {
-            const string message = "The browser didn't answer, so no key was made. Try again.";
-            throw new FlintException(new FlintError(ErrorCode.InvalidRequest, message));
+            return false;
         }
     }
 

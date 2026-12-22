@@ -127,19 +127,19 @@
             break;
         case KeyAction.Rename when target is not null:
             <RenameKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                             OnDone="CloseDialogAsync" />
+                             OnRefused="LoadFirstAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Limit when target is not null:
             <KeyLimitDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                            OnDone="CloseDialogAsync" />
+                            OnRefused="LoadFirstAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Rotate when target is not null:
             <RotateKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
-                             OnDone="CloseDialogAsync" />
+                             OnRefused="LoadFirstAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Revoke when target is not null:
             <RevokeKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" LastUsedAt="target.LastUsedAt"
-                             OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+                             OnChanged="ChangedAsync" OnRefused="LoadFirstAsync" OnDone="CloseDialogAsync" />
             break;
     }
 }

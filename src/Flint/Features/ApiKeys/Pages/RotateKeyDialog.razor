@@ -13,8 +13,7 @@
         else
         {
             <form id="rotate-key" class="key-form" @onsubmit="RotateAsync">
-                <KeyChanged Revoked="IsRevokedMeanwhile"
-                            Note="@(Key.Hash == Opened.Hash ? null : "Someone rotated this key in the meantime.")" />
+                <KeyChanged Revoked="IsRevokedMeanwhile" Note="@RotatedNote" />
                 <FormField Label="Stop the old key" Description="@OldKeyBefore">
                     <Select TValue="TimeSpan" @bind-Value="_grace" Items="Graces" ItemText="GraceLabel" />
                 </FormField>
@@ -92,6 +91,9 @@
 
     private string MomentOf(DateTimeOffset at) => KeyWords.MomentOf(at, Zone ?? Time.LocalTimeZone);
 
-    private Task RotateAsync() =>
-        MakeKeyAsync(() => Keys.RotateAsync(Key.Id, _grace, By, CancellationToken.None));
+    private Task RotateAsync()
+    {
+        var seen = Seen;
+        return MakeKeyAsync(() => Keys.RotateAsync(seen, _grace, By, CancellationToken.None));
+    }
 }

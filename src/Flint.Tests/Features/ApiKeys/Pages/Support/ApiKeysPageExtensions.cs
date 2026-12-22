@@ -81,6 +81,15 @@ public static class ApiKeysPageExtensions
 
         public Task SubmitAsync() => cut.InvokeAsync(() => cut.Find("dialog form").SubmitAsync());
 
+        // A form is submitted, and the button of the dialog without one is clicked
+        public Task ConfirmAsync(string action) =>
+            cut.FindAll("dialog form").Count > 0
+                ? cut.SubmitAsync()
+                : cut.InvokeAsync(() => cut
+                    .FindAll("dialog button")
+                    .Single(button => button.TextContent.Trim() == action)
+                    .ClickAsync(new()));
+
         // The browser's event after it closed the dialog, which no script of the test raises
         public Task CloseDialogAsync() =>
             cut.InvokeAsync(() => cut.Find("dialog").TriggerEventAsync("onclose", EventArgs.Empty));
