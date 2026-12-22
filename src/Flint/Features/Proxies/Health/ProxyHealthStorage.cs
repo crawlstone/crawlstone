@@ -50,15 +50,22 @@ public sealed class ProxyHealthStorage(
             .Query<ProxyHealth>()
             .Where(health => health.RestUntil <= now)
             .ToListAsync(cancellationToken);
+        var ids = rested.Select(health => health.Id).ToList();
+        var proxies = await session.LoadManyAsync<ProxyEndpoint>(cancellationToken, ids);
+
+        // A removal doesn't wait for a write under way, which can leave the health of a proxy that is gone
+        var existing = proxies.Select(proxy => proxy.Id).ToHashSet();
+        var kept = rested.Where(health => existing.Contains(health.Id)).ToList();
+        session.DeleteObjects(rested.Except(kept));
 
         session.DeleteWhere<ProxyHostRest>(rest => rest.Until <= now);
-        session.StoreObjects(rested.Select(Next));
+        session.StoreObjects(kept.Select(Next));
         await session.SaveChangesAsync(cancellationToken);
-        if (rested.Count > 0) catalog.Invalidate();
+        if (kept.Count > 0) catalog.Invalidate();
 
         return options.CurrentValue.FindTestPage() is null
             ? []
-            : [.. rested.Select(health => health.Id)];
+            : [.. kept.Select(health => health.Id)];
 
         ProxyHealth Next(ProxyHealth health) =>
             options.CurrentValue.FindTestPage() is null
