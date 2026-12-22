@@ -261,3 +261,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   takes the status away.
 - A field's `maxlength` bounds what one key sends over the circuit: SignalR closes it at 32 KB (`FieldLimits`).
 - `Tabs` within `Tabs` need the same `Variant`, or the outer one's look shows on the inner one.
+- A webhook of a job started through `/v2` hears `completed` of every end, a failed or cancelled one too: Firecrawl has no other event. A native
+  job's webhook hears `failed`, and nothing of a cancel (`JobProgress.TellsOfCancel`).
+- An id in a `/v2` route is `{id:guid}`, or `UnknownRoutes` takes every word in its place for that route and answers 405 instead of 404.
+- The SDK follows `next` until there is none, and to its own scheme, host and port alone. Build links under `/v2` with `PublicAddress`.
