@@ -40,9 +40,9 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/`; for R14 F:Searching; for D47 `src/Flint/Infrastructure/Http/` | S14, S08 | feature | |
 | S16 | Job engine and batch, native | 40 §1–§3 | F:Jobs; for D65 one line in `src/Flint/Features/Scraping/Scraper.cs` | S06 | risky | landed db8e138..47c4a71, 3584 tests before the rebase, reviewed |
 | S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | landed 5bc8412..e69ee5b, 3829 tests, reviewed |
-| F8 | Fixes RS17-1 to RS17-8: slow hosts with redirects, hostile sitemaps, killer pages | `decisions.md` | F:Jobs | S17 | escalated defect | landed a4d5af5..9fb1b9e, 3959 tests, 1 red (D92, not its own) |
+| F8 | Fixes RS17-1 to RS17-8: slow hosts with redirects, hostile sitemaps, killer pages | `decisions.md` | F:Jobs | S17 | escalated defect | landed a4d5af5..9fb1b9e, 3959 tests, 1 red (D92, not its own), reviewed |
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
-| S19 | Webhooks | 40 §8 | F:Jobs | F8 | risky | |
+| S19 | Webhooks | 40 §8 | F:Jobs; for RS21-5 F:Activity | F8 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
 | S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed), reviewed |
 | F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | |

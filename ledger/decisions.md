@@ -604,3 +604,17 @@ RS21-5 goes to S19, which owns F:Jobs; the others to escalation F10 (strong, hig
   instances each keep their own pace: confirmed. S18 passes its own `Enter` to `SitemapReading`.
 - **D92 → F9.** `RobotsPolicyTests.Given_A_Proxy_That_Fails_On_The_Way_To_A_Moved_Robots_Txt_The_Caller_Learns_It_Was_The_Proxy` was red once in a
   full run ("took the" for "refused the"), probably a race in `TestProxy.TakesOneConnection`. Find the cause.
+
+## Review of F8 (2026-12-22)
+
+For S19 before its own work, with RS21-5. Paths under `Features/Jobs/`.
+
+- **RF8-1.** `Running/PageRunner.cs:85,93`: a crawl's start page counts a start only while it is visited, not while it waits for sitemaps. Test: one
+  that waits has `Starts` 0.
+- **RF8-2.** `Running/Visits.cs`: visits that hold a slow host's turn take at most half of the workers, taken after the turn and before the slot.
+  Test: as many slow hosts with redirects as workers, and a fast job goes on.
+- **RF8-3.** `Crawling/CrawlPatterns.cs:12,30`: the cache is bounded by the patterns it holds; crawls without patterns take no entry.
+- **RF8-4.** `Running/Visits.cs:18`: a suspect start goes alone for one sitemap file at most, and holds no host's turn while it waits for that.
+- **RF8-5.** `PageSlotsTests.cs:82,122,143`: asserts on state set under the lock, so that a page wrongly let in fails the test.
+- **RF8-6.** A host test shows that the pages of a crawl use the cached patterns.
+- **RF8-7, words only.** Pages with `delayMs` share the waiting queue with slow hosts: the report and the trap say so. Over 2,048 is beyond today's use.
