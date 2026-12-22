@@ -46,6 +46,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
 
           // A field of a form can take the name of anything the form itself says
           const isForm = node => Object.prototype.toString.call(node) === '[object HTMLFormElement]';
+          const is = (element, selector) => Element.prototype.matches.call(element, selector);
           const childrenOf = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes').get;
 
           const textIn = element => (element.innerText ?? '').trim().length;
@@ -86,17 +87,21 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
 
           // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
           const readOwn = () => {
-            const own = { text: 0, hasMain: false, hasFrame: false, inMain: [], beside: [] };
+            const own = { text: 0, hasMain: false, hasFrame: false, isPart: false, inMain: [], beside: [] };
             const waiting = [[body, false, false]];
             while (waiting.length > 0 && own.text < enough) {
               const [node, inMain, inLink] = waiting.pop();
               if (isForm(node)) {
-                const fields = isShown(node) ? [...childrenOf.call(node)] : [];
+                const isLeftOut = !isShown(node) || is(node, inMain ? menus : frames);
+                const fields = isLeftOut ? [] : [...childrenOf.call(node)];
+                if (!isLeftOut) (inMain ? own.inMain : own.beside).push(node);
                 for (const field of fields.reverse()) waiting.push([field, inMain, inLink]);
                 continue;
               }
               if (node.nodeType === Node.TEXT_NODE) {
-                if (!inLink) own.text += node.data.trim().replace(/\s+/g, ' ').length;
+                const length = node.data.trim().replace(/\s+/g, ' ').length;
+                if (!inLink) own.text += length;
+                own.isPart ||= length > 0 && !inMain;
                 continue;
               }
               if (node.nodeType === Node.ELEMENT_NODE) {
@@ -161,7 +166,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               && (drawn.checkVisibility({ opacityProperty: true }) || getComputedStyle(drawn).display === 'contents');
           };
 
-          const isFramed = own.text < all && (own.hasMain || own.hasFrame || all >= enough);
+          // Something is there beside what counts, so that this alone may still be missing
+          const isFramed = (own.hasFrame || own.isPart) && (own.hasMain || own.hasFrame || all >= enough);
           const parts = own.hasMain ? own.inMain : own.beside;
           const owned = new Set(parts);
           const isOwn = element =>
@@ -192,7 +198,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           }
 
           const isBox = element => {
-            const isEmpty = element.childNodes.length === 0 && !element.matches(`${pictures}, input, hr`);
+            const isEmpty = childrenOf.call(element).length === 0 && !is(element, `${pictures}, input, hr`);
             if (!isEmpty || !isSeen(element)) return false;
             const box = element.getBoundingClientRect();
             const color = getComputedStyle(element).backgroundColor;
@@ -203,9 +209,9 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const isPicture = element =>
             element.localName === 'img' && /^https?:/.test(element.src) && !isTiny(element);
           const offered = own.hasMain ? offers : `${heads}, ${fields}, table`;
-          const hasForm = own.beside.some(element => element.matches(fields) && isShown(element));
+          const hasForm = own.beside.some(element => is(element, fields) && isShown(element));
           const hasContent = hasForm || parts.some(element =>
-              (element.matches(offered) && says(element)) || (element.matches(pictures) && isLarge(element)))
+              (is(element, offered) && says(element)) || (is(element, pictures) && isLarge(element)))
             || parts.filter(isPicture).length > 1;
           const hasBoxes = parts.filter(isBox).length > mostBoxes;
           const isPlaceholder = !hasContent && own.text < mostOfPlaceholder;

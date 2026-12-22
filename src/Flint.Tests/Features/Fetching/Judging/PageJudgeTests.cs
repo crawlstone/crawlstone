@@ -267,6 +267,7 @@ public class PageJudgeTests : UnitTestBase
     [InlineData("<main></main><p>A page that keeps its main part empty and writes what it has to say beside it, at some "
         + "length and in full sentences.</p>", "<script></script>")]
     [InlineData("<main><iframe src=\"/booking\"></iframe></main>", "<script></script>")]
+    [InlineData("<main-nav></main-nav><h1>Kontakt</h1>", "<script></script>")]
     [InlineData("<main><textarea></textarea></main>", "<script></script>")]
     [InlineData("<a href=\"/1\"><h2>Kabine</h2></a><a href=\"/2\"><h2>Sessel</h2></a>", "<script></script>")]
     public void Given_A_Menu_Beside_A_Part_Of_Its_Own_The_Page_Is_Ok(string part, string script)

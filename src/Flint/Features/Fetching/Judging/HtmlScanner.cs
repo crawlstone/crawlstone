@@ -22,7 +22,7 @@ internal sealed partial class HtmlScanner(string html)
 
     private readonly HiddenText _hidden = new();
 
-    private readonly MainPart _main = new(html.Contains("<main", StringComparison.OrdinalIgnoreCase));
+    private readonly MainPart _main = new(MainTag().IsMatch(html));
 
     private int _position;
 
@@ -260,6 +260,9 @@ internal sealed partial class HtmlScanner(string html)
 
         return html[position] == '=';
     }
+
+    [GeneratedRegex(@"<main[\s/>]", RegexOptions.IgnoreCase)]
+    private static partial Regex MainTag();
 
     // Stops at the next `<`, or each of a million unclosed ones would read on to the end
     [GeneratedRegex(@"<[^<>]*>")]

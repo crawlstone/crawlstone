@@ -62,6 +62,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<header><h2>Shop</h2><input>", "</header><main><p>読み込み中</p></main><footer>" + Imprint + "</footer>")]
     [InlineData("<div class=\"top menu\"><h3>Shop</h3>", "</div><div class=\"content\"><p>Loading...</p></div>")]
     [InlineData("<div>", "</div><div>Loading...</div>")]
+    [InlineData("<nav>", "</nav><main>Loading...</main><form role=\"dialog\"><input type=\"checkbox\"></form>")]
     [InlineData("<nav>", "</nav><main>Loading...</main><div style=\"position: fixed; bottom: 0\">" + Imprint + "</div>")]
     [InlineData("<nav>", "</nav><main>Loading...</main><div role=\"dialog\">" + Imprint + "<button>Ok</button></div>")]
     public async Task Given_A_Menu_Beside_A_Part_That_Is_Still_Coming_That_Part_Is_There(string start, string end)
@@ -267,11 +268,13 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         page.IsUnfinished.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Given_A_Sentence_That_Stays_All_There_Is_It_Is_The_Page()
+    [Theory]
+    [InlineData("<p>You are unsubscribed.</p>")]
+    [InlineData("<main><p>Thank you.</p><p>Your order is <b>in</b>.</p></main>")]
+    public async Task Given_A_Sentence_That_Stays_All_There_Is_It_Is_The_Page(string body)
     {
         // Act
-        var page = await LoadAsync(PageAt(Late("<p>You are unsubscribed.</p>", 60_000)));
+        var page = await LoadAsync(PageAt(Late(body, 60_000)));
 
         // Assert
         page.IsUnfinished.Should().BeFalse();
