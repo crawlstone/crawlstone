@@ -74,9 +74,13 @@ Run one `flint` only: limits per key count per instance.
 6. **Ports.** The compose file also opens 8080, 5432 and 8888 on the server's loopback interface alone. When one is
    taken, set `FLINT_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
 
-A missing or wrong setting stops the start. The last line of the log then begins with `Flint did not start.`, names the
-setting and says what to write (`docker logs --tail 1 <flint container>`). It writes the name as `Flint:Section:Setting`,
-in the environment that is `Flint__Section__Setting`.
+A missing or wrong setting stops the start. A line of the log then begins with `Flint did not start.`, names the setting
+and says what to write. It writes the name as `Flint:Section:Setting`; in the environment that is
+`Flint__Section__Setting`.
+
+```bash
+docker logs <flint container> 2>&1 | grep 'did not start' | tail -1
+```
 
 ### Without Dokploy
 
@@ -267,8 +271,8 @@ replace it all the same:
 2. Move the two values of today into `Flint__DataProtection__PreviousCertificates__0__Pkcs12` and
    `Flint__DataProtection__PreviousCertificates__0__Password`, and enter the new ones as `…__Certificate__Pkcs12` and
    `…__Certificate__Password`. Deploy.
-3. Flint encrypts its keys with the new certificate at this start, and the log says so: `… keys are encrypted with the
-   current certificate now`. Everybody stays signed in, and every secret stays.
+3. Flint encrypts its keys with the new certificate at this start, and the log says so: `The current certificate
+   has taken over the keys of the one it replaced`. Everybody stays signed in, and every secret stays.
 4. Take the two `PreviousCertificates` out again and deploy. Keep the old certificate for as long as you keep backups from
    before step 2.
 
@@ -317,7 +321,7 @@ their pages. Postgres reuses the space of deleted rows and doesn't give it back 
 
 | You see | Do |
 |---|---|
-| The container starts again and again | read the last line of its log, `docker logs --tail 1 <flint container>`: mostly a setting |
+| The container starts again and again | `docker logs <flint container> 2>&1 \| grep 'did not start' \| tail -1` says why: mostly a setting |
 | Sign-in ends in an error, or Authentik says the redirect URI is wrong and shows `http://` | `Flint__ForwardedHeaders__KnownNetworks__0` doesn't name Traefik's network |
 | Signed in, but "no access" | the person is not in `flint-admins`, or the provider leaves out the groups; sign in again after a change |
 | "Sign-in failed" after Authentik asked for the password | the log says why. `invalid_client`: the client secret is wrong. Something about the issuer: the authority isn't the one the provider shows |
