@@ -160,6 +160,35 @@ public class AuditLogPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_Names_That_Cannot_Be_Read_The_Entries_Show_Without_An_Error()
+    {
+        // Arrange
+        _log.Entries.Add(Entry(1, Now, "Anna", "rotated the key Outreach"));
+        _log.ActorsAnswer = Task.FromException<IReadOnlyList<string>>(new TimeoutException());
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".audit-entry").Should().ContainSingle());
+        cut.FindAll("[role=alert]").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_Names_Still_On_Their_Way_The_Entries_Show_Already()
+    {
+        // Arrange
+        _log.Entries.Add(Entry(1, Now, "Anna", "rotated the key Outreach"));
+        _log.ActorsAnswer = new TaskCompletionSource<IReadOnlyList<string>>().Task;
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll(".audit-entry").Should().ContainSingle());
+    }
+
+    [Fact]
     public void Given_Something_New_Its_Values_Show_Alone()
     {
         // Arrange

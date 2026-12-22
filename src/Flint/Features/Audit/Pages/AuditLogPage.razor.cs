@@ -44,6 +44,9 @@ public sealed partial class AuditLogPage : IDisposable
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    [Inject]
+    private ILogger<AuditLogPage> Logger { get; set; } = null!;
+
     // The browser's zone, null until it told
     [CascadingParameter]
     private TimeZoneInfo? Zone { get; set; }
@@ -97,9 +100,18 @@ public sealed partial class AuditLogPage : IDisposable
 
     private async Task ReloadAsync()
     {
+        await StartOverAsync();
+
+        // Each shows as it comes: neither waits for the other, nor fails with it
+        var token = _loading.Token;
+        await Task.WhenAll(LoadEntriesAsync(token), LoadActorsAsync(token));
+    }
+
+    private async Task StartOverAsync()
+    {
         await _loading.CancelAsync();
         _loading.Dispose();
-        var token = (_loading = new()).Token;
+        _loading = new CancellationTokenSource();
 
         _filter = new AuditFilter
         {
@@ -111,15 +123,17 @@ public sealed partial class AuditLogPage : IDisposable
         _failed = false;
         _hasOlder = false;
         _loadingOlder = false;
+    }
 
+    private async Task LoadEntriesAsync(CancellationToken token)
+    {
         try
         {
-            var page = await Log.ListAsync(_filter, null, PageSize, token);
+            var page = await Log.ListAsync(_filter!, null, PageSize, token);
             if (token.IsCancellationRequested) return;
 
             _entries = [.. page];
             _hasOlder = page.Count == PageSize;
-            _actors = await Log.ListActorsAsync(token);
         }
         catch (Exception) when (token.IsCancellationRequested)
         {
@@ -128,6 +142,29 @@ public sealed partial class AuditLogPage : IDisposable
         catch (Exception)
         {
             _failed = true;
+        }
+
+        StateHasChanged();
+    }
+
+    // Without the names the filter still offers everyone and the one it has
+    private async Task LoadActorsAsync(CancellationToken token)
+    {
+        try
+        {
+            var actors = await Log.ListActorsAsync(token);
+            if (token.IsCancellationRequested) return;
+
+            _actors = actors;
+            StateHasChanged();
+        }
+        catch (Exception exception) when (!token.IsCancellationRequested)
+        {
+            Logger.LogWarning("The names in the audit log couldn't be read: {Error}", exception.GetType().Name);
+        }
+        catch (Exception)
+        {
+            // Another filter took over
         }
     }
 

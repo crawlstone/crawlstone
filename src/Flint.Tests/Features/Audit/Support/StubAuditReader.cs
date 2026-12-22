@@ -13,10 +13,15 @@ public sealed class StubAuditReader : IAuditReader
 
     public bool Holds { get; set; }
 
+    public List<string> Actors { get; } = [];
+
+    // The answer to who is in the log, in place of the names above
+    public Task<IReadOnlyList<string>>? ActorsAnswer { get; set; }
+
     public IReadOnlyList<string> Areas { get; } = ["API keys", "Settings"];
 
     public Task<IReadOnlyList<string>> ListActorsAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<string>>([]);
+        ActorsAnswer ?? Task.FromResult<IReadOnlyList<string>>([.. Actors]);
 
     public Task<IReadOnlyList<AuditEntry>> ListAsync(
         AuditFilter filter, AuditEntry? after, int count, CancellationToken cancellationToken)
