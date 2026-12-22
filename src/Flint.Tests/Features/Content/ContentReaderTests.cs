@@ -211,7 +211,7 @@ public class ContentReaderTests : UnitTestBase
         var reading = ReadAsync(ContentSources.Html(html), new ContentOptions());
 
         // Act
-        _time.Advance(ReadingPlaces.TimeLimit);
+        _time.Advance(ContentReader.PageTimeLimit);
         var thrown = await Record.ExceptionAsync(() => reading);
 
         // Assert
@@ -221,5 +221,5 @@ public class ContentReaderTests : UnitTestBase
 
     private Task<PageContent> ReadAsync(
         FetchedPage source, ContentOptions options, ContentNeeds needs = ContentNeeds.Markdown) =>
-        new ContentReader(_limits, _time).ReadAsync(source, options, needs, Ct);
+        ContentReaders.New(_time, _limits).ReadAsync(source, options, needs, Ct);
 }

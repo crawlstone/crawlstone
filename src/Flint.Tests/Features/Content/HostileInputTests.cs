@@ -162,6 +162,6 @@ public class HostileInputTests : UnitTestBase
 
     // The reader's own limit fails the test, long before a search from each element would be through
     private static Task<PageContent> ReadAsync(string html) =>
-        new ContentReader(new ContentLimitsStub(), TimeProvider.System)
+        ContentReaders.New(TimeProvider.System)
             .ReadAsync(ContentSources.Html(html), new ContentOptions(), ContentSources.CleanedParts, Ct);
 }

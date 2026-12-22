@@ -16,7 +16,7 @@ public class CorpusTests : UnitTestBase
     {
         // Arrange
         var page = CorpusCase.Read(name);
-        var reader = new ContentReader(new ContentLimitsStub(), new FakeTimeProvider());
+        var reader = ContentReaders.New(new FakeTimeProvider());
 
         // Act
         var content = await reader.ReadAsync(page.Page(name), page.Options(), ContentNeeds.Markdown, Ct);

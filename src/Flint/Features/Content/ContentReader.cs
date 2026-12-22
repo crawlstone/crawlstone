@@ -6,11 +6,15 @@ using Microsoft.Extensions.Options;
 
 namespace Flint.Features.Content;
 
-public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, TimeProvider time) : IContentReader
+public sealed class ContentReader(
+    IOptionsMonitor<ContentLimitsOptions> limits, TimeProvider time, ILogger<ContentReader> logger)
+    : IContentReader, IDisposable
 {
     public const int MaxBodyBytes = 20 * 1024 * 1024;
 
-    private readonly ReadingPlaces _places = new(Environment.ProcessorCount, time);
+    public static readonly TimeSpan PageTimeLimit = TimeSpan.FromSeconds(30);
+
+    private readonly ReadingPlaces _places = new(limits, time, logger);
 
     public async Task<PageContent> ReadAsync(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
@@ -18,7 +22,10 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         if (page.Body.Length > MaxBodyBytes) throw Failed(ErrorCode.TooLarge, "The page is larger than 20 MB.");
 
         var request = new ContentRequest(options, needs);
-        return await _places.RunAsync(token => Read(page, request, new PageBudget(token)), cancellationToken);
+        return await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
+
+        Task<PageContent> ReadPageAsync(CancellationToken token) =>
+            Task.FromResult(Read(page, request, new PageBudget(token)));
     }
 
     private PageContent Read(FetchedPage page, ContentRequest request, PageBudget budget)
@@ -65,4 +72,6 @@ public sealed class ContentReader(IOptionsMonitor<ContentLimitsOptions> limits, 
         Failed(ErrorCode.Unprocessable, $"Flint can't read content of type '{page.ContentType ?? "unknown"}'.");
 
     private static FlintException Failed(ErrorCode code, string message) => new(new FlintError(code, message));
+
+    public void Dispose() => _places.Dispose();
 }

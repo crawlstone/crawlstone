@@ -1,12 +1,18 @@
 using Flint.Features.Content;
 using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Content.Support;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Content;
 
 public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
 {
+    private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(30);
+
     private readonly FakeTimeProvider _time = new();
+
+    private readonly ContentLimitsStub _limits = new();
 
     // Holds the work of a library that takes no token
     private readonly ManualResetEventSlim _library = new();
@@ -15,17 +21,21 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
 
     private readonly ReadingPlaces _places;
 
-    public ReadingPlacesTests() => _places = new ReadingPlaces(places: 1, _time);
+    public ReadingPlacesTests()
+    {
+        _limits.CurrentValue.ParallelDocuments = 1;
+        _places = new ReadingPlaces(_limits, _time, NullLogger.Instance);
+    }
 
     [Fact]
     public async Task Given_No_Free_Place_The_Work_Waits()
     {
         // Arrange
-        var running = _places.RunAsync(Stuck, Ct);
+        var running = RunAsync(Stuck, Ct);
         await _started.Task.WaitAsync(Ct);
 
         // Act
-        var waiting = _places.RunAsync(_ => "read", Ct);
+        var waiting = RunAsync(_ => "read", Ct);
         var isWaiting = !waiting.IsCompleted;
         _library.Set();
         await running;
@@ -40,11 +50,11 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
     public async Task Given_A_Library_That_Ignores_Its_Token_The_Read_Ends_In_Time()
     {
         // Arrange
-        var running = _places.RunAsync(Stuck, Ct);
+        var running = RunAsync(Stuck, Ct);
         await _started.Task.WaitAsync(Ct);
 
         // Act
-        _time.Advance(ReadingPlaces.TimeLimit);
+        _time.Advance(TimeLimit);
         var thrown = await Record.ExceptionAsync(() => running.WaitAsync(Ct));
 
         // Assert
@@ -52,18 +62,37 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
         ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.Timeout);
     }
 
-    // The time of the waiting page has not begun when the one before it is out of its own
+    // What a library goes on with takes its memory, so the next page waits for its end
     [Fact]
-    public async Task Given_A_Library_That_Ignores_Its_Token_The_Next_Page_Takes_The_Place()
+    public async Task Given_A_Library_That_Ignores_Its_Token_It_Keeps_The_Place_Until_It_Ends()
     {
         // Arrange
-        var running = _places.RunAsync(Stuck, Ct);
+        var running = RunAsync(Stuck, Ct);
         await _started.Task.WaitAsync(Ct);
-        var waiting = _places.RunAsync(token => token.IsCancellationRequested ? "late" : "read", Ct);
+        var waiting = RunAsync(token => token.IsCancellationRequested ? "late" : "read", Ct);
 
         // Act
-        _time.Advance(ReadingPlaces.TimeLimit);
+        _time.Advance(TimeLimit);
         await Record.ExceptionAsync(() => running);
+        var isWaiting = !waiting.IsCompleted;
+        _library.Set();
+        var read = await waiting.WaitAsync(Ct);
+
+        // Assert
+        isWaiting.Should().BeTrue();
+        read.Should().Be("read");
+    }
+
+    [Fact]
+    public async Task Given_A_Raised_Limit_A_Waiting_Page_Is_Read_At_Once()
+    {
+        // Arrange
+        _ = RunAsync(Stuck, Ct);
+        await _started.Task.WaitAsync(Ct);
+        var waiting = RunAsync(_ => "read", Ct);
+
+        // Act
+        _limits.Change(new ContentLimitsOptions { ParallelDocuments = 2 });
         var read = await waiting.WaitAsync(Ct);
 
         // Assert
@@ -72,14 +101,26 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_Work_That_Fails_Its_Place_Is_Free_Again()
+    {
+        // Act
+        var thrown = await Record.ExceptionAsync(() => RunAsync<string>(_ => throw new FormatException(), Ct));
+        var read = await RunAsync(_ => "read", Ct);
+
+        // Assert
+        thrown.Should().BeOfType<FormatException>();
+        read.Should().Be("read");
+    }
+
+    [Fact]
     public async Task Given_A_Caller_Who_Leaves_While_Waiting_The_Work_Never_Starts()
     {
         // Arrange
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var running = _places.RunAsync(Stuck, Ct);
+        var running = RunAsync(Stuck, Ct);
         await _started.Task.WaitAsync(Ct);
         var hasStarted = false;
-        var waiting = _places.RunAsync(_ => hasStarted = true, caller.Token);
+        var waiting = RunAsync(_ => hasStarted = true, caller.Token);
 
         // Act
         await caller.CancelAsync();
@@ -92,6 +133,9 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
         hasStarted.Should().BeFalse();
     }
 
+    private Task<T> RunAsync<T>(Func<CancellationToken, T> read, CancellationToken cancellationToken) =>
+        _places.RunAsync(token => Task.FromResult(read(token)), TimeLimit, cancellationToken);
+
     private string Stuck(CancellationToken cancellationToken)
     {
         _started.TrySetResult();
@@ -100,5 +144,9 @@ public sealed class ReadingPlacesTests : UnitTestBase, IDisposable
         return "done";
     }
 
-    public void Dispose() => _library.Set();
+    public void Dispose()
+    {
+        _library.Set();
+        _places.Dispose();
+    }
 }

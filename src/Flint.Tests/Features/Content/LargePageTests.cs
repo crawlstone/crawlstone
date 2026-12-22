@@ -102,6 +102,6 @@ public partial class LargePageTests : UnitTestBase
     private static partial Regex Mark();
 
     private static Task<PageContent> ReadAsync(string html) =>
-        new ContentReader(new ContentLimitsStub(), TimeProvider.System)
+        ContentReaders.New(TimeProvider.System)
             .ReadAsync(ContentSources.Html(html), new ContentOptions(), ContentSources.CleanedParts, Ct);
 }
