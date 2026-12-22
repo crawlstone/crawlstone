@@ -1,0 +1,57 @@
+using Flint.Features.Jobs.Webhooks;
+using Flint.Features.Settings;
+using Flint.Tests.Features.Jobs.Support;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Tests.Features.Jobs.Webhooks;
+
+public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    private RuntimeSettings Settings => Service<RuntimeSettings>();
+
+    private WebhookSecret Secret => Service<WebhookSecret>();
+
+    private string Current => Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.SigningSecret;
+
+    [Fact]
+    public void Given_A_First_Start_There_Is_A_Secret_That_Nobody_Can_Read()
+    {
+        // Act
+        var state = Settings.Get(WebhookSecret.Path);
+
+        // Assert
+        Current.Should().HaveLength(64);
+        state.IsSet.Should().BeTrue();
+        state.Value.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_Another_Start_The_Secret_Stays()
+    {
+        // Arrange
+        var before = Current;
+
+        // Act
+        await Secret.StartAsync(Ct);
+
+        // Assert
+        Current.Should().Be(before);
+    }
+
+    [Fact]
+    public async Task A_Rotation_Reveals_The_New_Secret_Which_Is_In_Force_At_Once()
+    {
+        // Arrange
+        var before = Current;
+        var version = Settings.Get(WebhookSecret.Path).Version;
+
+        // Act
+        var revealed = await Secret.RotateAsync(version, Member, Ct);
+        var tooLate = await Secret.RotateAsync(version, Member, Ct);
+
+        // Assert
+        tooLate.Should().BeNull();
+        revealed.Should().NotBe(before);
+        Current.Should().Be(revealed);
+    }
+}
