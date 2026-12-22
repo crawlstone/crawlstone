@@ -628,3 +628,20 @@ For S19 before its own work, with RS21-5. Paths under `Features/Jobs/`.
 - **D95 → S28.** `SlowHostTests.Given_Two_Instances_At_One_Slow_Host_No_Page_Runs_Out_Of_Time` was red once: the test site's robots.txt answered 502
   after 10 ms. Cause open.
 - **D96.** Caller scripts run in an isolated world; a click that downloads fails with 422; an action has 30 s at most: confirmed.
+
+## Review of S11 (2026-12-22)
+
+All accepted, for escalation F11 (strong, high), in the first free slot. Paths under `Features/`.
+
+- **RS11-1, high.** `Searching/SearchRequestRules.cs:58`, `PostSearchEndpoint.cs:29`: a search refuses `actions` for its hits, since they would run on every
+  site found; screenshots are allowed and their links are absolute.
+- **RS11-2, high.** `Fetching/Browsing/CallerScript.cs:18,65`: the size check uses nothing the script can replace, and the size and shape of what
+  arrives are checked in .NET as well; a script's result never causes a 500.
+- **RS11-3.** `:73`: a result nested too deep, or with an unpaired surrogate, is a 422 that names the action.
+- **RS11-4.** `ActionRunner.cs:253`: a PDF is bounded while it is made, not after.
+- **RS11-5, RS11-6, RS11-9.** `PageVisit.cs:105`, `ActionRunner.cs:155`, `Scroll`: a page that turns into a download after actions is a 422; a click on
+  `all` reaches its 100; scrolling moves the element that was waited for, or fails.
+- **RS11-7.** `Compat/Requests/CompatOptionsMapper.cs:30`: a refused `/v2` scrape is in the request log with its URL.
+- **RS11-8.** `ScrapeContractTests.cs:214` asserts each typed value; the review's list of behaviour without a test gets tests.
+- **D93, every way in:** `Ladder/LadderPlanner.cs:69,99,100,122`, `PageFetcher.cs:76`, `Browsing/BrowserRung.cs:50,84`, `ActionRunner.cs:89`. One place decides: once an
+  action began, the attempt is the last. A failure after that is no 5xx, 408 or 429 on `/v2`, which its SDK would send again.
