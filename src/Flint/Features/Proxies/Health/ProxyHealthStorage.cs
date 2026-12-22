@@ -56,12 +56,12 @@ public sealed class ProxyHealthStorage(
         await session.SaveChangesAsync(cancellationToken);
         if (rested.Count > 0) catalog.Invalidate();
 
-        return options.CurrentValue.TestPage is null
+        return options.CurrentValue.FindTestPage() is null
             ? []
             : [.. rested.Select(health => health.Id)];
 
         ProxyHealth Next(ProxyHealth health) =>
-            options.CurrentValue.TestPage is null
+            options.CurrentValue.FindTestPage() is null
                 ? health with { RestUntil = null }
                 : health with { RestUntil = now + TimeOfTest };
     }

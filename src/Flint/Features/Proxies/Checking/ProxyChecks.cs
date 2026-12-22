@@ -19,7 +19,7 @@ public sealed class ProxyChecks(
     /// <summary>Leaves them to the background, without a test page to nobody.</summary>
     public void Enqueue(params IEnumerable<Guid> ids)
     {
-        if (options.CurrentValue.TestPage is null) return;
+        if (options.CurrentValue.FindTestPage() is null) return;
 
         foreach (var id in ids)
         {
@@ -30,7 +30,7 @@ public sealed class ProxyChecks(
     /// <summary>Tests a proxy now, rests or wakes it by the outcome, and tells it.</summary>
     public async Task<ProxyTest> RunAsync(Guid id, CancellationToken cancellationToken)
     {
-        if (options.CurrentValue.TestPage is not { } page) throw NoTestPage();
+        if (options.CurrentValue.FindTestPage() is not { } page) throw NoTestPage();
 
         var proxy = await storage.FindAsync(id, cancellationToken) ?? throw ProxyStorage.NotFound();
         var test = await tester.TestAsync(proxy, page, cancellationToken);

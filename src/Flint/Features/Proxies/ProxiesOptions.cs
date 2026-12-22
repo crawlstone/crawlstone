@@ -32,7 +32,7 @@ public sealed class ProxiesOptions : IValidatableObject
         "Hosts, or host:port, of proxies that may have a private address. Every other proxy at one stays unused.")]
     public string[] AllowedPrivateHosts { get; set; } = [];
 
-    public Uri? TestPage => TestUrl.Length == 0 ? null : new Uri(TestUrl);
+    public Uri? FindTestPage() => TestUrl.Length == 0 ? null : new Uri(TestUrl);
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
