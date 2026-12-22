@@ -33,6 +33,7 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         byte[] body, DocumentKind kind, int maxPages, CancellationToken cancellationToken)
     {
         using var process = Start(kind, maxPages);
+        LogStarted(process.Id, kind);
 
         // A process leaves the streams open that somebody read or wrote
         using var input = process.StandardInput.BaseStream;
@@ -169,6 +170,9 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
     }
 
     private static FlintException Failed(ErrorCode code, string message) => new(new FlintError(code, message));
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Process {ProcessId} reads a document of kind {Kind}")]
+    private partial void LogStarted(int processId, DocumentKind kind);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

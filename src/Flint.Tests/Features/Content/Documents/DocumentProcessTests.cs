@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Flint.Features.Content;
 using Flint.Features.Content.Documents;
 using Flint.Infrastructure.Errors;
@@ -8,10 +10,18 @@ namespace Flint.Tests.Features.Content.Documents;
 
 public class DocumentProcessTests : UnitTestBase
 {
+    // Everything a process may be given; no setting and no secret of the app is among it
+    private static readonly string[] Handed =
+    [
+        "PATH", "HOME", "TMPDIR", "LANG", "LD_LIBRARY_PATH", "DOTNET_ROOT", "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT",
+        "DOTNET_STARTUP_HOOKS", "DOTNET_gcServer", "DOTNET_gcConcurrent", "DOTNET_EnableDiagnostics",
+        "DOTNET_GCHeapHardLimit"
+    ];
+
     private readonly LogRecorder _log = new();
 
     [Fact]
-    public async Task Given_A_Cancelled_Read_Its_Process_Is_Stopped()
+    public async Task Given_A_Cancelled_Read_Its_Process_Is_Gone()
     {
         // Arrange
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
@@ -19,11 +29,32 @@ public class DocumentProcessTests : UnitTestBase
 
         // Act
         var endless = documents.ReadAsync(HostileDocuments.DrawingsWithinDrawings(), DocumentKind.Pdf, 1, stop.Token);
+        using var process = Process.GetProcessById(StartedProcess());
+        var wasRunning = !process.HasExited;
+
         await stop.CancelAsync();
-        var thrown = await Record.ExceptionAsync(() => endless);
+        var thrown = await Record.ExceptionAsync(() => endless.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct));
 
         // Assert
         thrown.Should().BeAssignableTo<OperationCanceledException>();
+        process.HasExited.Should().BeTrue();
+        wasRunning.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_In_The_Environment_Its_Process_Gets_Only_What_It_Needs()
+    {
+        // Arrange
+        using var script = new ReaderScript("tr '\\0' '\\n' < /proc/$$/environ > \"$0.out\"; exit 1");
+        Environment.SetEnvironmentVariable("FLINT_FAKE_SECRET", "fake-secret");
+
+        // Act
+        await ErrorOfAsync(script.Runtime);
+        var names = script.Output.Select(line => line.Split('=')[0]);
+
+        // Assert
+        names.Should().Contain("PATH");
+        names.Should().BeSubsetOf(Handed);
     }
 
     [Theory]
@@ -61,9 +92,8 @@ public class DocumentProcessTests : UnitTestBase
         await ErrorOfAsync(script.Runtime);
 
         // Assert
-        _log.Text.Should().Contain("pump pump");
-        _log.Text.Should().NotContain("\n");
-        _log.Text.Length.Should().BeLessThan(2_200);
+        _log.Lines.Should().ContainSingle(line => line.Contains("pump pump"));
+        _log.Lines.Should().OnlyContain(line => line.Length < 2_200 && !line.Contains('\n'));
     }
 
     [Fact]
@@ -94,6 +124,8 @@ public class DocumentProcessTests : UnitTestBase
         script.Output.Should().OnlyContain(pipe => pipe.StartsWith("pipe:["));
         open.Should().NotContain(link => script.Output.Contains(link));
     }
+
+    private int StartedProcess() => int.Parse(Regex.Match(_log.Text, @"Process (\d+) reads").Groups[1].Value);
 
     private async Task<FlintError> ErrorOfAsync(DocumentRuntime runtime)
     {
