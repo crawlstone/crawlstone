@@ -368,3 +368,5 @@ All accepted, for S13 before its own work; it owns F:Content for them. Paths und
 - **R12-6.** `Documents/DocumentProcess.cs:36`: the three streams are disposed.
 - **R12-7.** `Documents/DocumentProcess.cs:46,120`: a bounded head of stderr is logged; an exit that is not the parser's (137, a missing
   runtime) and a `dotnet` that isn't found answer `internal`, never "damaged".
+- **D69 → F3.** Left open by S14's second run: a page report cancelled while its write commits can count a failure twice; health of a
+  removed proxy stays when it wasn't resting. F3 closes both: removal takes the health lock and deletes the health.
