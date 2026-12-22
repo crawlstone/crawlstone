@@ -24,6 +24,7 @@ public class ErrorCatalogTests : UnitTestBase
     [InlineData(ErrorCode.TlsFailed, "tls_failed", 502, 422)]
     [InlineData(ErrorCode.LlmUnavailable, "llm_unavailable", 503, 503)]
     [InlineData(ErrorCode.SearchUnavailable, "search_unavailable", 503, 503)]
+    [InlineData(ErrorCode.Unavailable, "unavailable", 503, 503)]
     [InlineData(ErrorCode.Internal, "internal", 500, 500)]
     public void Given_A_Code_It_Has_Its_Name_And_Statuses(ErrorCode code, string wire, int native, int compat)
     {

@@ -109,6 +109,7 @@ public static class EnumLabels
                 ErrorCode.TlsFailed => "Secure connection failed",
                 ErrorCode.LlmUnavailable => "Model unavailable",
                 ErrorCode.SearchUnavailable => "Search unavailable",
+                ErrorCode.Unavailable => "Restarting",
                 ErrorCode.Internal => "Internal error",
                 _ => "Unknown"
             };

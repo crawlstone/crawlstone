@@ -14,8 +14,10 @@ public static class HealthRegistration
     {
         public IServiceCollection AddFlintHealth()
         {
+            // Of the settings there is nothing to check: the host answers no request before it has loaded them
             services
                 .AddHealthChecks()
+                .AddCheck<StoppingHealthCheck>("stopping", tags: [Readiness])
                 .AddCheck<PostgresHealthCheck>("postgres", tags: [Readiness], timeout: PostgresTimeout);
 
             return services;

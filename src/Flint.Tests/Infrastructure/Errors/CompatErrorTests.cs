@@ -33,6 +33,7 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(ErrorCode.TlsFailed, 422, "TLS_FAILED")]
     [InlineData(ErrorCode.LlmUnavailable, 503, "LLM_UNAVAILABLE")]
     [InlineData(ErrorCode.SearchUnavailable, 503, "SEARCH_UNAVAILABLE")]
+    [InlineData(ErrorCode.Unavailable, 503, "UNAVAILABLE")]
     [InlineData(ErrorCode.Internal, 500, "INTERNAL")]
     public async Task Given_A_FlintException_The_Catalog_Decides_The_Answer(ErrorCode code, int status, string wire)
     {

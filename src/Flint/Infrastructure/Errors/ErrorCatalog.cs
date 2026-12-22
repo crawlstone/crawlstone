@@ -49,6 +49,7 @@ public static class ErrorCatalog
 
             ErrorCode.LlmUnavailable => Row("llm_unavailable", 503, "Model unavailable"),
             ErrorCode.SearchUnavailable => Row("search_unavailable", 503, "Search unavailable"),
+            ErrorCode.Unavailable => Row("unavailable", 503, "Restarting"),
             ErrorCode.Internal => Row("internal", 500, "Internal error"),
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
         };

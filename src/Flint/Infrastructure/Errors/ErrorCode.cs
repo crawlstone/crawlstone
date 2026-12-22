@@ -21,5 +21,6 @@ public enum ErrorCode
     TlsFailed,
     LlmUnavailable,
     SearchUnavailable,
+    Unavailable,
     Internal
 }

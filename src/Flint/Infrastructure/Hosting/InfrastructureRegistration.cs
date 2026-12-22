@@ -20,10 +20,10 @@ public static class InfrastructureRegistration
         public WebApplicationBuilder AddFlintInfrastructure()
         {
             var shutdown = ShutdownOptionsOf(builder.Configuration);
-            builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = shutdown.GracePeriod);
+            builder.Services.AddFlintShutdown(shutdown);
 
             builder.Services.AddFlintPersistence(builder.Configuration);
-            builder.AddFlintMessaging(shutdown.GracePeriod);
+            builder.AddFlintMessaging(shutdown.GracePeriod + ShutdownOptions.Unwinding);
             builder.AddFlintTelemetry();
             builder.Services.AddFlintHealth();
             builder.Services.AddFlintHttp(builder.Configuration);
@@ -49,6 +49,10 @@ public static class InfrastructureRegistration
         public WebApplication MapFlintInfrastructure()
         {
             app.UseFlintHttp();
+
+            // Behind the error handling and the authorization, ahead of every endpoint
+            app.UseMiddleware<RequestDrain>();
+
             app.MapFlintHealth();
             app.MapFlintAuthentication();
             app.MapFlintRendering();

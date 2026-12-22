@@ -1,0 +1,204 @@
+using Flint.Features.ApiKeys;
+using Flint.Features.Jobs;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Health;
+using Flint.Infrastructure.Persistence;
+using Flint.Tests.Infrastructure.Hosting.Support;
+using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+
+namespace Flint.Tests.Infrastructure.Hosting;
+
+public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncLifetime
+{
+    private const string Page = "<title>Prices</title><main><p>All our prices, in one list.</p></main>";
+
+    private readonly StoppingFixture _fixture = new(server);
+
+    private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly TaskCompletionSource _arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private string _key = "";
+
+    private string _connectionString = "";
+
+    private IAlbaHost Host => _fixture.Host;
+
+    private static Caller Member => new(CallerKind.User, null, "Anna Gruber");
+
+    public async ValueTask InitializeAsync()
+    {
+        await _fixture.InitializeAsync();
+
+        _connectionString = Host.Services
+            .GetRequiredService<IConfiguration>()
+            .GetConnectionString(PersistenceRegistration.ConnectionStringName)!;
+
+        var issued = await Host.Services
+            .GetRequiredService<ApiKeyAdministration>()
+            .IssueAsync(new IssueApiKey("Shutdown"), Member, Ct);
+
+        _key = issued.Secret.Reveal();
+    }
+
+    [Fact]
+    public async Task Given_A_Scrape_Under_Way_It_Is_Answered_Before_The_Host_Stops()
+    {
+        // Arrange
+        var scrape = await StartScrapeAsync("/api/v1/scrape");
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        _gate.SetResult();
+        var result = await scrape;
+        await stop;
+
+        // Assert
+        var body = await result.ReadAsTextAsync();
+        result.Context.Response.StatusCode.Should().Be(200);
+        body.Should().Contain("All our prices");
+    }
+
+    [Theory]
+    [InlineData("/api/v1/scrape", "\"code\":\"unavailable\"")]
+    [InlineData("/v2/scrape", "\"code\":\"UNAVAILABLE\"")]
+    public async Task Given_A_Stopping_Host_New_Work_Is_Answered_503(string route, string code)
+    {
+        // Arrange
+        var running = await StartScrapeAsync("/api/v1/scrape");
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        var refused = await PostAsync(route, new { url = "https://example.com" });
+        _gate.SetResult();
+        await running;
+        await stop;
+
+        // Assert
+        var body = await refused.ReadAsTextAsync();
+        refused.Context.Response.StatusCode.Should().Be(503);
+        refused.Context.Response.Headers.RetryAfter.ToString().Should().Be("10");
+        body.Should().Contain(code);
+    }
+
+    [Fact]
+    public async Task Given_A_Stopping_Host_It_Is_Alive_But_Not_Ready_And_Jobs_Can_Be_Read()
+    {
+        // Arrange
+        var running = await StartScrapeAsync("/api/v1/scrape");
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        var live = await GetAsync(HealthRoutes.Live);
+        var ready = await GetAsync(HealthRoutes.Ready);
+        var jobs = await GetAsync("/api/v1/jobs");
+        _gate.SetResult();
+        await running;
+        await stop;
+
+        // Assert
+        live.Context.Response.StatusCode.Should().Be(200);
+        ready.Context.Response.StatusCode.Should().Be(503);
+        jobs.Context.Response.StatusCode.Should().Be(200);
+    }
+
+    [Theory]
+    [InlineData("/api/v1/scrape")]
+    [InlineData("/v2/scrape")]
+    public async Task Given_A_Scrape_That_Outlasts_The_Grace_Period_It_Is_Told_So_With_A_Status_Nobody_Repeats(
+        string route)
+    {
+        // Arrange
+        var scrape = await StartScrapeAsync(route);
+
+        // Act
+        await Host.StopAsync(Ct);
+        var result = await scrape;
+
+        // Assert
+        var body = await result.ReadAsTextAsync();
+        result.Context.Response.StatusCode.Should().Be(422);
+        body.Should().Contain("Flint stopped while it worked on this request.");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Of_A_Job_Under_Way_It_Is_Finished_Before_The_Host_Stops()
+    {
+        // Arrange
+        var site = HeldSite();
+        var job = await Host.Services
+            .GetRequiredService<JobStarter>()
+            .StartBatchAsync(new BatchRequest { Urls = [site.Url("/").AbsoluteUri] }, Member, key: null, Ct);
+        await _arrived.Task.WaitAsync(Ct);
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        await StoppingAsync();
+        _gate.SetResult();
+        await stop;
+        var state = await StateOfPageAsync(job.Id);
+
+        // Assert
+        state.Should().Be(JobPageState.Completed);
+    }
+
+    // On a connection of its own, since the host took its store with it
+    private async Task<JobPageState> StateOfPageAsync(Guid jobId)
+    {
+        await using var database = NpgsqlDataSource.Create(_connectionString);
+        await using var command = database.CreateCommand(
+            "select (data ->> 'State')::int from mt_doc_jobpage where data ->> 'JobId' = $1");
+        command.Parameters.Add(new() { Value = jobId.ToString() });
+        var state = await command.ExecuteScalarAsync(Ct);
+
+        return (JobPageState)(int)state!;
+    }
+
+    private SiteHost HeldSite() =>
+        _fixture.Site
+            .NewHost()
+            .Answer("/", SiteAnswers.Tells(_arrived, SiteAnswers.Held(_gate.Task, SiteAnswers.Html(Page))));
+
+    // Ends once the page is asked for
+    private async Task<Task<IScenarioResult>> StartScrapeAsync(string route)
+    {
+        var scrape = PostAsync(route, new { url = HeldSite().Url("/") });
+        await _arrived.Task.WaitAsync(Ct);
+
+        return scrape;
+    }
+
+    private Task<IScenarioResult> PostAsync(string route, object body) =>
+        Host.Scenario(scenario =>
+        {
+            scenario.Post.Json(body).ToUrl(route);
+            scenario.WithRequestHeader("Authorization", $"Bearer {_key}");
+            scenario.IgnoreStatusCode();
+        });
+
+    private Task<IScenarioResult> GetAsync(string route) =>
+        Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(route);
+            scenario.WithRequestHeader("Authorization", $"Bearer {_key}");
+            scenario.IgnoreStatusCode();
+        });
+
+    // Ends once the host has begun to stop
+    private async Task StoppingAsync()
+    {
+        var begun = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lifetime = Host.Services.GetRequiredService<IHostApplicationLifetime>();
+        await using var registration = lifetime.ApplicationStopping.Register(begun.SetResult);
+        await begun.Task.WaitAsync(Ct);
+    }
+
+    public ValueTask DisposeAsync() => _fixture.DisposeAsync();
+}
