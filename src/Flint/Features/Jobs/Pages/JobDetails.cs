@@ -42,6 +42,9 @@ public sealed record JobDetails
 
     public int Skipped { get; init; }
 
+    // What its starter should know of its pages, a sentence each
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
     public bool HasWebhook { get; init; }
 
     // As jobs of Firecrawl's clients do

@@ -88,7 +88,8 @@ internal sealed class JobsDemoData(
             Error = demo.Error,
             Total = demo.Total,
             Completed = demo.Completed,
-            Failed = demo.Failed
+            Failed = demo.Failed,
+            WithoutActions = demo.WithoutActions
         };
     }
 
@@ -142,6 +143,7 @@ internal sealed class JobsDemoData(
             Completed = demo.Completed,
             Failed = demo.Failed,
             Skipped = demo.Skipped,
+            WithoutActions = demo.WithoutActions,
             WebhookEvents = demo.HasWebhook ? Enum.GetValues<WebhookEvent>() : [],
             WebhookCount = demo.HasWebhook ? demo.Completed + demo.Failed + 2 : 0,
             // Ahead, so the sweep does not take a running demo job for one that stands still

@@ -1,0 +1,30 @@
+@* One is said as it is. More stand behind a line, in a box that scrolls, so the pages stay where they are *@
+@if (Warnings is [var only])
+{
+    <div class="job-warnings">
+        <Icon Name="IconName.TriangleExclamationPoint" Tone="Tone.Warning" Label="Warning" />
+        <p>@only</p>
+    </div>
+}
+else if (Warnings.Count > 1)
+{
+    <div class="job-warnings">
+        <Icon Name="IconName.TriangleExclamationPoint" Tone="Tone.Warning" />
+        <details>
+            <summary>@Warnings.Count.ToString("N0") warnings</summary>
+            <div class="job-warning-box" role="region" aria-label="Warnings" tabindex="0">
+                <ul>
+                    @foreach (var warning in Warnings)
+                    {
+                        <li>@warning</li>
+                    }
+                </ul>
+            </div>
+        </details>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Warnings { get; set; } = [];
+}

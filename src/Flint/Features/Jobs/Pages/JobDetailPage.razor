@@ -74,6 +74,7 @@ else
                           ValueText="@($"{job.Completed + job.Failed:N0} of {job.Total:N0} pages")" />
             }
             <p class="job-progress-words">@ProgressWords.Of(job)</p>
+            <JobWarningList Warnings="job.Warnings" />
             @if (!job.IsRunning && job.ExpiresAt is { } expires && !job.IsExpired)
             {
                 <p class="text-secondary">Results are deleted <RelativeTime At="expires" />.</p>

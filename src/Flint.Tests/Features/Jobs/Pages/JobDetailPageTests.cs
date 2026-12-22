@@ -517,6 +517,62 @@ public class JobDetailPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_No_Warning_The_Page_Has_No_Place_For_One()
+    {
+        // Act
+        var cut = Show(Running);
+
+        // Assert
+        cut.WaitForElement(".job-pages", Timeouts.Render);
+        cut.FindAll(".job-warnings").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Warning_While_It_Runs_It_Shows_As_A_Sentence()
+    {
+        // Arrange
+        var job = Running;
+        var cut = Show(job);
+        cut.WaitForElement(".job-pages", Timeouts.Render);
+        _jobs.Jobs[job.Id] = job with { Warnings = ["1 page was read without the actions."] };
+
+        // Act
+        await PublishAsync(cut, job.Id);
+
+        // Assert
+        cut.WaitForElement(".job-warnings", Timeouts.Render);
+        Text(cut, ".job-warnings").Should().Be("1 page was read without the actions.");
+        cut.FindAll(".job-warnings details").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_Many_Warnings_One_Line_Counts_Them_And_Opens_Them()
+    {
+        // Arrange
+        var warnings = Enumerable.Range(1, 40).Select(number => $"Warning {number}.").ToList();
+
+        // Act
+        var cut = Show(Ended with { Warnings = warnings });
+
+        // Assert
+        cut.WaitForElement(".job-warnings", Timeouts.Render);
+        Text(cut, ".job-warnings summary").Should().Be("40 warnings");
+        cut.Find(".job-warnings details").HasAttribute("open").Should().BeFalse();
+        cut.FindAll(".job-warnings li").Select(item => item.TextContent.Trim()).Should().Equal(warnings);
+    }
+
+    [Fact]
+    public void Given_An_Expired_Job_Its_Warning_Stays()
+    {
+        // Act
+        var cut = Show(Ended with { IsExpired = true, Warnings = ["1 page was read without the actions."] });
+
+        // Assert
+        cut.WaitForElement(".job-expired", Timeouts.Render);
+        Text(cut, ".job-warnings").Should().Be("1 page was read without the actions.");
+    }
+
+    [Fact]
     public void Given_No_Webhook_No_Deliveries_Are_Shown()
     {
         // Act

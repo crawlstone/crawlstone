@@ -71,6 +71,7 @@ internal sealed class JobDetail(
             Completed = summary.Completed,
             Failed = summary.Failed,
             Skipped = progress?.Skipped ?? 0,
+            Warnings = summary.Warnings,
             HasWebhook = progress?.WebhookEvents.Count > 0,
             TellsWebhookOfCancel =
                 progress is { TellsOfCancel: true } && progress.WebhookEvents.Contains(WebhookEvent.Completed),

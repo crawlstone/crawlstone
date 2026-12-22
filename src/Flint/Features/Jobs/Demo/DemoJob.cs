@@ -25,6 +25,9 @@ internal sealed record DemoJob
 
     public int Cancelled { get; init; }
 
+    // Of the completed ones, read without the actions the job asked for
+    public int WithoutActions { get; init; }
+
     // Still waiting or being fetched
     public int Open { get; init; }
 

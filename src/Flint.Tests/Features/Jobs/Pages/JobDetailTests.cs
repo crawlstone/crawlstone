@@ -53,6 +53,26 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_Pages_Read_Without_Their_Actions_The_Job_Warns_Of_Them()
+    {
+        // Arrange
+        var id = await EndedBatchAsync(NewSite(), 2);
+        await using (var session = NewSession())
+        {
+            var stored = await session.LoadAsync<Flint.Features.Jobs.Job>(id, Ct);
+            session.Store(stored! with { WithoutActions = 1 });
+            await session.SaveChangesAsync(Ct);
+        }
+
+        // Act
+        var job = await Detail.ReadAsync(id, Ct);
+
+        // Assert
+        job!.Warnings.Should().ContainSingle();
+        job.Warnings[0].Should().StartWith("1 page was read without");
+    }
+
+    [Fact]
     public async Task Given_A_Cancelled_Job_It_Names_Who_Cancelled_It()
     {
         // Arrange

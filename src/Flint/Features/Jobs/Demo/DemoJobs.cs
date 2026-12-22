@@ -53,6 +53,7 @@ internal static class DemoJobs
             Address = new Uri("https://help.example/"),
             MinutesAgo = 300,
             Completed = 87,
+            WithoutActions = 12,
             Failed = 9,
             Skipped = 4,
             Key = PriceMonitor
