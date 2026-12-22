@@ -1,0 +1,79 @@
+using System.Globalization;
+using Flint.Features.Scraping;
+using Flint.Features.Scraping.Requests;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Jobs.Requests;
+
+/// <summary>The addresses of a batch: each page once, in the order sent, and those that are none.</summary>
+public sealed record BatchUrls(IReadOnlyList<BatchPage> Pages, IReadOnlyList<InvalidUrl> Invalid)
+{
+    // Enough to see what is wrong, and an answer nobody has to scroll through
+    private const int MostReported = 50;
+
+    public static BatchUrls Of(IReadOnlyList<string> texts)
+    {
+        var pages = new List<BatchPage>();
+        var invalid = new List<InvalidUrl>();
+        var known = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var index = 0; index < texts.Count; index++)
+        {
+            // JSON lets a null into the list
+            var text = texts[index] ?? "";
+
+            if (ProblemOf(text, out var url) is { } problem)
+            {
+                invalid.Add(new InvalidUrl(index, text, problem));
+                continue;
+            }
+
+            var page = new BatchPage(url, PageKey.Of(url));
+            if (known.Add(page.Key)) pages.Add(page);
+        }
+
+        return new BatchUrls(pages, invalid);
+    }
+
+    public void EnsureValid()
+    {
+        if (Invalid.Count == 0) return;
+
+        var details = Invalid
+            .Take(MostReported)
+            .ToDictionary(url => FieldOf(url.Index), url => new[] { url.Problem });
+        var error = new FlintError(ErrorCode.InvalidRequest, $"{Invalid.Count} of the URLs can't be scraped.")
+        {
+            Details = details
+        };
+
+        throw new FlintException(error);
+    }
+
+    // The rules of a single scrape, so a batch takes what the scrape endpoint takes
+    private static string? ProblemOf(string text, out Uri url)
+    {
+        url = null!;
+        if (string.IsNullOrWhiteSpace(text) || !Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out var sent))
+            return "The URL is not a web address.";
+
+        url = TargetUrl.Complete(sent);
+
+        var request = new ScrapeRequest
+        {
+            Url = url
+        };
+
+        try
+        {
+            ScrapeRequestRules.Check(request);
+            return null;
+        }
+        catch (FlintException exception)
+        {
+            return exception.Error.Message;
+        }
+    }
+
+    private static string FieldOf(int index) => $"urls[{index.ToString(CultureInfo.InvariantCulture)}]";
+}

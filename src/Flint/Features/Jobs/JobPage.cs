@@ -1,0 +1,45 @@
+using Flint.Features.Fetching;
+
+namespace Flint.Features.Jobs;
+
+/// <summary>One address of a job. Its state is the truth, a message only carries the work.</summary>
+public sealed record JobPage
+{
+    public required Guid Id { get; init; }
+
+    public required Guid JobId { get; init; }
+
+    // In order of discovery, from 1
+    public required int Ordinal { get; init; }
+
+    public required Uri Url { get; init; }
+
+    // What makes two addresses of a job the same page, see `PageKey`
+    public required string UrlKey { get; init; }
+
+    // Links from the start of a crawl
+    public int Depth { get; init; }
+
+    public JobPageState State { get; init; }
+
+    // How often it was tried and failed
+    public int Attempts { get; init; }
+
+    public int? StatusCode { get; init; }
+
+    public string? Title { get; init; }
+
+    public FetchRung? Rung { get; init; }
+
+    public long? DurationMs { get; init; }
+
+    public string? Error { get; init; }
+
+    // As the APIs write it
+    public string? ErrorCode { get; init; }
+
+    // The token of the `ScrapeResult` as JSON
+    public string? ResultBlob { get; init; }
+
+    public DateTimeOffset? FetchedAt { get; init; }
+}
