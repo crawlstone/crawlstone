@@ -1,0 +1,16 @@
+<GallerySection Title="Page states">
+    <h3>Loading</h3>
+    <Skeleton Lines="4" />
+    <h3>Empty</h3>
+    <EmptyState Icon="IconName.KeyRound" Text="No API keys yet.">
+        <Action><Button>Issue API key</Button></Action>
+    </EmptyState>
+    <h3>Error</h3>
+    <EmptyState Icon="IconName.TriangleExclamationPoint"
+                Text="The requests couldn't be loaded. Check the connection and try again."
+                role="alert">
+        <Action><Button Variant="ButtonVariant.Outline">Try again</Button></Action>
+    </EmptyState>
+    <h3>No permission</h3>
+    <EmptyState Icon="IconName.Lock" Text="Your account may not see this page. Ask an administrator to add you." />
+</GallerySection>

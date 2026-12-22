@@ -1,0 +1,28 @@
+<GallerySection Title="Buttons and marks">
+    <div class="gallery-row">
+        <Button>Save changes</Button>
+        <Button Variant="ButtonVariant.Secondary">Duplicate</Button>
+        <Button Variant="ButtonVariant.Outline">Cancel job</Button>
+        <Button Variant="ButtonVariant.Ghost">Reset</Button>
+        <Button Variant="ButtonVariant.Destructive">Revoke key</Button>
+        <Button Disabled="true">Disabled</Button>
+        <Button Loading="true">Saving</Button>
+    </div>
+    <div class="gallery-row">
+        <Button Size="ButtonSize.Small">Small</Button>
+        <Button Size="ButtonSize.Large">Large</Button>
+        <IconButton Icon="IconName.Copy" Label="Copy" />
+        <IconButton Icon="IconName.Trash" Label="Remove" Variant="ButtonVariant.Outline" />
+        <Spinner Label="Loading" />
+        <KbdGroup><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup>
+    </div>
+    <div class="gallery-row">
+        <StatusDot Tone="Tone.Success">Completed</StatusDot>
+        <StatusDot Tone="Tone.Info" Pulse="true">Running</StatusDot>
+        <StatusDot Tone="Tone.Warning">Degraded</StatusDot>
+        <StatusDot Tone="Tone.Danger">Failed</StatusDot>
+        <StatusDot Tone="Tone.Neutral">Cancelled</StatusDot>
+    </div>
+    <Progress Label="Pages fetched" Value="64" ValueText="64 of 100 pages" />
+    <Progress Label="Finding pages" />
+</GallerySection>

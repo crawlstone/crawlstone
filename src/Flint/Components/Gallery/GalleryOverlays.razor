@@ -1,0 +1,39 @@
+<GallerySection Title="Overlays">
+    <div class="gallery-row">
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _dialogOpen = true">Open dialog</Button>
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _sheetOpen = true">Open sheet</Button>
+        <Popover>
+            <Trigger>
+                <Button Variant="ButtonVariant.Outline" @attributes="context">Open popover</Button>
+            </Trigger>
+            <ChildContent>
+                <p class="text-secondary">Anonymous callers never see this page.</p>
+            </ChildContent>
+        </Popover>
+        <DropdownMenu Items="Menu">
+            <Trigger>
+                <IconButton Icon="IconName.Ellipsis" Label="Key actions" Variant="ButtonVariant.Outline"
+                            @attributes="context" />
+            </Trigger>
+        </DropdownMenu>
+        <Tooltip Text="Copy the address">
+            <IconButton Icon="IconName.Copy" Label="Copy address" Variant="ButtonVariant.Outline"
+                        @attributes="context" />
+        </Tooltip>
+        <Button Variant="ButtonVariant.Outline" OnClick="Notify">Show toast</Button>
+    </div>
+    <FormField Label="Host">
+        <Combobox TItem="string" Items="Hosts" ItemText="host => host" @bind-Value="_host"
+                  Placeholder="Filter by host" />
+    </FormField>
+    <Dialog Title="Revoke this key?" Description="Requests with it fail from now on. It was last used 2 h ago."
+            @bind-Open="_dialogOpen">
+        <Footer>
+            <Button Variant="ButtonVariant.Outline" OnClick="() => _dialogOpen = false">Keep key</Button>
+            <Button Variant="ButtonVariant.Destructive" OnClick="() => _dialogOpen = false">Revoke key</Button>
+        </Footer>
+    </Dialog>
+    <Sheet Title="Request details" @bind-Open="_sheetOpen">
+        <p>Fetched directly in 1.2 s.</p>
+    </Sheet>
+</GallerySection>

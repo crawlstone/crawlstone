@@ -1,0 +1,30 @@
+<GallerySection Title="Forms">
+    <FormField Label="Key name" Description="Shown in the request log.">
+        <Input @bind-Value="_name" Placeholder="Outreach" />
+    </FormField>
+    <FormField Label="Limit per minute" Error="Enter a number of 1 or more.">
+        <Input @bind-Value="_limit" />
+    </FormField>
+    <FormField Label="Proxy password" Disabled="true">
+        <Input Type="InputType.Password" />
+    </FormField>
+    <FormField Label="Note">
+        <Textarea @bind-Value="_note" Rows="3" Placeholder="What this key is for" />
+    </FormField>
+    <FormField Label="Country">
+        <Select TValue="string" @bind-Value="_country" Items="Countries" ItemText="country => country"
+                Placeholder="Choose a country" />
+    </FormField>
+    <div class="gallery-stack">
+        <Checkbox @bind-Checked="_mainOnly">Main content only</Checkbox>
+        <Checkbox Checked="null">Some formats selected</Checkbox>
+        <Checkbox Checked="true" Disabled="true">Respect robots.txt</Checkbox>
+        <Switch @bind-Checked="_mobile">Mobile view</Switch>
+        <Switch Checked="true" Disabled="true">Verify certificates</Switch>
+    </div>
+    <RadioGroup TValue="string" @bind-Value="_fetch" Label="How to fetch">
+        <RadioGroupItem TValue="string" Value="@("auto")">Automatically</RadioGroupItem>
+        <RadioGroupItem TValue="string" Value="@("direct")">Directly only</RadioGroupItem>
+        <RadioGroupItem TValue="string" Value="@("browser")" Disabled="true">In the browser</RadioGroupItem>
+    </RadioGroup>
+</GallerySection>

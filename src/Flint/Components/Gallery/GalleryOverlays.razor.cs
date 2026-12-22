@@ -1,0 +1,31 @@
+using Flint.Components.Ui.Foundations;
+using Flint.Components.Ui.Overlays;
+using Microsoft.AspNetCore.Components;
+
+namespace Flint.Components.Gallery;
+
+public partial class GalleryOverlays
+{
+    private static readonly string[] Hosts = ["example.com", "example.org", "docs.example.net", "shop.example.com"];
+
+    private bool _dialogOpen;
+
+    private bool _sheetOpen;
+
+    private string? _host;
+
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    private static IReadOnlyList<DropdownMenuEntry> Menu =>
+    [
+        new DropdownMenuLabel("Outreach"),
+        new DropdownMenuItem("Rename", IconName.Pencil),
+        new DropdownMenuItem("Rotate key", IconName.RefreshCw, "Ctrl+R"),
+        new DropdownMenuItem("Change limit", IconName.SlidersHorizontal, Disabled: true),
+        new DropdownMenuSeparator(),
+        new DropdownMenuItem("Revoke key", IconName.Trash, Destructive: true)
+    ];
+
+    private void Notify() => Toasts.Show("Key renamed");
+}

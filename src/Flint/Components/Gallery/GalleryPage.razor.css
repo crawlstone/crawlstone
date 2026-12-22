@@ -1,0 +1,7 @@
+.gallery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+    max-width: var(--sheet-width-lg);
+    margin-block-start: var(--space-6);
+}

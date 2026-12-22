@@ -1,0 +1,21 @@
+<GallerySection Title="Data">
+    <DataTable TItem="GalleryRequest" Items="Requests" Label="Recent requests" Class="gallery-table">
+        <Columns>
+            <DataTableColumn TItem="GalleryRequest" Title="Address">
+                <Template Context="request">@request.Address</Template>
+            </DataTableColumn>
+            <DataTableColumn TItem="GalleryRequest" Title="Result">
+                <Template Context="request">
+                    <StatusDot Tone="@(request.Failed ? Tone.Danger : Tone.Success)">
+                        @(request.Failed ? "Failed" : "Succeeded")
+                    </StatusDot>
+                </Template>
+            </DataTableColumn>
+            <DataTableColumn TItem="GalleryRequest" Title="When">
+                <Template Context="request"><RelativeTime At="request.At" /></Template>
+            </DataTableColumn>
+        </Columns>
+    </DataTable>
+    <CodeBlock Language="bash" Code="@Curl" />
+    <p class="text-secondary">Last used <RelativeTime At="_loaded.AddHours(-2)" />.</p>
+</GallerySection>
