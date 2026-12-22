@@ -30,8 +30,10 @@ internal static class CompatActions
             throw CompatRefusals.Of(
                 sent.Path, $"Flint does not support the action {CompatRefusals.Quote(sent.Name)}.");
 
-        // A name alone is an action without options
-        var members = JsonObject.Create(sent.Json) ?? [];
+        if (sent.Json.ValueKind is not JsonValueKind.Object)
+            throw CompatRefusals.Of(sent.Path, $"`{sent.Path}` must be an object with a `type`.");
+
+        var members = JsonObject.Create(sent.Json)!;
         members["type"] = name;
 
         if (members.Remove("script", out var script)) members["source"] = script;
