@@ -4,6 +4,7 @@ using Flint.Features.Fetching;
 using Flint.Features.Fetching.Browsing;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Playwright;
 
@@ -28,14 +29,16 @@ public abstract class BrowserPoolTestBase : GatewayTestBase
         Pool = PoolWith(TestChrome.Path);
     }
 
-    internal BrowserPool PoolWith(string path)
+    internal BrowserPool PoolWith(string path) => PoolWith(path, Records, NullLogger<BrowserPool>.Instance);
+
+    internal BrowserPool PoolWith(string path, ChromeRecords records, ILogger<BrowserPool> logger)
     {
         var chrome = new FixedOptions<ChromeOptions>(new ChromeOptions
         {
             Path = path
         });
 
-        return new BrowserPool(Gateway, Records, Clock, chrome, Browser, NullLogger<BrowserPool>.Instance);
+        return new BrowserPool(Gateway, records, Clock, chrome, Browser, logger);
     }
 
     internal Task<BrowserLease> LeaseAsync(CancellationToken? cancellationToken = null) =>
@@ -47,6 +50,8 @@ public abstract class BrowserPoolTestBase : GatewayTestBase
 
         return await page.GotoAsync(url.AbsoluteUri).WaitAsync(Ct);
     }
+
+    protected string FolderOf(string name) => _folder.CreateSubdirectory(name).FullName;
 
     // Ends as a crash does, without a word to anyone
     internal static void Crash(BrowserLease lease) => lease.Chrome.Identity.Kill();

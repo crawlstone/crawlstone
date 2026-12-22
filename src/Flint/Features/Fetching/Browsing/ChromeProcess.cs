@@ -8,6 +8,9 @@ internal sealed class ChromeProcess
 {
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
+    // Playwright tells of a closed page a moment before it tells of the end of Chrome
+    private static readonly TimeSpan EndNotice = TimeSpan.FromSeconds(1);
+
     private static readonly TimeSpan OldestAge = TimeSpan.FromMinutes(30);
 
     private readonly Lock _lock = new();
@@ -45,9 +48,6 @@ internal sealed class ChromeProcess
     /// <summary>Completes when it is retired and its last page is gone.</summary>
     public Task Left => _left.Task;
 
-    /// <summary>Completes when Chrome is gone, whoever ended it.</summary>
-    public Task Ended => _ended.Task;
-
     public static async Task<ChromeProcess> StartAsync(string path, NetworkClock clock)
     {
         var playwright = await Playwright.CreateAsync();
@@ -80,6 +80,20 @@ internal sealed class ChromeProcess
             .GetInt32();
 
         static bool IsBrowser(JsonElement process) => process.GetProperty("type").GetString() == "browser";
+    }
+
+    /// <summary>Whether Chrome is gone, whoever ended it, asked after an error it may have caused.</summary>
+    public async Task<bool> HasEndedAsync()
+    {
+        try
+        {
+            await _ended.Task.WaitAsync(EndNotice, _clock.Provider);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
     }
 
     public bool IsSpent(int mostPages)

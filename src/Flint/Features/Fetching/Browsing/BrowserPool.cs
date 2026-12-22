@@ -119,6 +119,8 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
     {
         while (true)
         {
+            // A start that is over is not waited for, so the wait below would never see the end of the caller
+            cancellationToken.ThrowIfCancellationRequested();
             var chrome = await GetCurrentAsync().WaitAsync(cancellationToken);
             if (chrome.TryEnter()) return chrome;
         }
@@ -131,7 +133,12 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         {
             if (_current is { IsCompletedSuccessfully: true, Result: var chrome }
                 && chrome.IsSpent(_settings.CurrentValue.RecycleAfterPages))
+            {
                 Retire(chrome, chrome.Browser.IsConnected ? "spent" : "lost");
+
+                // One that ended while it started was retired before it was the current one
+                _current = null;
+            }
 
             if (_current is null or { IsFaulted: true }) _current = StartChromeAsync();
             return _current;
@@ -175,8 +182,11 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         {
             return await creating.WaitAsync(OpenLimit, _clock.Provider, cancellationToken);
         }
-        catch (PlaywrightException exception) when (!chrome.Browser.IsConnected)
+        catch (PlaywrightException exception)
         {
+            if (!await chrome.HasEndedAsync()) throw Unavailable("The browser opened no page", exception);
+
+            Retire(chrome, "lost");
             throw new BrowserLostException(exception);
         }
         catch (TimeoutException exception)

@@ -7,11 +7,11 @@ namespace Flint.Features.Fetching.Browsing;
 /// Notes which Chromes run, so the next start ends those a killed Flint left behind. A note that can't be written
 /// costs that only, never a page.
 /// </summary>
-internal sealed partial class ChromeRecords(string folder, ILogger<ChromeRecords> logger)
+internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logger)
 {
     public static string DefaultFolder => Path.Combine(Path.GetTempPath(), "flint-chrome");
 
-    public void Add(ProcessIdentity chrome)
+    public virtual void Add(ProcessIdentity chrome)
     {
         var record = new ChromeRecord(chrome, ProcessIdentity.Current);
 

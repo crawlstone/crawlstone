@@ -16,9 +16,6 @@ internal sealed class BrowserRung(
 {
     private const long Megabyte = 1024 * 1024;
 
-    // Playwright tells of a closed page a moment before it tells of the end of Chrome
-    private static readonly TimeSpan EndNotice = TimeSpan.FromSeconds(1);
-
     public async Task<FetchedPage> FetchAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)
     {
@@ -130,19 +127,11 @@ internal sealed class BrowserRung(
         }
     }
 
-    private async Task<Exception> ExplainAsync(BrowserLease lease, PlaywrightException exception)
-    {
-        try
-        {
-            if (!lease.IsLost) await lease.Chrome.Ended.WaitAsync(EndNotice, clock.Provider);
-            return new BrowserLostException(exception);
-        }
-        catch (TimeoutException)
-        {
-            return new FlintException(
+    private static async Task<Exception> ExplainAsync(BrowserLease lease, PlaywrightException exception) =>
+        await lease.Chrome.HasEndedAsync()
+            ? new BrowserLostException(exception)
+            : new FlintException(
                 new FlintError(ErrorCode.Unprocessable, "The page could not be read in the browser"), exception);
-        }
-    }
 
     private static FlintException Crashed(Uri url) =>
         new(new FlintError(ErrorCode.Unprocessable, $"The page of {url.IdnHost} crashed the browser's tab"));

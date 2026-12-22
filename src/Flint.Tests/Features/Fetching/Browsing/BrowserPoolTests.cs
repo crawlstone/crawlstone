@@ -125,6 +125,48 @@ public class BrowserPoolTests : BrowserPoolTestBase
     }
 
     [Fact]
+    public async Task Given_A_Chrome_That_Ends_While_It_Starts_The_Next_One_Takes_Its_Place()
+    {
+        // Arrange
+        var log = new RetirementLog();
+        var records = new DeadlyRecords(FolderOf("deadly"), log, Ct);
+        var pool = PoolWith(TestChrome.Path, records, log);
+
+        // Act
+        using var lease = await pool
+            .LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct)
+            .WaitAsync(Timeouts.Fetch, Clock.Provider, Ct);
+
+        var isLost = lease.IsLost;
+        lease.Dispose();
+        await pool.StopAsync(CancellationToken.None);
+
+        // Assert
+        isLost.Should().BeFalse();
+        lease.Chrome.Identity.Should().NotBe(records.Killed);
+    }
+
+    // The moment between the end of Chrome and the word of it is short, so there are several rounds
+    [Fact]
+    public async Task Given_A_Chrome_That_Is_Gone_But_Still_Reads_Connected_The_Page_Hears_That_It_Is_Lost()
+    {
+        // Arrange
+        var failures = new List<Exception>();
+
+        // Act
+        for (var round = 0; round < 6; round++)
+        {
+            using var lost = await LeaseAsync();
+            Crash(lost);
+            if (await FailureOfLeaseAsync() is { } failure) failures.Add(failure);
+        }
+
+        // Assert
+        failures.Should().NotBeEmpty();
+        failures.Should().AllBeOfType<BrowserLostException>();
+    }
+
+    [Fact]
     public async Task Given_A_Page_That_Can_Not_Be_Closed_Its_Chrome_Is_Killed()
     {
         // Arrange
@@ -211,5 +253,18 @@ public class BrowserPoolTests : BrowserPoolTestBase
         // Assert
         environment.Should().Contain("PATH=");
         environment.Should().NotContain(Secret);
+    }
+
+    private async Task<Exception?> FailureOfLeaseAsync()
+    {
+        try
+        {
+            using var lease = await LeaseAsync();
+            return null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return exception;
+        }
     }
 }
