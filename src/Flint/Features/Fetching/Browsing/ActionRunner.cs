@@ -14,6 +14,10 @@ internal sealed class ActionRunner(
 
     private const int MostQuoted = 100;
 
+    // As Playwright and Chrome put it
+    private static readonly string[] BadSelector =
+        ["parsing css selector", "parsing selector", "Malformed selector", "not a valid selector"];
+
     // It finds what Playwright waits for, in open shadow roots too, and leaves the page alone when it does not
     private const string Scroll =
         """
@@ -329,7 +333,7 @@ internal sealed class ActionRunner(
         if (exception.Message.Contains("Unknown key"))
             return Failure(index, action, "names a key the browser does not know");
 
-        if (exception.Message.Contains("parsing selector") || exception.Message.Contains("not a valid selector"))
+        if (BadSelector.Any(exception.Message.Contains))
         {
             var message = $"{NameOf(index, action)} has a selector that is not valid CSS.";
 

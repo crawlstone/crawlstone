@@ -1,5 +1,6 @@
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Features.ApiKeys.Support;
+using System.Buffers.Binary;
 using System.Text.Json.Nodes;
 using Alba;
 using Flint.Features.ApiKeys;
@@ -127,6 +128,116 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
 
         // Assert
         result.Markdown.Should().Contain("Closed 1 2 3 4 5");
+    }
+
+    [Fact]
+    public async Task Given_Directions_And_Amounts_The_Element_Moves_By_Them()
+    {
+        // Arrange
+        var where = new ScriptAction { Source = "document.getElementById('box').scrollTop" };
+        var request = With(
+            ActionSite(),
+            new ScrollAction { Selector = "#box", Amount = new ScrollAmount(ScrollUnit.Pixels, 120) },
+            where,
+            new ScrollAction
+            {
+                Selector = "#box",
+                Direction = ScrollDirection.Up,
+                Amount = new ScrollAmount(ScrollUnit.Pixels, 50)
+            },
+            where,
+            new ScrollAction { Selector = "#box" },
+            where);
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).Should().Equal(120, 70, 170);
+    }
+
+    [Fact]
+    public async Task Given_A_Focused_Element_Typing_Without_A_Selector_Goes_There()
+    {
+        // Arrange
+        var request = With(
+            ActionSite(),
+            new ClickAction { Selector = "#name" },
+            new TypeAction { Text = "Anna" },
+            new PressAction { Key = "Backspace" },
+            new ScriptAction { Source = "document.getElementById('name').value" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("Ann");
+    }
+
+    [Fact]
+    public async Task Given_A_Picture_In_Another_Size_The_Page_Has_Its_Own_Again()
+    {
+        // Arrange
+        var width = new ScriptAction { Source = "innerWidth" };
+        var shot = new ScreenshotAction { Viewport = new Viewport(500, 400) };
+
+        // Act
+        var result = await ScrapeAsync(With(ActionSite(), width, shot, width));
+
+        // Assert
+        var picture = await ReadFileAsync(result.Actions!.Screenshots[0]);
+        BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(16)).Should().Be(500);
+        BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(20)).Should().Be(400);
+        var widths = result.Actions.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
+        widths[1].Should().Be(widths[0]);
+        widths[0].Should().BeGreaterThan(500);
+    }
+
+    [Fact]
+    public async Task Given_A_Key_The_Browser_Does_Not_Know_The_Request_Fails()
+    {
+        // Arrange
+        var request = With(ActionSite(), new PressAction { Key = "NoSuchKey" });
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be("actions[0] (press) names a key the browser does not know.");
+    }
+
+    [Theory]
+    [InlineData("click")]
+    [InlineData("scroll")]
+    public async Task Given_A_Selector_That_Is_No_Css_The_Request_Is_Refused(string type)
+    {
+        // Arrange
+        PageAction action = type == "click"
+            ? new ClickAction { Selector = "a[" }
+            : new ScrollAction { Selector = "a[" };
+
+        // Act
+        var scrape = () => ScrapeAsync(With(ActionSite(), action));
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.InvalidRequest);
+        error.Message.Should().Be($"actions[0] ({type} `a[`) has a selector that is not valid CSS.");
+    }
+
+    [Fact]
+    public async Task Given_A_Click_To_A_Page_Robots_Txt_Closes_On_Another_Host_The_Request_Is_Refused()
+    {
+        // Arrange
+        var other = Fixture.Site.NewHost().Robots("User-agent: *\nDisallow: /");
+        var leave = new ScriptAction { Source = $"location.href = '{other.Url("/")}'" };
+
+        // Act
+        var scrape = () => ScrapeAsync(With(ActionSite(), leave));
+
+        // Assert
+        await scrape.Assert.FailsWithAsync(ErrorCode.RobotsDenied);
+        other.Paths.Should().Equal("/robots.txt");
     }
 
     [Fact]

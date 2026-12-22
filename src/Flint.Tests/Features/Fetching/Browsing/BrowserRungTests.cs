@@ -312,4 +312,21 @@ public class BrowserRungTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         TextOf(page).Should().Contain("<p id=\"count\">100</p>");
     }
+
+    [Fact]
+    public async Task Given_Results_That_Fit_Alone_But_Not_Together_The_Page_Is_Refused()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var script = new ScriptAction { Source = "'x'.repeat(600000)" };
+        var alone = PageAt(host.Url("/"), needs => needs with { Actions = [script] });
+        var together = PageAt(host.Url("/"), needs => needs with { Actions = [script, script] });
+
+        // Act
+        var page = await LoadAsync(alone);
+
+        // Assert
+        page.Actions!.Scripts.Should().ContainSingle();
+        await Loading(together).Assert.FailsWithAsync(ErrorCode.TooLarge);
+    }
 }
