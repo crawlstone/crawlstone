@@ -154,6 +154,8 @@ objects. `ScrapeResult` holds bytes only as blob tokens.
 
 ## 4. API keys and rate limits
 
+> **The code differs:** keys are not kept in memory, each request reads them (D24).
+
 **Commands:** `IssueApiKey(Name, RequestsPerMinute?, ExpiresAt?)`, `RenameApiKey`, `ChangeApiKeyLimit`,
 `RotateApiKey(Id, Grace = 24 h)`, `RevokeApiKey`. Issue and rotate return the clear key once, never through an event
 or a log.
@@ -178,6 +180,8 @@ first); queued time counts against the request's timeout.
 
 ### 5.1 Routes
 
+> **The code differs:** `/v2/parse` is not built and answers 404.
+
 | Route | Maps to | Notes |
 |---|---|---|
 | POST `/v2/scrape` | `IScraper` | `{ success, data }` |
@@ -192,6 +196,9 @@ first); queued time counts against the request's timeout.
 | any other `/v2/*` | | 404 `{ success: false, error: "Flint does not support this endpoint" }` |
 
 ### 5.2 Shapes and defaults
+
+> **The code differs:** `zeroDataRetention` keeps the page out of the cache and warns, it is not ignored silently
+> (D46).
 
 - **Reader.** `CompatJson` reads the body itself with its own options: unknown fields are ignored (the SDK sends
   `origin`), `formats`, `parsers`, `sources` and `categories` mix strings and objects, `webhook` is a string or an
@@ -237,6 +244,8 @@ in the transaction that starts the job; a unique violation loads the existing jo
 with a header, 10 s without one.
 
 ## 6. Edge cases
+
+> **The code differs:** `Bearer` counts in any casing (D22).
 
 - `Authorization: Bearer` with another scheme's casing, surrounding spaces, or a key from Firecrawl (`fc-…`): 401 with a
   message that names no detail.

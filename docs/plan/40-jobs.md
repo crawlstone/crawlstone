@@ -23,6 +23,9 @@ record as stored JSON; a new optional field must keep old events readable.
 
 ## 2. How a job runs
 
+> **The code differs:** `JobCancellation` became `RunningPages`, and long waits have a queue of their own, `job-pages-
+> waiting`.
+
 ```
 StartCrawl / StartBatch ─► transaction: JobStarted, JobProgress, first JobPages ─► dispatch window
                                                                                      │ ScrapeJobPage(JobId, PageId), durable
@@ -78,6 +81,9 @@ most, inserted with Marten bulk insert in the start transaction.
 
 ## 4. Crawl
 
+> **The code differs:** the public suffix list is a file in `Infrastructure/Urls/Suffixes`, without the package
+> Nager.PublicSuffix.
+
 | Option | Meaning |
 |---|---|
 | `limit` | pages dispatched at most, the start page included. Discovery stops inserting once `Discovered` reaches it. |
@@ -109,6 +115,8 @@ port removed, dot segments resolved, percent-encoding normalized (unreserved dec
 as different URLs in the request but as **the same key** within one job and in map results.
 
 ## 6. Map
+
+> **The code differs:** the map stands in `Features/Mapping`.
 
 `SiteMapper`: sitemap discovery (`Sitemap:` lines of robots.txt, then `/sitemap.xml`, `/sitemap_index.xml`), plus the
 links of the start page, plus URLs known from cached pages of the host when `useCache`. Steps run in parallel inside
@@ -143,6 +151,9 @@ other formats or filters hits it too.
 
 ## 8. Webhooks
 
+> **The code differs:** events are rows (`WebhookDelivery`) with a sender of their own, not messages on a queue
+> `webhooks` (D103).
+
 - `JobWebhook` in the request. Events: `started`, `page`, `completed`, `failed`. Messages go through the outbox in the
   transaction of the change they tell about: `DeliverWebhook(JobId, Event, PageId?, DeliveryId)` on the durable queue
   `webhooks` (4 parallel).
@@ -160,6 +171,8 @@ other formats or filters hits it too.
   delivery is queued.
 
 ## 9. Edge cases
+
+> **The code differs:** a page that was cut off runs again only without actions, and three times at most.
 
 - Cancel while the last page completes: the lock decides; the later one is a no-op. Never two final events.
 - A crawl whose limit is reached while pages are open: discovery stops, open pages finish.

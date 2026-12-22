@@ -22,6 +22,9 @@ R-engine. Decisions of this plan carry an id, P1 to P20 (§10).
 
 ## 3. Architecture
 
+> **The code differs:** The host is built; `docs/bootstrap.md` no longer describes a skeleton. The map has a feature
+> of its own, `Features/Mapping`.
+
 One web host, `src/Flint` (.NET 11, C# 14), with vertical slices in `Features/<Feature>/`, each registered by its own
 `Add<Feature>()`. Tests in `src/Flint.Tests`. The skeleton exists: `docs/bootstrap.md` says what, and the repository's
 `CLAUDE.md` holds the house rules. Where a name in this plan differs from the skeleton's, the skeleton wins.

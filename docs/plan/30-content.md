@@ -49,6 +49,9 @@ Input HTML over 20 MB is `too_large`; DOM depth over 512 is flattened before rec
 
 ## 4. Main content
 
+> **The code differs:** SmartReader is gone, and with it the candidate Readable. Marked, Stripped and the cleaned body
+> are left (`MainContent/MainContentRule.cs`).
+
 Only with `MainOnly` and without `Include`. Three candidates:
 
 1. **Marked:** the largest of `main`, `[role=main]`, `article` (all top-level articles joined), `#content`, `.content`
@@ -68,6 +71,8 @@ front when the chosen part lacks it and the title matches it.
 The thresholds are constants of `MainContentRule` with a table of tests; the corpus decides on changes.
 
 ## 5. Markdown
+
+> **The code differs:** `sup` and `sub` become Unicode signs where there are some (`Markdown/RaisedText.cs`).
 
 `MarkdownWriter`: ReverseMarkdown 6.5 in GitHub flavor, configured as in `research/engine.md` §3 (`Tags.Unknown =
 Bypass`, cell lists inline, line starts escaped). Two hooks close its gaps: **`MarkdownPreparation`** rewrites the DOM
@@ -107,6 +112,9 @@ trimmed, entity-decoded and cut at 2,000 characters.
 
 ## 7. Documents
 
+> **The code differs:** PDF and Word files are read in a process of their own (`Documents/DocumentProcess.cs`), not on
+> a scheduler in the host.
+
 **PDF (PdfPig).** Words → lines → blocks with the layout analysis pieces named in `research/engine.md` §4 (never
 `page.Text`), reading order by detection of columns.
 
@@ -134,6 +142,8 @@ absent with a warning, `links` come from annotations and relationships.
 With `documents.parse = false` a document answers `unprocessable` naming its content type.
 
 ## 8. LLM: JSON and summary (`Features/Extraction`)
+
+> **The code differs:** answers are checked by `Schemas/SchemaValidator.cs`, not by NJsonSchema.
 
 ```csharp
 public interface IPageExtractor

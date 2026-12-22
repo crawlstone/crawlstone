@@ -15,6 +15,8 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 
 ## 2. Design system and shell (slice of its own)
 
+> **The code differs:** all of this is built, and the placeholder pages have been replaced.
+
 - **Exists from bootstrap** (`docs/bootstrap.md`, Components): tokens, fonts, Button, IconButton, Icon, Spinner,
   Skeleton, StatusDot, Logo, Input, FormField, Dialog, Sheet, Toast, Tooltip, DataTable, EmptyState, Sidebar, the
   shell with theme and sign-out, access documents, placeholders per page. This slice completes and hardens it.
@@ -46,6 +48,9 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 References: shadcn/ui for components, Linear and Vercel for the shell.
 
 ## 3. Shared page rules
+
+> **The code differs:** the demo data stands in `Features/*/Demo` and is written with `--seed-demo=true`; there is no
+> `tools/demo-data`.
 
 - **Live data.** `ILiveFeed`: an in-process publisher with topics (`requests`, `jobs`, `job:{id}`, `settings`). Pages
   subscribe in `OnInitializedAsync`, coalesce to at most one render per 500 ms, unsubscribe in `DisposeAsync`. New

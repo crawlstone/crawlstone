@@ -32,6 +32,9 @@ are `FlintException`s with the network codes of `10-api-and-compat.md` §1.1.
 
 ## 2. Ladder
 
+> **The code differs:** a blocked `ProxyHttp` goes on to `ProxyBrowser` when no browser was tried
+> (`Ladder/LadderPlanner.cs`).
+
 `LadderPlanner` is a pure function of the request, the host profile, the proxy state and the attempts so far. It
 returns the next rung or "stop".
 

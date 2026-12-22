@@ -27,6 +27,9 @@ needs its own certificate and mirror: `docs/bootstrap.md`, Open points.
 
 ### 3.1 Mechanism (P9)
 
+> **The code differs:** the overlay is `Infrastructure/Settings/SettingsOverlay` behind `IOptionsMonitor<T>`, not a
+> configuration source (D16).
+
 ```csharp
 [RuntimeSettings("Fetching", Order = 10)]
 public sealed class FetchingOptions
@@ -70,6 +73,8 @@ public sealed class FetchingOptions
 A new bootstrap setting also gets its line in `.env.example`.
 
 ### 3.3 Runtime settings
+
+> **The code differs:** settings were added since; `.env.example` and the page Settings have them all.
 
 | Section | Settings (default) |
 |---|---|

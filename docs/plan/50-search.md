@@ -74,6 +74,8 @@ Request timeout 6 s. `80-ops.md` §2 has the service.
 
 ## 6. Compat mapping
 
+> **The code differs:** Serper gets the country of `location` alone (D111).
+
 - `sources` strings or objects; `limit` applies per source; `tbs` `qdr:h|d|w|m|y` and `cdr:1,cd_min,cd_max` map to
   `timeRange` (hour becomes day with a warning on SearXNG); `sbd:1` sorts by date where dates exist; `location` is
   passed on to Serper and otherwise only used for its country.
