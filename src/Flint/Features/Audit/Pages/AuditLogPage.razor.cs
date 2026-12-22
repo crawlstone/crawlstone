@@ -28,6 +28,8 @@ public sealed partial class AuditLogPage : IDisposable
 
     private bool _loadingOlder;
 
+    private ElementReference _content;
+
     [Inject]
     private IAuditReader Log { get; set; } = null!;
 
@@ -116,6 +118,13 @@ public sealed partial class AuditLogPage : IDisposable
         {
             _failed = true;
         }
+    }
+
+    // The button goes away with the next render, so the focus moves to what holds the content before that
+    private async Task RetryAsync()
+    {
+        await _content.FocusAsync();
+        await ReloadAsync();
     }
 
     private async Task LoadOlderAsync()

@@ -2,7 +2,7 @@
 
 <PageHeader Title="Audit log" />
 
-<div class="audit">
+<div class="audit" tabindex="-1" @ref="_content">
     <div class="audit-filters" role="search" aria-label="Filter the audit log">
         <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
                 Items="Ranges" ItemText="RangeLabel" Label="Time range" />
@@ -20,7 +20,7 @@
     {
         <EmptyState Icon="IconName.TriangleExclamationPoint"
                     Text="The audit log couldn't be read. Try again in a moment." role="alert">
-            <Action><Button Variant="ButtonVariant.Outline" OnClick="ReloadAsync">Try again</Button></Action>
+            <Action><Button Variant="ButtonVariant.Outline" OnClick="RetryAsync">Try again</Button></Action>
         </EmptyState>
     }
     else if (_entries is null)
@@ -66,12 +66,21 @@
                                 <details class="audit-changes">
                                     <summary>What changed<span class="sr-only">: @entry.Action</span></summary>
                                     <dl>
+                                        @{
+                                            var isNew = AuditWords.IsNew(entry);
+                                        }
                                         @foreach (var change in entry.Changes)
                                         {
                                             <dt>@change.Label</dt>
                                             @if (change.IsSecret)
                                             {
                                                 <dd>Changed. Secret values are never kept.</dd>
+                                            }
+                                            else if (isNew)
+                                            {
+                                                <dd class="audit-value">
+                                                    @AuditWords.ValueOf(entry.Area, change.New)
+                                                </dd>
                                             }
                                             else
                                             {

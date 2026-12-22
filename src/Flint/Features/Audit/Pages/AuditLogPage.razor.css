@@ -5,6 +5,11 @@
     max-inline-size: var(--sheet-width-lg);
 }
 
+/* Focused by a script, it is no control, so it shows no ring */
+.audit:focus-visible {
+    outline: none;
+}
+
 .audit-filters {
     display: flex;
     flex-wrap: wrap;
@@ -18,7 +23,8 @@
 
 .audit-day h2 {
     position: sticky;
-    inset-block-start: 0;
+    /* Sticky counts from inside the shell's padding, where rows would show above the heading */
+    inset-block-start: calc(-1 * var(--space-8));
     margin: 0;
     padding-block: var(--space-2);
     background: var(--background);
@@ -83,6 +89,13 @@
 .audit-side {
     color: var(--muted-foreground);
     margin-inline-end: var(--space-2);
+}
+
+/* The shell's padding below 768 px */
+@media (max-width: 767.98px) {
+    .audit-day h2 {
+        inset-block-start: calc(-1 * var(--space-6));
+    }
 }
 
 .audit ::deep .audit-older {

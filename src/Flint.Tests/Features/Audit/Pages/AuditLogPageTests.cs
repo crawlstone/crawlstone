@@ -3,6 +3,7 @@ using Flint.Features.Audit;
 using Flint.Features.Audit.Pages;
 using Flint.Tests.Features.Audit.Support;
 using Microsoft.AspNetCore.Components;
+using Flint.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -113,6 +114,7 @@ public class AuditLogPageTests : ComponentTestBase
         // Arrange
         _log.Failure = new TimeoutException();
         var cut = Render<AuditLogPage>();
+        var content = cut.Find(".audit").ReferenceId;
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("The audit log couldn't be read."));
         _log.Failure = null;
 
@@ -121,6 +123,43 @@ public class AuditLogPageTests : ComponentTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("Nothing was changed yet."));
+        JSInterop.FocusedReferenceId.Should().Be(content);
+    }
+
+    [Fact]
+    public void Given_Something_New_Its_Values_Show_Alone()
+    {
+        // Arrange
+        var entry = Entry(1, Now, "Anna", "issued the key Outreach") with
+        {
+            Changes = [new AuditChange("Limit", null, "Default"), new AuditChange("Expires", null, "Never")]
+        };
+        _log.Entries.Add(entry);
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("dd").Should().HaveCount(2));
+        cut.FindAll("dd").Select(value => value.TextContent.Trim()).Should().Equal("Default", "Never");
+    }
+
+    [Fact]
+    public void Given_An_Old_Entry_With_The_Providers_Enum_Name_It_Reads_As_The_Provider_Is_Written()
+    {
+        // Arrange
+        var entry = Entry(1, Now, "Anna", "changed Search") with
+        {
+            Changes = [new AuditChange("Provider order", "SearXng\nBrave", "Brave")]
+        };
+        _log.Entries.Add(entry);
+
+        // Act
+        var cut = Render<AuditLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.FindAll("dd").Should().HaveCount(1));
+        cut.Find(".audit-value").TextContent.Should().Contain("SearXNG\nBrave");
     }
 
     [Fact]
