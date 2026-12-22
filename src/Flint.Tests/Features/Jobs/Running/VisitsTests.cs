@@ -105,6 +105,27 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => suspect);
     }
 
+    [Fact]
+    public async Task Given_A_Visit_That_Many_End_At_Once_Its_Start_Is_Taken_Back_Once()
+    {
+        // Arrange
+        var id = await StartAsync(Batch(NewSite().Url("/a")));
+        await WaitForEndAsync(id);
+        var work = await WorkOfAsync(id);
+        var visit = await Service<Visits>()
+            .EnterAsync(work, work.Page.Url, new RequestOptions(), isAlone: false, Ct);
+        var before = await PagesOfAsync(id);
+
+        // Act
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(number => Task.Run(
+            () => number % 2 == 0 ? visit.LeaveSiteAsync() : visit.DisposeAsync().AsTask(), Ct)));
+        var after = await PagesOfAsync(id);
+
+        // Assert
+        after[0].Starts.Should().Be(0);
+        before[0].Starts.Should().Be(1);
+    }
+
     // The pages that run once another one wants to, which leaves again
     private static async Task<int> CountWithAnotherAsync(PageSlots slots)
     {

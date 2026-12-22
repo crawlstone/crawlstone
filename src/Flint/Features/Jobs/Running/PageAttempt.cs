@@ -5,8 +5,13 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Jobs.Running;
 
-/// <summary>One scrape of a page, and whether another one could run its actions a second time.</summary>
-internal sealed class PageAttempt(IScraper scraper, NetworkClock clock, ScrapeRequest request, Caller caller)
+/// <summary>
+/// One scrape of a page within its visit, and whether another one could run its actions a second time. The visit ends
+/// early when only a language model is still to come.
+/// </summary>
+internal sealed class PageAttempt(
+    IScraper scraper, NetworkClock clock, ScrapeRequest request, Caller caller, Visit visit)
+    : IScrapeSteps
 {
     // On top of the request's own timeout, for a scrape that doesn't keep to it
     private static readonly TimeSpan Margin = TimeSpan.FromSeconds(60);
@@ -17,29 +22,32 @@ internal sealed class PageAttempt(IScraper scraper, NetworkClock clock, ScrapeRe
 
     private Task _scrape = Task.CompletedTask;
 
+    private CancellationTokenSource? _limit;
+
     public bool HasActions => request.Browser.Actions.Count > 0;
+
+    private TimeSpan Longest => TimeSpan.FromMilliseconds(request.Request.TimeoutMs) + Margin;
 
     public async Task<ScrapeResult> RunAsync(CancellationToken cancellationToken)
     {
-        var limit = TimeSpan.FromMilliseconds(request.Request.TimeoutMs) + Margin;
-        using var deadline = new Deadline(limit, clock, cancellationToken);
+        using var limit = new CancellationTokenSource(Longest, clock.Provider);
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, cancellationToken);
+        _limit = limit;
 
         try
         {
-            var scrape = scraper.ScrapeAsync(request, caller, _progress, steps: null, deadline.Token);
+            var scrape = scraper.ScrapeAsync(request, caller, _progress, this, ending.Token);
             _scrape = scrape;
 
             // Without the wait a scrape that ignores its token would hold the page, and with it the job, for good
-            return await scrape.WaitAsync(deadline.Token);
-        }
-        catch (OperationCanceledException) when (deadline.HasPassed)
-        {
-            throw new FlintException(new FlintError(ErrorCode.Timeout, "The page didn't come to an end."));
+            return await scrape.WaitAsync(ending.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // Nobody asked for it, and a cancelled message comes back without end
-            throw new InvalidOperationException("The scrape cancelled itself.", exception);
+            // Else nobody asked for it, and a cancelled message comes back without end
+            throw limit.IsCancellationRequested
+                ? new FlintException(new FlintError(ErrorCode.Timeout, "The page didn't come to an end."))
+                : new InvalidOperationException("The scrape cancelled itself.", exception);
         }
     }
 
@@ -52,4 +60,22 @@ internal sealed class PageAttempt(IScraper scraper, NetworkClock clock, ScrapeRe
 
         return _progress.HasBegun || !_scrape.IsCompleted;
     }
+
+    async ValueTask IScrapeSteps.LeaveSiteAsync()
+    {
+        await visit.LeaveSiteAsync();
+
+        // The model is busy with other pages now, for which this one must not fail
+        EndAfter(Timeout.InfiniteTimeSpan);
+    }
+
+    void IScrapeSteps.BeginModel()
+    {
+        visit.LeaveRoom();
+        EndAfter(Longest);
+    }
+
+#pragma warning disable RS0030 // The source was built with the clock's provider, whose time it goes by
+    private void EndAfter(TimeSpan time) => _limit!.CancelAfter(time);
+#pragma warning restore RS0030
 }

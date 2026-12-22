@@ -11,7 +11,7 @@ namespace Flint.Features.Jobs.Running;
 
 internal sealed class PageRunner(
     RunningPages running, HostPace pace, Visits visits, PageActions actions, JobRequests requests, IScraper scraper,
-    CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock,
+    ModelFormats models, CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock,
     ShutdownSignal shutdown)
     : IPageRunner
 {
@@ -80,17 +80,18 @@ internal sealed class PageRunner(
         return true;
     }
 
-    // For its host or for its job, and longer than the pages ahead of it take
+    // For its host, its job or a language model, and longer than the pages ahead of it take
     private async Task<bool> HasToWaitAsync(
         PageWork work, ScrapeRequest request, CancellationToken cancellationToken) =>
-        RestOf(work) > TimeSpan.Zero || await pace.IsSlowAsync(request.Url, request.Request, cancellationToken);
+        RestOf(work) > TimeSpan.Zero
+        || models.AskModel(request.Formats)
+        || await pace.IsSlowAsync(request.Url, request.Request, cancellationToken);
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, shutdown.Stopping);
-        await using var visit = await visits.EnterAsync(
-            work, request.Url, request.Request, work.IsSuspect, waiting.Token);
-        var attempt = new PageAttempt(scraper, clock, request, work.Caller);
+        await using var visit = await EnterAsync(work, request, waiting.Token);
+        var attempt = new PageAttempt(scraper, clock, request, work.Caller, visit);
 
         // Another instance has begun with them, and finishes the page
         if (attempt.HasActions && !await actions.TryClaimAsync(work.Page.Id, cancellationToken)) return;
@@ -108,6 +109,15 @@ internal sealed class PageRunner(
 
         await FinishAsync(work, outcome, cancellationToken);
         visit.Settle();
+    }
+
+    private Task<Visit> EnterAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
+    {
+        var (url, transport) = (request.Url, request.Request);
+
+        return models.AskModel(request.Formats)
+            ? visits.EnterForModelAsync(work, url, transport, work.IsSuspect, cancellationToken)
+            : visits.EnterAsync(work, url, transport, work.IsSuspect, cancellationToken);
     }
 
     private async Task<PageOutcome> ReleaseAsync(PageWork work, PageOutcome outcome)
