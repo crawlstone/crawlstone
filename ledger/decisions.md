@@ -1098,6 +1098,6 @@ open and nobody owned:
 
 ## F22 landed, F15's second part (2026-12-22, 23:52 UTC)
 
-- M4 to M6 are closed, and so is "Printing failed": it was a fault of the product, `PagePrinter` prints the page that came. All findings of S29B that need code
-  are on main now. The full suite on `e552a0a3` with F22 was green: 6,708 tests, 21 skipped.
+- M4 to M6 are closed, and so is "Printing failed": it was a fault of the product, `PagePrinter` prints the page that came. Of the findings of S29B that need
+  code, only U3 (the blank request log, S28D) is still open. The full suite on `e552a0a3` with F22 was green: 6,708 tests, 21 skipped.
 - Left so: a half-written Next.js page, whose data are strings within strings, passes as whole. None was seen; S29 keeps an eye on it.
