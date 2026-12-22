@@ -38,6 +38,23 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Climb_To_The_Browser_It_Is_Counted_With_Its_Reason()
+    {
+        // Arrange
+        using var recorder = new EscalationRecorder();
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(App()))
+            .Answer("/static", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        await FetchAsync(host.Url("/static"));
+        await FetchAsync(host.Url("/"));
+
+        // Assert
+        recorder.Climbs.Should().Equal("http needsscript");
+    }
+
+    [Fact]
     public async Task Given_A_Page_With_Its_Text_In_The_Script_The_Browser_Gets_It_And_The_Host_Is_Not_Remembered()
     {
         // Arrange
