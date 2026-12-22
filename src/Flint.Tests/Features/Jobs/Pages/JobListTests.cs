@@ -82,10 +82,11 @@ public class JobListTests(JobListFixture fixture) : TestBase(fixture), IClassFix
     public async Task Given_Pages_Read_Without_Their_Actions_The_Row_Has_The_Warning(JobStatus status)
     {
         // Arrange
-        var jobs = await StoreAsync(NewJob(status) with { WithoutActions = 2 }, NewJob());
+        var isRunning = status is JobStatus.Running;
+        var jobs = await StoreAsync(NewJob(status) with { WithoutActions = isRunning ? 0 : 2 }, NewJob());
         await using (var session = NewSession())
         {
-            session.Store(ProgressOf(jobs[0]) with { WithoutActions = 2 });
+            session.Store(ProgressOf(jobs[0]) with { WithoutActions = isRunning ? 2 : 0 });
             await session.SaveChangesAsync(Ct);
         }
 

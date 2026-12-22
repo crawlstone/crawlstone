@@ -543,6 +543,7 @@ public class JobDetailPageTests : ComponentTestBase
         cut.WaitForElement(".job-warnings", Timeouts.Render);
         Text(cut, ".job-warnings").Should().Be("1 page was read without the actions.");
         cut.FindAll(".job-warnings details").Should().BeEmpty();
+        Text(cut, "[aria-live=polite]").Should().Be("Warning: 1 page was read without the actions.");
     }
 
     [Fact]

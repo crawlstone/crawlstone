@@ -245,12 +245,13 @@ public sealed partial class JobDetailPage : IDisposable
         }
     }
 
-    // Said when the job ends or passes a quarter, not for each page
+    // Said when the job ends, passes a quarter or gets its first warning, not for each page
     private void Announce(JobDetails? before, JobDetails now)
     {
         if (before is null) return;
 
         if (before.Status != now.Status) _announcement = ProgressWords.Of(now);
+        else if (before.Warnings.Count == 0 && now.Warnings.Count > 0) _announcement = $"Warning: {now.Warnings[0]}";
         else if (now.IsRunning && QuarterOf(now) > QuarterOf(before)) _announcement = ProgressWords.Of(now);
     }
 
