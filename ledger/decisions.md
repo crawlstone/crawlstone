@@ -921,3 +921,14 @@ three builders run here. Paths under `Features/ApiKeys/Pages/`.
 - **D123.** Confirmed: `www.` counts as the same site for actions. Owner calls 20 and 21 for the other two defaults.
 - **D124 → S28.** A crawl says in a warning how many off-site pages were read without their actions. After a click or a script a page that leaves by
   itself takes later typing along: into the docs (S30), with D102. `PageFetcherTests.Given_A_Site_That_Never_Answers...` was red twice under load.
+
+## Second UX look at S26 (2026-12-22)
+
+UX26-1 to 8 are closed. BLOCK, on a new crash. A small run in the same worktree fixes UX26-9 and 10; when its double clicks on the running app and the
+bUnit tests hold, S26 lands without a third look.
+
+- **UX26-9, high.** A double click on "Add proxy", or Escape while the answer is on its way, ends the page: the focus goes to a field that is gone. Once
+  a sheet has closed or its save has succeeded, nothing more is sent and nothing focused. Test: a second save, and an answer after the sheet closed.
+- **UX26-10.** A double click on "Import" imports once. The same check for Test, Save, Disable and Remove.
+- **D125 → S28.** The third page in a row that breaks on a double click (S22, S23, S26). S28 makes it the components' matter: a button or form whose
+  action runs or has succeeded starts it no second time, and a focus on an element that is gone never ends the circuit. With a convention test.

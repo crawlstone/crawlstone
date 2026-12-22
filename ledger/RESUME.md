@@ -140,12 +140,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-22)
 
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, S22, S29A, F1 to F12. All reviewed. F13 has landed
-  too (`77719f5^..2ca2706`, risky, high) and waits for its reviewer, which goes after the second UX look at S26.
+  too (`77719f5^..2ca2706`, risky, high) and waits for its reviewer, which goes after the last fixes of S26.
 - S23 in slot 3: UX23-9 to 12 fixed. D121 and UX23-13 in a small run once F13 has landed; then rebase, whole suite, land without a third UX look, then
   its code reviewer (feature, medium).
-- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX26-1 to 8 fixed (`c9b2cac`); then a second UX
-  look, land, and its code reviewer (risky, high).
-- Running: eleven slices with leads. Locally: the second UX look at S26.
+- S26 is handed back, open in slot 4 (`flint_s4`, ports 5140-5149), UX26-9 and 10 being fixed; then land without a
+  third UX look, and its code reviewer (risky, high).
+- Running: eleven slices with leads. Locally: the last fixes of S26.
 - S22 has landed and is reviewed: four high findings, F17.
 - S13 has **not** given up, whatever `remote.sh` says of a progress file: its lead waits for F13 with part 2. Leave it alone.
 - Next, locally: F15 after F13, F14 and S26. F14, F16, F17 and the rest have leads ("Slice leads"). S29A is done.
