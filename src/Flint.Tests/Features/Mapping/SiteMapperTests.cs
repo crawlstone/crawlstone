@@ -1,10 +1,12 @@
 using Flint.Features.Fetching;
 using Flint.Features.Mapping;
+using Flint.Features.Mapping.Discovery;
 using Flint.Features.Scraping.Caching;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Mapping.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Mapping;
 
@@ -329,9 +331,65 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         var result = await MapAsync(RequestOf(host) with { Search = "zirbe", Limit = 100_000 });
 
         // Assert
-        result.Links.Sum(link => link.Url.AbsoluteUri.Length).Should().BeInRange(20_000_000, 25_100_000);
+        result.Links.Sum(link => link.Url.AbsoluteUri.Length).Should().BeInRange(30_000_000, 40_000_000);
         result.Warnings.Should().Contain("The addresses of the site take too much room, so pages may be missing.");
         host.Paths.Should().NotContain("/maps/6");
+    }
+
+    [Fact]
+    public async Task Given_Many_Addresses_Of_Few_Pages_They_Take_No_Room()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost();
+        var padding = new string('x', 1_900);
+        host.Answer("/", SiteAnswers.Html("<a href=/linked>Zirbe</a>"));
+        host.Answer("/sitemap.xml", SitemapAnswers.Index("/1.xml", "/2.xml", "/3.xml"));
+        host.Answer("/1.xml", SitemapAnswers.Of(SitemapAnswers.Numbered($"/a?{padding}=", 10_000)));
+        host.Answer("/2.xml", SitemapAnswers.Of(SitemapAnswers.Numbered($"/b?{padding}=", 10_000)));
+        host.Answer("/3.xml", SitemapAnswers.Of(SitemapAnswers.Numbered($"/c?{padding}=", 10_000)));
+
+        // Act
+        var result = await MapAsync(RequestOf(host));
+
+        // Assert
+        PathsOf(result).Should().Equal("/a", "/b", "/c", "/", "/linked");
+        result.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Other_Maps_That_Fill_The_Room_The_Caller_Is_Told_To_Come_Back()
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<p>Zirbe"));
+        var room = Host.Services.GetRequiredService<AddressRoom>();
+        var taken = 0;
+        while (room.TryTake(1_000_000)) taken += 1_000_000;
+
+        // Act
+        Func<Task> map = () => MapAsync(RequestOf(host));
+        var error = await map.Assert.FailsWithAsync(ErrorCode.RateLimited);
+        room.Release(taken);
+
+        // Assert
+        error.RetryAfter.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Has_Moved_Where_A_Sitemap_Hangs_The_Cached_Pages_There_Count()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var moved = Fixture.Site.NewHost();
+        var host = Fixture.Site.NewHost().Answer("/", SiteAnswers.Redirect(moved.Url("/")));
+        moved.Answer("/", SiteAnswers.Html("<p>Zirbe"));
+        moved.Answer("/sitemap.xml", SiteAnswers.Held(never.Task, SitemapAnswers.Of("/b")));
+        await StoreAsync(moved.Url("/cached"));
+
+        // Act
+        var result = await MapAsync(RequestOf(host) with { TimeoutMs = 2_000 });
+
+        // Assert
+        PathsOf(result).Should().Equal("/", "/cached");
     }
 
     private async Task StoreAsync(Uri url)

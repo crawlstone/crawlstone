@@ -40,8 +40,8 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
         IEnumerable<FoundPage> Admitted(IEnumerable<Uri> urls) =>
             scope
                 .Admit(urls)
-                .Where(run.Share.TryTake)
-                .Select(url => new FoundPage(url, MapAddress.KeyOf(url), 0));
+                .Select(url => new FoundPage(url, MapAddress.KeyOf(url), 0))
+                .Where(page => run.Share.TryTake(page.Key, page.Url));
     }
 
     private sealed class FreeEntry : IAsyncDisposable

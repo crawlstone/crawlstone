@@ -32,17 +32,24 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         if (site is not null && !scope.Covers(scope.AddressOf(site)))
         {
             scope.Add(site);
-            var others = await ReadSitemapsAsync(run, site, scope);
-            var knownThere = await FindCachedAsync(run, site);
-            listed = listed.With(others);
+            var readingThere = ReadSitemapsAsync(run, site, scope);
+            var askingThere = FindCachedAsync(run, site);
+
+            await Task.WhenAll(readingThere, askingThere);
+            var listedThere = await readingThere;
+            var knownThere = await askingThere;
+            listed = listed.With(listedThere);
             known = [.. known, .. knownThere];
         }
 
-        var links = Collect(run, scope, new Sources(listed, start, known), cancellationToken);
+        // Before the links are put together, which takes a moment but misses nothing
+        var isLate = run.Deadline.HasPassed;
+        var sources = new Sources(listed, start, known, isLate);
+        var links = Collect(run, scope, sources, cancellationToken);
 
-        if (links.Count == 0 && FailureOf(run, start) is { } failure) throw new FlintException(failure);
+        if (links.Count == 0 && FailureOf(run, sources) is { } failure) throw new FlintException(failure);
 
-        return new MapFindings(links, WarningsOf(run, start, listed));
+        return new MapFindings(links, WarningsOf(run, sources));
     }
 
     private async Task<SitemapPages> ReadSitemapsAsync(MapRun run, Uri site, MapScope scope) =>
@@ -59,7 +66,7 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
     private static IReadOnlyList<MapLink> Collect(
         MapRun run, MapScope scope, Sources sources, CancellationToken cancellationToken)
     {
-        var (listed, start, known) = sources;
+        var (listed, start, known, _) = sources;
         var isLinked = run.Request.Sitemap is not SitemapMode.Only && start.HasLinks;
         var linked = isLinked
             ? StartPageReader.LinksOf(start.Result!, scope)
@@ -68,8 +75,8 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         // A sitemap has taken its room as it was read
         var others = linked
             .Concat(scope.Admit(known).Select(url => new MapLink(url, null, null, null)))
-            .Where(link => run.Share.TryTake(link.Url))
-            .Select(link => new FoundLink(link));
+            .Select(link => new FoundLink(link))
+            .Where(found => run.Share.TryTake(found.Key, found.Link.Url));
 
         var links = new LinkCollection();
 
@@ -82,21 +89,32 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         return links.Links;
     }
 
-    private static FlintError? FailureOf(MapRun run, StartPage start) =>
-        run.Deadline.HasPassed
-            ? new FlintError(ErrorCode.Timeout, $"No page of the site was found within {SecondsOf(run)} seconds.")
-            : start.Failure;
-
-    private static IReadOnlyList<string> WarningsOf(MapRun run, StartPage start, SitemapPages listed)
+    private static FlintError? FailureOf(MapRun run, Sources sources)
     {
+        if (sources.IsLate)
+            return new FlintError(ErrorCode.Timeout, $"No page of the site was found within {SecondsOf(run)} seconds.");
+
+        return run.Share.IsCrowdedOut
+            ? new FlintError(ErrorCode.RateLimited, "Other large maps take all the room. Try again in a minute.")
+            {
+                RetryAfter = TimeSpan.FromMinutes(1)
+            }
+            : sources.Start.Failure;
+    }
+
+    private static IReadOnlyList<string> WarningsOf(MapRun run, Sources sources)
+    {
+        var (listed, start, _, isLate) = sources;
         var isOnlySitemap = run.Request.Sitemap is SitemapMode.Only;
         var warnings = new List<string>();
 
         // Whatever else is missing is missing for that reason
-        if (run.Deadline.HasPassed)
+        if (isLate)
             return [$"The time of {SecondsOf(run)} seconds was over before everything was read."];
 
-        if (run.Share.IsUsed)
+        if (run.Share.IsCrowdedOut)
+            warnings.Add("Other large maps took all the room, so pages may be missing. Try again later.");
+        else if (run.Share.IsUsed)
             warnings.Add("The addresses of the site take too much room, so pages may be missing.");
         else if (!listed.IsComplete)
             warnings.Add("The site has more sitemaps than could be read, so pages may be missing.");
@@ -108,5 +126,5 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
 
     private static string SecondsOf(MapRun run) => $"{run.Request.TimeoutMs / 1_000.0:0.#}";
 
-    private sealed record Sources(SitemapPages Listed, StartPage Start, IReadOnlyList<Uri> Known);
+    private sealed record Sources(SitemapPages Listed, StartPage Start, IReadOnlyList<Uri> Known, bool IsLate);
 }
