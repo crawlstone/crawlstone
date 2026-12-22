@@ -42,13 +42,15 @@ internal static class StepResults
         {
             StepResult.Ok or StepResult.Empty or StepResult.EmptyFile => ProxyOutcome.Worked,
             StepResult.NeedsScript or StepResult.Download => ProxyOutcome.Worked,
+            StepResult.Unreachable when Has(report, ProxyFault.Suspect) => ProxyOutcome.Suspect,
             StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut => ProxyOutcome.SiteUnreachable,
-            StepResult.ProxyDown => IsWrongPassword(report) ? ProxyOutcome.WrongPassword : ProxyOutcome.Unreachable,
+            StepResult.ProxyDown when Has(report, ProxyFault.WrongPassword) => ProxyOutcome.WrongPassword,
+            StepResult.ProxyDown => ProxyOutcome.Unreachable,
             _ => null
         };
 
-    private static bool IsWrongPassword(AttemptReport report) =>
-        report.Failure is { } failure && NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword;
+    private static bool Has(AttemptReport report, ProxyFault fault) =>
+        report.Failure is { } failure && NetworkFailures.FaultOf(failure) == fault;
 
     private static bool IsProxied(FetchRung rung) => rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser;
 

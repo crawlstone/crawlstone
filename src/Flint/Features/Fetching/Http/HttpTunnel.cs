@@ -19,13 +19,22 @@ internal static class HttpTunnel
         var status = await ReadStatusAsync(proxy, cancellationToken);
         if (status is >= 200 and < 300) return;
 
-        throw status == (int)HttpStatusCode.ProxyAuthenticationRequired
-            ? WrongPassword()
-            : RefusedWith(status, target.Host);
+        throw status switch
+        {
+            0 => BrokenOff(null),
+            (int)HttpStatusCode.ProxyAuthenticationRequired => WrongPassword(),
+            _ => RefusedWith(status, target.Host)
+        };
     }
 
     public static FlintException Refused(string message, Exception? cause = null) =>
         Failure(new ProxyFaultException(ProxyFault.RefusedSite, message, cause));
+
+    public static FlintException Suspect(string message, Exception? cause) =>
+        Failure(new ProxyFaultException(ProxyFault.Suspect, message, cause));
+
+    public static FlintException BrokenOff(Exception? cause) =>
+        Suspect("The proxy took the connection and broke it off", cause);
 
     public static FlintException WrongPassword() =>
         Failure(new ProxyFaultException(ProxyFault.WrongPassword, "The proxy rejected the credentials"));

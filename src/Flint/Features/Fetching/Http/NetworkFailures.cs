@@ -37,9 +37,21 @@ internal static class NetworkFailures
     public static ProxyFault? FaultOf(FlintException failure) =>
         Chain(failure).OfType<ProxyFaultException>().FirstOrDefault()?.Fault;
 
+    /// <summary>What the proxy itself said, also where that only made it suspect.</summary>
+    public static ProxyFault? FaultBehind(FlintException failure) =>
+        Chain(failure).OfType<ProxyFaultException>().LastOrDefault()?.Fault;
+
     /// <summary>Whether another proxy would have reached the site for all we know.</summary>
     public static bool IsOfProxy(FlintException failure) =>
         FaultOf(failure) is ProxyFault.Unreachable or ProxyFault.WrongPassword;
+
+    /// <summary>Whether the proxy failed and most likely not over the site, so that another one may bring it.</summary>
+    public static bool IsLikelyOfProxy(FlintException failure) =>
+        IsOfProxy(failure) || FaultOf(failure) is ProxyFault.Suspect;
+
+    /// <summary>Whether a connection that had come about ended before an answer.</summary>
+    public static bool IsBrokenOff(Exception exception) =>
+        exception is HttpRequestException && !Chain(exception).OfType<FlintException>().Any();
 
     /// <summary>Whether the proxy has a rule against the connection, which says nothing about the site.</summary>
     public static bool IsForbidden(FlintException failure) =>

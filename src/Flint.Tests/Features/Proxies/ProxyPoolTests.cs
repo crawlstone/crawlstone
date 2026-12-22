@@ -175,6 +175,25 @@ public class ProxyPoolTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Suspected_Proxy_It_Is_Tested_At_Once_And_Not_Blamed_Yet()
+    {
+        // Arrange
+        var id = await AddAsync(Proxy.Details);
+        SetTestPage();
+
+        var checks = ActivatorUtilities.CreateInstance<ProxyChecks>(Host.Services);
+        var pool = ActivatorUtilities.CreateInstance<ProxyPool>(Host.Services, checks);
+
+        // Act
+        await ReportAsync(pool, id, ProxyOutcome.Suspect);
+        var tested = await checks.WaitingAsync(Ct).FirstAsync(Ct);
+
+        // Assert
+        tested.Should().Be(id);
+        (await StateOfAsync(id)).Health.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_A_New_Proxy_It_Is_Tested_In_The_Background()
     {
         // Arrange

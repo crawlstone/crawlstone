@@ -154,7 +154,7 @@ internal sealed class RobotsPolicy(
             var answer = await redirects.FollowAsync(visit, EnterFreely, timeout.Token);
             return EntryOf(id, answer);
         }
-        catch (FlintException exception) when (asked.IdnHost != url.IdnHost || !IsUnreachable(exception))
+        catch (FlintException exception) when (IsOfFile(exception, asked, url))
         {
             return Failed(id, $"could not be read: {exception.Message}");
         }
@@ -171,6 +171,11 @@ internal sealed class RobotsPolicy(
             return Task.FromResult<IDisposable?>(null);
         }
     }
+
+    // Rather than of the proxy, or of the site as a whole
+    private static bool IsOfFile(FlintException exception, Uri asked, Uri file) =>
+        !NetworkFailures.IsLikelyOfProxy(exception)
+        && (asked.IdnHost != file.IdnHost || !IsUnreachable(exception));
 
     // The page would end the same, so its caller learns that the site is down and nothing about robots.txt
     private static bool IsUnreachable(FlintException exception) =>

@@ -22,6 +22,20 @@ internal sealed class CarriedAnswers(EgressNetwork network)
             await EnsureSiteIsReachedAsync(visit, cancellationToken);
     }
 
+    /// <summary>Throws when the proxy rather than the site ended a connection without an answer.</summary>
+    public async Task EnsureBrokenBySiteAsync(HttpVisit visit, CancellationToken cancellationToken)
+    {
+        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
+
+        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
+        if (failure is null || NetworkFailures.IsForbidden(failure)) return;
+
+        // It took a connection a moment ago, so whatever else it says now is no proof against it
+        throw NetworkFailures.FaultOf(failure) is ProxyFault.RefusedSite or null
+            ? failure
+            : HttpTunnel.BrokenOff(failure);
+    }
+
     private async Task EnsurePasswordIsRightAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
         var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
@@ -30,7 +44,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
         if (failure is not null && NetworkFailures.IsForbidden(failure))
             failure = await FindFailureAsync(visit, SecurePort, cancellationToken);
 
-        if (failure is not null && NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword) throw failure;
+        if (failure is not null && NetworkFailures.FaultBehind(failure) is ProxyFault.WrongPassword) throw failure;
     }
 
     // A proxy that does not reach the site opens no tunnel to it either

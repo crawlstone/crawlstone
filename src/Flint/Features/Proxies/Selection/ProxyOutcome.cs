@@ -11,6 +11,9 @@ public enum ProxyOutcome
 
     // Either of the two may be at fault
     SiteUnreachable,
+
+    // Most likely the proxy, which its test decides
+    Suspect,
     Unreachable,
     WrongPassword
 }

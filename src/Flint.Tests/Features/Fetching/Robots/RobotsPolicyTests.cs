@@ -1,4 +1,5 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Http;
 using Flint.Features.Fetching.Robots;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
@@ -462,6 +463,45 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
 
         // Assert
         error.Message.Should().Be("The proxy did not accept a connection in time");
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_That_Fails_On_The_Way_To_A_Moved_Robots_Txt_The_Caller_Learns_It_Was_The_Proxy()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            TakesOneConnection = true
+        };
+
+        var elsewhere = Site.NewHost().SecureUrl("/robots.txt");
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Redirect(elsewhere));
+        var check = () => CheckAsync(host.Url("/"), Through(proxy.Address)) as Task;
+
+        // Act
+        var error = await check.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+
+        // Assert
+        error.Message.Should().Be("The proxy refused the connection or can't be reached");
+    }
+
+    [Fact]
+    public async Task Given_A_Silent_Site_That_Keeps_The_Only_Connection_Its_Proxy_Is_Only_Suspected()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            TakesOneConnection = true
+        };
+
+        var never = new TaskCompletionSource().Task;
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Held(never, SiteAnswers.Status(404)));
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => CheckAsync(host.Url("/"), Through(proxy.Address)));
+
+        // Assert
+        NetworkFailures.FaultOf((FlintException)failure!).Should().Be(ProxyFault.Suspect);
     }
 
     private static Egress Through(Uri proxy) => Egress.Through(EgressProxies.At(proxy));

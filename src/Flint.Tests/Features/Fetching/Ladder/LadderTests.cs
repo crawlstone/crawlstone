@@ -436,6 +436,56 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Worked);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Proxy_That_Breaks_Off_It_Is_Reported_And_The_Next_One_Is_Taken(bool isSecure)
+    {
+        // Arrange
+        await using var good = new TestProxy();
+        await using var broken = new TestProxy
+        {
+            HangsUp = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        Proxies.Add(host.Name, broken.Address, good.Address);
+        var request = Proxied(isSecure ? host.SecureUrl("/") : host.Url("/")) with
+        {
+            SkipTls = true
+        };
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Page.StatusCode.Should().Be(200);
+        outcome.Attempts[0].Reason.Should().Be("The proxy took the connection and broke it off");
+        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.Suspect, ProxyOutcome.Worked);
+    }
+
+    [Theory]
+    [InlineData(BrowserMode.Never)]
+    [InlineData(BrowserMode.Always)]
+    public async Task Given_A_Site_That_Breaks_Off_Its_Proxy_Is_Not_Suspected(BrowserMode mode)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Reset());
+        Proxies.Add(host.Name, proxy.Address);
+        var request = Proxied(host.Url("/")) with
+        {
+            Needs = FetchNeeds.Plain with { Mode = mode }
+        };
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(request, Ct));
+
+        // Assert
+        host.Paths.Should().Contain("/");
+        Proxies.OutcomesOf(host.Name).Should().Equal(ProxyOutcome.SiteUnreachable);
+    }
+
     private static FetchRequest Proxied(Uri url) =>
         PageAt(url) with
         {

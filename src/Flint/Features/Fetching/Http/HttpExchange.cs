@@ -45,7 +45,7 @@ internal sealed class HttpExchange(
     {
         using var message = CreateMessage(visit, version);
         using var egress = pool.Rent(visit.Egress, visit.SkipTls);
-        using var response = await egress.SendAsync(message, cancellationToken);
+        using var response = await AskAsync(egress, message, visit, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
         await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);
@@ -59,6 +59,20 @@ internal sealed class HttpExchange(
         {
             Body = body
         };
+    }
+
+    private async Task<HttpResponseMessage> AskAsync(
+        HttpEgress egress, HttpRequestMessage message, HttpVisit visit, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await egress.SendAsync(message, cancellationToken);
+        }
+        catch (Exception exception) when (NetworkFailures.IsBrokenOff(exception))
+        {
+            await _carried.EnsureBrokenBySiteAsync(visit, cancellationToken);
+            throw;
+        }
     }
 
     private HttpRequestMessage CreateMessage(HttpVisit visit, Version version)

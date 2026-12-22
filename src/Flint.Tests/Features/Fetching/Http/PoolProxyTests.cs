@@ -223,6 +223,53 @@ public class PoolProxyTests : NetworkTestBase
         fault.Should().Be(ProxyFault.WrongPassword);
     }
 
+    [Fact]
+    public async Task Given_A_Password_That_Was_Right_A_Moment_Ago_Its_Refusal_Is_Only_A_Suspicion()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var follower = FollowerBehind(systemProxy: null);
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
+        var visit = VisitTo(Site.NewHost().SecureUrl("/"), egress) with
+        {
+            SkipTls = true
+        };
+
+        await follower.FollowAsync(visit, EnterFreely, Ct);
+        proxy.RefuseWith = 407;
+
+        // Act
+        var refused = visit with
+        {
+            Url = Site.NewHost().SecureUrl("/")
+        };
+
+        var failure = (FlintException)(await Record.ExceptionAsync(
+            () => follower.FollowAsync(refused, EnterFreely, Ct)))!;
+
+        // Assert
+        NetworkFailures.FaultOf(failure).Should().Be(ProxyFault.Suspect);
+        NetworkFailures.FaultBehind(failure).Should().Be(ProxyFault.WrongPassword);
+    }
+
+    [Fact]
+    public async Task Given_A_Site_That_Breaks_Off_And_A_Proxy_With_One_Connection_Neither_Is_Certain()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            TakesOneConnection = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Reset());
+
+        // Act
+        var fault = await FaultOfAsync(host.Url("/"), proxy.Address);
+
+        // Assert
+        fault.Should().Be(ProxyFault.Suspect);
+    }
+
     [Theory]
     [MemberData(nameof(Refused))]
     public async Task Given_A_Refused_Host_A_Proxy_Of_The_Pool_Is_Not_Asked(string host)

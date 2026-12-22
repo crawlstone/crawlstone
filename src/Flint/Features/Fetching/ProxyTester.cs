@@ -48,7 +48,7 @@ internal sealed class ProxyTester(ProxyConnections connections, RedirectFollower
         }
         catch (FlintException exception)
         {
-            return (exception.Error.Message, NetworkFailures.FaultOf(exception));
+            return (exception.Error.Message, NetworkFailures.FaultBehind(exception));
         }
         catch (OperationCanceledException) when (limit.HasPassed)
         {

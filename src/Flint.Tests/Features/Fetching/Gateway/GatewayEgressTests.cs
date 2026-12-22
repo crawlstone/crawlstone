@@ -91,7 +91,7 @@ public class GatewayEgressTests : GatewayTestBase
     }
 
     [Fact]
-    public async Task Given_A_Page_That_Uses_Up_The_Connections_Of_A_Proxy_The_Proxy_Is_Not_Blamed()
+    public async Task Given_A_Page_That_Uses_Up_The_Connections_Of_A_Proxy_The_Proxy_Is_Only_Suspected()
     {
         // Arrange
         await using var proxy = new TestProxy
@@ -108,7 +108,7 @@ public class GatewayEgressTests : GatewayTestBase
 
         // Assert
         proxy.Requests.Should().ContainSingle();
-        NetworkFailures.FaultOf(session.FailureAt(host.Url("/"))!).Should().Be(ProxyFault.RefusedSite);
+        NetworkFailures.FaultOf(session.FailureAt(host.Url("/"))!).Should().Be(ProxyFault.Suspect);
     }
 
     [Theory]

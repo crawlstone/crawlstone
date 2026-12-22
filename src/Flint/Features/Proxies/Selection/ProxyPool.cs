@@ -59,7 +59,12 @@ public sealed class ProxyPool(
 
             case ProxyOutcome.SiteUnreachable:
                 activity.Leave(host, id);
-                Suspect(id, host);
+                NoteUnreached(id, host);
+                break;
+
+            case ProxyOutcome.Suspect:
+                activity.Leave(host, id);
+                checks.Enqueue(id);
                 break;
 
             default:
@@ -73,7 +78,7 @@ public sealed class ProxyPool(
     }
 
     // The test tells a proxy that reaches nothing any more from sites that are down
-    private void Suspect(Guid id, string host)
+    private void NoteUnreached(Guid id, string host)
     {
         var hosts = _unreached.GetOrAdd(id, _ => new ConcurrentDictionary<string, byte>());
         hosts[host] = 0;

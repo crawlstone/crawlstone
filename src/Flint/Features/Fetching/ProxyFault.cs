@@ -7,6 +7,9 @@ public enum ProxyFault
     Unreachable,
     WrongPassword,
 
+    // It broke off or stayed silent, mostly for a reason of its own; only its test can tell
+    Suspect,
+
     // It works and opened no connection to this site, for a reason of either
     RefusedSite
 }

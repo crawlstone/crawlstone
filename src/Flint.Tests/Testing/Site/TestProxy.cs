@@ -39,6 +39,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to turn down tunnels to all ports but 443 with it before the password counts, as Squid does by default
     public int? ForbidTunnelsWith { get; set; }
 
+    // Set to close every connection once it read the request
+    public bool HangsUp { get; set; }
+
     // Set to refuse every connection after the first, as a proxy does whose customer pays for one at a time
     public bool TakesOneConnection { get; set; }
 
@@ -71,6 +74,7 @@ public sealed class TestProxy : IAsyncDisposable
             var stream = client.GetStream();
             var head = await ReadHeadAsync(stream);
             _requests.Enqueue(head[0]);
+            if (HangsUp) return;
 
             if (StatusFor(head) is { } refusal)
                 await WriteAsync(stream, RefusalWith(refusal));

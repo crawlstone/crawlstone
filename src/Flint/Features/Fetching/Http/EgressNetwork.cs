@@ -15,6 +15,8 @@ internal sealed class EgressNetwork(
 {
     private const string Socks5 = "socks5";
 
+    private readonly ProxyContacts _contacts = new(clock);
+
     private readonly Uri? _systemProxy = egressOptions.Value.SystemProxyAddress;
 
     /// <summary>Refuses a URL before anything is asked of its host.</summary>
@@ -43,10 +45,22 @@ internal sealed class EgressNetwork(
 
         try
         {
-            return await WithinLimitAsync(
+            var tunnel = await WithinLimitAsync(
                 ct => OpenTunnelAsync(stream, proxy.Address, proxy.Credentials, site, ct), limit, cancellationToken);
+
+            _contacts.Note(proxy, isLetIn: true);
+
+            return tunnel;
         }
-        catch (Exception exception) when (exception is TimeoutException or IOException)
+        catch (FlintException exception)
+        {
+            throw _contacts.Judge(proxy, isLetIn: true, exception);
+        }
+        catch (IOException exception)
+        {
+            throw HttpTunnel.BrokenOff(exception);
+        }
+        catch (TimeoutException exception)
         {
             throw HttpTunnel.Refused($"The proxy opened no connection to {site.Host}", exception);
         }
@@ -76,6 +90,22 @@ internal sealed class EgressNetwork(
     /// </summary>
     public async Task<Stream> DialProxyAsync(
         EgressProxy proxy, CancellationToken cancellationToken, TimeSpan? limit = null)
+    {
+        try
+        {
+            var stream = await ReachProxyAsync(proxy, limit, cancellationToken);
+            _contacts.Note(proxy, isLetIn: false);
+
+            return stream;
+        }
+        catch (FlintException exception)
+        {
+            throw _contacts.Judge(proxy, isLetIn: false, exception);
+        }
+    }
+
+    private async Task<Stream> ReachProxyAsync(
+        EgressProxy proxy, TimeSpan? limit, CancellationToken cancellationToken)
     {
         try
         {
