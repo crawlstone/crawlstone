@@ -1,0 +1,9 @@
+@inherits UiComponentBase
+@implements IDisposable
+
+@{
+    _gate.RenderBegins();
+}
+<form @attributes="AdditionalAttributes" class="@Class" @onsubmit="SubmitAsync">
+    @ChildContent
+</form>
