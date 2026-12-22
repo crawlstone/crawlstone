@@ -10,6 +10,11 @@ services:
     init: true
     # Chrome renders through /dev/shm, whose default of 64 MB crashes its tabs
     shm_size: 1gb
+    # Flint, its Chrome and the process that reads a document together, /dev/shm included. 4 GB is the least.
+    mem_limit: ${FLINT_MEMORY:-4g}
+    # Docker's own profile, and on top the namespaces Chrome's sandbox makes. Without it Chrome runs without a sandbox.
+    security_opt:
+      - seccomp=./deploy/chrome/seccomp.json
     # Longer than Flint:Shutdown:GracePeriod, so running work ends before the kill
     stop_grace_period: 45s
     restart: unless-stopped
