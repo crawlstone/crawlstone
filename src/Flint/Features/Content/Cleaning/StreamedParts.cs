@@ -41,9 +41,12 @@ public sealed partial class StreamedParts
         }
 
         // Without a script that says so, a placeholder and its part have the same number
+        var named = _targets.Values.ToHashSet();
+
         foreach (var placeholder in elements.Where(IsPlaceholder))
         {
-            Link(placeholder.Id!, PartId().Replace(placeholder.Id!, "S:"));
+            var part = PartId().Replace(placeholder.Id!, "S:");
+            if (_parts.TryGetValue(part, out var element) && !named.Contains(element)) Link(placeholder.Id!, part);
         }
 
         _moving = [.. _targets.Values];
@@ -53,7 +56,14 @@ public sealed partial class StreamedParts
     public bool AnyWaits => _waiting.Count > 0;
 
     /// <summary>The parts whose placeholder has not come up yet, each once and read as the caller goes on.</summary>
-    public IEnumerable<IElement> TakeLeft() => _skipped.Where(_waiting.Remove);
+    public IEnumerable<IElement> TakeLeft()
+    {
+        // The list grows while its parts are read, one may hold another
+        for (var index = 0; index < _skipped.Count; index++)
+        {
+            if (_waiting.Remove(_skipped[index])) yield return _skipped[index];
+        }
+    }
 
     /// <summary>Whether the element is a part that goes to its placeholder instead.</summary>
     public bool Skips(IElement element)
@@ -151,7 +161,8 @@ public sealed partial class StreamedParts
 
     // The part of a table hides the table around it
     private static bool IsPart(IElement element) =>
-        element.Id is { } id
+        element.LocalName is not ("html" or "body")
+        && element.Id is { } id
         && PartName().IsMatch(id)
         && (element.HasAttribute("hidden")
             || element.ParentElement?.HasAttribute("hidden") is true

@@ -22,6 +22,10 @@ public class StreamedPartsTests : UnitTestBase
         "<table><tbody><tr><td>x</td></tr></tbody></table><table hidden=\"\"></table>")]
     [InlineData("<p>a</p><div hidden id=S:0>x<template id=B:1></template></div><div hidden id=S:1>y</div><template id=B:0></template>",
         "<p>a</p>xy")]
+    [InlineData("<div hidden id=S:0>x<div hidden id=S:1>y</div></div><script>$RC(\"B:0\",\"S:0\");$RC(\"B:1\",\"S:1\")</script>",
+        "xy")]
+    [InlineData("<template id=B:1></template><p>a</p><template id=B:0></template><div hidden id=S:1>x</div>"
+        + "<script>$RC(\"B:0\",\"S:1\")</script>", "<p>a</p>x")]
     [InlineData("<div hidden id=S:0>x</div>", "<div hidden=\"\" id=\"S:0\">x</div>")]
     [InlineData("<div id=S:0>x</div><template id=B:0></template>", "<div id=\"S:0\">x</div>")]
     public void Given_A_Late_Part_It_Stands_In_The_Place_That_Waits_For_It(string html, string expected)
@@ -34,5 +38,18 @@ public class StreamedPartsTests : UnitTestBase
 
         // Assert
         copy.Body!.InnerHtml.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Body_Named_Like_A_Part_The_Page_Is_Read()
+    {
+        // Arrange
+        var page = HtmlDom.Parse("<body hidden id=S:0><template id=B:0></template><p>x</p>", Ct);
+
+        // Act
+        var copy = ReadingCopy.Of(page, Ct);
+
+        // Assert
+        copy.Body!.InnerHtml.Should().Be("<p>x</p>");
     }
 }
