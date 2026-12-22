@@ -1,3 +1,4 @@
+using System.Text;
 using Flint.Features.Fetching;
 using Flint.Features.Proxies;
 using Flint.Features.Proxies.Checking;
@@ -92,6 +93,94 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         outcome.Attempts.Should().HaveCount(2);
         outcome.Attempts[0].Reason.Should().Be("The proxy rejected the credentials");
         state.Health!.LastError.Should().Be(ProxyHealth.WrongPassword);
+    }
+
+    [Theory]
+    [InlineData("http")]
+    public async Task Given_A_Proxy_Over_Tls_The_Page_Comes_Through_It_And_No_One_Else_Reads_The_Login(string scheme)
+    {
+        // Arrange
+        await using var proxy = SecureProxy(Proxy.Password);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var id = await AddAsync(WithLogin(proxy));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Through(UrlOf(host, scheme)) with { SkipTls = true }, Ct);
+
+        // Assert
+        var state = await StateOfAsync(id);
+        outcome.Rung.Should().Be(FetchRung.ProxyHttp);
+        state.Health!.Successes.Should().BePositive();
+        proxy.Requests.Should().OnlyContain(line => line.StartsWith($"CONNECT {host.Name}:"));
+        proxy.Wire.Should().NotContainAny(SecretsOf());
+    }
+
+    [Theory]
+    [InlineData("http")]
+    [InlineData("https")]
+    public async Task Given_A_Proxy_Over_Tls_That_Wants_Another_Password_It_Rests(string scheme)
+    {
+        // Arrange
+        await using var proxy = SecureProxy(Proxy.Password.Updated);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var id = await AddAsync(WithLogin(proxy));
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => Fetcher.FetchAsync(Through(UrlOf(host, scheme)), Ct));
+
+        // Assert
+        var state = await StateOfAsync(id);
+        host.Requests.Should().BeEmpty();
+        state.IsAvailable.Should().BeFalse();
+        state.Health!.LastError.Should().Be(ProxyHealth.WrongPassword);
+        proxy.Wire.Should().NotContainAny(SecretsOf());
+        ((FetchException)failure!).Attempts[0].Reason.Should().Be("The proxy rejected the credentials");
+    }
+
+    // Whoever skips the check of a site's certificate did not mean the proxy's, which would see every password
+    [Theory]
+    [InlineData("http", false)]
+    [InlineData("http", true)]
+    [InlineData("https", true)]
+    public async Task Given_A_Proxy_Whose_Certificate_Is_Not_Trusted_It_Failed_And_Never_Hears_The_Login(
+        string scheme, bool skipTls)
+    {
+        // Arrange
+        await using var proxy = new TestProxy(Proxy.User, Proxy.Password)
+        {
+            Certificate = SiteCertificate.Create()
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        var id = await AddAsync(WithLogin(proxy));
+
+        // Act
+        var failure = await Record.ExceptionAsync(
+            () => Fetcher.FetchAsync(Through(UrlOf(host, scheme)) with { SkipTls = skipTls }, Ct));
+
+        // Assert
+        var state = await StateOfAsync(id);
+        host.Requests.Should().BeEmpty();
+        proxy.Requests.Should().BeEmpty();
+        proxy.Wire.Should().NotBeEmpty();
+        proxy.Wire.Should().NotContainAny(SecretsOf());
+        state.Health!.Failures.Should().Be(1);
+        ((FetchException)failure!).Attempts[0].Reason.Should().StartWith("No secure connection to the proxy");
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Without_Tls_The_Look_At_The_Wire_Finds_The_Login()
+    {
+        // Arrange
+        await using var proxy = new TestProxy(Proxy.User, Proxy.Password);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+        await AddAsync(WithLogin(proxy));
+
+        // Act
+        await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+
+        // Assert
+        proxy.Wire.Should().ContainAny(SecretsOf());
     }
 
     [Fact]
@@ -437,6 +526,28 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
             Fixture.Clock.Advance(ProxyCheckWorker.Interval);
         }
     }
+
+    private TestProxy SecureProxy(string password) =>
+        new(Proxy.User, password)
+        {
+            Certificate = TrustedCertificate.Value
+        };
+
+    private ProxyDetails WithLogin(TestProxy proxy) =>
+        DetailsOf(proxy.Address) with
+        {
+            User = Proxy.User,
+            Password = Proxy.Password
+        };
+
+    // The password as it is, and as it travels
+    private string[] SecretsOf() =>
+        [Proxy.Password, Convert.ToBase64String(Encoding.UTF8.GetBytes($"{Proxy.User}:{Proxy.Password.Default}"))];
+
+    private static Uri UrlOf(SiteHost host, string scheme) =>
+        scheme is "https"
+            ? host.SecureUrl("/")
+            : host.Url("/");
 
     private Task<Guid> AddGostAsync(string scheme, bool withLogin)
     {

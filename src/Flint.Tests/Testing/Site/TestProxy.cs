@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace Flint.Tests.Testing.Site;
@@ -21,6 +24,8 @@ public sealed class TestProxy : IAsyncDisposable
 
     private readonly ConcurrentQueue<string> _requests = new();
 
+    private readonly ConcurrentQueue<string> _wire = new();
+
     private readonly SemaphoreSlim? _places;
 
     private readonly Task _accepting;
@@ -35,10 +40,16 @@ public sealed class TestProxy : IAsyncDisposable
         _accepting = AcceptAsync();
     }
 
-    public Uri Address => new($"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}");
+    // Set for a proxy that is spoken to over TLS
+    public X509Certificate2? Certificate { get; init; }
+
+    public Uri Address => new($"{(Certificate is null ? "http" : "https")}://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}");
 
     // The first line of every request, refused ones included
     public IReadOnlyList<string> Requests => [.. _requests];
+
+    // All that came in, as anybody on the way could read it
+    public string Wire => string.Concat(_wire);
 
     // Unset to let everybody through until it is set again, whatever the password
     public bool Asks { get; set; } = true;
@@ -121,9 +132,11 @@ public sealed class TestProxy : IAsyncDisposable
         try
         {
             if (_places is not null) await _places.WaitAsync(_stopping.Token);
-            await ServeAsync(client.GetStream());
+            await using var stream = await OpenAsync(client.GetStream());
+            await ServeAsync(stream);
         }
-        catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException)
+        catch (Exception exception) when (exception is IOException or SocketException or OperationCanceledException
+            or AuthenticationException)
         {
             // Either side hung up
         }
@@ -133,7 +146,18 @@ public sealed class TestProxy : IAsyncDisposable
         }
     }
 
-    private async Task ServeAsync(NetworkStream stream)
+    private async Task<Stream> OpenAsync(Stream connection)
+    {
+        var wire = new WireTap(connection, _wire.Enqueue);
+        if (Certificate is null) return wire;
+
+        var secure = new SslStream(wire);
+        await secure.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = Certificate });
+
+        return secure;
+    }
+
+    private async Task ServeAsync(Stream stream)
     {
         do
         {
@@ -158,7 +182,7 @@ public sealed class TestProxy : IAsyncDisposable
         line.Contains("//nobody.invalid/")
         || (!AnswersTunnels && line.StartsWith("CONNECT ", StringComparison.Ordinal));
 
-    private async Task LeaveOpenAsync(NetworkStream stream, int way)
+    private async Task LeaveOpenAsync(Stream stream, int way)
     {
         if (way is HangUp) return;
 
@@ -172,7 +196,7 @@ public sealed class TestProxy : IAsyncDisposable
         await stream.CopyToAsync(Stream.Null, _stopping.Token);
     }
 
-    private async Task AnswerAsync(NetworkStream stream, string[] head)
+    private async Task AnswerAsync(Stream stream, string[] head)
     {
         if (StatusFor(head) is { } refusal)
             await WriteAsync(stream, RefusalWith(refusal));
@@ -195,7 +219,7 @@ public sealed class TestProxy : IAsyncDisposable
         $"HTTP/1.1 {status} Refused\r\n{(NamesNoScheme ? "" : "Proxy-Authenticate: Basic realm=\"proxy\"\r\n")}"
         + $"Content-Length: 0\r\nConnection: {(KeepsConnections ? "keep-alive" : "close")}\r\n\r\n";
 
-    private async Task ForwardAsync(NetworkStream client, string[] head)
+    private async Task ForwardAsync(Stream client, string[] head)
     {
         var line = head[0].Split(' ');
         var isTunnel = line[0] == "CONNECT";
@@ -221,7 +245,7 @@ public sealed class TestProxy : IAsyncDisposable
             : target.Port;
 
     // One request and its answer; the site closes its side, so the end shows, and the client's stays open
-    private async Task RelayAsync(NetworkStream client, string[] head)
+    private async Task RelayAsync(Stream client, string[] head)
     {
         var line = head[0].Split(' ');
         var target = new Uri(line[1]);
@@ -251,7 +275,7 @@ public sealed class TestProxy : IAsyncDisposable
         return $"{line[0]} {target.PathAndQuery} {line[2]}\r\n{string.Join("\r\n", headers)}\r\n\r\n";
     }
 
-    private async Task<string[]> ReadHeadAsync(NetworkStream stream)
+    private async Task<string[]> ReadHeadAsync(Stream stream)
     {
         var next = new byte[1];
         var head = new StringBuilder();
@@ -266,7 +290,7 @@ public sealed class TestProxy : IAsyncDisposable
         return head.ToString().Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
     }
 
-    private async Task WriteAsync(NetworkStream stream, string text) =>
+    private async Task WriteAsync(Stream stream, string text) =>
         await stream.WriteAsync(Encoding.ASCII.GetBytes(text), _stopping.Token);
 
     public async ValueTask DisposeAsync()
