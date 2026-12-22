@@ -41,6 +41,11 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<h3><button>Shipping and returns</button> <i>New</i></h3>", "<h3>Shipping and returns <i>New</i></h3>")]
     [InlineData("<p>a long visible text <b aria-hidden=\"true\">4.8</b><i class=\"sr-only\">Rated 4.8 out of 5 from 1,204 reviews</i></p>",
         "<p>a long visible text <i class=\"sr-only\">Rated 4.8 out of 5 from 1,204 reviews</i></p>")]
+    [InlineData("<p>x</p><div aria-hidden=\"true\"><p>In winter the pump is drained through a small tap at the foot of the cylinder.</p></div>",
+        "<p>x</p><div aria-hidden=\"true\"><p>In winter the pump is drained through a small tap at the foot of the cylinder.</p></div>")]
+    [InlineData("<p>a long visible text, longer than the copy that a slider makes of its first slide, to go round</p>"
+        + "<div class=\"slick-cloned\" aria-hidden=\"true\">In winter the pump is drained through a small tap at the foot of it.</div>",
+        "<p>a long visible text, longer than the copy that a slider makes of its first slide, to go round</p>")]
     [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
     [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
     [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",

@@ -139,6 +139,53 @@ public class MainContentExtractorTests : UnitTestBase
         content.Should().Be($"<main id=\"content\"><p>{Prose}</p></main>");
     }
 
+    // Each of these went without a word, or let a menu push the page out
+    [Theory]
+    [InlineData("<div id=content><main><p>{prose}</p></main><table><tr><td>{facts}</td></tr></table></div>", "Weight 20 kg")]
+    [InlineData("<header class=hero><h1>Wells</h1><p>{prose}</p></header><main><p>{lead}</p></main>", "lifts water")]
+    [InlineData("<header><div class=content>{links}</div></header><main>{links}<p>A short word on it.</p></main>", "A short word")]
+    [InlineData("<div>{short}</div><article><p>{other}</p></article><article><p>{other}</p></article>", "Short but ours")]
+    [InlineData("<article><header><h2><a href=/a>A linked title</a></h2></header><p>{prose}</p></article>", "A linked title")]
+    [InlineData("<main><p>{prose}</p><aside><h3><a href=/a>First</a></h3><h3><a href=/b>Second</a></h3></aside></main>", "Second")]
+    [InlineData("<article><header><h1>The title</h1></header><main><p>{prose}</p></main></article>", "The title")]
+    [InlineData("<nav><h1>The only title</h1><a href=/>Home</a></nav><main><p>{prose}</p></main>", "The only title")]
+    [InlineData("<section id=mwAds><p>{prose}</p></section><p>{other}</p><p>{other}</p>", "lifts water")]
+    public void Given_Text_Of_The_Page_Beside_What_Is_Marked_It_Is_Kept(string html, string expected)
+    {
+        // Act
+        var content = Extracted(Filled(html));
+
+        // Assert
+        content.Should().Contain(expected);
+    }
+
+    [Theory]
+    [InlineData("<main><p>{prose}</p></main><div class=related-posts>{excerpts}</div>")]
+    [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=related-posts>{excerpts}</div>")]
+    [InlineData("<div><p>{prose}</p><p>{prose}</p><p>{prose}</p><p>{prose}</p></div><ol class=commentlist><li>{talk}</li></ol>")]
+    [InlineData("<main><p>{prose}</p></main><section id=consentBanner><p>Another page: we use cookies here.</p></section>")]
+    [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div id=mobile-nav><a href=/x>Another page</a></div>")]
+    public void Given_What_Belongs_To_No_Page_It_Is_Left_Out(string html)
+    {
+        // Act
+        var content = Extracted(Filled(html));
+
+        // Assert
+        content.Should().NotContain("Another page");
+    }
+
+    private static string Filled(string html) =>
+        html
+            .Replace("{prose}", Prose)
+            .Replace("{other}", Other)
+            .Replace("{lead}", "A pump for each depth, and a word on what it costs, comes with every one of our wells in the valley, and with those outside of it as well.")
+            .Replace("{facts}", string.Concat(Enumerable.Repeat("Weight 20 kg<br>", 60)))
+            .Replace("{short}", string.Concat(Enumerable.Repeat("<p>Short but ours, and it counts.</p>", 20)))
+            .Replace("{links}", string.Concat(Enumerable.Repeat("<a href=/x>A range of pumps</a> ", 40)))
+            .Replace("{talk}", string.Concat(Enumerable.Repeat("<p>Another page of talk about it.</p>", 200)))
+            .Replace("{excerpts}", string.Concat(Enumerable.Repeat(
+                "<h3><a href=/x>Another page</a></h3><p>What that one says about pumps, in the first of its sentences, cut short.</p>", 4)));
+
     [Fact]
     public void Given_Text_Between_The_Teasers_Of_A_Page_It_Is_Kept()
     {

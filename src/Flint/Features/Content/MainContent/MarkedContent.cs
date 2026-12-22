@@ -15,22 +15,38 @@ public static class MarkedContent
         var boilerplate = Boilerplate.In(body, sizes, cancellationToken);
         var inFrame = InFrame(elements, element => boilerplate.Goes(element, sizes[body]));
         var free = elements
-            .Where(element => !inFrame.Contains(element))
+            .Where(element => !inFrame.Contains(element) && !boilerplate.IsInHead(element))
             .ToList();
         var all = Measured([body]);
 
-        if (Best(free.Where(IsMain), MainContentRule.Main) is { } main) return main;
+        var mains = free
+            .Where(element => IsMain(element) && sizes[element] > 0)
+            .ToList();
+        if (Best(mains, MainContentRule.Main) is { } main) return ArticleAround(main.Elements[0]) ?? main;
+
+        // A `content` beside a `<main>` is that of some box, one around it may hold what the main lacks
+        var aroundMain = Descendants.Of(mains);
+        var named = Best(
+            free.Where(element => IsNamed(element) && (mains.Count == 0 || aroundMain.AnyIn(element))),
+            MainContentRule.Named);
 
         // An article has its title above its `content`
-        var named = Best(free.Where(IsNamed), MainContentRule.Named);
         var articles = free
             .Where(element => element.LocalName == "article")
             .Outermost();
-        var written = Taken(Measured(articles), MainContentRule.Articles);
+        var written = mains.Count == 0
+            ? Taken(Measured(articles), MainContentRule.Articles)
+            : null;
 
         return written is null || written.Text < named?.Text
             ? named
             : written;
+
+        // `<article><header><h1>…</header><main>`: the title is the article's
+        MarkedPart? ArticleAround(IElement main) =>
+            main.Closest("article") is { } article && article != main && !inFrame.Contains(article)
+                ? Measured([article])
+                : null;
 
         MarkedPart? Best(IEnumerable<IElement> candidates, MarkTrust trust) =>
             candidates
@@ -50,7 +66,11 @@ public static class MarkedContent
                 .Select(part => KeptOf(boilerplate, part, sizes, cancellationToken))
                 .ToList();
 
-            return new MarkedPart(parts, kept.Sum(part => part.Text), kept.Sum(part => part.Prose));
+            return new MarkedPart(
+                parts,
+                kept.Sum(part => part.Text),
+                kept.Sum(part => part.Prose),
+                kept.Sum(part => part.Unlinked));
         }
     }
 
@@ -73,10 +93,10 @@ public static class MarkedContent
     }
 
     // Counted as Boilerplate.Strip would leave it, without a copy of the page for each candidate
-    private static (int Text, int Prose) KeptOf(
+    private static (int Text, int Prose, int Unlinked) KeptOf(
         Boilerplate boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
     {
-        var (text, prose) = (sizes[part], boilerplate.ProseOf(part));
+        var (text, prose, unlinked) = (sizes[part], boilerplate.ProseOf(part), boilerplate.BesideLinksIn(part));
         var pending = new Stack<IElement>(part.Children);
 
         while (pending.TryPop(out var next))
@@ -87,6 +107,7 @@ public static class MarkedContent
             {
                 text -= sizes[next];
                 prose -= boilerplate.ProseOf(next);
+                unlinked -= boilerplate.BesideLinksIn(next);
                 continue;
             }
 
@@ -96,6 +117,6 @@ public static class MarkedContent
             }
         }
 
-        return (text, prose);
+        return (text, prose, unlinked);
     }
 }

@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Features.Content.Dom;
+using Flint.Features.Content.MainContent;
 
 namespace Flint.Features.Content.Cleaning;
 
@@ -12,6 +13,8 @@ public static class HiddenElements
     private static readonly string[] Spoken =
         ["sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screen-reader-only"];
 
+    private const int Sentence = 60;
+
     // What a sentence may hold and still be one
     private static readonly string[] Marked = ["a", "abbr", "b", "strong", "i", "em"];
 
@@ -21,6 +24,7 @@ public static class HiddenElements
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
         var elements = body.Elements(cancellationToken);
+        var linked = new LinkedText(elements, sizes);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
         var formulas = FormulasIn(elements, sizes);
         var panels = new Dictionary<IElement, bool>();
@@ -34,10 +38,18 @@ public static class HiddenElements
 
         // Wikipedia hides a formula and shows its picture
         bool IsUnseen(IElement element) =>
-            IsHidden(element) && !IsListed(element) && !IsAllFormula(element);
+            (IsHidden(element) || IsUnspoken(element)) && !IsListed(element) && !IsAllFormula(element);
 
         bool IsAllFormula(IElement element) =>
             formulas.TryGetValue(element, out var size) && size == sizes[element];
+
+        // Closed answers and the slides beside the first are kept from a screen reader, their copies as well
+        bool IsUnspoken(IElement element) =>
+            element.GetAttribute("aria-hidden") == "true"
+            && element.GetAttribute("role") is not ("text" or "heading")
+            && (linked.BesideLinksIn(element) < Sentence
+                || element.WrapperClasses.Any(IsCopy)
+                || formulas.ContainsKey(element.ParentElement!));
 
         // One with a link in it is a badge or a card, not a hint
         bool IsTooltip(IElement element) => element.GetAttribute("role") == "tooltip" && !links.AnyIn(element);
@@ -85,7 +97,6 @@ public static class HiddenElements
 
     private static bool IsHidden(IElement element) =>
         element.HasAttribute("hidden")
-        || (element.GetAttribute("aria-hidden") == "true" && element.GetAttribute("role") is not ("text" or "heading"))
         || HasNoDisplay(element.GetAttribute("style"));
 
     // The other panes of tabbed code and the closed answers of an accordion are content
@@ -124,6 +135,10 @@ public static class HiddenElements
     }
 
     // "Show more" shows the other rows of a table and items of a list, which stand in the page already
+    private static bool IsCopy(string name) =>
+        name.Contains("clone", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("duplicate", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsListed(IElement element) =>
         element.LocalName is "tr" or "tbody" or "li" && element.GetAttribute("aria-hidden") != "true";
 

@@ -18,16 +18,16 @@ public class MainContentRuleTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData(500, 1000, 800, true)]
+    [InlineData(500, 800, 650, true)]
     [InlineData(499, 1000, 1000, false)]
-    [InlineData(500, 1000, 799, false)]
-    [InlineData(0, 0, 0, false)]
+    [InlineData(500, 799, 1000, false)]
+    [InlineData(500, 1000, 649, false)]
     public void Given_A_Marked_Part_It_Is_Taken_With_Its_Text_And_Little_Prose_Beside_It(
-        int text, int pageText, int prose, bool taken)
+        int text, int prose, int unlinked, bool taken)
     {
         // Arrange
-        var page = new MarkedPart([], pageText, Prose: 1000);
-        var marked = new MarkedPart([], text, prose);
+        var page = new MarkedPart([], Text: 1000, Prose: 1000, Unlinked: 1000);
+        var marked = new MarkedPart([], text, prose, unlinked);
 
         // Act
         var takes = MainContentRule.Takes(marked, page, MainContentRule.Main);
@@ -40,8 +40,8 @@ public class MainContentRuleTests : UnitTestBase
     public void Given_A_Sentence_Beside_A_Short_Page_It_Counts_For_Little()
     {
         // Arrange
-        var page = new MarkedPart([], Text: 400, Prose: 300);
-        var marked = new MarkedPart([], Text: 300, Prose: 200);
+        var page = new MarkedPart([], Text: 400, Prose: 300, Unlinked: 400);
+        var marked = new MarkedPart([], Text: 300, Prose: 200, Unlinked: 300);
 
         // Act
         var takes = MainContentRule.Takes(marked, page, MainContentRule.Articles);

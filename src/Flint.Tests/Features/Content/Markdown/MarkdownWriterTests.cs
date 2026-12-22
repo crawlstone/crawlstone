@@ -119,6 +119,7 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p><span class=\"n\">Width</span><span class=\"v\">80 cm</span></p>", "Width 80 cm\n")]
     [InlineData("<ol start=2><li><b>2.</b> Dig</li><li><p>3.</p><p>Drink</p></li><li><b>9.</b> x</li></ol>",
         "2. Dig\n3. Drink\n4. **9.** x\n")]
+    [InlineData("<span id=body><h2>Wells</h2><p>One.</p><ul><li>Two</li></ul></span>", "## Wells\n\nOne.\n\n- Two\n")]
     [InlineData("<p>two<span class=\"n\">1</span><span class=\"t\">Choose</span></p>", "two1 Choose\n")]
     [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
     [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]

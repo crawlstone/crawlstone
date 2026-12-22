@@ -26,6 +26,12 @@ public sealed class LinkedText
         }
     }
 
+    /// <summary>The text of an element that is no link.</summary>
+    public int BesideLinksIn(IElement element) =>
+        element.LocalName == "a"
+            ? 0
+            : _sizes[element] - _linked.GetValueOrDefault(element);
+
     public double ShareOf(IElement element) =>
         _linked.GetValueOrDefault(element) / (double)Math.Max(1, _sizes[element]);
 }

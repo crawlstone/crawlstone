@@ -11,6 +11,7 @@ public static class InlinePreparation
         var elements = body.Elements(cancellationToken);
         var sizes = TextSizes.Of(body, cancellationToken);
         var boxes = Descendants.Of(elements.Where(IsCheckbox));
+        var blocks = Descendants.Of(elements.Where(IsBlock));
         var images = Descendants.Of(elements.Where(element => element.LocalName == "img"));
         JoinHeadingLines(elements);
 
@@ -27,6 +28,11 @@ public static class InlinePreparation
 
                 case "sup" or "sub":
                     if (RaisedText.Of(element) is { } raised) element.TextContent = raised;
+                    element.Unwrap();
+                    break;
+
+                // An editor's box around a whole article, which the converter would write on one line
+                case "span" or "font" when blocks.AnyIn(element):
                     element.Unwrap();
                     break;
 
@@ -75,6 +81,10 @@ public static class InlinePreparation
             text.Data = SpacedText.WithEdges(text.Data);
         }
     }
+
+    private static bool IsBlock(IElement element) =>
+        element.LocalName is "p" or "div" or "ul" or "ol" or "table" or "pre" or "blockquote" or "hr"
+            or "h1" or "h2" or "h3" or "h4" or "h5" or "h6";
 
     private static bool IsCheckbox(IElement element) =>
         element.LocalName == "input" && element.GetAttribute("type") == "checkbox";

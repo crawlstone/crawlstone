@@ -12,7 +12,9 @@ public static class MainContentExtractor
     public static void Extract(IDocument document, string? title, CancellationToken cancellationToken)
     {
         var body = document.Body!;
-        var heading = body.QuerySelector("h1")?.Clone() as IElement;
+        var headings = body.QuerySelectorAll("h1");
+        var heading = headings.FirstOrDefault()?.Clone() as IElement;
+        var isOnly = headings.Length == 1;
         var parts = PartsOf(document.Body!, cancellationToken);
         if (parts is [var only] && only == body) return;
 
@@ -27,7 +29,7 @@ public static class MainContentExtractor
                 body.AppendChild(part);
         }
 
-        Restore(heading, body, title, cancellationToken);
+        Restore(heading, isOnly, body, title, cancellationToken);
     }
 
     private static IReadOnlyList<IElement> PartsOf(IElement body, CancellationToken cancellationToken)
@@ -54,11 +56,12 @@ public static class MainContentExtractor
         return parts;
     }
 
-    // The page's first heading goes in front when the chosen part lost it and the title names it
-    private static void Restore(IElement? heading, IElement body, string? title, CancellationToken cancellationToken)
+    // The page's first heading goes in front when the chosen part lost it, and the title or nothing else names the page
+    private static void Restore(
+        IElement? heading, bool isOnly, IElement body, string? title, CancellationToken cancellationToken)
     {
         var text = SpacedText.Of(heading?.TextContent);
-        if (text.Length is 0 or > LongestHeading || !Matches(text, SpacedText.Of(title))) return;
+        if (text.Length is 0 or > LongestHeading || (!isOnly && !Matches(text, SpacedText.Of(title)))) return;
 
         var isPresent = body
             .Elements(cancellationToken)

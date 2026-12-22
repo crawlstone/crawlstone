@@ -11,6 +11,8 @@ public sealed class Prose
 
     private const int DenseSentence = 20;
 
+    private static readonly HashSet<string> NoSentence = ["a", "h1", "h2", "h3", "h4", "h5", "h6"];
+
     private static readonly HashSet<string> Inline =
     [
         "span", "b", "strong", "i", "em", "small", "code", "abbr", "u", "sup", "sub", "br", "font", "label", "time",
@@ -25,11 +27,13 @@ public sealed class Prose
         var own = new Dictionary<IElement, (int Length, bool IsDense)>();
         var outside = new HashSet<IElement>();
 
-        // Parents come first, so each knows whether it stands in a link or a frame
+        // Parents come first, so each knows whether it stands in a link, a heading or a frame
         foreach (var element in elements.Prepend(root))
         {
             var isOutside = element != root
-                && (element.LocalName == "a" || outside.Contains(element.ParentElement!) || isFrame(element));
+                && (NoSentence.Contains(element.LocalName)
+                    || outside.Contains(element.ParentElement!)
+                    || isFrame(element));
             if (isOutside)
                 outside.Add(element);
             else
