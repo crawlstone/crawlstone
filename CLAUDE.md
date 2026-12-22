@@ -209,9 +209,12 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   ends Flint each time.
 - An `XmlReader` keeps every name, the depth and all attributes of an element, and a few packed kilobytes hold millions.
   `SitemapParser` reads through `NodeLimitStream` and `FewNames`; a new form of file needs the same limits.
-- A request's actions run in the browser's last moments of a fetch: a failure of one must be `Unprocessable`, `Internal`
-  and `Timeout` make the ladder run them all again. A caller's script runs through `CallerScript`, never `PageScripts`,
-  which runs a script again after a navigation.
+- A request's actions run once, since a form may have been sent. `ActionProgress` alone decides: whatever could start a
+  fetch over asks its `HasBegun`, and a failure after that leaves through `EndWith`, whose status no client repeats.
+- Chrome sends a request again by itself, a form too, when a connection it used before breaks off without an answer. So
+  the gateway answers a broken form over http, and `RequestHook` ends the host's tunnels before a form goes out over https.
+- A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
+  Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
 - A table that others add to while it is read takes its rows from `LiveRows`: `Show(load, countNew)` per filter,
   `Provider` for the `DataTable`, `NewCount` and `ShowNew` for a `NewRowsButton`. Reload it with `ShowNew`, never on an
   update. Any other live page takes `LiveRefresh` and hands the token it gets to every query. `tools/qa/live.js` checks.

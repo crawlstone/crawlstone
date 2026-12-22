@@ -9,4 +9,8 @@ public sealed record FetchRequest(
     string? Country,
     IReadOnlyList<string> Languages,
     TimeSpan Timeout,
-    FetchPurpose Purpose);
+    FetchPurpose Purpose)
+{
+    /// <summary>Shared by every copy of the request, and by whoever asks for the page.</summary>
+    public ActionProgress Progress { get; init; } = new();
+}

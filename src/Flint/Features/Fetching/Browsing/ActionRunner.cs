@@ -7,7 +7,8 @@ namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>Performs a request's actions in order, each within its own limit.</summary>
 internal sealed class ActionRunner(
-    PageVisit visit, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock, PageLimits limits)
+    PageVisit visit, IPage page, PageScripts scripts, ICDPSession session, NetworkClock clock, PageLimits limits,
+    ActionProgress progress)
 {
     private const int MostClicks = 100;
 
@@ -52,12 +53,15 @@ internal sealed class ActionRunner(
 
         for (var index = 0; index < actions.Count; index++)
         {
+            progress.Begin(NameOf(index, actions[index]), index, actions.Count);
             await RunWithinLimitAsync(index, actions[index], cancellationToken);
 
             // A refused address leaves the browser on its error page
             visit.EnsureArrived();
             if (!hadDownload && visit.HasStartedDownload)
                 throw Failure(index, actions[index], "started a download, which Flint refuses");
+
+            progress.Finish(index + 1, actions.Count);
         }
 
         var results = new ActionResults

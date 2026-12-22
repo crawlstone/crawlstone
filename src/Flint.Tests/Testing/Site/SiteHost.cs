@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 namespace Flint.Tests.Testing.Site;
 
 // One made-up host of the test site; what it isn't told to answer is a 404, its robots.txt included
-public sealed class SiteHost(string name, Func<bool, int> portOf)
+public sealed class SiteHost(string name, Func<bool, int> portOf, Func<int> oldSecurePort)
 {
     private readonly ConcurrentQueue<SiteRequest> _requests = new();
 
@@ -17,10 +17,16 @@ public sealed class SiteHost(string name, Func<bool, int> portOf)
 
     public IReadOnlyList<string> Paths => [.. _requests.Select(request => request.Path)];
 
+    // How many forms were sent here, whatever became of each
+    public int Forms => _requests.Count(request => HttpMethods.IsPost(request.Method));
+
     public Uri Url(string path) => new($"http://{Name}:{portOf(false)}{path}");
 
     // The same pages over https, with a certificate nobody trusts
     public Uri SecureUrl(string path) => new($"https://{Name}:{portOf(true)}{path}");
+
+    // And from a server that speaks HTTP/1.1 alone, whose connections serve one request after another
+    public Uri OldSecureUrl(string path) => new($"https://{Name}:{oldSecurePort()}{path}");
 
     // The path without its query
     public SiteHost Answer(string path, RequestDelegate answer)
@@ -49,6 +55,7 @@ public sealed class SiteHost(string name, Func<bool, int> portOf)
 
         return new SiteRequest(
             Host: Name,
+            Method: request.Method,
             Path: request.Path.Value + request.QueryString.Value,
             Protocol: request.Protocol,
             Headers: headers,

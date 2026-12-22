@@ -24,6 +24,8 @@ internal sealed class GatewaySession : IDisposable
     // The last failure per host and port; one that worked since has none
     private readonly ConcurrentDictionary<string, FlintException> _failures = new();
 
+    private readonly ConcurrentDictionary<Tunnel, byte> _tunnels = new();
+
     private readonly Action<GatewaySession> _onDisposed;
 
     private int _connections;
@@ -63,6 +65,29 @@ internal sealed class GatewaySession : IDisposable
         return null;
     }
 
+    /// <summary>Counts a tunnel to the target among those `Renew` ends, until it is disposed.</summary>
+    public IDisposable Add(Uri target, Action end)
+    {
+        var tunnel = new Tunnel(this, target.Authority, end);
+        _tunnels[tunnel] = 0;
+
+        return tunnel;
+    }
+
+    /// <summary>
+    /// Ends the tunnels to the URL's host, so that the next request there takes a connection of its own. When one
+    /// that was used before breaks off without an answer, Chrome sends its request again by itself, a form too.
+    /// </summary>
+    public void Renew(Uri url)
+    {
+        var authority = AuthorityOf(url);
+
+        foreach (var tunnel in _tunnels.Keys.Where(tunnel => tunnel.Authority == authority))
+        {
+            tunnel.End();
+        }
+    }
+
     /// <summary>Ends the session's connections once it moved more than a page may.</summary>
     public void Count(int bytes)
     {
@@ -88,6 +113,15 @@ internal sealed class GatewaySession : IDisposable
     {
         _onDisposed(this);
         _ending.Cancel();
+    }
+
+    private sealed class Tunnel(GatewaySession session, string authority, Action end) : IDisposable
+    {
+        public string Authority => authority;
+
+        public void End() => end();
+
+        public void Dispose() => session._tunnels.TryRemove(this, out _);
     }
 
     private sealed class Place(GatewaySession session) : IDisposable

@@ -18,6 +18,8 @@ internal static class LadderPlanner
     /// <summary>The next rung, or null when nothing further can help or is allowed.</summary>
     public static FetchRung? Next(LadderSituation situation)
     {
+        if (situation.Request.Progress.HasBegun) return null;
+
         var next = situation.Steps.Count == 0
             ? Start(situation)
             : After(situation, situation.Steps[^1]);

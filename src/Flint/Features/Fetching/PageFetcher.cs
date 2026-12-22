@@ -106,7 +106,7 @@ internal sealed partial class PageFetcher(
 
     private async Task PickProxyAsync(Climb climb)
     {
-        if (climb.Request.Proxy is ProxyUse.Never || climb.HasProxy) return;
+        if (climb.Request.Proxy is ProxyUse.Never || climb.HasProxy || climb.Request.Progress.HasBegun) return;
 
         try
         {

@@ -1,4 +1,5 @@
 using Flint.Features.Activity;
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Callers;
 
 namespace Flint.Features.Scraping;
@@ -10,5 +11,7 @@ internal sealed record ScrapeRun(
     RequestEntry Entry
 )
 {
+    public ActionProgress Progress { get; } = new();
+
     public TimeSpan Timeout => TimeSpan.FromMilliseconds(Request.Request.TimeoutMs);
 }

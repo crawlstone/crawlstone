@@ -93,9 +93,9 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var ample = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var first = pages.GetAsync(PageOf(site), brief);
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief);
         await visit.Arrived.WaitAsync(Ct);
-        var second = pages.GetAsync(PageOf(site), ample);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample);
         await Xunit.Record.ExceptionAsync(() => first);
         var page = await second;
 
@@ -117,9 +117,9 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var ample = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var first = pages.GetAsync(PageOf(site), brief);
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief);
         await visit.Arrived.WaitAsync(Ct);
-        var second = pages.GetAsync(PageOf(site), ample);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample);
         gate.SetResult();
         var cut = await first;
         var whole = await second;
@@ -233,7 +233,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var deadline = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var page = await pages.GetAsync(PageOf(Site()), deadline);
+        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline);
 
         // Assert
         page.Cache.Should().Be(CacheStatus.Miss);
@@ -250,7 +250,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var deadline = DeadlineOf(Timeouts.ShortFetch * 4);
 
         // Act
-        var page = await pages.GetAsync(PageOf(Site()), deadline);
+        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline);
 
         // Assert
         page.Outcome.Page.StatusCode.Should().Be(200);

@@ -122,4 +122,32 @@ public class ErrorContractTests(ContractFixture fixture) : ContractTestBase(fixt
         failure.Assert.Failed<FirecrawlException>(408, "SCRAPE_TIMEOUT");
         Calls.Attempts.Should().Be(2);
     }
+
+    [Fact]
+    public async Task Given_A_Form_Sent_Before_The_Time_Was_Up_The_Sdk_Does_Not_Send_It_Again()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost()
+            .Answer("/", SiteAnswers.Html(FormPage.Html))
+            .Answer("/order", SiteAnswers.Html(FormPage.Sent));
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Timeout = 6_000,
+            Actions =
+            [
+                new() { ["type"] = "click", ["selector"] = "#send" },
+                new() { ["type"] = "wait", ["milliseconds"] = 30_000 }
+            ]
+        };
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct));
+
+        // Assert
+        site.Forms.Should().Be(1);
+        Calls.Attempts.Should().Be(1);
+        failure.Assert.Failed<FirecrawlException>(422, "UNPROCESSABLE");
+        failure!.Message.Should().Contain("1 of 2 actions had run.");
+    }
 }

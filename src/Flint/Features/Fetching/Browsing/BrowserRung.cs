@@ -47,6 +47,10 @@ internal sealed class BrowserRung(
         {
             return await LoadOnceAsync(request, egress, cancellationToken);
         }
+        catch (BrowserLostException exception) when (request.Progress.HasBegun)
+        {
+            throw Lost("Chrome ended while it had the page", exception);
+        }
         catch (BrowserLostException)
         {
             return await LoadAgainAsync(request, egress, cancellationToken);
@@ -62,10 +66,12 @@ internal sealed class BrowserRung(
         }
         catch (BrowserLostException exception)
         {
-            throw new FlintException(
-                new FlintError(ErrorCode.Internal, "Chrome ended twice while it loaded the page"), exception);
+            throw Lost("Chrome ended twice while it loaded the page", exception);
         }
     }
+
+    private static FlintException Lost(string message, BrowserLostException exception) =>
+        new(new FlintError(ErrorCode.Internal, message), exception);
 
     private async Task<FetchedPage> LoadOnceAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)

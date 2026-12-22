@@ -55,6 +55,33 @@ public class LadderPlannerTests
         NextAfter((FetchRung.Browser, result)).Should().Be(expected);
 
     [Theory]
+    [InlineData(FetchRung.Browser)]
+    [InlineData(FetchRung.ProxyBrowser)]
+    public void Given_An_Action_That_Has_Begun_Nothing_Follows_Whatever_The_Result(FetchRung rung)
+    {
+        // Arrange
+        var request = Page with
+        {
+            Progress = new ActionProgress()
+        };
+
+        request.Progress.Begin("actions[0] (press)", 0, 1);
+
+        var situations = Enum
+            .GetValues<StepResult>()
+            .Select(result => new LadderSituation(request, HasBrowser: true, HasProxy: true)
+            {
+                Steps = [new LadderStep(rung, result)]
+            });
+
+        // Act
+        var next = situations.Select(LadderPlanner.Next);
+
+        // Assert
+        next.Should().OnlyContain(follows => follows == null);
+    }
+
+    [Theory]
     [InlineData(StepResult.Blocked, FetchRung.ProxyHttp)]
     [InlineData(StepResult.NeedsScript, FetchRung.Http)]
     public void Given_A_File_Behind_A_Page_The_First_Refusal_Decides_How_It_Is_Read(

@@ -168,6 +168,26 @@ public class EgressGatewayTests : GatewayTestBase
         await hangUp.Should().NotThrowAsync<OperationCanceledException>();
     }
 
+    [Theory]
+    [InlineData("GET", false)]
+    [InlineData("POST", true)]
+    public async Task Given_A_Site_That_Breaks_Off_Only_A_Form_Gets_An_Answer(string method, bool isAnswered)
+    {
+        // Arrange
+        using var session = Gateway.Open(Egress.Direct);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Reset());
+        var request = $"{method} {host.Url("/")} HTTP/1.1\r\nProxy-Authorization: {session.Authorization}\r\n"
+            + "Content-Length: 1\r\n\r\nx";
+
+        // Act
+        var answer = await ReadToEndAsync(await SendRawAsync(request));
+
+        // Assert
+        host.Paths.Should().Equal("/");
+        answer.StartsWith("HTTP/1.1 502 ", StringComparison.Ordinal).Should().Be(isAnswered);
+        answer.Contains("Flint-Gateway", StringComparison.Ordinal).Should().Be(isAnswered);
+    }
+
     [Fact]
     public async Task Given_An_Answer_Its_Connection_Is_Never_Used_Again()
     {

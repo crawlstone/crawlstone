@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Testing.Site;
@@ -26,6 +27,8 @@ public sealed class TestSite : IAsyncDisposable
 
     private int _securePort;
 
+    private int _oldSecurePort;
+
     public TestSite()
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
@@ -34,6 +37,11 @@ public sealed class TestSite : IAsyncDisposable
         {
             kestrel.Listen(IPAddress.Loopback, 0);
             kestrel.Listen(IPAddress.Loopback, 0, listen => listen.UseHttps(_certificate));
+            kestrel.Listen(IPAddress.Loopback, 0, listen =>
+            {
+                listen.Protocols = HttpProtocols.Http1;
+                listen.UseHttps(_certificate);
+            });
 
             // As sites do that write a name with an umlaut into a redirect
             kestrel.ResponseHeaderEncodingSelector = _ => Encoding.UTF8;
@@ -67,14 +75,14 @@ public sealed class TestSite : IAsyncDisposable
             .GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!
             .Addresses
-            .Select(address => new Uri(address))
-            .ToDictionary(address => address.Scheme, address => address.Port);
+            .Select(address => new Uri(address).Port)
+            .ToList();
 
-        _port = ports[Uri.UriSchemeHttp];
-        _securePort = ports[Uri.UriSchemeHttps];
+        // In the order they were opened
+        (_port, _securePort, _oldSecurePort) = (ports[0], ports[1], ports[2]);
     }
 
-    public SiteHost Host(string name) => _hosts.GetOrAdd(name, key => new SiteHost(key, PortOf));
+    public SiteHost Host(string name) => _hosts.GetOrAdd(name, key => new SiteHost(key, PortOf, () => _oldSecurePort));
 
     // A host no other test touches
     public SiteHost NewHost() => Host(SiteHosts.Numbered(Interlocked.Increment(ref _numbered)));

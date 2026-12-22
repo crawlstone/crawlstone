@@ -22,6 +22,9 @@ internal sealed partial record GatewayRequest(
 
     public bool IsTunnel => Method == Connect;
 
+    /// <summary>Whether a second time does no harm.</summary>
+    public bool IsRepeatable => Method is "GET" or "HEAD";
+
     public string? Authorization => HeaderOrNull("Proxy-Authorization");
 
     /// <summary>The length of the body, or null for one whose end the gateway couldn't tell.</summary>

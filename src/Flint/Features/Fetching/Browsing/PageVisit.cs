@@ -63,7 +63,7 @@ internal sealed class PageVisit
     {
         var page = await lease.Context.NewPageAsync();
         var session = await lease.Context.NewCDPSessionAsync(page);
-        var hook = await RequestHook.AttachAsync(session, plan);
+        var hook = await RequestHook.AttachAsync(session, lease.Session, plan);
         lease.Context.Page += (_, popup) => _ = CloseAsync(popup);
 
         return new PageVisit(page, session, hook, lease.Session, plan, clock);
@@ -98,7 +98,7 @@ internal sealed class PageVisit
         if (!IsHtml(response)) return await ReadFileAsync(response);
         if (_request.Needs.Actions is []) return await ReadPageAsync(response, cancellationToken);
 
-        var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits);
+        var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
 
         // The actions may have led to another page

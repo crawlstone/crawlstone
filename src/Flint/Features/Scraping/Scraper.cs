@@ -10,9 +10,9 @@ using Flint.Infrastructure.Errors;
 namespace Flint.Features.Scraping;
 
 /// <summary>From a request to its result: a slot, the page, its content, all within the request's timeout.</summary>
-internal sealed class Scraper(
+internal sealed partial class Scraper(
     RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
-    ResultFiles files, NetworkClock clock)
+    ResultFiles files, NetworkClock clock, ILogger<Scraper> logger)
     : IScraper
 {
     public Task<ScrapeResult> ScrapeAsync(ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ internal sealed class Scraper(
 
         try
         {
-            var result = await PerformAsync(run, cancellationToken);
+            var result = await PerformOnceAsync(run, cancellationToken);
             ScrapingTelemetry.Succeeded(span, result.Fetch, clock.Since(start));
 
             return result;
@@ -46,6 +46,21 @@ internal sealed class Scraper(
         {
             ScrapingTelemetry.Failed(span, exception, clock.Since(start));
             throw;
+        }
+    }
+
+    // Not a word of a failure may move a client to send a form a second time
+    private async Task<ScrapeResult> PerformOnceAsync(ScrapeRun run, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await PerformAsync(run, cancellationToken);
+        }
+        catch (Exception exception) when (run.Progress.HasBegun && !cancellationToken.IsCancellationRequested)
+        {
+            if (exception is not FlintException) LogUnexpected(run.Request.Url.IdnHost, exception);
+
+            throw run.Progress.EndWith(exception);
         }
     }
 
@@ -108,7 +123,7 @@ internal sealed class Scraper(
     {
         try
         {
-            return await pages.GetAsync(run.Request, deadline);
+            return await pages.GetAsync(run.Request, run.Progress, deadline);
         }
         catch (FlintException exception) when (exception.Error.Code is ErrorCode.Timeout)
         {
@@ -118,4 +133,7 @@ internal sealed class Scraper(
 
     private static FlintError TimedOut(ScrapeRun run) =>
         new(ErrorCode.Timeout, $"The page was not ready within {run.Timeout.TotalSeconds:0.#} seconds.");
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A scrape of {Host} failed after its actions had begun")]
+    private partial void LogUnexpected(string host, Exception exception);
 }

@@ -19,20 +19,22 @@ internal sealed class PageSource(
 
     private static readonly TimeSpan ShortestTimeout = TimeSpan.FromMilliseconds(1);
 
-    public async Task<ObtainedPage> GetAsync(ScrapeRequest request, Deadline deadline)
+    public async Task<ObtainedPage> GetAsync(ScrapeRequest request, ActionProgress progress, Deadline deadline)
     {
         var query = PageQuery.Of(request, options.CurrentValue);
 
         return query is null
-            ? await GetAloneAsync(request, deadline)
+            ? await GetAloneAsync(request, progress, deadline)
             : await GetSharedAsync(request, query, deadline);
     }
 
-    private async Task<ObtainedPage> GetAloneAsync(ScrapeRequest request, Deadline deadline)
+    // Whatever has actions comes this way, since its page is of nobody else
+    private async Task<ObtainedPage> GetAloneAsync(
+        ScrapeRequest request, ActionProgress progress, Deadline deadline)
     {
         if (request.Cache.MinAgeMs is not null) throw NotCached();
 
-        return await FetchAsync(request, CacheStatus.Bypass, deadline, deadline.Token);
+        return await FetchAsync(request, progress, CacheStatus.Bypass, deadline, deadline.Token);
     }
 
     private async Task<ObtainedPage> GetSharedAsync(ScrapeRequest request, PageQuery query, Deadline deadline)
@@ -95,17 +97,23 @@ internal sealed class PageSource(
             ? CacheStatus.Miss
             : CacheStatus.Bypass;
 
-        return await FetchAsync(request, status, deadline, cancellationToken);
+        return await FetchAsync(request, new ActionProgress(), status, deadline, cancellationToken);
     }
 
     private async Task<ObtainedPage> FetchAsync(
-        ScrapeRequest request, CacheStatus status, Deadline deadline, CancellationToken cancellationToken)
+        ScrapeRequest request, ActionProgress progress, CacheStatus status, Deadline deadline,
+        CancellationToken cancellationToken)
     {
         var remaining = deadline.Remaining > ShortestTimeout
             ? deadline.Remaining
             : ShortestTimeout;
 
-        var outcome = await fetcher.FetchAsync(request.FetchWithin(remaining), cancellationToken);
+        var fetch = request.FetchWithin(remaining) with
+        {
+            Progress = progress
+        };
+
+        var outcome = await fetcher.FetchAsync(fetch, cancellationToken);
 
         return new ObtainedPage(outcome, status)
         {

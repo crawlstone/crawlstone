@@ -3,6 +3,7 @@ namespace Flint.Tests.Testing.Site;
 // What a host was asked, Path with its query; At is a timestamp of the real clock, for how far apart two requests came
 public sealed record SiteRequest(
     string Host,
+    string Method,
     string Path,
     string Protocol,
     IReadOnlyList<KeyValuePair<string, string>> Headers,

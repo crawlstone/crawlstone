@@ -71,7 +71,7 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
             watch.Touch();
 
             if (request.IsTunnel)
-                await TunnelAsync(site, session, watch);
+                await TunnelAsync(request, site, session, watch);
             else
                 await ForwardAsync(request, site, session, watch);
         }
@@ -88,8 +88,9 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
             ? HttpStatusCode.Forbidden
             : HttpStatusCode.BadGateway;
 
-    private async Task TunnelAsync(Stream site, GatewaySession session, IdleWatch watch)
+    private async Task TunnelAsync(GatewayRequest request, Stream site, GatewaySession session, IdleWatch watch)
     {
+        using var tunnel = session.Add(request.Target, watch.Stop);
         await client.WriteAsync("HTTP/1.1 200 Connected\r\n\r\n"u8.ToArray(), watch.Token);
         await site.WriteAsync(_fromClient.Rest, watch.Token);
 
@@ -111,7 +112,7 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
 
         await UntilOneEndsAsync(
             SendBodyAsync(length, site, session, watch),
-            ReturnAnswerAsync(site, session, watch),
+            ReturnAnswerAsync(request, site, session, watch),
             watch);
     }
 
@@ -120,7 +121,7 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
     {
         var first = _fromClient.Rest;
         first = first[..(int)Math.Min(first.Length, length)];
-        await site.WriteAsync(first, watch.Token);
+        var isTaken = await IsTakenAsync(site, first, watch);
 
         var left = length - first.Length;
         var buffer = new byte[BufferSize];
@@ -134,20 +135,35 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
             left -= count;
             watch.Touch();
             session.Count(count);
-            await site.WriteAsync(buffer.AsMemory(0, count), watch.Token);
+            isTaken = isTaken && await IsTakenAsync(site, buffer.AsMemory(0, count), watch);
         }
 
         // Returns once Chrome has what it wanted and hangs up
         await client.ReadAtLeastAsync(buffer, 1, throwOnEndOfStream: false, watch.Token);
     }
 
-    private async Task ReturnAnswerAsync(Stream site, GatewaySession session, IdleWatch watch)
+    // A site may have answered before it stopped to listen, so its answer decides and not this
+    private static async Task<bool> IsTakenAsync(Stream site, ReadOnlyMemory<byte> part, IdleWatch watch)
+    {
+        try
+        {
+            await site.WriteAsync(part, watch.Token);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    private async Task ReturnAnswerAsync(
+        GatewayRequest request, Stream site, GatewaySession session, IdleWatch watch)
     {
         var fromSite = new HeadReader(site);
 
         while (true)
         {
-            var head = await fromSite.ReadAsync(watch.Token);
+            var head = await ReadHeadAsync(request, fromSite, watch);
             var lines = head?.Split("\r\n") ?? [];
             if (lines.Length == 0 || HeaderLines.Parse(lines.Skip(1)) is not { } headers)
             {
@@ -161,6 +177,19 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
 
         await client.WriteAsync(fromSite.Rest, watch.Token);
         await CopyAsync(site, client, session, watch);
+    }
+
+    // Without an answer Chrome may send the request again by itself, which a form must not be
+    private static async Task<string?> ReadHeadAsync(GatewayRequest request, HeadReader fromSite, IdleWatch watch)
+    {
+        try
+        {
+            return await fromSite.ReadAsync(watch.Token);
+        }
+        catch (IOException) when (!request.IsRepeatable)
+        {
+            return null;
+        }
     }
 
     private static string WithoutReuse(string status, IReadOnlyList<KeyValuePair<string, string>> headers)

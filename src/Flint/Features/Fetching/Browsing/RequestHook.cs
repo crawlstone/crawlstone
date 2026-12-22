@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Flint.Features.Fetching.Gateway;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
 using Microsoft.Playwright;
@@ -15,6 +16,8 @@ internal sealed class RequestHook
 
     private readonly string _frame;
 
+    private readonly GatewaySession _gateway;
+
     private readonly FetchRequest _request;
 
     private readonly Func<Uri, Task> _admit;
@@ -23,9 +26,10 @@ internal sealed class RequestHook
 
     private readonly string _languages;
 
-    private RequestHook(ICDPSession session, string frame, VisitPlan plan)
+    private RequestHook(ICDPSession session, GatewaySession gateway, string frame, VisitPlan plan)
     {
         _frame = frame;
+        _gateway = gateway;
         _session = session;
         _admit = plan.Admit;
         _request = plan.Request;
@@ -36,7 +40,8 @@ internal sealed class RequestHook
     /// <summary>Why the last hop was not allowed, or null.</summary>
     public FlintException? Failure { get; private set; }
 
-    public static async Task<RequestHook> AttachAsync(ICDPSession session, VisitPlan plan)
+    public static async Task<RequestHook> AttachAsync(
+        ICDPSession session, GatewaySession gateway, VisitPlan plan)
     {
         var tree = await session.SendAsync("Page.getFrameTree");
         var frame = tree!.Value
@@ -45,7 +50,7 @@ internal sealed class RequestHook
             .GetProperty("id")
             .GetString()!;
 
-        var hook = new RequestHook(session, frame, plan);
+        var hook = new RequestHook(session, gateway, frame, plan);
         session.Event("Fetch.requestPaused").OnEvent += (_, paused) => _ = hook.HandleAsync(paused!.Value);
 
         await session.SendAsync("Fetch.enable", new Dictionary<string, object>
@@ -77,6 +82,8 @@ internal sealed class RequestHook
             if (IsPageItself(paused)) await _admit(url);
 
             var headers = HeadersFor(url, target.GetProperty("headers"), IsDocument(paused));
+            if (IsForm(paused)) _gateway.Renew(url);
+
             await ContinueAsync(id, headers);
         }
         catch (FlintException failure)
@@ -95,6 +102,9 @@ internal sealed class RequestHook
 
     private static bool IsDocument(JsonElement paused) =>
         paused.GetProperty("resourceType").GetString() == "Document";
+
+    private static bool IsForm(JsonElement paused) =>
+        IsDocument(paused) && paused.GetProperty("request").GetProperty("method").GetString() is not ("GET" or "HEAD");
 
     // The result replaces what Chrome would send
     private Dictionary<string, string> HeadersFor(Uri url, JsonElement sent, bool isDocument)
