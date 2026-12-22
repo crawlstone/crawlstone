@@ -7,8 +7,41 @@ public sealed class ProxyHealthWriter(
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
 
-    /// <summary>Writes what is pending, or keeps it for the next time; never throws.</summary>
+    // Held from taking what is pending until it is written or given back, so no flush returns in between
+    private readonly SemaphoreSlim _writing = new(1, 1);
+
+    /// <summary>
+    /// Writes what is pending once no other flush runs, or keeps it for the next time; never throws.
+    /// </summary>
     public async Task FlushAsync(CancellationToken cancellationToken)
+    {
+        if (!await TryWaitForTurnAsync(cancellationToken)) return;
+
+        try
+        {
+            await WritePendingAsync(cancellationToken);
+        }
+        finally
+        {
+            _writing.Release();
+        }
+    }
+
+    // A caller that gives up leaves what is pending to the next flush
+    private async Task<bool> TryWaitForTurnAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _writing.WaitAsync(cancellationToken);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    private async Task WritePendingAsync(CancellationToken cancellationToken)
     {
         var changes = log.Take();
         if (changes.Count == 0) return;
