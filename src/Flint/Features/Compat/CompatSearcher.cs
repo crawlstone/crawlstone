@@ -1,0 +1,34 @@
+using Flint.Features.Activity;
+using Flint.Features.Compat.Requests;
+using Flint.Features.Compat.Responses;
+using Flint.Features.Searching;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Persistence;
+
+namespace Flint.Features.Compat;
+
+/// <summary>Translates both ways; the search itself is the same one the native API runs.</summary>
+internal sealed class CompatSearcher(ISearcher searcher, CompatSearchMapper mapper, RequestLog log, Ids ids)
+    : ICompatSearcher
+{
+    private const string NoOptions = "{}";
+
+    public async Task<CompatSearchResponse> SearchAsync(
+        HttpRequest request, Caller caller, CancellationToken cancellationToken)
+    {
+        var sent = await CompatJson.ReadBodyAsync<CompatSearchRequest>(request, cancellationToken);
+
+        return await log.RecordAsync(RequestKind.Search, caller, async entry =>
+        {
+            // The searcher describes it whole, but never sees one that is refused before
+            entry.DescribeSearch(sent.Query ?? "", NoOptions);
+            var search = await mapper.MapAsync(sent, cancellationToken);
+            var result = await CompatRefusals.Translated(
+                () => searcher.SearchAsync(search.Request, caller, cancellationToken));
+            var answer = new CompatSearchResults(new CompatDocuments(request)).Of(ids.New(), result, search);
+            entry.Succeed([.. search.Warnings, .. result.Warnings]);
+
+            return answer;
+        });
+    }
+}

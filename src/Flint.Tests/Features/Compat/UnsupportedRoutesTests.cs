@@ -10,7 +10,6 @@ namespace Flint.Tests.Features.Compat;
 public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fixture)
 {
     [Theory]
-    [InlineData("POST", "/v2/search")]
     [InlineData("POST", "/v2/map")]
     [InlineData("POST", "/v2/crawl")]
     [InlineData("POST", "/v2/batch/scrape")]

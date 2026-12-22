@@ -11,6 +11,8 @@ public static class CompatRegistration
             services.AddSingleton<CompatProxies>();
             services.AddSingleton<CompatOptionsMapper>();
             services.AddSingleton<ICompatScraper, CompatScraper>();
+            services.AddSingleton<CompatSearchMapper>();
+            services.AddSingleton<ICompatSearcher, CompatSearcher>();
 
             return services;
         }

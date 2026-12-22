@@ -46,6 +46,9 @@ internal static class UnsupportedOptions
             ["scroll.maxScrolls"] = ["1"]
         };
 
+    /// <summary>Whether `WarningsOf` judges this option at the top of a request.</summary>
+    public static bool IsKnown(string option) => Harmless.ContainsKey(option);
+
     /// <summary>Options at the top of a request.</summary>
     public static IEnumerable<string> WarningsOf(IReadOnlyDictionary<string, JsonElement> options) =>
         options

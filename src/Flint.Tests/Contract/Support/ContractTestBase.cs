@@ -14,6 +14,8 @@ public abstract class ContractTestBase(ContractFixture fixture) : TestBase(fixtu
 {
     private const string ApiUrl = "http://localhost";
 
+    protected new ContractFixture Fixture { get; } = fixture;
+
     protected ScrapingTestData Scraping => Data.Of<ScrapingTestData>();
 
     protected CountingHandler Calls { get; } = new(fixture.Host.GetTestServer().CreateHandler());

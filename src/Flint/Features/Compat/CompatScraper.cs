@@ -32,8 +32,8 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
         CompatScrapeRequest sent, Uri url, CompatDocuments documents, Caller caller,
         CancellationToken cancellationToken)
     {
-        var mapped = await TranslatedAsync(() => options.MapAsync(sent, url, cancellationToken));
-        var result = await TranslatedAsync(
+        var mapped = await CompatRefusals.Translated(() => options.MapAsync(sent, url, cancellationToken));
+        var result = await CompatRefusals.Translated(
             () => scraper.ScrapeAsync(mapped.Options.For(url), caller, cancellationToken));
         var document = documents.Of(result, sent.Url!, mapped.Warnings);
 
@@ -47,18 +47,5 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
         return Uri.TryCreate(sent.Url, UriKind.RelativeOrAbsolute, out var url)
             ? TargetUrl.Complete(url)
             : throw CompatRefusals.Of("url", "The URL is not a web address.");
-    }
-
-    // The scraper's refusals name its own fields
-    private static async Task<T> TranslatedAsync<T>(Func<Task<T>> step)
-    {
-        try
-        {
-            return await step();
-        }
-        catch (FlintException refusal) when (refusal.Error.Details is not null)
-        {
-            throw CompatRefusals.Translate(refusal);
-        }
     }
 }

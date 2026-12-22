@@ -22,7 +22,11 @@ internal static class CompatRefusals
             ["request.languages"] = "location.languages",
             ["cache.maxAgeMs"] = "maxAge",
             ["cache.minAgeMs"] = "minAge",
-            ["documents.maxPages"] = "parsers"
+            ["documents.maxPages"] = "parsers",
+            // And those of a search
+            ["timeRange"] = "tbs",
+            ["timeoutMs"] = "timeout",
+            ["scrape.browser.actions"] = "scrapeOptions.actions"
         };
 
     public static FlintException Of(string message, Exception? inner = null) =>
@@ -61,6 +65,36 @@ internal static class CompatRefusals
     }
 
     /// <summary>A name the caller sent, short enough to send back.</summary>
+    /// <summary>Runs a step whose refusals name Flint's fields.</summary>
+    public static async Task<T> Translated<T>(Func<Task<T>> step)
+    {
+        try
+        {
+            return await step();
+        }
+        catch (FlintException refusal) when (refusal.Error.Details is not null)
+        {
+            throw Translate(refusal);
+        }
+    }
+
+    /// <summary>Runs a step whose refusals name fields as if they were at the top of the request.</summary>
+    public static async Task<T> Within<T>(string parent, Func<Task<T>> step)
+    {
+        try
+        {
+            return await Translated(step);
+        }
+        catch (FlintException translated) when (translated.Error.Details is not null)
+        {
+            var error = translated.Error with
+            {
+                Details = translated.Error.Details.ToDictionary(field => $"{parent}.{field.Key}", field => field.Value)
+            };
+            throw new FlintException(error, translated);
+        }
+    }
+
     public static string Quote(string name) =>
         name.Length > MaxQuoted
             ? $"`{name[..MaxQuoted]}…`"
