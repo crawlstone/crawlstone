@@ -95,7 +95,7 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
 
         // Act
         await worker.StartAsync(Ct);
-        await tester.Reached.WaitAsync(Ct);
+        await tester.Reached.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         var running = tester.Running;
         tester.Release();
         await worker.StopAsync(Ct);
@@ -108,7 +108,12 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         ActivatorUtilities.CreateInstance<ProxyChecks>(Host.Services, parts);
 
     private static async Task<IReadOnlyList<Guid>> WaitingAsync(ProxyChecks checks, int count) =>
-        await checks.WaitingAsync(Ct).Take(count).ToListAsync(Ct);
+        await checks
+            .WaitingAsync(Ct)
+            .Take(count)
+            .ToListAsync(Ct)
+            .AsTask()
+            .WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
     private Task ImportAsync(int count)
     {
