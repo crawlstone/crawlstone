@@ -74,6 +74,9 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     [Inject]
     private ToastService Toasts { get; set; } = null!;
 
+    [Inject]
+    private ILogger<ProxiesPage> Logger { get; set; } = null!;
+
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
@@ -147,8 +150,9 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             await LoadAsync(_left.Token);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!_left.IsCancellationRequested)
         {
+            Note("The proxies weren't loaded", exception);
             _failed = true;
         }
     }
@@ -246,9 +250,9 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             Toasts.Show("The proxy wasn't tested", exception.Message, Tone.Warning);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!_left.IsCancellationRequested)
         {
-            Toasts.Show("The proxy wasn't tested", "Try again in a moment.", Tone.Warning);
+            Tell("The proxy wasn't tested", exception);
         }
         finally
         {
@@ -283,9 +287,18 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         if (_removing is not { } state || _busy) return;
 
         _busy = true;
-        await ChangeAsync("The proxy wasn't removed", by => Proxies.RemoveAsync(state.Proxy.Id, by, _left.Token));
-        _busy = false;
-        _removing = null;
+
+        try
+        {
+            await ChangeAsync("The proxy wasn't removed", by => Proxies.RemoveAsync(state.Proxy.Id, by, _left.Token));
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        // Another proxy's question may be open by now
+        if (_removing == state) _removing = null;
     }
 
     private async Task ChangeAsync(string failure, Func<Infrastructure.Callers.Caller, Task> change)
@@ -299,13 +312,23 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             Toasts.Show(failure, exception.Message, Tone.Warning);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!_left.IsCancellationRequested)
         {
-            Toasts.Show(failure, "Try again in a moment.", Tone.Warning);
+            Tell(failure, exception);
         }
 
         await ReloadAsync();
     }
+
+    private void Tell(string failure, Exception exception)
+    {
+        Note(failure, exception);
+        Toasts.Show(failure, "Try again in a moment.", Tone.Warning);
+    }
+
+    // The type alone: a message could quote an address or a login
+    private void Note(string failure, Exception exception) =>
+        Logger.LogWarning("{Failure}: {Error}", failure, exception.GetType().Name);
 
     private void Show(string name, string? value) =>
         Navigation.NavigateTo(

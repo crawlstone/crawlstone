@@ -348,16 +348,64 @@ public class ProxiesPageTests : ProxyPageTestBase
             Timeouts.Render);
     }
 
+    [Fact]
+    public async Task Given_A_Removal_That_Ends_The_Question_About_Another_Proxy_Stays()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        Proxies.States.AddRange([Proxy(1), Proxy(2)]);
+        Proxies.HeldAnswer = answer.Task;
+        var cut = Render<ProxiesPage>();
+        await ChooseAsync(cut, "Remove");
+        var removing = ConfirmRemovalAsync(cut);
+        await cut.FindAll("dialog[data-state=open] button")
+            .Single(button => button.TextContent.Trim() == "Cancel")
+            .ClickAsync();
+        await ChooseAsync(cut, "Remove", "Proxy 2");
+
+        // Act
+        answer.SetResult();
+        await removing.WaitAsync(Ct);
+
+        // Assert
+        cut.Find("dialog[data-state=open]").TextContent.Should().Contain("Remove Proxy 2?");
+        Proxies.Targets.Should().Equal(Proxy(1).Proxy.Id);
+    }
+
+    [Theory]
+    [InlineData("Test", "The proxy wasn't tested")]
+    [InlineData("Disable", "The proxy wasn't disabled")]
+    public async Task Given_An_Unexpected_Failure_It_Is_Told_And_Logged_By_Its_Type(string action, string title)
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        Proxies.Failure = new InvalidOperationException("secret-word");
+
+        // Act
+        await ChooseAsync(cut, action);
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Title).Should().Equal(title);
+        Logs.Lines.Should().Contain(line => line.Contains(title) && line.Contains(nameof(InvalidOperationException)));
+        Logs.Text.Should().NotContain("secret-word");
+    }
+
     private static Task ConfirmRemovalAsync(IRenderedComponent<ProxiesPage> cut) =>
         cut
             .FindAll("dialog[data-state=open] button")
             .Single(button => button.TextContent.Trim() == "Remove proxy")
             .ClickAsync();
 
-    private static async Task ChooseAsync(IRenderedComponent<ProxiesPage> cut, string action)
+    private static async Task ChooseAsync(
+        IRenderedComponent<ProxiesPage> cut, string action, string proxy = "Proxy 1")
     {
         cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().NotBeEmpty(), Timeouts.Render);
-        await cut.Find("tbody button[aria-label^='Actions']").ClickAsync();
-        await cut.FindAll("[role=menuitem]").Single(item => item.TextContent.Trim() == action).ClickAsync();
+        await cut.Find($"tbody button[aria-label='Actions for {proxy}']").ClickAsync();
+
+        var row = cut.Find($"tbody tr:has(button[aria-label='Actions for {proxy}'])");
+        var item = row.QuerySelectorAll("[role=menuitem]").Single(found => found.TextContent.Trim() == action);
+        await item.ClickAsync();
     }
 }
