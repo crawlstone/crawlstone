@@ -18,6 +18,9 @@ public static partial class WaysOut
         // Takes Chrome's connections, and leaves through the network
         "src/Flint/Features/Fetching/Gateway/EgressGateway.cs",
 
+        // Starts Chrome with the gateway as its only way out
+        "src/Flint/Features/Fetching/Browsing/ChromeProcess.cs",
+
         // Finds the Chromes of an earlier run
         "src/Flint/Features/Fetching/Browsing/ProcessIdentity.cs",
 
@@ -38,17 +41,27 @@ public static partial class WaysOut
     public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
         Known.Contains(file)
             ? []
-            : lines
-                .Select((line, index) => (Number: index + 1, Code: SourceRules.CodeOf(line)))
+            : SourceRules.Code(lines)
                 .Where(line => IsOne(line.Code))
-                .Select(line => $"{file}:{line.Number}: fetch through IPageFetcher, whose guard checks each address");
+                .Select(line => $"{file}:{line.Number}: {HintFor(line.Code)}");
 
-    public static bool IsOne(string code) => Opening().IsMatch(code);
+    public static bool IsOne(string code) => Opening().IsMatch(code) || Starting().IsMatch(code);
+
+    private static string HintFor(string code) =>
+        Starting().IsMatch(code)
+            ? "start no program: what it dials or reads is beyond the guard"
+            : "fetch through IPageFetcher, whose guard checks each address";
 
     // By the name of the type, so a target-typed new() is found at its declaration
     [GeneratedRegex(
         @"\b(HttpClient|HttpMessageInvoker|HttpClientHandler|SocketsHttpHandler|IHttpClientFactory|AddHttpClient"
         + @"|WebClient|WebRequest|HttpWebRequest|TcpClient|UdpClient|Socket|ClientWebSocket|QuicConnection|SmtpClient"
-        + @"|Ping|APIRequest|XmlUrlResolver|WithDefaultLoader|Process|ProcessStartInfo)\b|(?<!\.)\bDns\.")]
+        + @"|APIRequest|XmlUrlResolver|WithDefaultLoader|DefaultHttpRequester)\b|\bDns\.|\bnew Ping\b"
+        + @"|\b(XDocument|XElement|XPathDocument)\.Load(Async)?\(")]
     private static partial Regex Opening();
+
+    [GeneratedRegex(
+        @"\bProcess\.|\bProcessStartInfo\b"
+        + @"|\b(LaunchAsync|LaunchPersistentContextAsync|ConnectOverCDPAsync)\(")]
+    private static partial Regex Starting();
 }

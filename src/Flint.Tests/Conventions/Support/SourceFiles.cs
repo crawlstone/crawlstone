@@ -18,6 +18,15 @@ public static class SourceFiles
             .Order()
     ];
 
+    // Those and the components
+    public static IReadOnlyList<string> ProductionAndMarkup { get; } =
+    [
+        .. Production,
+        .. TestSources.FilesUnder(Path.Combine(TestSources.RepositoryDirectory, "src/Flint"), "*.razor")
+            .Select(TestSources.RelativePath)
+            .Order()
+    ];
+
     public static string[] Lines(string file) => TestSources.Lines(file);
 
     // src/<Project>/<Folders>/<File>.cs as the namespace the file declares

@@ -9,7 +9,7 @@ public class WaysOutTests : UnitTestBase
     public void No_Other_File_Opens_A_Connection_Or_Starts_A_Program()
     {
         // Act
-        var violations = SourceFiles.Production
+        var violations = SourceFiles.ProductionAndMarkup
             .SelectMany(file => WaysOut.Violations(file, SourceFiles.Lines(file)))
             .ToList();
 
@@ -23,7 +23,7 @@ public class WaysOutTests : UnitTestBase
         // Act
         var idle = WaysOut.Files
             .Where(file => !SourceFiles.Production.Contains(file)
-                || !SourceFiles.Lines(file).Select(SourceRules.CodeOf).Any(WaysOut.IsOne))
+                || SourceRules.Code(SourceFiles.Lines(file)).All(line => !WaysOut.IsOne(line.Code)))
             .ToList();
 
         // Assert
@@ -37,6 +37,12 @@ public class WaysOutTests : UnitTestBase
     [InlineData("var addresses = await Dns.GetHostAddressesAsync(host);")]
     [InlineData("var answer = await context.APIRequest.GetAsync(url);")]
     [InlineData("var context = BrowsingContext.New(Configuration.Default.WithDefaultLoader());")]
+    [InlineData("@inject HttpClient Http")]
+    [InlineData("var addresses = await System.Net.Dns.GetHostAddressesAsync(host);")]
+    [InlineData("var browser = await playwright.Chromium.LaunchAsync(options);")]
+    [InlineData("var browser = await playwright.Chromium.ConnectOverCDPAsync(address);")]
+    [InlineData("var sitemap = XDocument.Load(address);")]
+    [InlineData("var requester = new DefaultHttpRequester();")]
     [InlineData("Process.Start(\"curl\", url);")]
     public void Given_A_Way_Out_It_Is_Reported(string line)
     {
@@ -50,12 +56,14 @@ public class WaysOutTests : UnitTestBase
     [Theory]
     [InlineData("var page = await fetcher.FetchAsync(request, cancellationToken);")]
     [InlineData("catch (SocketException exception)")]
+    [InlineData("WebhookEvent.Ping => \"Ping\",")]
+    [InlineData("var code = \"\"\"\n    new HttpClient();\n    \"\"\";")]
     [InlineData("// As an HttpClient would")]
     [InlineData("throw new FlintException(new FlintError(ErrorCode.DnsFailed, message));")]
     public void Given_None_Nothing_Is_Reported(string line)
     {
         // Act
-        var violations = WaysOut.Violations("src/Flint/Features/Sample.cs", [line]);
+        var violations = WaysOut.Violations("src/Flint/Features/Sample.cs", line.Split('\n'));
 
         // Assert
         violations.Should().BeEmpty();

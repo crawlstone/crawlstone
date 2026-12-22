@@ -106,6 +106,19 @@ public static partial class SourceRules
     private static IEnumerable<(int Number, string Text)> Numbered(IReadOnlyList<string> lines) =>
         lines.Select((line, index) => (index + 1, line));
 
+    // The lines without what strings and comments hold, a raw string over several lines included
+    public static IEnumerable<(int Number, string Code)> Code(IReadOnlyList<string> lines)
+    {
+        var isInText = false;
+
+        foreach (var (number, text) in Numbered(lines))
+        {
+            var isDelimiter = RawText().Count(text) % 2 == 1;
+            if (!isInText) yield return (number, CodeOf(isDelimiter ? text[..RawText().Match(text).Index] : text));
+            if (isDelimiter) isInText = !isInText;
+        }
+    }
+
     // What a string or a comment holds is no code
     public static string CodeOf(string line)
     {
@@ -116,6 +129,9 @@ public static partial class SourceRules
             ? code
             : code[..comment];
     }
+
+    [GeneratedRegex("\"{3,}")]
+    private static partial Regex RawText();
 
     [GeneratedRegex(@"^\s*#(end)?region\b")]
     private static partial Regex Region();

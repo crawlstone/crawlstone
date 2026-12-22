@@ -9,7 +9,7 @@ public class FeatureLayerTests : UnitTestBase
     public void A_Feature_Names_Lower_Ones_Only()
     {
         // Act
-        var violations = FeatureLayers.Files
+        var violations = SourceFiles.ProductionAndMarkup
             .SelectMany(file => FeatureLayers.Violations(file, SourceFiles.Lines(file)))
             .ToList();
 
@@ -32,6 +32,10 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Flint/Features/Fetching/Sample.cs", "using static Flint.Features.Jobs.PageKey;")]
     [InlineData("src/Flint/Features/Content/Sample.cs", "    private Flint.Features.Extraction.Sample _sample;")]
     [InlineData("src/Flint/Features/Jobs/Pages/Sample.razor", "@using Flint.Features.Compat.Requests")]
+    [InlineData("src/Flint/Features/Extraction/Sample.cs", "using Flint.Features.Scraping;")]
+    [InlineData("src/Flint/Features/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
+    [InlineData("src/Flint/Features/Fetching/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
+    [InlineData("src/Flint/Features/_Imports.razor", "@using Flint.Features.Jobs")]
     [InlineData("src/Flint/Infrastructure/Blobs/Sample.cs", "using Flint.Features.Settings;")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
@@ -45,6 +49,8 @@ public class FeatureLayerTests : UnitTestBase
     [Theory]
     [InlineData("src/Flint/Features/Scraping/Sample.cs", "using Flint.Features.Fetching;")]
     [InlineData("src/Flint/Features/Scraping/Sample.cs", "using Flint.Features.Scraping.Requests;")]
+    [InlineData("src/Flint/Features/Extraction/Sample.cs", "using Flint.Features.Content;")]
+    [InlineData("src/Flint/Infrastructure/Blobs/Sample.cs", "using Flint.Infrastructure.Settings;")]
     [InlineData("src/Flint/Features/Fetching/Sample.cs", "// As Flint.Features.Scraping does")]
     [InlineData("src/Flint/Features/FeatureRegistration.cs", "using Flint.Features.Compat;")]
     [InlineData("src/Flint/Components/Words/Sample.cs", "using Flint.Features.Jobs;")]

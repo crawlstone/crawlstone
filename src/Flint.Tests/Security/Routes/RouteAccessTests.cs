@@ -4,6 +4,7 @@ using Flint.Tests.Features.ApiKeys.Support;
 using Flint.Tests.Infrastructure.Authentication.Support;
 using Flint.Tests.Security.Routes.Support;
 using Flint.Tests.Testing.Conventions;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -146,7 +147,7 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
             .ToList();
 
         // Act
-        var open = await OpenAsync(forms, PostForm, IsBadRequest);
+        var open = await OpenAsync(forms, PostForm, IsForgery);
 
         // Assert
         forms.Should().NotBeEmpty();
@@ -205,7 +206,10 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
     private static bool IsRefused(HttpResponse response) =>
         response.StatusCode == 403 || LeadsTo(response, "/access-denied");
 
-    private static bool IsBadRequest(HttpResponse response) => response.StatusCode == 400;
+    // Blazor answers 400 to a form without a name too, so the refused token has to be on record
+    private static bool IsForgery(HttpResponse response) =>
+        response.StatusCode == 400
+        && response.HttpContext.Features.Get<IAntiforgeryValidationFeature>() is { IsValid: false };
 
     private static bool LeadsTo(HttpResponse response, string address) =>
         response.StatusCode == 302 && response.Headers.Location.ToString().StartsWith(address);
