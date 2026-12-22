@@ -1042,7 +1042,7 @@ open and nobody owned:
 
 ## The second live look's end (2026-12-22)
 
-- `reports/S29B.md`, all accepted and all with a lead: M4 to M6 → F22, U1, U5, U6 → F25, U2, U12, U14 → F24, U3 and U4 → S28D (D129), U7 to U11 and U13 → F26,
+- `reports/S29B.md`, all accepted and all with a lead: M4 to M6 → F22, U1, U5, U6 → F25, U2, U12, U14 → F24, U3 → S28D (D129), U4, U7 to U11 and U13 → F26,
   OP-1 to OP-11 → F23, O3 stays. **Owner call:** may Chrome fetch a robots.txt that a firewall refuses to HTTP? Default: no, the answer says who refused.
 - O1 and O4 are closed (`reports/S28E-1.md`). The owner call on robots.txt is 40.
 - **D133, how, for the leads above.** U1: a secret Flint makes itself has no "Reset to default", only "Rotate"; a missing one doesn't use up the tries of a
