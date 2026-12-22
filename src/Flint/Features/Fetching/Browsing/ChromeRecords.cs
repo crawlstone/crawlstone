@@ -26,11 +26,7 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
 
     /// <summary>Forgets a Chrome that ended, with the profile a killed one leaves.</summary>
     public void Remove(ProcessIdentity chrome, string? profile) =>
-        TryFiles(() =>
-        {
-            File.Delete(PathOf(chrome));
-            RemoveProfile(profile);
-        });
+        TryFiles(() => Forget(PathOf(chrome), profile));
 
     /// <summary>Ends each Chrome whose Flint is gone and tells how many there were.</summary>
     public int KillLeftBehind()
@@ -43,29 +39,41 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
 
             foreach (var path in Directory.EnumerateFiles(folder, "*.json"))
             {
-                if (KillIfLeftBehind(path)) killed++;
+                // Each by itself, or one that can't be removed would keep all others
+                TryFiles(() =>
+                {
+                    var record = Read(path);
+
+                    // Another Flint on this machine still uses its own
+                    if (record is { Owner.IsRunning: true }) return;
+
+                    if (KillIfRunning(record)) killed++;
+                    Forget(path, record?.Profile);
+                });
             }
         });
 
         return killed;
     }
 
-    private static bool KillIfLeftBehind(string path)
+    private static bool KillIfRunning(ChromeRecord? record)
     {
-        // Another Flint on this machine still uses its own
-        var record = Read(path);
-        if (record is { Owner.IsRunning: true }) return false;
+        if (record is not { Chrome.IsRunning: true }) return false;
 
-        var isRunning = record is { Chrome.IsRunning: true };
-        if (isRunning) record!.Chrome.Kill();
+        record.Chrome.Kill();
+
+        return true;
+    }
+
+    // The note goes last: as long as the profile is there, the next start tries again
+    private void Forget(string path, string? profile)
+    {
+        RemoveProfile(profile);
         File.Delete(path);
-        RemoveProfile(record?.Profile);
-
-        return isRunning;
     }
 
     // A note on disk is no reason to delete anything but such a folder
-    private static void RemoveProfile(string? path)
+    private void RemoveProfile(string? path)
     {
         if (path is null) return;
 
@@ -74,8 +82,10 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
         var isProfile = folder.Name.StartsWith(ProfilePrefix, StringComparison.Ordinal)
             && folder.Parent?.FullName == temporary;
 
-        if (isProfile && folder.Exists) folder.Delete(recursive: true);
+        if (isProfile && folder.Exists) DeleteProfile(folder);
     }
+
+    protected virtual void DeleteProfile(DirectoryInfo profile) => profile.Delete(recursive: true);
 
     private static ChromeRecord? Read(string path)
     {
