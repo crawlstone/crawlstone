@@ -137,7 +137,7 @@ public class SettingsOverlayTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("60001", "The field Delay must be between 0 and 60000.")]
+    [InlineData("60001", "Delay must be between 0 and 60000.")]
     [InlineData("soon", "Delay must be a whole number.")]
     public void Given_An_Override_That_Is_Not_Accepted_It_Is_Refused_With_The_Reason(string text, string reason)
     {

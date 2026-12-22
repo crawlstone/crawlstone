@@ -93,7 +93,7 @@ public class ChangeSettingTests(SettingsFixture fixture) : SettingsTestBase(fixt
     }
 
     [Theory]
-    [InlineData(SampleOptions.DelayPath, "60001", "The field Delay must be between 0 and 60000.")]
+    [InlineData(SampleOptions.DelayPath, "60001", "Delay must be between 0 and 60000.")]
     [InlineData(SampleOptions.DelayPath, "", "Delay must be a whole number.")]
     [InlineData(SampleOptions.EnabledPath, "maybe", "Enabled must be true or false.")]
     [InlineData(SampleOptions.ModePath, "Sometimes", "Mode must be one of Auto, Always, Never.")]

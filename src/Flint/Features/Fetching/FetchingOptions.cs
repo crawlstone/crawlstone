@@ -10,19 +10,22 @@ public sealed class FetchingOptions : IValidatableObject
     // A line break would start a header of its own
     private const string HeaderText = "^[ -~]*$";
 
+    private const string HeaderProblem = "{0} takes letters without accents, digits and signs.";
+
     [Setting("Respect robots.txt", "Leaves alone what a site's robots.txt asks Flint not to fetch.")]
     public bool RespectRobots { get; set; } = true;
 
     [Setting("Name in robots.txt", "The name whose rules Flint follows; without any, those for everyone hold.")]
-    [Required, RegularExpression("^[A-Za-z_-]+$")]
+    [Required]
+    [RegularExpression("^[A-Za-z_-]+$", ErrorMessage = "{0} takes letters, hyphens and underscores.")]
     public string RobotsAgent { get; set; } = "FlintBot";
 
     [Setting("User agent", "What Flint calls itself to a site. Empty for that of its Chrome.")]
-    [RegularExpression(HeaderText)]
+    [RegularExpression(HeaderText, ErrorMessage = HeaderProblem)]
     public string UserAgent { get; set; } = "";
 
     [Setting("Languages", "The Accept-Language header of a request that names no languages.")]
-    [Required, RegularExpression(HeaderText)]
+    [Required, RegularExpression(HeaderText, ErrorMessage = HeaderProblem)]
     public string AcceptLanguage { get; set; } = "en-US,en;q=0.9";
 
     [Setting("Fetches per host", "How many fetches run at one host at the same time."), Range(1, 64)]
@@ -58,10 +61,10 @@ public sealed class FetchingOptions : IValidatableObject
     {
         if (AllowedPrivateHosts.Any(entry => AllowedHost.Parse(entry) is null))
             yield return new ValidationResult(
-                "The field Allowed private hosts takes host names or host:port.", [nameof(AllowedPrivateHosts)]);
+                "Allowed private hosts takes host names or host:port.", [nameof(AllowedPrivateHosts)]);
 
         if (RefusedAddresses.Any(entry => RefusedNetwork.Parse(entry) is null))
             yield return new ValidationResult(
-                "The field Refused addresses takes IP addresses or CIDR networks.", [nameof(RefusedAddresses)]);
+                "Refused addresses takes IP addresses or CIDR networks.", [nameof(RefusedAddresses)]);
     }
 }

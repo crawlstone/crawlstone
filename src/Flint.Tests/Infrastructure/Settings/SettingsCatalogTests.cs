@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using Flint.Features.Fetching;
 using Flint.Features.Settings;
 using Flint.Infrastructure.Settings;
 using Flint.Tests.Infrastructure.Settings.Support;
@@ -55,6 +57,68 @@ public class SettingsCatalogTests : UnitTestBase
 
         // Assert
         problems.Should().BeEmpty();
+    }
+
+    // What stands under a field when a value is refused: words of Flint, never a pattern or a name from the code
+    [Theory]
+    [MemberData(nameof(Sections))]
+    public void Every_Refusal_Of_The_Apps_Settings_Is_Said_In_Words(Type type)
+    {
+        // Act
+        var problems = SettingsSection.Of(type).Settings.SelectMany(setting => RefusalsOf(type, setting));
+
+        // Assert
+        problems.Should().OnlyContain(problem =>
+            problem.EndsWith('.')
+            && !problem.Contains("regular expression")
+            && !problem.Contains("The field")
+            && !problem.Contains(" field ")
+            && !problem.Contains('^'));
+    }
+
+    [Theory]
+    [InlineData(nameof(FetchingOptions.AcceptLanguage), "de-ä", "Languages takes letters without accents, digits and signs.")]
+    [InlineData(nameof(FetchingOptions.AcceptLanguage), "", "Languages can't be empty.")]
+    [InlineData(nameof(FetchingOptions.UserAgent), "Flint ä", "User agent takes letters without accents, digits and signs.")]
+    [InlineData(nameof(FetchingOptions.RobotsAgent), "Bot 1", "Name in robots.txt takes letters, hyphens and underscores.")]
+    [InlineData(nameof(FetchingOptions.HostDelayMs), "-1", "Gap per host must be between 0 and 60000.")]
+    [InlineData(nameof(FetchingOptions.AllowedPrivateHosts), "a b", "Allowed private hosts takes host names or host:port.")]
+    public void Given_A_Refused_Value_The_Problem_Says_What_Is_Taken(string name, string value, string problem)
+    {
+        // Arrange
+        var setting = SettingsSection.Of(typeof(FetchingOptions)).Find($"Fetching:{name}")!;
+
+        // Act
+        var problems = ProblemsWith(typeof(FetchingOptions), setting, value);
+
+        // Assert
+        problems.Should().Equal(problem);
+    }
+
+    // Values that between them break every kind of rule there is
+    private static IEnumerable<string> RefusalsOf(Type type, SettingDefinition setting)
+    {
+        string[] values = ["", "ä b", "-999999999", "999999999", "ftp://a b?c#d", new('x', 5_000), "1\n1\n1"];
+
+        return values
+            .SelectMany(value => ProblemsWith(type, setting, value))
+            .Append(setting.NotAccepted);
+    }
+
+    private static IEnumerable<string> ProblemsWith(Type type, SettingDefinition setting, string value)
+    {
+        var options = Activator.CreateInstance(type)!;
+        if (!setting.TryWrite(options, value)) return [];
+
+        var results = new List<ValidationResult>();
+        if (options is IValidatableObject whole) results.AddRange(whole.Validate(new ValidationContext(options)));
+
+        foreach (var part in setting.NestedOf(options).OfType<IValidatableObject>())
+        {
+            results.AddRange(part.Validate(new ValidationContext(part)));
+        }
+
+        return [.. setting.ProblemsOf(options), .. results.Select(result => result.ErrorMessage!)];
     }
 
     [Fact]

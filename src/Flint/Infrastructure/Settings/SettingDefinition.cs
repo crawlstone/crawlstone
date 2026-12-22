@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Reflection;
 
 namespace Flint.Infrastructure.Settings;
@@ -97,10 +98,22 @@ public sealed class SettingDefinition
         };
 
         return _rules
-            .Select(rule => rule.GetValidationResult(_property.GetValue(owner), context))
-            .Where(result => result != ValidationResult.Success)
-            .Select(result => result!.ErrorMessage ?? NotAccepted);
+            .Select(rule => (Rule: rule, Result: rule.GetValidationResult(_property.GetValue(owner), context)))
+            .Where(checkedRule => checkedRule.Result != ValidationResult.Success)
+            .Select(broken => WordsOf(broken.Rule) ?? broken.Result!.ErrorMessage ?? NotAccepted);
     }
+
+    // The framework's own words are for whoever writes the code: "The field X must be ..."
+    private string? WordsOf(ValidationAttribute rule) =>
+        rule switch
+        {
+            { ErrorMessage: not null } => null,
+            RangeAttribute range => string.Create(
+                CultureInfo.InvariantCulture, $"{Label} must be between {range.Minimum} and {range.Maximum}."),
+            StringLengthAttribute length => $"{Label} takes {length.MaximumLength} characters at most.",
+            RequiredAttribute => $"{Label} can't be empty.",
+            _ => null
+        };
 
     public string NotAccepted =>
         Kind switch
