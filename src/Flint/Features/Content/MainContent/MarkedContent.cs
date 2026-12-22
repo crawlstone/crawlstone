@@ -14,7 +14,7 @@ public static class MarkedContent
     public static (IReadOnlyList<IElement> Parts, int Text) Of(IElement body, CancellationToken cancellationToken)
     {
         var sizes = TextSizes.Of(body, cancellationToken);
-        var boilerplate = Boilerplate.In(body, cancellationToken);
+        var boilerplate = Boilerplate.In(body, sizes, cancellationToken);
         var articles = body
             .QuerySelectorAll("article")
             .Outermost();
@@ -31,9 +31,8 @@ public static class MarkedContent
 
     // Counted as Boilerplate.Strip would leave it, without a copy of the page for each candidate
     private static int TextBeside(
-        IReadOnlySet<IElement> boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
+        Boilerplate boilerplate, IElement part, TextSizes sizes, CancellationToken cancellationToken)
     {
-        var half = sizes[part] / 2;
         var text = sizes[part];
         var pending = new Stack<IElement>(part.Children);
 
@@ -41,7 +40,7 @@ public static class MarkedContent
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (boilerplate.Contains(next) && sizes[next] <= half)
+            if (boilerplate.Goes(next, sizes[part]))
             {
                 text -= sizes[next];
                 continue;

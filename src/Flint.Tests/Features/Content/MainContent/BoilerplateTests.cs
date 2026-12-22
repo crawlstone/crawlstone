@@ -10,6 +10,8 @@ public class BoilerplateTests : UnitTestBase
     [InlineData("<div class=\"footer\">x</div>", "")]
     [InlineData("<div class=\"site-sidebar\">x</div>", "")]
     [InlineData("<div role=\"navigation\">x</div>", "")]
+    [InlineData("<div class=\"related\">x</div>", "")]
+    [InlineData("<div id=\"related-links\"><h2>More</h2>x</div>", "")]
     [InlineData("<div class=\"card-header\">x</div>", "<div class=\"card-header\">x</div>")]
     public void Given_A_Block_It_Is_Stripped_By_Its_Name(string block, string expected)
     {
@@ -22,5 +24,48 @@ public class BoilerplateTests : UnitTestBase
 
         // Assert
         document.Body!.InnerHtml.Should().Be(text + expected);
+    }
+
+    // Names that belong to the words of a page, not to its frame
+    [Theory]
+    [InlineData("<h2 class=\"sharing\">Sharing a well</h2>")]
+    [InlineData("<h2><a class=\"header\" href=\"#x\">Valves</a></h2>")]
+    [InlineData("<h4 id=\"Header\">type Header</h4>")]
+    [InlineData("<div id=\"related-objects\"><h2>Related objects</h2>x</div>")]
+    [InlineData("<div id=\"FOR-UPDATE-SHARE\"><h2>The share lock</h2>x</div>")]
+    [InlineData("<table><tbody><tr class=\"header\"><td>x</td></tr></tbody></table>")]
+    [InlineData("<dl><dt id=\"cookie\">cookie</dt><dd>x</dd></dl>")]
+    [InlineData("<p>Two cups of <a class=\"product-modal\" href=\"/x\">flour</a></p>")]
+    [InlineData("<ul class=\"product-reviews-comments\"><li>x</li></ul>")]
+    [InlineData("<blockquote>x<footer>a miller</footer></blockquote>")]
+    [InlineData("<article><header><h1>x</h1><time>May 12</time></header></article>")]
+    [InlineData("<article><aside class=\"ingredients\"><p>300 g flour</p></aside></article>")]
+    public void Given_A_Name_That_Is_Part_Of_The_Text_Nothing_Is_Stripped(string block)
+    {
+        // Arrange
+        const string text = "<p>the text that is by far the most of this page, longer than whatever comes below it</p>";
+        var document = HtmlDom.Parse(text + block, Ct);
+
+        // Act
+        Boilerplate.Strip(document.Body!, Ct);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be(text + block);
+    }
+
+    [Theory]
+    [InlineData("<article><header><a href=\"/\">Home</a></header></article>")]
+    [InlineData("<article><aside><a href=\"/x\">Read this as well</a></aside></article>")]
+    public void Given_Little_But_Links_In_An_Article_They_Are_Stripped(string block)
+    {
+        // Arrange
+        const string text = "<p>the text that is by far the most of this page</p>";
+        var document = HtmlDom.Parse(text + block, Ct);
+
+        // Act
+        Boilerplate.Strip(document.Body!, Ct);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be(text + "<article></article>");
     }
 }
