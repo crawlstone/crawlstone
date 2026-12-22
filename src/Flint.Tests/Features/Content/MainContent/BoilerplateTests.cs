@@ -33,6 +33,11 @@ public class BoilerplateTests : UnitTestBase
     [InlineData("<h4 id=\"Header\">type Header</h4>")]
     [InlineData("<div id=\"related-objects\"><h2>Related objects</h2>x</div>")]
     [InlineData("<div id=\"FOR-UPDATE-SHARE\"><h2>The share lock</h2>x</div>")]
+    [InlineData("<div id=\"SQL-FOR-UPDATE-SHARE\"><h3>The Locking Clause</h3>x</div>")]
+    [InlineData("<article><div class=\"quickview__sidebar\"><p>Yield: 3 loaves</p></div></article>")]
+    [InlineData("<main><div role=\"banner\"><p>Serves 6</p></div></main>")]
+    [InlineData("<article><header><h1>x</h1>By <a href=\"/a\">Ada of the wells</a></header></article>")]
+    [InlineData("<div class=\"dropdown\"><p>Winter</p></div>")]
     [InlineData("<table><tbody><tr class=\"header\"><td>x</td></tr></tbody></table>")]
     [InlineData("<dl><dt id=\"cookie\">cookie</dt><dd>x</dd></dl>")]
     [InlineData("<p>Two cups of <a class=\"product-modal\" href=\"/x\">flour</a></p>")]
@@ -55,6 +60,9 @@ public class BoilerplateTests : UnitTestBase
 
     [Theory]
     [InlineData("<article><header><a href=\"/\">Home</a></header></article>")]
+    [InlineData("<article><div class=\"sidebar\"><a href=\"/x\">Read this as well</a></div></article>")]
+    [InlineData("<article><div id=\"topics-dropdown\"><a href=\"/x\">Topics</a></div></article>")]
+    [InlineData("<article><ul class=\"version-switcher\"><li><a href=\"/5\">5.0</a></li></ul></article>")]
     [InlineData("<article><aside><a href=\"/x\">Read this as well</a></aside></article>")]
     public void Given_Little_But_Links_In_An_Article_They_Are_Stripped(string block)
     {

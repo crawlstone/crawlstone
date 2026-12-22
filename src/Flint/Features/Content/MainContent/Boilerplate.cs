@@ -16,16 +16,23 @@ public sealed class Boilerplate
 
     private const int LongestHeading = 200;
 
+    // Words of an id that names a kind of block
+    private const int LongestName = 3;
+
     private static readonly string[] Tags = ["footer", "nav", "dialog"];
 
     private static readonly string[] Roles =
-        ["banner", "contentinfo", "navigation", "dialog", "alertdialog", "search"];
+        ["contentinfo", "navigation", "dialog", "alertdialog", "search"];
 
     private static readonly HashSet<string> Tokens = new(StringComparer.OrdinalIgnoreCase)
     {
-        "sidebar", "menu", "breadcrumb", "breadcrumbs", "cookie", "cookies", "consent", "newsletter", "share",
+        "menu", "breadcrumb", "breadcrumbs", "cookie", "cookies", "consent", "newsletter", "share",
         "sharing", "social", "related", "comments", "advert", "advertisement", "ads", "modal"
     };
+
+    // Names that menus share with much else
+    private static readonly HashSet<string> LinkTokens =
+        new(["dropdown", "switcher"], StringComparer.OrdinalIgnoreCase);
 
     // What buyers say of a product is part of its page, under whatever name
     private static readonly HashSet<string> Reviews = new(["review", "reviews"], StringComparer.OrdinalIgnoreCase);
@@ -48,6 +55,8 @@ public sealed class Boilerplate
 
     private readonly Descendants _headings;
 
+    private readonly Descendants _titles;
+
     private readonly IReadOnlySet<IElement> _inHeadings;
 
     private readonly IReadOnlySet<IElement> _inContent;
@@ -63,6 +72,7 @@ public sealed class Boilerplate
         _cancellationToken = cancellationToken;
         _links = new LinkedText(elements, sizes);
         _headings = Descendants.Of(elements.Where(element => Headings.Contains(element.LocalName)));
+        _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
         _inContent = InContent(root, elements);
         _found = [.. elements.Where(IsBoilerplate)];
@@ -99,12 +109,17 @@ public sealed class Boilerplate
         if (IsAlways(element)) return true;
 
         // What heads or accompanies an article belongs to it: its title and date, its ingredients, a quote
-        if (IsHeader(element)) return !_inContent.Contains(element) || _links.ShareOf(element) >= MostlyLinks;
+        if (IsHeader(element)) return !_inContent.Contains(element) || IsHeadOfNothing(element);
+        if (IsSidebar(element)) return !_inContent.Contains(element) || _links.ShareOf(element) >= MostlyLinks;
         if (IsAside(element)) return !_inContent.Contains(element) || _links.ShareOf(element) >= OnlyLinks;
 
-        return HasToken(element.Id)
-            && (_links.ShareOf(element) >= MostlyLinks || !IsNamedAfterItsHeading(element));
+        return _links.ShareOf(element) >= MostlyLinks
+            ? HasToken(element.Id) || WordsOf(element.Id).Any(LinkTokens.Contains) || HasLinkToken(element)
+            : HasToken(element.Id) && !IsSentence(element.Id!) && !IsNamedAfterItsHeading(element);
     }
+
+    private bool IsHeadOfNothing(IElement header) =>
+        _titles.FirstIn(header) is null && _links.ShareOf(header) >= MostlyLinks;
 
     private bool IsInText(IElement element) =>
         Inline.Contains(element.LocalName)
@@ -128,8 +143,12 @@ public sealed class Boilerplate
 
     private static bool IsHeader(IElement element) =>
         element.LocalName == "header"
+        || element.GetAttribute("role") == "banner"
         || element.HasClass("header")
         || "header".Equals(element.Id, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsSidebar(IElement element) =>
+        element.ClassList.Append(element.Id).Any(name => WordsOf(name).Contains("sidebar"));
 
     private static bool IsAside(IElement element) =>
         element.LocalName == "aside" || element.GetAttribute("role") == "complementary";
@@ -151,12 +170,19 @@ public sealed class Boilerplate
     private static bool IsContent(IElement element) =>
         element.LocalName is "main" or "article" or "section" || element.GetAttribute("role") == "main";
 
+    private static bool HasLinkToken(IElement element) =>
+        element.ClassList.Any(name => WordsOf(name).Any(LinkTokens.Contains));
+
+    // `id="how-do-i-share-a-variable"` is the anchor of a chapter
+    private static bool IsSentence(string id) => WordsOf(id).Length > LongestName;
+
+    private static string[] WordsOf(string? name) => name?.Split('-', '_') ?? [];
+
     // `site-sidebar` and `cookie_banner` name their kind in one of their words
     private static bool HasToken(string? name)
     {
-        if (name is null) return false;
+        var words = WordsOf(name);
 
-        var words = name.Split('-', '_');
         return words.Any(Tokens.Contains) && !words.Any(Reviews.Contains);
     }
 }
