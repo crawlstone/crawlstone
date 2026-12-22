@@ -137,15 +137,14 @@ internal sealed class EgressNetwork(
     /// Whether a proxy that carries requests asks for a password, or for another one than its own. When it does not,
     /// that says nothing: it may only be too busy to ask.
     /// </summary>
-    public async Task<bool> AsksForPasswordAsync(
-        EgressProxy proxy, TimeSpan limit, CancellationToken cancellationToken)
+    public async Task<bool> AsksForPasswordAsync(EgressProxy proxy, CancellationToken cancellationToken)
     {
         try
         {
-            await using var stream = await DialProxyAsync(proxy, cancellationToken, limit);
+            await using var stream = await DialProxyAsync(proxy, cancellationToken);
 
             return await WithinLimitAsync(
-                ct => HttpTunnel.AsksForPasswordAsync(stream, proxy.Credentials, ct), limit, cancellationToken);
+                ct => HttpTunnel.AsksForPasswordAsync(stream, proxy.Credentials, ct), limit: null, cancellationToken);
         }
         catch (Exception exception) when (exception is FlintException or IOException or TimeoutException)
         {

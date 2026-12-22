@@ -16,7 +16,7 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
     // How long that it asked stands in for an answer that does not come
     private static readonly TimeSpan LongestMemory = TimeSpan.FromHours(1);
 
-    // For each step of a question, since whoever waits for a robots.txt gives up after five seconds
+    // How long a caller waits for each answer, since whoever waits for a robots.txt gives up after five seconds
     public static readonly TimeSpan QuestionLimit = TimeSpan.FromSeconds(2);
 
     private const int MostProxies = 10_000;
@@ -41,12 +41,18 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         var canLogIn = proxy.Credentials is not null && !isLoggedIn;
         if (canLogIn && HasAskedWithin(Memory, proxy)) return true;
 
+        // Begins before the question, so that it covers all of it
+        using var patience = new CancellationTokenSource(QuestionLimit, clock.Provider);
         var asked = canLogIn ? WithoutLogin(proxy) : proxy;
-        var asks = await AsksAsync(asked, cancellationToken);
-        if (asks && canLogIn) return true;
-        if (asks) throw network.RefusalOf(proxy);
+        var question = QuestionTo(asked);
+        await WaitAsync(question, patience.Token, cancellationToken);
 
-        var failure = await FindFailureAsync(asked, visit.Url, cancellationToken);
+        var failure = HasYes(question)
+            ? null
+            : await FindFailureAsync(asked, visit.Url, cancellationToken);
+
+        // One that came while the tunnel was tried counts as well
+        if (HasYes(question)) return canLogIn ? true : throw network.RefusalOf(proxy);
         if (failure is null) return false;
         if (canLogIn && HasAskedWithin(LongestMemory, proxy)) return true;
 
@@ -76,24 +82,39 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
             : HttpTunnel.Suspect("The proxy does not say whether it or the site asks for a password", failure);
     }
 
-    // On a limit of its own, so that a caller who gives up leaves the others their answer
-    private async Task<bool> AsksAsync(EgressProxy proxy, CancellationToken cancellationToken)
+    private static bool HasYes(Task<bool> question) => question is { IsCompletedSuccessfully: true, Result: true };
+
+    private static async Task WaitAsync(
+        Task<bool> question, CancellationToken patience, CancellationToken cancellationToken)
+    {
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(patience, cancellationToken);
+
+        try
+        {
+            await question.WaitAsync(either.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The question goes on for whoever comes next
+        }
+    }
+
+    // On a limit of its own, so that a slow proxy is heard although its callers gave up
+    private Task<bool> QuestionTo(EgressProxy proxy)
     {
         var asked = proxy with
         {
             Id = Guid.Empty
         };
 
-        var pending = _pending.GetOrAdd(asked, _ => new Lazy<Task<bool>>(() => AskAsync(asked)));
-
-        return await pending.Value.WaitAsync(cancellationToken);
+        return _pending.GetOrAdd(asked, _ => new Lazy<Task<bool>>(() => AskAsync(asked))).Value;
     }
 
     private async Task<bool> AskAsync(EgressProxy proxy)
     {
         try
         {
-            var asks = await network.AsksForPasswordAsync(proxy, QuestionLimit, CancellationToken.None);
+            var asks = await network.AsksForPasswordAsync(proxy, CancellationToken.None);
 
             // Before the question is over, or a page that comes in between asks it again
             if (asks && proxy.Credentials is null) Remember(proxy);

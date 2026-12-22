@@ -58,6 +58,23 @@ public class ProxyLoginsTests : NetworkTestBase
         answer.StatusCode.Should().Be(200);
     }
 
+    [Fact]
+    public async Task Given_A_Proxy_Slower_Than_The_Patience_Of_A_Page_The_Next_One_Has_Its_Answer()
+    {
+        // Arrange
+        await using var proxy = NewProxy();
+        proxy.AnswersLate = true;
+        proxy.AnswersTunnels = true;
+        await Record.ExceptionAsync(() => FetchAsync(proxy, NewHost().Url("/")));
+
+        // Act
+        var answer = await FetchAsync(proxy, NewHost().Url("/"));
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+        proxy.Requests.Count(request => request.Contains(".invalid")).Should().Be(1);
+    }
+
     // Nothing else would ever find out that it is dead
     [Fact]
     public async Task Given_No_Test_Page_A_Proxy_That_Closes_On_A_Question_Failed()

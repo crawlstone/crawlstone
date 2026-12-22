@@ -70,6 +70,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to leave open what Flint asks the proxy itself, which is a tunnel or a page nobody has
     public int? LeavesQuestionsWith { get; set; }
 
+    // Set to answer them only once the patience of whoever asked ran out
+    public bool AnswersLate { get; set; }
+
     // Set to answer the tunnels among them all the same
     public bool AnswersTunnels { get; set; }
 
@@ -135,6 +138,8 @@ public sealed class TestProxy : IAsyncDisposable
             var head = await ReadHeadAsync(stream);
             _requests.Enqueue(head[0]);
             if (HangsUp || (HangsUpOn is not null && head[0].Contains(HangsUpOn))) return;
+
+            if (AnswersLate && IsQuestion(head[0])) LetsPatienceRunOut?.Invoke();
 
             if (LeavesQuestionsWith is { } way && IsQuestion(head[0]))
             {
