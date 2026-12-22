@@ -24,14 +24,22 @@ internal static class UnsupportedRoutes
     // The error handling writes the body
     private static StatusCodeHttpResult Answer(HttpRequest request, EndpointDataSource endpoints)
     {
-        var isOtherMethod = endpoints.Endpoints
-            .OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.RoutePattern.RawText != Pattern && IsOfFacade(endpoint))
-            .Any(endpoint => Matches(endpoint, request.Path) && !Takes(endpoint, request.Method));
+        var routes = endpoints.Endpoints.OfType<RouteEndpoint>();
 
-        return TypedResults.StatusCode(isOtherMethod
+        return TypedResults.StatusCode(IsOtherMethod(routes, request.Path, request.Method)
             ? StatusCodes.Status405MethodNotAllowed
             : StatusCodes.Status404NotFound);
+    }
+
+    // A route that takes the method and still did not match broke a constraint, such as an id that is none
+    internal static bool IsOtherMethod(IEnumerable<RouteEndpoint> routes, PathString path, string method)
+    {
+        var matching = routes
+            .Where(endpoint => endpoint.RoutePattern.RawText != Pattern && IsOfFacade(endpoint))
+            .Where(endpoint => Matches(endpoint, path))
+            .ToList();
+
+        return matching.Count > 0 && !matching.Any(endpoint => Takes(endpoint, method));
     }
 
     private static bool IsOfFacade(RouteEndpoint endpoint) =>
@@ -43,7 +51,6 @@ internal static class UnsupportedRoutes
         return new TemplateMatcher(template, []).TryMatch(path, []);
     }
 
-    // Then the path broke a constraint of the route, such as an id that is none
     private static bool Takes(RouteEndpoint endpoint, string method) =>
         endpoint.Metadata.GetMetadata<IHttpMethodMetadata>() is { } taken && taken.HttpMethods.Contains(method);
 }
