@@ -38,12 +38,7 @@ internal static class CompatPlaces
 
         foreach (var region in regions) names[region.EnglishName] = region.TwoLetterISORegionName;
 
-        // A name that two countries share says neither, unless it is the English one of the first
-        var local = regions
-            .GroupBy(region => region.NativeName, region => region.TwoLetterISORegionName)
-            .Where(countries => countries.Distinct().Count() == 1);
-
-        foreach (var countries in local) names.TryAdd(countries.Key, countries.First());
+        foreach (var region in regions) names.TryAdd(region.NativeName, region.TwoLetterISORegionName);
 
         return names;
     }

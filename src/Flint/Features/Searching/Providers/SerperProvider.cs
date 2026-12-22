@@ -66,9 +66,18 @@ internal sealed class SerperProvider(
             Count = Math.Min(query.Count, MaxCount),
             Page = query.Page,
             Country = query.Country?.ToLowerInvariant(),
-            Language = query.Language?.ToLowerInvariant(),
+            Language = LanguageOf(query.Language),
             TimeFilter = TimeFilterOf(query.TimeRange),
             Safe = query.SafeSearch ? "active" : null
+        };
+
+    // Google lists these two under other codes than SearXNG and Brave
+    private static string? LanguageOf(string? language) =>
+        language?.ToLowerInvariant() switch
+        {
+            "nb" => "no",
+            "zh" => "zh-cn",
+            var other => other
         };
 
     private static string? TimeFilterOf(TimeRange? range) =>

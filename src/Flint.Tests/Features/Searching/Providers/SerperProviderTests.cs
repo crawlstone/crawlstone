@@ -38,6 +38,34 @@ public class SerperProviderTests : UnitTestBase
         sent.Should().Be("""{"q":"holz","num":10,"page":1,"gl":"at","tbs":"qdr:m"}""");
     }
 
+    [Theory]
+    [InlineData("nb", "no")]
+    [InlineData("zh", "zh-cn")]
+    [InlineData("pt-BR", "pt-br")]
+    [InlineData("de", "de")]
+    public async Task Given_A_Language_It_Is_Sent_Under_The_Code_Of_Google(string language, string expected)
+    {
+        // Arrange
+        var sent = "";
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/serper/search", async context =>
+        {
+            sent = await new StreamReader(context.Request.Body).ReadToEndAsync(Ct);
+            await ProviderAnswers.Json(new { searchParameters = new { } })(context);
+        });
+
+        var query = ProviderQueries.Of(Searching.Query) with
+        {
+            Language = language
+        };
+
+        // Act
+        await site.Serper.SearchAsync(query, Ct);
+
+        // Assert
+        sent.Should().Contain($"\"hl\":\"{expected}\"");
+    }
+
     [Fact]
     public async Task Given_Markup_In_A_Hit_Its_Text_Is_Plain()
     {
