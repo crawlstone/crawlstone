@@ -32,8 +32,8 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, F3 | feature | |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping; for R12 F:Content | S06, S02 | feature | |
-| S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests |
-| S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/` | S14, S08 | feature | |
+| S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
+| S15 | Compat search | 50 §6; 10 §5 | F:Compat, `src/Flint.Tests/Contract/`; for R14 F:Searching; for D47 `src/Flint/Infrastructure/Http/` | S14, S08 | feature | |
 | S16 | Job engine and batch, native | 40 §1–§3 | F:Jobs; for D65 one line in `src/Flint/Features/Scraping/Scraper.cs` | S06 | risky | |
 | S17 | Crawl | 40 §4 | F:Jobs | S16 | risky | |
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |

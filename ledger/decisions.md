@@ -370,3 +370,14 @@ All accepted, for S13 before its own work; it owns F:Content for them. Paths und
   runtime) and a `dotnet` that isn't found answer `internal`, never "damaged".
 - **D69 → F3.** Left open by S14's second run: a page report cancelled while its write commits can count a failure twice; health of a
   removed proxy stays when it wasn't resting. F3 closes both: removal takes the health lock and deletes the health.
+
+## Review of S14 (2026-12-22)
+
+All accepted, for S15 before its own work; it owns F:Searching for them.
+
+- **R14-1.** `SearXngProvider.cs`: `"results": null`, or any other shape than expected, is a bad answer that falls back, never a 500.
+- **R14-2.** `Pipeline/HitScraper.cs`: a cancellation inside one scrape fails that hit; only the search's own deadline or caller ends it all.
+- **R14-3.** `SearchRequestRules.cs`: scrape options of hits get every check a scrape gets, before a provider is asked.
+- **R14-4.** `Pipeline/ProviderCooldowns.cs`: a failure of a call made with an old key doesn't rest the provider with the new one.
+- **R14-5.** On 429 a provider rests for its `Retry-After`, or 5 s without one; other failures as today.
+- Also tests for the 8 MB cap and for `ScrapeConcurrency`.
