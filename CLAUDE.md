@@ -217,7 +217,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   at a time delivers a job's lane (`WebhookLanes`), outside any transaction. A failure that is not the receiver's silence
   must not make the lane rest, or one bad event holds up the others.
 - Whatever writes or deletes a job's lane or its deliveries takes `WebhookLane.LockOf`, after the job's lock: `Store`
-  brings back what a delete in between took away. A cancel only marks the lane, and whoever takes it next gives up the rest.
+  brings back what a delete in between took away. A cancel only marks the lane; whoever takes it next gives up the rest.
 - In a test, patch a `Job` once it has ended: its end writes the document anew from what it loaded before.
 - A webhook's address can be a password: it stands in the encrypted request alone, never in a row, a log, a span or an
   error. `JobSecrecyTests` looks.
