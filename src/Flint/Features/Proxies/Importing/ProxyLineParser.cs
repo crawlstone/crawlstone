@@ -48,13 +48,18 @@ internal static partial class ProxyLineParser
     }
 
     // A password of digits reads like a port, and a port is stored and shown in clear: better no proxy than that one
-    private static (Fields? Fields, string? Problem) ReadLine(string text) =>
-        ReadingsOf(text) switch
-        {
-            [] => (null, Unknown),
-            [{ MayMissItsPort: false } only] => (only, null),
-            _ => (null, Ambiguous)
-        };
+    private static (Fields? Fields, string? Problem) ReadLine(string text)
+    {
+        var readings = ReadingsOf(text);
+        if (readings.Count == 0) return (null, Unknown);
+
+        var certain = readings.FirstOrDefault(
+            reading => readings.All(other => other == reading || other.YieldsTo(reading)));
+
+        return certain is { MayMissItsPort: false }
+            ? (certain, null)
+            : (null, Ambiguous);
+    }
 
     // Behind a scheme the address follows the last @, and a special character of a password is written as its code
     private static (Fields? Fields, string? Problem) ReadUrl(string text)
@@ -183,6 +188,25 @@ internal static partial class ProxyLineParser
 
         public bool IsUserLikelier => User is not null && LikenessOf(User) > LikenessOf(Host);
 
+        // An IP address is the host and no user, and a number too high for a port is none
+        public bool YieldsTo(Fields other)
+        {
+            // It may be a host whose port is mistyped, and then the password of its user would become the port
+            if (!IsHostPlain) return false;
+
+            return HasForUser(other) || (IsPortTooHigh && !other.IsHostPlain && IsLoginOf(other));
+        }
+
+        private bool IsPortTooHigh => Port > IPEndPoint.MaxPort;
+
+        // With brackets an address has colons of its own, at which the login was divided
+        private bool HasForUser(Fields other) =>
+            IsIp(other.Host) && $"{User}:{Password}:".StartsWith($"{other.Host}:", StringComparison.Ordinal);
+
+        // Nothing but host and port, or the line may hold more than a user and a number
+        private bool IsLoginOf(Fields other) =>
+            other.User == Host && other.Password == Port.ToString(CultureInfo.InvariantCulture);
+
         // Then the login reads like the address and the other way round; only an IP address is no user for certain
         public bool MayMissItsPort =>
             User is { Length: > 0 } && !IsIp(Host) && (Password is null || IsUserLikelier);
@@ -223,7 +247,10 @@ internal static partial class ProxyLineParser
                 : 0;
         }
 
+        // In full, since `12.34` counts as one too
         private static bool IsIp(string text) =>
-            (text.Contains('.') || text.StartsWith('[')) && IPAddress.TryParse(text, out _);
+            text.StartsWith('[')
+                ? IPAddress.TryParse(text, out _)
+                : text.Count(character => character == '.') == 3 && IPAddress.TryParse(text, out _);
     }
 }

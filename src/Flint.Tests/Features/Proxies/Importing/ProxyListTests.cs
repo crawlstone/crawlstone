@@ -44,6 +44,36 @@ public class ProxyListTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("203.0.113.7:8080:anna:1234", "203.0.113.7", "1234")]
+    [InlineData("203.0.113.7:8080@anna:1234", "203.0.113.7", "1234")]
+    [InlineData("anna:1234@203.0.113.7:8080", "203.0.113.7", "1234")]
+    [InlineData("anna:1234:203.0.113.7:8080", "203.0.113.7", "1234")]
+    [InlineData("anna,1234,203.0.113.7,8080", "203.0.113.7", "1234")]
+    [InlineData("anna,1234,203.0.113.7:8080", "203.0.113.7", "1234")]
+    [InlineData("anna:1234;203.0.113.7:8080", "203.0.113.7", "1234")]
+    [InlineData("http://203.0.113.7:8080:anna:1234", "203.0.113.7", "1234")]
+    [InlineData("[2001:db8::7]:8080:anna:1234", "2001:db8::7", "1234")]
+    [InlineData("anna:1234@[2001:db8::7]:8080", "2001:db8::7", "1234")]
+    [InlineData("anna:73910:proxy.test:8080", "proxy.test", "73910")]
+    [InlineData("proxy.test:8080:anna:73910", "proxy.test", "73910")]
+    [InlineData("anna:73910@proxy.test:8080", "proxy.test", "73910")]
+    public void Given_A_Password_Of_Digits_That_Can_Not_Be_The_Port_The_Proxy_Is_Read(
+        string line, string host, string password)
+    {
+        // Act
+        var list = ProxyList.Parse(line);
+
+        // Assert
+        list.Problems.Should().BeEmpty();
+        list.Lines.Should().ContainSingle();
+        list.Lines[0].Proxy.Should().Be(new ProxyDetails(ProxyScheme.Http, host, 8080)
+        {
+            User = "anna",
+            Password = password
+        });
+    }
+
+    [Theory]
     [InlineData("socks5://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
     [InlineData("socks5h://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
     [InlineData("HTTPS://Proxy.Test:1080", ProxyScheme.Https, "proxy.test")]
@@ -122,13 +152,16 @@ public class ProxyListTests : UnitTestBase
     [InlineData("anna:7391:203.0.113.7")]
     [InlineData("anna,7391,203.0.113.7")]
     [InlineData("203.0.113.7:8080:anna:p@se.cret:7391")]
-    [InlineData("203.0.113.7:8080:anna:1234")]
-    [InlineData("203.0.113.7:8080@anna:1234")]
-    [InlineData("anna:1234@203.0.113.7:8080")]
-    [InlineData("anna:1234:203.0.113.7:8080")]
-    [InlineData("anna,1234,203.0.113.7,8080")]
-    [InlineData("anna,1234,203.0.113.7:8080")]
-    [InlineData("anna:1234;203.0.113.7:8080")]
+    [InlineData("203.0.113.7:8080:anna.b:1234")]
+    [InlineData("proxy.test:8080:203.0.113.7:1234")]
+    [InlineData("proxy.test:8080:12.34:1234")]
+    [InlineData("203.0.113.7:8080:198.51.100.2:1234")]
+    [InlineData("proxy.test:80800:anna:7391")]
+    [InlineData("proxy.test:80800:anna.b:7391")]
+    [InlineData("proxy:80800:anna:7391")]
+    [InlineData("anna.b:73910:proxy.test:8080")]
+    [InlineData("proxy:8080@203.0.113.7:p@se.cret:7391")]
+    [InlineData("proxy:80800:anna:p@se.cret:7391")]
     [InlineData("http://203.0.113.7:8080@anna:1234")]
     [InlineData("anna:7391@proxy")]
     [InlineData("anna:7391:proxy")]
