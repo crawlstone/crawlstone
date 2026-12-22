@@ -28,6 +28,10 @@ public static partial class WaysOut
         "src/Flint/Features/Content/Documents/DocumentProcess.cs",
         "src/Flint/Features/Content/Documents/DocumentWorker.cs",
 
+        // The owner's language model
+        "src/Flint/Features/Extraction/ExtractionRegistration.cs",
+        "src/Flint/Features/Extraction/Models/OpenAiClientFactory.cs",
+
         // The owner's search providers
         "src/Flint/Features/Searching/SearchingRegistration.cs",
         "src/Flint/Features/Searching/Providers/ProviderHttp.cs",
