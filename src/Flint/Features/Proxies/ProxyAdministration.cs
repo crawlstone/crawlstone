@@ -57,7 +57,7 @@ public sealed class ProxyAdministration(
 
         await storage.SaveAsync(session, cancellationToken);
         logger.LogInformation("Imported {Count} proxies", added.Count);
-        checks.Enqueue(added.Keys);
+        checks.EnqueueImported(added.Keys);
 
         return import;
     }

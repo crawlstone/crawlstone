@@ -8,8 +8,8 @@ namespace Flint.Features.Proxies.Health;
 public sealed class ProxyHealthStorage(
     IDocumentStore store, ProxyCatalog catalog, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
 {
-    // Longer than a test takes; should this instance die over it, another one takes the test up after that
-    private static readonly TimeSpan TimeOfTest = TimeSpan.FromMinutes(2);
+    // From the claim to the end of the test; should this instance die over it, another one takes the test up after that
+    private static readonly TimeSpan TimeOfClaim = TimeSpan.FromMinutes(2);
 
     // Two instances that add to one count would lose one of the two
     private const string LockHealth = "select pg_advisory_xact_lock(hashtextextended('flint_proxy_health', 0))";
@@ -40,15 +40,19 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// The proxies whose rest is over, which only this instance tests now. Without a test page they are simply back.
+    /// The proxies whose rest is over, `most` of them, which only this instance tests now. The caller takes no more
+    /// than it tests within two minutes, when others may take them. Without a test page all of them are simply back.
     /// </summary>
-    public async Task<IReadOnlyList<Guid>> TakeRestedAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Guid>> TakeRestedAsync(int most, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
+        var hasTests = options.CurrentValue.FindTestPage() is not null;
         await using var session = await OpenAsync(cancellationToken);
         var rested = await session
             .Query<ProxyHealth>()
             .Where(health => health.RestUntil <= now)
+            .OrderBy(health => health.RestUntil)
+            .Take(hasTests ? most : int.MaxValue)
             .ToListAsync(cancellationToken);
         var ids = rested.Select(health => health.Id).ToList();
         var proxies = await session.LoadManyAsync<ProxyEndpoint>(cancellationToken, ids);
@@ -63,14 +67,15 @@ public sealed class ProxyHealthStorage(
         await session.SaveChangesAsync(cancellationToken);
         if (kept.Count > 0) catalog.Invalidate();
 
-        return options.CurrentValue.FindTestPage() is null
-            ? []
-            : [.. kept.Select(health => health.Id)];
+        return hasTests
+            ? [.. kept.Select(health => health.Id)]
+            : [];
 
         ProxyHealth Next(ProxyHealth health) =>
-            options.CurrentValue.FindTestPage() is null
-                ? health with { RestUntil = null }
-                : health with { RestUntil = now + TimeOfTest };
+            health with
+            {
+                RestUntil = hasTests ? now + TimeOfClaim : null
+            };
     }
 
     /// <summary>Ends a rest whose test said nothing about the proxy; the next pages will show.</summary>

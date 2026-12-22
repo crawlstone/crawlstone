@@ -14,7 +14,7 @@ public class ProxyHealthStorageTests(ProxiesFixture fixture) : ProxiesTestBase(f
         SetTestPage();
 
         // Act
-        var taken = await Service<ProxyHealthStorage>().TakeRestedAsync(Ct);
+        var taken = await Service<ProxyHealthStorage>().TakeRestedAsync(1, Ct);
         await using var session = NewSession();
         var left = await session.LoadAsync<ProxyHealth>(removed, Ct);
 

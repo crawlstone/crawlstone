@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using Flint.Features.Proxies.Health;
 using Flint.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
@@ -10,20 +9,39 @@ public sealed class ProxyChecks(
     ProxyStorage storage, ProxyHealthLog log, ProxyHealthWriter writer, ProxyHealthStorage health,
     IProxyTester tester, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
 {
-    private readonly Channel<Guid> _waiting = Channel.CreateUnbounded<Guid>();
+    /// <summary>How many tests run at the same time: thousands of dead proxies take minutes, not hours.</summary>
+    public const int MostAtOnce = 50;
+
+    // These are through within the time of a claim, although each test takes up to half a minute
+    private const int MostClaimed = 2 * MostAtOnce;
+
+    private readonly ProxyCheckQueue _waiting = new();
 
     /// <summary>The proxies to test in the background, as they come in.</summary>
     public IAsyncEnumerable<Guid> WaitingAsync(CancellationToken cancellationToken) =>
-        _waiting.Reader.ReadAllAsync(cancellationToken);
+        _waiting.ReadAsync(cancellationToken);
 
-    /// <summary>Leaves them to the background, without a test page to nobody.</summary>
-    public void Enqueue(params IEnumerable<Guid> ids)
+    /// <summary>Leaves a proxy to the background, without a test page to nobody.</summary>
+    public void Enqueue(Guid id) => Enqueue([id], isImported: false);
+
+    /// <summary>Leaves them to the background behind all others, since there can be thousands.</summary>
+    public void EnqueueImported(IEnumerable<Guid> ids) => Enqueue(ids, isImported: true);
+
+    /// <summary>Queues the test of proxies whose rest is over, as many as can be tested soon.</summary>
+    public async Task EnqueueRestedAsync(CancellationToken cancellationToken)
+    {
+        var room = Math.Max(0, MostClaimed - _waiting.CountAhead());
+        var rested = await health.TakeRestedAsync(room, cancellationToken);
+        Enqueue(rested, isImported: false);
+    }
+
+    private void Enqueue(IEnumerable<Guid> ids, bool isImported)
     {
         if (options.CurrentValue.FindTestPage() is null) return;
 
         foreach (var id in ids)
         {
-            _waiting.Writer.TryWrite(id);
+            _waiting.Add(id, isImported);
         }
     }
 

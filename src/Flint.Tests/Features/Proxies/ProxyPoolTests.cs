@@ -142,7 +142,7 @@ public class ProxyPoolTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         var later = StorageAt(Now.AddMinutes(11));
 
         // Act
-        var taken = await Task.WhenAll(later.TakeRestedAsync(Ct), later.TakeRestedAsync(Ct));
+        var taken = await Task.WhenAll(later.TakeRestedAsync(1, Ct), later.TakeRestedAsync(1, Ct));
 
         // Assert
         taken.SelectMany(ids => ids).Should().Equal(id);

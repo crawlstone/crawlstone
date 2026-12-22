@@ -1,25 +1,19 @@
-using Flint.Features.Proxies.Health;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Proxies.Checking;
 
 /// <summary>Tests what waits for it and every proxy whose rest is over.</summary>
 public sealed class ProxyCheckWorker(
-    ProxyChecks checks, ProxyHealthStorage health, ProxyCatalog catalog, TimeProvider time,
-    ILogger<ProxyCheckWorker> logger)
+    ProxyChecks checks, ProxyCatalog catalog, TimeProvider time, ILogger<ProxyCheckWorker> logger)
     : BackgroundService
 {
     // How late a rested proxy comes back at most
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    // An import of thousands must not keep the network busy
-    private const int MostAtOnce = 10;
-
     /// <summary>Queues the test of every proxy whose rest is over.</summary>
     public async Task WakeAsync(CancellationToken cancellationToken)
     {
-        checks.Enqueue(await health.TakeRestedAsync(cancellationToken));
-
+        await checks.EnqueueRestedAsync(cancellationToken);
         var proxies = await catalog.ListAsync(cancellationToken);
         ProxiesTelemetry.RecordHealthy(proxies.Count(proxy => proxy.IsAvailable));
     }
@@ -32,7 +26,7 @@ public sealed class ProxyCheckWorker(
         var parallel = new ParallelOptions
         {
             CancellationToken = stoppingToken,
-            MaxDegreeOfParallelism = MostAtOnce
+            MaxDegreeOfParallelism = ProxyChecks.MostAtOnce
         };
 
         await Parallel.ForEachAsync(checks.WaitingAsync(stoppingToken), parallel, TryTestAsync);
