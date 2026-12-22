@@ -555,3 +555,9 @@ its test, then the slice lands.
   database microseconds. Test: a time whose seventh digit is 5 or more, and two entries of the same moment.
 - **UX21-8.** The new-requests button doesn't push the table down.
 - **UX21-9.** At 1440 the address gets the spare room of "Fetched"; `70vh` becomes a token or goes; the copy toast doesn't cover the sheet's buttons.
+
+## F7 hand-back (2026-12-22)
+
+- **D88.** A 407 counts as the site's only once a tunnel to it opened with the same login; "it asked" is remembered for an hour at most, a clear
+  "does not ask" not at all; without a test page a proxy that closes on the question counts as failed after two idle minutes: confirmed.
+  Digest-only proxies are owner call 11. The table of proxy states in `ledger/reports/F7.md` is the reference for any later change.
