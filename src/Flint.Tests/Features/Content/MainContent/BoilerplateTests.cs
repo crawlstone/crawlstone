@@ -34,6 +34,8 @@ public class BoilerplateTests : UnitTestBase
     [InlineData("<h2><a class=\"header\" href=\"#x\">Valves</a></h2>")]
     [InlineData("<h4 id=\"Header\">type Header</h4>")]
     [InlineData("<div id=\"s-related-objects\"><h2>2.1. Related objects</h2>x</div>")]
+    [InlineData("<div id=\"share-your-work\"><h2>Share your work!</h2>x</div>")]
+    [InlineData("<div id=\"cookies-sessions\"><h2>Cookies &amp; sessions</h2>x</div>")]
     [InlineData("<div id=\"related-objects\"><h2>Related objects</h2>x</div>")]
     [InlineData("<div id=\"FOR-UPDATE-SHARE\"><h2>The share lock</h2>x</div>")]
     [InlineData("<div id=\"SQL-FOR-UPDATE-SHARE\"><h3>The Locking Clause</h3>x</div>")]

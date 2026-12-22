@@ -1,12 +1,14 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Css.Dom;
 using AngleSharp.Dom;
+using Flint.Features.Content.Dom;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Content.Cleaning;
 
 // What the selectors of one request cost on this page, counted, so the answer doesn't depend on how busy the machine is
-public sealed partial class SelectorWork(IReadOnlyList<IReadOnlyList<SelectorStep>> chains)
+public sealed partial class SelectorWork(
+    IReadOnlyList<IReadOnlyList<SelectorStep>> chains, IElement root, CancellationToken cancellationToken)
 {
     // Elements looked at, about two seconds: 14,000 neighbours of one kind with `:nth-of-type()`
     public const long Max = 200_000_000;
@@ -15,7 +17,7 @@ public sealed partial class SelectorWork(IReadOnlyList<IReadOnlyList<SelectorSte
     private const int PerMatch = 10;
 
     // AngleSharp counts through the neighbours of an element for these, and through all children of its parent for each
-    [GeneratedRegex("""-of-type\(|column\(| of """, RegexOptions.IgnoreCase)]
+    [GeneratedRegex("""-of-type|column\(|child\([^)]* of """, RegexOptions.IgnoreCase)]
     private static partial Regex Search();
 
     private readonly long _perElement = PerMatch * (long)chains.Sum(chain => chain.Count);
@@ -27,6 +29,13 @@ public sealed partial class SelectorWork(IReadOnlyList<IReadOnlyList<SelectorSte
             .Select(step => (TagOf(step.Compound.Text), Search().Count(step.Compound.Text)))
             .Where(step => step.Item2 > 0)
     ];
+
+    // `:contains()` reads the text below each element
+    private readonly int _readings = chains
+        .SelectMany(chain => chain)
+        .Sum(step => Reading().Count(step.Compound.Text));
+
+    private TextSizes? _sizes;
 
     private long _taken;
 
@@ -40,6 +49,12 @@ public sealed partial class SelectorWork(IReadOnlyList<IReadOnlyList<SelectorSte
             if (tag is null || tag == element.LocalName) _taken += searches * (long)neighbours;
         }
 
+        if (_readings > 0)
+        {
+            _sizes ??= TextSizes.Of(root, cancellationToken);
+            _taken += (long)_readings * _sizes[element];
+        }
+
         if (_taken > Max)
             throw new FlintException(new FlintError(ErrorCode.TooLarge, "The page is too large for these selectors."));
     }
@@ -50,6 +65,9 @@ public sealed partial class SelectorWork(IReadOnlyList<IReadOnlyList<SelectorSte
         var tag = LeadingTag().Match(compound).Value;
         return tag.Length > 0 ? tag.ToLowerInvariant() : null;
     }
+
+    [GeneratedRegex("""contains\(""", RegexOptions.IgnoreCase)]
+    private static partial Regex Reading();
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9-]*")]
     private static partial Regex LeadingTag();

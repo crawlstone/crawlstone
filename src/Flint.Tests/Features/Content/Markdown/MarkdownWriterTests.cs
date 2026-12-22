@@ -108,6 +108,11 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p><span class=\"flint-formula\">$\\frac{1}{2} &amp; a&lt;b, 0 &lt; x \\\\$</span></p>",
         "$\\frac{1}{2} & a\\lt b, 0 < x \\\\$\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"\uFDD5\uFDD4x\uFDD5\"></p>", "![x](https://e.test/i.png)\n")]
+    [InlineData("<p><span class=\"math notranslate\">\\(x_{i}^{*}\\)</span></p>", "\\(x_{i}^{*}\\)\n")]
+    [InlineData("<p>see [x](https://e.test/) and ![y](z), a [1]: c</p><p>[N]: b</p>",
+        "see [x\\](https://e.test/) and ![y\\](z), a [1]: c\n\n[N\\]: b\n")]
+    [InlineData("<p><span class=\"flint-formula\">$F[f](x)$</span></p>", "$F[f] (x)$\n")]
+    [InlineData("<p>[x]<b></b>(javascript:a)</p>", "[x\\](javascript:a)\n")]
     [InlineData("<p>a \uFDD0 b <code>\uFDD1</code></p>", "a b ``\n")]
     [InlineData("<p><code>f(a,\n   <a href=\"https://e.test/\">b</a>)</code></p>", "`f(a, b)`\n")]
     [InlineData("<h4><span><i>amount</i></span><span>integer</span></h4>", "#### *amount* integer\n")]

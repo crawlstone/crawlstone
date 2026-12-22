@@ -22,7 +22,7 @@ public static class HiddenElements
         var half = sizes[body] / 2;
         var elements = body.Elements(cancellationToken);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
-        var formulas = Descendants.Of(elements.Where(Formulas.IsFormula));
+        var formulas = FormulasIn(elements, sizes);
         var panels = new Dictionary<IElement, bool>();
 
         foreach (var element in elements)
@@ -34,7 +34,10 @@ public static class HiddenElements
 
         // Wikipedia hides a formula and shows its picture
         bool IsUnseen(IElement element) =>
-            IsHidden(element) && !IsListed(element) && !formulas.AnyIn(element);
+            IsHidden(element) && !IsListed(element) && !IsAllFormula(element);
+
+        bool IsAllFormula(IElement element) =>
+            formulas.TryGetValue(element, out var size) && size == sizes[element];
 
         // One with a link in it is a badge or a card, not a hint
         bool IsTooltip(IElement element) => element.GetAttribute("role") == "tooltip" && !links.AnyIn(element);
@@ -103,6 +106,22 @@ public static class HiddenElements
 
     private static bool IsDisclosure(string name) =>
         Disclosures.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
+
+    // How much of the text of each element is formulas
+    private static Dictionary<IElement, int> FormulasIn(PageElements elements, TextSizes sizes)
+    {
+        var found = new Dictionary<IElement, int>();
+
+        foreach (var formula in elements.Where(Formulas.IsFormula))
+        {
+            foreach (var above in formula.Ancestors().OfType<IElement>())
+            {
+                found[above] = found.GetValueOrDefault(above) + sizes[formula];
+            }
+        }
+
+        return found;
+    }
 
     // "Show more" shows the other rows of a table and items of a list, which stand in the page already
     private static bool IsListed(IElement element) =>

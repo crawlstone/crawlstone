@@ -14,6 +14,7 @@ public class MathTexTests : UnitTestBase
     [InlineData("<mtable><mtr><mtd><mn>1</mn></mtd><mtd><mn>2</mn></mtd></mtr></mtable>", @"1 & 2 \\ ")]
     [InlineData("<mfenced><mi>a</mi><mi>b</mi></mfenced>", "(a,b)")]
     [InlineData("<mfenced open=\"[\" close=\"]\"><mi>a</mi></mfenced>", "[a]")]
+    [InlineData("<mfenced open=\"{\" close=\"\"><mi>a</mi></mfenced>", @"\{a")]
     [InlineData("<mfrac><mi>a</mi></mfrac>", "a")]
     [InlineData("<semantics><mi>a</mi><annotation>plain</annotation></semantics>", "a")]
     public void Given_A_Formula_Without_Its_Source_It_Is_Written_As_Tex(string mathMl, string expected)

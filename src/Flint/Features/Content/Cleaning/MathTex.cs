@@ -68,9 +68,9 @@ public static class MathTex
                 break;
 
             case "mfenced":
-                tex.Append(element.GetAttribute("open") ?? "(");
+                tex.Append(FenceOf(element, "open") ?? "(");
                 WriteApart(element, tex, ",");
-                tex.Append(element.GetAttribute("close") ?? ")");
+                tex.Append(FenceOf(element, "close") ?? ")");
                 break;
 
             case "mtr":
@@ -126,6 +126,10 @@ public static class MathTex
             Write(part, tex);
         }
     }
+
+    // A brace is TeX's own
+    private static string? FenceOf(IElement element, string name) =>
+        element.GetAttribute(name)?.Replace("{", @"\{").Replace("}", @"\}");
 
     private static bool IsAccent(IElement over) =>
         over.LocalName == "mover"

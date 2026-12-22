@@ -63,6 +63,8 @@ public class SelectorFilterTests : UnitTestBase
     // Each element is counted through its neighbours, which no token stops
     [Theory]
     [InlineData("p:nth-of-type(2)", 15_000, true)]
+    [InlineData("p:first-of-type", 15_000, true)]
+    [InlineData("p[title='a of b']", 15_000, false)]
     [InlineData("p:nth-of-type(2)", 1_000, false)]
     [InlineData("b:nth-of-type(2)", 15_000, false)]
     [InlineData("p", 15_000, false)]

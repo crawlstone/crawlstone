@@ -11,7 +11,7 @@ public static class SelectorMatcher
         var chains = selectors.SelectMany(SelectorParser.Parse).ToList();
         if (chains.Count == 0) return [];
 
-        var work = new SelectorWork(chains);
+        var work = new SelectorWork(chains, root, cancellationToken);
         var found = new List<IElement>();
         var pending = new Stack<(IElement Element, int[] Met, SelectorContext Context)>();
         var none = new int[chains.Count];

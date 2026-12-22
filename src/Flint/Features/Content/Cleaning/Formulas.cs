@@ -36,9 +36,26 @@ public sealed class Formulas(PageElements elements)
 
     // Wikipedia wraps each formula in the size it shows it in
     private static string Bare(string tex) =>
-        tex.StartsWith(Display, StringComparison.Ordinal) && tex.EndsWith('}')
+        tex.StartsWith(Display, StringComparison.Ordinal) && ClosesAtItsEnd(tex)
             ? tex[Display.Length..^1]
             : tex;
+
+    private static bool ClosesAtItsEnd(string tex)
+    {
+        var level = 0;
+
+        for (var index = 0; index < tex.Length; index++)
+        {
+            if (tex[index] == '\\')
+                index++;
+            else if (tex[index] == '{')
+                level++;
+            else if (tex[index] == '}' && --level == 0)
+                return index == tex.Length - 1;
+        }
+
+        return false;
+    }
 
     private string? SourceOf(IElement math) =>
         _sources.FirstIn(math)?.TextContent

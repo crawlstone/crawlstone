@@ -7,7 +7,8 @@ namespace Flint.Features.Content.Cleaning;
 public static class FormControls
 {
     private static readonly string[] Actions =
-        ["copy", "share", "edit", "link", "permalink", "expand", "collapse", "toggle"];
+        ["copy", "share", "edit", "link", "permalink", "expand", "collapse", "toggle", "write", "show", "view",
+            "see", "open", "close", "follow", "subscribe", "add"];
 
     private const string HeadingLike = "h1,h2,h3,h4,h5,h6,summary,dt";
 

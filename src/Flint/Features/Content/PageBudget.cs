@@ -11,10 +11,10 @@ public sealed class PageBudget(CancellationToken cancellationToken)
     public const int AttributesPerNode = 8;
 
     // Elements opened again in each block since their tag was left open, with their attributes: real pages have few
-    public const int MaxReopened = 100_000;
+    public const int MaxReopened = 200_000;
 
     // Characters AngleSharp goes through again, all of the page for each `<meta>`
-    public const long MaxSearched = 20_000_000_000;
+    public const long MaxSearched = 100_000_000_000;
 
     // What tables and code in their cells add to make every row a full line
     public const int MaxAddedNodes = 500_000;

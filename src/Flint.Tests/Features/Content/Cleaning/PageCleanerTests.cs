@@ -32,6 +32,11 @@ public class PageCleanerTests : UnitTestBase
         "<p><i>Art. 8, <a href=\"/l\">No. 210</a></i> The law</p>")]
     [InlineData("<p>The long text. <span style=\"display: none\"><math alttext=\"{\\displaystyle x}\"><mi>x</mi></math></span></p>",
         "<p>The long text. <span style=\"display: none\"><span class=\"flint-formula\">$x$</span></span></p>")]
+    [InlineData("<p>The long text of it. <math alttext=\"{\\displaystyle a}+{b}\"></math></p>",
+        "<p>The long text of it. <span class=\"flint-formula\">${\\displaystyle a}+{b}$</span></p>")]
+    [InlineData("<p>The longest text of the page</p><div hidden>Old draft <math alttext=\"x\"></math></div>",
+        "<p>The longest text of the page</p>")]
+    [InlineData("<h2><span>Reviews by buyers</span><button>Write a review now</button></h2>", "<h2><span>Reviews by buyers</span></h2>")]
     [InlineData("<p><span class=\"flint-formula\">_x_</span></p>", "<p><span>_x_</span></p>")]
     [InlineData("<h3><button>Shipping and returns</button> <i>New</i></h3>", "<h3>Shipping and returns <i>New</i></h3>")]
     [InlineData("<p>a long visible text <b aria-hidden=\"true\">4.8</b><i class=\"sr-only\">Rated 4.8 out of 5 from 1,204 reviews</i></p>",

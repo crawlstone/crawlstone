@@ -80,13 +80,26 @@ public class HtmlDomTests : UnitTestBase
     {
         // Arrange
         var open = string.Concat(Enumerable.Range(0, 500).Select(number => $"<b id=b{number}>"));
-        var html = "<p>" + open + string.Concat(Enumerable.Repeat("<p>w", 500));
+        var html = "<p>" + open + string.Concat(Enumerable.Repeat("<p>w", 900));
 
         // Act
         var act = () => HtmlDom.Parse(html, Ct);
 
         // Assert
         act.Should().Throw<FlintException>().WithMessage("*leaves tags such as <b>*");
+    }
+
+    [Fact]
+    public void Given_Countless_Links_That_Are_Closed_None_Counts_As_Left_Open()
+    {
+        // Arrange
+        var html = string.Concat(Enumerable.Repeat("<p><a href=/a title=t rel=r><b>w</b></a></p>", 80_000));
+
+        // Act
+        var document = HtmlDom.Parse(html, Ct);
+
+        // Assert
+        document.QuerySelectorAll("a").Should().HaveCount(80_000);
     }
 
     [Fact]

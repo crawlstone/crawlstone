@@ -18,6 +18,8 @@ public static class LiteralText
 
     private const char GreaterMark = '\uFDD1';
 
+    private const char ClosingMark = '\uFDD5';
+
     private const char BackslashMark = '\uFDD6';
 
     private static readonly string[] Spoken = ["alt", "title"];
@@ -30,6 +32,7 @@ public static class LiteralText
     {
         var elements = body.Elements(cancellationToken);
         var inCode = elements.Within("code", "pre");
+        var inLinks = elements.Within("a");
         ClearAttributes(elements);
 
         foreach (var text in body.Nodes(cancellationToken).OfType<IText>().ToList())
@@ -37,17 +40,22 @@ public static class LiteralText
             if (text.Data.AsSpan().IndexOfAny(AnySign) < 0 || text.ParentElement is not { } parent) continue;
 
             var isCode = parent.LocalName is "code" or "pre" || inCode.Contains(parent);
-            text.Data = isCode ? WithoutMarks(text.Data) : Marked(text.Data, Formulas.IsFormula(parent));
+            text.Data = isCode
+                ? WithoutMarks(text.Data)
+                : Marked(text.Data, Formulas.IsFormula(parent), IsMath(parent), IsInLink(parent));
         }
+
+        bool IsInLink(IElement element) => element.LocalName == "a" || inLinks.Contains(element);
     }
 
-    /// <summary>The Markdown with its signs, escaped where they would begin a tag or a quote.</summary>
+    /// <summary>The Markdown with its signs, escaped where they would make a tag, a quote or a link.</summary>
     public static string Restore(string markdown)
     {
         if (markdown.AsSpan().IndexOfAny(AnyMark) < 0) return markdown;
 
         var restored = new StringBuilder(markdown.Length);
         var isStart = true;
+        var isLabel = false;
 
         for (var index = 0; index < markdown.Length; index++)
         {
@@ -55,15 +63,21 @@ public static class LiteralText
             var sign = Marks.IndexOf(character);
             var next = index + 1 < markdown.Length ? markdown[index + 1] : ' ';
             var isRead = (character == LessMark && BeginsTag(next))
-                || (character == GreaterMark && isStart);
+                || (character == GreaterMark && isStart)
+                || (character == ClosingMark && (next == '(' || (next == ':' && isLabel)));
             if (isRead) restored.Append('\\');
 
             restored.Append(sign < 0 ? character : Signs[sign]);
+            // `[1]: a` at the start of a line would name an address and show nothing
+            isLabel = character != '\n' && (isLabel || (isStart && character == '['));
             isStart = character == '\n' || (isStart && IsListMark(character));
         }
 
         return restored.ToString();
     }
+
+    // TeX for a script of the page, `<span class="math">\(x_1\)</span>`; its brackets may still be a link's
+    private static bool IsMath(IElement element) => element.WrapperClasses.Contains("math");
 
     private static bool BeginsTag(char next) => char.IsAsciiLetter(next) || next is '/' or '!' or '?';
 
@@ -86,7 +100,7 @@ public static class LiteralText
     private static string WithoutMarks(string text) =>
         string.Concat(text.Where(character => !Marks.Contains(character)));
 
-    private static string Marked(string text, bool isFormula)
+    private static string Marked(string text, bool isFormula, bool isMath, bool isInLink)
     {
         var marked = new StringBuilder(text.Length);
         var isAddress = false;
@@ -108,9 +122,18 @@ public static class LiteralText
                 continue;
             }
 
+            // A link to Markdown, and TeX reads the escaped bracket as the end of the formula
+            if (isFormula && character == ']' && next == '(')
+            {
+                marked.Append("] ");
+                continue;
+            }
+
             var sign = Signs.IndexOf(character);
             var isLiteral = isFormula
                 || character is '<' or '>'
+                || (character == ']' && !isInLink)
+                || (isMath && character is ('_' or '*' or '\\'))
                 || (character is '_' or '*' && isAddress)
                 || IsInWord(text, index);
             marked.Append(sign >= 0 && isLiteral ? Marks[sign] : character);

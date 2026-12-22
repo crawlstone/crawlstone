@@ -223,20 +223,23 @@ public class HostileInputTests : UnitTestBase
             new ContentRequest(new ContentOptions(), ContentSources.CleanedParts),
             new PageBudget(Ct));
 
-    // How many times the work of the first page the second takes. What else the machine does can only add to it, so the
-    // least of three counts
+    // How many times the work of the first page the second takes; what else the machine does only adds, so the least counts
     private static double GrowthOf(string small, string large, double enough)
     {
         Read(small);
-        var least = double.MaxValue;
+        var first = LeastOf(3, small);
+        var growth = double.MaxValue;
 
-        for (var attempt = 0; attempt < 3 && least >= enough; attempt++)
+        for (var attempt = 0; attempt < 3 && growth >= enough; attempt++)
         {
-            var first = ThreadWork.Of(() => Read(small));
-            var second = ThreadWork.Of(() => Read(large));
-            least = Math.Min(least, second / first);
+            growth = Math.Min(growth, LeastOf(1, large) / first);
         }
 
-        return least;
+        return growth;
+
+        static TimeSpan LeastOf(int runs, string html) =>
+            Enumerable
+                .Range(0, runs)
+                .Min(_ => ThreadWork.Of(() => Read(html)));
     }
 }

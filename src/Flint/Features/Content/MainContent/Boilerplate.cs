@@ -136,7 +136,7 @@ public sealed class Boilerplate
 
     // Without the number of a chapter and the "s" some tools put in front of an id
     private static string NameIn(IEnumerable<string> words) =>
-        string.Concat(words.SkipWhile(word => word is "s" || !word.Any(char.IsLetter)));
+        string.Concat(words.SkipWhile(word => word is "s").SelectMany(word => word.Where(char.IsLetter)));
 
     private static bool IsAlways(IElement element) =>
         (Tags.Contains(element.LocalName) && element.ParentElement?.LocalName != "blockquote")
