@@ -6,6 +6,7 @@ using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Settings;
 using Flint.Infrastructure.Telemetry;
+using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -36,6 +37,7 @@ public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
         TestPage = Site.NewHost().Answer("/ip", SiteAnswers.Text("203.0.113.7"));
         Allow(builder);
         builder.ConfigureServices(Logs.Register);
+        builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
     }
 
     private void Allow(IWebHostBuilder builder)

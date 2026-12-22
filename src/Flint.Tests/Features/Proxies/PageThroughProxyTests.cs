@@ -16,6 +16,13 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
 {
     private const string Page = "<html><body><p>What a page behind a proxy says to its reader.</p></body></html>";
 
+    private const string App =
+        """
+        <html><body><div id="root"></div><script>
+        document.getElementById("root").innerHTML = "<p>" + "Only a browser shows this. ".repeat(12) + "</p>";
+        </script></body></html>
+        """;
+
     private IPageFetcher Fetcher => Service<IPageFetcher>();
 
     [Theory]
@@ -38,6 +45,26 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         log.Should().Contain($"{host.Name}:{Site.Port}");
         outcome.Rung.Should().Be(FetchRung.ProxyHttp);
         state.Health!.Successes.Should().BePositive();
+    }
+
+    [Theory]
+    [InlineData("http")]
+    [InlineData("socks5")]
+    public async Task Given_A_Page_That_Needs_A_Browser_It_Stays_With_Its_Proxy(string scheme)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(App));
+        await AddGostAsync(scheme, withLogin: true);
+        await AddAsync(DetailsOf(gost.AddressOf(scheme, withLogin: false)));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(Through(host.Url("/")), Ct);
+        await Service<ProxyHealthWriter>().FlushAsync(Ct);
+
+        // Assert
+        var used = (await Proxies.ListAsync(Ct)).Where(state => state.Health is not null);
+        outcome.Rung.Should().Be(FetchRung.ProxyBrowser);
+        used.Should().ContainSingle();
     }
 
     [Theory]

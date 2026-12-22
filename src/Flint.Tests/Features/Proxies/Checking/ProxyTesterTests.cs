@@ -71,6 +71,20 @@ public class ProxyTesterTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         state.Health!.LastCheck!.Passed.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("http://10.255.255.1:3128")]
+    [InlineData("socks5://169.254.169.254:80")]
+    [InlineData("http://[::1]:5432")]
+    public async Task Given_A_Private_Address_Nobody_Allowed_The_Proxy_Is_Not_Dialed(string address)
+    {
+        // Act
+        var test = await TestAsync(new Uri(address));
+
+        // Assert
+        test.Outcome.Should().Be(ProxyTestOutcome.Failed);
+        test.Message.Should().Be("The proxy's address is off limits: it is private or Flint's own");
+    }
+
     [Fact]
     public async Task Given_No_Test_Page_A_Test_Is_Refused()
     {
