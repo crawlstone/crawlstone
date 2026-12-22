@@ -107,3 +107,37 @@ Branch `slice/S25` at 8737157, app on 127.0.0.1:5120 (`flint_s25b`, demo data; `
 
 `tools/qa/s25.js <baseUrl> <outDir> shots` shoots the demo states with axe; `... use` repeats findings 1, 3 and 5.
 The live-job, delete, loading and error checks were one-off scripts and are not kept.
+
+## Second look
+
+`slice/S25` at 300e9c9, same app and database, 2026-12-22. Verdict: **PASS** for the job list and job detail.
+
+| Finding | Result |
+|---|---|
+| B1 long titles | Gone: jobs 54 and 57 at 1440, 1024, 390; no sideways scroll |
+| B2 browser codes | Gone on list and detail (table, sheet, progress words). Still shown elsewhere, see 1 |
+| B3 End on a row | Gone: focus goes to the table, Home and End work; list, job, request log |
+| M4 new crawl pages | Gone: rows join by themselves; no jump at the top, scrolled halfway or with a row focused. A state filter offers the button |
+| M5 focus | Gone but for 2: cancel, ended dialog closed, run again, Try again (list, detail, pages), Clear filters, Show new, sheet closed |
+| M6 deliveries at 390 | Gone: tries, last answer and next try stand under the event |
+
+Also checked: the focus keeper leaves a filter, the palette, a menu and a click outside `main` alone; API keys (issue,
+menu, revoke), proxies (add, remove) and a settings value keep focus on the page; `/settings/proxies` names its section
+in the breadcrumb; counts of list and detail agree once a job has ended. axe-core: 0 violations of any impact on the
+demo states of `tools/qa/s25.js` at 1440 and 1024, light and dark, at 390 light, and at 390 dark for the list, long,
+failed-pages and webhook states. `s25.js`, `focus.js` and `jobs-live.js` all pass. The live checks ran with 75 ms added
+each way. Dark and 1024 screenshots were looked at: nothing clipped, misaligned or faint.
+
+Remaining, none blocking:
+
+1. A browser code is still shown by the request log's detail and by the playground: "The page of 127.0.0.1 did not load
+   (ERR_EMPTY_RESPONSE)" (`requestlog-code-1440-light`). Neither page is part of this slice. Fix: keep the code out
+   where `NavigationFailures` words the message, or strip it on those two pages too.
+2. "The job has already ended" opens with focus on the body: Enter does nothing until Tab has reached "Close". Escape
+   works, and after closing focus is on "Run again".
+3. In the sheet "What this page brought was deleted." still has no gap above it.
+4. `/settings` itself shows the first section with "Settings" alone as breadcrumb.
+5. While a crawl ran, the list read one page more than the detail in three samples; likely refresh timing, not confirmed.
+
+Not looked at again: no-permission state, shortcut sheet, the expiry sweep, the loading, empty and error screenshots,
+and the first look's notes on doubled robots.txt and DNS sentences and on ended jobs under the "Running" filter.
