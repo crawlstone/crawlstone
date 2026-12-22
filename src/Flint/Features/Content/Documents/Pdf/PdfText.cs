@@ -33,13 +33,13 @@ public static class PdfText
     /// <summary>
     /// The start of a word that goes on in the next line, without the hyphen of the break, or null for one that ends.
     /// </summary>
-    public static string? Unhyphenated(string word, string next, IReadOnlySet<string> hyphenated)
+    public static string? Unhyphenated(string word, string next, PdfVocabulary vocabulary)
     {
         if (word.EndsWith(SoftHyphen)) return word.TrimEnd(SoftHyphen);
         if (word.Length < 3 || word[^1] is not ('-' or '\u2010') || !char.IsLetterOrDigit(word[^2])) return null;
 
-        // Between numbers or before a name, or written so in the middle of a line, the hyphen is the word's own
-        return char.IsLower(next[0]) && !hyphenated.Contains(Plain(word + next))
+        // Between numbers or before a name the hyphen is the word's own
+        return char.IsLower(next[0]) && !vocabulary.KeepsHyphen(word, next)
             ? word[..^1]
             : word;
     }

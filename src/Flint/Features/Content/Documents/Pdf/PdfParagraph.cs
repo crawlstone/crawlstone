@@ -1,7 +1,7 @@
 namespace Flint.Features.Content.Documents.Pdf;
 
 // Lines put together to running text
-public sealed class PdfParagraph(IReadOnlySet<string> hyphenated)
+public sealed class PdfParagraph(PdfVocabulary vocabulary)
 {
     private readonly List<(string Text, string? Link)> _words = [];
 
@@ -18,7 +18,7 @@ public sealed class PdfParagraph(IReadOnlySet<string> hyphenated)
             .ToList();
         if (words.Count == 0) return;
 
-        if (_words.Count > 0 && PdfText.Unhyphenated(_words[^1].Text, words[0].Text, hyphenated) is { } start)
+        if (_words.Count > 0 && PdfText.Unhyphenated(_words[^1].Text, words[0].Text, vocabulary) is { } start)
         {
             _words[^1] = (start + words[0].Text, _words[^1].Link);
             words.RemoveAt(0);

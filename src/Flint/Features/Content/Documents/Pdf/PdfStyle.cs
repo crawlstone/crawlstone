@@ -28,18 +28,13 @@ public sealed class PdfStyle
             .MaxBy(sizes => sizes.Sum(word => word.Text.Length))?.Key ?? 0;
         _isBold = MostAre(words, word => word.IsBold);
         IsFixed = MostAre(words, word => word.IsFixed);
-
-        Hyphenated = words
-            .Where(word => word.Text.AsSpan().TrimEnd('-').Contains('-'))
-            .Select(word => PdfText.Plain(word.Text))
-            .ToHashSet();
+        Vocabulary = new PdfVocabulary(pages.SelectMany(page => page.Lines));
     }
 
     // A document in a typewriter font holds prose, not code
     public bool IsFixed { get; }
 
-    // Words with a hyphen of their own, as they stand in the middle of a line
-    public IReadOnlySet<string> Hyphenated { get; }
+    public PdfVocabulary Vocabulary { get; }
 
     /// <summary>The level of the heading a line may belong to, or null.</summary>
     public int? HeadingLevelOf(PdfLine line)

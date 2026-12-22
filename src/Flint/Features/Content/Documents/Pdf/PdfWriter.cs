@@ -11,7 +11,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     // A line that ends before this part of the width is the last one of its paragraph
     private const double ShortLine = 0.8;
 
-    private readonly PdfParagraph _paragraph = new(style.Hyphenated);
+    private readonly PdfParagraph _paragraph = new(style.Vocabulary);
 
     private readonly PdfLists _lists = new(html);
 
