@@ -1,6 +1,7 @@
 using System.Text;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
 using Wolverine.Http;
 
@@ -11,6 +12,9 @@ public static class GetFileEndpoint
     public const string Route = "/files/{token}";
 
     private const string Binary = "application/octet-stream";
+
+    // The rest goes to a temporary file
+    private const int MostInMemory = 256 * 1024;
 
     // The only types a browser may show in place: a page or an SVG shown from here would run as Flint
     private static readonly HashSet<string> Inline =
@@ -55,9 +59,14 @@ public static class GetFileEndpoint
 
     private static async Task SendAsync(Blob blob, Stream body, CancellationToken cancellationToken)
     {
+        await using var spool = new FileBufferingWriteStream(MostInMemory);
+
+        // A slow client would keep the blob's connection for hours, and the database has few of them
         await using (blob)
         {
-            await blob.Content.CopyToAsync(body, cancellationToken);
+            await blob.Content.CopyToAsync(spool, cancellationToken);
         }
+
+        await spool.DrainBufferAsync(body, cancellationToken);
     }
 }

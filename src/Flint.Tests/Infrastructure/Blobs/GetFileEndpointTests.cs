@@ -1,5 +1,6 @@
 using Flint.Infrastructure.Blobs;
 using Flint.Tests.Infrastructure.Blobs.Support;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Infrastructure.Blobs;
@@ -66,6 +67,29 @@ public class GetFileEndpointTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         result.Context.Response.ContentType.Should().Be("application/octet-stream");
+    }
+
+    [Fact]
+    public async Task Given_A_Slow_Client_The_Database_Is_Done_Before_It_Has_Read_Anything()
+    {
+        // Arrange
+        var body = new HeldBody();
+        var token = await SaveAsync("image/png");
+        var context = new DefaultHttpContext { RequestServices = Host.Services };
+        context.Response.Body = body;
+        var blobs = new WatchedBlobStore(Host.Services.GetRequiredService<IBlobStore>());
+        var answer = await GetFileEndpoint.Get(token, blobs, context, Ct);
+
+        // Act
+        var sending = answer.ExecuteAsync(context);
+        await body.Asked.WaitAsync(Ct);
+        var isClosed = blobs.IsClosed;
+        body.Open();
+        await sending;
+
+        // Assert
+        isClosed.Should().BeTrue();
+        body.Length.Should().Be(Blobs.Page.Length);
     }
 
     [Fact]
