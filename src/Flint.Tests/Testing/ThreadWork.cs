@@ -19,11 +19,13 @@ public static class ThreadWork
         return Read(OfThread) - before;
     }
 
-    // What the work returns or throws, on a thread of its own; one that works on past the limit is left behind
+    // What the work returns or throws, on a thread of its own, where all of it has to stay; one that works on past the
+    // limit, or does nothing for as long as anything in the suite may take, is left behind
     public static T Within<T>(TimeSpan limit, Func<T> work)
     {
         T result = default!;
         ExceptionDispatchInfo? failure = null;
+        var total = TimeSpan.Zero;
         using var started = new ManualResetEventSlim();
         var clock = 0;
 
@@ -40,6 +42,8 @@ public static class ThreadWork
             {
                 failure = ExceptionDispatchInfo.Capture(exception);
             }
+
+            total = Read(OfThread);
         })
         {
             IsBackground = true
@@ -48,15 +52,27 @@ public static class ThreadWork
         thread.Start();
         started.Wait();
 
+        var seen = TimeSpan.Zero;
+        var progress = TimeProvider.System.GetTimestamp();
+
         while (!thread.Join(BetweenLooks))
         {
-            if (TryRead(clock, out var worked) && worked > limit)
-                throw new TimeoutException($"The work was not done after {limit.TotalSeconds} seconds of processor time");
+            if (!TryRead(clock, out var worked)) continue;
+            if (worked > limit) throw TooMuch(worked, limit);
+
+            if (worked > seen) progress = TimeProvider.System.GetTimestamp();
+            else if (TimeProvider.System.GetElapsedTime(progress) > Timeouts.Tracked)
+                throw new TimeoutException("The work waits for something that doesn't come");
+
+            seen = worked;
         }
 
         failure?.Throw();
-        return result;
+        return total > limit ? throw TooMuch(total, limit) : result;
     }
+
+    private static TimeoutException TooMuch(TimeSpan worked, TimeSpan limit) =>
+        new($"The work took {worked.TotalSeconds:0.0} seconds of processor time, {limit.TotalSeconds:0.0} are its limit");
 
     private static TimeSpan Read(int clock) =>
         TryRead(clock, out var time)
