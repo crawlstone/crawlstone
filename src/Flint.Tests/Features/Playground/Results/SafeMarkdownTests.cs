@@ -137,6 +137,12 @@ public class SafeMarkdownTests : UnitTestBase
     [InlineData(400, "&amp;", "", "[x].")]
     [InlineData(100_000, "&amp;", "", "![x] ")]
     [InlineData(1, "", " \"&amp;", "[x] ")]
+    [InlineData(1, "", " \"&amp;\u2028\u2028", "[x] ")]
+    [InlineData(1, "", " \"&amp;\u0085\u0085", "[x] ")]
+    [InlineData(1, "", " \"&amp;\f\f", "[x] ")]
+    [InlineData(1, "", " \"&amp;\n\u00a0\n", "[x] ")]
+    [InlineData(1, "", " \"&amp;\n\v\n", "[x] ")]
+    [InlineData(1, "", " \"&amp;\n\u2003\n", "[x] ")]
     public void Given_One_Long_Reference_Used_Often_It_Ends_Small(
         int length, string mark, string title, string use)
     {
@@ -167,16 +173,20 @@ public class SafeMarkdownTests : UnitTestBase
         html.Should().Contain("<a href=\"https://a.example/preise\"");
     }
 
-    [Fact]
-    public void Given_A_Table_That_Would_Be_Padded_To_Millions_Of_Cells_It_Is_Not_Rendered()
+    [Theory]
+    [InlineData("a|", "\n")]
+    [InlineData("a|", "\r")]
+    [InlineData("a|", "\r\n")]
+    [InlineData("\u2028|", "\n")]
+    public void Given_A_Table_That_Would_Be_Padded_To_Millions_Of_Cells_It_Is_Not_Rendered(string cell, string end)
     {
         // Arrange
-        var header = string.Concat(Enumerable.Repeat("a|", 5_000));
+        var header = string.Concat(Enumerable.Repeat(cell, 5_000));
         var line = string.Concat(Enumerable.Repeat("-|", 5_000));
-        var rows = string.Concat(Enumerable.Repeat("a|\n", 20_000));
+        var rows = string.Concat(Enumerable.Repeat($"a|{end}", 10_000));
 
         // Act
-        var html = SafeMarkdown.Render($"{header}\n{line}\n{rows}");
+        var html = SafeMarkdown.Render($"{header}{end}{line}{end}{rows}");
 
         // Assert
         html.Should().BeNull();

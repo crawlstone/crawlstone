@@ -54,9 +54,9 @@ internal static class SafeMarkdown
         long rows = 0;
         long widest = 0;
 
-        foreach (var line in markdown.AsSpan().EnumerateLines())
+        foreach (var line in LinesOf(markdown))
         {
-            var bars = line.Count('|');
+            var bars = line.AsSpan().Count('|');
             if (bars == 0) continue;
 
             rows++;
@@ -73,9 +73,9 @@ internal static class SafeMarkdown
         long longest = 0;
         long current = 0;
 
-        foreach (var line in markdown.AsSpan().EnumerateLines())
+        foreach (var line in LinesOf(markdown))
         {
-            if (line.IsWhiteSpace()) current = 0;
+            if (line.AsSpan().Trim(" \t").IsEmpty) current = 0;
             else if (current > 0 || line.Contains("]:", StringComparison.Ordinal)) current += line.Length;
 
             longest = Math.Max(longest, current);
@@ -83,6 +83,13 @@ internal static class SafeMarkdown
 
         return uses * longest;
     }
+
+    // As Markdig splits them: .NET knows more line ends and blanks, behind which a definition could hide its length
+    private static string[] LinesOf(string markdown) =>
+        markdown
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace('\r', '\n')
+            .Split('\n');
 
     private static void Lower(MarkdownDocument document)
     {
