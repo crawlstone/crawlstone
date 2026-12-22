@@ -28,6 +28,30 @@ public class BrowserNavigationTests(BrowserFixture fixture) : BrowserTestBase(fi
         Site.Resolver.CountOf(name).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Given_A_Name_The_Gateway_Refuses_The_Caller_Learns_That_Its_Address_Is_Blocked()
+    {
+        // Arrange
+        const string name = "refused.example";
+        var inside = Site.InsideAt(name, "page");
+        Site.Resolver.AnswerPrivate(name);
+        await Fixture.KnowRobotsOfAsync(inside, Ct);
+
+        // Act & Assert
+        await Loading(PageAt(inside)).Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+    }
+
+    [Fact]
+    public async Task Given_A_Name_Without_An_Address_The_Caller_Learns_That()
+    {
+        // Arrange
+        var unknown = Site.InsideAt("nowhere.example", "page");
+        await Fixture.KnowRobotsOfAsync(unknown, Ct);
+
+        // Act & Assert
+        await Loading(PageAt(unknown)).Assert.FailsWithAsync(ErrorCode.DnsFailed);
+    }
+
     [Theory]
     [InlineData("redirect")]
     [InlineData("script")]

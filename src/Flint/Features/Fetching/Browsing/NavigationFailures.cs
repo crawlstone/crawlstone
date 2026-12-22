@@ -12,9 +12,13 @@ internal static partial class NavigationFailures
 
     public static bool IsAborted(string message) => ErrorIn(message) is "ERR_ABORTED";
 
-    /// <summary>Whether the gateway made no connection, which knows better than Chrome why.</summary>
+    /// <summary>
+    /// Whether the gateway may have made no connection, which then knows better than Chrome why. Over http its empty
+    /// refusal is an answer like that of a site.
+    /// </summary>
     public static bool IsOfGateway(string message) =>
-        ErrorIn(message) is "ERR_TUNNEL_CONNECTION_FAILED" or "ERR_PROXY_CONNECTION_FAILED";
+        ErrorIn(message)
+            is "ERR_TUNNEL_CONNECTION_FAILED" or "ERR_PROXY_CONNECTION_FAILED" or "ERR_HTTP_RESPONSE_CODE_FAILURE";
 
     public static FlintException Translate(string message, Uri url, Exception? cause)
     {
