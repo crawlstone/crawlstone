@@ -46,7 +46,7 @@ internal static class ProgressWords
 
     private static string Reason(JobDetails job) =>
         job.Error is { Length: > 0 } reason
-            ? reason
+            ? $"{reason.TrimEnd('.')}."
             : "No reason was recorded.";
 
     private static string FailedOf(JobDetails job) =>

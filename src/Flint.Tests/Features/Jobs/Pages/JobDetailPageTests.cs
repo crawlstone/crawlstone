@@ -458,6 +458,22 @@ public class JobDetailPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_Results_That_Expire_While_They_Are_Read_The_Page_Still_Says_So()
+    {
+        // Arrange
+        var job = Ended with { ExpiresAt = _clock.GetUtcNow(), IsExpired = false };
+        var cut = Show(job);
+        cut.WaitForElement(".job-pages", Timeouts.Render);
+        _jobs.Answers = shown => shown with { IsExpired = true };
+
+        // Act
+        var saysSo = PassTimeUntil(() => cut.FindAll(".job-expired").Count > 0, Timeouts.Render);
+
+        // Assert
+        saysSo.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_An_Open_Sheet_When_The_Job_Expires_It_Says_The_Pages_Were_Deleted()
     {
         // Arrange
@@ -527,6 +543,21 @@ public class JobDetailPageTests : ComponentTestBase
             + "for 24 hours. Its webhook isn't told, and events that still wait for it aren't sent.");
         _jobs.Cancelled.Select(cancel => (cancel.Job, cancel.By.Name)).Should().Equal((job.Id, "Anna Gruber"));
         cut.WaitForAssertion(() => ButtonNamed(cut, "Run again").Should().NotBeNull(), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Whose_Webhook_Hears_Of_A_Cancel_The_Dialog_Says_So()
+    {
+        // Arrange
+        var cut = Show(Running with { HasWebhook = true, TellsWebhookOfCancel = true });
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+
+        // Act
+        await ButtonNamed(cut, "Cancel job").ClickAsync();
+
+        // Assert
+        cut.Find(".dialog-description").TextContent.Should().EndWith(
+            "Its webhook is told that the job has completed. Events that still wait for it aren't sent.");
     }
 
     [Fact]

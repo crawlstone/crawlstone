@@ -55,11 +55,13 @@ public class ProgressWordsTests : UnitTestBase
         said.Should().Be("Completed in 3 min 12 s. 125 pages fetched, 3 failed.");
     }
 
-    [Fact]
-    public void Given_A_Failed_Job_It_Gives_The_Reason()
+    [Theory]
+    [InlineData("None of the URLs can be scraped.")]
+    [InlineData("None of the URLs can be scraped")]
+    public void Given_A_Failed_Job_It_Gives_The_Reason(string error)
     {
         // Arrange
-        var job = JobDetailsFake.Ended(JobStatus.Failed) with { Error = "None of the URLs can be scraped." };
+        var job = JobDetailsFake.Ended(JobStatus.Failed) with { Error = error };
 
         // Act
         var said = ProgressWords.Of(job);
