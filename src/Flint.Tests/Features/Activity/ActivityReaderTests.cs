@@ -47,13 +47,12 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
         var summary = await Reader.GetSummaryAsync(Ct);
 
         // Assert
-        summary.Hours.Should().HaveCount(24);
+        summary.Hours.Should().HaveCount(25);
         summary.Hours[^1].Failed.Should().Be(2);
         summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 2));
         summary.Median.Should().NotBeNull();
     }
 
-    // The clock stands at a full hour, so the hours of the chart begin 23 hours ago
     [Fact]
     public async Task Given_Failures_Around_A_Day_Ago_It_Counts_Those_Their_Link_Opens()
     {
@@ -75,6 +74,24 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
         // Assert
         opened.Records.Should().ContainSingle();
         summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 1));
+        summary.Total.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Minute_Past_The_Hour_The_Hours_Hold_The_Whole_Last_Day()
+    {
+        // Arrange
+        var now = Now;
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(40));
+        await StoreAsync(Failure("timeout", now.AddHours(-23)), Failure("timeout", now.AddHours(-24).AddMinutes(50)));
+
+        // Act
+        var summary = await Reader.GetSummaryAsync(Ct);
+
+        // Assert
+        summary.Total.Should().Be(2);
+        summary.Failures.Sum(group => group.Count).Should().Be(summary.Failed);
+        summary.Hours[0].Failed.Should().Be(1);
     }
 
     // Two threads share the reader, and a value of several words can be read while another writes half of it

@@ -82,19 +82,18 @@ internal sealed class ActivityReader(
     {
         await store.Storage.Database.EnsureStorageExistsAsync(typeof(RequestRecord), cancellationToken);
 
-        var last = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, 0, 0, TimeSpan.Zero);
-        var first = last.AddHours(1 - HoursShown);
+        // The last 24 hours to the minute, as their links open them: the first hour of the chart is a part, as the last
+        var from = now.AddHours(-HoursShown);
+        var first = new DateTimeOffset(from.Year, from.Month, from.Day, from.Hour, 0, 0, TimeSpan.Zero);
         await using var session = store.QuerySession();
 
-        var counts = await CountByHourAsync(session, first, cancellationToken);
+        var counts = await CountByHourAsync(session, from, cancellationToken);
         var hours = Enumerable
-            .Range(0, HoursShown)
+            .Range(0, HoursShown + 1)
             .Select(index => HourOf(first.AddHours(index), counts))
             .ToList();
-        var median = await MedianAsync(session, first, cancellationToken);
-
-        // Not the chart's hours: their links open the last 24 hours to the minute
-        var failures = await FailuresAsync(session, now.AddHours(-HoursShown), cancellationToken);
+        var median = await MedianAsync(session, from, cancellationToken);
+        var failures = await FailuresAsync(session, from, cancellationToken);
 
         return new ActivitySummary(hours, median, failures);
     }

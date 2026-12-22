@@ -1,6 +1,8 @@
 namespace Flint.Features.Activity;
 
-/// <summary>What happened in the last 24 hours: every hour of them, the newest last.</summary>
+/// <summary>
+/// What happened in the last 24 hours: every hour they touch, the newest last. The first and the last are parts.
+/// </summary>
 public sealed record ActivitySummary(
     IReadOnlyList<HourCount> Hours,
     TimeSpan? Median,
