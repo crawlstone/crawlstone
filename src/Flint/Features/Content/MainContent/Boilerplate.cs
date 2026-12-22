@@ -23,6 +23,9 @@ public sealed class Boilerplate
     // Excerpts of other pages have a link each
     private const int ProsePerLink = 200;
 
+    // Text that is no link: a list of related pages with a line on each has less
+    private const int LongestList = 1_500;
+
     // A dialog says a few sentences, a page shown in one is no notice
     private const int LongestDialog = 1_500;
 
@@ -94,7 +97,9 @@ public sealed class Boilerplate
 
     private readonly Descendants _headings;
 
-    private readonly Descendants _lastHeadings;
+    private readonly Descendants _headlines;
+
+    private readonly Descendants _lastHeadlines;
 
     private readonly Descendants _titles;
 
@@ -120,7 +125,14 @@ public sealed class Boilerplate
         _links = new LinkedText(elements, sizes);
         _prose = new Prose(root, elements, IsFrame);
         _headings = Descendants.Of(elements.Where(element => Headings.Contains(element.LocalName)));
-        _lastHeadings = Descendants.Of(elements.Reverse().Where(element => Headings.Contains(element.LocalName)));
+        var linked = elements.Within("a");
+        var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
+        var headlines = elements
+            .Where(element => Headings.Contains(element.LocalName))
+            .Where(element => linked.Contains(element) || links.AnyIn(element))
+            .ToList();
+        _headlines = Descendants.Of(headlines);
+        _lastHeadlines = Descendants.Of(headlines.AsEnumerable().Reverse());
         _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
         _inContent = InContent(root, elements);
@@ -190,8 +202,8 @@ public sealed class Boilerplate
                 : !IsIntroduction(element);
         }
 
-        if (IsSidebar(element)) return IsBeside(element) || _links.ShareOf(element) >= MostlyLinks;
-        if (IsAside(element)) return IsBeside(element) || IsListOfLinks(element);
+        if (IsSidebar(element)) return IsBeside(element) || IsListOfLinks(element, MostlyLinks);
+        if (IsAside(element)) return IsBeside(element) || IsListOfLinks(element, OnlyLinks);
 
         return _links.ShareOf(element) >= MostlyLinks
             ? HasToken(element.Id) || WordsOf(element.Id).Any(LinkTokens.Contains) || HasLinkToken(element)
@@ -201,13 +213,14 @@ public sealed class Boilerplate
                 && !Speaks(element, SomeProse);
     }
 
-    // With headings of its own it is a column of news, in the middle of a front page
-    private bool IsListOfLinks(IElement aside) =>
-        _links.ShareOf(aside) >= OnlyLinks && _headings.FirstIn(aside) == _lastHeadings.FirstIn(aside);
+    // With linked headlines it is a column of news on a front page, a list has a plain title or none
+    private bool IsListOfLinks(IElement element, double share) =>
+        _links.ShareOf(element) >= share && _headlines.FirstIn(element) == _lastHeadlines.FirstIn(element);
 
-    // Sentences of its own, more than the lines below the links of a list
+    // Sentences of its own, more than the lines below the links of a list; or so much that it is no row of buttons
     private bool Speaks(IElement element, int prose) =>
-        _prose[element] >= Math.Max(prose, ProsePerLink * _linkCounts[element]);
+        _prose[element] >= Math.Max(prose, ProsePerLink * _linkCounts[element])
+        || (_links.BesideLinksIn(element) >= LongestList && _links.ShareOf(element) < OnlyLinks);
 
     private bool IsBeside(IElement element) => !_inContent.Contains(element) && !Speaks(element, MuchProse);
 

@@ -149,6 +149,8 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<main><p>{prose}</p><aside><h3><a href=/a>First</a></h3><h3><a href=/b>Second</a></h3></aside></main>", "Second")]
     [InlineData("<article><header><h1>The title</h1></header><main><p>{prose}</p></main></article>", "The title")]
     [InlineData("<nav><h1>The only title</h1><a href=/>Home</a></nav><main><p>{prose}</p></main>", "The only title")]
+    [InlineData("<main><p>{prose}</p><section class=socialPlatformsSection>{cards}</section></main>", "Card 7")]
+    [InlineData("<main><p>{prose}</p><div class=sidebar><h3><a href=/a>First</a></h3><a href=/b><h3>Second</h3></a></div></main>", "Second")]
     [InlineData("<section id=mwAds><p>{prose}</p></section><p>{other}</p><p>{other}</p>", "lifts water")]
     public void Given_Text_Of_The_Page_Beside_What_Is_Marked_It_Is_Kept(string html, string expected)
     {
@@ -164,6 +166,7 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=related-posts>{excerpts}</div>")]
     [InlineData("<div><p>{prose}</p><p>{prose}</p><p>{prose}</p><p>{prose}</p></div><ol class=commentlist><li>{talk}</li></ol>")]
     [InlineData("<main><p>{prose}</p></main><section id=consentBanner><p>Another page: we use cookies here.</p></section>")]
+    [InlineData("<main><p>{prose}</p><div class=sidebar><h3>Pages</h3><a href=/x>Another page</a><h3>More</h3><a href=/y>More</a></div></main>")]
     [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div id=mobile-nav><a href=/x>Another page</a></div>")]
     public void Given_What_Belongs_To_No_Page_It_Is_Left_Out(string html)
     {
@@ -182,6 +185,9 @@ public class MainContentExtractorTests : UnitTestBase
             .Replace("{facts}", string.Concat(Enumerable.Repeat("Weight 20 kg<br>", 60)))
             .Replace("{short}", string.Concat(Enumerable.Repeat("<p>Short but ours, and it counts.</p>", 20)))
             .Replace("{links}", string.Concat(Enumerable.Repeat("<a href=/x>A range of pumps</a> ", 40)))
+            .Replace("{cards}", string.Concat(Enumerable.Range(0, 20).Select(number =>
+                $"<h3><a href=/x>Card {number}</a></h3><p>What this card says about pumps, in the first of its sentences, and in full.</p>"
+                + "<p>By Ada of the wells, eight minutes to read</p>")))
             .Replace("{talk}", string.Concat(Enumerable.Repeat("<p>Another page of talk about it.</p>", 200)))
             .Replace("{excerpts}", string.Concat(Enumerable.Repeat(
                 "<h3><a href=/x>Another page</a></h3><p>What that one says about pumps, in the first of its sentences, cut short.</p>", 4)));
