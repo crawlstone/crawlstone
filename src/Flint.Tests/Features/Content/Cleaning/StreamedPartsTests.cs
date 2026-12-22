@@ -62,7 +62,7 @@ public class StreamedPartsTests : UnitTestBase
         var close = string.Concat(Enumerable.Repeat("</div>", 400));
         var parts = Enumerable
             .Range(0, 50)
-            .Select(number => $"<div hidden id=S:{number:x}>{open}w<template id=B:{number + 1:x}></template>{close}</div>");
+            .Select(number => $"<div hidden id=S:{number:x}>{open}w<br><template id=B:{number + 1:x}></template>{close}</div>");
         var page = HtmlDom.Parse("<body><template id=B:0></template>" + string.Concat(parts), Ct);
 
         // Act
@@ -72,5 +72,6 @@ public class StreamedPartsTests : UnitTestBase
         // Assert
         levels.Should().BeLessThanOrEqualTo(514);
         copy.Body!.TextContent.Should().Be(new string('w', 50));
+        copy.QuerySelectorAll("br").Should().HaveCount(50);
     }
 }

@@ -77,7 +77,7 @@ public sealed class ReadingCopy
             AddChildren(element, parent, level);
         else if (Unread.Contains(element.LocalName))
             return;
-        else if (level >= MaxLevels)
+        else if (level >= MaxLevels && element.HasChildNodes)
             AddChildren(element, parent, level);
         else
             AddChildren(element, parent.AppendChild(_copy.Import(element, deep: false)), level + 1);
