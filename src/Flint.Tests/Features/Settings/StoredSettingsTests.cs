@@ -172,12 +172,14 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay, Ct);
 
         // Act
+        var hasWaited = clock.Waiting.IsCompleted;
         var killed = await TerminateListenerAsync(application);
         await clock.Waiting.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         clock.Advance(SettingsWatcher.ReconnectDelay);
         await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Updated}");
 
         // Assert
+        hasWaited.Should().BeFalse("the clock tells of the listener alone");
         killed.Should().Be(1);
         await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay.Updated, Ct);
     }

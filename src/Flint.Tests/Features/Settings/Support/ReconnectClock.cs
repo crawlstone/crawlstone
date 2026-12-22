@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Flint.Features.Settings;
 using Microsoft.Extensions.Time.Testing;
 
@@ -13,8 +14,14 @@ public sealed class ReconnectClock : FakeTimeProvider
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = base.CreateTimer(callback, state, dueTime, period);
-        if (dueTime == SettingsWatcher.ReconnectDelay) _waiting.TrySetResult();
+        if (dueTime == SettingsWatcher.ReconnectDelay && IsOfListener()) _waiting.TrySetResult();
 
         return timer;
     }
+
+    // Others wait as long on the same clock, the sender of webhooks from the start on
+    private static bool IsOfListener() =>
+        new StackTrace()
+            .GetFrames()
+            .Any(frame => frame.GetMethod()?.DeclaringType?.FullName?.Contains(nameof(SettingsWatcher)) is true);
 }
