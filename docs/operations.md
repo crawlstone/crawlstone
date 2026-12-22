@@ -1,0 +1,269 @@
+# Operations
+
+How to run Flint on a server with Dokploy, behind its Traefik. Agents build and test all of this and never deploy.
+What each setting does stands in `.env.example`; this guide says which ones matter and why.
+
+Marked **(S27B)**: planned in `docs/plan/80-ops.md` and not on `main` when this was written.
+
+## What runs
+
+| Service | What | Keeps |
+|---|---|---|
+| `flint` | the API, the dashboard, a Chrome, and a process per document it reads | nothing |
+| `postgres` | everything: keys, settings, jobs, the request log, files | the volume `postgres-data` |
+| `searxng` | the default search provider | nothing |
+
+Run one `flint` only: limits per key count per instance.
+
+## Before you start
+
+- **A server** with linux/amd64, since Chrome for Testing has no arm64 build. 8 GB of memory is comfortable: Flint may
+  take 4 GB, and Postgres and SearXNG need some too. [Memory](#memory) says how to size it.
+- **A domain**, such as `flint.example.com`, that points to the server.
+- **An Authentik application** with an OAuth2/OpenID provider:
+  - redirect URIs `https://<domain>/signin-oidc` and `https://<domain>/signout-callback-oidc`
+  - the scopes `openid`, `profile` and `email`; `profile` brings the groups
+  - a group `flint-admins` with the people who may open the dashboard
+- **A certificate** that encrypts the key ring in Postgres. It never leaves Flint, so make it yourself:
+
+  ```bash
+  openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=flint-data-protection" -keyout key.pem -out cert.pem
+  openssl pkcs12 -export -inkey key.pem -in cert.pem -out flint.p12 -passout pass:<password>
+  base64 -w0 flint.p12
+  ```
+
+  Keep `flint.p12` and its password somewhere safe, apart from the database backups. Without them every session ends,
+  and the secrets entered in the dashboard must be entered again.
+
+## First deployment on Dokploy
+
+1. **Create a service of type Docker Compose** from this repository, compose path `docker-compose.yml`. Not "Stack":
+   Swarm neither builds images nor knows `security_opt`.
+2. **Switch on Isolated Deployments.** On the shared `dokploy-network` another project may have a service called
+   `postgres` too, and Flint could reach that one.
+3. **Enter the environment.** Dokploy writes it to `.env`, which `docker-compose.yml` reads:
+
+   ```bash
+   POSTGRES_PASSWORD=<openssl rand -hex 32>
+   SEARXNG_SECRET=<openssl rand -hex 32>
+   Flint__Authentik__Authority=https://<authentik>/application/o/flint/
+   Flint__Authentik__ClientId=<client id>
+   Flint__Authentik__ClientSecret=<client secret>
+   Flint__DataProtection__Certificate__Pkcs12=<the base64 text>
+   Flint__DataProtection__Certificate__Password=<password>
+   Flint__ForwardedHeaders__KnownNetworks__0=<network of Traefik, step 5>
+   ```
+
+   Take a hex password for Postgres: it stands in a connection string, where `;` and quotes have a meaning. It counts
+   when the volume is first created. To change it later, change it in Postgres as well (`alter user flint password …`).
+4. **Add the domain** in the Domains tab: service `flint`, container port `8080`, https with a certificate.
+5. **Name Traefik's network.** Flint believes the headers that say "this came over https" only from there. Without it
+   the sign-in fails. The network exists after the first deployment, and Traefik must be in it:
+
+   ```bash
+   docker inspect <flint container> -f '{{range $name, $n := .NetworkSettings.Networks}}{{$name}} {{end}}'
+   docker network inspect <the one that Traefik is in too> -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+   ```
+
+   Enter that range, such as `10.0.1.0/24`, and deploy again. Never enter `0.0.0.0/0`: anyone could then claim any
+   address.
+6. **Ports.** The compose file also opens 8080, 5432 and 8888 on the server's loopback interface alone. When one is
+   taken, set `FLINT_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
+
+A missing or wrong setting stops the start, and the last lines of the log name it.
+
+### Check it
+
+```bash
+curl https://<domain>/health/ready                      # Healthy
+docker logs <flint container> 2>&1 | grep -i sandbox    # nothing: Chrome has its sandbox
+```
+
+Then sign in, make a key on the page API keys, and try one of each:
+
+```bash
+key=flint_…
+api() { curl -sS "https://<domain>/api/v1/$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d "$2"; }
+api scrape '{"url":"https://example.com"}'
+api scrape '{"url":"https://example.com","formats":["markdown",{"type":"screenshot"}]}'
+api search '{"query":"postgres documentation","limit":3}'
+```
+
+The second answer says `"rung":"browser"`, and its screenshot link opens. When the search says that SearXNG found
+nothing, its engines refuse the server's address: see [Troubleshooting](#troubleshooting).
+
+## Settings: where they are
+
+- **In the environment:** what Flint needs to start. A change needs a deployment.
+- **In the dashboard:** everything else. It holds at once, wins over the environment, and the audit log tells who
+  changed what. Search keys, the LLM and proxies belong here, where they are stored encrypted.
+
+## Network
+
+- **Out.** Flint needs https and http to the whole internet. Pages at private addresses are refused, the other
+  containers and the server's own network among them. `Flint__Fetching__AllowedPrivateHosts__0` opens a single host.
+- **Behind a NAT** the server doesn't know its public address. Enter it in `Flint__Fetching__RefusedAddresses__0`, or
+  whoever has a key can have pages fetched from services that only trust it.
+- **Through a forward proxy,** when that is the server's only way out: `Flint__Egress__SystemProxy`. `NO_PROXY` is
+  ignored: every page goes through that proxy. Close the proxy to your own network, since it resolves the names.
+- **Postgres** is reached directly. Not through a pooler in transaction mode: Flint listens for changed settings on a
+  connection it keeps.
+
+## Chrome's sandbox
+
+Pages run code of strangers in Chrome. Its sandbox keeps that code locked up even when it breaks out of the page, and
+needs a right that Docker refuses by default: to make namespaces. `deploy/chrome/seccomp.json` grants it, and
+`docker-compose.yml` names that file. It is Docker's own profile with two more rules: new user, pid and network
+namespaces are allowed, every other kind stays refused.
+
+`Flint__Browser__Sandbox` says what happens:
+
+| Value | Chrome |
+|---|---|
+| `auto` (default) | has its sandbox. Where the system refuses one, it runs without, and the log warns |
+| `on` | has its sandbox, or pages that need a browser fail |
+| `off` | never has one |
+
+**When the log warns,** look for the cause in this order:
+
+1. The profile is not in use: `docker inspect <flint container> -f '{{.HostConfig.SecurityOpt}}'` must show
+   `seccomp=`. A stack or a custom command may have dropped it.
+2. The server has no user namespaces: `sysctl user.max_user_namespaces` must not be 0.
+3. AppArmor refuses them, as on Ubuntu from 23.10 on: `sysctl kernel.apparmor_restrict_unprivileged_userns` says 1, and
+   `journalctl -k | grep -i apparmor` shows the refusal. Setting it to 0 allows them to every program on the server, so
+   weigh it. An AppArmor profile of your own for this container (`security_opt: apparmor=…`) with the rule `userns,` is
+   narrower.
+
+Without the sandbox Flint still runs without root, and Chrome gets none of Flint's secrets in its environment. But code
+that breaks out of a page could then read what Flint's process may read. Once it works, set `on`, so that an upgrade of
+the server can't take the sandbox away quietly.
+
+The profile is a copy, so take the new one from [moby/profiles](https://github.com/moby/profiles) now and then, and add
+the last two rules again.
+
+## Memory
+
+`FLINT_MEMORY` (default `4g`) bounds Flint, its Chrome and the reading of documents together. **4 GB is the least.**
+
+| Part | Takes |
+|---|---|
+| Flint itself | 0.1 GB idle, up to 1 GB under load; one very large page up to 1.5 GB for a moment |
+| Chrome | 0.35 GB for the first page, 100 to 300 MB for each further one, more for heavy pages |
+| A PDF or Word document | a process of its own, up to 1 GB, usually under 0.3 GB |
+
+Measured with 4 GB: 40 heavy pages with full-page screenshots, 12 callers at once and 4 pages in Chrome, a PDF after
+each. The peak was 3.4 GB and nothing failed.
+
+For more at once raise the memory first, then `Pages at once` (Settings, Browser): some 0.5 GB for each heavy page. By
+itself Flint reads one document at a time with 4 GB and two with 6 GB (`Flint__Content__ParallelDocuments`).
+
+When the memory runs out, the kernel ends a process, mostly a page of Chrome: that page is tried again. If it ends
+Flint, Docker starts it anew and jobs go on. `docker inspect <flint container> -f '{{.State.OOMKilled}}'` tells.
+
+## Health, logs, telemetry
+
+- **`/health/live`** answers while the process runs. Docker asks it every 10 seconds. Docker alone doesn't restart an
+  unhealthy container, only one that ended.
+- **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here. SearXNG, Chrome and
+  proxies are not part of it: without them the rest of Flint works.
+- **Logs** go to the console, never with keys or secrets. As JSON in production **(S27B)**.
+- **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. Spans and metrics of Flint's own
+  work: **(S27B)**.
+
+## Stop, restart, start
+
+A stop gives running work 30 seconds (`Flint__Shutdown__GracePeriod`), and Docker kills after 45
+(`stop_grace_period`). Keep the second longer. Jobs are stored and go on after the start. New scrapes are answered with
+503 while it stops **(S27B)**.
+
+A start takes about 3 seconds with an existing database. It creates what is missing in the database, also after an
+upgrade. A deployment replaces the container, so callers see errors for these seconds.
+
+## Upgrades
+
+1. Back up the database. There is no way back to an older version except that backup.
+2. Deploy. Flint changes its tables and indexes itself while it starts.
+
+### An upgrade that builds an index
+
+Flint builds new indexes at its start, all in one command that may take 30 seconds. With a request log of millions of
+entries that is not enough. Flint then ends, Docker starts it again, and it begins anew, each time. The log says
+`DDL Execution for 'All Configured Changes' Failed!` and `Timeout during reading attempt`. Nothing is lost: the indexes
+are made whole or not at all. Seven indexes on 3 million entries took about 40 seconds.
+
+**The simple way, Flint is away meanwhile.** Set `FLINT_COMMAND_TIMEOUT=0` in the environment and deploy. Once
+`/health/ready` answers, remove it and deploy again, or a stuck query would wait forever.
+
+**Without the wait: build them first,** while the old version still runs. In a checkout of the new version on the
+server, with the service's `.env` beside the compose file, and `<project>` as `docker compose ls` names it:
+
+```bash
+docker compose -p <project> build flint
+docker compose -p <project> run --rm --no-deps -T --entrypoint sh flint -c \
+  'dotnet Flint.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql
+```
+
+`patch.sql` holds what the new version would change, and nothing has changed yet. Take its `CREATE INDEX` lines alone,
+make each a `CREATE INDEX CONCURRENTLY`, which doesn't block the log, and run them one by one:
+
+```bash
+grep '^CREATE INDEX' patch.sql | sed 's/^CREATE INDEX/CREATE INDEX CONCURRENTLY/' > indexes.sql
+docker exec -i <postgres container> psql -U flint -d flint < indexes.sql
+docker exec <postgres container> psql -U flint -d flint -c \
+  "select indexrelid::regclass from pg_index where not indisvalid"
+```
+
+The last command must list nothing. Drop an index it names, and build it again. Then deploy: Flint finds the indexes
+and starts as usual. An index on a column or table that is itself new can't be built first; those are small.
+
+### Versions in this repository
+
+- **Chrome** is pinned in the `Dockerfile` by version and checksum. `ChromeIdentity.cs` has to follow with the major
+  version and the brands of `sec-ch-ua`, and tests compare both. Move it every few weeks: old versions have known holes.
+- **SearXNG** is pinned in `docker-compose.yml`. Move it when engines stop answering.
+- **Postgres** takes its minor versions with each pull of the image. A new major version needs a dump and a restore.
+
+## Backup and restore
+
+All data is in Postgres. Back up two things, apart from each other: the database, and the certificate with its password.
+
+```bash
+docker exec <postgres container> pg_dump -U flint -Fc flint > flint.dump
+```
+
+Restore into an empty database while `flint` is stopped:
+
+```bash
+docker stop -t 45 <flint container>
+docker exec -i <postgres container> sh -c \
+  'dropdb -U flint --force flint && createdb -U flint flint && pg_restore -U flint -d flint --exit-on-error' < flint.dump
+docker start <flint container>
+```
+
+Dokploy's volume backups work for `postgres-data` too. Let them stop the container meanwhile, or the copy may be torn.
+
+## What is kept, and how long
+
+| What | Until | Setting |
+|---|---|---|
+| Request log | 30 days | Retention, Request log |
+| Screenshots and PDFs of scrapes, whose links need no key | 24 hours | Retention, Files |
+| Pages and files of a job | 24 hours after its end | `Flint:Jobs:RetentionHours` |
+| Cached pages | 7 days | `Flint:Cache:RetentionDays` |
+| Audit log | forever | Retention, Audit log |
+
+A sweep deletes what is older, hourly and at each start **(S27B)**. Until then the database only grows. Postgres reuses
+the space of deleted rows and doesn't give it back to the disk.
+
+## Troubleshooting
+
+| You see | Do |
+|---|---|
+| The container starts again and again | read the last lines of its log: a missing setting, or an [index](#an-upgrade-that-builds-an-index) |
+| Sign-in ends in an error, or Authentik says the redirect URI is wrong and shows `http://` | `Flint__ForwardedHeaders__KnownNetworks__0` doesn't name Traefik's network |
+| Signed in, but "no access" | the person is not in `flint-admins`, or the provider leaves out the groups; sign in again after a change |
+| "Must be entered again" at a secret in the settings | the certificate changed; enter the secret again, or put the old one in `PreviousCertificates` |
+| Search answers 503, "engines it asked did not answer" | engines block addresses of data centers now and then. Wait, move SearXNG, or enter a key for Brave or Serper |
+| A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container; it reads the file at its start |
+| "The browser did not start" | the log has Chrome's reason; with `Flint__Browser__Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |
+| Callers get 429 | the key's limit, or `Limits` in the settings |
