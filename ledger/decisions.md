@@ -682,3 +682,11 @@ All accepted, for S26 before its own work. Paths under `Features/`.
 - **RF9-3.** `Proxies/Importing/ProxyLineParser.cs:136,229`: `proxy.test:808000:anna.b:7391` is refused, since its only reading has a login that looks like
   an address.
 - **RF9-4.** Tests: two users of one proxy address don't share a refusal; a yes that comes during the page's tunnel; a caller that gives up.
+
+## F11 hand-back (2026-12-22)
+
+- **D100.** `ActionProgress` alone decides that an attempt was the last. `/api/v1` keeps 502 for a connection that fails after an action, with how many
+  actions had run; a challenge page that was there before the first action gets the actions and no further rung: confirmed.
+- **D101 → S19.** A script's result can hold U+0000, which jsonb refuses: it must not fail the save of a job's page. If S19 leaves D94 out, S20.
+- **D102 → S28.** A flood of `console.log` by any page took Playwright's process to 696 MB: bound it. A script's own `fetch` POST over https can be
+  sent again by Chrome when a reused connection breaks: a line in the docs (S30), no code.
