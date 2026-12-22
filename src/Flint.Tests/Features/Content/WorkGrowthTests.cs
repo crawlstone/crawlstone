@@ -38,12 +38,14 @@ public class WorkGrowthTests : UnitTestBase
     [InlineData("", "<i aria-hidden=true>1</i><i class=sr-only>one</i>", 4_000)]
     [InlineData("", "<font><p>w</p></font>", 4_000)]
     [InlineData("<p>w</p>", "<p aria-hidden=true>w</p>", 4_000)]
+    [InlineData("<p>{many}w</p>", "<p aria-hidden=true>w</p>", 4_000)]
     [InlineData("<div hidden id=S:0>", "<template id=B:0></template><!--$-->w", 4_000)]
     public void Given_Eight_Times_The_Page_The_Work_Grows_With_It(string start, string unit, int count)
     {
         // Arrange
         var opening = start
             .Replace(Blank, new string(' ', 1_000_000))
+            .Replace("{many}", Repeated("<i></i>", 20_000))
             .Replace("{names}", string.Join(' ', Enumerable.Range(0, 5_000).Select(number => "a" + number)));
 
         // Act

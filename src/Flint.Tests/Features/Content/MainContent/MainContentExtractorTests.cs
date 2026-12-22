@@ -160,6 +160,10 @@ public class MainContentExtractorTests : UnitTestBase
     [InlineData("<main><p>Short.</p><div class=newsletter><p>{other}</p></div></main><div><p>{prose}</p></div>", "lifts water")]
     [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=content-sidebar>{table}</div>", "Weight 20 kg")]
     [InlineData("<div><p>{prose}</p><p>{prose}</p></div><div class=product-related-info>{table}</div>", "Weight 20 kg")]
+    [InlineData("<article><p>{other}</p><p>{other}</p><p class=paywall>{prose}</p></article>", "lifts water")]
+    [InlineData("<p>{other}</p><ul><li class='product product_cat-cookies'><h2>Oat cookie</h2></li></ul>", "Oat cookie")]
+    [InlineData("<p>{other}</p><p><a class=skip-lazy href=/manual.pdf>Download the manual</a></p>", "Download the manual")]
+    [InlineData("<p>{prose}</p><p>{prose}</p><table class=share-price><tr><th>Day</th></tr><tr><td>{facts}</td></tr></table>", "Weight 20 kg")]
     [InlineData("<section id=mwAds><p>{prose}</p></section><p>{other}</p><p>{other}</p>", "lifts water")]
     public void Given_Text_Of_The_Page_Beside_What_Is_Marked_It_Is_Kept(string html, string expected)
     {

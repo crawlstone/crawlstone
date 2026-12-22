@@ -54,6 +54,8 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<p>The well is deep, and the pump that stands on it lifts all of its water.</p><p aria-hidden=\"true\">The well is deep, "
         + "and the pump that stands on it lifts all of its water.</p>",
         "<p>The well is deep, and the pump that stands on it lifts all of its water.</p>")]
+    [InlineData("<p><b aria-hidden=\"true\">12 euros</b><i class=\"sr-only\">Add this product to the cart of your next order</i></p>",
+        "<p><b>12 euros</b><i class=\"sr-only\">Add this product to the cart of your next order</i></p>")]
     [InlineData("<p>a <svg role=\"img\" aria-label=\"Acme\"><path/></svg></p>", "<p>a Acme</p>")]
     [InlineData("<p>a long visible text <span role=\"tooltip\">hint</span></p>", "<p>a long visible text </p>")]
     [InlineData("<p><span aria-hidden=\"true\">§ 1</span><span class=\"sr-only\">Section one</span> The law</p>",
@@ -72,6 +74,20 @@ public class PageCleanerTests : UnitTestBase
 
         // Assert
         cleaned.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_Many_Short_Lines_Kept_From_A_Screen_Reader_They_Stay()
+    {
+        // Arrange
+        var rows = string.Concat(Enumerable.Repeat("<li>Monday from 9:00 to 17:00</li>", 20));
+        var text = string.Concat(Enumerable.Repeat("The well is deep, and the pump lifts all of its water. ", 20));
+
+        // Act
+        var cleaned = Cleaned($"<p>{text}</p><div aria-hidden=\"true\"><ul>{rows}</ul></div>");
+
+        // Assert
+        cleaned.Should().Contain("Monday");
     }
 
     [Fact]

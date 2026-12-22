@@ -58,8 +58,11 @@ public sealed class Boilerplate
     private static readonly HashSet<string> Notices = new(StringComparer.OrdinalIgnoreCase)
     {
         "cookie", "cookies", "consent", "newsletter", "comments", "commentlist", "respond", "accept", "gdpr",
-        "onetrust", "paywall", "cookiebanner", "cookiebar", "cookieconsent"
+        "onetrust", "cookiebanner", "cookiebar", "cookieconsent"
     };
+
+    // WordPress names a post or a product after what it is about: `category-cookies`
+    private static readonly string[] Subjects = ["category-", "tag-", "product_cat-", "product_tag-"];
 
     private static readonly HashSet<string> Dialogs = new(["modal"], StringComparer.OrdinalIgnoreCase);
 
@@ -112,6 +115,10 @@ public sealed class Boilerplate
 
     private readonly Descendants _tables;
 
+    private readonly IReadOnlySet<IElement> _facts;
+
+    private readonly IReadOnlySet<IElement> _linkedHeadlines;
+
     private readonly IReadOnlySet<IElement> _inHeadings;
 
     private readonly IReadOnlySet<IElement> _inContent;
@@ -140,11 +147,15 @@ public sealed class Boilerplate
             .Where(element => Headings.Contains(element.LocalName))
             .Where(element => linked.Contains(element) || links.AnyIn(element))
             .ToList();
+        _linkedHeadlines = headlines.ToHashSet();
         _headlines = Descendants.Of(headlines);
         _lastHeadlines = Descendants.Of(headlines.AsEnumerable().Reverse());
         var headed = Descendants.Of(elements.Where(element => element.LocalName == "th"));
-        _tables = Descendants.Of(elements
-            .Where(element => element.LocalName == "table" && headed.AnyIn(element) && IsTableOfFacts(element)));
+        var facts = elements
+            .Where(element => element.LocalName == "table" && headed.AnyIn(element) && IsTableOfFacts(element))
+            .ToList();
+        _facts = facts.ToHashSet();
+        _tables = Descendants.Of(facts);
         _menus = Descendants.Of(elements.Where(IsFrame));
         _titles = Descendants.Of(elements.Where(element => element.LocalName == "h1"));
         _inHeadings = elements.Within(Headings);
@@ -177,7 +188,8 @@ public sealed class Boilerplate
     /// <summary>The text of an element that is no link.</summary>
     public int BesideLinksIn(IElement element) => _links.BesideLinksIn(element);
 
-    public bool IsHeadline(IElement element) => Headings.Contains(element.LocalName);
+    /// <summary>Whether the element is a heading with a link, as news on a front page are.</summary>
+    public bool IsHeadline(IElement element) => _linkedHeadlines.Contains(element);
 
     /// <summary>The prose of an element, that in its frame aside.</summary>
     public int ProseOf(IElement element) => _prose[element];
@@ -239,6 +251,7 @@ public sealed class Boilerplate
     private bool Speaks(IElement element, int prose) =>
         _prose[element] >= Math.Max(prose, ProsePerLink * _linkCounts[element])
         || (_links.BesideLinksIn(element) >= LongestList && _links.ShareOf(element) < OnlyLinks)
+        || _facts.Contains(element)
         || _tables.AnyIn(element);
 
     // Prices or measures, no calendar and no table that only lays out a menu
@@ -253,19 +266,20 @@ public sealed class Boilerplate
             ? _prose[header] >= SomeProse || (_prose[header] > 0 && _links.ShareOf(header) < MostlyLinks)
             : _prose[header] >= MuchProse && !_hasMain;
 
-    // WordPress names an article after its categories: `category-cookies`
     private bool IsNotice(IElement element) =>
         element.LocalName != "article"
         && !IsMain(element)
         && (IsNamed(element, Notices) || (IsNamed(element, Dialogs) && _prose[element] <= LongestDialog));
 
     private bool IsNamed(IElement element, HashSet<string> kinds) =>
-        element.ClassList.Any(name => Names(name, kinds))
+        element.ClassList.Any(name => Names(name, kinds) && !Subjects.Any(name.StartsWith))
         || (Names(element.Id, kinds) && !IsAnchor(element.Id!) && !IsNamedAfterItsHeading(element));
 
     // "Skip to content"
     private static bool IsSkipLink(IElement element) =>
-        element.LocalName == "a" && element.ClassList.Any(name => Names(name, Skips));
+        element.LocalName == "a"
+        && element.GetAttribute("href")?.Contains('#') == true
+        && element.ClassList.Any(name => Names(name, Skips));
 
     private static bool IsNamedLikeAList(IElement element) =>
         IsFrame(element) || IsSidebar(element) || element.ClassList.Any(HasToken) || HasToken(element.Id);

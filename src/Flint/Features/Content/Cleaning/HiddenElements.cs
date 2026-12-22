@@ -9,6 +9,9 @@ public static class HiddenElements
 {
     private const int ComparedStart = 500;
 
+    // Opening hours or measures in short lines, where the text of a picture of a program has a few words
+    private const int MuchText = 300;
+
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
     // Read out in the place of what stands beside it
@@ -24,6 +27,8 @@ public static class HiddenElements
         var sizes = TextSizes.Of(body, cancellationToken);
         var half = sizes[body] / 2;
         var elements = body.Elements(cancellationToken);
+        var linked = new LinkedText(elements, sizes);
+        var starts = new Dictionary<IElement, string>();
         var prose = new Prose(body, elements, _ => false);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
         var formulas = FormulasIn(elements, sizes);
@@ -50,7 +55,11 @@ public static class HiddenElements
             && sizes[element] == sizes[before]
             && StartOf(element) == StartOf(before);
 
-        string StartOf(IElement element) => SpacedText.StartOf(element, ComparedStart, cancellationToken);
+        // Remembered, since many can repeat the same one
+        string StartOf(IElement element) =>
+            starts.TryGetValue(element, out var known)
+                ? known
+                : starts[element] = SpacedText.StartOf(element, ComparedStart, cancellationToken);
 
         // Wikipedia hides a formula and shows its picture
         bool IsUnseen(IElement element) =>
@@ -63,7 +72,7 @@ public static class HiddenElements
         bool IsUnspoken(IElement element) =>
             element.GetAttribute("aria-hidden") == "true"
             && element.GetAttribute("role") is not ("text" or "heading")
-            && (prose[element] == 0
+            && ((prose[element] == 0 && linked.BesideLinksIn(element) < MuchText)
                 || element.WrapperClasses.Any(IsCopy)
                 || formulas.ContainsKey(element.ParentElement!));
 
@@ -87,15 +96,15 @@ public static class HiddenElements
 
             if (shown is not null && IsSpoken(element) && IsShownText(shown))
             {
-                // One of the two goes, or the page says it twice
-                if (IsSame(shown, element))
+                // One of the two goes when it says what the other does, or the page says it twice
+                if (!IsSame(shown, element) && Says(element, shown))
                 {
-                    shown.RemoveAttribute("aria-hidden");
-                    element.Remove();
+                    shown.Remove();
                 }
                 else
                 {
-                    shown.Remove();
+                    shown.RemoveAttribute("aria-hidden");
+                    if (IsSame(shown, element)) element.Remove();
                 }
 
                 previous.Remove(parent);
@@ -113,6 +122,11 @@ public static class HiddenElements
                 .Nodes(cancellationToken)
                 .OfType<IText>()
                 .Any(text => text.Data.Any(char.IsLetterOrDigit));
+
+        bool Says(IElement spoken, IElement shown) =>
+            StartOf(spoken).Contains(StartOf(shown), StringComparison.OrdinalIgnoreCase);
+
+        string StartOf(IElement element) => SpacedText.StartOf(element, ComparedStart, cancellationToken);
 
         // Words for signs are longer; what is far longer says more, "4.8" and "Rated 4.8 out of 5 by 1,204 people"
         bool IsSame(IElement shown, IElement spoken) => sizes[spoken] <= 3 * sizes[shown] + 10;
