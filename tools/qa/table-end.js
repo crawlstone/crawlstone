@@ -76,6 +76,8 @@ async function dragToEnd(page, box) {
     await page.mouse.move(x + width - 6, y + at);
     await page.mouse.down();
     await page.mouse.move(x + width - 6, y + height + 100, { steps: 5 });
+    // Chrome scrolls a dragged thumb on a thread of its own: a release right behind the move can overtake it
+    await pause(200);
     await page.mouse.up();
 }
 
