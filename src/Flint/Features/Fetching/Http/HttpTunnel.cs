@@ -5,7 +5,7 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Fetching.Http;
 
-/// <summary>Talks to an HTTP proxy itself: it opens a tunnel by CONNECT, after which the stream is the target's.</summary>
+/// <summary>Talks to an HTTP proxy itself, above all to open a tunnel; then the stream is the target's.</summary>
 internal static class HttpTunnel
 {
     private const int LongestAnswer = 16 * 1024;
