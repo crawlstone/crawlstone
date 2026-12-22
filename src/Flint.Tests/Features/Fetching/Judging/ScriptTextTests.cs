@@ -12,6 +12,11 @@ public class ScriptTextTests : UnitTestBase
     [InlineData("a(\"\\u003cp class=x\\u003eTwo words\\u003c/p\\u003e\")", 8)]
     [InlineData("a('<p class=\"x y\">Two words</p>')", 8)]
     [InlineData("a('\\u00dcber uns')", 7)]
+    [InlineData("a('我们的产品说明。')", 8)]
+    [InlineData("a('\\u6211\\u4eec\\u7684\\u4ea7\\u54c1')", 5)]
+    [InlineData("a('ようこそ、私たちのお店へ')", 12)]
+    [InlineData("a('ยินดีต้อนรับ')", 12)]
+    [InlineData("a('请使用JavaScript来打开这个页面')", 20)]
     public void Given_A_Literal_With_Words_Its_Letters_Count(string script, int expected) =>
         ScriptText.CountIn(script).Should().Be(expected);
 
@@ -23,6 +28,8 @@ public class ScriptTextTests : UnitTestBase
     [InlineData("/* Don't count this */ var a = 1;")]
     [InlineData("a.replace(/'/g, b) // some more words\n")]
     [InlineData("<!-- two words --> var a = 1 / 2 / 3")]
+    [InlineData("a('登录'), b('立即购买')")]
+    [InlineData("a('https://shop.example/categories/我们的产品说明')")]
     [InlineData("var a = '\\")]
     [InlineData("var a = '\\u12")]
     public void Given_No_Words_For_A_Reader_Nothing_Counts(string script) =>

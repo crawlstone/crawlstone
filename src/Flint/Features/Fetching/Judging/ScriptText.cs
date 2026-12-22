@@ -10,6 +10,9 @@ internal ref struct ScriptText(ReadOnlySpan<char> script)
 {
     private const int LettersOfEscape = 4;
 
+    // A word of them is mostly shorter, and the labels of buttons don't count in other languages either
+    private const int LettersOfPhrase = 5;
+
     private readonly ReadOnlySpan<char> _script = script;
 
     private int _position;
@@ -55,6 +58,7 @@ internal ref struct ScriptText(ReadOnlySpan<char> script)
         var isCode = false;
         var hasWords = false;
         var wasSpace = true;
+        var unspaced = 0;
 
         while (_position < _script.Length)
         {
@@ -76,13 +80,27 @@ internal ref struct ScriptText(ReadOnlySpan<char> script)
             isCode |= character is '{' or '}' or '=';
             hasWords |= isSpace && !wasSpace && count > 0;
             if (!isSpace) count++;
+            if (IsOfUnspacedScript(character)) unspaced++;
             wasSpace = isSpace;
         }
+
+        // Half of it at least, since an address or a key may hold a few of them
+        hasWords |= unspaced >= LettersOfPhrase && unspaced * 2 >= count;
 
         return hasWords && !isCode
             ? count
             : 0;
     }
+
+    // Thai and Lao, Burmese, Khmer, Japanese kana and Chinese characters: no space divides their words
+    private static bool IsOfUnspacedScript(char character) =>
+        character
+            is (>= '\u0E00' and <= '\u0EFF')
+            or (>= '\u1000' and <= '\u109F')
+            or (>= '\u1780' and <= '\u17FF')
+            or (>= '\u3040' and <= '\u30FF')
+            or (>= '\u3400' and <= '\u4DBF')
+            or (>= '\u4E00' and <= '\u9FFF');
 
     // Which character it is matters only for white space and a tag
     private char ReadEscape()
