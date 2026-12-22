@@ -104,6 +104,11 @@
     table-layout: auto;
 }
 
+/* A click anywhere on the row opens it, see row-arrows.js */
+.job-table ::deep .data-table-row:has([data-row-action]) {
+    cursor: pointer;
+}
+
 /* The colgroup keeps a column for every hidden cell, which would take a share of the job's width */
 @media (max-width: 80rem) {
     .job-table ::deep .job-wide {
