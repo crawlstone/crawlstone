@@ -1,4 +1,5 @@
 using Flint.Features.Content.Decoding;
+using Flint.Features.Content.Documents;
 using Flint.Features.Content.Markdown;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
@@ -10,28 +11,62 @@ public sealed class ContentReader(
     IOptionsMonitor<ContentLimitsOptions> limits, TimeProvider time, ILogger<ContentReader> logger)
     : IContentReader, IDisposable
 {
-    public const int MaxBodyBytes = 20 * 1024 * 1024;
+    public const int MaxBodyBytes = 20 * Megabyte;
+
+    public const int MaxDocumentBytes = 50 * Megabyte;
+
+    private const int Megabyte = 1024 * 1024;
 
     public static readonly TimeSpan PageTimeLimit = TimeSpan.FromSeconds(30);
 
+    public static readonly TimeSpan DocumentTimeLimit = TimeSpan.FromSeconds(60);
+
+    private const string OldOffice =
+        "The file is protected with a password or of an old Office format, Flint reads PDF and DOCX.";
+
     private readonly ReadingPlaces _places = new(limits, time, logger);
+
+    private readonly DocumentProcess _documents = new(logger);
 
     public async Task<PageContent> ReadAsync(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
     {
-        if (page.Body.Length > MaxBodyBytes) throw Failed(ErrorCode.TooLarge, "The page is larger than 20 MB.");
+        var isDocument = ContentSniffer.LooksLikeDocument(page.Body);
+        var maxBytes = isDocument ? MaxDocumentBytes : MaxBodyBytes;
+        if (page.Body.Length > maxBytes)
+            throw Failed(ErrorCode.TooLarge, $"The page is larger than {maxBytes / Megabyte} MB.");
 
         var request = new ContentRequest(options, needs);
-        return await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
+        return isDocument
+            ? await _places.RunAsync(ReadDocumentAsync, DocumentTimeLimit, cancellationToken)
+            : await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
 
         Task<PageContent> ReadPageAsync(CancellationToken token) =>
-            Task.FromResult(Read(page, request, new PageBudget(token)));
+            Task.FromResult(ReadPage(page, ContentSniffer.KindOf(page), request, new PageBudget(token)));
+
+        Task<PageContent> ReadDocumentAsync(CancellationToken token) =>
+            this.ReadDocumentAsync(page, request, new PageBudget(token));
     }
 
-    private PageContent Read(FetchedPage page, ContentRequest request, PageBudget budget)
+    private async Task<PageContent> ReadDocumentAsync(FetchedPage page, ContentRequest request, PageBudget budget)
     {
         var kind = ContentSniffer.KindOf(page);
-        if (kind is DocumentKind.Pdf or DocumentKind.Docx or DocumentKind.Unsupported) throw Unreadable(page);
+        if (kind is not (DocumentKind.Pdf or DocumentKind.Docx)) return ReadPage(page, kind, request, budget);
+
+        var options = request.Options.Documents;
+        if (!options.Parse)
+            throw Failed(ErrorCode.Unprocessable, $"The page is a {NameOf(kind)}, which was not to be read.");
+
+        var maxPages = Math.Clamp(options.MaxPages ?? int.MaxValue, 1, limits.CurrentValue.MaxDocumentPages);
+        var document = await _documents.ReadAsync(page.Body, kind, maxPages, budget.Token);
+
+        return Limited(DocumentContent.Read(page, document, request, budget), budget);
+    }
+
+    private PageContent ReadPage(FetchedPage page, DocumentKind kind, ContentRequest request, PageBudget budget)
+    {
+        if (kind == DocumentKind.OldOffice) throw Failed(ErrorCode.Unprocessable, OldOffice);
+        if (kind == DocumentKind.Unsupported) throw Unreadable(page);
 
         var text = TextDecoder.Decode(page);
         var content = kind == DocumentKind.Html
@@ -58,7 +93,7 @@ public sealed class ContentReader(
     private PageContent Limited(PageContent content, PageBudget budget)
     {
         var megabytes = limits.CurrentValue.MaxMarkdownMegabytes;
-        var markdown = content.Markdown is { } written ? MarkdownText.Cut(written, megabytes * 1024 * 1024) : null;
+        var markdown = content.Markdown is { } written ? MarkdownText.Cut(written, megabytes * Megabyte) : null;
         if (markdown?.Length != content.Markdown?.Length) budget.Warn($"The Markdown was cut at {megabytes} MB.");
 
         return content with
@@ -67,6 +102,8 @@ public sealed class ContentReader(
             Warnings = budget.Warnings
         };
     }
+
+    private static string NameOf(DocumentKind kind) => kind == DocumentKind.Pdf ? "PDF" : "Word document";
 
     private static FlintException Unreadable(FetchedPage page) =>
         Failed(ErrorCode.Unprocessable, $"Flint can't read content of type '{page.ContentType ?? "unknown"}'.");

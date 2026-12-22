@@ -9,5 +9,6 @@ public enum DocumentKind
     Xml,
     Text,
     Markdown,
+    OldOffice,
     Unsupported
 }

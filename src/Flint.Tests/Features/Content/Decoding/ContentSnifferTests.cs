@@ -20,6 +20,13 @@ public class ContentSnifferTests : UnitTestBase
     [InlineData("[1]", null, DocumentKind.Json)]
     [InlineData("plain words", null, DocumentKind.Text)]
     [InlineData("a\0b", "application/octet-stream", DocumentKind.Unsupported)]
+    [InlineData("\n\n%PDF-1.4", "application/pdf", DocumentKind.Pdf)]
+    [InlineData("<p>%PDF-1.4 starts a PDF</p>", "text/html", DocumentKind.Html)]
+    [InlineData("<!doctype html><p>Sign in", "application/pdf", DocumentKind.Html)]
+    [InlineData("", "application/pdf", DocumentKind.Unsupported)]
+    [InlineData("Error 7", "application/msword", DocumentKind.Unsupported)]
+    [InlineData("PK\u0003\u0004 word/document.xml", "text/html", DocumentKind.Docx)]
+    [InlineData("PK\u0003\u0004 xl/workbook.xml", "application/zip", DocumentKind.Unsupported)]
     public void Given_A_Body_And_A_Type_The_Kind_Is_Told(string body, string? contentType, DocumentKind kind)
     {
         // Act

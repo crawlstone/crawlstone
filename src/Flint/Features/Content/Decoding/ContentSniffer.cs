@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Flint.Features.Fetching;
 
 namespace Flint.Features.Content.Decoding;
@@ -8,27 +7,48 @@ public static class ContentSniffer
 {
     private const int LookedAt = 1_024;
 
+    private const string WordTypes = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+
+    // Files of the old Office, and the new ones once they have a password
+    private static ReadOnlySpan<byte> OldOffice => [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+
     public static DocumentKind KindOf(FetchedPage source)
     {
         var body = source.Body.AsSpan();
-        if (body.StartsWith("%PDF-"u8)) return DocumentKind.Pdf;
-        if (body.StartsWith("PK\u0003\u0004"u8) && IsWordDocument(source.Body)) return DocumentKind.Docx;
+        if (body.StartsWith(OldOffice)) return DocumentKind.OldOffice;
+        if (IsZip(body) && IsWordDocument(body)) return DocumentKind.Docx;
 
-        return KindOfType(MediaTypeOf(source.ContentType)) ?? KindOfText(source);
+        var type = MediaTypeOf(source.ContentType);
+        if (IsPdf(body, type)) return DocumentKind.Pdf;
+
+        // It is no document, or its body had said so; a sign-in page often comes in its place
+        var kind = KindOfType(type) ?? KindOfText(source);
+        return IsDocument(type) && kind != DocumentKind.Html
+            ? DocumentKind.Unsupported
+            : kind;
     }
 
-    private static bool IsWordDocument(byte[] body)
+    /// <summary>A look at the first bytes, which tells what a body may cost before it is read.</summary>
+    public static bool LooksLikeDocument(ReadOnlySpan<byte> body) => IsZip(body) || PdfStartOf(body) >= 0;
+
+    private static bool IsZip(ReadOnlySpan<byte> body) => body.StartsWith("PK\u0003\u0004"u8);
+
+    // Readers take a PDF with a few bytes before it, but a page may write about the mark
+    private static bool IsPdf(ReadOnlySpan<byte> body, string type)
     {
-        try
-        {
-            using var zip = new ZipArchive(new MemoryStream(body), ZipArchiveMode.Read);
-            return zip.GetEntry("word/document.xml") is not null;
-        }
-        catch (InvalidDataException)
-        {
-            return false;
-        }
+        var start = PdfStartOf(body);
+
+        return start == 0 || (start > 0 && type is ("" or "application/pdf" or "application/octet-stream"));
     }
+
+    private static int PdfStartOf(ReadOnlySpan<byte> body) =>
+        body[..Math.Min(body.Length, LookedAt)].IndexOf("%PDF-"u8);
+
+    // Names stand uncompressed in a zip, which may hold a million of them
+    private static bool IsWordDocument(ReadOnlySpan<byte> body) => body.IndexOf("word/document"u8) >= 0;
+
+    private static bool IsDocument(string type) =>
+        type is "application/pdf" or "application/msword" || type.StartsWith(WordTypes, StringComparison.Ordinal);
 
     private static string MediaTypeOf(string? contentType) =>
         contentType is null
@@ -43,6 +63,7 @@ public static class ContentSniffer
             "application/xml" or "text/xml" => DocumentKind.Xml,
             "text/markdown" or "text/x-markdown" => DocumentKind.Markdown,
             "" or "application/octet-stream" => null,
+            _ when IsDocument(type) => null,
             _ when type.EndsWith("+json", StringComparison.Ordinal) => DocumentKind.Json,
             _ when type.EndsWith("+xml", StringComparison.Ordinal) => DocumentKind.Xml,
             _ when type.StartsWith("text/", StringComparison.Ordinal) => DocumentKind.Text,

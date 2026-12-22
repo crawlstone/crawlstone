@@ -14,4 +14,8 @@ public sealed record ContentOptions
     public IReadOnlyList<string> Exclude { get; init; } = [];
 
     public bool RemoveBase64Images { get; init; } = true;
+
+    // A request says it in a part of its own, see `ScrapeOptions.Documents`
+    [JsonIgnore]
+    public DocumentOptions Documents { get; init; } = new();
 }
