@@ -12,6 +12,7 @@ export function preventKeys(element, keys) {
     const handler = event => {
         if (keys.includes(chordOf(event))) {
             event.preventDefault();
+            hideFromScrollBox(element, event);
         }
     };
 
@@ -25,6 +26,16 @@ export function release(element) {
 
     element.removeEventListener("keydown", handler);
     handlers.delete(element);
+}
+
+// Virtualize scrolls its box to an end on Home and End from anywhere inside, prevented or not. So the box of a table
+// sees no key, and whatever stands above the box, Blazor included, reads it again.
+function hideFromScrollBox(element, event) {
+    const box = element.closest(".data-table");
+    if (!box?.parentElement || (event.key !== "Home" && event.key !== "End")) return;
+
+    Object.defineProperty(event, "key", { configurable: true, get: () => "" });
+    box.parentElement.addEventListener("keydown", seen => delete seen.key, { once: true });
 }
 
 // Control, Alt and Meta in that order before the key; Shift is left out, as it is part of the key typed

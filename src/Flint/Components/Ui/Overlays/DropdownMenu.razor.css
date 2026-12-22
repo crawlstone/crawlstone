@@ -16,6 +16,8 @@
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: var(--shadow-md);
+    /* The menu stands in the top layer but inherits from where its trigger is, such as a cell aligned to the end */
+    text-align: start;
     opacity: 0;
     scale: 0.96;
     transition-property: opacity, scale, display, overlay;
