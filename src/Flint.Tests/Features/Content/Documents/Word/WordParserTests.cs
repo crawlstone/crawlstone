@@ -133,6 +133,20 @@ public class WordParserTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Large_First_Letter_That_Is_A_Word_Its_Space_Stays()
+    {
+        // Arrange
+        var frame = new FrameProperties { DropCap = DropCapLocationValues.Drop, Lines = 3 };
+        var letter = new Paragraph(new ParagraphProperties(frame), WordSources.Words("A"));
+
+        // Act
+        var markdown = Parse(WordSources.Of(letter, WordSources.Text(" man walked in."))).Markdown;
+
+        // Assert
+        markdown.Should().Be("A man walked in.\n");
+    }
+
+    [Fact]
     public void Given_Struck_Text_It_Is_Written_As_Struck()
     {
         // Arrange

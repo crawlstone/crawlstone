@@ -77,7 +77,7 @@ public sealed class WordWriter
 
         if (inline.Boxes.Count == 0 && IsDropCap(paragraph))
         {
-            _dropCap += string.Concat(inline.Texts.Select(text => text.Text.Trim()));
+            _dropCap += string.Concat(inline.Texts.Select(text => text.Text)).TrimStart();
             return;
         }
 
@@ -99,7 +99,7 @@ public sealed class WordWriter
     {
         if (_dropCap.Length == 0) return texts;
 
-        var first = texts[0] with { Text = _dropCap + texts[0].Text.TrimStart() };
+        var first = texts[0] with { Text = _dropCap + texts[0].Text };
         _dropCap = "";
         return [first, .. texts.Skip(1)];
     }
@@ -110,7 +110,7 @@ public sealed class WordWriter
         if (_dropCap.Length == 0) return;
 
         CloseLists(0);
-        _html.Element("p", _dropCap);
+        _html.Element("p", _dropCap.TrimEnd());
         _dropCap = "";
     }
 
