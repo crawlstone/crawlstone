@@ -38,7 +38,7 @@ internal sealed class RequestLogReader(IDocumentStore store, ApiKeyAdministratio
         var records = session.Query<RequestRecord>().Matching(filter, time.GetUtcNow());
         var ids = shown.Ids.ToArray();
 
-        // The database rounds to microseconds, so the rows shown are told by their ids, not by their times
+        // Several requests can start in one microsecond, so the rows shown are told by their ids, not by their times
         if (shown.From is { } from) records = records.Where(record => record.At >= from);
 
         var unshown = await records
