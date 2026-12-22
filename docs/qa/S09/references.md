@@ -12,6 +12,13 @@ which is said so.
 - **WAI-ARIA Authoring Practices** (combobox, listbox, menu button, tabs, radio group; from knowledge). Borrowed: the
   keys of each pattern and roving `tabindex`.
 
+## Select
+
+- **WAI-ARIA Authoring Practices**, select-only combobox (from knowledge). Borrowed: the trigger keeps focus and points
+  at the active option, its keys, type-ahead, Escape keeping the value. The arrows wrap, unlike the APG example, as
+  they do in Flint's menu and combobox. Left out: Page Up and Page Down.
+- **shadcn/ui** Select (from knowledge). Borrowed: the popup as wide as the trigger and a check on the chosen item.
+
 ## Shell
 
 - **Linear** (app shell, from knowledge; the public docs page on the conceptual model says nothing about keys).
@@ -41,5 +48,5 @@ which is said so.
 
 ## Access documents
 
-- **GitHub 404 and Vercel's access denied page** (from knowledge). Borrowed: a centred mark, one heading, one
-  sentence that names what is needed, one action. Left out: illustrations.
+- **GitHub 404 and Vercel's access denied page** (from knowledge). Borrowed: the mark, one heading, one sentence
+  that names what is needed and one or two actions, left-aligned in a centred column. Left out: illustrations.
