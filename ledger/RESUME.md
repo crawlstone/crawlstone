@@ -45,7 +45,7 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, S29A, F14**
+**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
@@ -138,7 +138,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   look, land, and its code reviewer (risky, high).
 - Running: eleven slices with leads. Locally F13 (slot 1) and the UX fixes of S22
   (slot 2, UX22-1 to 6), then a second UX look, then land.
-- Next: F14 as soon as F13 and S26 have landed. Nothing else to launch from the sequence: all that could start has a lead ("Slice leads").
+- F14 has a lead since 14:23 UTC, never launch it locally. Next: nothing to launch from the sequence: all that could start has a lead ("Slice leads").
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
