@@ -788,7 +788,7 @@ public class DropdownMenuTests : OverlaysTestBase
         // Arrange
         List<string> ran = [];
         var cut = RenderMenu(RecordingItems(Overlays.MenuActions, ran));
-        var moved = cut.FindAll("[role=menuitem]")[^1].ReferenceId;
+        var focused = cut.FindAll("[role=menuitem]")[0].ReferenceId;
         var reversed = RecordingItems([.. Overlays.MenuActions.Reverse()], ran);
         await cut.Find("[role=menu]").KeyDownAsync(Key.Down);
         cut.Render(menu => menu.Add(dropdown => dropdown.Items, reversed));
@@ -797,7 +797,7 @@ public class DropdownMenuTests : OverlaysTestBase
         await cut.Find("[role=menu]").KeyDownAsync(Key.Enter);
 
         // Assert
-        JSInterop.Assert.LastFocusOn(moved);
+        JSInterop.Assert.LastFocusOn(focused);
         ran.Should().Equal(Overlays.MenuActions[0]);
     }
 
@@ -837,5 +837,43 @@ public class DropdownMenuTests : OverlaysTestBase
 
         // Assert
         ran.Should().Equal(Overlays.MenuActions[1]);
+    }
+
+    [Fact]
+    public async Task Given_The_First_Item_Left_Above_A_Separator_The_Focus_Follows_Its_Item()
+    {
+        // Arrange
+        var content = MenuContent(
+            MenuItems([Overlays.MenuActions[0]]),
+            [new DropdownMenuSeparator()],
+            MenuItems([Overlays.MenuActions[1]]));
+
+        var cut = RenderMenu(content);
+        var focused = cut.FindAll("[role=menuitem]")[1].ReferenceId;
+        await cut.Find("[role=menu]").KeyDownAsync(Key.End);
+
+        // Act
+        cut.Render(menu => menu.Add(dropdown => dropdown.Items, [.. content.Skip(1)]));
+
+        // Assert
+        JSInterop.Assert.LastFocusOn(focused);
+        cut.Find("[role=menuitem]").GetAttribute("tabindex").Should().Be("0");
+    }
+
+    [Fact]
+    public async Task Given_One_Of_Two_Items_Of_The_Same_Text_Left_Enter_Selects_Nothing()
+    {
+        // Arrange
+        List<string> ran = [];
+        var twice = RecordingItems([Overlays.MenuActions[0], Overlays.MenuActions[0]], ran);
+        var cut = RenderMenu(twice);
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Down);
+        cut.Render(menu => menu.Add(dropdown => dropdown.Items, [.. twice.Skip(1)]));
+
+        // Act
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Enter);
+
+        // Assert
+        ran.Should().BeEmpty();
     }
 }

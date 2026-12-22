@@ -20,16 +20,61 @@
          @ontoggle="OnToggledAsync"
          @onkeydown="OnMenuKeyDownAsync"
          @onkeydown:stopPropagation>
+        @* The items stand here, not in fragments: a key only keeps an element among the siblings of one region *@
         @for (var index = 0; index < Items.Count; index++)
         {
             var position = index;
             switch (Items[position])
             {
                 case DropdownMenuItem item:
-                    @ItemOf(item, position)
+                    <div @key="KeyOf(position)"
+                          @ref="_elements[KeyOf(position)]"
+                          class="dropdown-menu-item"
+                          role="menuitem"
+                          data-option="@position"
+                          tabindex="@TabIndexOf(position)"
+                          aria-disabled="@(item.Disabled ? "true" : null)"
+                          data-variant="@(item.Destructive ? "destructive" : null)"
+                          @onclick="() => SelectAsync(item)">
+                        @if (item.Icon is { } icon)
+                        {
+                            <Icon Name="icon" />
+                        }
+                        <span class="dropdown-menu-item-text">@item.Text</span>
+                        @if (ShortcutKeys.Of(item.Shortcut) is { Length: > 0 } keys)
+                        {
+                            <KbdGroup>
+                                @foreach (var key in keys)
+                                {
+                                    <Kbd>@key</Kbd>
+                                }
+                            </KbdGroup>
+                        }
+                    </div>
                     break;
                 case DropdownMenuRadioItem radio:
-                    @RadioItemOf(radio, position)
+                    @* Radix's RadioItem: the check has a slot of its own, so the texts of the set line up *@
+                    <div @key="KeyOf(position)"
+                          @ref="_elements[KeyOf(position)]"
+                          class="dropdown-menu-item"
+                          role="menuitemradio"
+                          data-option="@position"
+                          tabindex="@TabIndexOf(position)"
+                          aria-checked="@(radio.Checked ? "true" : "false")"
+                          aria-disabled="@(radio.Disabled ? "true" : null)"
+                          @onclick="() => SelectAsync(radio)">
+                        <span class="dropdown-menu-item-indicator">
+                            @if (radio.Checked)
+                            {
+                                <Icon Name="IconName.Check" />
+                            }
+                        </span>
+                        @if (radio.Icon is { } mark)
+                        {
+                            <Icon Name="mark" />
+                        }
+                        <span class="dropdown-menu-item-text">@radio.Text</span>
+                    </div>
                     break;
                 case DropdownMenuLabel label:
                     <div class="dropdown-menu-label">
@@ -49,53 +94,3 @@
         }
     </div>
 </div>
-
-@code {
-    private RenderFragment ItemOf(DropdownMenuItem item, int index) =>
-        @<div @ref="_elements[index]"
-              class="dropdown-menu-item"
-              role="menuitem"
-              data-option="@index"
-              tabindex="@TabIndexOf(index)"
-              aria-disabled="@(item.Disabled ? "true" : null)"
-              data-variant="@(item.Destructive ? "destructive" : null)"
-              @onclick="() => SelectAsync(item)">
-            @if (item.Icon is { } icon)
-            {
-                <Icon Name="icon" />
-            }
-            <span class="dropdown-menu-item-text">@item.Text</span>
-            @if (ShortcutKeys.Of(item.Shortcut) is { Length: > 0 } keys)
-            {
-                <KbdGroup>
-                    @foreach (var key in keys)
-                    {
-                        <Kbd>@key</Kbd>
-                    }
-                </KbdGroup>
-            }
-        </div>;
-
-    // Radix's RadioItem: the check has a slot of its own before the icon, so the texts of the set line up
-    private RenderFragment RadioItemOf(DropdownMenuRadioItem radio, int index) =>
-        @<div @ref="_elements[index]"
-              class="dropdown-menu-item"
-              role="menuitemradio"
-              data-option="@index"
-              tabindex="@TabIndexOf(index)"
-              aria-checked="@(radio.Checked ? "true" : "false")"
-              aria-disabled="@(radio.Disabled ? "true" : null)"
-              @onclick="() => SelectAsync(radio)">
-            <span class="dropdown-menu-item-indicator">
-                @if (radio.Checked)
-                {
-                    <Icon Name="IconName.Check" />
-                }
-            </span>
-            @if (radio.Icon is { } icon)
-            {
-                <Icon Name="icon" />
-            }
-            <span class="dropdown-menu-item-text">@radio.Text</span>
-        </div>;
-}

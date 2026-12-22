@@ -18,8 +18,8 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     // The keys the menu moves and acts with; Tab keeps its default, so focus moves on as the menu closes
     private static readonly string[] MenuKeys = ["ArrowDown", "ArrowUp", "Home", "End", "Enter", " ", "Escape"];
 
-    // Each item's element by its place in the list, which the keys and the pointer move focus to
-    private readonly Dictionary<int, ElementReference> _elements = [];
+    // Each item's element by the item itself, so it stays right when items before it leave or arrive
+    private readonly Dictionary<(string Text, int Before), ElementReference> _elements = [];
 
     // Keys typed on the trigger after the arrow that opens the menu, which move in it once it shows
     private readonly Queue<KeyboardEventArgs> _keysWhileOpening = [];
@@ -60,6 +60,13 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     // Where the active item stands now, -1 for none
     private int ActiveIndex => _active?.IndexIn(Texts) ?? -1;
+
+    // Also the render key of the item's element, which keeps one element per item
+    private (string Text, int Before) KeyOf(int index)
+    {
+        var occurrence = Occurrence<string?>.Of(Texts, index)!.Value;
+        return (occurrence.Item!, occurrence.Before);
+    }
 
     private IEnumerable<int> EnabledItems =>
         Enumerable
@@ -233,7 +240,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         _active = Occurrence<string?>.Of(Texts, item);
         _focused = item;
         StateHasChanged();
-        await _elements[item].FocusAsync(preventScroll: true);
+        await _elements[KeyOf(item)].FocusAsync(preventScroll: true);
     }
 
     // The list changed under the focus: it follows the active item, or goes back to the menu when that one left
