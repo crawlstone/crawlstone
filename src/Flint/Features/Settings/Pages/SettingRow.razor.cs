@@ -29,7 +29,8 @@ public sealed partial class SettingRow
     // The version the draft was started on, or the newest one the person was told of
     private int _baseVersion;
 
-    private int _seenVersion;
+    // Null before the first parameters, since a setting never changed has version 0
+    private int? _seenVersion;
 
     private bool _elsewhere;
 
@@ -72,7 +73,7 @@ public sealed partial class SettingRow
 
     protected override void OnParametersSet()
     {
-        var isNews = State.Version > _seenVersion && _seenVersion > 0;
+        var isNews = State.Version > _seenVersion;
         _seenVersion = State.Version;
 
         // While this row saves, the news is its own
@@ -84,7 +85,6 @@ public sealed partial class SettingRow
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender) _seenVersion = State.Version;
         if (_focus is not { } focus) return;
 
         _focus = null;
