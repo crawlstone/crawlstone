@@ -1049,3 +1049,10 @@ open and nobody owned:
   delivery, and is told as missing. U2: circuits close when the stop begins; a running request still gets its grace. U3: one End is enough, and Home
   doesn't bring the log back. U4: a click anywhere on a row, except on its buttons, links and selected text.
 - **S29** runs `Flint.Tests.Live.*` with `FLINT_LIVE=1`: the two cases of homepages are red until F21 lands.
+
+## F23 landed, F15's first part (2026-12-22, 22:40 UTC)
+
+- OP-1 to OP-11 are closed; the handover's word on the certificate is right. L4, L5, L9, SA-1 and D131 are closed, L21 is no defect. L9 is not proven on a live
+  site: S29 looks at golem.de. F15 goes on with L15, L16, L19 and D102, after F18.
+- **HO-2 → F24.** Still there after F23, tried on `f4de54d8`: `dotnet Flint.dll --seed-demo=true` ends with code 1 and no word. `FlintStart.RunAsync` hands any
+  argument to JasperFx; a switch alone (`--...`) should start the host. Test: a start with only a switch.

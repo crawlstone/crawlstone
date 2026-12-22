@@ -23,7 +23,7 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 17 | Remove many proxies at once, for example all dead ones after an import | no, one by one, as planned | say so, and the page gets it |
 | 18 | The SDK repeats a 408 four times by itself, so a page over its timeout is fetched four times | 408 stays, as Firecrawl has it | say so, and `/v2` answers a status no client repeats |
 | 19 | A map lists cached pages that other keys scraped, without their queries | kept, as the plan asks | say so if the clients of one Flint don't trust each other |
-| 23 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked | say if Flint should decline or accept such dialogs by itself |
+| 23 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked; the page is cached with its warning | say if Flint should decline or accept such dialogs by itself |
 | 20 | Actions on a page that redirects to another host, such as `login.example.com` | not run, with a warning: the caller names that address itself | say so if a list of allowed hosts is wanted |
 | 21 | Cancelling a job that has already ended doesn't stop its waiting webhook events | left so | say so, and the cancel stops them too |
 | 22 | Thumbnails of image hits in the playground | none, links alone: loading them tells foreign sites who looks | say so |
@@ -45,3 +45,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 39 | A proxy changed by somebody else while a new password is typed for it | the password stays with the host, port, user and type it was typed for | say so if the other person's address should count |
 | 40 | Some firewalls (Myra: ris.bka.gv.at, destatis.de) refuse Flint its robots.txt with a 503 but would let Chrome read it | Chrome doesn't ask for it, as that can count as going around a block; the page is refused with a sentence that says so | say so, and Chrome may ask |
 | 41 | An SDK search with a country of several languages (CH, BE, CA) is searched in the one most of its sites use | as built, with a warning the SDK hides | say so if such a search should have no language |
+| 42 | A certificate for Data Protection that is missing at the start | Flint doesn't start and says which one; `Flint__DataProtection__LostCertificates` gives it up for good | say so if it should start without those secrets |

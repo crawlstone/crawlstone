@@ -45,7 +45,7 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S28C, S28D, S28E, F15, F18, F21, F22, F23, F24, F25, F26**
+**S28C, S28D, S28E, F15, F18, F21, F22, F24, F25, F26**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: the ledger, and findings that a lead's report leaves open and nobody owns. Then the last S28, S29 and S30, one after the other, once the
@@ -130,12 +130,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-22, 21:55 UTC)
+## Latest state (2026-12-22, 22:40 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, S29B, S30A, F1 to F14, F16, F17, F19, F20. All features of the brief are on main. No review is open.
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, S29B, S30A, F1 to F14, F16, F17, F19, F20, F23. All features of the brief are on main. No review is open.
 - Nothing runs locally, no slot is taken, no worktree is left.
 - With leads: the list under "Slice leads" (D127). Nothing is left to launch from the sequence until they are done.
-- All lead reports on main up to S28C-5, S28E-1, F20, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
+- All lead reports on main up to S28C-5, S28E-1, F15-1, F20, F23, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
