@@ -45,7 +45,7 @@ Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, ap
 The owner said on 2026-12-22 to push the number of top-level agents and sub-agents far up (D115). Each of these slices has a lead, a cloud
 session of its own on its own VM, that has it built, reviewed by fresh agents, fixed and **landed on `main` by itself** (`ledger/LEAD.md`):
 
-**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14, F15**
+**S13, S18, S20, S24, S25, S27A, S27B, S28A, S28B, S28C, F14, F16**
 
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: what runs locally (F13, S22), landing S23 and S26, fixes that no lead owns, the ledger. With slots free, take fix slices and
