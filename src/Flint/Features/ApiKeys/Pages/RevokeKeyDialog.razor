@@ -2,7 +2,7 @@
 
 <Dialog Title="@($"Revoke {Opened.Name}?")"
         Description="Requests with this key are refused from then on. This can't be undone."
-        Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
+        Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>
         <p class="key-note">
             @if (LastUsedAt is { } used)
@@ -25,7 +25,7 @@
         }
     </ChildContent>
     <Footer>
-        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
         <Button Variant="ButtonVariant.Destructive" Loading="IsBusy" Disabled="IsRevokedMeanwhile"
                 OnClick="RevokeAsync">
             Revoke key

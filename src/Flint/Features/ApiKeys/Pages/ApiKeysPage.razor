@@ -112,6 +112,8 @@
     <CallFlint />
 </div>
 
+<NavigationLock ConfirmExternalNavigation="MakesKey" OnBeforeInternalNavigation="HoldNavigation" />
+
 <div class="key-dialogs">
 @if (_dialog is { } dialog && _by is { } by)
 {
@@ -119,21 +121,22 @@
     @switch (dialog.Action)
     {
         case KeyAction.Issue:
-            <IssueKeyDialog @key="dialog" By="by" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            <IssueKeyDialog @ref="_current" @key="dialog" By="by" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Rename when target is not null:
-            <RenameKeyDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
+            <RenameKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
                              OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Limit when target is not null:
-            <KeyLimitDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            <KeyLimitDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
+                            OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Rotate when target is not null:
-            <RotateKeyDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
+            <RotateKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
                              OnDone="CloseDialogAsync" />
             break;
         case KeyAction.Revoke when target is not null:
-            <RevokeKeyDialog @key="dialog" By="by" Key="target.Key" LastUsedAt="target.LastUsedAt"
+            <RevokeKeyDialog @ref="_current" @key="dialog" By="by" Key="target.Key" LastUsedAt="target.LastUsedAt"
                              OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
             break;
     }

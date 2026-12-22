@@ -1,14 +1,15 @@
 @using Microsoft.Extensions.Options
 @inherits KeyDialogBase
 
-<Dialog Title="@(_issued is null ? "Issue API key" : "Copy your new key")"
-        Description="@(_issued is null ? null : "Flint shows this key only once. Store it before you close this.")"
-        Open="IsOpen" OpenChanged="OnOpenChanged" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
-        OnDismiss="@(_issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
+<Dialog Title="@(Issued is null ? "Issue API key" : "Copy your new key")"
+        Description="@(Issued is null ? null : "Flint shows this key only once. Store it before you close this.")"
+        Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
+        OnDismiss="@(Issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
     <ChildContent>
-        @if (_issued is { } issued)
+        @if (Issued is { } issued)
         {
-            <KeySecret Secret="issued.Secret" IsHeldBack="_isHeldBack" OnCopied="() => _isHeldBack = false" />
+            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" IsCopyTried="IsCopyTried"
+                       OnCopyTried="CopyTried" />
         }
         else
         {
@@ -29,14 +30,14 @@
         }
     </ChildContent>
     <Footer>
-        @if (_issued is null)
+        @if (Issued is null)
         {
-            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
             <Button Type="ButtonType.Submit" form="issue-key" Loading="IsBusy">Issue key</Button>
         }
         else
         {
-            <Button OnClick="Close">I have stored it</Button>
+            <Button Disabled="!IsCopyTried" OnClick="Store">I have stored it</Button>
         }
     </Footer>
 </Dialog>
@@ -45,10 +46,6 @@
     private string? _name;
 
     private string? _limit;
-
-    private IssuedApiKey? _issued;
-
-    private bool _isHeldBack;
 
     private Input? _nameInput;
 
@@ -66,23 +63,18 @@
         ProblemOf("requestsPerMinute") is not null ? _limitInput :
         null;
 
-    private async Task IssueAsync()
+    private Task IssueAsync()
     {
+        // Its field is gone with the form once the key was made, and takes no focus
+        if (!CanChange) return Task.CompletedTask;
+
         if (!KeyLimit.TryParse(_limit, out var limit))
         {
             Refuse("requestsPerMinute", KeyLimit.NotANumber);
-            return;
+            return Task.CompletedTask;
         }
 
-        await RunAsync(async () =>
-            _issued = await Keys.IssueAsync(new IssueApiKey(_name ?? "", limit), By, CancellationToken.None));
-    }
-
-    private void HoldBack() => _isHeldBack = true;
-
-    // A browser may close the dialog despite the hold: the key stays until it was stored
-    private void OnOpenChanged(bool open)
-    {
-        if (!open && _issued is null) Close();
+        var request = new IssueApiKey(_name ?? "", limit);
+        return MakeKeyAsync(() => Keys.IssueAsync(request, By, CancellationToken.None));
     }
 }

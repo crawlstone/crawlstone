@@ -8,12 +8,16 @@ namespace Flint.Features.ApiKeys.Pages;
 /// <summary>
 /// What the dialogs of the page share: each is made when it opens, closes itself, and tells the page to remove it once
 /// the browser has closed it. A refusal shows in the dialog, beside the field it names, and keeps what was typed.
+/// Over a slow line clicks arrive that were meant for what the browser showed before, so nothing closes the dialog while
+/// its change runs or before its new key was stored, and nothing changes a second time.
 /// </summary>
 public abstract class KeyDialogBase : ComponentBase
 {
     private IReadOnlyDictionary<string, string[]> _problems = new Dictionary<string, string[]>();
 
     private bool _isRefused;
+
+    private TaskCompletionSource? _seen;
 
     [Inject]
     protected ApiKeyAdministration Keys { get; set; } = null!;
@@ -30,9 +34,26 @@ public abstract class KeyDialogBase : ComponentBase
     [Parameter]
     public EventCallback OnDone { get; set; }
 
-    protected bool IsOpen { get; private set; } = true;
+    /// <summary>False once it was cancelled or is done, before the browser has closed it.</summary>
+    public bool IsOpen { get; private set; } = true;
+
+    /// <summary>While its change runs, whose outcome is still to be told, and until the key it made was stored.</summary>
+    public bool MustStay => IsBusy || IsKeyShowing;
 
     protected bool IsBusy { get; private set; }
+
+    /// <summary>The key this dialog made, which nobody can show again.</summary>
+    protected IssuedApiKey? Issued { get; private set; }
+
+    /// <summary>Set once somebody tried to leave the new key.</summary>
+    protected bool IsHeldBack { get; private set; }
+
+    /// <summary>Set once a copy of the new key was tried, whether it worked or not.</summary>
+    protected bool IsCopyTried { get; private set; }
+
+    private bool IsKeyShowing => IsOpen && Issued is not null;
+
+    protected bool CanChange => IsOpen && !IsBusy && Issued is null;
 
     /// <summary>A refusal that names no field.</summary>
     protected string? Failure { get; private set; }
@@ -45,13 +66,39 @@ public abstract class KeyDialogBase : ComponentBase
             ? messages[0]
             : null;
 
+    /// <summary>Tells whoever tries to leave what to do with the new key first.</summary>
+    public void HoldBack()
+    {
+        IsHeldBack = IsKeyShowing;
+        StateHasChanged();
+    }
+
     protected void Refuse(string field, string message) =>
         Refuse(new Dictionary<string, string[]>
         {
             [field] = [message]
         });
 
+    /// <summary>Closes it once its change is done.</summary>
     protected void Close() => IsOpen = false;
+
+    /// <summary>Closes it for somebody who changed their mind, which is too late once the change runs.</summary>
+    protected void Cancel()
+    {
+        if (!MustStay) Close();
+    }
+
+    protected void CopyTried()
+    {
+        IsCopyTried = true;
+        IsHeldBack = false;
+    }
+
+    /// <summary>Closes it with the new key stored, which it can't be before a copy.</summary>
+    protected void Store()
+    {
+        if (IsCopyTried) Close();
+    }
 
     // A browser may close a dialog the page holds open, as on a second Escape: it opens again and is not done
     protected Task OnDialogClosedAsync() =>
@@ -62,6 +109,7 @@ public abstract class KeyDialogBase : ComponentBase
     // After the render that shows the errors, so the field is read with its own
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        _seen?.TrySetResult();
         if (!_isRefused) return;
 
         _isRefused = false;
@@ -71,7 +119,7 @@ public abstract class KeyDialogBase : ComponentBase
     // Runs one change at a time and tells the page about it
     protected async Task RunAsync(Func<Task> change)
     {
-        if (IsBusy) return;
+        if (!CanChange) return;
 
         IsBusy = true;
         Failure = null;
@@ -94,6 +142,24 @@ public abstract class KeyDialogBase : ComponentBase
         {
             IsBusy = false;
         }
+    }
+
+    // Makes the one key of this dialog and shows it before anything else
+    protected Task MakeKeyAsync(Func<Task<IssuedApiKey>> make) =>
+        RunAsync(async () =>
+        {
+            await BeSeenAsync();
+            Issued = await make();
+            StateHasChanged();
+        });
+
+    // Blazor calls OnAfterRender once the browser has answered, so no key is made for a page that is gone
+    private Task BeSeenAsync()
+    {
+        _seen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        StateHasChanged();
+
+        return _seen.Task;
     }
 
     private void Show(FlintError error)

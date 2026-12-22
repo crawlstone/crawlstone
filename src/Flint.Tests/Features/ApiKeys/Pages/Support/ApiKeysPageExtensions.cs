@@ -1,6 +1,11 @@
+#pragma warning disable BL0006 // The render tree is the only place that has a form's handler
+using AngleSharp.Dom;
+using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys.Pages;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.RenderTree;
 
 namespace Flint.Tests.Features.ApiKeys.Pages.Support;
 
@@ -20,10 +25,39 @@ public static class ApiKeysPageExtensions
 
         public string Table() => cut.Find("table").TextContent;
 
-        public async Task ClickAsync(string text)
+        public string Secret() => cut.Find(".key-secret-value").TextContent.Trim();
+
+        public IElement ButtonOf(string text) =>
+            cut.FindAll("button").Single(button => button.TextContent.Trim() == text);
+
+        public Task ClickAsync(string text) => cut.ButtonOf(text).ClickAsync(new());
+
+        // A click on a button the browser still shows over a slow line, whether it is on the page by then or not
+        public Func<Task> LateClick(string text)
         {
-            var button = cut.FindAll("button").Single(button => button.TextContent.Trim() == text);
-            await button.ClickAsync(new());
+            var click = cut.FindComponents<Button>()
+                .Single(button => button.Find("button").TextContent.Trim() == text)
+                .Instance.OnClick;
+
+            return () => click.InvokeAsync();
+        }
+
+        // The same for the open dialog's form
+        public Func<Task> LateSubmit()
+        {
+            var dialog = cut.FindComponent<Dialog>().Instance;
+            using var builder = new RenderTreeBuilder();
+            builder.AddContent(0, dialog.ChildContent);
+
+            var frames = builder.GetFrames();
+            var submit = frames.Array
+                .Take(frames.Count)
+                .First(frame => frame.FrameType is RenderTreeFrameType.Attribute && frame.AttributeName == "onsubmit")
+                .AttributeValue;
+
+            var handler = (MulticastDelegate)submit;
+            var callback = new EventCallback((IHandleEvent?)handler.Target, handler);
+            return () => callback.InvokeAsync();
         }
 
         // Chooses from a key's menu, which opens the dialog

@@ -2,8 +2,8 @@
 @using Microsoft.Extensions.Options
 @inherits ExistingKeyDialogBase
 
-<Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDone"
-        Dismissible="!IsBusy">
+<Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()"
+        OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>
         <form id="limit-key" class="key-form" @onsubmit="ChangeAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
@@ -18,7 +18,7 @@
         </form>
     </ChildContent>
     <Footer>
-        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
         <Button Type="ButtonType.Submit" form="limit-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
             Change limit
         </Button>
@@ -56,6 +56,8 @@
 
     private async Task ChangeAsync()
     {
+        if (!CanChange) return;
+
         if (!KeyLimit.TryParse(_limit, out var limit))
         {
             Refuse("requestsPerMinute", KeyLimit.NotANumber);

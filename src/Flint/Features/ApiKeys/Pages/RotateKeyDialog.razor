@@ -1,13 +1,14 @@
 @inherits ExistingKeyDialogBase
 
-<Dialog Title="@(_issued is null ? $"Rotate {Opened.Name}" : "Copy your new key")"
+<Dialog Title="@(Issued is null ? $"Rotate {Opened.Name}" : "Copy your new key")"
         Description="@Description"
-        Open="IsOpen" OpenChanged="OnOpenChanged" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
-        OnDismiss="@(_issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
+        Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
+        OnDismiss="@(Issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
     <ChildContent>
-        @if (_issued is { } issued)
+        @if (Issued is { } issued)
         {
-            <KeySecret Secret="issued.Secret" IsHeldBack="_isHeldBack" OnCopied="() => _isHeldBack = false" />
+            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" IsCopyTried="IsCopyTried"
+                       OnCopyTried="CopyTried" />
             <p class="key-note">@OldKeyAfter(issued.OldExpiresAt)</p>
         }
         else
@@ -30,16 +31,16 @@
         }
     </ChildContent>
     <Footer>
-        @if (_issued is null)
+        @if (Issued is null)
         {
-            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
             <Button Type="ButtonType.Submit" form="rotate-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
                 Rotate key
             </Button>
         }
         else
         {
-            <Button OnClick="Close">I have stored it</Button>
+            <Button Disabled="!IsCopyTried" OnClick="Store">I have stored it</Button>
         }
     </Footer>
 </Dialog>
@@ -50,10 +51,6 @@
 
     private TimeSpan _grace = ApiKeyAdministration.DefaultGrace;
 
-    private IssuedApiKey? _issued;
-
-    private bool _isHeldBack;
-
     [Inject]
     private TimeProvider Time { get; set; } = null!;
 
@@ -62,7 +59,7 @@
     private TimeZoneInfo? Zone { get; set; }
 
     private string? Description =>
-        _issued is null
+        Issued is null
             ? "The key gets a new value. Whatever uses it needs the new one."
             : "Flint shows this key only once. Store it before you close this.";
 
@@ -97,14 +94,5 @@
     private string MomentOf(DateTimeOffset at) => KeyWords.MomentOf(at, Zone ?? Time.LocalTimeZone);
 
     private Task RotateAsync() =>
-        RunAsync(async () =>
-            _issued = await Keys.RotateAsync(Key.Id, _grace, By, CancellationToken.None));
-
-    private void HoldBack() => _isHeldBack = true;
-
-    // A browser may close the dialog despite the hold: the key stays until it was stored
-    private void OnOpenChanged(bool open)
-    {
-        if (!open && _issued is null) Close();
-    }
+        MakeKeyAsync(() => Keys.RotateAsync(Key.Id, _grace, By, CancellationToken.None));
 }

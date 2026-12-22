@@ -32,6 +32,7 @@ public class RotateKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         await cut.WaitForStateAsync(() => cut.FindAll(".key-secret-value").Count == 1, Timeouts.Render);
         var secret = cut.Find(".key-secret-value").TextContent.Trim();
         var stored = await StoredAsync(issued.Id);
+        await cut.ClickAsync("Copy");
         await cut.ClickAsync("I have stored it");
         await cut.CloseDialogAsync();
 

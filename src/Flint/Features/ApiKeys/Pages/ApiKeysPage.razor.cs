@@ -5,6 +5,7 @@ using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.Extensions.Options;
 
 namespace Flint.Features.ApiKeys.Pages;
@@ -33,6 +34,8 @@ public sealed partial class ApiKeysPage : IDisposable
     private Caller? _by;
 
     private PageDialog? _dialog;
+
+    private KeyDialogBase? _current;
 
     private bool _failed;
 
@@ -73,6 +76,9 @@ public sealed partial class ApiKeysPage : IDisposable
     // Keys that work first, the newest first among each, as the list comes
     private IEnumerable<ApiKeyOverview> Ordered => _keys!.OrderBy(overview => !overview.Key.IsActiveAt(Now));
 
+    // From the dialog's opening on: over a slow line a reload can overtake what only a running change would turn on
+    private bool MakesKey => _dialog?.Action is KeyAction.Issue or KeyAction.Rotate;
+
     protected override async Task OnInitializedAsync()
     {
         _live.Add(Follow(Topic, ChangeInterval));
@@ -89,7 +95,7 @@ public sealed partial class ApiKeysPage : IDisposable
         if (Action != "issue") return;
 
         _isAsked = true;
-        if (_dialog is null) OpenDialog(KeyAction.Issue);
+        OpenDialog(KeyAction.Issue);
     }
 
     // Taken out of the address once used, so the palette can ask again. Not before: the first render comes earlier
@@ -157,10 +163,21 @@ public sealed partial class ApiKeysPage : IDisposable
     private DropdownMenuItem Entry(string text, IconName icon, KeyAction action, ApiKey key) =>
         new(text, icon, OnSelect: EventCallback.Factory.Create(this, () => OpenDialog(action, key.Id)));
 
+    // The page can be clicked behind an open dialog, once the browser closed it by itself or before it shows
     private void OpenDialog(KeyAction action, Guid keyId = default)
     {
+        if (_current is { IsOpen: true }) return;
+
         _hasChanged = false;
         _dialog = new PageDialog(action, keyId, ++_opened);
+    }
+
+    private void HoldNavigation(LocationChangingContext navigation)
+    {
+        if (_current is not { MustStay: true } dialog) return;
+
+        navigation.PreventNavigation();
+        dialog.HoldBack();
     }
 
     private ApiKeyOverview? TargetOf(PageDialog dialog) =>
@@ -170,6 +187,7 @@ public sealed partial class ApiKeysPage : IDisposable
     {
         var isLost = IsOpenerGone(_dialog);
         _dialog = null;
+        _current = null;
 
         if (isLost && _issueButton is not null) await _issueButton.FocusAsync();
     }

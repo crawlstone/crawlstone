@@ -35,6 +35,7 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         var secret = await IssueInTheDialogAsync(cut);
 
         // Act
+        await cut.ClickAsync("Copy");
         await cut.ClickAsync("I have stored it");
         await cut.CloseDialogAsync();
 
@@ -70,6 +71,7 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         await IssueInTheDialogAsync(cut);
 
         // Act
+        await cut.ClickAsync("Copy");
         await cut.ClickAsync("I have stored it");
         await cut.CloseDialogAsync();
 

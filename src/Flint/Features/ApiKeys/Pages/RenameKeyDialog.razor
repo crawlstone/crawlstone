@@ -1,6 +1,6 @@
 @inherits ExistingKeyDialogBase
 
-<Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDialogClosedAsync"
+<Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync"
         Dismissible="!IsBusy">
     <ChildContent>
         <form id="rename-key" class="key-form" @onsubmit="RenameAsync" novalidate>
@@ -15,7 +15,7 @@
         </form>
     </ChildContent>
     <Footer>
-        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Cancel">Cancel</Button>
         <Button Type="ButtonType.Submit" form="rename-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
             Rename key
         </Button>
