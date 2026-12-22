@@ -62,7 +62,18 @@ public static class InlinePreparation
     // Line breaks of the markup, which would end the code or stand in a table cell as `<br>`
     private static void JoinLines(IElement code)
     {
-        if (code.ChildNodes is [IText text] && text.Data.Contains('\n')) text.Data = SpacedText.Of(text.Data);
+        if (!code.TextContent.Contains('\n')) return;
+
+        if (code.Children.All(child => child.LocalName == "span"))
+        {
+            code.TextContent = SpacedText.Of(code.TextContent);
+            return;
+        }
+
+        foreach (var text in code.Descendants().OfType<IText>().ToList())
+        {
+            text.Data = SpacedText.WithEdges(text.Data);
+        }
     }
 
     private static bool IsCheckbox(IElement element) =>

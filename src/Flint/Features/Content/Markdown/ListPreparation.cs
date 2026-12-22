@@ -12,6 +12,7 @@ public static class ListPreparation
     {
         DropEmptyItems(body, cancellationToken);
         MoveIntoItems(body, cancellationToken);
+        DropWrittenNumbers(body, cancellationToken);
         JoinDeepLevels(body, cancellationToken);
     }
 
@@ -54,6 +55,47 @@ public static class ListPreparation
                 element.Unwrap();
         }
     }
+
+    // `<ol><li><b>1.</b> Measure`: the list counts by itself
+    private static void DropWrittenNumbers(IElement body, CancellationToken cancellationToken)
+    {
+        var numbers = new Dictionary<IElement, int>();
+
+        foreach (var item in body.Elements(cancellationToken).Where(element => element.LocalName == "li"))
+        {
+            if (item.ParentElement is not { LocalName: "ol" } list) continue;
+
+            var number = numbers.GetValueOrDefault(list, FirstOf(list));
+            numbers[list] = number + 1;
+
+            var first = item
+                .Nodes(cancellationToken)
+                .OfType<IText>()
+                .FirstOrDefault(text => !string.IsNullOrWhiteSpace(text.Data));
+            if (first?.ParentElement is not { LocalName: not "a" } holder || holder == item) continue;
+
+            if (first.Data.AsSpan().Trim().SequenceEqual($"{number}.")) Drop(first, item);
+        }
+    }
+
+    // With the boxes around it that hold nothing else
+    private static void Drop(INode number, IElement item)
+    {
+        var box = number;
+
+        while (box.ParentElement is { } parent && parent != item && IsAllOf(box, parent))
+        {
+            box = parent;
+        }
+
+        box.Parent!.RemoveChild(box);
+    }
+
+    private static bool IsAllOf(INode node, IElement parent) =>
+        parent.ChildNodes.All(child => child == node || string.IsNullOrWhiteSpace(child.TextContent));
+
+    private static int FirstOf(IElement list) =>
+        int.TryParse(list.GetAttribute("start"), out var start) ? start : 1;
 
     private static void JoinDeepLevels(IElement body, CancellationToken cancellationToken)
     {

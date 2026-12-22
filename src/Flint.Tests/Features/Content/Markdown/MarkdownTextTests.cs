@@ -4,6 +4,19 @@ namespace Flint.Tests.Features.Content.Markdown;
 
 public class MarkdownTextTests : UnitTestBase
 {
+    [Fact]
+    public void Given_A_Long_Paragraph_Twice_In_A_Row_It_Is_Written_Once()
+    {
+        // Arrange
+        const string caption = "The old pump house by the river, seen from the bridge in the spring of 1911.";
+
+        // Act
+        var tidy = MarkdownText.Tidy($"{caption}\n\n{caption}\n\nLa la.\n\nLa la.\n");
+
+        // Assert
+        tidy.Should().Be($"{caption}\n\nLa la.\n\nLa la.\n");
+    }
+
     [Theory]
     [InlineData("a  \r\n\r\n\r\n\r\nb", "a\n\nb\n")]
     [InlineData("\n\n```\nx  \n\n\n```\n", "```\nx  \n\n\n```\n")]

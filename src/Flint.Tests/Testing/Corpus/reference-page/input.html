@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><title>Pump API</title></head>
+<body>
+<main>
+<div class="header"><p>Module <a href="/wells">wells</a></p><h1>Pump <button title="Copy the path">Copy path</button></h1></div>
+<div class="dropdown-panel" id="topics-dropdown"><h3>Topics</h3><ul><li><a href="/t/1">Valves</a></li><li><a href="/t/2">Pistons</a></li></ul></div>
+<pre><code>pub struct Pump&lt;V&gt;<div class="where">where
+    V: Valve,</div>{ /* private fields */ }</code></pre>
+<h4><button><svg aria-hidden="true"></svg></button><div><span>stroke</span><span>integer</span></div></h4>
+<p>Call <code>lift(depth,
+    <a href="/types#kg">weight</a>)</code> once for each stroke.</p>
+<div id="PUMP-FOR-UPDATE-SHARE"><h3>The locking clause</h3><p>Only one hand at a time may move the handle.</p></div>
+<table><tbody><tr><th>Class</th><th>Stroke</th></tr><tr><td>p-1</td><td>10 cm</td></tr></tbody><tbody hidden=""><tr><td>p-2</td><td>20 cm</td></tr><tr><td><code>
+  p-3
+</code></td><td>30 cm</td></tr></tbody></table>
+<button>Show more</button>
+<ol><li><div><span>1.</span></div><div>Open the valve.</div></li><li><div><span>2.</span></div><div>Move the handle.</div></li></ol>
+<figure><img src="/i.png" alt="The pump house"><div class="lightbox"><p>The pump house by the river, seen from the bridge in the spring of 1911.</p></div><figcaption>The pump house by the river, seen from the bridge in the spring of 1911.</figcaption></figure>
+</main>
+</body>
+</html>

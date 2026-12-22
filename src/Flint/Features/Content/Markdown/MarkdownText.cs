@@ -4,12 +4,16 @@ namespace Flint.Features.Content.Markdown;
 
 public static class MarkdownText
 {
+    // Shorter lines repeat for a reason, such as those of a song
+    private const int LongRepeat = 60;
+
     /// <summary>`\n` line ends, at most one blank line between blocks, no trailing spaces, one final break.</summary>
     public static string Tidy(string markdown)
     {
         var tidy = new StringBuilder(markdown.Length);
         var fences = new MarkdownFences();
         var blank = false;
+        var before = "";
 
         foreach (var line in markdown.ReplaceLineEndings("\n").Split('\n'))
         {
@@ -22,6 +26,10 @@ public static class MarkdownText
                 continue;
             }
 
+            // A caption or a teaser written once for each size of a screen
+            if (!isCode && blank && text.Length >= LongRepeat && text == before) continue;
+
+            before = text;
             if (blank) tidy.Append('\n');
             tidy.Append(text).Append('\n');
             blank = false;

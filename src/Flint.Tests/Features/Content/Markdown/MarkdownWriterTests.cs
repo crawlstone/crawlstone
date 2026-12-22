@@ -102,6 +102,11 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p>snake_case_name, _x_, https://e.test/a_b_*c*</p>", "snake_case_name, \\_x\\_, https://e.test/a_b_*c*\n")]
     [InlineData("<p><span class=\"math\">$a_1*b_2$</span></p>", "$a_1*b_2$\n")]
     [InlineData("<p>a \uFDD0 b <code>\uFDD1</code></p>", "a b ``\n")]
+    [InlineData("<p><code>f(a,\n   <a href=\"https://e.test/\">b</a>)</code></p>", "`f(a, b)`\n")]
+    [InlineData("<h4><span><i>amount</i></span><span>integer</span></h4>", "#### *amount* integer\n")]
+    [InlineData("<p><span class=\"n\">Width</span><span class=\"v\">80 cm</span></p>", "Width 80 cm\n")]
+    [InlineData("<ol start=2><li><b>2.</b> Dig</li><li><p>3.</p><p>Drink</p></li><li><b>9.</b> x</li></ol>",
+        "2. Dig\n3. Drink\n4. **9.** x\n")]
     [InlineData("<p>two<span class=\"n\">1</span><span class=\"t\">Choose</span></p>", "two1 Choose\n")]
     [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
     [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]
