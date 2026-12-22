@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+
 namespace Flint.Features.Searching.Providers;
 
 /// <summary>
@@ -8,4 +10,9 @@ internal sealed class SearchProviderException(SearchFailureReason reason, string
     : Exception(detail, inner)
 {
     public SearchFailureReason Reason { get; } = reason;
+
+    /// <summary>The provider asked to be left alone for a moment, with a 429.</summary>
+    public bool IsThrottled { get; init; }
+
+    public RetryConditionHeaderValue? RetryAfter { get; init; }
 }

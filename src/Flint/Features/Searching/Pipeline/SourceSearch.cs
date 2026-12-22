@@ -32,6 +32,8 @@ internal sealed class SourceSearch(
                 continue;
             }
 
+            var settings = cooldowns.Settings;
+
             try
             {
                 var outcome = await PageThroughAsync(provider, request, source, deadline);
@@ -43,7 +45,7 @@ internal sealed class SourceSearch(
             }
             catch (SearchProviderException failure)
             {
-                Note(provider, source, failure);
+                Note(provider, source, failure, settings);
                 failures.Add($"{name}: {failure.Message}.");
             }
             catch (OperationCanceledException) when (deadline.HasPassed)
@@ -78,6 +80,7 @@ internal sealed class SourceSearch(
         for (var page = 1; page <= MaxPages; page++)
         {
             var query = QueryOf(request, source, page);
+            var settings = cooldowns.Settings;
             ProviderResult result;
 
             try
@@ -87,7 +90,7 @@ internal sealed class SourceSearch(
             catch (SearchProviderException failure) when (page > 1)
             {
                 // What the first pages brought is worth more than another provider's first one
-                Note(provider, source, failure);
+                Note(provider, source, failure, settings);
                 warnings.Add($"{ProviderNames.Of(provider.Kind)} gave no further page: it {failure.Message}.");
                 break;
             }
@@ -149,9 +152,10 @@ internal sealed class SourceSearch(
             SafeSearch: request.SafeSearch);
 
     // Neither the query nor the exception: an address in its message may hold one
-    private void Note(ISearchProvider provider, SearchSource source, SearchProviderException failure)
+    private void Note(
+        ISearchProvider provider, SearchSource source, SearchProviderException failure, int settings)
     {
-        cooldowns.Note(provider.Kind, failure);
+        cooldowns.Note(provider.Kind, failure, settings);
         SearchingTelemetry.ProviderCalled(provider.Kind, failure.Reason.ToString());
         logger.LogWarning(
             "Search provider {Provider} failed for {Source}: {Reason}, it {Detail}",

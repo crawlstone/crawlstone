@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using Flint.Features.Searching;
 using Flint.Features.Searching.Providers;
 using Flint.Tests.Features.Searching.Support;
@@ -133,6 +134,48 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
         // Assert
         _searches.SearXng.Queries.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_Settings_Changed_During_A_Call_Its_Failure_Rests_Nothing()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (_, _) =>
+        {
+            _searches.Options.Change(new());
+            throw new SearchProviderException(SearchFailureReason.Unauthorized, "refused the API key");
+        };
+        await _searches.SearchAsync(Request, Ct);
+
+        // Act
+        await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData(null, 4, 1)]
+    [InlineData(null, 5, 2)]
+    [InlineData(60, 59, 1)]
+    [InlineData(60, 60, 2)]
+    public async Task Given_A_429_The_Provider_Rests_As_Long_As_It_Asks(int? retryAfter, int later, int asked)
+    {
+        // Arrange
+        var header = retryAfter is { } seconds ? new RetryConditionHeaderValue(TimeSpan.FromSeconds(seconds)) : null;
+        _searches.SearXng.Answer = (_, _) => throw new SearchProviderException(SearchFailureReason.RateLimited, "429")
+        {
+            IsThrottled = true,
+            RetryAfter = header
+        };
+        await _searches.SearchAsync(Request, Ct);
+        _searches.Clock.Advance(TimeSpan.FromSeconds(later));
+
+        // Act
+        await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(asked);
     }
 
     [Fact]

@@ -18,7 +18,7 @@ internal sealed class ProviderHttp(HttpClient client)
         if (!response.IsSuccessStatusCode)
         {
             var failure = await classify(response, cancellationToken);
-            throw failure ?? FailureOf(response.StatusCode);
+            throw failure ?? FailureOf(response);
         }
 
         return await ReadAsync<TAnswer>(response, cancellationToken);
@@ -46,14 +46,27 @@ internal sealed class ProviderHttp(HttpClient client)
         }
     }
 
-    private static SearchProviderException FailureOf(HttpStatusCode status) =>
-        (int)status switch
+    private static SearchProviderException FailureOf(HttpResponseMessage response)
+    {
+        var status = (int)response.StatusCode;
+        const string Limited = "has reached its rate limit or quota";
+
+        return status switch
         {
-            402 or 429 => new(SearchFailureReason.RateLimited, "has reached its rate limit or quota"),
+            429 => new(SearchFailureReason.RateLimited, Limited)
+            {
+                IsThrottled = true,
+                RetryAfter = response.Headers.RetryAfter
+            },
+
+            402 => new(SearchFailureReason.RateLimited, Limited),
             401 or 403 => new(SearchFailureReason.Unauthorized, "refused the API key"),
-            >= 500 => new(SearchFailureReason.Unavailable, $"answered with the error {(int)status}"),
-            _ => new(SearchFailureReason.BadResponse, $"answered with the status {(int)status}")
+
+            >= 500 => new(SearchFailureReason.Unavailable, $"answered with the error {status}"),
+
+            _ => new(SearchFailureReason.BadResponse, $"answered with the status {status}")
         };
+    }
 
     private static async Task<TAnswer> ReadAsync<TAnswer>(
         HttpResponseMessage response, CancellationToken cancellationToken) where TAnswer : class
