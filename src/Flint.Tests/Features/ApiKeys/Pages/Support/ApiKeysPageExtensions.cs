@@ -1,5 +1,6 @@
 #pragma warning disable BL0006 // The render tree is the only place that has a form's handler
 using AngleSharp.Dom;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys.Pages;
@@ -15,13 +16,14 @@ public static class ApiKeysPageExtensions
     {
         public string Dialog() => cut.Find("dialog").TextContent;
 
-        public string? HeaderButtonReference() =>
-            cut.FindAll("button")
-                .First(button => button.TextContent.Trim() == "Issue key")
-                .GetAttribute("blazor:elementReference");
+        public string HeaderButtonReference() => cut.ButtonReference("Issue key");
 
-        public string? FieldReference(int field) =>
-            cut.FindAll("dialog input")[field].GetAttribute("blazor:elementReference");
+        public string ButtonReference(string text) =>
+            cut.FindComponents<Button>()
+                .First(button => button.Find("button").TextContent.Trim() == text)
+                .ReferenceId;
+
+        public string FieldReference(int field) => cut.FindComponent<Dialog>().FindComponents<Input>()[field].ReferenceId;
 
         public string Table() => cut.Find("table").TextContent;
 
@@ -30,7 +32,8 @@ public static class ApiKeysPageExtensions
         public IElement ButtonOf(string text) =>
             cut.FindAll("button").Single(button => button.TextContent.Trim() == text);
 
-        public Task ClickAsync(string text) => cut.ButtonOf(text).ClickAsync(new());
+        // On the page's own thread, or a list that arrives between the search and the click takes the handler away
+        public Task ClickAsync(string text) => cut.InvokeAsync(() => cut.ButtonOf(text).ClickAsync(new()));
 
         // A click on a button the browser still shows over a slow line, whether it is on the page by then or not
         public Func<Task> LateClick(string text)
@@ -76,9 +79,10 @@ public static class ApiKeysPageExtensions
             await input.InputAsync(new ChangeEventArgs { Value = value });
         }
 
-        public Task SubmitAsync() => cut.Find("dialog form").SubmitAsync();
+        public Task SubmitAsync() => cut.InvokeAsync(() => cut.Find("dialog form").SubmitAsync());
 
         // The browser's event after it closed the dialog, which no script of the test raises
-        public Task CloseDialogAsync() => cut.Find("dialog").TriggerEventAsync("onclose", EventArgs.Empty);
+        public Task CloseDialogAsync() =>
+            cut.InvokeAsync(() => cut.Find("dialog").TriggerEventAsync("onclose", EventArgs.Empty));
     }
 }

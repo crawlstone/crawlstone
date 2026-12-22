@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using AngleSharp.Dom;
+using Flint.Components.Ui.Forms;
+using Flint.Components.Ui.Foundations;
 using Microsoft.AspNetCore.Components;
 
 namespace Flint.Tests.Testing.Extensions;
@@ -13,6 +16,23 @@ public static class FocusExtensions
     {
         public string? ReferenceId => element.GetAttribute("blazor:elementReference");
     }
+
+    // Whatever renders again by itself, such as a page whose list arrives, leaves no time for that: ask the component
+    extension(IRenderedComponent<Button> button)
+    {
+        public string ReferenceId => ElementOf(button.Instance).Id;
+    }
+
+    extension(IRenderedComponent<Input> input)
+    {
+        public string ReferenceId => ControlOf(input.Instance).Id;
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_element")]
+    private static extern ref ElementReference ElementOf(Button button);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_control")]
+    private static extern ref ElementReference ControlOf(Input input);
 
     extension(BunitJSInterop interop)
     {

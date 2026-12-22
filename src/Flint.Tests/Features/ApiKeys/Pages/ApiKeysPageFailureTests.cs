@@ -48,7 +48,7 @@ public sealed class ApiKeysPageFailureTests : ApiKeysPageTestBase
         await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
 
         // Assert
-        var again = cut.ButtonOf("Try again").GetAttribute("blazor:elementReference");
+        var again = cut.ButtonReference("Try again");
         await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(again), Timeouts.Render);
     }
 
