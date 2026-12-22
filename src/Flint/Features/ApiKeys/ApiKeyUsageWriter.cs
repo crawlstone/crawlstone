@@ -1,5 +1,6 @@
 using Marten;
 using Npgsql;
+using SessionOptions = Marten.Services.SessionOptions;
 
 namespace Flint.Features.ApiKeys;
 
@@ -11,13 +12,21 @@ public sealed class ApiKeyUsageWriter(
     // How late the dashboard sees a use, and how much of it a crash loses
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
 
+    // Ends before the container is killed, 15 s after a grace period that ran out
+    private static readonly TimeSpan LastWriteLimit = TimeSpan.FromSeconds(10);
+
     // Two instances adding to one count, during a deploy for example, would lose one of the two
     private const string LockUsages = "select pg_advisory_xact_lock(hashtextextended('flint_api_key_usage', 0))";
+
+    private readonly SemaphoreSlim _writing = new(1, 1);
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        await TryWriteAsync(cancellationToken);
+
+        // Not the host's token: others may have used its time up, and what is not written now is lost
+        using var limit = new CancellationTokenSource(LastWriteLimit, time);
+        await TryWriteAsync(limit.Token);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -26,40 +35,66 @@ public sealed class ApiKeyUsageWriter(
 
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            // Not the stopping token: a write cut off as it commits would be counted once more
+            // Not the stopping token: the stop waits for this write, so it may end
             await TryWriteAsync(CancellationToken.None);
         }
     }
 
     private async Task TryWriteAsync(CancellationToken cancellationToken)
     {
-        var usages = log.Take();
-        if (usages.Count == 0) return;
-
         try
         {
-            await WriteAsync(usages, cancellationToken);
+            await WriteInTurnAsync(cancellationToken);
         }
         catch (Exception exception)
         {
-            log.Add(usages);
             logger.LogWarning(exception, "The use of API keys can't be written and is kept for the next time");
+        }
+    }
+
+    // A host can be stopped twice at once, and the first stop to return takes the database away from the other
+    private async Task WriteInTurnAsync(CancellationToken cancellationToken)
+    {
+        await _writing.WaitAsync(cancellationToken);
+        var usages = log.Take();
+
+        try
+        {
+            if (usages.Count > 0) await WriteAsync(usages, cancellationToken);
+        }
+        catch
+        {
+            log.Add(usages);
+            throw;
+        }
+        finally
+        {
+            _writing.Release();
         }
     }
 
     private async Task WriteAsync(IReadOnlyCollection<ApiKeyUsage> usages, CancellationToken cancellationToken)
     {
-        await using var session = store.LightweightSession();
-        await session.BeginTransactionAsync(cancellationToken);
-        await using var command = new NpgsqlCommand(LockUsages, session.Connection);
+        await using var connection = store.Storage.Database.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(LockUsages, connection, transaction);
         await command.ExecuteNonQueryAsync(cancellationToken);
 
-        var ids = usages.Select(usage => usage.Id);
-        var stored = await session.LoadManyAsync<ApiKeyUsage>(cancellationToken, ids);
-        var storedOf = stored.ToDictionary(usage => usage.Id);
-        var sums = usages.Select(usage => storedOf.TryGetValue(usage.Id, out var known) ? known.Plus(usage) : usage);
-
-        session.StoreObjects(sums);
+        await using var session = store.LightweightSession(SessionOptions.ForTransaction(transaction));
+        var stored = await session.LoadManyAsync<ApiKeyUsage>(cancellationToken, usages.Select(usage => usage.Id));
+        session.StoreObjects(SumsOf(stored, usages));
         await session.SaveChangesAsync(cancellationToken);
+
+        // Last and not to be cut off: whatever failed after it would count the uses once more
+        await transaction.CommitAsync(CancellationToken.None);
+    }
+
+    private static IEnumerable<ApiKeyUsage> SumsOf(
+        IReadOnlyList<ApiKeyUsage> stored, IReadOnlyCollection<ApiKeyUsage> usages)
+    {
+        var storedOf = stored.ToDictionary(usage => usage.Id);
+
+        return usages.Select(usage => storedOf.TryGetValue(usage.Id, out var known) ? known.Plus(usage) : usage);
     }
 }
