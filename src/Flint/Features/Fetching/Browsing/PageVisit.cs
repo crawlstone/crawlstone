@@ -156,6 +156,9 @@ internal sealed class PageVisit
     /// <summary>Whether the page has started a download, which the browser refuses.</summary>
     public bool HasStartedDownload => _activity.Download.IsCompleted;
 
+    /// <summary>The last request for the page itself, another one once the page leaves.</summary>
+    public IRequest? PageRequest => _activity.Request;
+
     /// <summary>Fails when the page stands on an address Flint refused or never reached.</summary>
     public void EnsureArrived() => Arrived();
 

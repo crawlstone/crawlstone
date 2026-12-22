@@ -65,7 +65,7 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
 
     private (int World, string Runner)? _prepared;
 
-    /// <summary>The script's result, or a `ScriptFailedException` when it has none that can be passed on.</summary>
+    /// <summary>The script's result, or a `ActionFailedException` when it has none that can be passed on.</summary>
     public async Task<ScriptOutput> RunAsync(string source, CancellationToken cancellationToken)
     {
         var runner = await PrepareAsync();
@@ -156,9 +156,9 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
         if (outcome.ValueKind is not JsonValueKind.String) throw Unreadable();
 
         var text = outcome.GetString()!;
-        if (text is Threw) throw new ScriptFailedException("threw an error");
+        if (text is Threw) throw new ActionFailedException("threw an error");
         if (text is TooLong || text.Length > MostCharacters + 1 + Types.Max(type => type.Length))
-            throw new ScriptFailedException("returned more than 1 MB");
+            throw new ActionFailedException("returned more than 1 MB");
 
         var parts = text.Split(':', 2);
         if (!Types.Contains(parts[0])) throw Unreadable();
@@ -173,7 +173,7 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
     private static JsonElement Parse(string json)
     {
         // The parser takes it, and whoever reads that string later fails
-        if (HalfCharacter().IsMatch(json)) throw new ScriptFailedException("returned text that is not valid Unicode");
+        if (HalfCharacter().IsMatch(json)) throw new ActionFailedException("returned text that is not valid Unicode");
 
         try
         {
@@ -183,11 +183,11 @@ internal sealed partial class CallerScript(IPage page, ICDPSession session, Netw
         }
         catch (JsonException)
         {
-            throw new ScriptFailedException($"returned a value nested more than {MostLevels} levels deep");
+            throw new ActionFailedException($"returned a value nested more than {MostLevels} levels deep");
         }
     }
 
-    private static ScriptFailedException Unreadable() => new("returned something Flint cannot pass on");
+    private static ActionFailedException Unreadable() => new("returned something Flint cannot pass on");
 
     // Chrome writes half of a surrogate pair as an escape, and a whole one as it is
     [GeneratedRegex(@"(?<!\\)(\\\\)*\\ud[89a-f]")]

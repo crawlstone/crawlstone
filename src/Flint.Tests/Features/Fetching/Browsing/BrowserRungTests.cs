@@ -298,4 +298,18 @@ public class BrowserRungTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         TimeProvider.System.GetElapsedTime(starts[0], starts[1]).Should().BeGreaterThan(TimeSpan.FromSeconds(1));
     }
+
+    [Fact]
+    public async Task Given_More_Elements_Than_A_Click_On_All_Reaches_A_Hundred_Are_Clicked()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Counting));
+        var click = new ClickAction { Selector = ".count", All = true };
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Actions = [click] }));
+
+        // Assert
+        TextOf(page).Should().Contain("<p id=\"count\">100</p>");
+    }
 }

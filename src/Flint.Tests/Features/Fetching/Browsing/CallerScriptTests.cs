@@ -65,7 +65,7 @@ public class CallerScriptTests(BrowserFixture fixture) : BrowserTestBase(fixture
         var run = () => script.RunAsync(source, Ct);
 
         // Assert
-        await run.Should().ThrowAsync<ScriptFailedException>().WithMessage(why);
+        await run.Should().ThrowAsync<ActionFailedException>().WithMessage(why);
         session.Largest.Should().BeLessThan(MostCharacters);
     }
 

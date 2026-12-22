@@ -25,4 +25,60 @@ public static class ActionPage
         </body>
         </html>
         """;
+
+    // A box inside a component of the page, which is long itself
+    public const string Shadowed =
+        """
+        <!doctype html>
+        <body>
+        <x-box></x-box>
+        <div style="height:3000px">tall</div>
+        <script>
+            document.querySelector('x-box').attachShadow({ mode: 'open' }).innerHTML =
+                '<div id="inner" style="height:100px;overflow:auto"><div style="height:900px">box</div></div>';
+        </script>
+        </body>
+        """;
+
+    // Notes that go away when they are closed; the last one of the page brings another a moment later
+    public const string Closing =
+        """
+        <!doctype html>
+        <body>
+        <p id="log">Closed</p>
+        <div id="notes"></div>
+        <script>
+            const add = number => {
+                const note = document.createElement('button');
+                note.className = 'close';
+                note.textContent = 'Close ' + number;
+                note.onclick = () => {
+                    note.remove();
+                    document.getElementById('log').append(' ' + number);
+                    if (number === 4) setTimeout(() => add(5), 200);
+                };
+                document.getElementById('notes').append(note);
+            };
+            [1, 2, 3, 4].forEach(add);
+        </script>
+        </body>
+        """;
+
+    // A hundred and twenty buttons that count their clicks
+    public const string Counting =
+        """
+        <!doctype html>
+        <body>
+        <p id="count">0</p>
+        <script>
+            for (let number = 0; number < 120; number++) {
+                const button = document.createElement('button');
+                button.className = 'count';
+                button.textContent = 'Count';
+                button.onclick = () => { document.getElementById('count').textContent++; };
+                document.body.append(button);
+            }
+        </script>
+        </body>
+        """;
 }

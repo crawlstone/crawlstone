@@ -14,10 +14,21 @@ internal sealed class ActionRunner(
 
     private const int MostQuoted = 100;
 
+    // It finds what Playwright waits for, in open shadow roots too, and leaves the page alone when it does not
     private const string Scroll =
         """
         (selector, direction, unit, pixels) => {
-            const box = selector === '' ? null : document.querySelector(selector);
+            const find = root => {
+                const found = root.querySelector(selector);
+                if (found) return found;
+                for (const element of root.querySelectorAll('*')) {
+                    const inner = element.shadowRoot && find(element.shadowRoot);
+                    if (inner) return inner;
+                }
+                return null;
+            };
+            const box = selector === '' ? null : find(document);
+            if (selector !== '' && !box) return false;
             const view = box ?? document.documentElement;
             const sign = direction === 'up' || direction === 'left' ? -1 : 1;
             const across = direction === 'left' || direction === 'right';
@@ -94,7 +105,7 @@ internal sealed class ActionRunner(
         {
             throw Failure(index, action, TimedOut(action));
         }
-        catch (ScriptFailedException exception)
+        catch (ActionFailedException exception)
         {
             throw Failure(index, action, exception.Message, exception);
         }
@@ -157,18 +168,45 @@ internal sealed class ActionRunner(
             Timeout = 0
         };
 
-        await FirstOf(click.Selector).ClickAsync(options);
+        if (click.All)
+            await ClickAllAsync(click.Selector, options, cancellationToken);
+        else
+            await FirstOf(click.Selector).ClickAsync(options);
+
         await SettleAsync(cancellationToken);
-        if (!click.All) return;
+    }
 
-        var all = page.Locator($"css={click.Selector}");
+    // The page rests only behind the last one or a new page, or a hundred clicks would never fit into the limit
+    private async Task ClickAllAsync(string selector, LocatorClickOptions options, CancellationToken cancellationToken)
+    {
+        var all = page.Locator($"css={selector}");
+        await WaitUntilThereAsync(selector);
+        var next = 0;
 
-        // Counted each time, since a click may add or remove some
-        for (var next = 1; next < MostClicks && next < await all.CountAsync(); next++)
+        for (var clicks = 0; clicks < MostClicks; clicks++)
         {
+            var count = await CountAsync(all, next, cancellationToken);
+            if (next >= count) return;
+
+            var shown = visit.PageRequest;
             await all.Nth(next).ClickAsync(options);
-            await SettleAsync(cancellationToken);
+            if (visit.PageRequest != shown) await SettleAsync(cancellationToken);
+
+            // A click may take its own element away, which moves the others up
+            var gone = Math.Max(0, count - await all.CountAsync());
+            next = Math.Max(0, next + 1 - gone);
         }
+    }
+
+    // What the last click brings may take a moment
+    private async Task<int> CountAsync(ILocator all, int next, CancellationToken cancellationToken)
+    {
+        var count = await all.CountAsync();
+        if (next < count) return count;
+
+        await SettleAsync(cancellationToken);
+
+        return await all.CountAsync();
     }
 
     private async Task TypeAsync(TypeAction type, CancellationToken cancellationToken)
@@ -195,26 +233,30 @@ internal sealed class ActionRunner(
 
     private async Task ScrollAsync(ScrollAction scroll, CancellationToken cancellationToken)
     {
-        if (scroll.Selector is { } selector)
-        {
-            var options = new LocatorWaitForOptions
-            {
-                State = WaitForSelectorState.Attached,
-                Timeout = 0
-            };
-
-            await FirstOf(selector).WaitForAsync(options);
-        }
+        if (scroll.Selector is { } selector) await WaitUntilThereAsync(selector);
 
         var amount = scroll.Amount ?? new ScrollAmount(ScrollUnit.Viewport);
-        await scripts.RunAsync<bool>(
+        var hasScrolled = await scripts.RunAsync<bool>(
             Scroll,
             scroll.Selector ?? "",
             scroll.Direction.ToString().ToLowerInvariant(),
             amount.Unit.ToString().ToLowerInvariant(),
             amount.Pixels);
 
+        if (!hasScrolled) throw new ActionFailedException("names an element Flint cannot scroll");
+
         await SettleAsync(cancellationToken);
+    }
+
+    private Task WaitUntilThereAsync(string selector)
+    {
+        var options = new LocatorWaitForOptions
+        {
+            State = WaitForSelectorState.Attached,
+            Timeout = 0
+        };
+
+        return FirstOf(selector).WaitForAsync(options);
     }
 
     private async Task ShootAsync(ScreenshotAction shot, CancellationToken cancellationToken)

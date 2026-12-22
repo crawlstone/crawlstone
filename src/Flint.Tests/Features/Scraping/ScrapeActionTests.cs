@@ -98,6 +98,38 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_An_Element_In_A_Shadow_Root_The_Scroll_Moves_It_And_Not_The_Page()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Shadowed));
+        var request = With(
+            site,
+            new ScrollAction { Selector = "#inner", Amount = new ScrollAmount(ScrollUnit.Max) },
+            new ScriptAction { Source = "document.querySelector('x-box').shadowRoot.getElementById('inner').scrollTop" },
+            new ScriptAction { Source = "window.scrollY" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(800);
+        result.Actions!.Scripts[1].Value!.Value.GetInt32().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Click_On_All_Those_That_Go_Away_Or_Come_Later_Are_Clicked_Too()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Closing));
+
+        // Act
+        var result = await ScrapeAsync(With(site, new ClickAction { Selector = ".close", All = true }));
+
+        // Assert
+        result.Markdown.Should().Contain("Closed 1 2 3 4 5");
+    }
+
+    [Fact]
     public async Task Given_A_Click_That_Leads_On_The_Next_Page_Is_The_Result()
     {
         // Arrange
