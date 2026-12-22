@@ -59,7 +59,7 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(422, "UNPROCESSABLE")]
     [InlineData(429, "RATE_LIMITED")]
     [InlineData(500, "INTERNAL")]
-    [InlineData(503, "INTERNAL")]
+    [InlineData(503, "UNAVAILABLE")]
     public async Task Given_A_Status_Without_A_Body_It_Gets_One(int status, string wire)
     {
         // Act

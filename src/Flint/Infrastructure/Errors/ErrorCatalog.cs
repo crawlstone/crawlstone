@@ -75,6 +75,7 @@ public static class ErrorCatalog
             422 => ErrorCode.Unprocessable,
             429 => ErrorCode.RateLimited,
             500 => ErrorCode.Internal,
+            503 => ErrorCode.Unavailable,
             _ => null
         };
 
