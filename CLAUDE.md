@@ -202,9 +202,11 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A page of a job waits (a delay, a slow host, a free worker) before `PageRunner` starts its scrape. A wait inside the
   scrape uses up the page's timeout and a worker of all jobs.
 - No suite test runs `wwwroot/js/pointer.js`: a change of it runs `tools/qa/hover.js` against the running app.
-- Whatever a job asks a site for goes through `Visits`: the turn at a slow host first, then a worker (`PageSlots`).
+- Whatever a job asks a site for goes through `Visits`: the turn at a slow host first, one of the places for those
+  (`SlowShare`, half of the workers), then a worker (`PageSlots`).
   Whoever waits for a turn with a worker in hand keeps every job waiting, and two turns in one hand wait for each other.
 - What a job waits for long, it waits for in the queue `job-pages-waiting`; `job-pages` has places for all jobs alone.
+  Pages with `delayMs` share its 2,048 places with those of slow hosts: past that, they hold each other up.
 - A page with `Starts` was under way when Flint ended, and runs without others beside it, or they fail with the one that
   ends Flint each time.
 - An `XmlReader` keeps every name, the depth and all attributes of an element, and a few packed kilobytes hold millions.

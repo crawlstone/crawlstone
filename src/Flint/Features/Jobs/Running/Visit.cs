@@ -12,6 +12,10 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
 
     public IDisposable? Turn { private get; set; }
 
+    public bool HasTurn => Turn is not null;
+
+    public IDisposable? Share { private get; set; }
+
     public IDisposable? Slot { private get; set; }
 
     public async Task CountAsync(CancellationToken cancellationToken)
@@ -24,7 +28,11 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
     public void Settle() => _isCounted = false;
 
     /// <summary>Lets the next page have the host, while this one goes on with what it got there.</summary>
-    public void LeaveHost() => Turn?.Dispose();
+    public void LeaveHost()
+    {
+        Turn?.Dispose();
+        Share?.Dispose();
+    }
 
     public async ValueTask DisposeAsync()
     {

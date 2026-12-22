@@ -1,5 +1,6 @@
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Running;
 using Flint.Features.Mapping;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
@@ -123,6 +124,33 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         job.Completed.Should().Be(20);
         asked.Should().NotContain("/sitemap.xml");
+    }
+
+    [Fact]
+    public async Task Given_As_Many_Slow_Hosts_With_Redirects_As_Workers_Other_Jobs_Go_On()
+    {
+        // Arrange
+        var workers = Service<IOptionsMonitor<JobsOptions>>().CurrentValue.Workers;
+        var redirects = new HeldPages(workers / 2);
+        var urls = Enumerable
+            .Range(0, workers)
+            .Select(_ => Fixture.Site.NewHost().Robots("User-agent: *\nCrawl-delay: 30"))
+            .Select(host => host.Answer("/", redirects.Held(SiteAnswers.Redirect("/next"))))
+            .Select(host => host.Url("/").AbsoluteUri)
+            .ToList();
+
+        var slow = await Task.WhenAll(urls.Select(url => StartAsync(Batch(url))));
+        await redirects.Arrived.WaitAsync(Ct);
+
+        // Act
+        redirects.Open();
+        var job = await WaitForEndAsync(await StartAsync(Batch(NewSite().Urls(20))));
+        var held = Service<SlowShare>().Held;
+        await Task.WhenAll(slow.Select(id => Canceller.CancelAsync(id, Member, Ct)));
+
+        // Assert
+        held.Should().Be(workers / 2);
+        job.Completed.Should().Be(20);
     }
 
     [Fact]

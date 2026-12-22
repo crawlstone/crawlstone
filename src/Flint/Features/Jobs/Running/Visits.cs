@@ -2,8 +2,9 @@ using Flint.Features.Fetching;
 
 namespace Flint.Features.Jobs.Running;
 
-/// <summary>What a job waits for before it asks a site for anything: the turn at the host, then a worker.</summary>
-internal sealed class Visits(HostPace pace, PageSlots slots, PageStarts starts)
+/// <summary>What a job waits for before it asks a site for anything: the turn at the host, where that
+/// is slow a place among those, then a worker.</summary>
+internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, PageStarts starts)
 {
     /// <summary>
     /// Never enter while another visit lasts: it may be the one this one waits for. `isAlone` is for a page that may
@@ -19,6 +20,7 @@ internal sealed class Visits(HostPace pace, PageSlots slots, PageStarts starts)
             // Everyone waits in this order, so nobody holds what the one ahead waits for
             if (isAlone) visit.Alone = await slots.ReserveAloneAsync(cancellationToken);
             visit.Turn = await pace.EnterAsync(url, request, cancellationToken);
+            if (visit.HasTurn) visit.Share = await share.EnterAsync(cancellationToken);
 
             visit.Slot = isAlone
                 ? await slots.EnterAloneAsync(cancellationToken)
