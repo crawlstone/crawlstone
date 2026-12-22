@@ -471,3 +471,15 @@ All accepted, for S17 before its own work, together with D76. Paths under `Featu
 
 - **D81.** New requests wait behind a button, a search outage is inferred from the log, and Activity reads `JobReader` and `ProxyCatalog`:
   the default holds until the code review. The slice lands after its UX review, and with only the test of D79 red.
+
+## Review of F5 (2026-12-22)
+
+All accepted. RF5-1 goes to F6, which runs and owns the path; the others to S26 before its own work. Paths under `Features/`.
+
+- **RF5-1 → F6.** `Fetching/Http/ProxyContacts.cs:34`, narrowing RF3-6: with a test page set, a break-off stays a suspicion, however old the last
+  contact, and the test and its 30 s round settle it. It counts at once only without a test page. Test: a dead site behind three idle proxies
+  that close the connection rests none of them, a dead proxy still rests.
+- **RF5-2.** `Proxies/Importing/ProxyLineParser.cs:10,12`: the refusal names the form that works, `http://user:password@host:port`.
+- **RF5-3.** `Proxies/Importing/ProxyLineParser.cs:53`, narrowing RF3-3: a reading with a port over 65535 drops out, and an IP address is always the
+  host, never a user name, so `203.0.113.7:8080:anna:1234` is read. Dotted names stay ambiguous.
+- **RF5-4.** `Proxies/Checking/ProxyCheckQueue.cs:54`: an entry that waits is not run beside a member's own test. Test: queued first, then tested.
