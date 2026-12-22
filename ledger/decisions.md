@@ -645,3 +645,9 @@ All accepted, for escalation F11 (strong, high), in the first free slot. Paths u
 - **RS11-8.** `ScrapeContractTests.cs:214` asserts each typed value; the review's list of behaviour without a test gets tests.
 - **D93, every way in:** `Ladder/LadderPlanner.cs:69,99,100,122`, `PageFetcher.cs:76`, `Browsing/BrowserRung.cs:50,84`, `ActionRunner.cs:89`. One place decides: once an
   action began, the attempt is the last. A failure after that is no 5xx, 408 or 429 on `/v2`, which its SDK would send again.
+
+## F10 hand-back (2026-12-22)
+
+- **D97.** The six indexes of the request log (158 instead of 84 µs per insert, behind the answers) and the cache that keeps its first page:
+  confirmed. The activity page's failures cover the last 24 hours, its sentence and chart 24 clock hours: left so, S28 may align the sentence.
+- **D98 → S22 to S26.** Live tables use `LiveRows<TItem>` with `NewRowsButton`, other live pages `LiveRefresh`; `tools/qa/live.js` checks them.
