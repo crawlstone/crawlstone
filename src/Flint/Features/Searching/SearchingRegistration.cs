@@ -1,5 +1,6 @@
 using System.Net;
 using Flint.Features.Fetching;
+using Flint.Features.Searching.Pipeline;
 using Flint.Features.Searching.Providers;
 using Microsoft.Extensions.Options;
 
@@ -11,6 +12,8 @@ public static class SearchingRegistration
     {
         public IServiceCollection AddSearching()
         {
+            services.AddSingleton<SourceSearch>();
+            services.AddSingleton<ProviderCooldowns>();
             services.AddSingleton<ISearchProvider, SearXngProvider>();
             services.AddSingleton<ISearchProvider, BraveProvider>();
             services.AddSingleton<ISearchProvider, SerperProvider>();

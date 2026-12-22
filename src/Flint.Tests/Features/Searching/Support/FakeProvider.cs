@@ -1,0 +1,38 @@
+using System.Collections.Concurrent;
+using Flint.Features.Searching;
+using Flint.Features.Searching.Providers;
+
+namespace Flint.Tests.Features.Searching.Support;
+
+// A provider that answers what the test says, page by page
+internal sealed class FakeProvider(SearchProviderKind kind) : ISearchProvider
+{
+    private readonly ConcurrentQueue<ProviderQuery> _queries = new();
+
+    public SearchProviderKind Kind => kind;
+
+    public bool IsConfigured { get; set; } = true;
+
+    public IReadOnlySet<SearchSource> Sources { get; set; } =
+        new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
+
+    public Func<ProviderQuery, CancellationToken, Task<ProviderResult>> Answer { get; set; } =
+        (_, _) => Task.FromResult(new ProviderResult([]));
+
+    public IReadOnlyList<ProviderQuery> Queries => [.. _queries];
+
+    public Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
+    {
+        _queries.Enqueue(query);
+        return Answer(query, cancellationToken);
+    }
+
+    public void Finds(params string[] urls) =>
+        Answer = (_, _) => Task.FromResult(ResultOf(urls));
+
+    public void Fails(SearchFailureReason reason) =>
+        Answer = (_, _) => throw new SearchProviderException(reason, $"failed with {reason}");
+
+    public static ProviderResult ResultOf(params string[] urls) =>
+        new([.. urls.Select(url => new ProviderHit(url, "Titel"))]);
+}

@@ -1,0 +1,273 @@
+using Flint.Features.Searching;
+using Flint.Features.Searching.Providers;
+using Flint.Tests.Features.Searching.Support;
+
+namespace Flint.Tests.Features.Searching.Pipeline;
+
+public sealed class SourceSearchTests : UnitTestBase, IDisposable
+{
+    private readonly SourceSearches _searches = new();
+
+    private SearchingTestData Searching => Data.Of<SearchingTestData>();
+
+    private SearchRequest Request => new() { Query = Searching.Query };
+
+    public void Dispose() => _searches.Dispose();
+
+    [Fact]
+    public async Task Given_A_First_Provider_That_Answers_No_Other_Is_Asked()
+    {
+        // Arrange
+        _searches.SearXng.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.SearXng);
+        _searches.Brave.Queries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Failing_Providers_The_Next_In_The_Order_Answers()
+    {
+        // Arrange
+        _searches.Options.Change(new() { Order = ["Brave", "SearXng", "Serper"] });
+        _searches.Brave.Fails(SearchFailureReason.Unavailable);
+        _searches.SearXng.Fails(SearchFailureReason.BadResponse);
+        _searches.Serper.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.Serper);
+        outcome.Failures.Should().Equal(
+            "Brave: failed with Unavailable.", "SearXNG: failed with BadResponse.");
+    }
+
+    [Fact]
+    public async Task Given_A_Provider_Without_Settings_Or_The_Source_It_Is_Skipped()
+    {
+        // Arrange
+        _searches.SearXng.IsConfigured = false;
+        _searches.Brave.Sources = new HashSet<SearchSource> { SearchSource.Web };
+        _searches.Serper.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct, SearchSource.News);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.Serper);
+        _searches.Brave.Queries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_No_Hit_And_Failed_Engines_The_Next_Provider_Is_Asked()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (_, _) => Task.FromResult(new ProviderResult([]) { HasFailedEngines = true });
+        _searches.Brave.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.Brave);
+    }
+
+    [Fact]
+    public async Task Given_No_Hit_And_No_Failure_It_Is_The_Answer()
+    {
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.SearXng);
+        outcome.Hits.Should().BeEmpty();
+        _searches.Brave.Queries.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("RateLimited", 1)]
+    [InlineData("Unauthorized", 1)]
+    [InlineData("Unavailable", 2)]
+    public async Task Given_A_Failure_Only_Limits_And_Refused_Keys_Rest_The_Provider(string reason, int asked)
+    {
+        // Arrange
+        _searches.SearXng.Fails(Enum.Parse<SearchFailureReason>(reason));
+        await _searches.SearchAsync(Request, Ct);
+
+        // Act
+        await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(asked);
+    }
+
+    [Fact]
+    public async Task Given_A_Rest_That_Is_Over_The_Provider_Is_Asked_Again()
+    {
+        // Arrange
+        _searches.SearXng.Fails(SearchFailureReason.RateLimited);
+        await _searches.SearchAsync(Request, Ct);
+        _searches.Clock.Advance(TimeSpan.FromSeconds(300));
+
+        // Act
+        await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_Changed_Settings_No_Provider_Rests()
+    {
+        // Arrange
+        _searches.SearXng.Fails(SearchFailureReason.Unauthorized);
+        await _searches.SearchAsync(Request, Ct);
+        _searches.Options.Change(new());
+
+        // Act
+        await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_Too_Few_Hits_Further_Pages_Are_Read_Until_Nothing_Is_New()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (query, _) => Task.FromResult(FakeProvider.ResultOf(
+            query.Page < 3 ? $"https://a.test/{query.Page}" : "https://a.test/1?utm_source=x"));
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().HaveCount(2);
+        _searches.SearXng.Queries.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Given_Pages_Without_End_Five_Are_Read()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (query, _) =>
+            Task.FromResult(FakeProvider.ResultOf($"https://a.test/{query.Page}"));
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public async Task Given_More_Hits_Than_The_Limit_They_Are_Cut()
+    {
+        // Arrange
+        _searches.SearXng.Finds("https://a.test/1", "https://a.test/2", "https://a.test/3");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request with { Limit = 2 }, Ct);
+
+        // Assert
+        outcome.Hits.Should().HaveCount(2);
+        _searches.SearXng.Queries.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Later_Page_That_Fails_The_Hits_So_Far_Stay()
+    {
+        // Arrange
+        _searches.SearXng.Answer = (query, _) => query.Page == 1
+            ? Task.FromResult(FakeProvider.ResultOf("https://a.test/"))
+            : throw new SearchProviderException(SearchFailureReason.Unavailable, "could not be reached");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Warnings.Should().Equal("SearXNG gave no further page: it could not be reached.");
+    }
+
+    [Fact]
+    public async Task Given_One_Page_In_Several_Spellings_It_Is_One_Hit()
+    {
+        // Arrange
+        _searches.SearXng.Finds(
+            "https://www.a.test/x/", "http://a.test/x", "https://a.test/x?fbclid=1", "javascript:alert(1)",
+            "https://user:pass@a.test/y", "not a url");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Hits[0].Url.Should().Be("https://www.a.test/x/");
+    }
+
+    [Fact]
+    public async Task Given_Domains_They_Go_Into_The_Query_And_Filter_The_Hits()
+    {
+        // Arrange
+        var request = Request with
+        {
+            IncludeDomains = ["a.test", "b.test"],
+            ExcludeDomains = ["ads.a.test"]
+        };
+
+        _searches.SearXng.Finds(
+            "https://a.test/", "https://docs.b.test/", "https://ads.a.test/", "https://other.test/",
+            "https://nota.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(request, Ct);
+
+        // Assert
+        outcome.Hits.Should().HaveCount(2);
+        _searches.SearXng.Queries[0].Text.Should().Be(
+            $"{Searching.Query} (site:a.test OR site:b.test) -site:ads.a.test");
+    }
+
+    [Fact]
+    public async Task Given_A_Provider_That_Hangs_Past_The_Time_The_Source_Fails()
+    {
+        // Arrange
+        _searches.SearXng.Answer = async (_, token) =>
+        {
+            await new TaskCompletionSource().Task.WaitAsync(token);
+            return new ProviderResult([]);
+        };
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request with { TimeoutMs = 50 }, Ct);
+
+        // Assert
+        outcome.Provider.Should().BeNull();
+        outcome.Failures.Should().Equal("SearXNG: did not answer in time.");
+        _searches.Brave.Queries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Caller_That_Leaves_The_Search_Is_Cancelled()
+    {
+        // Arrange
+        using var caller = new CancellationTokenSource();
+        _searches.SearXng.Answer = async (_, token) =>
+        {
+            await caller.CancelAsync();
+            token.ThrowIfCancellationRequested();
+            return new ProviderResult([]);
+        };
+
+        // Act
+        var search = () => _searches.SearchAsync(Request, caller.Token);
+
+        // Assert
+        await search.Should().ThrowAsync<OperationCanceledException>();
+    }
+}
