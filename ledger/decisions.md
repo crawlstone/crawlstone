@@ -263,3 +263,19 @@ All accepted, for the next slice that owns F:Compat (S11 or S15, whichever start
   (`GC.GetGCMemoryInfo().TotalAvailableMemoryBytes`), at least 1. PDF and DOCX share it. Work a library goes on with after its
   timeout keeps its place until it ends.
 - **D51 → S10.** A cached robots.txt failure does not outlive a change of the proxy settings (with R7-6).
+
+## Review of F2 (2026-12-22)
+
+All accepted, for S12 before its own work, which therefore runs as risky (strong, high). Reproduce RF2-1 and RF2-2 first: they were read
+from the library's IL. Paths under `Features/Content/`.
+
+- **RF2-1, high.** `Dom/HtmlDom.cs:24`: the placeholder `src` for `<video>` and `<audio>` comes before the page's own, so the real address is
+  lost. Test: `<video src>`, `<audio src>`.
+- **RF2-2, high.** `Dom/HtmlDom.cs:35`: formatting elements the parser opens again are not counted while it parses; 1 MB of
+  `<b id=...>` followed by thousands of `<p>` makes tens of millions. Charge them before or during parsing, for example by a scan of
+  the tokens that multiplies open formatting tags by blocks; the count after it stays as a backstop.
+- **RF2-3.** `Markdown/CellFlattening.cs:22`: blank text is not scanned again per empty block; the loop checks the token.
+- **RF2-4.** `Markdown/MarkdownWriter.cs:16`: lines times quote depth are bounded before `Render`, the length again before `Tidy`.
+- **RF2-5.** Tests through `ContentReader` past `MaxWritten`, for HTML and Markdown (null and the warning), and for joined code lines.
+- **RF2-6, RF2-7.** An own warning for joined code lines; a warning when links or images are cut at 100,000.
+- The trap line that `ledger/reports/F2.md` proposes goes into CLAUDE.md.
