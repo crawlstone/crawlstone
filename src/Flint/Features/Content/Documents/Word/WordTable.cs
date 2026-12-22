@@ -3,7 +3,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Flint.Features.Content.Documents.Word;
 
-// A cell that goes on below stands in every row in Word, and once with its height in HTML
+// A cell that goes on below stands in every row in Word; its text is read once, where it starts
 public static class WordTable
 {
     // Word itself has no more columns
@@ -11,53 +11,38 @@ public static class WordTable
 
     public static IReadOnlyList<IReadOnlyList<WordCell>> RowsOf(Table table)
     {
-        var rows = new List<List<Placed>>();
+        var rows = new List<IReadOnlyList<WordCell>>();
 
-        // The cell that goes on below, by its column
-        var open = new Dictionary<int, Placed>();
+        // The columns where a cell goes on below
+        var open = new HashSet<int>();
 
         foreach (var row in Unwrapped<TableRow>(table))
         {
-            if (row.TableRowProperties?.GetFirstChild<Deleted>() is null) rows.Add(PlacedIn(row, open));
+            if (row.TableRowProperties?.GetFirstChild<Deleted>() is null) rows.Add(CellsOf(row, open));
         }
 
-        return
-        [
-            .. rows.Select(row => (IReadOnlyList<WordCell>)
-            [
-                .. row.Select(cell => new WordCell(cell.Cell, cell.Columns, cell.Rows))
-            ])
-        ];
+        return rows;
     }
 
-    private static List<Placed> PlacedIn(TableRow row, Dictionary<int, Placed> open)
+    private static List<WordCell> CellsOf(TableRow row, HashSet<int> open)
     {
-        var placed = new List<Placed>();
-        var column = row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0;
+        var cells = new List<WordCell>();
+        var column = Math.Clamp(row.TableRowProperties?.GetFirstChild<GridBefore>()?.Val?.Value ?? 0, 0, MaxColumns);
+        if (column > 0) cells.Add(new WordCell(null, column));
 
         foreach (var cell in Unwrapped<TableCell>(row))
         {
             var properties = cell.TableCellProperties;
             var merge = properties?.VerticalMerge;
-            var isBelow = merge is not null && merge.Val?.Value != MergedCellValues.Restart;
             var columns = Math.Clamp(properties?.GridSpan?.Val?.Value ?? 1, 1, MaxColumns);
+            var isBelow = merge is not null && merge.Val?.Value != MergedCellValues.Restart && open.Contains(column);
 
-            if (isBelow && open.TryGetValue(column, out var above))
-            {
-                above.Rows++;
-            }
-            else
-            {
-                var started = new Placed(cell, columns);
-                placed.Add(started);
-                open.Remove(column);
-                if (merge is not null) open[column] = started;
-            }
-
+            cells.Add(new WordCell(isBelow ? null : cell, columns));
+            _ = merge is null ? open.Remove(column) : open.Add(column);
             column += columns;
         }
 
-        return placed;
+        return cells;
     }
 
     // Rows and cells may stand in a content control
@@ -77,14 +62,5 @@ public static class WordTable
                 }
             }
         }
-    }
-
-    private sealed class Placed(TableCell cell, int columns)
-    {
-        public TableCell Cell => cell;
-
-        public int Columns => columns;
-
-        public int Rows { get; set; } = 1;
     }
 }

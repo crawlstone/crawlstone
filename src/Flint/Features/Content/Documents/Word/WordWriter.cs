@@ -23,6 +23,9 @@ public sealed class WordWriter
     // Of the note whose first paragraph comes next
     private string _mark = "";
 
+    // The large first letter of the paragraph that comes next, which Word keeps as one of its own
+    private string _dropCap = "";
+
     public WordWriter(MainDocumentPart main, DocumentHtml html)
     {
         _main = main;
@@ -63,6 +66,8 @@ public sealed class WordWriter
             else if (child is Table table) WriteTable(table);
             else if (child is SdtBlock or SdtContentBlock or CustomXmlBlock) WriteChildren(child);
         }
+
+        WriteDropCap();
     }
 
     private void WriteParagraph(Paragraph paragraph)
@@ -70,14 +75,43 @@ public sealed class WordWriter
         var label = _numbering.Next(_styles.NumberingOf(paragraph));
         var inline = new WordInline(_main, _styles, _notes).Read(paragraph);
 
+        if (inline.Boxes.Count == 0 && IsDropCap(paragraph))
+        {
+            _dropCap += string.Concat(inline.Texts.Select(text => text.Text.Trim()));
+            return;
+        }
+
         if (inline.Texts.Any(text => !string.IsNullOrWhiteSpace(text.Text)))
-            WriteText(inline.Texts, _styles.HeadingLevelOf(paragraph), label);
+            WriteText(WithDropCap(inline.Texts), _styles.HeadingLevelOf(paragraph), label);
 
         foreach (var box in inline.Boxes)
         {
             CloseLists(0);
             WriteBlocks(box);
         }
+    }
+
+    private static bool IsDropCap(Paragraph paragraph) =>
+        paragraph.ParagraphProperties?.FrameProperties?.DropCap?.Value is { } dropCap
+        && dropCap != DropCapLocationValues.None;
+
+    private IReadOnlyList<WordText> WithDropCap(IReadOnlyList<WordText> texts)
+    {
+        if (_dropCap.Length == 0) return texts;
+
+        var first = texts[0] with { Text = _dropCap + texts[0].Text.TrimStart() };
+        _dropCap = "";
+        return [first, .. texts.Skip(1)];
+    }
+
+    // No paragraph came to take it
+    private void WriteDropCap()
+    {
+        if (_dropCap.Length == 0) return;
+
+        CloseLists(0);
+        _html.Element("p", _dropCap);
+        _dropCap = "";
     }
 
     private void WriteText(IReadOnlyList<WordText> texts, int? heading, WordLabel? label)
@@ -161,7 +195,9 @@ public sealed class WordWriter
         if (text.Link is not null) _html.LinkStart(text.Link);
         if (text.IsBold) _html.Raw("<strong>");
         if (text.IsItalic) _html.Raw("<em>");
+        if (text.IsStruck) _html.Raw("<del>");
         WriteLines(text.Text);
+        if (text.IsStruck) _html.Raw("</del>");
         if (text.IsItalic) _html.Raw("</em>");
         if (text.IsBold) _html.Raw("</strong>");
         if (text.Link is not null) _html.Raw("</a>");
@@ -181,12 +217,13 @@ public sealed class WordWriter
     private void WriteTable(Table table)
     {
         CloseLists(0);
+        WriteDropCap();
         var rows = WordTable.RowsOf(table);
 
         // A frame around text is no table
-        if (rows is [[var only]])
+        if (rows is [[{ Cell: { } only }]])
         {
-            WriteBlocks(only.Cell);
+            WriteBlocks(only);
             return;
         }
 
@@ -206,8 +243,8 @@ public sealed class WordWriter
     {
         foreach (var cell in cells)
         {
-            _html.Raw($"<{name} colspan=\"{cell.Columns}\" rowspan=\"{cell.Rows}\">");
-            WriteBlocks(cell.Cell);
+            _html.Raw($"<{name} colspan=\"{cell.Columns}\">");
+            if (cell.Cell is not null) WriteBlocks(cell.Cell);
             _html.Raw($"</{name}>");
         }
     }

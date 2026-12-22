@@ -56,7 +56,10 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
 
     private void ReadRun(Run run, string? link)
     {
-        var (isBold, isItalic) = (styles.IsBold(run), styles.IsItalic(run));
+        var look = new WordText("", styles.IsBold(run), styles.IsItalic(run), null)
+        {
+            IsStruck = styles.IsStruck(run)
+        };
 
         foreach (var child in run.ChildElements)
         {
@@ -67,7 +70,7 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
             if (_fields.Any(open => !open.HasResult)) continue;
 
             var address = link ?? _fields.Select(open => open.Address).FirstOrDefault(found => found is not null);
-            if (TextOf(child) is { Length: > 0 } text) Add(new WordText(text, isBold, isItalic, address));
+            if (TextOf(child) is { Length: > 0 } text) Add(look with { Text = text, Link = address });
         }
     }
 

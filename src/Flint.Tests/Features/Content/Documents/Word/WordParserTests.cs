@@ -89,7 +89,7 @@ public class WordParserTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_A_Table_Merged_Cells_Are_Repeated_Where_They_Reach()
+    public void Given_Merged_Cells_Their_Text_Comes_Once_And_The_Columns_Stay()
     {
         // Arrange
         var table = new Table(
@@ -98,17 +98,56 @@ public class WordParserTests : UnitTestBase
                 WordSources.Cell("Motor", new VerticalMerge { Val = MergedCellValues.Restart }),
                 WordSources.Cell("small"),
                 WordSources.Cell("120")),
-            new TableRow(WordSources.Cell("", new VerticalMerge()), WordSources.Cell("large"), WordSources.Cell("180")));
+            new TableRow(WordSources.Cell("", new VerticalMerge()), WordSources.Cell("large"), WordSources.Cell("180")),
+            new TableRow(
+                new TableRowProperties(new GridBefore { Val = 1 }), WordSources.Cell("sum"), WordSources.Cell("300")));
 
         // Act
-        var html = Parse(WordSources.Of(table)).Html;
+        var markdown = Parse(WordSources.Of(table)).Markdown;
 
         // Assert
-        html.Should().Contain("""<th colspan="2" rowspan="1"><p>Price</p>""");
-        html.Should().Contain("""<td colspan="1" rowspan="2"><p>Motor</p>""");
-        html.Should().EndWith(
-            """<tr><td colspan="1" rowspan="1"><p>large</p>"""
-            + "\n</td><td colspan=\"1\" rowspan=\"1\"><p>180</p>\n</td></tr>\n</table>\n");
+        markdown.Should().Be(
+            """
+            | Part | Price |  |
+            | --- | --- | --- |
+            | Motor | small | 120 |
+            |  | large | 180 |
+            |  | sum | 300 |
+
+            """);
+    }
+
+    [Fact]
+    public void Given_A_Large_First_Letter_It_Stands_In_Its_Word()
+    {
+        // Arrange
+        var frame = new FrameProperties { DropCap = DropCapLocationValues.Drop, Lines = 3 };
+        var letter = new Paragraph(new ParagraphProperties(frame), WordSources.Words("D"));
+        var alone = (Paragraph)letter.CloneNode(true);
+
+        // Act
+        var markdown = Parse(WordSources.Of(letter, WordSources.Text("rop the pump."), alone)).Markdown;
+
+        // Assert
+        markdown.Should().Be("Drop the pump.\n\nD\n");
+    }
+
+    [Fact]
+    public void Given_Struck_Text_It_Is_Written_As_Struck()
+    {
+        // Arrange
+        var document = WordSources.Of(
+            WordSources.Line(
+                WordSources.Words("It costs "),
+                WordSources.Words("120 ", new Strike()),
+                WordSources.Words("90", new DoubleStrike(), new Bold()),
+                WordSources.Words(" 80.", new Strike { Val = false })));
+
+        // Act
+        var markdown = Parse(document).Markdown;
+
+        // Assert
+        markdown.Should().Be("It costs ~~120~~ **~~90~~** 80.\n");
     }
 
     [Fact]

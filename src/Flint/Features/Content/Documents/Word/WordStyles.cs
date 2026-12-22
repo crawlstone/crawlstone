@@ -53,6 +53,8 @@ public sealed class WordStyles(Styles? styles)
 
     public bool IsItalic(Run run) => Is<Italic>(run);
 
+    public bool IsStruck(Run run) => Is<Strike>(run) || Is<DoubleStrike>(run);
+
     public bool IsHidden(Run run) => Is<Vanish>(run);
 
     // By itself or by the style of its characters; what the style of its paragraph says is no emphasis
