@@ -24,6 +24,9 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     private readonly CancellationTokenSource _left = new();
 
+    // Ends with the sheet, so a preview still under way never reaches the next one
+    private CancellationTokenSource _previewing = new();
+
     private ProxyListReader? _reader;
 
     private ElementReference _list;
@@ -78,6 +81,8 @@ public sealed partial class ProxyImporter : IAsyncDisposable
     protected override void OnParametersSet()
     {
         if (Open && !_wasOpen) Reset();
+        else if (!Open && _wasOpen) _previewing.Cancel();
+
         _wasOpen = Open;
     }
 
@@ -102,35 +107,50 @@ public sealed partial class ProxyImporter : IAsyncDisposable
     private void Reset()
     {
         _opened++;
+        _previewing.Dispose();
+        _previewing = new CancellationTokenSource();
         _parsed = null;
         _import = null;
+        _busy = false;
         _failure = null;
         _country = null;
         _scheme = ProxyScheme.Http;
     }
 
+    // Once the browser shows the sheet no more: until then it would show an emptied one
+    private void LetGo()
+    {
+        if (Open) return;
+
+        _parsed = null;
+        _import = null;
+    }
+
     private async Task PreviewAsync()
     {
-        await RunAsync("The list couldn't be read. Try again in a moment.", async () =>
+        await RunAsync("The list couldn't be read", _previewing.Token, async token =>
         {
-            var text = await ReadListAsync();
+            var text = await ReadListAsync(token);
             var country = string.IsNullOrWhiteSpace(_country) ? null : _country;
 
             // Thousands of lines, away from the circuit's thread
-            var list = await Task.Run(() => ProxyList.Parse(text, _scheme, country), _left.Token);
+            var list = await Task.Run(() => ProxyList.Parse(text, _scheme, country), token);
+            token.ThrowIfCancellationRequested();
             if (list.Lines.Count == 0 && list.Problems.Count == 0)
             {
                 _failure = "Paste at least one line.";
                 return;
             }
 
-            _import = await Proxies.PreviewAsync(list, _left.Token);
+            var import = await Proxies.PreviewAsync(list, token);
+            token.ThrowIfCancellationRequested();
+            _import = import;
             _parsed = list;
             _isPreviewNew = true;
         });
     }
 
-    private async Task<string> ReadListAsync()
+    private async Task<string> ReadListAsync(CancellationToken token)
     {
         _reader ??= new ProxyListReader(JS);
         if (await _reader.ReadAsync(_list) is not { } stream)
@@ -140,10 +160,10 @@ public sealed partial class ProxyImporter : IAsyncDisposable
         {
             if (stream.Length > MostBytes) ProxyList.Parse(new string(' ', ProxyList.MaxLength + 1));
 
-            await using var bytes = await stream.OpenReadStreamAsync(MostBytes, _left.Token);
+            await using var bytes = await stream.OpenReadStreamAsync(MostBytes, token);
             using var text = new StreamReader(bytes);
 
-            return await text.ReadToEndAsync(_left.Token);
+            return await text.ReadToEndAsync(token);
         }
     }
 
@@ -159,11 +179,11 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
         var sheet = _opened;
 
-        await RunAsync("Nothing was imported. Try again in a moment.", async () =>
+        await RunAsync("The proxies weren't imported", _left.Token, async token =>
         {
             var authentication = await Authentication;
-            var import = await Proxies.ImportAsync(list, authentication.User.Caller, _left.Token);
-            var isStill = Open && sheet == _opened;
+            var import = await Proxies.ImportAsync(list, authentication.User.Caller, token);
+            var isStill = IsStill(sheet);
 
             // A second click on its way finds no list to import
             if (isStill) _parsed = null;
@@ -174,32 +194,46 @@ public sealed partial class ProxyImporter : IAsyncDisposable
         });
     }
 
-    private async Task RunAsync(string failure, Func<Task> run)
+    private async Task RunAsync(string failure, CancellationToken token, Func<CancellationToken, Task> run)
     {
         if (_busy) return;
 
+        var sheet = _opened;
         _busy = true;
         _failure = null;
 
         try
         {
-            await run();
+            await run(token);
+        }
+        catch (Exception) when (token.IsCancellationRequested)
+        {
+            // Nobody waits for a preview once its sheet is closed, or for anything once the page is left
         }
         catch (FlintException exception)
         {
-            _failure = exception.Message;
+            Tell(sheet, failure, exception.Message);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             // Without what was pasted, which holds passwords
             Logger.LogWarning("The list of proxies can't be handled: {Error}", exception.GetType().Name);
-            _failure = failure;
+            Tell(sheet, failure, "Try again in a moment.");
         }
         finally
         {
-            _busy = false;
+            if (sheet == _opened) _busy = false;
         }
     }
+
+    // In the sheet it was sent from, or in a toast once that is gone
+    private void Tell(int sheet, string failure, string reason)
+    {
+        if (IsStill(sheet)) _failure = $"{failure}. {reason}";
+        else Toasts.Show(failure, reason, Tone.Warning);
+    }
+
+    private bool IsStill(int sheet) => Open && sheet == _opened;
 
     private static string Counted(int count, string one, string many) =>
         count == 1
@@ -213,8 +247,10 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await _previewing.CancelAsync();
         await _left.CancelAsync();
         if (_reader is not null) await _reader.DisposeAsync();
+        _previewing.Dispose();
         _left.Dispose();
     }
 }

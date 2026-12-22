@@ -1,4 +1,5 @@
-<Sheet Title="Import proxies" Open="Open" OpenChanged="OnOpenChangedAsync" Size="SheetSize.Large">
+<Sheet Title="Import proxies" Open="Open" OpenChanged="OnOpenChangedAsync" OnClosed="LetGo"
+       Size="SheetSize.Large">
     <ChildContent>
         @* Kept while the preview shows, so Back returns to what was pasted *@
         <div class="proxy-import" hidden="@(_import is not null)">

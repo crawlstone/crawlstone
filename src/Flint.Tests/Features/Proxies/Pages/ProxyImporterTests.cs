@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Text;
+using Flint.Features.Proxies.Importing;
 using Flint.Features.Proxies.Pages;
 using Flint.Tests.Features.Proxies.Pages.Support;
 using Microsoft.JSInterop;
@@ -88,6 +90,99 @@ public class ProxyImporterTests : ProxyPageTestBase
         var list = JSInterop.Invocations.Single(invocation => invocation.Identifier == "read").Arguments[0];
         JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2)[1].Arguments[0].Should().Be(list);
     }
+
+    [Fact]
+    public async Task Given_A_Preview_Of_A_Closed_Sheet_The_Next_One_Starts_Empty()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        Proxies.HeldAnswer = answer.Task;
+        var cut = RenderWith("one.example:8080:anna:secret-word");
+        var previewing = ClickAsync(cut, "Preview");
+        await Proxies.Previewing.WaitAsync(Ct);
+        await CloseAsync(cut);
+        cut.Render(importer => importer.Add(sheet => sheet.Open, true));
+
+        // Act
+        answer.SetResult();
+        await previewing.WaitAsync(Ct);
+
+        // Assert
+        cut.FindAll(".proxy-preview").Should().BeEmpty();
+        cut.FindAll("dialog button").Select(button => button.TextContent.Trim()).Should().Contain("Preview");
+        cut.Find(".proxy-import").HasAttribute("hidden").Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Preview_Still_Under_Way_When_The_Sheet_Closed_The_Next_One_Previews()
+    {
+        // Arrange
+        Proxies.HeldAnswer = new TaskCompletionSource().Task;
+        var cut = RenderWith("one.example:8080");
+        _ = ClickAsync(cut, "Preview");
+        await Proxies.Previewing.WaitAsync(Ct);
+        await CloseAsync(cut);
+        cut.Render(importer => importer.Add(sheet => sheet.Open, true));
+        Proxies.HeldAnswer = null;
+
+        // Act
+        await ClickAsync(cut, "Preview");
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("1 proxy will be added."), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_A_Closed_Sheet_Nothing_Of_The_List_Is_Kept()
+    {
+        // Arrange
+        var cut = RenderWith("one.example:8080:anna:secret-word");
+        await ClickAsync(cut, "Preview");
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("1 proxy will be added."), Timeouts.Render);
+
+        // Act
+        await CloseAsync(cut);
+
+        // Assert
+        ListOf(cut.Instance).Should().BeNull();
+        ImportOf(cut.Instance).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_An_Import_That_Failed_After_The_Sheet_Closed_A_Toast_Says_So()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        var cut = RenderWith("one.example:8080:anna:secret-word");
+        await ClickAsync(cut, "Preview");
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("1 proxy will be added."), Timeouts.Render);
+        Proxies.HeldAnswer = answer.Task;
+        var importing = ClickAsync(cut, "Import 1 proxy");
+        await CloseAsync(cut);
+        cut.Render(importer => importer.Add(sheet => sheet.Open, true));
+
+        // Act
+        answer.SetException(new InvalidOperationException("secret-word"));
+        await importing.WaitAsync(Ct);
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Title).Should().Equal("The proxies weren't imported");
+        cut.FindAll("[role=alert]").Should().BeEmpty();
+        Logs.Text.Should().Contain(nameof(InvalidOperationException));
+        Logs.Text.Should().NotContain("secret-word");
+    }
+
+    private static async Task CloseAsync(IRenderedComponent<ProxyImporter> cut)
+    {
+        cut.Render(importer => importer.Add(sheet => sheet.Open, false));
+        await cut.Find("dialog").TriggerEventAsync("onclose", EventArgs.Empty);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_parsed")]
+    private static extern ref ProxyList? ListOf(ProxyImporter importer);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_import")]
+    private static extern ref ProxyImport? ImportOf(ProxyImporter importer);
 
     private IRenderedComponent<ProxyImporter> RenderWith(string pasted, Action? closed = null)
     {
