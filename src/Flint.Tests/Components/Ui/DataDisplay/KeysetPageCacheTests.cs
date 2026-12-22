@@ -189,6 +189,61 @@ public class KeysetPageCacheTests : DataDisplayTestBase
         cache.Slice(FullWalkPageSize, 1).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Given_A_Live_Page_Dropped_And_Rows_That_Left_The_Filter_It_Comes_Back_By_Id_In_Place()
+    {
+        // Arrange
+        var jobs = LiveJobSource.RunningJobs(MaxLoadedRows + FullWalkPageSize * 2);
+        var source = new LiveJobSource(jobs)
+        {
+            Listed = LiveJobSource.Running
+        };
+
+        using var cache = await WalkedLiveCacheAsync(source, jobs.Count);
+        for (var index = FullWalkPageSize; index < jobs.Count; index++) source.Finish(index);
+
+        // Act
+        await cache.EnsureAsync(start: FullWalkPageSize, count: 1, Ct);
+
+        // Assert
+        cache.Failed.Should().BeFalse();
+        cache.Slice(FullWalkPageSize, FullWalkPageSize)
+            .Should().Equal(jobs
+                .Skip(FullWalkPageSize)
+                .Take(FullWalkPageSize)
+                .Select(job => job with { State = LiveJobSource.Done }));
+        source.Reads.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Live_Page_Dropped_And_A_Row_Deleted_Meanwhile_Its_Place_Stays_And_Says_Gone()
+    {
+        // Arrange
+        var jobs = LiveJobSource.RunningJobs(MaxLoadedRows + FullWalkPageSize * 2);
+        var source = new LiveJobSource(jobs);
+        using var cache = await WalkedLiveCacheAsync(source, jobs.Count);
+        source.Delete(FullWalkPageSize);
+
+        // Act
+        await cache.EnsureAsync(start: FullWalkPageSize, count: 1, Ct);
+
+        // Assert
+        cache.Failed.Should().BeFalse();
+        cache.IsGone(FullWalkPageSize).Should().BeTrue();
+        cache.IsGone(FullWalkPageSize + 1).Should().BeFalse();
+        cache.Slice(FullWalkPageSize + 1, 1).Should().Equal(jobs[FullWalkPageSize + 1]);
+        cache.StaleIds(FullWalkPageSize, 2, version: 1).Should().Equal(jobs[FullWalkPageSize + 1].Id);
+    }
+
+    private static async Task<KeysetPageCache<LiveJob>> WalkedLiveCacheAsync(LiveJobSource source, int count)
+    {
+        var cache = new KeysetPageCache<LiveJob>(
+            source.ProvideAsync, new DataTableRequest(Cursor: null, FullWalkPageSize, Sort: null), source.Refresh);
+        while (!cache.IsComplete) await cache.EnsureAsync(start: count - 1, count: 1, Ct);
+
+        return cache;
+    }
+
     private static KeysetPageCache<JobRow> CacheOf(JobSource source, int pageSize) =>
         new(source.ProvideAsync, new DataTableRequest(Cursor: null, pageSize, Sort: null));
 

@@ -7,7 +7,8 @@ namespace Flint.Components.Ui.DataDisplay;
 /// walks forward, so one request walks at most <see cref="MaxWalk"/> new pages and the table asks again for rows
 /// still short, unless a newer request cancelled it. The cache keeps every walked page's cursor and size, but the rows
 /// of about <see cref="MaxLoadedRows"/> only, the first page and those nearest the rows asked for last; a dropped page
-/// comes back from its cursor.
+/// comes back from its cursor. With a <see cref="RowRefresh{TItem}"/>, rows change in place by their id, and a
+/// dropped page comes back by its ids, so a filtered source whose rows changed meanwhile moves none of them.
 /// </summary>
 internal sealed class KeysetPageCache<TItem> : IDisposable
 {
@@ -31,6 +32,11 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     private readonly CancellationToken _token;
 
+    private readonly RowRefresh<TItem>? _refresh;
+
+    // Counts up with every change of the source; a row loaded at a lower one may be old
+    private readonly Func<long> _version;
+
     private DataTableRequest? _next;
 
     private Task? _fetching;
@@ -40,9 +46,13 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
     // The rows asked for last, whose nearest pages stay longest
     private Rows _asked;
 
-    public KeysetPageCache(DataTableItemsProvider<TItem> provider, DataTableRequest first)
+    public KeysetPageCache(
+        DataTableItemsProvider<TItem> provider, DataTableRequest first, RowRefresh<TItem>? refresh = null,
+        Func<long>? version = null)
     {
         _provider = provider;
+        _refresh = refresh;
+        _version = version ?? (() => 0);
         _token = _lifetime.Token;
         _next = first;
     }
@@ -108,22 +118,45 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     private async Task FetchAsync(Fetch fetch)
     {
-        var page = await FetchPageAsync(fetch.Request);
+        if (fetch.Dropped is { Ids: not null } known) await RestoreByIdAsync(known);
+        else await FetchByCursorAsync(fetch);
+
+        if (!_token.IsCancellationRequested) DropFarPages();
+    }
+
+    private async Task FetchByCursorAsync(Fetch fetch)
+    {
+        var version = _version();
+        var page = await LoadOrFailAsync(() => _provider(fetch.Request, _token).AsTask());
         if (page is null || _token.IsCancellationRequested) return;
 
         if (fetch.Dropped is { } dropped) Restore(dropped, page);
-        else Append(fetch.Request, page);
+        else Append(fetch.Request, page, version);
 
         TotalCount = page.TotalCount ?? TotalCount;
-        DropFarPages();
     }
 
-    // Null when the page failed, or when the cache was disposed while it loaded
-    private async Task<DataTablePage<TItem>?> FetchPageAsync(DataTableRequest request)
+    // Read by its ids, a row keeps its place whether or not the source would still list it
+    private async Task RestoreByIdAsync(Page dropped)
+    {
+        var version = _version();
+        var rows = await LoadOrFailAsync(() => _refresh!.ReadAsync(dropped.Ids!, _token));
+        if (rows is null || _token.IsCancellationRequested) return;
+
+        var rowOf = rows.ToDictionary(_refresh!.IdOf);
+        dropped.Items = [.. dropped.Ids!.Select(id => rowOf.GetValueOrDefault(id)!)];
+        dropped.Gone = [.. dropped.Ids!.Index().Where(id => !rowOf.ContainsKey(id.Item)).Select(id => id.Index)];
+        Array.Fill(dropped.Versions, version);
+        Hold(dropped);
+    }
+
+    // Null when the load failed, or when the cache was disposed meanwhile
+    private async Task<T?> LoadOrFailAsync<T>(Func<Task<T>> load)
+        where T : class
     {
         try
         {
-            return await _provider(request, _token);
+            return await load();
         }
         catch (OperationCanceledException) when (_token.IsCancellationRequested)
         {
@@ -138,12 +171,15 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         }
     }
 
-    private void Append(DataTableRequest request, DataTablePage<TItem> page)
+    private void Append(DataTableRequest request, DataTablePage<TItem> page, long version)
     {
         var walkedPage = new Page(request, Count, page.Items.Count)
         {
-            Items = page.Items
+            Items = [.. page.Items],
+            Ids = _refresh is null ? null : [.. page.Items.Select(_refresh.IdOf)]
         };
+
+        Array.Fill(walkedPage.Versions, version);
 
         _pages.Add(walkedPage);
         Hold(walkedPage);
@@ -213,6 +249,60 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     private static bool IsDropped(Page page) => page.Items is null;
 
+    /// <summary>True for a row of a restored page that the source no longer has.</summary>
+    public bool IsGone(int index) =>
+        PagesIn(index, index + 1).FirstOrDefault() is { } page && page.Gone.Contains(index - page.Start);
+
+    /// <summary>The ids of the rows held from start on, up to count, that were loaded before this version.</summary>
+    public IReadOnlyList<Guid> StaleIds(int start, int count, long version)
+    {
+        var ids = new List<Guid>();
+
+        foreach (var page in PagesIn(start, start + count))
+        {
+            if (page.Ids is null || page.Items is null) continue;
+
+            var from = Math.Max(start - page.Start, 0);
+            var to = Math.Min(start + count - page.Start, page.Count);
+
+            for (var offset = from; offset < to; offset++)
+            {
+                if (page.Versions[offset] < version && !page.Gone.Contains(offset)) ids.Add(page.Ids[offset]);
+            }
+        }
+
+        return ids;
+    }
+
+    /// <summary>
+    /// Puts the rows read for these ids in their places, as of the version they were asked at; a row that wasn't
+    /// returned stays as it was. True when a row changed.
+    /// </summary>
+    public bool Update(IReadOnlyList<Guid> ids, IReadOnlyList<TItem> rows, long version)
+    {
+        if (_refresh is not { } refresh) return false;
+
+        var asked = ids.ToHashSet();
+        var rowOf = rows.ToDictionary(refresh.IdOf);
+        var changed = false;
+
+        foreach (var page in _loaded)
+        {
+            for (var offset = 0; offset < page.Count; offset++)
+            {
+                if (!asked.Contains(page.Ids![offset]) || page.Versions[offset] >= version) continue;
+
+                page.Versions[offset] = version;
+                if (!rowOf.TryGetValue(page.Ids[offset], out var row)) continue;
+
+                changed |= !EqualityComparer<TItem>.Default.Equals(page.Items![offset], row);
+                page.Items![offset] = row;
+            }
+        }
+
+        return changed;
+    }
+
     /// <summary>The rows held from start on, up to count or the first row dropped or not walked yet.</summary>
     public IReadOnlyList<TItem> Slice(int start, int count)
     {
@@ -262,6 +352,13 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
         public int End => Start + Count;
 
-        public IReadOnlyList<TItem>? Items { get; set; }
+        public TItem[]? Items { get; set; }
+
+        // The rows' ids, kept when the rows are dropped; null without a refresh
+        public Guid[]? Ids { get; init; }
+
+        public long[] Versions { get; } = new long[count];
+
+        public HashSet<int> Gone { get; set; } = [];
     }
 }

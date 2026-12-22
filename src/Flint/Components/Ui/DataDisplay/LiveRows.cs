@@ -6,7 +6,8 @@ namespace Flint.Components.Ui.DataDisplay;
 /// The rows of a <see cref="DataTable{TItem}"/> that others add to while someone reads them. News is counted and shown
 /// when asked for, so a row never moves on its own; only a table without rows shows it at once. A page gives the
 /// table <see cref="Provider"/>, calls <see cref="Show"/> for each new filter and offers <see cref="NewCount"/> with a
-/// <see cref="NewRowsButton"/>.
+/// <see cref="NewRowsButton"/>. With a <see cref="RowRefresh{TItem}"/>, and the table given these rows as its
+/// <c>Live</c>, the rows on screen also change where they stand: none moves, comes or goes.
 /// </summary>
 public sealed class LiveRows<TItem> : IDisposable
 {
@@ -16,12 +17,28 @@ public sealed class LiveRows<TItem> : IDisposable
 
     private readonly LiveRefresh _live;
 
+    private readonly IDisposable _heard;
+
+    // How many updates came, so the table knows which of its rows may be old
+    private long _version;
+
     private View? _view;
 
     /// <summary>`invoke` and `render` are the page's own InvokeAsync and StateHasChanged.</summary>
-    public LiveRows(ILiveFeed feed, TimeProvider time, string topic, Func<Func<Task>, Task> invoke, Action render)
+    public LiveRows(
+        ILiveFeed feed, TimeProvider time, string topic, Func<Func<Task>, Task> invoke, Action render,
+        RowRefresh<TItem>? refresh = null)
     {
         _render = render;
+        Refresh = refresh;
+
+        // Subscribed first, so the refresh an update asks for already counts it
+        _heard = feed.Subscribe(topic, _ =>
+        {
+            Interlocked.Increment(ref _version);
+            return Task.CompletedTask;
+        });
+
         _live = new LiveRefresh(feed, time, Interval, ct => invoke(() => FollowAsync(ct)), topic);
     }
 
@@ -30,6 +47,16 @@ public sealed class LiveRows<TItem> : IDisposable
 
     /// <summary>How many rows the first page is missing, up to <see cref="NewRowsButton.MaxCounted"/>.</summary>
     public int NewCount => _view?.NewCount ?? 0;
+
+    internal RowRefresh<TItem>? Refresh { get; }
+
+    internal long Version => Interlocked.Read(ref _version);
+
+    // The table's part of a refresh, null while no table shows these rows
+    internal Func<CancellationToken, Task>? RefreshShown { get; set; }
+
+    /// <summary>For the table, which found rows on screen that may be old.</summary>
+    internal void RequestRefresh() => _live.Request();
 
     /// <summary>
     /// Shows the rows of another source from the first page on. `countNew` gets the first page shown and says how many
@@ -105,9 +132,14 @@ public sealed class LiveRows<TItem> : IDisposable
         else return;
 
         _render();
+        if (!isEmpty && RefreshShown is { } refreshShown) await refreshShown(cancellationToken);
     }
 
-    public void Dispose() => _live.Dispose();
+    public void Dispose()
+    {
+        _heard.Dispose();
+        _live.Dispose();
+    }
 
     // One first page and what is known of it, so whatever still runs for an older one changes nothing here
     private sealed class View(

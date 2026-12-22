@@ -36,6 +36,11 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
 
     private Virtualize<Row>? _virtualize;
 
+    // The rows Virtualize asked for last, which are those on screen and its overscan
+    private (int Start, int Count)? _shown;
+
+    private LiveRows<TItem>? _live;
+
     private ElementReference _box;
 
     private DataTableFocus? _focus;
@@ -66,8 +71,17 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     public DataTableItemsProvider<TItem>? ItemsProvider { get; set; }
 
     /// <summary>
+    /// The <see cref="LiveRows{TItem}"/> the <see cref="ItemsProvider"/> is of, so their
+    /// <see cref="RowRefresh{TItem}"/> changes the rows on screen where they stand. It is read when the rows load, so
+    /// give both together.
+    /// </summary>
+    [Parameter]
+    public LiveRows<TItem>? Live { get; set; }
+
+    /// <summary>
     /// What a row is known by, such as an id: its cells, an open menu and the focus among them stay with it when rows
-    /// move, and while its data changes. Without it the item itself is, so a changed item gets new cells.
+    /// move, and while its data changes. Without it <see cref="Live"/>'s refresh says it, else the item itself is the
+    /// key, so a changed item gets new cells.
     /// </summary>
     [Parameter]
     public Func<TItem, object>? ItemKey { get; set; }
@@ -157,6 +171,7 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
 
     protected override void OnParametersSet()
     {
+        Watch(Live);
         if (ReferenceEquals(Items, _rowsFrom)) return;
 
         _rowsFrom = Items;
@@ -190,7 +205,10 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
         var first = new DataTableRequest(Cursor: null, PageSize, Sort);
 
         _pages?.Dispose();
-        _pages = new KeysetPageCache<TItem>(provider, first);
+        _pages = Live is { Refresh: { } refresh } live
+            ? new KeysetPageCache<TItem>(provider, first, refresh, () => live.Version)
+            : new KeysetPageCache<TItem>(provider, first);
+        _shown = null;
         _loadedProvider = provider;
         _loadedSort = Sort;
 
@@ -205,10 +223,47 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
         var wasComplete = pages.IsComplete;
         var loading = pages.EnsureAsync(request.StartIndex, request.Count, request.CancellationToken);
 
+        if (pages == _pages) Remember(pages, request.StartIndex, request.Count);
         if (loading.IsCompleted) RenderIfStateChanged(pages, wasComplete);
         else _ = RefreshWhenLoadedAsync(pages, loading);
 
         return ValueTask.FromResult(ResultFor(pages, request));
+    }
+
+    // Rows that come into view may have changed since they were loaded, and then get a refresh of their own
+    private void Remember(KeysetPageCache<TItem> pages, int start, int count)
+    {
+        _shown = (start, count);
+        if (_live is { } live && pages.StaleIds(start, count, live.Version).Count > 0) live.RequestRefresh();
+    }
+
+    private void Watch(LiveRows<TItem>? live)
+    {
+        if (live == _live) return;
+        if (_live is not null) _live.RefreshShown = null;
+
+        _live = live;
+        if (live is not null) live.RefreshShown = RefreshShownAsync;
+    }
+
+    // Swaps the rows on screen for what they are now; rows off screen wait until someone scrolls to them
+    private async Task RefreshShownAsync(CancellationToken cancellationToken)
+    {
+        if (_live is not { Refresh: { } refresh } live) return;
+        if (_pages is not { } pages || _shown is not { } shown) return;
+
+        var version = live.Version;
+        var ids = pages.StaleIds(shown.Start, shown.Count, version);
+        if (ids.Count == 0) return;
+
+        var current = await refresh.ReadAsync(ids, cancellationToken);
+
+        // A new filter, ShowNew or a retry started another cache meanwhile, or the reader left
+        if (pages != _pages || cancellationToken.IsCancellationRequested) return;
+        if (!pages.Update(ids, current, version) || _virtualize is null) return;
+
+        await _virtualize.RefreshDataAsync();
+        StateHasChanged();
     }
 
     // Once the cache fetched the pages, Virtualize asks again: its skeletons fill in, or the walk goes on a step
@@ -248,7 +303,9 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
         var total = TotalOf(pages);
         var end = Math.Min(request.StartIndex + request.Count, total);
         var items = pages.Slice(request.StartIndex, request.Count);
-        var loaded = RowsOf(items, request.StartIndex);
+        var loaded = RowsOf(items, request.StartIndex)
+            .Select(row => row with { IsGone = pages.IsGone(row.Index) })
+            .ToList();
         var pending = PendingRows(request.StartIndex + loaded.Count, end);
 
         return new ItemsProviderResult<Row>([.. loaded, .. pending], total);
@@ -323,7 +380,13 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
 
     private object KeyOf(TItem item, Dictionary<ValueTuple<object?>, int> seen)
     {
-        var key = new ValueTuple<object?>(ItemKey is null ? item : ItemKey(item));
+        var known = (ItemKey, Live?.Refresh) switch
+        {
+            ({ } keyOf, _) => keyOf(item),
+            (_, { } refresh) => refresh.IdOf(item),
+            _ => (object?)item
+        };
+        var key = new ValueTuple<object?>(known);
         var before = seen.GetValueOrDefault(key);
         seen[key] = before + 1;
 
@@ -338,6 +401,7 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     // A page still loading finds no cache to refresh afterwards
     public void Dispose()
     {
+        Watch(null);
         _pages?.Dispose();
         _pages = null;
     }
@@ -350,5 +414,5 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     }
 
     // A row and its place in the whole list, which aria-rowindex needs; a pending row still waits for its page
-    private sealed record Row(int Index, TItem Item, object Key, bool IsPending = false);
+    private sealed record Row(int Index, TItem Item, object Key, bool IsPending = false, bool IsGone = false);
 }

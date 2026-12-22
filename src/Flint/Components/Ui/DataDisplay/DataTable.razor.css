@@ -88,3 +88,8 @@
 .data-table-message {
     padding: var(--space-6);
 }
+
+.data-table-gone {
+    color: var(--muted-foreground);
+    text-align: center;
+}
