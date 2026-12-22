@@ -597,3 +597,10 @@ RS21-5 goes to S19, which owns F:Jobs; the others to escalation F10 (strong, hig
 - **RS21-6.** `:118`: loading until the provider is set, never "No requests" first.
 - **RS21-7.** `ActivityReader.cs:98`: failures are counted over the same 24 hours their link opens.
 - **RS21-8.** `ActivityReader.cs:30`: the shared cache is one reference.
+
+## F8 hand-back (2026-12-22)
+
+- **D91.** The gap of a slow host counts from the end of a page; its sitemaps may be read for up to 10 minutes before other pages start; two
+  instances each keep their own pace: confirmed. S18 passes its own `Enter` to `SitemapReading`.
+- **D92 → F9.** `RobotsPolicyTests.Given_A_Proxy_That_Fails_On_The_Way_To_A_Moved_Robots_Txt_The_Caller_Learns_It_Was_The_Proxy` was red once in a
+  full run ("took the" for "refused the"), probably a race in `TestProxy.TakesOneConnection`. Find the cause.
