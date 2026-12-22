@@ -78,16 +78,16 @@
                         <span title="@RequestWords.FetchedBy(record)">@RequestWords.FetchedBy(record)</span>
                     </Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Cache" Class="request-wider request-cache"
-                                 CellClass="request-wider">
+                <DataTableColumn TItem="RequestRecord" Title="Cache" Class="request-widest request-cache"
+                                 CellClass="request-widest">
                     <Template Context="record">@RequestWords.CacheOf(record.Fetch?.Cache)</Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Duration" Class="request-most request-duration"
                                  CellClass="request-most" Align="DataTableAlign.End">
                     <Template Context="record">@RequestWords.DurationOf(record.DurationMs)</Template>
                 </DataTableColumn>
-                <DataTableColumn TItem="RequestRecord" Title="Caller" Class="request-wide request-caller"
-                                 CellClass="request-wide">
+                <DataTableColumn TItem="RequestRecord" Title="Caller" Class="request-wider request-caller"
+                                 CellClass="request-wider">
                     <Template Context="record"><span title="@record.CallerName">@record.CallerName</span></Template>
                 </DataTableColumn>
             </Columns>

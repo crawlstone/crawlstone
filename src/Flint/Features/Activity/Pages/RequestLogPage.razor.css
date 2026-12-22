@@ -85,13 +85,24 @@
     table-layout: auto;
 }
 
-/* The colgroup keeps a column for every hidden cell, which would take a share of the address's width */
-@media (max-width: 85rem) {
-    .request-table ::deep .request-wider {
+/* A column goes before the address gets too narrow to tell pages apart, the sheet still has it. The colgroup keeps a
+   column for every hidden cell, which would take a share of the address's width */
+@media (max-width: 96rem) {
+    .request-table ::deep .request-widest {
         display: none;
     }
 
     .request-table ::deep col:nth-child(8) {
+        display: none;
+    }
+}
+
+@media (max-width: 88rem) {
+    .request-table ::deep .request-wider {
+        display: none;
+    }
+
+    .request-table ::deep col:nth-child(n+7) {
         display: none;
     }
 }
