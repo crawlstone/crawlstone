@@ -25,10 +25,15 @@ public sealed class ApiKeyAdministration(
         storage.ListAsync(cancellationToken);
 
     /// <summary>Makes a key. Its secret is in the result and nowhere else.</summary>
-    public async Task<IssuedApiKey> IssueAsync(IssueApiKey request, Caller by, CancellationToken cancellationToken)
+    public Task<IssuedApiKey> IssueAsync(IssueApiKey request, Caller by, CancellationToken cancellationToken) =>
+        IssueAsync(request, by, backdatedTo: null, cancellationToken);
+
+    // Demo data alone backdates: the key counts as issued then, so it may have ended since
+    internal async Task<IssuedApiKey> IssueAsync(
+        IssueApiKey request, Caller by, DateTimeOffset? backdatedTo, CancellationToken cancellationToken)
     {
         var name = request.Name.Trim();
-        ApiKeyRules.Check(request with { Name = name }, time.GetUtcNow());
+        ApiKeyRules.Check(request with { Name = name }, backdatedTo ?? time.GetUtcNow());
 
         var id = ids.New();
         await using var session = storage.OpenChange(by.Name);
@@ -42,7 +47,11 @@ public sealed class ApiKeyAdministration(
             RequestsPerMinute: request.RequestsPerMinute,
             ExpiresAt: request.ExpiresAt);
 
-        session.Events.StartStream<ApiKey>(id, issued);
+        // A time of its own stays, every other event is stamped as it is saved
+        var stamped = session.Events.BuildEvent(issued);
+        if (backdatedTo is { } moment) stamped.Timestamp = moment;
+
+        session.Events.StartStream<ApiKey>(id, stamped);
         await storage.SaveAsync(session, id, secret, cancellationToken);
         Tell();
         logger.LogInformation("Issued the API key {KeyId}", id);

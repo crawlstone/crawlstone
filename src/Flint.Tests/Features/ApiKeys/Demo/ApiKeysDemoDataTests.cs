@@ -40,6 +40,26 @@ public class ApiKeysDemoDataTests(ApiKeysDemoFixture fixture) : TestBase(fixture
     }
 
     [Fact]
+    public async Task Each_Key_Was_Issued_Before_What_Ended_It()
+    {
+        // Act
+        await Demo.SeedAsync(Ct);
+        var keys = await KeysAsync();
+        var now = Fixture.Clock.GetUtcNow();
+
+        // Assert
+        var expired = keys[ApiKeysDemoData.Expired];
+        expired.CreatedAt.Should().BeBefore(expired.ExpiresAt!.Value);
+
+        var revoked = keys[ApiKeysDemoData.Revoked];
+        revoked.CreatedAt.Should().BeOnOrBefore(revoked.RevokedAt!.Value);
+
+        var rotated = keys[ApiKeysDemoData.Rotated];
+        rotated.CreatedAt.Should().BeOnOrBefore(now);
+        rotated.CreatedAt.Should().BeBefore(rotated.PreviousExpiresAt!.Value);
+    }
+
+    [Fact]
     public async Task Given_A_Second_Run_It_Changes_Nothing()
     {
         // Arrange

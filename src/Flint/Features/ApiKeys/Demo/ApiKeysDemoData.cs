@@ -1,7 +1,5 @@
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.DemoData;
-using Flint.Infrastructure.Live;
-using Flint.Infrastructure.Persistence;
 
 namespace Flint.Features.ApiKeys.Demo;
 
@@ -9,9 +7,7 @@ namespace Flint.Features.ApiKeys.Demo;
 /// Three keys in the states only time or a change brings about: rotated with the old secret still working, revoked and
 /// expired. Their secrets are dropped where they are made, so nobody can call with one.
 /// </summary>
-internal sealed class ApiKeysDemoData(
-    ApiKeyAdministration keys, ApiKeyStorage storage, Ids ids, TimeProvider time, ILiveFeed live,
-    ILogger<ApiKeyAdministration> logger) : IDemoData
+internal sealed class ApiKeysDemoData(ApiKeyAdministration keys, TimeProvider time) : IDemoData
 {
     public const string Rotated = "Weekly report";
 
@@ -52,10 +48,9 @@ internal sealed class ApiKeysDemoData(
     private async Task SeedExpiredAsync(CancellationToken cancellationToken)
     {
         var end = time.GetUtcNow() - ExpiredSince;
-        var before = new EarlierTime(end - ExpiredSince);
-        var earlier = new ApiKeyAdministration(storage, ids, before, live, logger);
+        var request = new IssueApiKey(Expired, ExpiresAt: end);
 
-        await earlier.IssueAsync(new IssueApiKey(Expired, ExpiresAt: end), By, cancellationToken);
+        await keys.IssueAsync(request, By, backdatedTo: end - ExpiredSince, cancellationToken);
     }
 
     private async Task<ApiKey> IssueAsync(string name, CancellationToken cancellationToken)
@@ -64,11 +59,5 @@ internal sealed class ApiKeysDemoData(
         var all = await keys.ListAsync(cancellationToken);
 
         return all.Single(overview => overview.Key.Id == issued.Id).Key;
-    }
-
-    // A clock that stands still at a moment gone by
-    private sealed class EarlierTime(DateTimeOffset at) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => at;
     }
 }
