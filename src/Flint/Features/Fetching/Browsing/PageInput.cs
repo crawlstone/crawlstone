@@ -91,7 +91,7 @@ internal sealed class PageInput(
         }
         else
         {
-            await frames.StopAsync();
+            await StopAsync(frames);
             await CheckFocusAsync(hold, cancellationToken);
         }
 
@@ -205,7 +205,7 @@ internal sealed class PageInput(
     {
         way.Forget();
         using var hold = way.Hold();
-        await frames.StopAsync();
+        await StopAsync(frames);
         await CheckFocusAsync(hold, cancellationToken);
         await page.Keyboard.TypeAsync(line);
 
@@ -213,6 +213,11 @@ internal sealed class PageInput(
         var isAtHome = FrameFocus.IsAtHomeAsync(page);
         if (await hold.FinishesAsync(isAtHome) && !await isAtHome)
             throw new PageStrayedException(PageStrayedException.FocusInFrame);
+    }
+
+    private static async Task StopAsync(FramePause frames)
+    {
+        if (!await frames.StopAsync()) throw new PageStrayedException(PageStrayedException.FrameReadsAlong);
     }
 
     // Whether the focus is where the key belongs, asked while the page is held

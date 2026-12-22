@@ -7,5 +7,7 @@ internal sealed class PageStrayedException(string why = PageStrayedException.Lef
 
     public const string FocusInFrame = "The focus was in a frame of another site";
 
+    public const string FrameReadsAlong = "A frame of another site shares the page's process and could read the text";
+
     public const string LineLedAway = "A line break in the text led to another site";
 }

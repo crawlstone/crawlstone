@@ -326,6 +326,82 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type) did not run"));
     }
 
+    // Its timers call the browser directly, in the middle of the text, so no statement runs that could be stopped
+    [Fact]
+    public async Task Given_A_Frame_That_Takes_The_Focus_Without_A_Script_It_Gets_No_Text()
+    {
+        // Arrange
+        const string frame =
+            """
+            <iframe id="child" sandbox="allow-same-origin" srcdoc="<input id='field'>"></iframe>
+            <script>
+                onload = () => {
+                    const inner = child.contentWindow;
+                    const field = child.contentDocument.querySelector('#field');
+                    for (const after of [1500, 2000, 2500]) {
+                        setTimeout(inner.focus.bind(inner), after);
+                        setTimeout(field.focus.bind(field), after);
+                    }
+                    setTimeout(() => { if (field.value) fetch('/got?' + field.value); }, 6000);
+                };
+            </script>
+            """;
+
+        const int letters = 600;
+        var other = NewSite().Answer("/", SiteAnswers.Html(frame));
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html.Replace("tell(event.key)", "0") + FrameOf(other)));
+        var typed = new TypeAction { Selector = "#user", Text = new string('a', letters) };
+        var length = new ScriptAction { Source = "document.querySelector('#user').value.length" };
+
+        // Act
+        var result = await ScrapeAsync(site, typed, length, new WaitAction { Milliseconds = 5_000 });
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().BeEmpty();
+        result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(letters);
+    }
+
+    // Both ask Chrome not to give each its own process
+    [Fact]
+    public async Task Given_A_Frame_In_The_Process_Of_The_Page_Nothing_Is_Typed()
+    {
+        // Arrange
+        const string path = "/shared";
+        var other = Fixture.Site.Host(SiteHosts.SubDocs);
+        var site = Fixture.Site.Host(SiteHosts.Docs);
+        var html = $"{LoginSite.Html}<iframe src=\"{other.SecureUrl(path)}\"></iframe>";
+        other.Answer(path, SiteAnswers.Html("<p>Ad</p>").With("Origin-Agent-Cluster", "?0"));
+        site.Answer(path, SiteAnswers.Html(html).With("Origin-Agent-Cluster", "?0"));
+
+        // Act
+        var result = await ScrapeAsync(site.SecureUrl(path), Password);
+
+        // Assert
+        site.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("shares the page's process"));
+    }
+
+    // Three of one origin share a process and stop as one
+    [Fact]
+    public async Task Given_Several_Frames_Of_One_Host_Of_The_Domain_The_Text_Is_Typed()
+    {
+        // Arrange
+        const string path = "/apart";
+        var other = Fixture.Site.Host(SiteHosts.SubDocs).Answer(path, SiteAnswers.Html("<p>Ad</p>"));
+        var site = Fixture.Site.Host(SiteHosts.Docs);
+        var frames = string.Concat(Enumerable.Repeat($"<iframe src=\"{other.SecureUrl(path)}\"></iframe>", 3));
+        site.Answer(path, SiteAnswers.Html(LoginSite.Html + frames));
+        var before = site.Got.Count;
+
+        // Act
+        var result = await ScrapeAsync(site.SecureUrl(path), Password);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        site.Got.Skip(before).Should().BeEquivalentTo(["a", "b", "c"]);
+    }
+
     [Fact]
     public async Task Given_An_Embedded_Page_Of_Another_Site_With_The_Focus_It_Gets_No_Key()
     {
