@@ -243,7 +243,7 @@ public sealed class WordWriter
     {
         foreach (var cell in cells)
         {
-            _html.Raw($"<{name} colspan=\"{cell.Columns}\">");
+            _html.Raw($"<{name} colspan=\"{cell.Columns}\" rowspan=\"{cell.Rows}\">");
             if (cell.Cell is not null) WriteBlocks(cell.Cell);
             _html.Raw($"</{name}>");
         }

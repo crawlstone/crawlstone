@@ -2,5 +2,5 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Flint.Features.Content.Documents.Word;
 
-/// <summary>A cell as wide as its columns, null where the one above goes on or the row has not started.</summary>
-public sealed record WordCell(TableCell? Cell, int Columns);
+/// <summary>A cell with the columns and rows it takes, null where its row has not started.</summary>
+public sealed record WordCell(TableCell? Cell, int Columns, int Rows);

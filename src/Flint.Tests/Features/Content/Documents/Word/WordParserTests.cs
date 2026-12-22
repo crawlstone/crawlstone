@@ -89,7 +89,7 @@ public class WordParserTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_Merged_Cells_Their_Text_Comes_Once_And_The_Columns_Stay()
+    public void Given_A_Table_Merged_Cells_Are_Repeated_Where_They_Reach()
     {
         // Arrange
         var table = new Table(
@@ -111,7 +111,7 @@ public class WordParserTests : UnitTestBase
             | Part | Price |  |
             | --- | --- | --- |
             | Motor | small | 120 |
-            |  | large | 180 |
+            | Motor | large | 180 |
             |  | sum | 300 |
 
             """);
