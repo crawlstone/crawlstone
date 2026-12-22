@@ -51,7 +51,7 @@ public class ApiKeyAuthenticationTests(ApiKeysFixture fixture) : ApiKeysTestBase
         // Assert
         var problem = await JsonOfAsync(result);
         problem.GetProperty("code").GetString().Should().Be("unauthorized");
-        problem.TryGetProperty("detail", out _).Should().BeFalse();
+        problem.GetProperty("detail").GetString().Should().StartWith("The API key is missing or not valid.");
         result.Context.Response.Headers.WWWAuthenticate.ToString().Should().Be("Bearer");
     }
 
