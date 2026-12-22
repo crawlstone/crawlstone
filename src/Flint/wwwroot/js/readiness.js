@@ -10,8 +10,12 @@ async function isReady() {
     }
 }
 
-export async function whenReady() {
-    while (!(await isReady())) {
+/** Resolves to true once Flint is ready, or to false when the signal ends the wait. */
+export async function whenReady(signal) {
+    while (!signal?.aborted) {
+        if (await isReady()) return !signal?.aborted;
         await new Promise(resolve => setTimeout(resolve, pause));
     }
+
+    return false;
 }
