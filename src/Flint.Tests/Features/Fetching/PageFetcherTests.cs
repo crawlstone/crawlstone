@@ -260,9 +260,9 @@ public class PageFetcherTests(FetchingFixture fixture) : FetchingTestBase(fixtur
     }
 
     [Theory]
-    [InlineData(BrowserMode.Always, ProxyUse.Auto)]
-    [InlineData(BrowserMode.Auto, ProxyUse.Always)]
-    public async Task Given_A_Need_No_Rung_Meets_Nothing_Is_Fetched(BrowserMode mode, ProxyUse proxy)
+    [InlineData(BrowserMode.Always, ProxyUse.Auto, ErrorCode.Unprocessable)]
+    [InlineData(BrowserMode.Auto, ProxyUse.Always, ErrorCode.InvalidRequest)]
+    public async Task Given_A_Need_No_Rung_Meets_Nothing_Is_Fetched(BrowserMode mode, ProxyUse proxy, ErrorCode code)
     {
         // Arrange
         var host = Site.NewHost();
@@ -278,7 +278,7 @@ public class PageFetcherTests(FetchingFixture fixture) : FetchingTestBase(fixtur
         };
 
         // Act
-        await Fetching(request).Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        await Fetching(request).Assert.FailsWithAsync(code);
 
         // Assert
         host.Requests.Should().BeEmpty();
