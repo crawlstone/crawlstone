@@ -98,11 +98,13 @@ public sealed class TestProxy : IAsyncDisposable
             while (true)
             {
                 var client = await _listener.AcceptTcpClientAsync(_stopping.Token);
-                _ = ServeAsync(client);
-                if (!TakesOneConnection) continue;
+                var isLast = TakesOneConnection;
 
-                _listener.Stop();
-                return;
+                // Before the answer, or the next connection is taken and broken off instead of refused
+                if (isLast) _listener.Stop();
+
+                _ = ServeAsync(client);
+                if (isLast) return;
             }
         }
         catch (Exception exception) when (exception is OperationCanceledException or SocketException)
