@@ -25,7 +25,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S06 | Scrape pipeline on the HTTP rung, page cache, native endpoint, request log | 10 §2.1, §2.2; 40 §7; 00 §3 | F:Scraping, F:Activity, OpenAPI mapping in `src/Flint/Infrastructure/Http/` | S03, S04, S05, F1 | risky | landed ace29f4..e978d20, 2007 tests, reviewed |
 | S07 | Egress gateway, browser pool, browser rung, ladder, screenshots | 20 §2, §4.3, §7 | F:Fetching | S03 | risky | landed 59e7f8a..9f4406e, 2322 tests, reviewed |
 | S08 | Compat facade: reader, errors, scrape, account routes; contract tests on both SDK releases | 10 §5; 70 §5 | F:Compat, `src/Flint.Tests/Contract/`, `src/Flint.Tests.SdkFloor/`, `Flint.slnx`, `src/Flint/Infrastructure/{Errors,Http}/` + tests; for R6 F:Scraping, F:Activity | S06 | risky | landed 81773cb..3bf52b9, 2572 tests, reviewed |
-| S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | |
+| S09 | Design system completed, shell, palette, shortcuts, gallery | 60 §2, §3 | `src/Flint/Components/`, `src/Flint/wwwroot/`, `src/Flint.Tests/Components/`, `docs/qa/S09/` | S01 | feature, UI | landed 32054ee..c8e2552, 3216 tests, UX passed by D57 |
 | S10 | Proxy pool, selector, health, import, proxy rungs | 20 §8 | F:Proxies, F:Fetching | S02, S07 | risky | landed 2c48a06..6c8a34d, 2778 tests, reviewed |
 | F3 | Fixes R10-1 to R10-10: a site can rest a proxy, import, health | `decisions.md` | F:Proxies, F:Fetching | S10 | escalated defect | |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching, F:Compat, F:Scraping | S08, F3 | feature | |
