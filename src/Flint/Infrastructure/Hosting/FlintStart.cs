@@ -14,10 +14,14 @@ public static partial class FlintStart
         // The tests start the host themselves and want its exceptions
         if (JasperFxEnvironment.AutoStartHost) return build(args).RunJasperFxCommands(args);
 
-        return args.Length > 0
+        return IsCommand(args)
             ? RunCommandAsync(args, build)
             : RunHostAsync(() => build(args), logging => logging.AddFlintConsole(IsProduction()));
     }
+
+    /// <summary>A command is a word and comes first; switches alone, `--seed-demo=true`, are settings.</summary>
+    public static bool IsCommand(string[] args) =>
+        args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal);
 
     // Such as `db-patch`: JasperFx looks for its commands first, which it tells in plain text, and tells their failures
     private static async Task<int> RunCommandAsync(string[] args, Func<string[], WebApplication> build) =>

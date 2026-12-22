@@ -62,6 +62,20 @@ public class FlintStartTests : UnitTestBase
         _log.Lines.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("--seed-demo=true", false)]
+    [InlineData("--urls=http://127.0.0.1:5080 --seed-demo=true", false)]
+    [InlineData("db-patch /tmp/patch.sql -d marten://store/", true)]
+    public void Given_Switches_Alone_They_Are_Settings_And_No_Command(string line, bool isCommand)
+    {
+        // Act
+        var result = FlintStart.IsCommand(line.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        // Assert
+        result.Should().Be(isCommand);
+    }
+
     private void Record(ILoggingBuilder logging) => logging.AddProvider(_log);
 
     // Stops as soon as it has started
