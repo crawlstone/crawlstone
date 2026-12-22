@@ -78,7 +78,12 @@ internal static class BlockSignatures
         },
         new("a browser check")
         {
-            OkFragments = [["checking your browser before"], ["checking your browser", "<script"]]
+            OkFragments =
+            [
+                ["checking your browser before accessing"],
+                ["<title>checking your browser"],
+                ["<h1>checking your browser"]
+            ]
         },
         new("DuckDuckGo")
         {

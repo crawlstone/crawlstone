@@ -33,7 +33,7 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("Amazon", 200, "<h4>Klicke auf die Schaltfläche unten, um mit dem Einkauf fortzufahren</h4> © Amazon.com, Inc.")]
     [InlineData("Amazon", 503, "<h4>Click the button below to continue shopping</h4> © Amazon.com, Inc.")]
     [InlineData("a browser check", 200, "<h1>Checking your browser before accessing forum.example</h1>")]
-    [InlineData("a browser check", 200, "<p>Checking your browser ...</p><script>go()</script>")]
+    [InlineData("a browser check", 200, "<title>Checking your browser ...</title><p>One moment</p>")]
     [InlineData("DuckDuckGo", 202, "<script src=\"/anomaly.js\"></script>")]
     [InlineData("DuckDuckGo", 202, "<form id=\"challenge-form\"></form>")]
     [InlineData("a network filter", 403, "We detected automated queries from your network")]
@@ -57,6 +57,7 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("<title>Client Challenge</title><p>Our coaches welcome every client to the winter challenge.</p>")]
     [InlineData("<h1>Access Denied</h1><p>A film of 1998</p>")]
     [InlineData("<p>Trouble with a page? Start by checking your browser and its version.</p>")]
+    [InlineData("<p>If no video plays, try checking your browser settings.</p><script src=\"/player.js\"></script>")]
     [InlineData("<p>We have seen unusual traffic on the A1 today.</p>")]
     public void Given_A_Short_Page_With_Something_Of_A_Wall_It_Is_No_Refusal(string body)
     {
