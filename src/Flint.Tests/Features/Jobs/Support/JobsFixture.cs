@@ -1,7 +1,11 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Addresses;
+using Flint.Features.Fetching.Browsing;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
+using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -35,13 +39,25 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
         builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
         builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+
+        // Or it would ask the developer's proxy for the test site, which answers a 502
+        builder.UseSetting(EgressOptions.EnvironmentVariable, "");
+        builder.UseSetting(ChromeOptions.EnvironmentVariable, "");
         builder.ConfigureServices(services =>
         {
             services.RunWolverineInSoloMode();
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<IHostResolver>(Site.Resolver);
+            services.Configure<FetchingOptions>(OpenTestSite);
         });
 
         builder.ConfigureTestServices(Script);
+    }
+
+    private static void OpenTestSite(FetchingOptions options)
+    {
+        options.HostDelayMs = 0;
+        options.AllowedPrivateHosts = [.. SiteHosts.All];
     }
 
     private void Script(IServiceCollection services) =>

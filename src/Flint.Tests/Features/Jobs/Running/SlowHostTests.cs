@@ -142,6 +142,7 @@ public class SlowHostTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         pages.Should().HaveCount(8);
+        host.Paths.Where(path => path != "/robots.txt").Should().HaveCount(8);
         pages.Should().OnlyContain(page => page.State == JobPageState.Completed && page.Attempts == 0);
     }
 
