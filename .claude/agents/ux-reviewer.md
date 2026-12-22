@@ -14,10 +14,12 @@ is the law; `docs/plan/60-dashboard.md` says what each page must show.
 2. Load every page of the brief in the pre-installed Chrome through a script in `tools/qa/`. Take each screenshot at
    1440 and 1024 px, light and dark, and at 390 px for the phone-width pages, into `docs/qa/<slice>/` as
    `<page>-<state>-<width>-<theme>.png`. Then look at every one of them.
-3. Run every item of the UX QA checklist: states, keyboard pass, axe-core, content rules, references, tokens.
-4. Look for what a list does not catch: misaligned columns, clipped text, layout shift, low contrast, a wrong or
+3. Use each page once with 75 ms of delay added each way (`tools/qa/typing.js` shows how): typing, menus, double clicks. A
+   circuit on localhost hides lost letters and repeated actions.
+4. Run every item of the UX QA checklist: states, keyboard pass, axe-core, content rules, references, tokens.
+5. Look for what a list does not catch: misaligned columns, clipped text, layout shift, low contrast, a wrong or
    missing active state, copy a stranger would not understand.
-5. Write `docs/qa/<slice>/README.md`: the result per checklist item, the screenshot index, the findings. Commit only
+6. Write `docs/qa/<slice>/README.md`: the result per checklist item, the screenshot index, the findings. Commit only
    `docs/qa/<slice>/` and `tools/qa/`, following the `git-commit` skill, on the slice branch. Never push.
 
 Block on: a failed state, a keyboard trap or unreachable action, a serious or critical axe violation, a broken content
