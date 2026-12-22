@@ -96,8 +96,11 @@ public class PdfParserTests : UnitTestBase
     [Theory]
     [InlineData("The installa-", "tion of it takes a day or two", "The installation of it takes a day or two\n")]
     [InlineData("A self-made plan is a self-", "made plan and nothing more", "A self-made plan is a self-made plan and nothing more\n")]
-    [InlineData("Data that is well formed is well-", "formed", "Data that is well formed is well-formed\n")]
-    [InlineData("It is the state-of-the-", "art of pumps", "It is the state-of-the-art of pumps\n")]
+    [InlineData("The well-known data is well-", "formed", "The well-known data is well-formed\n")]
+    [InlineData("A well-known log-in and an in-", "stallation", "A well-known log-in and an installation\n")]
+    [InlineData("The non-stop pump is non-appli-", "cable", "The non-stop pump is non-applicable\n")]
+    [InlineData("They stand under it to under-", "stand", "They stand under it to understand\n")]
+    [InlineData("Eine Steuer, die zahlung der Steuer-", "zahlung", "Eine Steuer, die zahlung der Steuerzahlung\n")]
     [InlineData("See example.test/uri-", "schemes for it", "See example.test/uri-schemes for it\n")]
     [InlineData("All of the pages 10-", "20 are about the pump", "All of the pages 10-20 are about the pump\n")]
     public void Given_A_Hyphen_At_The_End_Of_A_Line_It_Goes_Unless_It_Is_The_Words_Own(
