@@ -1,0 +1,54 @@
+using System.Text.RegularExpressions;
+
+namespace Flint.Tests.Conventions.Support;
+
+// Where the app itself opens connections or starts programs; whatever sends to a user's address uses IPageFetcher
+public static partial class WaysOut
+{
+    // A file joins once a reviewer agreed that a caller can't choose the address it dials
+    private static readonly HashSet<string> Known =
+    [
+        // The guarded network and the pool over it
+        "src/Flint/Features/Fetching/Addresses/DnsHostResolver.cs",
+        "src/Flint/Features/Fetching/Http/EgressNetwork.cs",
+        "src/Flint/Features/Fetching/Http/HttpEgress.cs",
+        "src/Flint/Features/Fetching/Http/HttpEgressPool.cs",
+        "src/Flint/Features/Fetching/Http/PooledSender.cs",
+
+        // Takes Chrome's connections, and leaves through the network
+        "src/Flint/Features/Fetching/Gateway/EgressGateway.cs",
+
+        // Finds the Chromes of an earlier run
+        "src/Flint/Features/Fetching/Browsing/ProcessIdentity.cs",
+
+        // Starts the app itself to read a document, and ends that one in time
+        "src/Flint/Features/Content/Documents/DocumentProcess.cs",
+        "src/Flint/Features/Content/Documents/DocumentWorker.cs",
+
+        // The owner's search providers
+        "src/Flint/Features/Searching/SearchingRegistration.cs",
+        "src/Flint/Features/Searching/Providers/ProviderHttp.cs",
+        "src/Flint/Features/Searching/Providers/BraveProvider.cs",
+        "src/Flint/Features/Searching/Providers/SearXngProvider.cs",
+        "src/Flint/Features/Searching/Providers/SerperProvider.cs"
+    ];
+
+    public static IReadOnlyCollection<string> Files => Known;
+
+    public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
+        Known.Contains(file)
+            ? []
+            : lines
+                .Select((line, index) => (Number: index + 1, Code: SourceRules.CodeOf(line)))
+                .Where(line => IsOne(line.Code))
+                .Select(line => $"{file}:{line.Number}: fetch through IPageFetcher, whose guard checks each address");
+
+    public static bool IsOne(string code) => Opening().IsMatch(code);
+
+    // By the name of the type, so a target-typed new() is found at its declaration
+    [GeneratedRegex(
+        @"\b(HttpClient|HttpMessageInvoker|HttpClientHandler|SocketsHttpHandler|IHttpClientFactory|AddHttpClient"
+        + @"|WebClient|WebRequest|HttpWebRequest|TcpClient|UdpClient|Socket|ClientWebSocket|QuicConnection|SmtpClient"
+        + @"|Ping|APIRequest|XmlUrlResolver|WithDefaultLoader|Process|ProcessStartInfo)\b|(?<!\.)\bDns\.")]
+    private static partial Regex Opening();
+}
