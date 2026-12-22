@@ -133,3 +133,12 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A changed `/api/v1` contract fails `OpenApiTests`: run it with `ACCEPT_SNAPSHOTS=1`, read the diff of
   `src/Flint.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
 - The tests have the namespace `Flint.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity` there.
+- Chrome's only way out is `EgressGateway`, which checks every address. A new launch flag, context option or CDP call
+  must not open another: `BrowserIsolationTests` tries WebRTC, QUIC, preconnect and the like. In Chrome 158 the WebRTC
+  switch is `--webrtc-ip-handling-policy`; the one with `force-` in front does nothing.
+- A caller's headers reach a browser page through `RequestHook` only. Playwright's `ExtraHTTPHeaders` and route
+  overrides follow a redirect to another site.
+- Playwright's load states never come for a page whose script leaves for a file or a 204 while it loads. Wait with
+  `PageScripts`, and bound every wait by the fetch's token.
+- Browser tests need a Chrome: `CHROME_PATH`, or the VM's `/opt/pw-browsers/chromium`. A page there that fetches a
+  refused address with `no-cors` sees an opaque answer, the gateway's own 403, not an error.
