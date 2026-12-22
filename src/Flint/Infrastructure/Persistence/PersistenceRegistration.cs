@@ -33,6 +33,9 @@ public static class PersistenceRegistration
                 .IntegrateWithWolverine()
                 .ApplyAllDatabaseChangesOnStartup();
 
+            // Marten puts its own start first, which does the same with the time limit of a query
+            services.Insert(0, ServiceDescriptor.Singleton<IHostedService, SchemaUpdate>());
+
             return services;
         }
     }
