@@ -20,6 +20,7 @@ public static class PdfStackedRows
             .Where(cell => cell.Count > 0)
             .ToList();
         var isStacked = names.Count > 1
+            && names.Skip(1).All(StartsName)
             && figures.Count >= MinColumns
             && figures.All(cell => cell.Count == names.Count && AreFigures(cell, names));
         if (!isStacked) return [row];
@@ -33,7 +34,15 @@ public static class PdfStackedRows
         cell
             .Zip(names)
             .All(pair => pair.First.Text.All(Figures.Contains)
+                && !IsBracketed(pair.First.Text)
                 && Math.Abs(pair.First.Baseline - pair.Second.Baseline) < MaxShift * pair.Second.Size);
+
+    // A name goes on in small letters or in brackets
+    private static bool StartsName(PdfLine line) =>
+        "$€£".Contains(line.Text[0]) || (char.IsLetterOrDigit(line.Text[0]) && !char.IsLower(line.Text[0]));
+
+    // The spread of the figure above it, or its share
+    private static bool IsBracketed(string text) => text.StartsWith('(') && text.EndsWith(')');
 
     private static IReadOnlyList<PdfLine> LineOf(IReadOnlyList<PdfLine> cell, int line) =>
         cell.Count > 0

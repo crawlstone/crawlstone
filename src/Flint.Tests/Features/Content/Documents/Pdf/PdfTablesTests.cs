@@ -120,5 +120,73 @@ public class PdfTablesTests : UnitTestBase
         document.Markdown.Should().Contain("| The motor of the pump | turns the wheel on the roof |");
     }
 
+    [Fact]
+    public void Given_Sums_Under_The_Right_Of_An_Invoice_They_Are_Rows_Of_Its_Table()
+    {
+        // Arrange
+        var pdf = new PdfSources();
+        string[] left = ["Item", "Motor", "Wheel", "", "", ""];
+        string[] middle = ["Pieces", "1", "2", "Sum", "Tax", "Total"];
+        string[] right = ["Price", "120", "35", "155", "31", "186"];
+
+        for (var row = 0; row < left.Length; row++)
+        {
+            var top = 100 + 20 * row;
+            pdf.Box(312, top, 392, top + 20).Box(392, top, 472, top + 20)
+                .Line(middle[row], top + 14, 318).Line(right[row], top + 14, 398);
+            if (left[row].Length > 0) pdf.Box(72, top, 312, top + 20).Line(left[row], top + 14, 78);
+        }
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Words.Should().BeEquivalentTo(pdf.Words);
+        document.Markdown.Should().Contain("| Wheel | 2 | 35 |");
+        document.Markdown.Should().Contain("|  | Total | 186 |");
+    }
+
+    [Fact]
+    public void Given_Boxes_To_Fill_In_At_The_End_Of_Lines_The_Lines_Stay_Whole()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(322, 100, 402, 120).Box(402, 100, 482, 120)
+            .Box(322, 120, 402, 140).Box(402, 120, 482, 140)
+            .Box(402, 140, 482, 160).Box(402, 160, 482, 180)
+            .Line("The children of your own", 114, 78).Line("3a", 114, 328).Line("$", 114, 408)
+            .Line("The others who live there", 134, 78).Line("3b", 134, 328).Line("$", 134, 408)
+            .Line("What you earn from other work and expect to earn again next year", 154, 78).Line("4a", 154, 408)
+            .Line("What you may take off", 174, 78).Line("4b", 174, 408);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Words.Should().BeEquivalentTo(pdf.Words);
+        document.Html.Should().NotContain("<table>");
+        document.Markdown.Should().Contain("What you earn from other work and expect to earn again next year 4a");
+    }
+
+    [Theory]
+    [InlineData("continuing operations", "80")]
+    [InlineData("Other revenue", "(3%)")]
+    public void Given_A_Name_Or_A_Figure_On_Two_Lines_Their_Row_Stays_One(string name, string figure)
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(72, 100, 272, 120).Box(272, 100, 372, 120).Box(372, 100, 472, 120)
+            .Box(72, 120, 272, 160).Box(272, 120, 372, 160).Box(372, 120, 472, 160)
+            .Line("Year", 114, 78).Line("2025", 114, 278).Line("2026", 114, 378)
+            .Line("Revenue from", 134, 78).Line("1,200", 134, 278).Line("1,300", 134, 378)
+            .Line(name, 152, 78).Line(figure, 152, 278).Line(figure, 152, 378);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Contain($"| Revenue from {name} | 1,200 {figure} | 1,300 {figure} |");
+    }
+
     private static ParsedDocument Parse(PdfSources pdf) => PdfParser.Parse(pdf.Build(), int.MaxValue);
 }

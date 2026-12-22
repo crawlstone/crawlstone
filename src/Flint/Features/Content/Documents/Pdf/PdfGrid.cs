@@ -11,8 +11,11 @@ public sealed class PdfGrid
     // A drawing has more places than this
     public const int MaxPlaces = 10_000;
 
-    // The cells of a table fill it, the boxes of a drawing stand apart
-    private const double MinCover = 0.75;
+    // The cells of a table fill each of its rows from the first to the last, the boxes of a drawing stand apart
+    private const double MinCover = 0.85;
+
+    // Rows may be shorter than the others, as the sums of an invoice are, but not most of them
+    private const double MinShare = 0.5;
 
     private readonly double[] _columns;
 
@@ -51,7 +54,10 @@ public sealed class PdfGrid
             if (grid.TryAdd(cell)) covered += cell.Width * cell.Height;
         }
 
-        return covered >= MinCover * (columns[^1] - columns[0]) * (rows[^1] - rows[0])
+        var isFilled = covered >= MinCover * grid.Extent()
+            && covered >= MinShare * (columns[^1] - columns[0]) * (rows[^1] - rows[0]);
+
+        return isFilled
             ? grid
             : null;
     }
@@ -64,6 +70,28 @@ public sealed class PdfGrid
         return row is null || column is null
             ? null
             : _places[row.Value, column.Value];
+    }
+
+    // The area between the first and the last cell of each row, and all of one that holds none
+    private double Extent()
+    {
+        var extent = 0d;
+
+        for (var row = 0; row < _rows.Length - 1; row++)
+        {
+            var filled = Enumerable
+                .Range(0, _columns.Length - 1)
+                .Where(column => _places[row, column] is not null)
+                .DefaultIfEmpty(-1)
+                .ToList();
+            var width = filled[0] < 0
+                ? _columns[^1] - _columns[0]
+                : _columns[filled[^1] + 1] - _columns[filled[0]];
+
+            extent += width * (_rows[row + 1] - _rows[row]);
+        }
+
+        return extent;
     }
 
     private bool TryAdd(PdfRectangle cell)
