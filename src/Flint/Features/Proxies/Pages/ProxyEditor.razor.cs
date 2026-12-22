@@ -205,7 +205,8 @@ public sealed partial class ProxyEditor : IDisposable
 
             await OnSaved.InvokeAsync();
         }
-        catch (FlintException exception) when (IsStill(sheet) && exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
+        catch (FlintException exception)
+            when (IsStill(sheet) && exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
         {
             _problems = details;
             _focusProblem = true;
