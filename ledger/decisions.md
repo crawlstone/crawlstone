@@ -806,3 +806,17 @@ BLOCK, two findings. A fresh builder in the same worktree fixes UX23-1 to 7 (D55
   every slice that can start has a lead of its own, which also has it reviewed and lands it (`ledger/LEAD.md`); one orchestrator would be the queue
   for all of them. S27, S28 and S29 are split so that most of them runs now. This replaces D109's "you alone land", for leads only.
 - **D112's test buttons:** S24 waits with them until S13 and S20 have landed, since those own F:Extraction and F:Searching until then.
+
+## S22 hand-back and its UX review (2026-12-22)
+
+BLOCK, one finding. A fresh builder in the same worktree fixes UX22-1 to 6, then a second UX look at what changed.
+
+- **UX22-1, blocks.** At 1024 px a key's name is readable: a minimum width and wrapping, or cards by the container's width.
+- **UX22-2.** After the first key and after "I have stored it" the focus goes to the header's "Issue key".
+- **UX22-3.** Once the key is copied, Escape no longer tells to copy it.
+- **UX22-4.** A refused dialog puts the focus into the field that is wrong.
+- **UX22-5.** At 390 px the samples can be read without scrolling sideways, where the content allows it.
+- **UX22-6, from UX23-5.** At 390 px the copy button of `CodeBlock` never covers its text. S23 leaves the component alone, S25 no longer has it.
+- **D116 → S28.** `Features/ApiKeys` publishes on the live feed when a key changes, whoever changes it, and seeds its own demo keys: one rotated, one
+  revoked, one expired (D89).
+- **D117.** Confirmed: a plain table for keys, cards on narrow screens, no end date in the dialog (owner call 16).

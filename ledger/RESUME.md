@@ -134,7 +134,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Landed: bootstrap, plan, S01 to S12, S14 to S17, S19, S21, F1 to F12. All reviewed; RF12-1 to 3 were sent to the
   running F13.
 - Running in slot 3: the UX fixes of S23 (UX23-1 to 8), then a second UX look, then land.
-- Running: S26 in a cloud session of its own ("Slice leads"), and eleven slices with leads. Locally F13 (slot 1) and S22 (slot 2).
+- Running: S26 in a cloud session of its own ("Slice leads"), and eleven slices with leads. Locally F13 (slot 1) and the UX fixes of S22
+  (slot 2, UX22-1 to 6), then a second UX look, then land.
 - Next: nothing new to launch from the sequence: all that could start has a lead ("Slice leads").
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
