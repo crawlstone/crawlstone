@@ -47,3 +47,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F23:** `FLINT_STOP_SECONDS` (Docker's limit for a stop, longer than `Flint__Shutdown__GracePeriod`), `Flint__DataProtection__LostCertificates`; wrong
   bootstrap settings stop the start; a replaced certificate is needed for one more start ("New certificate" in `docs/operations.md`).
 - **F15-1:** nothing to do; pages cached before keep their old verdict until they expire.
+- **F26:** nothing to do.

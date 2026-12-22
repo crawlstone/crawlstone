@@ -1056,3 +1056,9 @@ open and nobody owned:
   site: S29 looks at golem.de. F15 goes on with L15, L16, L19 and D102, after F18.
 - **HO-2 → F24.** Still there after F23, tried on `f4de54d8`: `dotnet Flint.dll --seed-demo=true` ends with code 1 and no word. `FlintStart.RunAsync` hands any
   argument to JasperFx; a switch alone (`--...`) should start the host. Test: a start with only a switch.
+
+## F26 landed (2026-12-22, 22:50 UTC)
+
+- U4, U7 to U11 and U13 are closed. Options of a request cut at 4,096 characters stay one line: left so.
+- **HO-2 is closed** by F23 (`5eeec473`), not F24: tried on `7a7d2f29`, a start with `--seed-demo=true` alone is healthy, writes 2,000 requests and ends with 0.
+- **Flake → F15,** red once under load: `BrowserScreenshotTests.Given_A_Page_That_Leaves_While_Its_Font_Is_Awaited_There_Is_A_Pdf`, "Printing failed".
