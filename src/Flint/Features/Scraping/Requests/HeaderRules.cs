@@ -23,8 +23,8 @@ internal static class HeaderRules
         if (headers.Count > MaxHeaders) return $"There can be up to {MaxHeaders} headers.";
         if (!headers.Keys.All(IsName)) return "A header name holds a character it can't have.";
         if (headers.Keys.FirstOrDefault(IsReserved) is { } reserved) return $"Flint sets `{reserved}` itself.";
-        if (headers.Values.Any(value => value is null || value.Any(char.IsControl)))
-            return "A header value can't be null or hold a line break or another control character.";
+        if (!headers.Values.All(IsValue))
+            return "A header value can't be null, and it can hold ASCII only, without a line break or a tab.";
 
         return headers.Sum(SizeOf) > MaxBytes
             ? $"All headers together can have up to {MaxBytes / 1_024} KB."
@@ -32,6 +32,10 @@ internal static class HeaderRules
     }
 
     private static bool IsName(string name) => name.Length > 0 && !name.AsSpan().ContainsAnyExcept(NameCharacters);
+
+    // Sites read other characters each in their own way, so what arrives is not what the caller wrote
+    private static bool IsValue(string? value) =>
+        value is not null && value.All(character => char.IsAscii(character) && !char.IsControl(character));
 
     private static bool IsReserved(string name) =>
         Reserved.Contains(name) || name.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase);

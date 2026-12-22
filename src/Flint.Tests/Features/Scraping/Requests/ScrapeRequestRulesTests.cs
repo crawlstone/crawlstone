@@ -20,7 +20,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"browser\": { \"mode\": \"never\" } }")]
     [InlineData("{ \"browser\": { \"waitForMs\": 60000 } }")]
     [InlineData("{ \"request\": { \"timeoutMs\": 1000, \"country\": \"at\", \"languages\": [\"de-AT\", \"en\"] } }")]
-    [InlineData("{ \"request\": { \"timeoutMs\": 300000, \"headers\": { \"X-Api-Key\": \"geheim ü\" } } }")]
+    [InlineData("{ \"request\": { \"timeoutMs\": 300000, \"headers\": { \"X-Api-Key\": \"geheim\" } } }")]
     [InlineData("{ \"cache\": { \"maxAgeMs\": 0, \"minAgeMs\": 0 } }")]
     public void Given_What_The_Plan_Allows_Nothing_Is_Refused(string options)
     {
@@ -61,6 +61,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"request\": { \"headers\": { \"X Y\": \"a\" } } }", "request.headers")]
     [InlineData("{ \"request\": { \"headers\": { \"X\": null } } }", "request.headers")]
     [InlineData("{ \"request\": { \"headers\": { \"X\": \"a\\r\\nHost: b\" } } }", "request.headers")]
+    [InlineData("{ \"request\": { \"headers\": { \"X\": \"geheim ü\" } } }", "request.headers")]
     [InlineData("{ \"cache\": { \"maxAgeMs\": -1 } }", "cache.maxAgeMs")]
     [InlineData("{ \"cache\": { \"minAgeMs\": -1 } }", "cache.minAgeMs")]
     [InlineData("{ \"documents\": { \"maxPages\": 0 } }", "documents.maxPages")]
