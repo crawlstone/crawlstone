@@ -285,3 +285,7 @@ from the library's IL. Paths under `Features/Content/`.
 - **D52.** The routes stay as bootstrap and S09 have them: `/request-log`, `/api-keys`, `/audit-log`. Plan 60 §4 says otherwise and is wrong.
 - **D53.** Single-key shortcuts are on, with the off switch; Ctrl+K works inside text fields: confirmed.
 - **D54 → S22.** `/api-keys?action=issue`, which the palette opens, opens the dialog for a new key.
+- **D55.** A builder that fixes the findings of a UX review does not count against the cap of 2, the hard cap of 3 stands: two running
+  builders were measured at under 4 GB together, and the slice blocks a slot until it lands.
+- **D56.** UX review of S09: BLOCK, once (no group named, error without retry). A fresh builder fixes both and the notes, a new `Select`
+  among them; then a short second UX look at what changed.
