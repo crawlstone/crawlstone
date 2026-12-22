@@ -32,7 +32,8 @@ public sealed class ContentReader(
     public async Task<PageContent> ReadAsync(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
     {
-        var isDocument = ContentSniffer.LooksLikeDocument(page.Body);
+        var kind = ContentSniffer.KindOf(page);
+        var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx;
         var maxBytes = isDocument ? MaxDocumentBytes : MaxBodyBytes;
         if (page.Body.Length > maxBytes)
             throw Failed(ErrorCode.TooLarge, $"The page is larger than {maxBytes / Megabyte} MB.");
@@ -53,17 +54,15 @@ public sealed class ContentReader(
         }
 
         Task<PageContent> ReadPageAsync(CancellationToken token) =>
-            Task.FromResult(ReadPage(page, ContentSniffer.KindOf(page), request, new PageBudget(token)));
+            Task.FromResult(ReadPage(page, kind, request, new PageBudget(token)));
 
         Task<PageContent> ReadDocumentAsync(CancellationToken token) =>
-            this.ReadDocumentAsync(page, request, new PageBudget(token));
+            this.ReadDocumentAsync(page, kind, request, new PageBudget(token));
     }
 
-    private async Task<PageContent> ReadDocumentAsync(FetchedPage page, ContentRequest request, PageBudget budget)
+    private async Task<PageContent> ReadDocumentAsync(
+        FetchedPage page, DocumentKind kind, ContentRequest request, PageBudget budget)
     {
-        var kind = ContentSniffer.KindOf(page);
-        if (kind is not (DocumentKind.Pdf or DocumentKind.Docx)) return ReadPage(page, kind, request, budget);
-
         var options = request.Options.Documents;
         if (!options.Parse)
             throw Failed(ErrorCode.Unprocessable, $"The page is a {NameOf(kind)}, which was not to be read.");

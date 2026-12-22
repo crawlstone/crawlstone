@@ -142,6 +142,25 @@ public class ContentReaderTests : UnitTestBase
         ((FlintException)thrown!).Error.Code.Should().Be(code);
     }
 
+    [Theory]
+    [InlineData("text/html", "<!--%PDF- --><p>A pump.</p>")]
+    [InlineData("text/plain", "PK\u0003\u0004 and what follows it")]
+    public async Task Given_A_Page_With_The_Mark_Of_A_Document_It_May_Be_No_Larger_Than_A_Page(
+        string contentType, string start)
+    {
+        // Arrange
+        var body = new byte[ContentReader.MaxBodyBytes + 1];
+        Encoding.UTF8.GetBytes(start, body);
+
+        // Act
+        var thrown = await Record.ExceptionAsync(
+            () => ReadAsync(ContentSources.Of(body, contentType), new ContentOptions()));
+
+        // Assert
+        thrown.Should().BeOfType<FlintException>();
+        ((FlintException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
+    }
+
     [Fact]
     public async Task Given_More_Markdown_Than_The_Limit_It_Is_Cut_With_A_Warning()
     {

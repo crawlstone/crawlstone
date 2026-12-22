@@ -28,9 +28,6 @@ public static class ContentSniffer
             : kind;
     }
 
-    /// <summary>A look at the first bytes, which tells what a body may cost before it is read.</summary>
-    public static bool LooksLikeDocument(ReadOnlySpan<byte> body) => IsZip(body) || PdfStartOf(body) >= 0;
-
     private static bool IsZip(ReadOnlySpan<byte> body) => body.StartsWith("PK\u0003\u0004"u8);
 
     // Readers take a PDF with a few bytes before it, but a page may write about the mark
