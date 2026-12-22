@@ -1,0 +1,44 @@
+using Flint.Features.ApiKeys;
+using Flint.Infrastructure.Persistence;
+using Flint.Tests.Features.ApiKeys.Pages.Support;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Flint.Tests.Features.ApiKeys.Pages;
+
+// A page whose database is away, so its own base class hands it keys nobody can read
+public sealed class ApiKeysPageFailureTests : ApiKeysPageTestBase
+{
+    private readonly DocumentStore _away = DocumentStore.For(
+        "Host=127.0.0.1;Port=1;Database=away;Username=flint;Password=flint;Timeout=2");
+
+    public ApiKeysPageFailureTests(ApiKeysPageFixture fixture) : base(fixture)
+    {
+        var storage = new ApiKeyStorage(_away);
+        var unread = new ApiKeyAdministration(
+            storage, new Ids(fixture.Clock), fixture.Clock, NullLogger<ApiKeyAdministration>.Instance);
+
+        // The last registration wins
+        Services.AddSingleton(unread);
+    }
+
+    [Fact]
+    public async Task Given_Keys_That_Cannot_Be_Read_It_Says_So_And_Offers_To_Try_Again()
+    {
+        // Act
+        var cut = RenderPage();
+        await cut.WaitForStateAsync(() => cut.FindAll(".empty-state").Count > 0, Timeouts.Render);
+
+        // Assert
+        cut.Markup.Should().Contain("The keys couldn't be read.");
+        cut.Markup.Should().Contain("Try again");
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _away.Dispose();
+
+        base.Dispose(disposing);
+    }
+}

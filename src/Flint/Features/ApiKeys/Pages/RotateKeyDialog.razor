@@ -1,0 +1,114 @@
+@inherits ExistingKeyDialogBase
+
+<Dialog Title="@(_issued is null ? $"Rotate {Opened.Name}" : "Copy your new key")"
+        Description="@Description"
+        Open="IsOpen" OpenChanged="OnOpenChanged" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy"
+        OnDismiss="@(_issued is null ? default : EventCallback.Factory.Create(this, HoldBack))">
+    <ChildContent>
+        @if (_issued is { } issued)
+        {
+            <KeySecret Secret="issued.Secret" OnCopied="() => _isHeldBack = false" />
+            <p class="key-note">@OldKeyAfter(issued.OldExpiresAt)</p>
+            @if (_isHeldBack)
+            {
+                <p class="key-note" role="alert">Copy the key, then choose "I have stored it".</p>
+            }
+        }
+        else
+        {
+            <form id="rotate-key" class="key-form" @onsubmit="RotateAsync">
+                <KeyChanged Revoked="IsRevokedMeanwhile"
+                            Note="@(Key.Hash == Opened.Hash ? null : "Someone rotated this key in the meantime.")" />
+                <FormField Label="Stop the old key" Description="@OldKeyBefore">
+                    <Select TValue="TimeSpan" @bind-Value="_grace" Items="Graces" ItemText="GraceLabel" />
+                </FormField>
+                @if (KeyWords.HasOldKeyAt(Key, Time.GetUtcNow()))
+                {
+                    <p class="key-note">The key from the last rotation stops at once.</p>
+                }
+                @if (Failure is not null)
+                {
+                    <p class="key-failure" role="alert">@Failure</p>
+                }
+            </form>
+        }
+    </ChildContent>
+    <Footer>
+        @if (_issued is null)
+        {
+            <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+            <Button Type="ButtonType.Submit" form="rotate-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
+                Rotate key
+            </Button>
+        }
+        else
+        {
+            <Button OnClick="Close">I have stored it</Button>
+        }
+    </Footer>
+</Dialog>
+
+@code {
+    private static readonly IReadOnlyList<TimeSpan> Graces =
+        [TimeSpan.Zero, TimeSpan.FromHours(1), ApiKeyAdministration.DefaultGrace, TimeSpan.FromDays(7)];
+
+    private TimeSpan _grace = ApiKeyAdministration.DefaultGrace;
+
+    private IssuedApiKey? _issued;
+
+    private bool _isHeldBack;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    // The browser's zone, which the shell cascades
+    [CascadingParameter]
+    private TimeZoneInfo? Zone { get; set; }
+
+    private string? Description =>
+        _issued is null
+            ? "The key gets a new value. Whatever uses it needs the new one."
+            : "Flint shows this key only once. Store it before you close this.";
+
+    // Never past the key's own end, as the change itself has it
+    private string OldKeyBefore
+    {
+        get
+        {
+            if (_grace == TimeSpan.Zero) return "The old key stops at once.";
+
+            var end = Time.GetUtcNow() + _grace;
+            if (Key.ExpiresAt < end) end = Key.ExpiresAt.Value;
+
+            return $"The old key works until {MomentOf(end)}.";
+        }
+    }
+
+    private static string GraceLabel(TimeSpan grace) =>
+        grace switch
+        {
+            { Ticks: 0 } => "At once",
+            { TotalDays: >= 2 } => $"In {grace.TotalDays} days",
+            { TotalHours: >= 2 } => $"In {grace.TotalHours} hours",
+            _ => "In 1 hour"
+        };
+
+    private string OldKeyAfter(DateTimeOffset? end) =>
+        end is { } at
+            ? $"The old key works until {MomentOf(at)}."
+            : "The old key no longer works.";
+
+    private string MomentOf(DateTimeOffset at) => KeyWords.MomentOf(at, Zone ?? Time.LocalTimeZone);
+
+    private Task RotateAsync() =>
+        RunAsync(async () =>
+            _issued = await Keys.RotateAsync(Key.Id, _grace, By, CancellationToken.None));
+
+    private void HoldBack() => _isHeldBack = true;
+
+    // A browser may close the dialog despite the hold: the key stays until it was stored
+    private void OnOpenChanged(bool open)
+    {
+        if (!open && _issued is null) Close();
+    }
+}

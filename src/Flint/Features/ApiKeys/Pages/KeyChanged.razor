@@ -1,0 +1,19 @@
+@* What another tab did to the key this dialog is about; the region stands before there is news *@
+<div role="status">
+    @if (Revoked)
+    {
+        <p class="key-failure">This key was revoked in the meantime.</p>
+    }
+    else if (Note is not null)
+    {
+        <p class="key-note">@Note</p>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public bool Revoked { get; set; }
+
+    [Parameter]
+    public string? Note { get; set; }
+}

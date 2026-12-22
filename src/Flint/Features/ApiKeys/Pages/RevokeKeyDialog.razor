@@ -1,0 +1,53 @@
+@inherits ExistingKeyDialogBase
+
+<Dialog Title="@($"Revoke {Opened.Name}?")"
+        Description="Requests with this key are refused from then on. This can't be undone."
+        Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
+    <ChildContent>
+        <p class="key-note">
+            @if (LastUsedAt is { } used)
+            {
+                <text>It was last used <RelativeTime At="used" />.</text>
+            }
+            else
+            {
+                <text>It has never been used.</text>
+            }
+        </p>
+        @if (KeyWords.HasOldKeyAt(Key, Time.GetUtcNow()))
+        {
+            <p class="key-note">The old key from the last rotation stops too.</p>
+        }
+        <KeyChanged Revoked="IsRevokedMeanwhile" />
+        @if (Failure is not null)
+        {
+            <p class="key-failure" role="alert">@Failure</p>
+        }
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Variant="ButtonVariant.Destructive" Loading="IsBusy" Disabled="IsRevokedMeanwhile"
+                OnClick="RevokeAsync">
+            Revoke key
+        </Button>
+    </Footer>
+</Dialog>
+
+@code {
+    [Parameter]
+    public DateTimeOffset? LastUsedAt { get; set; }
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    private Task RevokeAsync() =>
+        RunAsync(async () =>
+        {
+            await Keys.RevokeAsync(Key.Id, By, CancellationToken.None);
+            Toasts.Show("Key revoked");
+            Close();
+        });
+}

@@ -1,0 +1,139 @@
+@page "/api-keys"
+@using Flint.Infrastructure.Callers
+@using Microsoft.Extensions.Options
+
+<PageHeader Title="API keys">
+    <Actions>
+        <Button @ref="_issueButton" OnClick="() => OpenDialog(KeyAction.Issue)">
+            <Icon Name="IconName.Plus" />
+            Issue key
+        </Button>
+    </Actions>
+</PageHeader>
+
+<div class="api-keys">
+    @if (_failed)
+    {
+        <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The keys couldn't be read. Try again in a moment.">
+            <Action><Button Variant="ButtonVariant.Outline" OnClick="LoadFirstAsync">Try again</Button></Action>
+        </EmptyState>
+    }
+    else if (_keys is null)
+    {
+        <div aria-busy="true">
+            <Skeleton Lines="6" />
+        </div>
+    }
+    else if (_keys.Count == 0)
+    {
+        <EmptyState Icon="IconName.KeyRound" Text="No API keys yet.">
+            <Action>
+                <Button Variant="ButtonVariant.Outline" OnClick="() => OpenDialog(KeyAction.Issue)">
+                    Issue the first key
+                </Button>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <table class="key-table">
+            <caption class="sr-only">API keys</caption>
+            <thead>
+                <tr>
+                    <th scope="col" class="key-name">Name</th>
+                    <th scope="col">Key</th>
+                    <th scope="col">Created</th>
+                    <th scope="col">Last used</th>
+                    <th scope="col">Limit</th>
+                    <th scope="col">State</th>
+                    <th scope="col" class="key-actions"><span class="sr-only">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var overview in Ordered)
+                {
+                    var key = overview.Key;
+                    <tr @key="key.Id" data-inactive="@(key.IsActiveAt(Now) ? null : "true")">
+                        <th scope="row" class="key-name" title="@key.Name">@key.Name</th>
+                        <td data-label="Key"><code>@KeyWords.EndingOf(key)</code></td>
+                        <td data-label="Created"><RelativeTime At="key.CreatedAt" /></td>
+                        <td data-label="Last used">
+                            @if (overview.LastUsedAt is { } used)
+                            {
+                                <RelativeTime At="used" />
+                            }
+                            else
+                            {
+                                <span>Never used</span>
+                            }
+                        </td>
+                        <td data-label="Limit">@KeyWords.LimitOf(key.RequestsPerMinute, DefaultLimit)</td>
+                        <td data-label="State">
+                            @if (key.RevokedAt is { } revoked)
+                            {
+                                <StatusDot Tone="Tone.Neutral">
+                                    <span>Revoked <RelativeTime At="revoked" /></span>
+                                </StatusDot>
+                            }
+                            else if (!key.IsActiveAt(Now))
+                            {
+                                <StatusDot Tone="Tone.Warning">Expired</StatusDot>
+                            }
+                            else
+                            {
+                                <StatusDot Tone="Tone.Success">Active</StatusDot>
+                                @if (KeyWords.HasOldKeyAt(key, Now))
+                                {
+                                    <span class="key-old">
+                                        Old key stops <RelativeTime At="key.PreviousExpiresAt!.Value" />
+                                    </span>
+                                }
+                            }
+                        </td>
+                        <td class="key-actions">
+                            @if (key.RevokedAt is null)
+                            {
+                                <DropdownMenu Items="ActionsFor(key)">
+                                    <Trigger>
+                                        <IconButton Icon="IconName.Ellipsis" Label="@($"Actions for {key.Name}")"
+                                                    Variant="ButtonVariant.Ghost" @attributes="context" />
+                                    </Trigger>
+                                </DropdownMenu>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <CallFlint />
+</div>
+
+<div class="key-dialogs">
+@if (_dialog is { } dialog && _by is { } by)
+{
+    var target = TargetOf(dialog);
+    @switch (dialog.Action)
+    {
+        case KeyAction.Issue:
+            <IssueKeyDialog @key="dialog" By="by" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            break;
+        case KeyAction.Rename when target is not null:
+            <RenameKeyDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
+                             OnDone="CloseDialogAsync" />
+            break;
+        case KeyAction.Limit when target is not null:
+            <KeyLimitDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            break;
+        case KeyAction.Rotate when target is not null:
+            <RotateKeyDialog @key="dialog" By="by" Key="target.Key" OnChanged="ChangedAsync"
+                             OnDone="CloseDialogAsync" />
+            break;
+        case KeyAction.Revoke when target is not null:
+            <RevokeKeyDialog @key="dialog" By="by" Key="target.Key" LastUsedAt="target.LastUsedAt"
+                             OnChanged="ChangedAsync" OnDone="CloseDialogAsync" />
+            break;
+    }
+}
+</div>

@@ -1,0 +1,182 @@
+using Flint.Components.Ui.Foundations;
+using Flint.Components.Ui.Overlays;
+using Flint.Infrastructure.Authentication;
+using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Live;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Features.ApiKeys.Pages;
+
+/// <summary>
+/// The keys and what can be done with them. A change tells the other open pages of this instance, and requests bring
+/// the last use up to date, without touching what an open dialog holds.
+/// </summary>
+public sealed partial class ApiKeysPage : IDisposable
+{
+    private const string Topic = "api-keys";
+
+    private static readonly TimeSpan ChangeInterval = TimeSpan.FromMilliseconds(200);
+
+    // The last use is written every ten seconds, so a shorter wait would find nothing new
+    private static readonly TimeSpan UseInterval = ApiKeyUsageWriter.Interval;
+
+    private readonly CancellationTokenSource _left = new();
+
+    private readonly List<LiveRefresh> _live = [];
+
+    private Button? _issueButton;
+
+    private IReadOnlyList<ApiKeyOverview>? _keys;
+
+    private Caller? _by;
+
+    private PageDialog? _dialog;
+
+    private bool _failed;
+
+    private bool _isAsked;
+
+    private int _opened;
+
+    private int _loads;
+
+    [Inject]
+    private ApiKeyAdministration Keys { get; set; } = null!;
+
+    [Inject]
+    private ILiveFeed Feed { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    /// <summary>`issue` opens the dialog for a new key, which the command palette asks for.</summary>
+    [SupplyParameterFromQuery]
+    private string? Action { get; set; }
+
+    private DateTimeOffset Now => Time.GetUtcNow();
+
+    private int DefaultLimit => Limits.CurrentValue.RequestsPerMinute;
+
+    // Keys that work first, the newest first among each, as the list comes
+    private IEnumerable<ApiKeyOverview> Ordered => _keys!.OrderBy(overview => !overview.Key.IsActiveAt(Now));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _live.Add(Follow(Topic, ChangeInterval));
+        _live.Add(Follow(LiveTopics.Requests, UseInterval));
+
+        var authentication = await Authentication;
+        _by = authentication.User.Caller;
+
+        await LoadFirstAsync();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Action != "issue") return;
+
+        _isAsked = true;
+        if (_dialog is null) OpenDialog(KeyAction.Issue);
+    }
+
+    // Taken out of the address once used, so the palette can ask again. Not before: the first render comes earlier
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!_isAsked) return;
+
+        _isAsked = false;
+        var without = Navigation.GetUriWithQueryParameter("action", (string?)null);
+        Navigation.NavigateTo(without, replace: true);
+    }
+
+    private LiveRefresh Follow(string topic, TimeSpan interval) =>
+        new(Feed, Time, interval, ct => InvokeAsync(() => ReloadAsync(ct)), topic);
+
+    private async Task LoadFirstAsync()
+    {
+        _failed = false;
+
+        try
+        {
+            await ReloadAsync(_left.Token);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _failed = true;
+        }
+    }
+
+    // A list that was asked for later wins, whichever answers first
+    private async Task ReloadAsync(CancellationToken cancellationToken)
+    {
+        var load = ++_loads;
+        var keys = await Keys.ListAsync(cancellationToken);
+        if (load != _loads) return;
+
+        _keys = keys;
+        _failed = false;
+        StateHasChanged();
+    }
+
+    private async Task ChangedAsync()
+    {
+        Feed.Publish(new LiveUpdate(Topic));
+        await LoadFirstAsync();
+    }
+
+    private IReadOnlyList<DropdownMenuEntry> ActionsFor(ApiKey key)
+    {
+        var rename = Entry("Rename", IconName.Pencil, KeyAction.Rename, key);
+        var limit = Entry("Change limit", IconName.SlidersHorizontal, KeyAction.Limit, key);
+        var rotate = Entry("Rotate key", IconName.RotateCcw, KeyAction.Rotate, key) with
+        {
+            Disabled = !key.IsActiveAt(Now)
+        };
+        var revoke = Entry("Revoke key", IconName.Trash, KeyAction.Revoke, key) with
+        {
+            Destructive = true
+        };
+
+        return [rename, limit, rotate, new DropdownMenuSeparator(), revoke];
+    }
+
+    private DropdownMenuItem Entry(string text, IconName icon, KeyAction action, ApiKey key) =>
+        new(text, icon, OnSelect: EventCallback.Factory.Create(this, () => OpenDialog(action, key.Id)));
+
+    private void OpenDialog(KeyAction action, Guid keyId = default) =>
+        _dialog = new PageDialog(action, keyId, ++_opened);
+
+    private ApiKeyOverview? TargetOf(PageDialog dialog) =>
+        _keys?.FirstOrDefault(overview => overview.Key.Id == dialog.KeyId);
+
+    // A revoked key has no menu to return to, so focus goes to the page's action
+    private async Task CloseDialogAsync()
+    {
+        var wasRevoke = _dialog?.Action == KeyAction.Revoke;
+        var isRevoked = _dialog is { } dialog && TargetOf(dialog)?.Key.RevokedAt is not null;
+        _dialog = null;
+
+        if (wasRevoke && isRevoked && _issueButton is not null) await _issueButton.FocusAsync();
+    }
+
+    public void Dispose()
+    {
+        _live.ForEach(live => live.Dispose());
+        _left.Cancel();
+        _left.Dispose();
+    }
+
+    // Its number makes a dialog opened again a new one
+    private sealed record PageDialog(KeyAction Action, Guid KeyId, int Number);
+}

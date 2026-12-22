@@ -1,0 +1,49 @@
+@inherits ExistingKeyDialogBase
+
+<Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDialogClosedAsync"
+        Dismissible="!IsBusy">
+    <ChildContent>
+        <form id="rename-key" class="key-form" @onsubmit="RenameAsync" novalidate>
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
+            <FormField Label="Name" Required="true" Error="@ProblemOf("name")">
+                <Input @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
+            </FormField>
+            @if (Failure is not null)
+            {
+                <p class="key-failure" role="alert">@Failure</p>
+            }
+        </form>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Type="ButtonType.Submit" form="rename-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
+            Rename key
+        </Button>
+    </Footer>
+</Dialog>
+
+@code {
+    private string? _name;
+
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    private string? ChangedNote =>
+        Key.Name == Opened.Name
+            ? null
+            : $"Someone renamed it to {Key.Name} in the meantime.";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _name = Key.Name;
+    }
+
+    private Task RenameAsync() =>
+        RunAsync(async () =>
+        {
+            await Keys.RenameAsync(Key.Id, _name ?? "", By, CancellationToken.None);
+            Toasts.Show("Key renamed");
+            Close();
+        });
+}

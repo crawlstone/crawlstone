@@ -1,0 +1,140 @@
+.api-keys {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.key-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.key-table th,
+.key-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: var(--border-width) solid var(--border);
+    text-align: start;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.key-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    font-weight: 500;
+}
+
+.key-table tbody th {
+    font-weight: 500;
+}
+
+.key-name {
+    width: 25%;
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.key-table code,
+.key-table td ::deep .relative-time {
+    white-space: nowrap;
+}
+
+.key-table code {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+}
+
+.key-table tr[data-inactive] th,
+.key-table tr[data-inactive] td {
+    color: var(--muted-foreground);
+}
+
+.key-old {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+}
+
+.key-actions {
+    width: var(--space-12);
+    text-align: end;
+}
+
+/* A card per key on a phone */
+@media (max-width: 48rem) {
+    .key-table,
+    .key-table tbody,
+    .key-table tr,
+    .key-table th,
+    .key-table td {
+        display: block;
+    }
+
+    .key-table thead {
+        display: none;
+    }
+
+    .key-table tr {
+        position: relative;
+        margin-bottom: var(--space-3);
+        padding: var(--space-3);
+        border: var(--border-width) solid var(--border);
+        border-radius: var(--radius);
+    }
+
+    .key-table th,
+    .key-table td {
+        padding: var(--space-1) 0;
+        border: 0;
+    }
+
+    .key-table .key-name {
+        width: auto;
+        max-width: none;
+        padding-right: var(--space-12);
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .key-table td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        text-align: end;
+    }
+
+    .key-table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--muted-foreground);
+    }
+
+    .key-table .key-actions {
+        position: absolute;
+        top: var(--space-2);
+        right: var(--space-2);
+        width: auto;
+    }
+}
+
+.key-dialogs ::deep .key-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.key-dialogs ::deep .key-note {
+    margin: var(--space-2) 0 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+}
+
+.key-dialogs ::deep .key-failure {
+    margin: 0;
+    color: var(--destructive);
+    font-size: var(--text-sm);
+}

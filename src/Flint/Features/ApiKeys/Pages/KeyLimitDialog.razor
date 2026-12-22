@@ -1,0 +1,65 @@
+@using System.Globalization
+@using Microsoft.Extensions.Options
+@inherits ExistingKeyDialogBase
+
+<Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Close()" OnClosed="OnDone"
+        Dismissible="!IsBusy">
+    <ChildContent>
+        <form id="limit-key" class="key-form" @onsubmit="ChangeAsync" novalidate>
+            <KeyChanged Revoked="IsRevokedMeanwhile" Note="@ChangedNote" />
+            <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
+                       Description="@($"Leave empty for the default of {KeyWords.PerMinute(Default)}.")">
+                <Input @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
+            </FormField>
+            @if (Failure is not null)
+            {
+                <p class="key-failure" role="alert">@Failure</p>
+            }
+        </form>
+    </ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" Disabled="IsBusy" OnClick="Close">Cancel</Button>
+        <Button Type="ButtonType.Submit" form="limit-key" Loading="IsBusy" Disabled="IsRevokedMeanwhile">
+            Change limit
+        </Button>
+    </Footer>
+</Dialog>
+
+@code {
+    private string? _limit;
+
+    [Inject]
+    private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
+
+    [Inject]
+    private ToastService Toasts { get; set; } = null!;
+
+    private int Default => Limits.CurrentValue.RequestsPerMinute;
+
+    private string? ChangedNote =>
+        Key.RequestsPerMinute == Opened.RequestsPerMinute
+            ? null
+            : $"Someone changed the limit to {KeyWords.LimitOf(Key.RequestsPerMinute, Default)} in the meantime.";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        _limit = Key.RequestsPerMinute?.ToString(CultureInfo.CurrentCulture);
+    }
+
+    private async Task ChangeAsync()
+    {
+        if (!KeyLimit.TryParse(_limit, out var limit))
+        {
+            Refuse("requestsPerMinute", KeyLimit.NotANumber);
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            await Keys.ChangeLimitAsync(Key.Id, limit, By, CancellationToken.None);
+            Toasts.Show("Limit changed");
+            Close();
+        });
+    }
+}
