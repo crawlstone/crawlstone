@@ -109,12 +109,12 @@ internal sealed class BrowserRung(
             LongestAction: TimeSpan.FromSeconds(current.ActionTimeoutSeconds));
 
         var plan = new VisitPlan(request, profile.LanguagesOf(request), CreateAdmission(), limits);
+        var flood = PageFlood.Watch(lease.Context);
         var visit = await PageVisit.CreateAsync(lease, plan, clock);
         var loading = visit.LoadAsync(cancellationToken);
-        await Task.WhenAny(loading, visit.Crash);
-        if (!loading.IsCompleted) throw Crashed(request.Url);
-
-        return await loading;
+        await Task.WhenAny(loading, visit.Crash, flood.Passed);
+        if (loading.IsCompleted) return await loading;
+        throw visit.Crash.IsCompleted ? Crashed(request.Url) : Flooded(request.Url);
 
         // As the HTTP rung does; the gateway checks the address again when it dials
         Func<Uri, Task> CreateAdmission()
@@ -142,4 +142,9 @@ internal sealed class BrowserRung(
 
     private static FlintException Crashed(Uri url) =>
         new(new FlintError(ErrorCode.Unprocessable, $"The page of {url.IdnHost} crashed the browser's tab"));
+
+    private static FlintException Flooded(Uri url) =>
+        new(new FlintError(
+            ErrorCode.Unprocessable,
+            $"The page of {url.IdnHost} was ended: it writes or requests far more than a page needs"));
 }
