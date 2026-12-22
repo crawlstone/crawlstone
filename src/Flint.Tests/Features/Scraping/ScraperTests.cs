@@ -167,6 +167,49 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Has_No_Text_At_All_It_Is_No_Loss()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<body><canvas></canvas></body>"));
+
+        // Act
+        await ScrapeAsync(PageOf(site));
+        var result = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        result.Fetch.Cache.Should().Be(CacheStatus.Hit);
+        result.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Without_Its_Text_That_Is_Not_Stored_The_One_In_The_Cache_Stays()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.InTurn(
+            SiteAnswers.Html(Scraping.Page),
+            SiteAnswers.Html(Scraping.Lost)));
+
+        var fresh = PageOf(site) with
+        {
+            Cache = new CacheOptions
+            {
+                MaxAgeMs = 0,
+                Store = false
+            }
+        };
+
+        // Act
+        await ScrapeAsync(PageOf(site));
+        var lost = await ScrapeAsync(fresh);
+        var kept = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        lost.Warnings.Should().ContainSingle();
+        kept.Markdown.Should().Contain(Scraping.Text);
+        kept.Fetch.Cache.Should().Be(CacheStatus.Hit);
+    }
+
+    [Fact]
     public async Task Given_A_Selector_That_Finds_Nothing_The_Page_Stays_In_The_Cache()
     {
         // Arrange

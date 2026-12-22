@@ -44,6 +44,10 @@ internal static class PageJudge
             : PageVerdict.Ok;
     }
 
+    /// <summary>Whether the markup of a page has text, whatever the content makes of it.</summary>
+    public static bool HasText(FetchedPage page) =>
+        IsHtml(page) && HtmlOutline.Read(PageText.Decode(page.Body, page.DeclaredEncoding)).VisibleCharacters > 0;
+
     // Without a type a browser looks at the content, and markup starts with a tag
     private static bool IsHtml(FetchedPage page) =>
         MediaTypes.Of(page.ContentType) is null

@@ -84,7 +84,7 @@ internal sealed class PageSource(
         async Task RemoveAsync()
         {
             await page.Stored;
-            await cache.RemoveAsync(query);
+            await cache.RemoveAsync(query, page.Outcome.Page);
         }
     }
 

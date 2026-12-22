@@ -1,5 +1,5 @@
 using Flint.Features.Content;
-using Flint.Features.Fetching.Http;
+using Flint.Features.Fetching.Judging;
 using Flint.Features.Scraping.Caching;
 
 namespace Flint.Features.Scraping;
@@ -11,14 +11,16 @@ internal static class MissingText
 
     public static bool IsIn(ScrapeRequest request, ObtainedPage obtained, PageContent content)
     {
-        var page = obtained.Outcome.Page;
-        var isPage = page is { StatusCode: >= 200 and < 300, Body.Length: > 0 } && MediaTypes.IsHtml(page.ContentType);
+        if (content.Markdown is not { } markdown || !string.IsNullOrWhiteSpace(markdown)) return false;
 
         // A caller's own selectors may well leave nothing
-        var isWhole = request.Content is { Include.Count: 0, Exclude.Count: 0 };
+        if (request.Content is not { Include.Count: 0, Exclude.Count: 0 }) return false;
 
-        // Any other fetch has said already what is wrong
-        return isPage && isWhole && obtained.IsFound && content.Markdown is { } text && string.IsNullOrWhiteSpace(text);
+        // A fetch that found no page has mostly said why
+        var isUntold = obtained.IsFound || obtained.Outcome.Warnings.Count == 0;
+        var page = obtained.Outcome.Page;
+
+        return isUntold && page.StatusCode is >= 200 and < 300 && PageJudge.HasText(page);
     }
 
     public static IReadOnlyList<string> WarningsOf(ScrapeRequest request, ObtainedPage obtained, PageContent content) =>

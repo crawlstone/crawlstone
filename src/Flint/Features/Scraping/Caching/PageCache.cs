@@ -65,14 +65,14 @@ internal sealed class PageCache(
         }
     }
 
-    /// <summary>Drops the page with its body, never throwing.</summary>
-    public async Task RemoveAsync(PageQuery query)
+    /// <summary>Drops this very page, not one another request has stored in its place; never throwing.</summary>
+    public async Task RemoveAsync(PageQuery query, FetchedPage page)
     {
         using var limit = new CancellationTokenSource(WriteLimit, clock.Provider);
 
         try
         {
-            await DeleteAsync(query, limit.Token);
+            await DeleteAsync(query, page, limit.Token);
         }
         catch (Exception exception)
         {
@@ -80,13 +80,16 @@ internal sealed class PageCache(
         }
     }
 
-    private async Task DeleteAsync(PageQuery query, CancellationToken cancellationToken)
+    private async Task DeleteAsync(PageQuery query, FetchedPage page, CancellationToken cancellationToken)
     {
         await using var session = store.LightweightSession();
         await LockAsync(session, query.CacheId, cancellationToken);
 
         var entry = await session.LoadAsync<CachedPage>(query.CacheId, cancellationToken);
         if (entry is null) return;
+
+        var body = await ReadBodyAsync(entry, cancellationToken);
+        if (body is not null && !body.AsSpan().SequenceEqual(page.Body)) return;
 
         await blobs.DeleteAsync(session, entry.BodyBlob, cancellationToken);
         session.Delete(entry);
