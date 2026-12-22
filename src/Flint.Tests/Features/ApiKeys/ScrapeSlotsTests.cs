@@ -129,6 +129,7 @@ public sealed class ScrapeSlotsTests : UnitTestBase, IDisposable
         newer.IsCompleted.Should().BeFalse();
     }
 
+    // The newcomer is refused only while the waiting one still waits
     [Fact]
     public async Task Given_A_Lowered_Limit_A_Waiting_Scrape_Starts_Once_The_Running_Ones_Fit_It()
     {
@@ -141,12 +142,13 @@ public sealed class ScrapeSlotsTests : UnitTestBase, IDisposable
 
         // Act
         first.Dispose();
-        var startedEarly = waiting.IsCompleted;
+        var newcomer = _slots.EnterAsync(Ct);
         second.Dispose();
         using var started = await waiting.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+        var exception = await Record.ExceptionAsync(() => newcomer);
 
         // Assert
-        startedEarly.Should().BeFalse();
+        exception.Assert.Refused(ErrorCode.RateLimited);
     }
 
     [Fact]
