@@ -54,16 +54,32 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Gives up what waits, and removes the lane.</summary>
-    public async Task DropAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Gives up what waits but the end, which only a job of Firecrawl's facade tells of a cancel. Without one the lane
+    /// goes too. Whether there is one.
+    /// </summary>
+    public async Task<bool> DropAsync(CancellationToken cancellationToken)
     {
         await GiveUpAsync(
-            delivery => delivery.JobId == Lane.Id && delivery.State == WebhookDeliveryState.Pending,
+            delivery => delivery.JobId == Lane.Id
+                && delivery.State == WebhookDeliveryState.Pending
+                && delivery.Event != WebhookEvent.Completed,
             Cancelled,
             cancellationToken);
 
-        session.Delete<WebhookLane>(Lane.Id);
+        var hasEnd = await session
+            .Query<WebhookDelivery>()
+            .AnyAsync(
+                delivery => delivery.JobId == Lane.Id
+                    && delivery.State == WebhookDeliveryState.Pending
+                    && delivery.Event == WebhookEvent.Completed,
+                cancellationToken);
+
+        if (hasEnd) session.Store(Lane.Dropped());
+        else session.Delete<WebhookLane>(Lane.Id);
         await session.SaveChangesAsync(cancellationToken);
+
+        return hasEnd;
     }
 
     public async Task TakeAsync(Guid hold, DateTimeOffset until, CancellationToken cancellationToken)

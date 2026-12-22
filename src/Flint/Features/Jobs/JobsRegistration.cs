@@ -32,6 +32,7 @@ public static class JobsRegistration
             services.AddSingleton<HostPace>();
             services.AddSingleton<JobSweep>();
             services.AddSingleton<JobReader>();
+            services.AddSingleton<OpenJobs>();
             services.AddSingleton<PageSlots>();
             services.AddSingleton<SlowShare>();
             services.AddSingleton<PageStarts>();
@@ -42,6 +43,7 @@ public static class JobsRegistration
             services.AddSingleton<SitemapReader>();
             services.AddSingleton<JobChanges>();
             services.AddSingleton<JobStarter>();
+            services.AddSingleton<BatchAppender>();
             services.AddSingleton<JobRequests>();
             services.AddSingleton<JobCanceller>();
             services.AddSingleton<WebhookLanes>();

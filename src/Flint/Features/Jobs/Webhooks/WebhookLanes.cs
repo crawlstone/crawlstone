@@ -43,9 +43,12 @@ internal sealed class WebhookLanes(
 
         if (change.Lane.IsCancelled)
         {
-            await change.DropAsync(cancellationToken);
+            var hasEnd = await change.DropAsync(cancellationToken);
             Report(jobId, change.Loss);
-            return null;
+
+            return hasEnd
+                ? await TakeAsync(jobId, cancellationToken)
+                : null;
         }
 
         // Before its deliveries, which are all there once it has ended

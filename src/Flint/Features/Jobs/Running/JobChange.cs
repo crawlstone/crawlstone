@@ -33,11 +33,12 @@ public sealed class JobChange(
     public bool CallsSender => _dropsDeliveries || _deliveries.Count > 0;
 
     /// <summary>Tells the webhook of these events from now on, the start first.</summary>
-    public void ReportTo(JobWebhook webhook)
+    public void ReportTo(JobWebhook webhook, JobFacade facade)
     {
         Progress = Progress with
         {
-            WebhookEvents = [.. webhook.Events.Distinct()]
+            WebhookEvents = [.. webhook.Events.Distinct()],
+            TellsOfCancel = facade is JobFacade.Compat
         };
 
         var lane = new WebhookLane
@@ -115,8 +116,8 @@ public sealed class JobChange(
     }
 
     /// <summary>
-    /// The webhook hears nothing of it, since a caller who cancels knows, and nothing more of what waits: it may be the
-    /// wrong receiver. Takes the lock of the job's lane too.
+    /// The webhook hears nothing more of what waits: it may be the wrong receiver. Nor of the cancel, since whoever
+    /// cancels knows, unless the job came through Firecrawl's facade. Takes the lock of the job's lane too.
     /// </summary>
     public void Cancel(string by)
     {
@@ -130,6 +131,7 @@ public sealed class JobChange(
             ExpiresAt: ExpiresAt));
 
         if (Progress.WebhookEvents.Count > 0) DropDeliveries();
+        if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
     }
 
     // What is on its way still gets its answer

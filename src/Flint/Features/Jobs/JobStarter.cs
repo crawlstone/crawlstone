@@ -36,7 +36,8 @@ public sealed class JobStarter(
             await EnsureAllowedAsync(request.Webhook, cancellationToken);
 
             var batch = new NewJob(ids.New(), started, urls.Pages, request.Webhook, caller.Name);
-            var job = await StartAsync(batch, FingerprintOf(request, batch, caller, key), cancellationToken);
+            var fingerprint = FingerprintOf(request, batch, caller, key);
+            var job = await StartAsync(batch, fingerprint, key is { IsGuess: true }, cancellationToken);
             entry.Succeed([]);
 
             return job with
@@ -64,7 +65,8 @@ public sealed class JobStarter(
 
             var start = new JobAddress(crawl.Url, CrawlAddress.KeyOf(crawl.Url, crawl));
             var job = new NewJob(ids.New(), started, [start], crawl.Webhook, caller.Name);
-            var reference = await StartAsync(job, FingerprintOf(request, job, caller, key), cancellationToken);
+            var fingerprint = FingerprintOf(request, job, caller, key);
+            var reference = await StartAsync(job, fingerprint, key is { IsGuess: true }, cancellationToken);
             entry.Succeed([]);
 
             return reference;
@@ -77,10 +79,10 @@ public sealed class JobStarter(
     }
 
     private async Task<JobReference> StartAsync(
-        NewJob job, JobStartFingerprint? fingerprint, CancellationToken cancellationToken)
+        NewJob job, JobStartFingerprint? fingerprint, bool isGuess, CancellationToken cancellationToken)
     {
         await using var session = changes.Open(job.StartedBy);
-        var earlier = await FindEarlierAsync(session, fingerprint, cancellationToken);
+        var earlier = await FindEarlierAsync(session, fingerprint, isGuess, cancellationToken);
         if (earlier is not null) return ReferenceOf(earlier);
 
         var change = changes.Start(session, job.Id);
@@ -92,7 +94,7 @@ public sealed class JobStarter(
         }
 
         // Told with the pages there are, and before any of them goes out
-        if (job.Webhook is { } webhook) change.ReportTo(webhook);
+        if (job.Webhook is { } webhook) change.ReportTo(webhook, job.Event.Facade);
 
         if (job.Pages.Count == 0) change.Fail(NothingToScrape);
         else await change.AdvanceAsync(JobRequests.ConcurrencyOf(job.Event.Request), cancellationToken);
@@ -104,7 +106,7 @@ public sealed class JobStarter(
 
     // Two equal requests at the same time: the lock lets the second one see the job of the first
     private async Task<Job?> FindEarlierAsync(
-        IDocumentSession session, JobStartFingerprint? fingerprint, CancellationToken cancellationToken)
+        IDocumentSession session, JobStartFingerprint? fingerprint, bool isGuess, CancellationToken cancellationToken)
     {
         if (fingerprint is null) return null;
 
@@ -119,7 +121,11 @@ public sealed class JobStarter(
 
         if (known.BodyHash != fingerprint.BodyHash) throw Conflict();
 
-        return await session.LoadAsync<Job>(known.JobId, cancellationToken);
+        var earlier = await session.LoadAsync<Job>(known.JobId, cancellationToken);
+        if (!isGuess || earlier is not { Status: JobStatus.Cancelled }) return earlier;
+
+        session.Store(fingerprint);
+        return null;
     }
 
     private JobStartFingerprint? FingerprintOf<TRequest>(
@@ -129,7 +135,7 @@ public sealed class JobStarter(
             : new JobStartFingerprint
             {
                 Id = key.IdFor(caller, job.Event.Kind),
-                BodyHash = JobStartKey.BodyHashOf(request),
+                BodyHash = key.BodyHash ?? JobStartKey.BodyHashOf(request),
                 JobId = job.Id,
                 ExpiresAt = time.GetUtcNow() + key.Lifetime
             };

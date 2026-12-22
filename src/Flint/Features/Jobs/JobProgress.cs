@@ -29,6 +29,9 @@ public sealed record JobProgress
     // What its webhook wants to hear of; none without one
     public IReadOnlyList<WebhookEvent> WebhookEvents { get; init; } = [];
 
+    // Firecrawl tells a webhook of every end, a cancelled one too
+    public bool TellsOfCancel { get; init; }
+
     // How many events its webhook has got or will get
     public int WebhookCount { get; init; }
 

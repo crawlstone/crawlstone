@@ -22,7 +22,7 @@ public sealed record WebhookLane
 
     public DateTimeOffset? RestsUntil { get; init; }
 
-    // Whoever takes the lane next gives up what waits, instead of sending it
+    // Whoever takes the lane next gives up what waits instead of sending it, all but the job's end
     public bool IsCancelled { get; init; }
 
     /// <summary>
@@ -38,6 +38,12 @@ public sealed record WebhookLane
         {
             Hold = hold,
             HeldUntil = until
+        };
+
+    public WebhookLane Dropped() =>
+        this with
+        {
+            IsCancelled = false
         };
 
     public WebhookLane Released() =>

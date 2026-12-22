@@ -47,16 +47,20 @@ internal sealed class WebhookBodies(
         Job job, JobWebhook webhook, WebhookDelivery delivery, JobPage? page, CancellationToken cancellationToken)
     {
         var kind = job.Kind is JobKind.Crawl ? "crawl" : "batch_scrape";
-        var error = delivery.Event is WebhookEvent.Failed ? job.Error : page?.Error;
+
+        // Firecrawl has one event for every end; how it came is in the job's status
+        var told = delivery.Event is WebhookEvent.Failed
+            ? WebhookEvent.Completed
+            : delivery.Event;
 
         return new CompatWebhookBody(
-            Success: error is null,
-            Type: $"{kind}.{NameOf(delivery.Event)}",
+            Success: page?.Error is null,
+            Type: $"{kind}.{NameOf(told)}",
             Id: job.Id,
             WebhookId: delivery.Id,
             Data: page is null ? [] : await DocumentsOfAsync(page, cancellationToken),
             Metadata: webhook.Metadata,
-            Error: error);
+            Error: page?.Error);
     }
 
     private async Task<IReadOnlyList<object>> DocumentsOfAsync(JobPage page, CancellationToken cancellationToken)
