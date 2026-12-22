@@ -244,4 +244,32 @@ public class JobsPageTests : JobsPageTestBase
             Timeouts.Render);
         Jobs.Asked.Should().ContainSingle();
     }
+
+    [Fact]
+    public async Task Given_A_Running_Job_Its_Row_Moves_Without_The_List_Loading_Again()
+    {
+        // Arrange
+        Jobs.Rows.Add(JobRows.Crawl);
+        var cut = Render<JobsPage>();
+        cut.WaitForElement(".job-link");
+        Jobs.Rows[0] = JobRows.Crawl with
+        {
+            Status = JobStatus.Completed,
+            Done = 128
+        };
+
+        // Act
+        await cut.InvokeAsync(() =>
+        {
+            Feed.Publish(new LiveUpdate(LiveTopics.Jobs));
+            Clock.Advance(TimeSpan.FromMilliseconds(500));
+        });
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.Find("[role=progressbar]").GetAttribute("aria-valuetext").Should().Be("128 of 128"),
+            Timeouts.Render);
+        cut.Find("tbody").TextContent.Should().Contain("Completed");
+        Jobs.Asked.Should().ContainSingle();
+    }
 }

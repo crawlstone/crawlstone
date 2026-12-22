@@ -64,7 +64,9 @@ public sealed partial class JobsPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _rows = new LiveRows<JobRow>(Feed, Time, LiveTopics.Jobs, InvokeAsync, StateHasChanged);
+        _rows = new LiveRows<JobRow>(
+            Feed, Time, LiveTopics.Jobs, InvokeAsync, StateHasChanged,
+            new RowRefresh<JobRow>(job => job.Id, Jobs.ReadAsync));
         ShowFiltered();
 
         try

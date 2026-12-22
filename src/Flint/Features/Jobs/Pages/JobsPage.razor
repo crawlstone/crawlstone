@@ -27,7 +27,7 @@
     </div>
 
     <div class="job-table" @ref="_tableBox">
-        <DataTable TItem="JobRow" ItemsProvider="_rows.Provider" Label="Jobs">
+        <DataTable TItem="JobRow" ItemsProvider="_rows.Provider" Live="_rows" Label="Jobs">
             <Columns>
                 <DataTableColumn TItem="JobRow" Title="Job">
                     <Template Context="job">

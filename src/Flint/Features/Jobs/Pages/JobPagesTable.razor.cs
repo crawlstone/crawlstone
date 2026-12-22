@@ -60,7 +60,9 @@ public sealed partial class JobPagesTable : IAsyncDisposable
 
     protected override void OnInitialized()
     {
-        _rows = new LiveRows<JobPageRow>(Feed, Time, LiveTopics.Job(JobId), InvokeAsync, StateHasChanged);
+        _rows = new LiveRows<JobPageRow>(
+            Feed, Time, LiveTopics.Job(JobId), InvokeAsync, StateHasChanged,
+            new RowRefresh<JobPageRow>(row => row.Id, (ids, ct) => Detail.ReadPagesAsync(JobId, ids, ct)));
         ShowState();
     }
 

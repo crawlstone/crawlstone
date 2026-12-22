@@ -12,8 +12,8 @@
     </div>
 
     <div class="job-pages-table" @ref="_tableBox">
-        <DataTable @key="_rows" TItem="JobPageRow" ItemsProvider="_rows.Provider" Label="Pages"
-                   Density="DataTableDensity.Compact">
+        <DataTable @key="_rows" TItem="JobPageRow" ItemsProvider="_rows.Provider" Live="_rows"
+                   Label="Pages" Density="DataTableDensity.Compact">
             <Columns>
                 <DataTableColumn TItem="JobPageRow" Title="Address">
                     <Template Context="row">

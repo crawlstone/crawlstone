@@ -75,7 +75,7 @@ public sealed class StubJobDetail : IJobDetail
 
     public Task<IReadOnlyList<JobPageRow>> ReadPagesAsync(
         Guid jobId, IReadOnlyCollection<Guid> pageIds, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<JobPageRow>>([]);
+        Task.FromResult<IReadOnlyList<JobPageRow>>([.. Pages.Where(page => pageIds.Contains(page.Id))]);
 
     public Task<JobPageContent?> ReadPageAsync(Guid jobId, Guid pageId, CancellationToken cancellationToken)
     {
