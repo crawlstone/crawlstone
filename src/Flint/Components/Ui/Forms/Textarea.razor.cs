@@ -31,6 +31,4 @@ public partial class Textarea
     /// nothing, so a page calls it once the render that shows the field is done.
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
-
-    private Task HandleInputAsync(ChangeEventArgs args) => ChangeValueAsync(args.Value as string);
 }

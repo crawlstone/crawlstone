@@ -155,9 +155,9 @@ public partial class Combobox<TItem> : IAsyncDisposable
     }
 
     // Typing opens the list on what matches, with no option active yet, as the APG example does
-    private async Task OnInputAsync(ChangeEventArgs args)
+    private async Task OnInputAsync(string text)
     {
-        await ChangeInputValueAsync(args.Value as string ?? "");
+        await ChangeInputValueAsync(text);
         await ChangeOpenAsync(true);
     }
 

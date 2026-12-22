@@ -97,8 +97,6 @@ public partial class CommandPalette() : ModalBase("command-palette")
     }
 
     // Typing filters the commands and makes the first one that matches active, as cmdk does
-    private Task OnInputAsync(ChangeEventArgs args) => ChangeQueryAsync(args.Value as string ?? "");
-
     private async Task ChangeQueryAsync(string query)
     {
         _moved = null;

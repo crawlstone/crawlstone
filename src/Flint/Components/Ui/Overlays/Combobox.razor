@@ -8,7 +8,9 @@
            id="@ControlId"
            type="text"
            role="combobox"
-           value="@Text"
+           @bind:get="Text"
+           @bind:set="OnInputAsync"
+           @bind:event="oninput"
            placeholder="@Placeholder"
            autocomplete="off"
            disabled="@IsDisabled"
@@ -21,7 +23,6 @@
            aria-expanded="@Expanded"
            aria-controls="@_listId"
            aria-activedescendant="@ActiveId"
-           @oninput="OnInputAsync"
            @onkeydown="OnKeyDownAsync"
            @onfocusout="OnFocusOutAsync" />
     @* A pressed chevron keeps focus in the field, so the list stays open under the pointer *@

@@ -25,7 +25,9 @@
                    class="command-palette-input"
                    type="text"
                    role="combobox"
-                   value="@Query"
+                   @bind:get="Query"
+                   @bind:set="ChangeQueryAsync"
+                   @bind:event="oninput"
                    placeholder="@PlaceholderText"
                    autocomplete="off"
                    spellcheck="false"
@@ -35,7 +37,6 @@
                    aria-expanded="true"
                    aria-controls="@ListId"
                    aria-activedescendant="@OptionIdOf(active)"
-                   @oninput="OnInputAsync"
                    @onkeydown="OnKeyDownAsync" />
             <Kbd aria-hidden="true">Esc</Kbd>
         </div>
