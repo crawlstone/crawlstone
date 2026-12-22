@@ -68,7 +68,8 @@ public class UnknownApiRouteTests(AppFixture fixture) : TestBase(fixture)
         // Assert
         result.Context.Response.StatusCode.Should().Be(415);
         var body = await result.ReadAsTextAsync();
-        body.Should().Contain("\"code\":\"invalid_request\"").And.Contain("\"status\":415");
+        body.Should().Contain("\"code\":\"invalid_request\"");
+        body.Should().Contain("\"status\":415");
     }
 
     [Theory]

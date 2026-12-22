@@ -37,7 +37,8 @@ public static class UnknownRoutes
     }
 
     // Each once and sorted, so the `Allow` of a path is always the same
-    internal static IReadOnlyList<string> MethodsOf(IEnumerable<RouteEndpoint> routes, string prefix, PathString path) =>
+    internal static IReadOnlyList<string> MethodsOf(
+        IEnumerable<RouteEndpoint> routes, string prefix, PathString path) =>
     [
         .. MatchingRoutes(routes, prefix, path)
             .SelectMany(endpoint => endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
@@ -46,14 +47,13 @@ public static class UnknownRoutes
     ];
 
     // The route is there and takes the method, but it was passed over for what the body is said to be
-    internal static bool IsOtherContentType(
-        IEnumerable<RouteEndpoint> routes, string prefix, PathString path, string method, string? contentType)
+    private static bool IsOtherContentType(IEnumerable<RouteEndpoint> routes, string prefix, HttpRequest request)
     {
-        var taking = MatchingRoutes(routes, prefix, path)
-            .Where(endpoint => Takes(endpoint, method))
+        var taking = MatchingRoutes(routes, prefix, request.Path)
+            .Where(endpoint => Takes(endpoint, request.Method))
             .ToList();
 
-        return taking.Count > 0 && !taking.Any(endpoint => Reads(endpoint, contentType));
+        return taking.Count > 0 && !taking.Any(endpoint => Reads(endpoint, request.ContentType));
     }
 
     // The error handling writes the body
@@ -68,9 +68,7 @@ public static class UnknownRoutes
             return TypedResults.StatusCode(StatusCodes.Status405MethodNotAllowed);
         }
 
-        var isOtherType = IsOtherContentType(routes, prefix, request.Path, request.Method, request.ContentType);
-
-        return TypedResults.StatusCode(isOtherType
+        return TypedResults.StatusCode(IsOtherContentType(routes, prefix, request)
             ? StatusCodes.Status415UnsupportedMediaType
             : StatusCodes.Status404NotFound);
     }
