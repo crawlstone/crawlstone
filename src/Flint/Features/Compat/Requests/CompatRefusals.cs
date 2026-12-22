@@ -48,6 +48,9 @@ internal static class CompatRefusals
         return new FlintException(error, inner);
     }
 
+    /// <summary>What the caller calls a field of the scraper.</summary>
+    public static string NameOf(string field) => Names.GetValueOrDefault(field, field);
+
     /// <summary>A refusal of the scraper in the caller's own words.</summary>
     public static FlintException Translate(FlintException refusal)
     {
@@ -58,7 +61,7 @@ internal static class CompatRefusals
         {
             Message = Translate(error.Message),
             Details = details.ToDictionary(
-                field => Names.GetValueOrDefault(field.Key, field.Key),
+                field => NameOf(field.Key),
                 field => field.Value.Select(Translate).ToArray())
         };
 

@@ -25,7 +25,7 @@ internal sealed class CompatSearcher(ISearcher searcher, CompatSearchMapper mapp
             var search = await mapper.MapAsync(sent, cancellationToken);
             var result = await CompatRefusals.Translated(
                 () => searcher.SearchAsync(search.Request, caller, cancellationToken));
-            var answer = new CompatSearchResults(new CompatDocuments(request)).Of(ids.New(), result, search);
+            var answer = new CompatSearchResults(new CompatDocuments(request.Origin)).Of(ids.New(), result, search);
             entry.Succeed([.. search.Warnings, .. result.Warnings]);
 
             return answer;

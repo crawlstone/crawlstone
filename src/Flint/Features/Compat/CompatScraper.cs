@@ -23,7 +23,7 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
             // The scraper describes it whole, but never sees one that is refused before
             entry.Describe(url, NoOptions);
 
-            return await ScrapeAsync(sent, url, new CompatDocuments(request), caller, cancellationToken);
+            return await ScrapeAsync(sent, url, new CompatDocuments(request.Origin), caller, cancellationToken);
         });
     }
 

@@ -22,12 +22,12 @@ public abstract class ContractTestBase(ContractFixture fixture) : TestBase(fixtu
 
     protected SiteHost Site() => Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Page));
 
-    protected async Task<FirecrawlClient> ClientAsync(int? requestsPerMinute = null)
+    protected async Task<FirecrawlClient> ClientAsync(int? requestsPerMinute = null, string? keyName = null)
     {
         var member = new Caller(CallerKind.User, null, "Anna Gruber");
         var issued = await Host.Services
             .GetRequiredService<ApiKeyAdministration>()
-            .IssueAsync(new IssueApiKey(Scraping.Text, requestsPerMinute), member, Ct);
+            .IssueAsync(new IssueApiKey(keyName ?? Scraping.Text, requestsPerMinute), member, Ct);
 
         return ClientWith(issued.Secret.Reveal());
     }

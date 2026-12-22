@@ -1,5 +1,8 @@
+using System.Security.Claims;
 using Flint.Features.ApiKeys;
 using Flint.Features.Compat.Responses;
+using Flint.Features.Jobs;
+using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -7,18 +10,26 @@ using Wolverine.Http;
 
 namespace Flint.Features.Compat;
 
+/// <summary>The open pages of the calling key's jobs, which is what Firecrawl calls a job here.</summary>
 public static class GetQueueStatusEndpoint
 {
     public const string Route = "/v2/team/queue-status";
 
-    // There are no jobs yet, so none waits
     [Authorize(Policies.Api)]
     [WolverineGet(Route)]
-    public static CompatQueueStatus Get(IOptionsMonitor<LimitsOptions> limits) =>
-        new(
-            JobsInQueue: 0,
-            ActiveJobsInQueue: 0,
-            WaitingJobsInQueue: 0,
+    public static async Task<CompatQueueStatus> Get(
+        ClaimsPrincipal user, OpenJobs jobs, IOptionsMonitor<LimitsOptions> limits,
+        CancellationToken cancellationToken)
+    {
+        var open = await jobs.ListAsync(user.Caller, cancellationToken);
+        var active = open.Sum(job => job.Active);
+        var waiting = open.Sum(job => job.Waiting);
+
+        return new CompatQueueStatus(
+            JobsInQueue: active + waiting,
+            ActiveJobsInQueue: active,
+            WaitingJobsInQueue: waiting,
             MaxConcurrency: limits.CurrentValue.ConcurrentScrapes
         );
+    }
 }

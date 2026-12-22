@@ -59,20 +59,6 @@ public class ErrorContractTests(ContractFixture fixture) : ContractTestBase(fixt
     }
 
     [Fact]
-    public async Task Given_A_Call_Flint_Does_Not_Support_The_Sdk_Throws_Once()
-    {
-        // Arrange
-        var client = await ClientAsync();
-
-        // Act
-        var failure = await Record.ExceptionAsync(() => client.StartCrawlAsync("https://example.org", null, Ct));
-
-        // Assert
-        failure.Assert.Failed<FirecrawlException>(404, "NOT_FOUND");
-        Calls.Attempts.Should().Be(1);
-    }
-
-    [Fact]
     public async Task Given_A_Site_That_Cannot_Be_Reached_The_Sdk_Does_Not_Repeat_The_Fetch()
     {
         // Arrange

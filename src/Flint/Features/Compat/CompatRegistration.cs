@@ -1,4 +1,5 @@
 using Flint.Features.Compat.Requests;
+using Flint.Features.Jobs.Webhooks;
 
 namespace Flint.Features.Compat;
 
@@ -14,6 +15,16 @@ public static class CompatRegistration
             services.AddSingleton<CompatSearchMapper>();
             services.AddSingleton<ICompatSearcher, CompatSearcher>();
             services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();
+            services.AddSingleton<PublicAddress>();
+            services.AddSingleton<CompatJobMapper>();
+            services.AddSingleton<ICompatJobs, CompatJobs>();
+            services.AddSingleton<ICompatJobStarter, CompatJobStarter>();
+            services.AddSingleton<IWebhookDocuments, CompatWebhookDocuments>();
+            services
+                .AddOptions<PublicAddressOptions>()
+                .BindConfiguration(PublicAddressOptions.Section)
+                .Validate(options => options.IsValid, "Flint:PublicUrl must be an http or https address.")
+                .ValidateOnStart();
 
             return services;
         }

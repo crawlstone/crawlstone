@@ -3,7 +3,6 @@ using Flint.Features.Compat.Responses;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Compat.Support;
-using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Compat.Responses;
 
@@ -77,17 +76,18 @@ public class CompatDocumentsTests : UnitTestBase
         document.Metadata["statusCode"].Should().Be(status);
     }
 
-    private CompatDocument DocumentOf(ScrapeResult result)
+    [Fact]
+    public void Given_No_Result_The_Document_Has_The_Address_Alone()
     {
-        var context = new DefaultHttpContext
-        {
-            Request =
-            {
-                Scheme = "https",
-                Host = new HostString("flint.example", 8443)
-            }
-        };
+        // Act
+        var document = CompatDocuments.WithoutResult("https://shop.example/a");
 
-        return new CompatDocuments(context.Request).Of(result, result.Url.OriginalString, []);
+        // Assert
+        document.Metadata.Should().ContainSingle();
+        document.Metadata["sourceURL"].Should().Be("https://shop.example/a");
+        document.Markdown.Should().BeNull();
     }
+
+    private static CompatDocument DocumentOf(ScrapeResult result) =>
+        new CompatDocuments("https://flint.example:8443").Of(result, result.Url.OriginalString, []);
 }

@@ -10,13 +10,10 @@ namespace Flint.Tests.Features.Compat;
 public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fixture)
 {
     [Theory]
-    [InlineData("POST", "/v2/crawl")]
-    [InlineData("POST", "/v2/batch/scrape")]
+    [InlineData("POST", "/v2/crawl/params-preview")]
     [InlineData("POST", "/v2/extract")]
     [InlineData("POST", "/v2/parse")]
-    [InlineData("GET", "/v2/crawl/active")]
     [InlineData("GET", "/v2/scrape/0197f0a0-0000-7000-8000-000000000000")]
-    [InlineData("DELETE", "/v2/crawl/0197f0a0-0000-7000-8000-000000000000")]
     [InlineData("PATCH", "/v2/monitor/1")]
     [InlineData("GET", "/v2/test/status/none")]
     [InlineData("GET", "/V2/nothing")]
@@ -36,6 +33,9 @@ public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fi
     [InlineData("DELETE", PostCompatScrapeEndpoint.Route)]
     [InlineData("POST", GetConcurrencyEndpoint.Route)]
     [InlineData("POST", "/V2/Team/credit-usage/")]
+    [InlineData("GET", "/v2/crawl")]
+    [InlineData("POST", "/v2/crawl/active")]
+    [InlineData("PUT", "/v2/batch/scrape/0197f0a0-0000-7000-8000-000000000000")]
     public async Task Given_A_Method_The_Route_Does_Not_Take_The_Answer_Is_405(string method, string url)
     {
         // Act
