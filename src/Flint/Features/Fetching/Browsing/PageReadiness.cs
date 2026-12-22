@@ -63,7 +63,12 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           };
 
           const boxOf = element => Element.prototype.getBoundingClientRect.call(element);
-          const hasRoom = element => boxOf(element).width * boxOf(element).height > 0;
+          const innerTextOf = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText').get;
+          // The text of a component is none of the page around it
+          const hasWords = element =>
+            innerTextOf.call(element).trim() !== ''
+            || !!element.shadowRoot
+            || [...Element.prototype.querySelectorAll.call(element, '*:not(form)')].some(inside => inside.shadowRoot);
           const isPinned = element => {
             const box = boxOf(element);
             return getComputedStyle(element).position === 'fixed'
@@ -87,9 +92,9 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               || (!inMain && isNamedFrame(element)))
             && !element.querySelector(mains);
 
-          const isFormOfFrame = form => {
+          const isFormOfFrame = (form, inMain) => {
             const names = (Element.prototype.getAttribute.call(form, 'class') ?? '').split(/\s+/);
-            return is(form, menus) || isPinned(form) || names.some(name => consentName.test(name));
+            return is(form, menus) || isPinned(form) || (!inMain && names.some(name => consentName.test(name)));
           };
 
           // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
@@ -100,8 +105,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               const [node, inMain, inLink] = waiting.pop();
               if (isForm(node)) {
                 if (!isShown(node)) continue;
-                if (isFormOfFrame(node)) {
-                  own.hasFrame ||= hasRoom(node);
+                if (isFormOfFrame(node, inMain)) {
+                  own.hasFrame ||= hasWords(node);
                   continue;
                 }
                 (inMain ? own.inMain : own.beside).push(node);
@@ -117,7 +122,7 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               if (node.nodeType === Node.ELEMENT_NODE) {
                 if (node.matches(silent) || !isShown(node)) continue;
                 if (isFrame(node, inMain)) {
-                  own.hasFrame ||= hasRoom(node);
+                  own.hasFrame ||= hasWords(node);
                   continue;
                 }
               }
@@ -219,7 +224,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           const isPicture = element =>
             element.localName === 'img' && /^https?:/.test(element.src) && !isTiny(element);
           const offered = own.hasMain ? offers : `${heads}, ${fields}, table`;
-          const hasForm = own.beside.some(element => is(element, fields) && isShown(element));
+          const hasForm = own.beside
+            .some(element => is(element, fields) && !element.closest('[role="search"]') && isShown(element));
           const hasContent = hasForm || parts.some(element =>
               (is(element, offered) && says(element)) || (is(element, pictures) && isLarge(element)))
             || parts.filter(isPicture).length > 1;

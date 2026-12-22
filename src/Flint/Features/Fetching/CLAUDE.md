@@ -28,6 +28,8 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   running text beside menus, header, footer, dialogs and what is pinned; links beside `main` are a menu. A test page of one
   sentence with a script takes all of `MaxSettleMs`: give it a heading, a link or a button, and beside a menu inside `main`.
 - A picture from a `data:` address is no content: sites lay an empty one over the page or in the place of a later one.
+- A server can leave parts to the script: `HalfWritten` sends a page to Chrome whose data (`DataText`) is ten times what it
+  shows, or in which one component stands empty five times. A finished page brings its data too, so nothing less is a sign.
 - `PageWork` measures how much a page worked since it was asked last: whoever asks twice shortens the window.
 - Chrome has its sandbox in the container only with `deploy/chrome/seccomp.json`; as root, as in the VM's tests, never.
   `ChromeStarter` alone decides, and tests of it take `ScriptedChrome`.

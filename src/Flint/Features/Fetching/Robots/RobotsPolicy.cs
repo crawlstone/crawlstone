@@ -220,7 +220,15 @@ internal sealed class RobotsPolicy(
 
     private Reading ReadingOf(string id, HttpAnswer answer, bool isCarried, RobotsAccess access)
     {
-        if (answer.StatusCode is 429 or >= 500) return Failed(id, RefusedWith(answer.StatusCode), access);
+        if (answer.StatusCode is 429 or >= 500)
+        {
+            // Over a proxy it may be the proxy that refuses
+            var failure = isCarried
+                ? Unread($"answered {answer.StatusCode}")
+                : RefusedWith(answer.StatusCode);
+
+            return Failed(id, failure, access);
+        }
 
         // Postgres stores no NUL character, and a file with one is broken anyway
         var content = answer.IsSuccess

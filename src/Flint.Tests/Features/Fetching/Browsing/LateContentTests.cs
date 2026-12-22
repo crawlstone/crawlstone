@@ -39,6 +39,8 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         + "            in a moment\n            please wait\n            a little</main>")]
     [InlineData("<header><site-menu><template shadowrootmode=\"open\"><a href=\"/\">Home</a></template></site-menu></header>"
         + "<main>Loading...</main>")]
+    [InlineData("<nav style=\"display: contents\">Home</nav><main>Loading...</main>")]
+    [InlineData("<nav>Home</nav><main>Loading...</main><form role=\"search\"><input name=\"q\"></form>")]
     [InlineData("<main>Loading...</main><form role=\"dialog\">Cookies <button>OK</button></form>")]
     [InlineData("<nav>Home</nav><main>Loading...</main><form class=\"cookie-banner\"><input type=\"checkbox\"></form>")]
     [InlineData("<main id=\"content\">Einen Moment noch</main>")]
@@ -69,7 +71,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<nav>", "</nav><main>Loading...</main><form role=\"dialog\"><input type=\"checkbox\"></form>")]
     [InlineData("<nav>", "</nav><main>Loading...</main><div style=\"position: fixed; bottom: 0\">" + Imprint + "</div>")]
     [InlineData("<nav>", "</nav><main>Loading...</main><div role=\"dialog\">" + Imprint + "<button>Ok</button></div>")]
-    public async Task Given_A_Menu_Beside_A_Part_That_Is_Still_Coming_That_Part_Is_There(string start, string end)
+    public async Task Given_A_Menu_Beside_A_Part_Still_To_Come_It_Is_Waited_For(string start, string end)
     {
         // Act
         var page = await LoadAsync(PageAt(Late($"{start}{Links}{end}", 1_500)));
@@ -275,6 +277,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 
     [Theory]
     [InlineData("<p>You are unsubscribed.</p>")]
+    [InlineData("<header><img src=\"/logo.png\" width=\"90\" height=\"40\"></header><main>We are closed today.</main>")]
     [InlineData("<main><p>Thank you.</p><p>Your order is <b>in</b>.</p></main>")]
     public async Task Given_A_Sentence_That_Stays_All_There_Is_It_Is_The_Page(string body)
     {

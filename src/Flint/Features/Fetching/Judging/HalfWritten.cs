@@ -30,11 +30,19 @@ internal static partial class HalfWritten
     }
 
     // An app of components marks with a lone comment where one of them will stand
-    private static bool HasEmptyPlaces(string html) =>
-        EmptyPlace()
-            .Matches(html)
-            .GroupBy(place => place.Groups["name"].Value)
-            .Any(places => places.Count() >= LeastPlaces);
+    private static bool HasEmptyPlaces(string html)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        for (var place = EmptyPlace().Match(html); place.Success; place = place.NextMatch())
+        {
+            var name = place.Groups["name"].Value;
+            counts[name] = counts.GetValueOrDefault(name) + 1;
+            if (counts[name] >= LeastPlaces) return true;
+        }
+
+        return false;
+    }
 
     // Each part keeps what it took, or a long name would be tried at every length
     [GeneratedRegex("""<(?<name>(?>[a-z]+-[a-z0-9-]+))(?>[^<>]*)>(?>(?:<!---->)+)</\k<name>>""")]

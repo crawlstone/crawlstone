@@ -1,7 +1,7 @@
 namespace Flint.Features.Fetching.Judging;
 
 /// <summary>
-/// Counts the running text in the data a page brings for its script: the JSON of Nuxt, Next.js and the like. Each
+/// Counts the running text in the data a page brings for its script: the JSON of Nuxt and the like. Each
 /// sentence counts once. It reads the page from start to end in linear time.
 /// </summary>
 internal static class DataText
@@ -55,7 +55,8 @@ internal static class DataText
             script = script[(quote + 1)..];
             var length = LengthOfString(script);
             var text = script[..length];
-            if (IsSentence(text) && sentences.Add(string.GetHashCode(text))) count += LettersOf(text);
+            var letters = LettersOf(text);
+            if (letters > 0 && sentences.Add(string.GetHashCode(text))) count += letters;
 
             script = script[Math.Min(length + 1, script.Length)..];
         }
@@ -78,24 +79,14 @@ internal static class DataText
         return text.Length;
     }
 
-    private static bool IsSentence(ReadOnlySpan<char> text)
-    {
-        if (text.Length is < ShortestSentence or > LongestSentence) return false;
-        if (text.ContainsAny('{', '}', '=')) return false;
-
-        var unspaced = 0;
-        foreach (var character in text)
-        {
-            if (character >= FirstUnspaced) unspaced++;
-        }
-
-        return text.Count(' ') >= SpacesOfSentence || unspaced >= UnspacedOfSentence;
-    }
-
-    // Without its tags, and with an escape as the one letter it is
+    // Without its tags and with an escape as the one letter it is, or none when it is no running text
     private static int LettersOf(ReadOnlySpan<char> text)
     {
+        if (text.Length is < ShortestSentence or > LongestSentence) return 0;
+
         var count = 0;
+        var spaces = 0;
+        var unspaced = 0;
         var isTag = false;
 
         for (var position = 0; position < text.Length; position++)
@@ -104,10 +95,20 @@ internal static class DataText
             if (character == '\\' && position + 1 < text.Length) position += text[position + 1] == 'u' ? 5 : 1;
 
             if (character == '<') isTag = true;
-            if (!isTag) count++;
+            if (!isTag && character is ('{' or '}' or '=')) return 0;
+
+            if (!isTag)
+            {
+                count++;
+                if (character == ' ') spaces++;
+                if (character >= FirstUnspaced) unspaced++;
+            }
+
             if (character == '>') isTag = false;
         }
 
-        return count;
+        return spaces >= SpacesOfSentence || unspaced >= UnspacedOfSentence
+            ? count
+            : 0;
     }
 }

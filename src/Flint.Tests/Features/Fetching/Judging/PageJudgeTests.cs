@@ -322,10 +322,25 @@ public class PageJudgeTests : UnitTestBase
 
         // Act
         var verdict = PageJudge.Judge(FetchedPages.Html(
-            $"{Pages.Article}<script type=\"application/json\">[{data}]</script>"));
+            $"{Words(1)}{Words(2)}{Words(3)}<script type=\"application/json\">[{data}]</script>"));
 
         // Assert
         verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Fact]
+    public void Given_Data_With_Markup_In_It_Its_Text_Counts()
+    {
+        // Arrange
+        var data = string.Join(',', Enumerable.Range(1, 300).Select(number =>
+            $"\"<p class=\\\"text\\\"><a href=\\\"/{number}\\\">More</a> {Words(number)}</p>\""));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(
+            $"{Words(1)}{Words(2)}{Words(3)}<script type=\"application/json\">[{data}]</script>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.MayNeedScript);
     }
 
     [Theory]
