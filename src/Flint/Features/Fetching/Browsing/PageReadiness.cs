@@ -2,39 +2,109 @@ namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
 /// How much text a page shows, whether its script had yet to write it, and whether it may, which a page of one
-/// sentence leaves open.
+/// sentence leaves open. A thin one has so little of its own that a script still at work may bring more.
 /// </summary>
-internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwritten)
+internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwritten, bool IsThin)
 {
     public bool IsWaiting => IsUnwritten || MayBeUnwritten;
 
     /// <summary>
-    /// Reads it from the page. One with a script that shows less text than the first argument is unwritten while it
-    /// shows nothing, an empty app root or a sign of loading. It may be while it has no heading, link, control or
-    /// large picture, whose sentence can ask for patience or be all there is, or while something turns beside them.
+    /// Reads it from the page, where the first argument is as much text as needs no further question. What counts is
+    /// the page's own part: its `main` and the running text beside menus, header, footer and dialogs. A page with a
+    /// script is unwritten while that part shows nothing, a sign of loading, an empty app root, or next to a menu a
+    /// mere sentence without a heading, link, control or picture. It may be while the whole page is such a sentence,
+    /// which can ask for patience or be all there is, or while something turns there or grey boxes hold the place.
     /// Words tell nothing, every site has its own.
     /// </summary>
     public const string Script =
         """
         enough => {
+          // With more a sentence is no placeholder
+          const mostOfPlaceholder = 100;
+          const mostBoxes = 2;
           const appRoots = '#root, #app, #__next, #__nuxt, app-root';
-          const offers = 'h1, h2, h3, h4, h5, h6, a[href], button, input, select, textarea, table';
+          const mains = 'main, [role="main"]';
+          const overlays = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"]';
+          const menus = `nav, [role="navigation"], ${overlays}`;
+          const frames = `${menus}, header, footer, aside, [role="banner"], [role="contentinfo"],`
+            + '[role="complementary"], [role="search"]';
+          const fields = 'input:not([type="search"]), select, textarea';
+          const heads = 'h1, h2, h3, h4, h5, h6';
+          const offers = `${heads}, a[href], button, input, select, textarea, table`;
           const pictures = 'img, video, canvas, iframe, embed, object';
+          const silent = 'script, style, noscript, template, svg';
           const signs = '[aria-busy="true"], [role="progressbar"]:not([aria-valuenow]), progress:not([value])';
           const drawings = 'animate[repeatCount="indefinite"], animateTransform[repeatCount="indefinite"]';
+          const frameName = /^(?:top|main|site|page)?[-_]?(?:nav|navi|navbar|navigation|menu|header|footer|sidebar)$/i;
+          const consentName = /cookie|consent/i;
 
           const body = document.body;
-          const written = text => ({ text, isUnwritten: false, mayBeUnwritten: false });
+          const written = text => ({ text, isUnwritten: false, mayBeUnwritten: false, isThin: false });
           if (!body) return written(0);
 
-          const text = body.innerText.trim().length;
-          if (text >= enough) return written(text);
-
+          const textIn = element => (element.innerText ?? '').trim().length;
           const isShown = element =>
             element.checkVisibility({ visibilityProperty: true }) || getComputedStyle(element).display === 'contents';
+          const isLarge = element => {
+            const box = element.getBoundingClientRect();
+            const isLoaded = element.localName !== 'img' || element.naturalWidth > 0;
+            return isLoaded && isShown(element) && box.width * box.height > innerWidth * innerHeight / 8;
+          };
+
+          const isPinned = element => {
+            const box = element.getBoundingClientRect();
+            return getComputedStyle(element).position === 'fixed'
+              && box.width * box.height < innerWidth * innerHeight / 2;
+          };
+          const isNamedFrame = element => {
+            const names = [element.id, ...element.classList];
+            if (names.some(name => consentName.test(name))) return true;
+            if (!names.some(name => frameName.test(name))) return false;
+            const links = [...element.querySelectorAll('a, button')].reduce((sum, link) => sum + textIn(link), 0);
+            return links * 2 >= textIn(element);
+          };
+          const isFrame = (element, inMain) =>
+            element !== body
+            && (element.matches(inMain ? menus : frames) || isPinned(element) || (!inMain && isNamedFrame(element)))
+            && !element.querySelector(mains);
+
+          // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
+          const readOwn = () => {
+            const own = { text: 0, hasMain: false, hasFrame: false, inMain: [], beside: [] };
+            const waiting = [[body, false]];
+            while (waiting.length > 0 && own.text < enough) {
+              const [node, inMain] = waiting.pop();
+              if (node.nodeType === Node.TEXT_NODE) {
+                own.text += node.data.trim().length;
+                continue;
+              }
+              if (node.nodeType === Node.ELEMENT_NODE) {
+                if (node.matches(silent) || !isShown(node)) continue;
+                if (isFrame(node, inMain)) {
+                  own.hasFrame ||= textIn(node) > 0;
+                  continue;
+                }
+              }
+              const isInMain = inMain || (node.nodeType === Node.ELEMENT_NODE && node.matches(mains));
+              own.hasMain ||= isInMain;
+              if (node.nodeType === Node.ELEMENT_NODE) (isInMain ? own.inMain : own.beside).push(node);
+
+              // Links beside the main part are a menu, whatever holds them
+              if (!isInMain && node.nodeType === Node.ELEMENT_NODE && node.matches('a, button')) continue;
+              const inside = node.localName === 'iframe' ? node.contentDocument?.body : null;
+              const parts = [...node.childNodes, ...(node.shadowRoot?.childNodes ?? []), ...(inside ? [inside] : [])];
+              for (const part of parts.reverse()) waiting.push([part, isInMain]);
+            }
+            return own;
+          };
+
+          const text = textIn(body);
+          const own = readOwn();
+          if (own.text >= enough) return written(text);
+
           const textOf = root => [...root.children]
             .filter(isShown)
-            .reduce((length, element) => length + (element.innerText ?? '').trim().length, 0);
+            .reduce((length, element) => length + textIn(element), 0);
 
           // Neither shadow roots nor frames are part of the body's text
           const roots = [document];
@@ -49,26 +119,19 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               const inside = element.contentDocument;
               if (!inside?.body) continue;
               roots.push(inside);
-              all += inside.body.innerText.trim().length;
+              all += textIn(inside.body);
             }
           }
 
           const some = (selector, test) =>
             roots.some(root => [...root.querySelectorAll(selector)].some(test));
           const runs = script => ['', 'module'].includes(script.type) || !!script.type?.endsWith('javascript');
-          if (all >= enough || !some('script', runs)) return written(all);
+          if (!some('script', runs)) return written(text);
 
-          const isLarge = element => {
-            const box = element.getBoundingClientRect();
-            const isLoaded = element.localName !== 'img' || element.naturalWidth > 0;
-            return isLoaded && isShown(element) && box.width * box.height > innerWidth * innerHeight / 8;
-          };
           const isBlank = element =>
-            isShown(element)
-            && !(element.innerText ?? '').trim()
-            && ![...element.querySelectorAll(pictures)].some(isLarge);
+            isShown(element) && textIn(element) === 0 && ![...element.querySelectorAll(pictures)].some(isLarge);
           const says = element =>
-            isShown(element) && (element.matches('input, select, textarea') || (element.innerText ?? '').trim() !== '');
+            isShown(element) && (element.matches('input, select, textarea') || textIn(element) > 0);
 
           // A preloader that faded out goes on turning, and what animates a drawing has no box of its own
           const isSeen = element => {
@@ -77,24 +140,49 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
               && (drawn.checkVisibility({ opacityProperty: true }) || getComputedStyle(drawn).display === 'contents');
           };
 
+          const isFramed = own.text < all && (own.hasMain || own.hasFrame || all >= enough);
+          const parts = own.hasMain ? own.inMain : own.beside;
+          const owned = new Set(parts);
+          const isOwn = element =>
+            !isFramed || owned.has(element.closest('svg')?.parentElement ?? element) || !!element.querySelector(mains);
+
           // What moves for ever and says nothing is a spinner, a placeholder, or beside content an ornament
           const isSpinner = animation => {
             const target = animation.effect?.target;
             return animation.playState === 'running'
               && animation.effect.getComputedTiming().iterations === Infinity
-              && !!target && isSeen(target) && !(target.innerText ?? '').trim();
+              && !!target && isOwn(target) && isSeen(target) && textIn(target) === 0;
           };
 
-          const isLoading = some(signs, isSeen);
-          const isMoving = some(drawings, isSeen) || roots.some(root => root.getAnimations().some(isSpinner));
-          const isEmptyApp = all === text && some(appRoots, isBlank);
-          const hasContent = some(offers, says) || some(pictures, isLarge);
-          const isBare = !hasContent && (all === 0 || isMoving);
-          return {
-            text: all,
-            isUnwritten: isLoading || isEmptyApp || isBare,
-            mayBeUnwritten: isMoving || !hasContent
+          const isLoading = some(signs, element => isOwn(element) && isSeen(element));
+          const isMoving = some(drawings, element => isOwn(element) && isSeen(element))
+            || roots.some(root => root.getAnimations().some(isSpinner));
+          const isEmptyApp = (isFramed || all === text) && some(appRoots, isBlank);
+          const thin = (isUnwritten, mayBeUnwritten) => ({ text, isUnwritten, mayBeUnwritten, isThin: true });
+
+          if (!isFramed) {
+            if (all >= enough) return written(text);
+            const hasContent = some(offers, says) || some(pictures, isLarge);
+            const isBare = !hasContent && (all === 0 || isMoving);
+            return thin(isLoading || isEmptyApp || isBare, isMoving || !hasContent);
+          }
+
+          const isBox = element => {
+            const isEmpty = element.childNodes.length === 0 && !element.matches(`${pictures}, input, hr`);
+            if (!isEmpty || !isSeen(element)) return false;
+            const box = element.getBoundingClientRect();
+            const color = getComputedStyle(element).backgroundColor;
+            return box.width >= 40 && box.height >= 8 && !/^(?:transparent|rgba\(.*, 0\))$/.test(color);
           };
+          // Without a screenshot no picture is loaded, but a gallery is still one
+          const isPicture = element => element.localName === 'img' && /^https?:/.test(element.src);
+          const offered = own.hasMain ? offers : `${heads}, ${fields}, table`;
+          const hasContent = parts.some(element =>
+              (element.matches(offered) && says(element)) || (element.matches(pictures) && isLarge(element)))
+            || parts.filter(isPicture).length > 1;
+          const hasBoxes = parts.filter(isBox).length > mostBoxes;
+          const isPlaceholder = !hasContent && own.text < mostOfPlaceholder;
+          return thin(isLoading || isEmptyApp || isPlaceholder, isMoving || hasBoxes);
         }
         """;
 }

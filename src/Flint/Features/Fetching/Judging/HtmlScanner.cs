@@ -22,6 +22,8 @@ internal sealed partial class HtmlScanner(string html)
 
     private readonly HiddenText _hidden = new();
 
+    private readonly MainPart _main = new(html.Contains("<main", StringComparison.OrdinalIgnoreCase));
+
     private int _position;
 
     private int _visible;
@@ -34,6 +36,8 @@ internal sealed partial class HtmlScanner(string html)
 
     private bool _hasSpace;
 
+    private bool _runsScript;
+
     private bool _hasParagraph;
 
     private bool _hasEmptyRoot;
@@ -44,7 +48,7 @@ internal sealed partial class HtmlScanner(string html)
 
     public HtmlOutline Read()
     {
-        while (_position < html.Length && _visible - _hidden.LengthAt(_visible) < EnoughText)
+        while (_position < html.Length && !(_visible - _hidden.LengthAt(_visible) >= EnoughText && _main.IsDecided))
         {
             if (IsMarkup())
                 ReadMarkup();
@@ -58,7 +62,9 @@ internal sealed partial class HtmlScanner(string html)
             Refresh = _refresh,
             ScriptText = _scriptText,
             HasImage = _hasImage,
+            RunsScript = _runsScript,
             HasParagraph = _hasParagraph,
+            HasPlaceholder = _main.IsPlaceholder,
             HasEmptyRoot = _hasEmptyRoot,
             AsksForScript = _asksForScript,
             VisibleCharacters = _visible,
@@ -83,6 +89,8 @@ internal sealed partial class HtmlScanner(string html)
 
     private void CountText(string text)
     {
+        var before = _visible;
+
         foreach (var character in text)
         {
             if (char.IsWhiteSpace(character))
@@ -94,6 +102,8 @@ internal sealed partial class HtmlScanner(string html)
             _visible += _hasSpace ? 2 : 1;
             _hasSpace = false;
         }
+
+        if (!_hidden.IsOpen) _main.Count(_visible - before);
     }
 
     private void ReadMarkup()
@@ -107,7 +117,15 @@ internal sealed partial class HtmlScanner(string html)
         var start = _position + 1;
         _position = EndOfTag(start);
         if (char.IsAsciiLetter(html[start])) ReadElement(html[start.._position]);
-        else if (html[start] == '/' && _hidden.IsOpen) _hidden.Leave(NameOf(html[(start + 1).._position]), _visible);
+        else if (html[start] == '/') ReadEnd(NameOf(html[(start + 1).._position]));
+    }
+
+    private void ReadEnd(string name)
+    {
+        if (_hidden.IsOpen)
+            _hidden.Leave(name, _visible);
+        else
+            _main.Leave(name);
     }
 
     // React streams a late part as `<div hidden id="S:0">`, which the content puts in its place
@@ -121,12 +139,14 @@ internal sealed partial class HtmlScanner(string html)
         var name = NameOf(tag);
         if (name == "p") _hasParagraph = true;
         if (name == "script") _scripts++;
+        if (name == "script" && IsRunning(tag)) _runsScript = true;
         if (name == "meta") ReadMeta(tag);
         if (name is "img" or "svg" or "picture" or "video" or "canvas") _hasImage = true;
         if (IsAppRoot(name, tag) && IsEmptyFrom(_position)) _hasEmptyRoot = true;
         if (!HiddenElements.Contains(name))
         {
             _hidden.Enter(name, IsHidden(tag), _visible);
+            if (!_hidden.IsOpen) _main.Enter(name, name == "img" && IsPlace(tag));
             return;
         }
 
@@ -136,8 +156,15 @@ internal sealed partial class HtmlScanner(string html)
 
     // Data of another type is for search engines, or lies beside a page the server has filled already
     private static bool IsInline(string tag) =>
-        AttributeOf(tag, "src") is null
-        && AttributeOf(tag, "type") is null or "" or "module" or "text/javascript" or "application/javascript";
+        AttributeOf(tag, "src") is null && IsRunning(tag);
+
+    private static bool IsRunning(string tag) =>
+        AttributeOf(tag, "type") is null or "" or "module" or "text/javascript" or "application/javascript";
+
+    // A picture that comes later has a tiny one in its address meanwhile
+    private static bool IsPlace(string tag) =>
+        AttributeOf(tag, "src") is not { Length: > 0 } source
+        || source.StartsWith("data:", StringComparison.OrdinalIgnoreCase);
 
     private static string NameOf(string tag)
     {

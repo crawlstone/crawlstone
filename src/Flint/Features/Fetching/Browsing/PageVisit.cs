@@ -46,6 +46,8 @@ internal sealed class PageVisit
 
     private readonly PageScripts _scripts;
 
+    private readonly PageWork _work;
+
     private readonly RequestHook _hook;
 
     private readonly ICDPSession _session;
@@ -63,6 +65,7 @@ internal sealed class PageVisit
         _created = clock.Now;
         _site = new NamedSite(plan.Request.Url);
         _activity = new PageActivity(page);
+        _work = new PageWork(session);
         _scripts = new PageScripts(session);
         Bounds = new ActionBounds(this);
         page.Crash += (_, _) => _crash.TrySetResult();
@@ -309,6 +312,7 @@ internal sealed class PageVisit
         while (_clock.Since(start) < _limits.LongestSettle)
         {
             var started = _activity.Started;
+            await _work.ReadAsync();
             await Task.Delay(_limits.Quiet, _clock.Provider, cancellationToken);
             if (_activity.Started == started && !_activity.IsLoading) return;
 
@@ -324,7 +328,8 @@ internal sealed class PageVisit
         if (!CanFill()) return true;
 
         var seen = await ReadReadinessAsync();
-        if (!seen.IsWaiting) return true;
+        var isAtWork = seen.IsThin && await _work.ReadAsync();
+        if (!seen.IsWaiting && !isAtWork) return true;
 
         while (TimeToFill(start) is var left && left > TimeSpan.Zero)
         {
@@ -335,7 +340,8 @@ internal sealed class PageVisit
             var before = seen;
             seen = await ReadReadinessAsync();
             var isQuiet = _activity.Started == started && !_activity.IsLoading;
-            if (isQuiet && !seen.IsWaiting && seen.Text == before.Text) return true;
+            isAtWork = seen.IsThin && await _work.ReadAsync();
+            if (isQuiet && !isAtWork && !seen.IsWaiting && seen.Text == before.Text) return true;
         }
 
         return !seen.IsUnwritten;

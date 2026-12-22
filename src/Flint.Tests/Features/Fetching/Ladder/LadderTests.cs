@@ -55,6 +55,25 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Served_Menu_Beside_A_Main_Part_Its_Script_Writes_The_Browser_Gets_It()
+    {
+        // Arrange
+        var menu = string.Concat(Enumerable.Range(1, 30).Select(number => $"<a href=\"/{number}\">Abteilung {number}</a> "));
+        var text = $"<h1>{Pages.Title}</h1>{Pages.Article}";
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"<nav>{menu}</nav><main>Loading...</main><script>"
+            + $"setTimeout(() => document.querySelector('main').innerHTML = `{text}`, 1000)</script>"));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+
+        // Assert
+        outcome.HasPage.Should().BeTrue();
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        TextOf(outcome.Page).Should().Contain($"<main><h1>{Pages.Title}</h1>");
+    }
+
+    [Fact]
     public async Task Given_A_Page_Its_Script_Never_Fills_It_Is_No_Success_And_Warns()
     {
         // Arrange

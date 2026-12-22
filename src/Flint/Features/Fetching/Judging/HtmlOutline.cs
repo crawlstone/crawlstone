@@ -14,6 +14,11 @@ internal sealed record HtmlOutline
     // Characters of text in the scripts that stand in the page itself
     public int ScriptText { get; init; }
 
+    public bool RunsScript { get; init; }
+
+    // Its `main` says at most a sentence, as the place of what a script brings
+    public bool HasPlaceholder { get; init; }
+
     public bool HasImage { get; init; }
 
     public bool HasParagraph { get; init; }

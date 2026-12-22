@@ -13,6 +13,17 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     private const string Spinner =
         "<style>@keyframes turn { to { rotate: 360deg } } i { display: block; animation: turn 1s infinite }</style><i></i>";
 
+    private const string Boxes =
+        "<style>b { display: block; width: 300px; height: 20px; margin: 9px; background: #ddd }</style><b></b><b></b><b></b>";
+
+    // Longer than what counts as a short page
+    private const string Imprint =
+        "Muster GmbH, Beispielstraße 12, 5020 Salzburg. Firmenbuch und Umsatzsteuer stehen im Impressum, das wir gerne "
+        + "zusenden. Wir verwenden Cookies, damit die Seite funktioniert, und solche, die uns sagen, was gelesen wird.";
+
+    private static string Links { get; } =
+        string.Concat(Enumerable.Range(1, 30).Select(number => $"<a href=\"/{number}\">Abteilung {number}</a> "));
+
     [Theory]
     [InlineData("<div id=\"root\"></div>")]
     [InlineData("<div id=\"root\"></div>" + Logo)]
@@ -32,6 +43,84 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         TextOf(page).Should().Contain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("<nav>", "</nav><main><p>Loading...</p></main>")]
+    [InlineData("<nav>", "</nav><main></main>")]
+    [InlineData("<nav>", "</nav><main>" + Spinner + "</main>")]
+    [InlineData("<nav>", "</nav><main><h1>Shop</h1>" + Boxes + "</main>")]
+    [InlineData("<nav>", "</nav><main><img src=\"data:image/gif;base64,R0lGODlhAQABAAAAACw=\" alt=\"leer\">Lädt</main>")]
+    [InlineData("<header><h2>Shop</h2><input>", "</header><main><p>読み込み中</p></main><footer>" + Imprint + "</footer>")]
+    [InlineData("<div class=\"top menu\"><h3>Shop</h3>", "</div><div class=\"content\"><p>Loading...</p></div>")]
+    [InlineData("<div>", "</div><div>Loading...</div>")]
+    [InlineData("<nav>", "</nav><main>Loading...</main><div style=\"position: fixed; bottom: 0\">" + Imprint + "</div>")]
+    [InlineData("<nav>", "</nav><main>Loading...</main><div role=\"dialog\">" + Imprint + "<button>Ok</button></div>")]
+    public async Task Given_A_Menu_Beside_A_Part_That_Is_Still_Coming_That_Part_Is_There(string start, string end)
+    {
+        // Act
+        var page = await LoadAsync(PageAt(Late($"{start}{Links}{end}", 1_500)));
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Article);
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Script_That_Is_Still_At_Work_On_A_Short_Page_What_It_Writes_Is_There()
+    {
+        // Arrange
+        var url = PageWith($$"""
+            <main id="page"><h1>Shop</h1></main>
+            <script>
+              const start = performance.now();
+              const work = () => {
+                const until = performance.now() + 40;
+                while (performance.now() < until) { }
+                if (performance.now() - start < 1500) setTimeout(work);
+                else page.insertAdjacentHTML('beforeend', {{Written(Pages.Article)}});
+              };
+              work();
+            </script>
+            """);
+
+        // Act
+        var page = await LoadAsync(PageAt(url));
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Article);
+    }
+
+    [Theory]
+    [InlineData("<nav>", "</nav><main><h1>Kontakt</h1><p>Rufen Sie uns an.</p></main>")]
+    [InlineData("<nav>", "</nav><main><form><input name=\"user\"><button>Go</button></form></main>")]
+    [InlineData("<nav>", "</nav><main><a href=\"/1\"><img src=\"/1.png\"></a><a href=\"/2\"><img src=\"/2.png\"></a></main>")]
+    [InlineData("<nav>", "</nav><main></main><div>" + Imprint + "</div>")]
+    [InlineData("<nav>", "</nav><main><app-shop><template shadowrootmode=\"open\"><h1>Shop</h1></template></app-shop></main>")]
+    [InlineData("<nav>", "</nav><main><iframe srcdoc=\"<h1>Shop</h1>\"></iframe></main>")]
+    [InlineData("<div class=\"menu\">", "</div><h1>Shop</h1><p>Geschlossen</p>")]
+    [InlineData("<h1>Verzeichnis</h1><div>", "</div>")]
+    [InlineData("<main>", "</main>")]
+    [InlineData("<body class=\"nav menu\"><p>" + Imprint + "</p><div>", "</div>")]
+    [InlineData("<nav>" + Spinner, "</nav><main><h1>Shop</h1><p>Geschlossen</p></main>")]
+    public async Task Given_A_Menu_Beside_A_Short_Part_That_Is_Finished_It_Is_Not_Waited_For(string start, string end)
+    {
+        // Act
+        var page = await LoadAsync(PageAt(Late($"{start}{Links}{end}", 3_000)));
+
+        // Assert
+        TextOf(page).Should().NotContain(Pages.Article);
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Menu_Beside_A_Part_That_Never_Comes_The_Page_Is_Taken_Unfinished()
+    {
+        // Act
+        var page = await LoadAsync(PageAt(Late($"<nav>{Links}</nav><main>Loading...</main>", 60_000)));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
     }
 
     [Fact]

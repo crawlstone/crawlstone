@@ -245,6 +245,36 @@ public class PageJudgeTests : UnitTestBase
         verdict.State.Should().Be(PageState.Ok);
     }
 
+    [Theory]
+    [InlineData("<main><p>Loading...</p></main>")]
+    [InlineData("<main class=\"x\"></main><footer><a href=\"/imprint\">Imprint</a> Muster GmbH</footer>")]
+    [InlineData("<MAIN><nav><a href=\"/\">Home</a></nav><img src=\"data:image/gif;base64,R0lGODlhAQAB\">Lädt</MAIN>")]
+    [InlineData("<main><p>Loading...</p><h1 hidden>Later</h1></main>")]
+    public void Given_A_Menu_Beside_A_Main_Part_That_Says_Nothing_It_May_Need_The_Script(string main)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{Menu}{main}<script src=\"/app.js\"></script>"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.MayNeedScript);
+    }
+
+    [Theory]
+    [InlineData("<main><p>Loading...</p></main>", "<script type=\"application/ld+json\">{}</script>")]
+    [InlineData("<main><h1>Kontakt</h1><p>Rufen Sie an.</p></main>", "<script></script>")]
+    [InlineData("<main><a href=\"/1\"><img src=\"/1.png\"></a></main>", "<script></script>")]
+    [InlineData("<main></main><p>A page that keeps its main part empty and writes what it has to say beside it, at some "
+        + "length and in full sentences.</p>", "<script></script>")]
+    [InlineData("<div><p>Loading...</p></div>", "<script></script>")]
+    public void Given_A_Menu_Beside_A_Part_Of_Its_Own_The_Page_Is_Ok(string part, string script)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{Menu}{part}{script}"));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
     [Fact]
     public void Given_A_Long_Page_Behind_A_Hidden_Menu_It_Is_Ok()
     {
@@ -354,6 +384,10 @@ public class PageJudgeTests : UnitTestBase
         // Assert
         verdict.Outcome.Should().Be(AttemptOutcome.Empty);
     }
+
+    // Longer than the scanner reads of a page whose own part it knows
+    private static string Menu { get; } =
+        $"<header><nav>{string.Concat(Enumerable.Range(1, 200).Select(number => $"<a href=\"/{number}\">Abteilung {number}</a> "))}</nav></header>";
 
     private static string Text(int length) => string.Concat(Enumerable.Repeat("word ", length / 5));
 
