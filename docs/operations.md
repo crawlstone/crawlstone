@@ -112,6 +112,9 @@ nothing, its engines refuse the server's address: see [Troubleshooting](#trouble
 
 ## Chrome's sandbox
 
+**Not on `main` yet:** until the second part of S27A lands, Chrome runs without its sandbox everywhere, and neither the
+setting nor the word `Degraded` below exists.
+
 Pages run code of strangers in Chrome. Its sandbox keeps that code locked up even when it breaks out of the page, and
 needs a right that Docker refuses by default: to make namespaces. `deploy/chrome/seccomp.json` grants it, and
 `docker-compose.yml` names that file. It is Docker's own profile with two more rules: new user, pid and network
