@@ -6,8 +6,8 @@ namespace Flint.Features.Content.Documents.Pdf;
 // What a line of a list starts with: a bullet, a number or a letter
 public sealed partial record PdfMarker(string Text, int? Number)
 {
-    // The last ones are bullets of the fonts Symbol and Wingdings, which have no character of their own
-    private const string Bullets = "•‣◦▪▫●○■□➢➤✓–—-*·∙\uf0b7\uf0a7\uf0d8\uf0fc\uf076";
+    // The last ones are those of Symbol and Wingdings, in a font whose name does not tell
+    private const string Bullets = "•‣◦▪▫●○■□➢➤✓✔❖❑❒◆–—-*·∙\uf0b7\uf0a7\uf0d8\uf0fc\uf076";
 
     /// <summary>The marker of a line, or null when it is no item.</summary>
     public static PdfMarker? Of(PdfLine line)

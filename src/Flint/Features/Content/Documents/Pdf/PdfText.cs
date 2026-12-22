@@ -17,7 +17,7 @@ public static class PdfText
             ? ordered.Reverse()
             : ordered;
 
-        return Readable(string.Concat(values.Select(letter => letter.Value)));
+        return Readable(string.Concat(values.Select(PdfSymbols.TextOf)));
     }
 
     public static bool IsRightToLeft(string text) =>
