@@ -38,6 +38,23 @@ public class LadderTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_With_Its_Text_In_The_Script_The_Browser_Gets_It_And_The_Host_Is_Not_Remembered()
+    {
+        // Arrange
+        var page = $"<html><body><h1>{Pages.Title}</h1><script>{Pages.Quotes}</script></body></html>";
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(page));
+
+        // Act
+        var outcome = await FetchAsync(host.Url("/"));
+        var profile = await FindProfileAsync(host);
+
+        // Assert
+        profile.Should().BeNull();
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        TextOf(outcome.Page).Should().Contain("<div class=\"quote\"><span class=\"text\">\u201c");
+    }
+
+    [Fact]
     public async Task Given_A_Host_That_Needed_The_Browser_Its_Next_Page_Starts_There()
     {
         // Arrange

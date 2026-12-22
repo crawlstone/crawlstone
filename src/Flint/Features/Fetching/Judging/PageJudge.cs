@@ -13,8 +13,8 @@ internal static class PageJudge
     // A frame of navigation and footer around what the script writes has less text
     private const int FrameText = 1_000;
 
-    // The snippets of analytics and consent tools stay below it, a list of items to show does not
-    private const int DataScript = 2_000;
+    // The labels of buttons and menus stay below it, a list of items to show does not
+    private const int DataText = 500;
 
     public static PageVerdict Judge(FetchedPage page)
     {
@@ -30,8 +30,11 @@ internal static class PageJudge
         if (page.Body.Length == 0) return new PageVerdict(PageState.Empty, "The site answered without a page");
         if (!isHtml) return PageVerdict.Ok;
 
-        if (!page.IsRendered && NeedsScript(outline))
+        if (!page.IsRendered && IsShell(outline))
             return new PageVerdict(PageState.NeedsScript, "The page is filled by its script");
+
+        if (!page.IsRendered && IsFrame(outline))
+            return new PageVerdict(PageState.MayNeedScript, "Most of the page's text is in its script");
 
         return outline is { VisibleCharacters: 0, HasImage: false }
             ? new PageVerdict(PageState.Empty, "The page shows no text and no image")
@@ -72,11 +75,10 @@ internal static class PageJudge
         status is 202 or 401 or 403 or 405 or 429 or 503
         || (status == 200 && signature.AnswersOk);
 
-    private static bool NeedsScript(HtmlOutline outline) => IsShell(outline) || IsFrame(outline);
-
     private static bool IsFrame(HtmlOutline outline) =>
         outline.VisibleCharacters < FrameText
-        && outline.InlineScript > DataScript;
+        && outline.ScriptText > DataText
+        && outline.ScriptText > outline.VisibleCharacters;
 
     private static bool IsShell(HtmlOutline outline) =>
         outline.VisibleCharacters < ShellText

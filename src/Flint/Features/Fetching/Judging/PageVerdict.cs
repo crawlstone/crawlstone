@@ -10,7 +10,7 @@ internal sealed record PageVerdict(PageState State, string? Reason = null)
         {
             PageState.Ok => AttemptOutcome.Ok,
             PageState.Blocked => AttemptOutcome.Blocked,
-            PageState.Empty or PageState.NeedsScript => AttemptOutcome.Empty,
+            PageState.Empty or PageState.NeedsScript or PageState.MayNeedScript => AttemptOutcome.Empty,
             _ => throw new InvalidOperationException($"No outcome for {State}")
         };
 }

@@ -118,7 +118,7 @@ internal static class LadderPlanner
         {
             StepResult.Download => HasTried(situation, FetchRung.ProxyHttp) ? null : FetchRung.ProxyHttp,
             StepResult.NoBrowser => WithoutBrowser(situation, FetchRung.ProxyHttp),
-            StepResult.Empty or StepResult.NeedsScript => null,
+            StepResult.Empty or StepResult.NeedsScript or StepResult.MayNeedScript => null,
             _ => Count(situation, FetchRung.ProxyBrowser) < MostProxies ? FetchRung.ProxyBrowser : null
         };
 

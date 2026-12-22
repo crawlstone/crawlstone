@@ -120,7 +120,7 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         step?.Result switch
         {
             StepResult.Ok => 4,
-            StepResult.NeedsScript => 3,
+            StepResult.NeedsScript or StepResult.MayNeedScript => 3,
             StepResult.Empty or StepResult.EmptyFile => 2,
             StepResult.Blocked or StepResult.BlockedFile => 1,
             _ => 0

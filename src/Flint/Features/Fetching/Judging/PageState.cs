@@ -5,5 +5,8 @@ internal enum PageState
     Ok,
     Blocked,
     Empty,
-    NeedsScript
+    NeedsScript,
+
+    // There is a page, and its script holds more to read than it shows
+    MayNeedScript
 }

@@ -78,6 +78,7 @@ public class HostProfilesTests(FetchingFixture fixture) : FetchingTestBase(fixtu
     [InlineData(StepResult.Blocked, true)]
     [InlineData(StepResult.Empty, true)]
     [InlineData(StepResult.NeedsScript, true)]
+    [InlineData(StepResult.MayNeedScript, false)]
     [InlineData(StepResult.Broken, true)]
     [InlineData(StepResult.TimedOut, false)]
     [InlineData(StepResult.Unreachable, false)]

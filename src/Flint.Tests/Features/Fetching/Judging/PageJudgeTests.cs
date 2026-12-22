@@ -130,20 +130,44 @@ public class PageJudgeTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_A_Frame_Around_Data_A_Script_Writes_It_Needs_The_Script()
+    public void Given_A_Frame_Around_Data_A_Script_Writes_It_May_Need_The_Script()
     {
         // Arrange
         var frame = $"<h1>{Pages.Title}</h1><p>{Pages.Notice}</p><a href=\"/login\">Login</a>";
 
         // Act
-        var verdict = PageJudge.Judge(FetchedPages.Html($"<body>{frame}<script>{DataOf(3_000)}</script></body>"));
+        var verdict = PageJudge.Judge(FetchedPages.Html($"<body>{frame}<script>{Pages.Quotes}</script></body>"));
 
         // Assert
-        verdict.State.Should().Be(PageState.NeedsScript);
+        verdict.State.Should().Be(PageState.MayNeedScript);
+    }
+
+    [Fact]
+    public void Given_A_Short_Page_Behind_The_Scripts_Of_WordPress_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(WordPressPage.Contact));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
+    }
+
+    [Fact]
+    public void Given_More_Text_In_The_Page_Than_In_Its_Script_It_Is_Ok()
+    {
+        // Arrange
+        var visible = string.Concat(Enumerable.Repeat("<p>Nine words of a page that needs no script.</p>", 24));
+
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{visible}<script>var a = \"{Text(700)}\";</script>"));
+
+        // Assert
+        verdict.Should().Be(PageVerdict.Ok);
     }
 
     [Theory]
     [InlineData("<script>", 1_500)]
+    [InlineData("<script>", 3_000)]
     [InlineData("<script src=\"/app.js\">", 3_000)]
     [InlineData("<script type=\"application/ld+json\">", 3_000)]
     public void Given_A_Short_Page_With_A_Script_That_Writes_Nothing_It_Is_Ok(string script, int length)
@@ -159,7 +183,7 @@ public class PageJudgeTests : UnitTestBase
     public void Given_An_Article_With_A_Long_Script_It_Is_Ok()
     {
         // Act
-        var verdict = PageJudge.Judge(FetchedPages.Html($"{Pages.Article}<script>{DataOf(3_000)}</script>"));
+        var verdict = PageJudge.Judge(FetchedPages.Html($"{Pages.Article}<script>{Pages.Quotes}</script>"));
 
         // Assert
         verdict.Should().Be(PageVerdict.Ok);
@@ -250,6 +274,8 @@ public class PageJudgeTests : UnitTestBase
         // Assert
         verdict.Outcome.Should().Be(AttemptOutcome.Empty);
     }
+
+    private static string Text(int length) => string.Concat(Enumerable.Repeat("word ", length / 5));
 
     private static string DataOf(int length) => $"var data = '{new string('x', length)}';";
 }

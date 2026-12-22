@@ -13,6 +13,7 @@ internal static class StepResults
         {
             PageState.Ok => StepResult.Ok,
             PageState.NeedsScript => StepResult.NeedsScript,
+            PageState.MayNeedScript => StepResult.MayNeedScript,
             PageState.Empty => IsPage(page) ? StepResult.Empty : StepResult.EmptyFile,
             PageState.Blocked => IsPage(page) ? StepResult.Blocked : StepResult.BlockedFile,
             _ => throw new InvalidOperationException($"No result for {verdict.State}")
@@ -41,7 +42,7 @@ internal static class StepResults
         report.Step.Result switch
         {
             StepResult.Ok or StepResult.Empty or StepResult.EmptyFile => ProxyOutcome.Worked,
-            StepResult.NeedsScript or StepResult.Download => ProxyOutcome.Worked,
+            StepResult.NeedsScript or StepResult.MayNeedScript or StepResult.Download => ProxyOutcome.Worked,
             StepResult.Unreachable when Has(report, ProxyFault.Suspect) => ProxyOutcome.Suspect,
             StepResult.Unreachable or StepResult.Broken or StepResult.TimedOut => ProxyOutcome.SiteUnreachable,
             StepResult.ProxyDown when Has(report, ProxyFault.WrongPassword) => ProxyOutcome.WrongPassword,

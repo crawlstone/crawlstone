@@ -1,0 +1,48 @@
+using Flint.Features.Fetching.Judging;
+using Flint.Tests.Testing;
+
+namespace Flint.Tests.Features.Fetching.Judging;
+
+public class ScriptTextTests : UnitTestBase
+{
+    [Theory]
+    [InlineData("var a = \"Two words\";", 8)]
+    [InlineData("var a = 'It\\'s two', b = \"x y\"", 9)]
+    [InlineData("var a = `Over\ntwo lines`;", 12)]
+    [InlineData("a(\"\\u003cp class=x\\u003eTwo words\\u003c/p\\u003e\")", 8)]
+    [InlineData("a('<p class=\"x y\">Two words</p>')", 8)]
+    [InlineData("a('\\u00dcber uns')", 7)]
+    public void Given_A_Literal_With_Words_Its_Letters_Count(string script, int expected) =>
+        ScriptText.CountIn(script).Should().Be(expected);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("var a = 'https://a.example/b', c = \"key\";")]
+    [InlineData("var a = '.box { color: red }', b = `Hello ${name} you`;")]
+    [InlineData("// Don't count this\nvar a = 1;")]
+    [InlineData("/* Don't count this */ var a = 1;")]
+    [InlineData("a.replace(/'/g, b) // some more words\n")]
+    [InlineData("<!-- two words --> var a = 1 / 2 / 3")]
+    [InlineData("var a = '\\")]
+    [InlineData("var a = '\\u12")]
+    public void Given_No_Words_For_A_Reader_Nothing_Counts(string script) =>
+        ScriptText.CountIn(script).Should().Be(0);
+
+    [Theory]
+    [InlineData("\"")]
+    [InlineData("'\n")]
+    [InlineData("/*")]
+    [InlineData("` ")]
+    [InlineData("\\u")]
+    public async Task Given_Megabytes_Of_A_Mark_That_Opens_Something_They_Are_Read_Once(string mark)
+    {
+        // Arrange
+        var script = string.Concat(Enumerable.Repeat(mark, 3_000_000));
+
+        // Act
+        var count = await Task.Run(() => ScriptText.CountIn(script), Ct).WaitAsync(Timeouts.LinearWork, TimeProvider.System, Ct);
+
+        // Assert
+        count.Should().Be(0);
+    }
+}

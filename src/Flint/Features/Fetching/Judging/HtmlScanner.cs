@@ -26,7 +26,7 @@ internal sealed partial class HtmlScanner(string html)
 
     private int _scripts;
 
-    private int _inlineScript;
+    private int _scriptText;
 
     private bool _hasImage;
 
@@ -54,7 +54,7 @@ internal sealed partial class HtmlScanner(string html)
         {
             Scripts = _scripts,
             Refresh = _refresh,
-            InlineScript = _inlineScript,
+            ScriptText = _scriptText,
             HasImage = _hasImage,
             HasParagraph = _hasParagraph,
             HasEmptyRoot = _hasEmptyRoot,
@@ -116,8 +116,8 @@ internal sealed partial class HtmlScanner(string html)
         if (IsAppRoot(name, tag) && IsEmptyFrom(_position)) _hasEmptyRoot = true;
         if (!HiddenElements.Contains(name)) return;
 
-        var length = SkipContent(name);
-        if (name == "script" && IsInline(tag)) _inlineScript += length;
+        var content = SkipContent(name);
+        if (name == "script" && IsInline(tag)) _scriptText += ScriptText.CountIn(content);
     }
 
     // Data of another type is for search engines, or lies beside a page the server has filled already
@@ -165,8 +165,7 @@ internal sealed partial class HtmlScanner(string html)
         return true;
     }
 
-    // Returns how long the content is
-    private int SkipContent(string name)
+    private ReadOnlySpan<char> SkipContent(string name)
     {
         var start = _position;
         var end = html.IndexOf($"</{name}", start, StringComparison.OrdinalIgnoreCase);
@@ -175,7 +174,7 @@ internal sealed partial class HtmlScanner(string html)
         if (name == "noscript" && AsksForScript(html[start..end])) _asksForScript = true;
 
         _position = end;
-        return end - start;
+        return html.AsSpan(start, end - start);
     }
 
     // Its text and not its tags, since a tracking pixel's address may say javascript too

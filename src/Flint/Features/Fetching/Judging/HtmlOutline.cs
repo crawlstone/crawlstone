@@ -8,8 +8,8 @@ internal sealed record HtmlOutline
 
     public int Scripts { get; init; }
 
-    // Characters of script that stand in the page itself
-    public int InlineScript { get; init; }
+    // Characters of text in the scripts that stand in the page itself
+    public int ScriptText { get; init; }
 
     public bool HasImage { get; init; }
 

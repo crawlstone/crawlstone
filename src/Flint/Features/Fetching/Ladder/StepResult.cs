@@ -15,6 +15,9 @@ public enum StepResult
     EmptyFile,
     NeedsScript,
 
+    // A guess, which is worth a browser for this page and says nothing about the host
+    MayNeedScript,
+
     // The browser's address holds a file, which the HTTP rung reads
     Download,
 

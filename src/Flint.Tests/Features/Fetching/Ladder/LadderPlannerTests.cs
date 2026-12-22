@@ -34,6 +34,7 @@ public class LadderPlannerTests
     [InlineData(StepResult.Empty, FetchRung.Browser)]
     [InlineData(StepResult.EmptyFile, null)]
     [InlineData(StepResult.NeedsScript, FetchRung.Browser)]
+    [InlineData(StepResult.MayNeedScript, FetchRung.Browser)]
     [InlineData(StepResult.Broken, FetchRung.Browser)]
     [InlineData(StepResult.TimedOut, FetchRung.Browser)]
     [InlineData(StepResult.Unreachable, FetchRung.ProxyHttp)]
@@ -91,6 +92,7 @@ public class LadderPlannerTests
     [Theory]
     [InlineData(StepResult.Blocked)]
     [InlineData(StepResult.NeedsScript)]
+    [InlineData(StepResult.MayNeedScript)]
     public void Given_The_Browser_Had_Its_Turn_A_Proxied_Request_Is_The_Last(StepResult result) =>
         NextAfter((FetchRung.Browser, StepResult.Download), (FetchRung.ProxyHttp, result)).Should().BeNull();
 
