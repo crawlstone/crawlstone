@@ -37,6 +37,8 @@ public sealed class ContentReader(
             throw Failed(ErrorCode.TooLarge, $"The page is larger than {maxBytes / Megabyte} MB.");
 
         var request = new ContentRequest(options, needs);
+        using var span = ContentTelemetry.Start(isDocument);
+
         return isDocument
             ? await _places.RunAsync(ReadDocumentAsync, DocumentTimeLimit, cancellationToken)
             : await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
