@@ -215,7 +215,10 @@ internal static partial class ProxyLineParser
 
         // Then the login reads like the address and the other way round; only an IP address is no user for certain
         public bool MayMissItsPort =>
-            User is { Length: > 0 } && !IsIp(Host) && (Password is null || IsUserLikelier);
+            User is { Length: > 0 } && !IsIp(Host) && (Password is null || IsUserLikelier || IsLoginAnAddress);
+
+        // A dotted name and a number, such as a host whose port is too high to be read as one
+        private bool IsLoginAnAddress => LikenessOf(User!) > 0 && Password!.All(char.IsAsciiDigit);
 
         public Fields WithLogin(string[] login) =>
             login switch

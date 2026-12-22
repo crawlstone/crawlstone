@@ -158,6 +158,7 @@ public class ProxyListTests : UnitTestBase
     [InlineData("203.0.113.7:8080:198.51.100.2:1234")]
     [InlineData("proxy.test:80800:anna:7391")]
     [InlineData("proxy.test:80800:anna.b:7391")]
+    [InlineData("proxy.test:808000:anna.b:7391")]
     [InlineData("proxy:80800:anna:7391")]
     [InlineData("anna.b:73910:proxy.test:8080")]
     [InlineData("proxy:8080@203.0.113.7:p@se.cret:7391")]
