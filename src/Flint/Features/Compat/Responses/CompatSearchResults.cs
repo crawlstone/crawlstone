@@ -24,8 +24,13 @@ internal sealed class CompatSearchResults(CompatDocuments documents)
 
         string[] warnings = [.. search.Warnings, .. result.Warnings];
 
-        // Flint has no credits, but clients add these up: one for the search and one for each page
-        var scraped = result.Web.Count(hit => hit.Page is not null) + result.News.Count(hit => hit.Page is not null);
+        // Flint has no credits, but clients add these up: one for the search and one for each page scraped
+        var scraped = result.Web
+            .Where(hit => hit.Page is not null)
+            .Select(hit => hit.Url)
+            .Concat(result.News.Where(hit => hit.Page is not null).Select(hit => hit.Url))
+            .Distinct(StringComparer.Ordinal)
+            .Count();
 
         return new CompatSearchResponse(
             Success: true,

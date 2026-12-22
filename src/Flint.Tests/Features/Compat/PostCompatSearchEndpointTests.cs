@@ -178,6 +178,30 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         });
     }
 
+    [Fact]
+    public async Task Given_A_Page_Found_By_Two_Sources_It_Counts_One_Credit()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<main><p>{Searching.Text}</p></main>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+        var request = new
+        {
+            query = Searching.Query,
+            sources = new[] { "web", "news" },
+            scrapeOptions = new { formats = new[] { "markdown" } }
+        };
+
+        // Act
+        var result = await SearchAsync(request, 200);
+
+        // Assert
+        var body = Body(result);
+        body["data"]!["web"]![0]!["markdown"]!.GetValue<string>().Should().Contain(Searching.Text);
+        body["data"]!["news"]![0]!["markdown"]!.GetValue<string>().Should().Contain(Searching.Text);
+        body["creditsUsed"]!.GetValue<int>().Should().Be(2);
+    }
+
     private async Task<IScenarioResult> SearchAsync(object request, int status)
     {
         var key = _key ??= await IssueKeyAsync();
