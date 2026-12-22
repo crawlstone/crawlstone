@@ -5,6 +5,7 @@ using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Features.Proxies.Pages;
 
@@ -45,6 +46,11 @@ public sealed partial class ProxyEditor : IDisposable
     private Textarea _noteInput = null!;
 
     private bool _saving;
+
+    // Saved or left, what is still on its way from the browser or the server changes nothing in the sheet
+    private bool _saved;
+
+    private int _opened;
 
     private string? _failure;
 
@@ -129,6 +135,9 @@ public sealed partial class ProxyEditor : IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // A field of a closed sheet is gone, and focusing it would end the circuit
+        if (!Open) return;
+
         if (_focusNotice)
         {
             _focusNotice = false;
@@ -155,6 +164,8 @@ public sealed partial class ProxyEditor : IDisposable
         _problems = new Dictionary<string, string[]>();
         _failure = null;
         _foundRemoved = false;
+        _saved = false;
+        _opened++;
     }
 
     private string? ProblemOf(string field) => _problems.GetValueOrDefault(field)?.FirstOrDefault();
@@ -167,7 +178,9 @@ public sealed partial class ProxyEditor : IDisposable
 
     private async Task SaveAsync()
     {
-        if (_saving || IsGone) return;
+        if (!Open || _saving || _saved || IsGone) return;
+
+        var sheet = _opened;
 
         _saving = true;
         _problems = new Dictionary<string, string[]>();
@@ -183,36 +196,57 @@ public sealed partial class ProxyEditor : IDisposable
             else
                 await Proxies.AddAsync(Entered(), by, _left.Token);
 
-            _password = null;
-            await OnClose.InvokeAsync();
+            if (IsStill(sheet))
+            {
+                _saved = true;
+                _password = null;
+                await OnClose.InvokeAsync();
+            }
+
             await OnSaved.InvokeAsync();
         }
-        catch (FlintException exception) when (exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
+        catch (FlintException exception) when (IsStill(sheet) && exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
         {
             _problems = details;
             _focusProblem = true;
         }
         catch (FlintException exception) when (exception.Error.Code is ErrorCode.NotFound)
         {
-            _foundRemoved = true;
-            _focusNotice = true;
+            if (IsStill(sheet))
+            {
+                _foundRemoved = true;
+                _focusNotice = true;
+            }
+
             await OnSaved.InvokeAsync();
         }
-        catch (FlintException exception)
+        catch (FlintException exception) when (IsStill(sheet))
         {
             _failure = exception.Message;
             _focusNotice = true;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (IsStill(sheet) && exception is not OperationCanceledException)
         {
             _failure = "The proxy wasn't saved. Try again in a moment.";
             _focusNotice = true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The sheet it was sent from is gone, so there is nowhere to say it
         }
         finally
         {
             _saving = false;
         }
     }
+
+    private bool IsStill(int sheet) => Open && sheet == _opened;
+
+    // The second click of a double click comes after a quick test has ended
+    private Task TestAsync(MouseEventArgs args, ProxyState tested) =>
+        args.Detail > 1
+            ? Task.CompletedTask
+            : OnTest.InvokeAsync(tested);
 
     // What is no number is out of range for the rules, which say what a port is
     private ProxyDetails Entered() =>

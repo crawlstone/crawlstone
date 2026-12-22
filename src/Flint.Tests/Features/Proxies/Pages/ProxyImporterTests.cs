@@ -45,6 +45,22 @@ public class ProxyImporterTests : ProxyPageTestBase
     }
 
     [Fact]
+    public async Task Given_An_Import_That_Succeeded_A_Second_Click_Imports_Nothing()
+    {
+        // Arrange
+        var cut = RenderWith("one.example:8080");
+        await ClickAsync(cut, "Preview");
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("1 proxy will be added."), Timeouts.Render);
+        await ClickAsync(cut, "Import 1 proxy");
+
+        // Act
+        await ClickAsync(cut, "Import 1 proxy");
+
+        // Assert
+        Proxies.Asked.Should().Equal($"import by {Member}");
+    }
+
+    [Fact]
     public async Task Given_Nothing_Pasted_It_Asks_For_A_Line()
     {
         // Arrange

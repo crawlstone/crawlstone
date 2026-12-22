@@ -83,6 +83,9 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // What a closed sheet showed is gone, and focusing it would end the circuit
+        if (!Open) return;
+
         // Back leaves with the preview, so the focus it had goes to the list again
         if (_isListBack)
         {
@@ -152,15 +155,21 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     private async Task ImportAsync()
     {
-        if (_parsed is not { } list) return;
+        if (!Open || _parsed is not { } list) return;
+
+        var sheet = _opened;
 
         await RunAsync("Nothing was imported. Try again in a moment.", async () =>
         {
             var authentication = await Authentication;
             var import = await Proxies.ImportAsync(list, authentication.User.Caller, _left.Token);
+            var isStill = Open && sheet == _opened;
+
+            // A second click on its way finds no list to import
+            if (isStill) _parsed = null;
 
             Toasts.Show($"{Counted(import.New.Count, "proxy", "proxies")} imported", tone: Tone.Success);
-            await OnClose.InvokeAsync();
+            if (isStill) await OnClose.InvokeAsync();
             await OnImported.InvokeAsync();
         });
     }

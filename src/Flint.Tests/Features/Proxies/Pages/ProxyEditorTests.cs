@@ -4,6 +4,7 @@ using Flint.Features.Proxies;
 using Flint.Features.Proxies.Pages;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Proxies.Pages.Support;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Flint.Tests.Features.Proxies.Pages;
 
@@ -132,6 +133,59 @@ public class ProxyEditorTests : ProxyPageTestBase
         JSInterop.VerifyFocusAsyncInvoke();
         cut.FindAll("dialog button[type=submit]").Should().BeEmpty();
         reloaded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Save_That_Succeeded_A_Second_Submit_Sends_Nothing()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await TypeAsync(cut, "Host", "proxy.example");
+        await TypeAsync(cut, "Port", "8080");
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Saved.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Refusal_That_Arrives_After_The_Sheet_Closed_Nothing_Takes_The_Focus()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        Proxies.Held = answer.Task;
+        var submitted = cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Open, false));
+
+        // Act
+        answer.SetResult();
+        await submitted.WaitAsync(Ct);
+
+        // Assert
+        JSInterop.Invocations.Should().NotContain(call => call.Identifier.Contains("focus"));
+    }
+
+    [Fact]
+    public async Task Given_The_Second_Click_Of_A_Double_Click_On_Test_It_Is_Not_Asked_Again()
+    {
+        // Arrange
+        var tested = 0;
+        var cut = Render<ProxyEditor>(editor => editor
+            .Add(sheet => sheet.Open, true)
+            .Add(sheet => sheet.Proxy, Proxy(1))
+            .Add(sheet => sheet.OnTest, _ => tested++));
+        var test = cut.FindAll("dialog button").Single(button => button.TextContent.Trim() == "Test");
+        await test.ClickAsync(new MouseEventArgs { Detail = 1 });
+
+        // Act
+        await test.ClickAsync(new MouseEventArgs { Detail = 2 });
+
+        // Assert
+        tested.Should().Be(1);
     }
 
     private static IElement InputOf(IRenderedComponent<ProxyEditor> cut, string label)

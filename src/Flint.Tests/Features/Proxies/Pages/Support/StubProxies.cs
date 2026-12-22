@@ -33,13 +33,15 @@ public sealed class StubProxies : IProxyAdministration
         return [.. States];
     }
 
-    public Task<Guid> AddAsync(ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
+    public async Task<Guid> AddAsync(ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
     {
         Note("add", by);
+        if (Held is not null) await Held;
+
         ProxyRules.Check(ProxyRules.Normalize(proxy));
         Saved.Add(proxy);
 
-        return Task.FromResult(Guid.CreateVersion7(DateTimeOffset.UnixEpoch));
+        return Guid.CreateVersion7(DateTimeOffset.UnixEpoch);
     }
 
     public Task<ProxyImport> PreviewAsync(ProxyList list, CancellationToken cancellationToken) =>
