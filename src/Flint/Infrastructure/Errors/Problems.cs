@@ -8,6 +8,10 @@ public static class Problems
 {
     private const string CodeKey = "code";
 
+    // A plain `curl -d` sends a form's content type
+    private const string OtherContentType =
+        "The request body must be JSON, sent with the header `Content-Type: application/json`.";
+
     public static ProblemDetails Of(FlintError error)
     {
         var mapping = ErrorCatalog.Of(error.Code);
@@ -34,10 +38,14 @@ public static class Problems
 
         if (problem.Extensions.ContainsKey(CodeKey)) return;
 
-        // What the framework says about a failure may quote an exception
-        problem.Detail = null;
+        var status = context.HttpContext.Response.StatusCode;
 
-        if (ErrorCatalog.ForStatus(context.HttpContext.Response.StatusCode) is not { } code) return;
+        // What the framework says about a failure may quote an exception
+        problem.Detail = status is StatusCodes.Status415UnsupportedMediaType
+            ? OtherContentType
+            : null;
+
+        if (ErrorCatalog.ForStatus(status) is not { } code) return;
 
         var mapping = ErrorCatalog.Of(code);
         problem.Type = ErrorCatalog.TypeOf(code);

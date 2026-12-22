@@ -108,6 +108,23 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Content_Type_No_One_Reads_The_Answer_Names_The_Right_One()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(ProblemEndpoints.OtherContentType);
+            scenario.StatusCodeShouldBe(415);
+        });
+
+        // Assert
+        var problem = await ProblemOfAsync(result);
+        problem.GetProperty("code").GetString().Should().Be("invalid_request");
+        problem.GetProperty("detail").GetString().Should().Be(
+            "The request body must be JSON, sent with the header `Content-Type: application/json`.");
+    }
+
+    [Fact]
     public async Task Given_A_Route_Nothing_Serves_The_Problem_Has_A_Code()
     {
         // Act

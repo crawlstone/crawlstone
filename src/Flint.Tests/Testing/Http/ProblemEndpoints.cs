@@ -1,4 +1,5 @@
 using Flint.Infrastructure.Errors;
+using Microsoft.AspNetCore.Http;
 using Wolverine.Http;
 
 namespace Flint.Tests.Testing.Http;
@@ -9,6 +10,8 @@ public static class ProblemEndpoints
     public const string Failing = "/api/test/problem/{code}";
 
     public const string Body = "/api/test/body";
+
+    public const string OtherContentType = "/api/test/content-type";
 
     public const string Message = "Refused on purpose";
 
@@ -29,6 +32,10 @@ public static class ProblemEndpoints
 
         throw new FlintException(error, new InvalidOperationException(Secret));
     }
+
+    // What an unread content type gets, before the error handling writes the body
+    [WolverineGet(OtherContentType)]
+    public static IResult Refuse() => Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
 
     [WolverinePost(Body)]
     public static ProblemBody Echo(ProblemBody body) => body;
