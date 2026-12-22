@@ -24,7 +24,7 @@ internal static class ChromeLaunch
     private static readonly string[] PassedVariables =
         ["PATH", "HOME", "TMPDIR", "LANG", "TZ", "LD_LIBRARY_PATH", "FONTCONFIG_PATH", "FONTCONFIG_FILE"];
 
-    public static BrowserTypeLaunchOptions OptionsFor(string path)
+    public static BrowserTypeLaunchOptions OptionsFor(string path, bool isSandboxed)
     {
         var proxy = new Proxy
         {
@@ -35,6 +35,7 @@ internal static class ChromeLaunch
         {
             ExecutablePath = path,
             Headless = true,
+            ChromiumSandbox = isSandboxed,
             Args = Arguments,
             Proxy = proxy,
             Env = Environments(),

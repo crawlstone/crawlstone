@@ -30,6 +30,8 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     private readonly EgressGateway _gateway;
 
+    private readonly ChromeStarter _starter;
+
     private readonly ChromeRecords _records;
 
     private readonly NetworkClock _clock;
@@ -45,13 +47,14 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
     private Task<ChromeProcess>? _current;
 
     public BrowserPool(
-        EgressGateway gateway, ChromeRecords records, NetworkClock clock, IOptions<ChromeOptions> chrome,
-        IOptionsMonitor<BrowserSettings> settings, ILogger<BrowserPool> logger)
+        EgressGateway gateway, ChromeStarter starter, ChromeRecords records, NetworkClock clock,
+        IOptions<ChromeOptions> chrome, IOptionsMonitor<BrowserSettings> settings, ILogger<BrowserPool> logger)
     {
         _clock = clock;
         _logger = logger;
         _chrome = chrome;
         _gateway = gateway;
+        _starter = starter;
         _records = records;
         _settings = settings;
         _places = new PagePlaces(() => settings.CurrentValue.MaxPages);
@@ -152,7 +155,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
         try
         {
-            var chrome = await ChromeProcess.StartAsync(_chrome.Value.Path!, _clock);
+            var chrome = await _starter.StartAsync();
             chrome.Browser.Disconnected += (_, _) => Retire(chrome, "lost");
             _records.Add(chrome.Identity, chrome.Profile);
 

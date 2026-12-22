@@ -14,6 +14,8 @@ namespace Flint.Features.Fetching;
 
 public static class FetchingRegistration
 {
+    private const string Readiness = "ready";
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddFetching()
@@ -73,11 +75,13 @@ public static class FetchingRegistration
         {
             services
                 .AddOptions<ChromeOptions>()
-                .Configure<IConfiguration>(TakeChromePath)
+                .Configure<IConfiguration>(TakeChrome)
                 .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
+                .Validate(options => Enum.IsDefined(options.Sandbox), $"{ChromeOptions.SandboxKey} is auto, on or off")
                 .ValidateOnStart();
 
             // After the gateway, so a shutdown ends Chrome first
+            services.AddSingleton<ChromeStarter>();
             services.AddSingleton<BrowserPool>();
             services.AddSingleton<ContextProfile>();
             services.AddSingleton<BrowserRung>();
@@ -85,11 +89,18 @@ public static class FetchingRegistration
                 ChromeRecords.DefaultFolder, provider.GetRequiredService<ILogger<ChromeRecords>>()));
 
             services.AddHostedService(provider => provider.GetRequiredService<BrowserPool>());
+            services
+                .AddHealthChecks()
+                .AddCheck<SandboxHealthCheck>("sandbox", tags: [Readiness]);
         }
     }
 
-    private static void TakeChromePath(ChromeOptions options, IConfiguration configuration) =>
+    // `Flint:Browser` holds runtime settings, but these two are the server's and need a restart
+    private static void TakeChrome(ChromeOptions options, IConfiguration configuration)
+    {
         options.Path = configuration[ChromeOptions.EnvironmentVariable];
+        options.Sandbox = configuration.GetValue(ChromeOptions.SandboxKey, ChromeSandbox.Auto);
+    }
 
     // Many tools take the variable without a scheme, which then means http
     private static void TakeEnvironmentProxy(EgressOptions options, IConfiguration configuration)

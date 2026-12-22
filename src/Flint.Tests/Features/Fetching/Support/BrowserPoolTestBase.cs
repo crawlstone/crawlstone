@@ -38,7 +38,9 @@ public abstract class BrowserPoolTestBase : GatewayTestBase
             Path = path
         });
 
-        return new BrowserPool(Gateway, records, Clock, chrome, Browser, logger);
+        var starter = new ChromeStarter(chrome, Clock, NullLogger<ChromeStarter>.Instance);
+
+        return new BrowserPool(Gateway, starter, records, Clock, chrome, Browser, logger);
     }
 
     internal Task<BrowserLease> LeaseAsync(CancellationToken? cancellationToken = null) =>

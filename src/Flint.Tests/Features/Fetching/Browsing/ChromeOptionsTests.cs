@@ -1,0 +1,54 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
+using Flint.Tests.Testing.Bases;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Tests.Features.Fetching.Browsing;
+
+public class ChromeOptionsTests : UnitTestBase
+{
+    [Theory]
+    [InlineData(null, nameof(ChromeSandbox.Auto))]
+    [InlineData("auto", nameof(ChromeSandbox.Auto))]
+    [InlineData("on", nameof(ChromeSandbox.On))]
+    [InlineData("off", nameof(ChromeSandbox.Off))]
+    public void Given_A_Word_For_The_Sandbox_It_Is_Read(string? word, string expected)
+    {
+        // Act
+        var options = Read(word);
+
+        // Assert
+        options.Sandbox.ToString().Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Number_For_The_Sandbox_It_Is_Refused()
+    {
+        // Act
+        var read = () => Read("3");
+
+        // Assert
+        read.Should().Throw<OptionsValidationException>().WithMessage("*auto, on or off*");
+    }
+
+    private static ChromeOptions Read(string? sandbox)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            [ChromeOptions.SandboxKey] = sandbox
+        };
+
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings)
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddFetching();
+
+        using var provider = services.BuildServiceProvider();
+        return provider.GetRequiredService<IOptions<ChromeOptions>>().Value;
+    }
+}

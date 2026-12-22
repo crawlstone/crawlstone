@@ -56,13 +56,13 @@ internal sealed class ChromeProcess
     /// <summary>Completes when it is retired and its last page is gone.</summary>
     public Task Left => _left.Task;
 
-    public static async Task<ChromeProcess> StartAsync(string path, NetworkClock clock)
+    public static async Task<ChromeProcess> StartAsync(string path, bool isSandboxed, NetworkClock clock)
     {
         var playwright = await Playwright.CreateAsync();
 
         try
         {
-            var browser = await playwright.Chromium.LaunchAsync(ChromeLaunch.OptionsFor(path));
+            var browser = await playwright.Chromium.LaunchAsync(ChromeLaunch.OptionsFor(path, isSandboxed));
             var id = await ReadProcessIdAsync(browser);
             var profile = await ReadProfileAsync(id);
 
