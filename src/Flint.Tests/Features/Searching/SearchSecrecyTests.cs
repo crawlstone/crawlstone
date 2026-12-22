@@ -29,8 +29,8 @@ public class SearchSecrecyTests(SearchingFixture fixture) : SearchingTestBase(fi
         // Assert
         var texts = spans.SelectMany(span => span.TagObjects.Select(tag => $"{span.DisplayName} {tag.Value}"));
         var traced = string.Join('\n', texts);
-        traced.Should().Contain("/brave/web/search");
-        traced.Should().NotContainAny(word, SearchingFixture.Key);
+        spans.Select(span => span.Source.Name).Should().Contain("System.Net.Http");
+        traced.Should().NotContainAny(word, SearchingFixture.Key, "/brave/web/search");
         Fixture.Logs.Text.Should().Contain("Search provider SearXng failed");
         Fixture.Logs.Text.Should().NotContainAny(word, SearchingFixture.Key);
     }

@@ -9,7 +9,7 @@ namespace Flint.Tests.Features.Scraping;
 public class ScrapingTelemetryTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
 {
     [Fact]
-    public async Task Given_A_Scrape_Its_Span_Has_The_Host_And_The_Outcome_But_No_Path()
+    public async Task Given_A_Scrape_Its_Span_Has_The_Outcome_But_Neither_The_Host_Nor_The_Path()
     {
         // Arrange
         var site = Fixture.Site.NewHost().Answer($"/{Scraping.Secret}", SiteAnswers.Html(Scraping.Page));
@@ -21,15 +21,19 @@ public class ScrapingTelemetryTests(ScrapingFixture fixture) : ScrapingTestBase(
             ActivityStopped = spans.Enqueue
         };
 
+        using var root = new System.Diagnostics.Activity("test");
+        root.ActivityTraceFlags = ActivityTraceFlags.Recorded;
         ActivitySource.AddActivityListener(listener);
 
         // Act
+        root.Start();
         await ScrapeAsync(new ScrapeRequest { Url = site.Url($"/{Scraping.Secret}") });
 
         // Assert
-        var span = spans.Single(span => Equals(span.GetTagItem("server.address"), site.Name));
+        var span = spans.Single(span => span.TraceId == root.TraceId);
         span.GetTagItem("flint.outcome").Should().Be("ok");
         span.GetTagItem("flint.cache").Should().Be("miss");
         span.TagObjects.Should().NotContain(tag => $"{tag.Value}".Contains(Scraping.Secret));
+        span.TagObjects.Should().NotContain(tag => $"{tag.Value}".Contains(site.Name));
     }
 }
