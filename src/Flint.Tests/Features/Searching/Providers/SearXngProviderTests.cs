@@ -130,9 +130,11 @@ public class SearXngProviderTests : UnitTestBase
         var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
 
         // Assert
-        var failure = await search.Should().ThrowAsync<SearchProviderException>();
-        failure.Which.Reason.Should().Be(SearchFailureReason.BadResponse);
-        failure.Which.Message.Should().Be(detail);
+        var thrown = await Record.ExceptionAsync(search);
+        thrown.Should().BeOfType<SearchProviderException>();
+        var failure = (SearchProviderException)thrown!;
+        failure.Reason.Should().Be(SearchFailureReason.BadResponse);
+        failure.Message.Should().Be(detail);
     }
 
     [Fact]
@@ -147,8 +149,9 @@ public class SearXngProviderTests : UnitTestBase
         var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
 
         // Assert
-        var failure = await search.Should().ThrowAsync<SearchProviderException>();
-        failure.Which.Message.Should().Be("answered too much");
+        var thrown = await Record.ExceptionAsync(search);
+        thrown.Should().BeOfType<SearchProviderException>();
+        thrown!.Message.Should().Be("answered too much");
     }
 
     [Theory]
