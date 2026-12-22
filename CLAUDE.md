@@ -209,3 +209,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A request's actions run in the browser's last moments of a fetch: a failure of one must be `Unprocessable`, `Internal`
   and `Timeout` make the ladder run them all again. A caller's script runs through `CallerScript`, never `PageScripts`,
   which runs a script again after a navigation.
+- A table that others add to while it is read takes its rows from `LiveRows`: `Show(load, countNew)` per filter,
+  `Provider` for the `DataTable`, `NewCount` and `ShowNew` for a `NewRowsButton`. Reload it with `ShowNew`, never on an
+  update. Any other live page takes `LiveRefresh` and hands the token it gets to every query. `tools/qa/live.js` checks.
+- A hand-written index definition stands in the words Postgres writes back, or Marten builds the index anew on every
+  start: `substr(...)`, not `left(...)`. `RequestIndexesTests` checks. An index on a text without a limit loses the rows
+  whose text is longer than about 2,700 bytes.
