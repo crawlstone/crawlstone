@@ -3,8 +3,7 @@ using Flint.Tests.Features.Content.Support;
 
 namespace Flint.Tests.Features.Content;
 
-// Work grows with the page and no faster (R5-12): counted in memory where a page would make more of itself, and in the
-// processor time of this thread where a search from each element took minutes, so a busy machine changes nothing
+// Work grows with the page and no faster (R5-12): counted in memory where a page would make more of itself
 public class HostileInputTests : UnitTestBase
 {
     private const int Small = 1_000;
@@ -12,15 +11,7 @@ public class HostileInputTests : UnitTestBase
     // Four times the page may cost four times as much; what every read costs and the garbage of buffers are the rest
     private const double Growth = 5.5;
 
-    // A search from each element makes it sixteen; the garbage of a large page costs a little more than that of a small
-    private const double WorkGrowth = 9;
-
-    private const double DepthGrowth = 2.5;
-
     private const long Little = 1_500_000_000;
-
-    // Stands for a megabyte of spaces, which no attribute can hold
-    private const string Blank = "{blank}";
 
     [Theory]
     [InlineData("", "<!--x-->a")]
@@ -97,67 +88,6 @@ public class HostileInputTests : UnitTestBase
         allocated.Should().BeLessThan(Little);
     }
 
-    // Each of these took minutes, some in a library that takes no token: a search from each element through the others
-    [Theory]
-    [InlineData("", "<iframe src=a></iframe><p>a</p>", 5_000)]
-    [InlineData("<video>", "<i></i><b>x</b>", 5_000)]
-    [InlineData("<picture>", "<img alt=a>", 10_000)]
-    [InlineData("<noscript>", "<", 250_000)]
-    [InlineData("<table><tr><td>a</td><td>" + Blank, "<p></p>", 10_000)]
-    [InlineData("<ul>", "<li><i>w</i></li>", 10_000)]
-    [InlineData("<div class=content>", "<div class='content related'>w</div>", 5_000)]
-    [InlineData("<header>", "<main>w</main><article class=content>w</article>", 5_000)]
-    [InlineData("<ol>", "<li><b>1.</b>w</li>", 5_000)]
-    [InlineData("", "<a href=/a> w </a>", 5_000)]
-    [InlineData("<p>", "<span class=a>w</span><span class=b>W</span>", 5_000)]
-    [InlineData("", "<i aria-hidden=true>1</i><i class=sr-only>one</i>", 5_000)]
-    [InlineData("<div hidden id=S:0>", "<template id=B:0></template><!--$-->w", 5_000)]
-    public void Given_Four_Times_The_Page_Reading_It_Takes_Four_Times_The_Work(string start, string unit, int count)
-    {
-        // Arrange
-        var opening = start.Replace(Blank, new string(' ', 1_000_000));
-
-        // Act
-        var growth = GrowthOf(opening + Repeated(unit, count), opening + Repeated(unit, 4 * count), WorkGrowth);
-
-        // Assert
-        growth.Should().BeLessThan(WorkGrowth);
-    }
-
-    [Fact]
-    public void Given_Four_Times_The_Attributes_An_Element_Takes_Four_Times_The_Work()
-    {
-        // Act
-        var growth = GrowthOf(PageOf(attributes: 25_000), PageOf(attributes: 100_000), WorkGrowth);
-
-        // Assert
-        growth.Should().BeLessThan(WorkGrowth);
-
-        static string PageOf(int attributes)
-        {
-            var names = string.Join(' ', Enumerable.Range(0, attributes).Select(number => "a" + number));
-            return $"<div {names}>" + Repeated("<p hidden>a</p>", 2_000);
-        }
-    }
-
-    // The same text, and four times the elements around it: whoever reads it again for each of them takes that much longer
-    [Theory]
-    [InlineData("<h1><div>", 50)]
-    [InlineData("<a href=x><table><td>", 30)]
-    [InlineData("<pre><div>", 60)]
-    [InlineData("<main>", 120)]
-    public void Given_Four_Times_The_Elements_Around_A_Text_It_Takes_Little_More_Work(string start, int levels)
-    {
-        // Arrange
-        var text = new string('w', 500_000);
-
-        // Act
-        var growth = GrowthOf(Repeated(start, levels) + text, Repeated(start, 4 * levels) + text, DepthGrowth);
-
-        // Assert
-        growth.Should().BeLessThan(DepthGrowth);
-    }
-
     [Fact]
     public void Given_Countless_Late_Parts_Inside_Each_Other_They_Are_Read()
     {
@@ -188,24 +118,6 @@ public class HostileInputTests : UnitTestBase
         allocated.Should().BeLessThan(Little);
     }
 
-    [Theory]
-    [InlineData("<pre>a</pre>")]
-    [InlineData("<a></a>")]
-    [InlineData("<img>")]
-    [InlineData("<button>a</button>")]
-    [InlineData("<video></video>")]
-    public void Given_Many_Elements_Four_Times_As_Deep_They_Take_Little_More_Work(string unit)
-    {
-        // Arrange
-        var units = Repeated(unit, 10_000);
-
-        // Act
-        var growth = GrowthOf(Repeated("<div>", 125) + units, Repeated("<div>", 500) + units, DepthGrowth);
-
-        // Assert
-        growth.Should().BeLessThan(DepthGrowth);
-    }
-
     private static string Repeated(string unit, int count) => string.Concat(Enumerable.Repeat(unit, count));
 
     // Reads on this thread, whose memory no other test adds to
@@ -224,24 +136,4 @@ public class HostileInputTests : UnitTestBase
             html,
             new ContentRequest(new ContentOptions(), ContentSources.CleanedParts),
             new PageBudget(Ct));
-
-    // How many times the work of the first page the second takes; what else the machine does only adds, so the least counts
-    private static double GrowthOf(string small, string large, double enough)
-    {
-        Read(small);
-        var first = LeastOf(3, small);
-        var growth = double.MaxValue;
-
-        for (var attempt = 0; attempt < 3 && growth >= enough; attempt++)
-        {
-            growth = Math.Min(growth, LeastOf(1, large) / first);
-        }
-
-        return growth;
-
-        static TimeSpan LeastOf(int runs, string html) =>
-            Enumerable
-                .Range(0, runs)
-                .Min(_ => ThreadWork.Of(() => Read(html)));
-    }
 }

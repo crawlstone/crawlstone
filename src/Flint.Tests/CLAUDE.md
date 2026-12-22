@@ -5,8 +5,8 @@ A test of one feature also meets the traps of that feature, in the `CLAUDE.md` b
 - `FixtureBase` empties `Flint:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
 - bUnit refuses registrations after the first resolved service: register in `InitializeComponentServices` and resolve
   after it.
-- A test of cost measures its own thread's work (`ThreadWork`) or memory, for a page and one four times as large, never
-  the clock: a busy machine fails the clock.
+- A test of cost measures its own thread's work without the garbage (`ThreadWork`) in the `AloneCollection`, or memory,
+  for a page and a larger one, never the clock: a busy machine fails the clock, and others' garbage fails the work.
   Whether work ends at all, `ThreadWork.Within` tells: it gives up after that much processor time.
 - A scrape's time runs from before Chrome's first start. A fixture whose tests give a scrape few seconds starts it first,
   as `ActionFixture` does; better, let the time run out on a clock the test holds (`StalledReader`).
