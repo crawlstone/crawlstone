@@ -47,16 +47,28 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         var question = QuestionTo(asked);
         await WaitAsync(question, patience.Token, cancellationToken);
 
-        var failure = HasYes(question)
-            ? null
-            : await FindFailureAsync(asked, visit.Url, cancellationToken);
-
-        // One that came while the tunnel was tried counts as well
+        var failure = await FindFailureUnlessYesAsync(question, asked, visit.Url, cancellationToken);
         if (HasYes(question)) return canLogIn ? true : throw network.RefusalOf(proxy);
         if (failure is null) return false;
         if (canLogIn && HasAskedWithin(LongestMemory, proxy)) return true;
 
         throw Judge(failure, canLogIn);
+    }
+
+    // A yes that comes while the tunnel is tried ends that: nothing the tunnel could tell would count any more
+    private async Task<FlintException?> FindFailureUnlessYesAsync(
+        Task<bool> question, EgressProxy proxy, Uri url, CancellationToken cancellationToken)
+    {
+        if (HasYes(question)) return null;
+
+        using var answered = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var finding = FindFailureAsync(proxy, url, answered.Token);
+        await Task.WhenAny(question, finding);
+        if (!HasYes(question)) return await finding;
+
+        await answered.CancelAsync();
+        await ((Task)finding).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return null;
     }
 
     // What keeps a tunnel to the site from opening, or null when it opened

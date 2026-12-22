@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Flint.Tests.Features.Fetching.Http.Support;
 
-// Asks for the password only once a tunnel is tried, which then never opens; each wait is ended by the clock
+// Asks for the password only once a tunnel is tried, which then never opens, however long somebody waits for it
 internal sealed class LateAskingProxy : IAsyncDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
@@ -62,7 +62,6 @@ internal sealed class LateAskingProxy : IAsyncDisposable
 
                 // Closed by the other side once it has read the answer
                 await stream.CopyToAsync(Stream.Null, _stopping.Token);
-                _letsPatienceRunOut();
             }
             else
             {

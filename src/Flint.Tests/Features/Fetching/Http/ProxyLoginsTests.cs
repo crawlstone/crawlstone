@@ -277,11 +277,13 @@ public class ProxyLoginsTests : NetworkTestBase
     public async Task Given_A_Yes_While_The_Tunnel_Is_Tried_The_Password_Is_Sent_And_The_Page_Comes()
     {
         // Arrange
-        await using var proxy = new LateAskingProxy(() => _time.Advance(TimeSpan.FromSeconds(2)));
+        await using var proxy = new LateAskingProxy(() => _time.Advance(ProxyLogins.QuestionLimit));
         var visit = VisitTo(NewHost().Url("/"), Egress.Through(EgressProxies.At(proxy.Address, User, Pages.Secret)));
 
         // Act
-        var answer = await Follower.FollowAsync(visit, EnterFreely, Ct);
+        var answer = await Follower
+            .FollowAsync(visit, EnterFreely, Ct)
+            .WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Assert
         answer.StatusCode.Should().Be(200);
