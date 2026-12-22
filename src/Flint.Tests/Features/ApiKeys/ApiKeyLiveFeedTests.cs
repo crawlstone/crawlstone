@@ -19,11 +19,11 @@ public class ApiKeyLiveFeedTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixtu
             return Task.CompletedTask;
         });
 
-    private ApiKeyAdministration FailingBeforeCommit()
+    private ApiKeyAdministration Failing(bool afterCommit)
     {
         var store = Host.Services.GetRequiredService<IDocumentStore>();
         var storage = ActivatorUtilities.CreateInstance<ApiKeyStorage>(
-            Host.Services, FailingStore.Of(store, afterCommit: false));
+            Host.Services, FailingStore.Of(store, afterCommit));
 
         return ActivatorUtilities.CreateInstance<ApiKeyAdministration>(Host.Services, storage);
     }
@@ -49,22 +49,37 @@ public class ApiKeyLiveFeedTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixtu
 
     [Theory]
     [InlineData("issue")]
-    [InlineData("rename")]
-    [InlineData("limit")]
     [InlineData("rotate")]
-    [InlineData("revoke")]
-    public async Task Given_A_Save_That_Fails_Nothing_Is_Told(string change)
+    public async Task Given_A_New_Secret_That_Was_Not_Saved_Nothing_Is_Told(string change)
     {
         // Arrange
         var issued = await IssueAsync();
         using var listener = Listen();
 
         // Act
-        var act = () => ChangeAsync(FailingBeforeCommit(), change, issued.Id);
+        var act = () => ChangeAsync(Failing(afterCommit: false), change, issued.Id);
 
         // Assert
         await act.Should().ThrowAsync<IOException>();
         _updates.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("rename")]
+    [InlineData("limit")]
+    [InlineData("revoke")]
+    public async Task Given_A_Failure_After_The_Change_Was_Saved_It_Fails_And_Is_Told(string change)
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        using var listener = Listen();
+
+        // Act
+        var act = () => ChangeAsync(Failing(afterCommit: true), change, issued.Id);
+
+        // Assert
+        await act.Should().ThrowAsync<IOException>();
+        _updates.Should().Be(1);
     }
 
     [Fact]

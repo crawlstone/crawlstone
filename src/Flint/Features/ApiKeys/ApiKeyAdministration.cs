@@ -2,6 +2,7 @@ using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Live;
 using Flint.Infrastructure.Persistence;
+using Marten;
 
 namespace Flint.Features.ApiKeys;
 
@@ -73,8 +74,7 @@ public sealed class ApiKeyAdministration(
 
         await storage.CheckNameIsFreeAsync(session, newName, seen.Id, cancellationToken);
         stream.AppendOne(new ApiKeyRenamed(key.Name, newName));
-        await storage.SaveAsync(session, cancellationToken);
-        Tell();
+        await SaveAndTellAsync(session, cancellationToken);
     }
 
     /// <summary>Requests per minute, or null for the setting's.</summary>
@@ -93,8 +93,7 @@ public sealed class ApiKeyAdministration(
         }
 
         stream.AppendOne(new ApiKeyLimitChanged(key.RequestsPerMinute, limit));
-        await storage.SaveAsync(session, cancellationToken);
-        Tell();
+        await SaveAndTellAsync(session, cancellationToken);
     }
 
     /// <summary>
@@ -138,9 +137,24 @@ public sealed class ApiKeyAdministration(
             throw Refused("Someone rotated this key in the meantime. Revoke it again to end their new key too.");
 
         stream.AppendOne(new ApiKeyRevoked());
-        await storage.SaveAsync(session, cancellationToken);
-        Tell();
+        await SaveAndTellAsync(session, cancellationToken);
         logger.LogInformation("Revoked the API key {KeyId}", id);
+    }
+
+    // A save can fail after its commit, on a lost reply or a cancellation: one update too many is harmless
+    private async Task SaveAndTellAsync(IDocumentSession session, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await storage.SaveAsync(session, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not FlintException)
+        {
+            Tell();
+            throw;
+        }
+
+        Tell();
     }
 
     private void Tell() => live.Publish(new LiveUpdate(LiveTopic));
