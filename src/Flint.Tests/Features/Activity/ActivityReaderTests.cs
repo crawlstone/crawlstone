@@ -191,6 +191,19 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
     }
 
     [Fact]
+    public async Task Given_Proxies_That_Are_All_Switched_Off_It_Says_Nothing()
+    {
+        // Arrange
+        await StoreAsync(ProxyOf("one", enabled: false));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_No_Proxy_It_Says_Nothing()
     {
         // Act
