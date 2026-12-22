@@ -16,6 +16,9 @@ internal ref struct ScriptText(ReadOnlySpan<char> script)
     // A library holds about one letter for its developers in so much code, jQuery for example
     private const int CodePerLetter = 100;
 
+    // More than a library holds, so that a huge bundle does not swallow the text beside its code
+    private const int MostForDevelopers = 1_000;
+
     // After these a slash begins a pattern, although they look like names
     private static readonly string[] Operators =
         ["return", "typeof", "case", "in", "of", "do", "else", "void", "delete", "throw", "new", "instanceof", "yield"];
@@ -34,7 +37,7 @@ internal ref struct ScriptText(ReadOnlySpan<char> script)
     {
         var text = new ScriptText(script);
 
-        return Math.Max(0, text.Count() - script.Length / CodePerLetter);
+        return Math.Max(0, text.Count() - Math.Min(script.Length / CodePerLetter, MostForDevelopers));
     }
 
     private int Count()

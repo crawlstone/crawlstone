@@ -53,6 +53,20 @@ public class ScriptTextTests : UnitTestBase
     public void Given_No_Words_For_A_Reader_Nothing_Counts(string script) =>
         ScriptText.CountIn(script).Should().Be(0);
 
+    [Fact]
+    public void Given_A_Huge_Script_No_More_Than_A_Thousand_Letters_Are_Its_Developers()
+    {
+        // Arrange
+        var code = string.Concat(Enumerable.Repeat("a=b+c;", 100_000));
+        var text = string.Concat(Enumerable.Repeat("d=\"Two words\";", 200));
+
+        // Act
+        var count = ScriptText.CountIn(code + text);
+
+        // Assert
+        count.Should().Be(600);
+    }
+
     [Theory]
     [InlineData("\"")]
     [InlineData("'\n")]
