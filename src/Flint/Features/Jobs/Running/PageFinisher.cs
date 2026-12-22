@@ -31,6 +31,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
 
         var page = await session.LoadAsync<JobPage>(pageId, cancellationToken);
         if (page is not { State: JobPageState.Dispatched }) return;
+        if (outcome.IsReleased && page.MayHaveActed) return;
 
         var frontier = new CrawlFrontier(session, change);
         var job = await session.LoadAsync<Job>(jobId, cancellationToken);

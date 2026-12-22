@@ -34,6 +34,9 @@ public sealed record PageOutcome(ScrapeResult? Result, FlintError? Error, TimeSp
     // Its actions may have run, and a form they sent must not be sent twice
     public bool IsLast { get; init; }
 
+    // No action began and the page's mark is gone. One it has all the same is another instance's, which finishes it
+    public bool IsReleased { get; init; }
+
     // The ladder has tried its rungs, but the site may be back once the rest of the job is done
     public bool IsWorthAnotherTry =>
         !IsLast && Error?.Code is (ErrorCode.ConnectionFailed or ErrorCode.Timeout);

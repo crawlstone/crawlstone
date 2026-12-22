@@ -28,8 +28,8 @@ internal sealed class PageActions(
         return true;
     }
 
-    /// <summary>For a scrape that ended before its first action, since the host stops for example.</summary>
-    public async Task ReleaseAsync(Guid pageId)
+    /// <summary>For a scrape that ended before its first action; false when the mark is still there.</summary>
+    public async Task<bool> ReleaseAsync(Guid pageId)
     {
         using var limit = new Deadline(LongestUndo, clock, CancellationToken.None);
 
@@ -38,11 +38,13 @@ internal sealed class PageActions(
             await using var session = store.LightweightSession();
             session.Patch<JobPage>(pageId).Set(page => page.MayHaveActed, false);
             await session.SaveChangesAsync(limit.Token);
+            return true;
         }
         catch (Exception exception)
         {
             // Best effort: with the mark the page fails, which is better than a form that is sent twice
             logger.LogWarning(exception, "The page {PageId} keeps the mark of its actions", pageId);
+            return false;
         }
     }
 }

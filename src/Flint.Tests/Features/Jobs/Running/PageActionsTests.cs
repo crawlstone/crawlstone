@@ -1,10 +1,12 @@
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Jobs.Support;
+using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Jobs.Running;
@@ -147,16 +149,76 @@ public class PageActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
         pages[0].State.Should().Be(JobPageState.Failed);
     }
 
+    [Fact]
+    public async Task Given_No_Action_Began_The_Page_Has_No_Mark_While_Its_Sitemaps_Are_Read()
+    {
+        // Arrange
+        var isRead = new TaskCompletionSource();
+        var never = new TaskCompletionSource();
+        var host = Fixture.Site.NewHost();
+        host.Robots($"Sitemap: {host.Url("/map.xml")}");
+        host.Answer("/map.xml", SiteAnswers.Tells(isRead, SiteAnswers.Held(never.Task, SiteAnswers.Status(404))));
+        var page = await GivenPageAsync(host.Url("/"), StartOfCrawl(host.Url("/")));
+        using var stopping = new CancellationTokenSource();
+
+        // Act
+        var running = Runner.RunAsync(page, stopping.Token);
+        await isRead.Task.WaitAsync(Ct);
+        var pages = await PagesOfAsync(page.JobId);
+        await stopping.CancelAsync();
+        await Record.ExceptionAsync(() => running);
+
+        // Assert
+        pages[0].MayHaveActed.Should().BeFalse();
+        pages[0].State.Should().Be(JobPageState.Dispatched);
+    }
+
+    // It would send the page out again, and with it a form the other one has sent
+    [Fact]
+    public async Task Given_Another_Instance_That_Took_The_Page_Since_The_First_One_Leaves_It_Alone()
+    {
+        // Arrange
+        var page = await GivenPageAsync(NewSite());
+        await Service<PageActions>().TryClaimAsync(page.PageId, Ct);
+        var outcome = new PageOutcome(Result: null, Lost, TimeSpan.Zero)
+        {
+            IsReleased = true
+        };
+
+        // Act
+        await Finisher.FinishAsync(page.JobId, page.PageId, outcome, Ct);
+        var pages = await PagesOfAsync(page.JobId);
+
+        // Assert
+        pages[0].Attempts.Should().Be(0);
+        pages[0].MayHaveActed.Should().BeTrue();
+        pages[0].State.Should().Be(JobPageState.Dispatched);
+    }
+
     private static void Begin(ActionProgress progress) => progress.Begin("action 1, `click`", 0, 1);
 
     private static BatchRequest WithActions(ScriptedSite site) =>
         Batch(site.Url("/a")) with
         {
-            Scrape = new ScrapeOptions
-            {
-                Browser = new BrowserOptions { Actions = [new ClickAction { Selector = "#send" }] }
-            }
+            Scrape = Clicking()
         };
+
+    private static ScrapeOptions Clicking() =>
+        new()
+        {
+            Browser = new BrowserOptions { Actions = [new ClickAction { Selector = "#send" }] }
+        };
+
+    private JobStarted StartOfCrawl(Uri url)
+    {
+        var crawl = new CrawlRequest
+        {
+            Url = url,
+            Scrape = Clicking()
+        };
+
+        return Service<JobRequests>().Seal(crawl, keyId: null);
+    }
 
     // Another instance worked on it and stopped in order, while the page didn't answer
     private async Task<ScrapeJobPage> GivenStoppedPageAsync(ScriptedSite site)
@@ -177,11 +239,17 @@ public class PageActionsTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     // Of a job that waits for this page, with no message about it
-    private async Task<ScrapeJobPage> GivenPageAsync(ScriptedSite site)
+    private Task<ScrapeJobPage> GivenPageAsync(ScriptedSite site)
     {
         var request = WithActions(site);
-        var url = new Uri(request.Urls[0]);
-        await Given(Service<JobRequests>().Seal(request, BatchUrls.Of(request.Urls), keyId: null));
+        var started = Service<JobRequests>().Seal(request, BatchUrls.Of(request.Urls), keyId: null);
+
+        return GivenPageAsync(new Uri(request.Urls[0]), started);
+    }
+
+    private async Task<ScrapeJobPage> GivenPageAsync(Uri url, JobStarted started)
+    {
+        await Given(started);
 
         var page = new JobPage
         {

@@ -92,6 +92,9 @@ internal sealed class PageRunner(
 
         var outcome = await ScrapeAsync(work, attempt, cancellationToken);
 
+        // Before the sitemaps, which take their time: should Flint end over them, the page can begin again
+        if (attempt.HasActions && !await attempt.MayHaveActedAsync()) outcome = await ReleaseAsync(work, outcome);
+
         // Each sitemap of the start is a visit of its own, and may wait long for it
         if (work.IsStart) await visit.DisposeAsync();
         else visit.LeaveHost();
@@ -100,6 +103,16 @@ internal sealed class PageRunner(
 
         await FinishAsync(work, outcome, cancellationToken);
         visit.Settle();
+    }
+
+    private async Task<PageOutcome> ReleaseAsync(PageWork work, PageOutcome outcome)
+    {
+        var isReleased = await actions.ReleaseAsync(work.Page.Id);
+
+        return outcome with
+        {
+            IsReleased = isReleased
+        };
     }
 
     // The page before this one has just ended, as a job with a delay works on one at a time
