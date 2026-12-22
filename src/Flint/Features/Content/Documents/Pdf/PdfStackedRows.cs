@@ -11,7 +11,7 @@ public static class PdfStackedRows
     // In sizes of the font
     private const double MaxShift = 0.4;
 
-    /// <summary>The rows a ruled row holds, which is itself unless its name and its figures stand line by line.</summary>
+    /// <summary>The rows a ruled row holds, which is itself unless names and figures stand line by line.</summary>
     public static IEnumerable<IReadOnlyList<IReadOnlyList<PdfLine>>> Of(IReadOnlyList<IReadOnlyList<PdfLine>> row)
     {
         var names = row[0];
