@@ -57,10 +57,9 @@
                 <Columns>
                     <DataTableColumn TItem="ProxyState" Title="Name">
                         <Template Context="state">
-                            <button type="button" class="proxy-open" data-row-action title="@state.Proxy.Name"
-                                    @onclick="() => OpenEdit(state)">
+                            <RowButton Class="proxy-open" title="@state.Proxy.Name" OnClick="() => OpenEdit(state)">
                                 @state.Proxy.Name
-                            </button>
+                            </RowButton>
                         </Template>
                     </DataTableColumn>
                     <DataTableColumn TItem="ProxyState" Title="Address" Class="proxy-wide proxy-address"

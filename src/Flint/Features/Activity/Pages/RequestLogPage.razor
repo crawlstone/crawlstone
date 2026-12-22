@@ -64,10 +64,9 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Address or query">
                     <Template Context="record">
-                        <button type="button" class="request-open" data-row-action title="@record.Target"
-                                @onclick="() => Open(record)">
+                        <RowButton Class="request-open" title="@record.Target" OnClick="() => Open(record)">
                             @(record.Target ?? "No address")
-                        </button>
+                        </RowButton>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Type" Class="request-most request-type"

@@ -17,10 +17,9 @@
             <Columns>
                 <DataTableColumn TItem="JobPageRow" Title="Address">
                     <Template Context="row">
-                        <button type="button" class="job-page-open" data-row-action title="@row.Url.AbsoluteUri"
-                                @onclick="() => OnOpen.InvokeAsync(row)">
+                        <RowButton Class="job-page-open" title="@row.Url.AbsoluteUri" OnClick="() => OnOpen.InvokeAsync(row)">
                             @AddressOf(row.Url)
-                        </button>
+                        </RowButton>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="State" Class="job-page-state">

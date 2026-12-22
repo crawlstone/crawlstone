@@ -1,0 +1,13 @@
+@inherits UiComponentBase
+@implements IDisposable
+
+@{
+    _gate.RenderBegins();
+}
+<button @attributes="AdditionalAttributes"
+        type="button"
+        class="@ClassNames("row-button")"
+        data-row-action
+        @onclick="OpenAsync">
+    @ChildContent
+</button>
