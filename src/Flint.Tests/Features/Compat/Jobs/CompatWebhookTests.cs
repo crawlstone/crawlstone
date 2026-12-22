@@ -26,7 +26,7 @@ public class CompatWebhookTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
         var key = await IssueKeyAsync(Job.KeyName);
         var receiver = NewReceiver();
         var site = NewSite();
-        site.Answer = FailOn("/2", ErrorCode.TlsFailed);
+        site.Answer = receiver.AfterItsEvents(FailOn("/2", ErrorCode.TlsFailed));
         var webhook = new
         {
             url = receiver.Url,

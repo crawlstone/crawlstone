@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Flint.Features.Jobs;
+using Flint.Features.Scraping;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
 
@@ -13,7 +14,7 @@ public sealed class WebhookReceiver
 
     private readonly List<ReceivedWebhook> _received = [];
 
-    private readonly SemaphoreSlim _arrived = new(0);
+    private readonly List<SemaphoreSlim> _waiting = [];
 
     public WebhookReceiver(SiteHost host, string path = "/hook")
     {
@@ -50,13 +51,36 @@ public sealed class WebhookReceiver
 
     public async Task<IReadOnlyList<ReceivedWebhook>> WaitForAsync(int count, CancellationToken cancellationToken)
     {
-        while (Received.Count < count)
-        {
-            var hasArrived = await _arrived.WaitAsync(Timeouts.Tracked, cancellationToken);
-            hasArrived.Should().BeTrue("{0} events are on their way, and {1} came", count, Received.Count);
-        }
+        using var arrived = new SemaphoreSlim(0);
+        lock (_changing) _waiting.Add(arrived);
 
-        return Received;
+        try
+        {
+            while (Received.Count < count)
+            {
+                var hasArrived = await arrived.WaitAsync(Timeouts.Tracked, cancellationToken);
+                hasArrived.Should().BeTrue("{0} events are on their way, and {1} came", count, Received.Count);
+            }
+
+            return Received;
+        }
+        finally
+        {
+            lock (_changing) _waiting.Remove(arrived);
+        }
+    }
+
+    // One page at a time, since events that wait together are sent at once and arrive in any order
+    public Func<ScrapeRequest, CancellationToken, Task<ScrapeResult>> AfterItsEvents(
+        Func<ScrapeRequest, CancellationToken, Task<ScrapeResult>> answer)
+    {
+        var asked = 0;
+
+        return async (request, cancellationToken) =>
+        {
+            await WaitForAsync(Interlocked.Increment(ref asked), cancellationToken);
+            return await answer(request, cancellationToken);
+        };
     }
 
     private async Task TakeAsync(HttpContext context)
@@ -66,8 +90,16 @@ public sealed class WebhookReceiver
         var headers = context.Request.Headers.ToDictionary(
             header => header.Key, header => header.Value.ToString(), StringComparer.OrdinalIgnoreCase);
 
-        lock (_changing) _received.Add(new ReceivedWebhook(body, headers));
-        _arrived.Release();
+        lock (_changing)
+        {
+            _received.Add(new ReceivedWebhook(body, headers));
+
+            foreach (var waiting in _waiting)
+            {
+                waiting.Release();
+            }
+        }
+
         await Answer(context);
     }
 }

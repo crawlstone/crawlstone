@@ -20,7 +20,7 @@ public class WebhookDeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Arrange
         var receiver = NewReceiver();
         var site = NewSite();
-        site.Answer = FailOn("/2");
+        site.Answer = receiver.AfterItsEvents(FailOn("/2"));
 
         // Act
         var id = await StartAsync(OneByOne(receiver.Webhook, site.Urls(3)));
