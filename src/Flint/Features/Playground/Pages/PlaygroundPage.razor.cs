@@ -38,6 +38,8 @@ public sealed partial class PlaygroundPage : IDisposable
 
     private bool _isTooLong;
 
+    private bool _isLeft;
+
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
@@ -126,6 +128,10 @@ public sealed partial class PlaygroundPage : IDisposable
     private void WriteAddress()
     {
         StopWriting();
+
+        // Its timer may have fired as somebody left, who must not be brought back
+        if (_isLeft || new Uri(Navigation.Uri).AbsolutePath != PlaygroundAddress.Path) return;
+
         var written = new PlaygroundAddress(_tab, _scrape, _search).Write(out var isComplete);
         var address = Navigation.ToAbsoluteUri(written).AbsoluteUri;
 
@@ -147,6 +153,7 @@ public sealed partial class PlaygroundPage : IDisposable
 
     public void Dispose()
     {
+        _isLeft = true;
         Navigation.LocationChanged -= FollowAddress;
         StopWriting();
         _scrapeRun?.Dispose();

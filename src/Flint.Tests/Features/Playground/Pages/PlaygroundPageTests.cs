@@ -86,6 +86,22 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Page_Left_Before_The_Typing_Pauses_Nobody_Is_Brought_Back()
+    {
+        // Arrange
+        var cut = RenderPage();
+        await cut.Labelled("Address").InputAsync(Playground.Address);
+
+        // Act
+        await cut.InvokeAsync(() => Navigation.NavigateTo("/jobs"));
+        Clock.Advance(TimeSpan.FromSeconds(1));
+        await cut.InvokeAsync(() => { });
+
+        // Assert
+        Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
     public async Task Given_A_New_Address_From_Outside_The_Fields_Follow_It()
     {
         // Arrange
