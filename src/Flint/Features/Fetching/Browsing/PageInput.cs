@@ -71,9 +71,20 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
         if (IsLeading(press.Key))
             await LeadAsync(press.Key, cancellationToken);
         else
-            await TypeAsync(() => page.Keyboard.PressAsync(press.Key), cancellationToken);
+            await MoveAsync(press.Key, cancellationToken);
 
         await RestAsync(cancellationToken);
+    }
+
+    private async Task MoveAsync(string key, CancellationToken cancellationToken)
+    {
+        using var hold = way.Hold();
+
+        // Tab is the way into such a frame and out of it, and no text
+        if (key is "Tab" or "Shift+Tab") visit.Bounds.Check(cancellationToken);
+        else await CheckFocusAsync(hold, cancellationToken);
+
+        await page.Keyboard.PressAsync(key);
     }
 
     // With whatever is held down beside it
@@ -93,7 +104,7 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
             if (next >= count) return;
 
             await ClickAsync(all.Nth(next), cancellationToken);
-            if (way.IsLeaving) await ArriveAsync(cancellationToken);
+            if (way.IsLed || way.IsLeaving) await ArriveAsync(cancellationToken);
 
             // The others were on the site it has left
             if (way.Moves != moves) return;
@@ -117,15 +128,21 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
     {
         await target.ClickAsync(OnlyWait);
         var element = await target.ElementHandleAsync(AnyTime);
+        var isGone = false;
+        await _navigations.PerformAsync(CheckAsync, ClickOnceAsync);
 
-        try
+        return !isGone;
+
+        async Task ClickOnceAsync()
         {
-            await _navigations.PerformAsync(CheckAsync, () => element.ClickAsync(ClickOnly));
-            return true;
-        }
-        catch (PlaywrightException exception) when (IsGone(exception))
-        {
-            return false;
+            try
+            {
+                await element.ClickAsync(ClickOnly);
+            }
+            catch (PlaywrightException exception) when (IsGone(exception))
+            {
+                isGone = true;
+            }
         }
 
         Task CheckAsync(PageHold hold)
@@ -158,12 +175,12 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
         {
             var end = rest.AsSpan().IndexOfAny('\r', '\n');
             var line = end < 0 ? rest : rest[..end];
-            if (line.Length > 0) await TypeAsync(() => page.Keyboard.TypeAsync(line), cancellationToken);
+            if (line.Length > 0) await TypeAsync(line, cancellationToken);
             if (end < 0) return;
 
             await LeadAsync(Enter, cancellationToken);
             rest = rest[(end + 1)..];
-            if (rest.Length > 0 && way.IsLeaving) await ArriveAsync(cancellationToken);
+            if (rest.Length > 0 && (way.IsLed || way.IsLeaving)) await ArriveAsync(cancellationToken);
             if (rest.Length > 0 && way.Moves != moves) throw new PageStrayedException(PageStrayedException.LineLedAway);
         }
     }
@@ -173,11 +190,12 @@ internal sealed class PageInput(PageVisit visit, PageWay way, IPage page, PageSc
             hold => CheckFocusAsync(hold, cancellationToken), () => page.Keyboard.PressAsync(key));
 
     // Or another page that comes meanwhile gets the rest of the text; of a frame `FrameGuard` takes care
-    private async Task TypeAsync(Func<Task> type, CancellationToken cancellationToken)
+    private async Task TypeAsync(string line, CancellationToken cancellationToken)
     {
+        way.Forget();
         using var hold = way.Hold();
         await CheckFocusAsync(hold, cancellationToken);
-        await type();
+        await page.Keyboard.TypeAsync(line);
 
         var asking = FrameGuard.HasFocusAsync(page);
         if (await hold.FinishesAsync(asking) && await asking)

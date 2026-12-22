@@ -169,7 +169,7 @@ public class PageWayTests : UnitTestBase
         }
 
         _way.Arrive(trip, hops[^1]);
-        _way.StopListening();
+        _way.Forget();
     }
 
     private void Go(string trip, Uri url)

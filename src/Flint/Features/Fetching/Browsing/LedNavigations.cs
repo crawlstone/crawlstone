@@ -34,10 +34,15 @@ internal sealed class LedNavigations
 
             const types = ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'keydown', 'keypress', 'keyup'];
             for (const type of types) addEventListener(type, begin, true);
-            addEventListener('formdata', event => { if (input) form = event.target; }, true);
+            addEventListener('formdata', event => {
+                if (!input) return;
+                form = event.target;
+                setTimeout(() => setTimeout(() => { form = null; }));
+            }, true);
             navigation.addEventListener('navigate', event => {
                 const source = event.sourceElement;
                 const isOfForm = form && source && (source === form || source.form === form);
+                if (event.destination.sameDocument) return;
                 if (input || isOfForm) leads(event.destination.url);
             });
         }
@@ -83,6 +88,7 @@ internal sealed class LedNavigations
         // A page that leaves in the middle of a click takes the element along, and with it the rest of the click
         if (!await hold.FinishesAsync(input())) throw new PageStrayedException();
 
-        await hold.FinishesAsync(_scripts.RunAsync<bool>(WaitForForms));
+        // Whatever comes behind that is no more of the input's doing
+        if (await hold.FinishesAsync(_scripts.RunAsync<bool>(WaitForForms))) _way.StopListening();
     }
 }

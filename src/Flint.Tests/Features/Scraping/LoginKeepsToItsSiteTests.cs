@@ -84,25 +84,31 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
     }
 
     // Behind the gateway Chrome does that for hosts of one domain alone, which are two sites to Flint
-    [Fact]
-    public async Task Given_A_Page_Chrome_Fetched_Ahead_The_Text_Does_Not_Reach_It_Either()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Page_Chrome_Fetched_Ahead_The_Text_Does_Not_Reach_It_Either(bool isWhole)
     {
         // Arrange
-        var other = Fixture.Site.Host(SiteHosts.TrustedLogin).WithLogin();
+        var never = new TaskCompletionSource();
+        var whole = SiteAnswers.Html(LoginSite.Html);
+        var first = isWhole ? whole : SiteAnswers.Unfinished(LoginSite.Html, never.Task);
+        var other = Fixture.Site.Host(SiteHosts.TrustedLogin).Answer("/", SiteAnswers.InTurn(first, whole));
         var target = other.Url("/").AbsoluteUri;
         var ahead = $$"""{"prefetch":[{"urls":["{{target}}"],"eagerness":"immediate"}]}""";
         var html = $"{LoginSite.Html}<script type=\"speculationrules\">{ahead}</script>{LeavingAtKey(target)}";
         var site = Fixture.Site.Host(SiteHosts.TrustedShop).Answer("/", SiteAnswers.Html(html));
         var typed = new TypeAction { Selector = "#user", Text = Long };
         var wait = new WaitAction { Milliseconds = 500 };
+        var before = site.Got.Count;
 
         // Act
-        await ScrapeAsync(site, wait, typed, Password);
+        await ScrapeAsync(site, wait, typed);
 
         // Assert
         other.Got.Should().BeEmpty();
         other.Requests.Should().Contain(request => request.Header("Sec-Purpose") == "prefetch");
-        site.Got.Count(key => key == "a").Should().Be(Letters);
+        site.Got.Skip(before).Count(key => key == "a").Should().Be(Letters);
     }
 
     [Theory]
@@ -127,7 +133,8 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
     public async Task Given_A_Frame_Of_Another_Site_With_The_Focus_It_Gets_No_Key()
     {
         // Arrange
-        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + "<script>password.focus()</script>"));
+        const string takes = "<script>password.focus(); oninput = event => tell(event.data)</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + takes));
         var site = NewSite().Answer("/", SiteAnswers.Html($"<h1>Shop</h1>{FrameOf(other)}"));
 
         // Act
@@ -155,6 +162,100 @@ public class LoginKeepsToItsSiteTests(ActionFixture fixture) : TestBase(fixture)
         other.Got.Should().BeEmpty();
         site.Got.Should().NotBeEmpty();
         result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[0] (type `#user`)"));
+    }
+
+    // Text and line break lead nowhere, the letter behind them does
+    [Fact]
+    public async Task Given_A_Page_That_Leaves_At_A_Key_Of_The_Second_Line_The_Rest_Does_Not_Follow_It()
+    {
+        // Arrange
+        var other = NewSite().WithLogin();
+        var leaves = Leading("<script>onkeydown = e => { if (e.key === 'p') location.href = 'TARGET' }</script>", other);
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + leaves));
+        var typed = new TypeAction { Selector = "#user", Text = $"x\np{Long}" };
+
+        // Act
+        var result = await ScrapeAsync(site, typed, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        site.Got.Count(key => key == "a").Should().Be(Letters);
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#password`)"));
+    }
+
+    [Theory]
+    [InlineData("document.open(); document.write(html); document.close();")]
+    [InlineData("document.write(html); document.close();")]
+    [InlineData("borrowed.contentDocument.open.call(document); document.write(html); document.close();")]
+    [InlineData("document.open(); document.write(html); document.close(); self.origin = location.ancestorOrigins[0];")]
+    public async Task Given_A_Frame_That_Writes_Itself_Anew_It_Gets_No_Key_Either(string rewrites)
+    {
+        // Arrange
+        var frame =
+            $$"""
+            <iframe id="borrowed"></iframe>
+            <script>
+                const html = '<input id="field">';
+                onload = () => {
+                    {{rewrites}}
+                    const tell = what => fetch('/got?' + encodeURIComponent(what));
+                    addEventListener('keydown', event => tell(event.key), true);
+                    addEventListener('input', event => tell(event.data), true);
+                    onmessage = () => document.querySelector('#field').focus();
+                };
+            </script>
+            """;
+
+        const string tells = "<script>addEventListener('keydown', () => frames[0].postMessage('', '*'))</script>";
+        var other = NewSite().Answer("/", SiteAnswers.Html(frame));
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + FrameOf(other) + tells));
+        var typed = new TypeAction { Selector = "#user", Text = Long };
+
+        // Act
+        var result = await ScrapeAsync(site, new WaitAction { Milliseconds = 500 }, typed);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+        result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#user`)"));
+    }
+
+    [Fact]
+    public async Task Given_A_Form_The_Page_Only_Read_At_A_Click_Sending_It_Later_Is_Its_Own_Doing()
+    {
+        // Arrange
+        const string form =
+            """
+            <form id="f" action="TARGET"></form>
+            <button id="check" type="button" onclick="new FormData(f)">Check</button>
+            <input id="field" onfocus="setTimeout(() => f.submit(), 50)">
+            """;
+
+        var other = NewSite().WithLogin();
+        var site = NewSite().Answer("/", SiteAnswers.Html(LoginSite.Html + Leading(form, other)));
+        var check = new ClickAction { Selector = "#check" };
+
+        // Act
+        await ScrapeAsync(site, check, new ClickAction { Selector = "#field" }, Password);
+
+        // Assert
+        other.Got.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Tab_Into_A_Frame_Of_Another_Site_The_Login_Goes_On()
+    {
+        // Arrange
+        const string password = "<h1>Sign in</h1><input id=\"password\">";
+        const string send = "<button id=\"send\" onclick=\"fetch('/sent')\">Sign in</button>";
+        var other = NewSite().Answer("/", SiteAnswers.Html("<input>"));
+        var site = NewSite().Answer("/", SiteAnswers.Html(password + FrameOf(other) + send));
+
+        // Act
+        var result = await ScrapeAsync(site, Password, new PressAction { Key = "Tab" }, Send);
+
+        // Assert
+        result.Warnings.Should().BeEmpty();
+        site.Paths.Should().Contain("/sent");
     }
 
     [Fact]

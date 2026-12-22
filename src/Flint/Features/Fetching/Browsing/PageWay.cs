@@ -56,6 +56,15 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
+    /// <summary>Whether an action has begun to load a page that isn't there yet.</summary>
+    public bool IsLed
+    {
+        get
+        {
+            lock (_changing) return _led.Count > 0 || _trips.Exists(trip => trip.IsLed);
+        }
+    }
+
     /// <summary>Keeps the page from leaving by itself for another site until the result is disposed.</summary>
     public PageHold Hold()
     {
@@ -75,8 +84,14 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>What a former action still begins to load is the page's own doing.</summary>
+    /// <summary>What is begun from here on is the page's own doing; what was begun before still counts.</summary>
     public void StopListening()
+    {
+        lock (_changing) _isListening = false;
+    }
+
+    /// <summary>What a former input began and Chrome hasn't asked for by now is no way any more.</summary>
+    public void Forget()
     {
         lock (_changing)
         {

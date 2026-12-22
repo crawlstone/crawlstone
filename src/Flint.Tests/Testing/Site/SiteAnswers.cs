@@ -90,6 +90,16 @@ public static class SiteAnswers
             await gate.WaitAsync(context.RequestAborted);
         };
 
+    // Sends the whole page but no end of it until the gate opens or the reader leaves
+    public static RequestDelegate Unfinished(string html, Task gate) =>
+        async context =>
+        {
+            context.Response.ContentType = HtmlType;
+            await context.Response.WriteAsync(html, context.RequestAborted);
+            await context.Response.Body.FlushAsync(context.RequestAborted);
+            await gate.WaitAsync(context.RequestAborted);
+        };
+
     // Never ends; the task completes once the reader has left
     public static RequestDelegate Endless(TaskCompletionSource left) =>
         async context =>

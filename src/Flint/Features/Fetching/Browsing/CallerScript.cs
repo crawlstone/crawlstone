@@ -59,10 +59,16 @@ internal sealed class CallerScript
             const isOwn = () => apply(test, /eval at perform /, [new Trace().stack]);
 
             // A form is sent only after the script has gone on
-            addEventListener('formdata', event => { if (isOwn()) form = event.target; }, true);
+            const wait = setTimeout;
+            addEventListener('formdata', event => {
+                if (!isOwn()) return;
+                form = event.target;
+                wait(() => wait(() => { form = null; }));
+            }, true);
             navigation.addEventListener('navigate', event => {
                 const source = event.sourceElement;
                 const isOfForm = form && source && (source === form || source.form === form);
+                if (event.destination.sameDocument) return;
                 if (isOwn() || isOfForm) leads(event.destination.url);
             });
 

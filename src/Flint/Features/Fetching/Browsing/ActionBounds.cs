@@ -26,7 +26,7 @@ internal sealed class ActionBounds(PageWay way)
     /// <summary>The next action begins, and what the page loads from now on isn't the former one's doing.</summary>
     public void Begin()
     {
-        way.StopListening();
+        way.Forget();
         _hasActed = false;
         _isDone = false;
     }
