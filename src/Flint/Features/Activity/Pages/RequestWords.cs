@@ -1,4 +1,6 @@
+using System.Globalization;
 using Flint.Components.Words;
+using Flint.Features.Extraction;
 using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Activity.Pages;
@@ -13,6 +15,9 @@ internal static class RequestWords
         errorCode is not null && Codes.TryGetValue(errorCode, out var code)
             ? code.Label
             : "Unknown reason";
+
+    public static string TokensOf(ModelUsage tokens) =>
+        string.Create(CultureInfo.CurrentCulture, $"{tokens.Input:N0} read, {tokens.Output:N0} written");
 
     public static string CacheOf(string? cache) =>
         cache switch

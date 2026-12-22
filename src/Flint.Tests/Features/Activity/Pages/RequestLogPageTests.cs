@@ -1,5 +1,6 @@
 using Flint.Components.Ui.DataDisplay;
 using Flint.Components.Ui.Overlays;
+using Flint.Features.Extraction;
 using Flint.Features.Activity;
 using Flint.Features.Activity.Pages;
 using Flint.Features.Fetching;
@@ -264,6 +265,36 @@ public class RequestLogPageTests : ActivityPageTestBase
         cut.Find(".request-target").TextContent.Should().Be(Address);
         cut.Find(".sheet-close").HasAttribute("autofocus").Should().BeTrue();
         cut.Find(".request-playground").GetAttribute("href").Should().StartWith("/playground?url=https%3A");
+    }
+
+    [Fact]
+    public async Task Given_A_Request_A_Model_Read_Its_Details_Say_The_Tokens()
+    {
+        // Arrange
+        Log.Records.Add(Record with { Tokens = new ModelUsage(12_400, 310) });
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        cut.Find(".request-tokens").TextContent.Should().Be("12,400 read, 310 written");
+    }
+
+    [Fact]
+    public async Task Given_A_Request_Without_A_Model_Its_Details_Say_Nothing_Of_Tokens()
+    {
+        // Arrange
+        Log.Records.Add(Record);
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        cut.Find(".request-facts").TextContent.Should().NotContain("tokens");
     }
 
     [Fact]
