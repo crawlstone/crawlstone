@@ -1,4 +1,5 @@
 using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Persistence;
 
 namespace Flint.Features.Activity;
 
@@ -9,7 +10,12 @@ public sealed record RequestRecord
 
     public required RequestKind Kind { get; init; }
 
-    public required DateTimeOffset At { get; init; }
+    // The log is paged by it
+    public required DateTimeOffset At
+    {
+        get;
+        init => field = value.InMicroseconds();
+    }
 
     public required long DurationMs { get; init; }
 

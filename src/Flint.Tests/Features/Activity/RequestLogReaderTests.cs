@@ -36,6 +36,30 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         second.NextCursor.Should().BeNull();
     }
 
+    // .NET counts 100 ns, Postgres microseconds, and rounds up where .NET cuts off
+    [Fact]
+    public async Task Given_Requests_Within_One_Microsecond_None_Is_Skipped_Between_Two_Pages()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        for (var ticks = 0; ticks < 10; ticks++) await StoreAtAsync(Moment.AddTicks(ticks));
+
+        // Act
+        var read = new List<RequestRecord>();
+        string? next = null;
+        do
+        {
+            var slice = await Reader.ListAsync(filter, next, 1, Ct);
+            read.AddRange(slice.Records);
+            next = slice.NextCursor;
+        }
+        while (next is not null);
+
+        // Assert
+        read.Should().HaveCount(10);
+        read.Should().OnlyHaveUniqueItems(record => record.Id);
+    }
+
     [Fact]
     public async Task Given_The_Start_Of_An_Address_Only_Those_Requests_Show()
     {
