@@ -7,6 +7,9 @@ namespace Flint.Tests.Features.Jobs.Crawling.Sitemaps;
 
 public class SitemapReadingTests : UnitTestBase
 {
+    // Where a reading without a limit is stopped, before it has taken much memory
+    private const int TooMany = 2 * SitemapReading.MostFiles;
+
     private static readonly CrawlRequest Request = new()
     {
         Url = new Uri("https://a.example/")
@@ -23,7 +26,7 @@ public class SitemapReadingTests : UnitTestBase
         // Act
         reading.Start([new Uri("https://a.example/sitemap.xml")]);
 
-        while (reading.TakeFile() is not null)
+        while (read < TooMany && reading.TakeFile() is not null)
         {
             read++;
             reading.Add(new SitemapFile([], FilesOf(read)));
@@ -79,7 +82,7 @@ public class SitemapReadingTests : UnitTestBase
     private static List<Uri> FilesOf(int index) =>
     [
         .. Enumerable
-            .Range(1, 1_000)
+            .Range(1, 300)
             .Select(number => new Uri($"https://a.example/{index}/{number}"))
     ];
 }
