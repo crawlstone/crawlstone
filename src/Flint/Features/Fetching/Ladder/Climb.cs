@@ -10,6 +10,8 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private const string NoPicture = "The address holds a file, so there is no screenshot.";
 
+    private const string NoActions = "The address holds a file, so no action ran.";
+
     private readonly List<LadderStep> _steps = [];
 
     private readonly List<FetchAttempt> _attempts = [];
@@ -132,5 +134,6 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     {
         if (step.Result is StepResult.Blocked or StepResult.BlockedFile) yield return Refused;
         if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
+        if (original.Needs.Actions.Count > 0 && page.Actions is null) yield return NoActions;
     }
 }

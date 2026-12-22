@@ -99,7 +99,8 @@ internal sealed class BrowserRung(
         var limits = new PageLimits(
             Bytes: options.CurrentValue.MaxBodyMegabytes * Megabyte,
             Quiet: TimeSpan.FromMilliseconds(current.SettleMs),
-            LongestSettle: TimeSpan.FromMilliseconds(current.MaxSettleMs));
+            LongestSettle: TimeSpan.FromMilliseconds(current.MaxSettleMs),
+            LongestAction: TimeSpan.FromSeconds(current.ActionTimeoutSeconds));
 
         var plan = new VisitPlan(request, profile.LanguagesOf(request), CreateAdmission(), limits);
         var visit = await PageVisit.CreateAsync(lease, plan, clock);

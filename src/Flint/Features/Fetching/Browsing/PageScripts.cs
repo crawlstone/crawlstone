@@ -46,7 +46,7 @@ internal sealed class PageScripts(ICDPSession session)
 
     private async Task<T?> TryRunAsync<T>(string function, object[] arguments)
     {
-        var world = await CreateWorldAsync();
+        var world = await IsolatedWorld.CreateAsync(session, World);
         var answer = await session.SendAsync("Runtime.callFunctionOn", new Dictionary<string, object>
         {
             ["functionDeclaration"] = function,
@@ -62,24 +62,6 @@ internal sealed class PageScripts(ICDPSession session)
         return answer.Value.GetProperty("result").TryGetProperty("value", out var value)
             ? value.Deserialize<T>(JsonSerializerOptions.Web)
             : default;
-    }
-
-    private async Task<int> CreateWorldAsync()
-    {
-        var tree = await session.SendAsync("Page.getFrameTree");
-        var frame = tree!.Value
-            .GetProperty("frameTree")
-            .GetProperty("frame")
-            .GetProperty("id")
-            .GetString()!;
-
-        var world = await session.SendAsync("Page.createIsolatedWorld", new Dictionary<string, object>
-        {
-            ["frameId"] = frame,
-            ["worldName"] = World
-        });
-
-        return world!.Value.GetProperty("executionContextId").GetInt32();
     }
 
     private static bool IsInterruption(PlaywrightException exception) =>

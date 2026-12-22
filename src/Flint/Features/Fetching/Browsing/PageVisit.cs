@@ -39,10 +39,13 @@ internal sealed class PageVisit
 
     private readonly RequestHook _hook;
 
+    private readonly ICDPSession _session;
+
     private PageVisit(
         IPage page, ICDPSession session, RequestHook hook, GatewaySession gateway, VisitPlan plan, NetworkClock clock)
     {
         _page = page;
+        _session = session;
         _hook = hook;
         _clock = clock;
         _limits = plan.Limits;
@@ -93,9 +96,30 @@ internal sealed class PageVisit
         // The page's own script may have moved on since
         var response = Arrived();
         if (!IsHtml(response)) return await ReadFileAsync(response);
+        if (_request.Needs.Actions is []) return await ReadPageAsync(response, cancellationToken);
 
+        var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits);
+        var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
+
+        // The actions may have led to another page
+        var reached = Arrived();
+        var page = IsHtml(reached)
+            ? await ReadPageAsync(reached, cancellationToken)
+            : await ReadFileAsync(reached);
+
+        return page with
+        {
+            Actions = performed.Results,
+            Warnings = [.. page.Warnings, .. performed.Warnings]
+        };
+    }
+
+    private async Task<FetchedPage> ReadPageAsync(IResponse response, CancellationToken cancellationToken)
+    {
         var html = await ReadHtmlAsync();
-        var (screenshot, warnings) = await ShootAsync(cancellationToken);
+        var (screenshot, warnings) = _request.Needs.Screenshot is { } spec
+            ? await ShootAsync(spec, cancellationToken)
+            : (null, []);
 
         var page = await CreatePageAsync(response, html, Encoding.UTF8, isRendered: true);
 
@@ -105,6 +129,15 @@ internal sealed class PageVisit
             Warnings = warnings
         };
     }
+
+    /// <summary>Whether the page has started a download, which the browser refuses.</summary>
+    public bool HasStartedDownload => _activity.Download.IsCompleted;
+
+    /// <summary>Fails when the page stands on an address Flint refused or never reached.</summary>
+    public void EnsureArrived() => Arrived();
+
+    /// <summary>The address the page stands on, as a caller can use it.</summary>
+    public Uri CurrentUrl => FinalUrl(Arrived());
 
     private async Task NavigateAsync()
     {
@@ -188,7 +221,7 @@ internal sealed class PageVisit
             || string.IsNullOrWhiteSpace(type)
             || MediaTypes.IsHtml(type));
 
-    private async Task SettleAsync(CancellationToken cancellationToken)
+    public async Task SettleAsync(CancellationToken cancellationToken)
     {
         var start = _clock.Now;
         var length = -1;
@@ -236,7 +269,7 @@ internal sealed class PageVisit
         exception.Message.Contains("selector", StringComparison.OrdinalIgnoreCase)
         && !exception.Message.Contains("closed", StringComparison.OrdinalIgnoreCase);
 
-    private async Task<byte[]> ReadHtmlAsync()
+    public async Task<byte[]> ReadHtmlAsync()
     {
         var html = await _scripts.RunAsync<string>(PageSnapshot.Html, _limits.Bytes, MostFrames, LongestFrame);
 
@@ -272,11 +305,9 @@ internal sealed class PageVisit
         throw await FileAsync();
     }
 
-    private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(
-        CancellationToken cancellationToken)
+    public async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(
+        ScreenshotSpec spec, CancellationToken cancellationToken)
     {
-        if (_request.Needs.Screenshot is not { } spec) return (null, []);
-
         if (spec.FullPage) await ScrollThroughAsync(cancellationToken);
         var content = await _page.ScreenshotAsync(OptionsFor(spec));
         var image = new CapturedImage(EnsureFits(content), spec.Format);

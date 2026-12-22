@@ -7,7 +7,8 @@ internal sealed class ResourceFilter(FetchNeeds needs, BrowserSettings settings)
 {
     private readonly bool _blocksAds = settings.BlockAds && needs.BlockAds;
 
-    private readonly bool _blocksImages = settings.BlockMedia && needs.Screenshot is null;
+    private readonly bool _blocksImages =
+        settings.BlockMedia && needs.Screenshot is null && !needs.Actions.Any(IsPicture);
 
     public async Task AttachAsync(IBrowserContext context)
     {
@@ -46,4 +47,6 @@ internal sealed class ResourceFilter(FetchNeeds needs, BrowserSettings settings)
         _blocksAds
         && Uri.TryCreate(request.Url, UriKind.Absolute, out var url)
         && AdHosts.Contains(url.IdnHost);
+
+    private static bool IsPicture(PageAction action) => action is ScreenshotAction or PdfAction;
 }

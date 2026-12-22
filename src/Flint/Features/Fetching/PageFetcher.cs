@@ -24,7 +24,6 @@ internal sealed partial class PageFetcher(
 
     public async Task<FetchOutcome> FetchAsync(FetchRequest request, CancellationToken cancellationToken)
     {
-        EnsureSupported(request);
         using var deadline = new Deadline(request.Timeout, clock, cancellationToken);
 
         try
@@ -35,14 +34,6 @@ internal sealed partial class PageFetcher(
         {
             throw new FlintException(TimedOut(request.Timeout), exception);
         }
-    }
-
-    // Better than a page that silently lacks what was asked for
-    private static void EnsureSupported(FetchRequest request)
-    {
-        if (request.Needs.Actions.Count > 0)
-            throw new FlintException(new FlintError(
-                ErrorCode.Unprocessable, "This request has actions, which Flint can't perform yet"));
     }
 
     private async Task<FetchOutcome> ClimbAsync(FetchRequest asked, Deadline deadline)

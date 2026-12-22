@@ -25,6 +25,10 @@ public sealed class BrowserSettings
     [Range(50, 60_000)]
     public int MaxSettleMs { get; set; } = 5_000;
 
+    [Setting("Longest action", "How long one action of a request may take before the request fails.", Unit = "s")]
+    [Range(1, 30)]
+    public int ActionTimeoutSeconds { get; set; } = 30;
+
     [Setting("Skip media", "Leaves out video, sound and fonts, and images too when no screenshot is asked for.")]
     public bool BlockMedia { get; set; } = true;
 
