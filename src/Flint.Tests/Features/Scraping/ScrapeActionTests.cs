@@ -318,7 +318,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     [Theory]
     [InlineData("while (true) {}", "did not finish within 5 seconds.")]
     [InlineData("new Promise(() => {})", "did not finish within 5 seconds.")]
-    [InlineData("throw new Error('no')", "threw an error.")]
+    [InlineData("throw new Error('no')", "threw an error: Error: no.")]
     [InlineData("'x'.repeat(2000000)", "returned more than 1 MB.")]
     public async Task Given_A_Script_That_Hangs_Fails_Or_Floods_The_Request_Fails(string source, string why)
     {

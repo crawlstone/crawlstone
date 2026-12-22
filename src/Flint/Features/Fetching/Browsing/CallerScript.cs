@@ -48,7 +48,7 @@ internal sealed class CallerScript
             const { stringify } = JSON;
             const { is } = Object;
             const { apply } = Reflect;
-            const { isWellFormed } = String.prototype;
+            const { isWellFormed, slice, toWellFormed } = String.prototype;
             const { test } = RegExp.prototype;
             let outcome = null;
             let form = null;
@@ -73,17 +73,36 @@ internal sealed class CallerScript
                 if (isOwn() || isOfForm) leads(destination.url);
             });
 
+            // Read without running it: the parser refuses the block as a whole
+            const hasOwnReturn = source => {
+                if (!apply(test, /\breturn\b/, [source])) return false;
+                try {
+                    evaluate(`if (0) {\n${source}\n}`);
+                    return false;
+                } catch (error) {
+                    // With both, the parser may stumble over an `await` of the script first
+                    return apply(test, /^(Illegal return|await is only valid)/, [error.message]);
+                }
+            };
+
+            // More than Flint repeats, so that it sees what was cut off
+            const told = error => {
+                try {
+                    return apply(toWellFormed, apply(slice, `${error}`, [0, 200]), []);
+                } catch { return ''; }
+            };
+
             const perform = async (source, most) => {
                 try {
-                    const value = await evaluate(source);
+                    const value = await evaluate(hasOwnReturn(source) ? `(async () => {\n${source}\n})()` : source);
                     const type = is(value, null) ? 'null' : typeof value;
                     const json = stringify(value);
                     outcome = json === undefined ? type
                         : json.length > most ? '{{ScriptOutcome.TooLong}}'
                         : !apply(isWellFormed, json, []) ? '{{ScriptOutcome.Garbled}}'
                         : `${type}:${json}`;
-                } catch {
-                    outcome = '{{ScriptOutcome.Threw}}';
+                } catch (error) {
+                    outcome = '{{ScriptOutcome.Threw}}' + told(error);
                 }
             };
 

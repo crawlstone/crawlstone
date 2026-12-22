@@ -8,7 +8,11 @@ internal static class ScriptOutcome
 {
     public const int MostCharacters = 1_000_000;
 
-    public const string Threw = "threw";
+    // What was thrown goes on behind it
+    public const string Threw = "threw:";
+
+    /// <summary>As much of an error's words as a caller gets to read; they stand in the request log too.</summary>
+    public const int MostTold = 100;
 
     public const string TooLong = "tooLong";
 
@@ -39,7 +43,7 @@ internal static class ScriptOutcome
         if (outcome.ValueKind is not JsonValueKind.String) throw Unreadable();
 
         var text = outcome.GetString()!;
-        if (text is Threw) throw new ActionFailedException("threw an error");
+        if (text.StartsWith(Threw, StringComparison.Ordinal)) throw new ActionFailedException(ErrorOf(text));
         if (text is Garbled) throw NotUnicode();
         if (text is TooLong || text.Length > MostCharacters + 1 + Types.Max(type => type.Length))
             throw new ActionFailedException("returned more than 1 MB");
@@ -52,6 +56,19 @@ internal static class ScriptOutcome
             : (JsonElement?)null;
 
         return new ScriptOutput(parts[0], value);
+    }
+
+    private static string ErrorOf(string text)
+    {
+        var characters = text[Threw.Length..].Select(character => char.IsControl(character) ? ' ' : character);
+        var error = string.Concat(characters).Trim();
+
+        return error.Length switch
+        {
+            0 => "threw an error",
+            > MostTold => $"threw an error: {error[..MostTold]}…",
+            _ => $"threw an error: {error.TrimEnd('.')}"
+        };
     }
 
     private static JsonElement Parse(byte[] json)
