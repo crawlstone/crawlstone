@@ -12,7 +12,6 @@ public class ProxyListTests : UnitTestBase
     [InlineData("203.0.113.7:8080:anna:secret", "anna", "secret")]
     [InlineData("203.0.113.7:8080:anna:se:cr@et", "anna", "se:cr@et")]
     [InlineData("anna:secret:203.0.113.7:8080", "anna", "secret")]
-    [InlineData("anna:1234:203.0.113.7:8080", "anna", "1234")]
     [InlineData("anna:secret@203.0.113.7:8080", "anna", "secret")]
     [InlineData("anna:se@cr:et@203.0.113.7:8080", "anna", "se@cr:et")]
     [InlineData("203.0.113.7:8080@anna:secret", "anna", "secret")]
@@ -20,6 +19,18 @@ public class ProxyListTests : UnitTestBase
     [InlineData("203.0.113.7;8080;anna;secret", "anna", "secret")]
     [InlineData("203.0.113.7\t8080\tanna\tsecret", "anna", "secret")]
     [InlineData("203.0.113.7:8080,anna,secret", "anna", "secret")]
+    [InlineData("203.0.113.7:8080,anna:secret", "anna", "secret")]
+    [InlineData("203.0.113.7:8080,anna,se,cret", "anna", "se,cret")]
+    [InlineData("anna,secret,203.0.113.7,8080", "anna", "secret")]
+    [InlineData("203.0.113.7:8080:anna:1234", "anna", "1234")]
+    [InlineData("203.0.113.7:8080:anna.b:secret", "anna.b", "secret")]
+    [InlineData("203.0.113.7:8080@anna:1234", "anna", "1234")]
+    [InlineData("anna:1234@203.0.113.7:8080", "anna", "1234")]
+    [InlineData("anna:1234:203.0.113.7:8080", "anna", "1234")]
+    [InlineData("anna,1234,203.0.113.7,8080", "anna", "1234")]
+    [InlineData("anna,1234,203.0.113.7:8080", "anna", "1234")]
+    [InlineData("anna:1234;203.0.113.7:8080", "anna", "1234")]
+    [InlineData("http://203.0.113.7:8080@anna:1234", "anna", "1234")]
     [InlineData("\"203.0.113.7\",\"8080\"", null, null)]
     [InlineData("http://anna:p%40ss%3A@203.0.113.7:8080/", "anna", "p@ss:")]
     [InlineData("http://203.0.113.7:8080:anna:p%40", "anna", "p%40")]
@@ -77,6 +88,31 @@ public class ProxyListTests : UnitTestBase
         list.Problems.Should().ContainSingle();
         list.Problems[0].Number.Should().Be(3);
         list.Problems[0].Message.Should().NotContain("hunter2");
+    }
+
+    [Theory]
+    [InlineData("anna.b:7391:proxy.test:8080")]
+    [InlineData("proxy.test:8080:anna.b:7391")]
+    [InlineData("anna.b:7391@proxy.test:8080")]
+    [InlineData("proxy.test,8080,anna.b,7391")]
+    [InlineData("proxy:8080:anna:7391")]
+    [InlineData("anna,7391,proxy,8080")]
+    [InlineData("http://anna:7391@proxy:8080")]
+    [InlineData("anna:7391@proxy.test")]
+    [InlineData("anna.b:7391@proxy.test")]
+    [InlineData("anna.b:7391@203.0.113.7")]
+    [InlineData("anna:7391:203.0.113.7")]
+    [InlineData("anna,7391,203.0.113.7")]
+    [InlineData("203.0.113.7:8080:anna:p@se.cret:7391")]
+    public void Given_A_Password_That_Could_Be_The_Port_The_Line_Is_Refused_Without_Its_Text(string line)
+    {
+        // Act
+        var list = ProxyList.Parse(line, ProxyScheme.Socks5);
+
+        // Assert
+        list.Lines.Should().BeEmpty();
+        list.Problems.Should().Equal(
+            new ProxyLineProblem(1, "The address and the login can't be told apart. Add this proxy by itself."));
     }
 
     [Fact]

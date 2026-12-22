@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace Flint.Features.Proxies.Importing;
@@ -8,28 +9,31 @@ internal static partial class ProxyLineParser
 {
     private const string Unknown = "Write it as host:port or host:port:user:password.";
 
+    private const string Ambiguous = "The address and the login can't be told apart. Add this proxy by itself.";
+
     private static readonly char[] Separators = ['\t', ';', ',', ' '];
 
     public static (ProxyDetails? Proxy, string? Problem) Parse(string line, ProxyScheme scheme)
     {
         var parts = line.Split("://", 2);
         var isUrl = parts.Length == 2 && Scheme().IsMatch(parts[0]);
-        if (!isUrl) return ResultOf(Read(line), scheme);
+        if (!isUrl) return ResultOf(ReadingsOf(line), scheme);
 
-        var rest = parts[1].TrimEnd('/');
+        var rest = ReadingsOfUrl(parts[1].TrimEnd('/'));
 
         return parts[0].ToLowerInvariant() switch
         {
-            "http" => ResultOf(ReadUrl(rest), ProxyScheme.Http),
-            "https" => ResultOf(ReadUrl(rest), ProxyScheme.Https),
-            "socks5" or "socks5h" => ResultOf(ReadUrl(rest), ProxyScheme.Socks5),
+            "http" => ResultOf(rest, ProxyScheme.Http),
+            "https" => ResultOf(rest, ProxyScheme.Https),
+            "socks5" or "socks5h" => ResultOf(rest, ProxyScheme.Socks5),
             _ => (null, "The scheme must be http, https or socks5.")
         };
     }
 
-    private static (ProxyDetails? Proxy, string? Problem) ResultOf(Fields? fields, ProxyScheme scheme)
+    private static (ProxyDetails? Proxy, string? Problem) ResultOf(IReadOnlyList<Fields> readings, ProxyScheme scheme)
     {
-        if (fields is null) return (null, Unknown);
+        if (readings.Count == 0) return (null, Unknown);
+        if (Choose(readings) is not { } fields) return (null, Ambiguous);
 
         var proxy = new ProxyDetails(scheme, fields.Host, fields.Port)
         {
@@ -40,35 +44,58 @@ internal static partial class ProxyLineParser
         return (proxy, null);
     }
 
-    // Only in a URL is a special character of a password written as its code
-    private static Fields? ReadUrl(string text) =>
-        text.Contains('@') && Read(text) is { } fields
-            ? fields with { User = Decoded(fields.User), Password = Decoded(fields.Password) }
-            : Read(text);
-
-    private static string? Decoded(string? text) => text is null ? null : Uri.UnescapeDataString(text);
-
-    private static Fields? Read(string text)
+    // A password of digits reads like a port, and a port is stored and shown in clear: better no proxy than that one
+    private static Fields? Choose(IReadOnlyList<Fields> readings)
     {
-        if (text.Contains('@') && ReadAroundAt(text) is { } around) return around;
-        if (ReadHostFirst(text) is { HasLikelyHost: true } first) return first;
+        var likely = readings.Where(reading => reading.HasLikelyHost).ToList();
+        var candidates = likely.Count > 0 ? likely : readings;
 
-        // A name without a dot is a host only when nothing else in the line looks like one
-        return ReadHostLast(text) is { HasLikelyHost: true } last
-            ? last
-            : ReadHostFirst(text) ?? ReadSeparated(text);
+        return candidates is [{ MayBeSwapped: false } only]
+            ? only
+            : null;
+    }
+
+    // Only in a URL is a special character of a password written as its code
+    private static IReadOnlyList<Fields> ReadingsOfUrl(string text)
+    {
+        var readings = ReadingsOf(text);
+
+        return text.Contains('@')
+            ? [.. readings.Select(fields => fields.Decoded())]
+            : readings;
+    }
+
+    private static IReadOnlyList<Fields> ReadingsOf(string text)
+    {
+        Fields?[] readings =
+        [
+            ReadBehindAt(text),
+            ReadBeforeAt(text),
+            ReadHostFirst(text),
+            ReadHostLast(text),
+            .. ReadSeparated(text)
+        ];
+
+        return [.. readings.OfType<Fields>().Distinct()];
     }
 
     // The last @ divides, since a password may hold more of them
-    private static Fields? ReadAroundAt(string text)
+    private static Fields? ReadBehindAt(string text)
     {
-        var last = text.LastIndexOf('@');
-        if (Endpoint(text[(last + 1)..]) is { } after) return WithLogin(after, text[..last]);
+        var at = text.LastIndexOf('@');
 
-        var first = text.IndexOf('@', StringComparison.Ordinal);
-        return Endpoint(text[..first]) is { } before
-            ? WithLogin(before, text[(first + 1)..])
-            : null;
+        return at < 0
+            ? null
+            : Endpoint(text[(at + 1)..])?.WithLogin(text[..at]);
+    }
+
+    private static Fields? ReadBeforeAt(string text)
+    {
+        var at = text.IndexOf('@', StringComparison.Ordinal);
+
+        return at < 0
+            ? null
+            : Endpoint(text[..at])?.WithLogin(text[(at + 1)..]);
     }
 
     private static Fields? ReadHostFirst(string text)
@@ -77,7 +104,7 @@ internal static partial class ProxyLineParser
         if (!match.Success || Endpoint(match.Groups["endpoint"].Value) is not { } endpoint) return null;
 
         return match.Groups["login"].Success
-            ? WithLogin(endpoint, match.Groups["login"].Value)
+            ? endpoint.WithLogin(match.Groups["login"].Value)
             : endpoint;
     }
 
@@ -85,39 +112,38 @@ internal static partial class ProxyLineParser
     {
         var match = HostLast().Match(text);
 
-        return match.Success && Endpoint(match.Groups["endpoint"].Value) is { } endpoint
-            ? WithLogin(endpoint, match.Groups["login"].Value)
+        return match.Success
+            ? Endpoint(match.Groups["endpoint"].Value)?.WithLogin(match.Groups["login"].Value)
             : null;
     }
 
-    private static Fields? ReadSeparated(string text)
+    // The address in one field or in two, before the login or behind it
+    private static IEnumerable<Fields?> ReadSeparated(string text)
     {
         var separator = Separators.FirstOrDefault(text.Contains);
-        if (separator == default) return null;
+        if (separator == default) return [];
 
-        var fields = text
-            .Split(separator, 4, StringSplitOptions.TrimEntries)
-            .Select(field => field.Trim('"'))
-            .ToArray();
+        // The last field of a login may hold the separator
+        var joined = Split(3);
+        var divided = Split(4);
 
-        // Also host:port, user, password
-        if (Endpoint(fields[0]) is { } endpoint)
-            return endpoint with { User = ValueAt(fields, 1), Password = ValueAt(fields, 2) };
+        var first = Endpoint(joined[0])?.WithLogin(joined[1..])
+            ?? Endpoint($"{divided[0]}:{divided[1]}")?.WithLogin(divided[2..]);
 
-        return Endpoint($"{fields[0]}:{fields[1]}") is { } divided
-            ? divided with { User = ValueAt(fields, 2), Password = ValueAt(fields, 3) }
-            : null;
-    }
+        var last = Endpoint(joined[^1])?.WithLogin(joined[..^1])
+            ?? Endpoint($"{divided[^2]}:{divided[^1]}")?.WithLogin(divided[..^2]);
 
-    private static string? ValueAt(string[] fields, int index) => index < fields.Length ? fields[index] : null;
+        // Alone, any sentence that ends in a number would read like that
+        return first is null && last is { HasLikelyHost: false }
+            ? []
+            : [first, last];
 
-    private static Fields WithLogin(Fields endpoint, string login)
-    {
-        var colon = login.IndexOf(':', StringComparison.Ordinal);
-
-        return colon < 0
-            ? endpoint with { User = login }
-            : endpoint with { User = login[..colon], Password = login[(colon + 1)..] };
+        string[] Split(int count) =>
+        [
+            .. text
+                .Split(separator, count, StringSplitOptions.TrimEntries)
+                .Select(field => field.Trim('"'))
+        ];
     }
 
     private static Fields? Endpoint(string text)
@@ -144,6 +170,42 @@ internal static partial class ProxyLineParser
 
     private sealed record Fields(string Host, int Port, string? User, string? Password)
     {
-        public bool HasLikelyHost => Host.Contains('.') || Host[0] == '[';
+        public bool HasLikelyHost => IsLikeHost(Host);
+
+        // A line that misses the port reads as if the login were the address
+        public bool MayBeSwapped =>
+            User is not null
+            && !IsIp(Host)
+            && (IsIp(User) || (IsLikeHost(User) && (Password is null || !HasLikelyHost)));
+
+        public Fields WithLogin(string[] login) =>
+            login switch
+            {
+                [] => this,
+                [var both] => WithLogin(both),
+                [var user, var password, ..] => this with { User = user, Password = password }
+            };
+
+        public Fields WithLogin(string login)
+        {
+            var colon = login.IndexOf(':', StringComparison.Ordinal);
+
+            return colon < 0
+                ? this with { User = login }
+                : this with { User = login[..colon], Password = login[(colon + 1)..] };
+        }
+
+        public Fields Decoded() =>
+            this with
+            {
+                User = Decoded(User),
+                Password = Decoded(Password)
+            };
+
+        private static string? Decoded(string? text) => text is null ? null : Uri.UnescapeDataString(text);
+
+        private static bool IsIp(string text) => IsLikeHost(text) && IPAddress.TryParse(text, out _);
+
+        private static bool IsLikeHost(string text) => text.Contains('.') || text.StartsWith('[');
     }
 }
