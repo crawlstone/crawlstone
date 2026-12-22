@@ -34,6 +34,10 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     private ProxyRowArrows? _arrows;
 
+    private ProxiesScript? _script;
+
+    private ElementReference _filterBox;
+
     private ElementReference _tableBox;
 
     private IReadOnlyList<ProxyState>? _states;
@@ -88,6 +92,13 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         Enum.TryParse<ProxyStatus>(State, ignoreCase: true, out var status) && Enum.IsDefined(status)
             ? status
             : null;
+
+    // As the list has it now, so a test run from the sheet shows there; a removed one stays as it was
+    private ProxyState? CurrentlyEdited => ListedEdited ?? _edited;
+
+    private bool IsEditedRemoved => _edited is not null && _states is not null && ListedEdited is null;
+
+    private ProxyState? ListedEdited => _states?.FirstOrDefault(state => state.Proxy.Id == _edited?.Proxy.Id);
 
     // What there is to wait for after an import
     private string? Summary
@@ -300,8 +311,12 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         Navigation.NavigateTo(
             Navigation.GetUriWithQueryParameter(name, string.IsNullOrEmpty(value) ? null : value), replace: true);
 
-    private void ClearFilters()
+    // The button goes with the empty state, so the focus it had moves to the search field
+    private async Task ClearFiltersAsync()
     {
+        _script ??= new ProxiesScript(JS);
+        await _script.FocusSearchAsync(_filterBox);
+
         var bare = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
         {
             ["q"] = null,
@@ -316,6 +331,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         _live?.Dispose();
         await _left.CancelAsync();
         if (_arrows is not null) await _arrows.DisposeAsync();
+        if (_script is not null) await _script.DisposeAsync();
         _left.Dispose();
     }
 }

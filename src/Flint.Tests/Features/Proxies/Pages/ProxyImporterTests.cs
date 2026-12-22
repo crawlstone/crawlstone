@@ -57,6 +57,22 @@ public class ProxyImporterTests : ProxyPageTestBase
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("Paste at least one line."), Timeouts.Render);
     }
 
+    [Fact]
+    public async Task Given_Back_From_The_Preview_The_List_Takes_The_Focus()
+    {
+        // Arrange
+        var cut = RenderWith("one.example:8080");
+        await ClickAsync(cut, "Preview");
+        cut.WaitForAssertion(() => cut.Markup.Should().Contain("1 proxy will be added."), Timeouts.Render);
+
+        // Act
+        await ClickAsync(cut, "Back");
+
+        // Assert
+        var list = JSInterop.Invocations.Single(invocation => invocation.Identifier == "read").Arguments[0];
+        JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2)[1].Arguments[0].Should().Be(list);
+    }
+
     private IRenderedComponent<ProxyImporter> RenderWith(string pasted, Action? closed = null)
     {
         JSInterop.SetupModule("./Features/Proxies/Pages/ProxyImporter.razor.js")

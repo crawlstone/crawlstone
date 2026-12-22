@@ -4,6 +4,11 @@
     gap: var(--space-4);
 }
 
+.proxy-check,
+.proxy-failure {
+    margin: 0 0 var(--space-4);
+}
+
 .proxy-check {
     color: var(--muted-foreground);
     overflow-wrap: anywhere;

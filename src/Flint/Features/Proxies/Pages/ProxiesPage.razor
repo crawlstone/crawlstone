@@ -40,7 +40,7 @@
     }
     else
     {
-        <div class="proxy-filters" role="search" aria-label="Filter proxies">
+        <div class="proxy-filters" role="search" aria-label="Filter proxies" @ref="_filterBox">
             <FilterInput Value="@Search" ValueChanged='value => Show("q", value)' Placeholder="Name, address or country"
                          aria-label="Name, address or country" />
             <Select TValue="string" Value="@(Filtered?.ToString() ?? "")" ValueChanged='value => Show("state", value)'
@@ -121,7 +121,7 @@
                 <EmptyContent>
                     <EmptyState Text="No proxies match these filters.">
                         <Action>
-                            <Button Variant="ButtonVariant.Outline" OnClick="ClearFilters">Clear filters</Button>
+                            <Button Variant="ButtonVariant.Outline" OnClick="ClearFiltersAsync">Clear filters</Button>
                         </Action>
                     </EmptyState>
                 </EmptyContent>
@@ -130,8 +130,8 @@
     }
 </div>
 
-<ProxyEditor Open="_editorOpen" Proxy="_edited" IsTesting="_edited is not null && _testing.Contains(_edited.Proxy.Id)"
-             OnClose="CloseEditor" OnSaved="ReloadAsync" OnTest="TestAsync" />
+<ProxyEditor Open="_editorOpen" Proxy="CurrentlyEdited" IsRemoved="IsEditedRemoved"
+             IsTesting="_edited is not null && _testing.Contains(_edited.Proxy.Id)" OnClose="CloseEditor" OnSaved="ReloadAsync" OnTest="TestAsync" />
 
 <ProxyImporter Open="_importOpen" OnClose="CloseImport" OnImported="ReloadAsync" />
 

@@ -99,3 +99,14 @@
         display: none;
     }
 }
+
+/* A phone has no room to spare: the actions keep the width of their button, and their heading is for readers only */
+@media (max-width: 30rem) {
+    .proxy-table ::deep .proxy-actions {
+        width: calc(var(--space-12) + var(--space-2));
+    }
+
+    .proxy-table ::deep th.proxy-actions {
+        font-size: 0;
+    }
+}

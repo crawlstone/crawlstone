@@ -154,6 +154,8 @@ public class ProxiesPageTests : ProxyPageTestBase
         Proxies.States.Add(Proxy(1));
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("/proxies?q=nowhere");
+        var script = JSInterop.SetupModule(ProxiesScript.ModulePath);
+        script.SetupVoid("focusSearch", _ => true).SetVoidResult();
         var cut = Render<ProxiesPage>();
 
         // Act
@@ -161,6 +163,7 @@ public class ProxiesPageTests : ProxyPageTestBase
 
         // Assert
         navigation.Uri.Should().EndWith("/proxies");
+        script.VerifyInvoke("focusSearch");
     }
 
     [Fact]
@@ -303,6 +306,46 @@ public class ProxiesPageTests : ProxyPageTestBase
 
         // Assert
         cut.FindComponent<DropdownMenu>().Instance.Should().BeSameAs(open);
+    }
+
+    [Fact]
+    public async Task Given_A_Test_Run_From_The_Sheet_The_Sheet_Shows_Its_Result()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        await cut.Find(".proxy-open").ClickAsync();
+        var check = new ProxyCheck(Clock.GetUtcNow(), false, "It hung up", TimeSpan.FromSeconds(1));
+        Proxies.States[0] = Proxy(1, new ProxyHealth(Guid.Empty) { LastCheck = check });
+
+        // Act
+        await cut.FindAll("dialog[data-state=open] button")
+            .Single(button => button.TextContent.Trim() == "Test")
+            .ClickAsync();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".proxy-check").TextContent.Should().Contain("It hung up"), Timeouts.Render);
+    }
+
+    [Fact]
+    public async Task Given_The_Open_Proxy_Removed_Elsewhere_The_Sheet_Says_So()
+    {
+        // Arrange
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
+        await cut.Find(".proxy-open").ClickAsync();
+
+        // Act
+        Proxies.States.Clear();
+        Feed.Publish(new LiveUpdate(ProxyTopics.Proxies));
+        Clock.Advance(TimeSpan.FromSeconds(1));
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.Find("dialog[data-state=open] [role=alert]").TextContent.Should().Contain("was removed"),
+            Timeouts.Render);
     }
 
     private static Task ConfirmRemovalAsync(IRenderedComponent<ProxiesPage> cut) =>

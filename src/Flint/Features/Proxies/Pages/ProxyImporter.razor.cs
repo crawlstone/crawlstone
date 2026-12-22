@@ -32,6 +32,8 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     private bool _isPreviewNew;
 
+    private bool _isListBack;
+
     private ProxyList? _parsed;
 
     private ProxyImport? _import;
@@ -81,6 +83,13 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Back leaves with the preview, so the focus it had goes to the list again
+        if (_isListBack)
+        {
+            _isListBack = false;
+            await _list.FocusIfRenderedAsync();
+        }
+
         if (!_isPreviewNew || _import is null) return;
 
         _isPreviewNew = false;
@@ -135,7 +144,11 @@ public sealed partial class ProxyImporter : IAsyncDisposable
         }
     }
 
-    private void Back() => _import = null;
+    private void Back()
+    {
+        _import = null;
+        _isListBack = true;
+    }
 
     private async Task ImportAsync()
     {
