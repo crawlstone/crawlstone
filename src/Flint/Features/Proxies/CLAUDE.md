@@ -20,3 +20,6 @@
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
 - What only the queue of proxy tests in memory knows ends with the instance. A test a proxy must get is owed with the
   change itself (`ProxyHealthStorage.OweTestsAsync`), and whichever instance looks later runs it.
+- `ChangeAsync` takes the proxy its caller has seen, and answers with the present one when it is another by now. The sheet
+  counts a change as seen only once the focus on its notice has answered, and lets untouched fields follow at the press.
+- Nothing pasted or typed into the sheets reaches a log, a toast or an exception: a failure is told by its type.
