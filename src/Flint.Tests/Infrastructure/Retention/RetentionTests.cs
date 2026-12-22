@@ -151,14 +151,12 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
         // Arrange
         await StoreAsync(PageUntil($"{Id}/renewed", Now), PageUntil($"{Id}/old", Now));
         await using var renewing = NewSession();
-        renewing.Store(PageUntil($"{Id}/renewed", Now.AddDays(1)));
         await renewing.BeginTransactionAsync(Ct);
-        await LockAsync(renewing, $"{Id}/renewed");
+        await RenewAsync(renewing, $"{Id}/renewed", Now.AddDays(1));
 
         // Act
-        await Sweep.SweepAsync(Ct);
-        await renewing.SaveChangesAsync(Ct);
-        await Sweep.SweepAsync(Ct);
+        await Sweep.SweepAsync(Ct).WaitAsync(Timeouts.LinearWork, TimeProvider.System, Ct);
+        await CommitAsync(renewing);
         await using var session = NewSession();
         var left = await session.Query<CachedPage>().Where(page => page.Id.StartsWith(Id)).ToListAsync(Ct);
 
@@ -229,11 +227,18 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
         stored.Should().Be(isStored);
     }
 
-    private static async Task LockAsync(IDocumentSession session, string id)
+    private static async Task RenewAsync(IDocumentSession session, string id, DateTimeOffset expiresAt)
     {
         await using var command = new NpgsqlCommand(
-            "select 1 from mt_doc_cachedpage where id = $1 for update", session.Connection);
+            "update mt_doc_cachedpage set data = jsonb_set(data, '{ExpiresAt}', to_jsonb($2::text)) where id = $1", session.Connection);
         command.Parameters.Add(new() { Value = id });
+        command.Parameters.Add(new() { Value = expiresAt.ToString("O") });
+        await command.ExecuteNonQueryAsync(Ct);
+    }
+
+    private static async Task CommitAsync(IDocumentSession session)
+    {
+        await using var command = new NpgsqlCommand("commit", session.Connection);
         await command.ExecuteNonQueryAsync(Ct);
     }
 
