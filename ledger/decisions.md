@@ -1071,3 +1071,10 @@ open and nobody owned:
 - **→ S30.** 10 §2.2 and §5.2 say "in order of discovery" of all lists and lack `warnings`; the handover's "no warning says so yet" about actions
   is out of date (S28E-2). Owner calls 43 to 45.
 - Seen by three slices now: "Printing failed" of the PDF test, with F15, and `ProxyLoginsTests...Password_Is_Sent...`, with S28C.
+
+## F25 landed, F22's first part (2026-12-22, 23:16 UTC)
+
+- U1, U5, U6 and M4 are closed. F22 goes on with M5, M6 and a look at the last fix of its third review.
+- **→ S28, small, from F25's UX look:** without a secret the rotate dialog says "The old secret stops at once."; "Next try: Shortly" and "Not tried yet" beside
+  an event that waits for a secret; "changed it after you" beside "Changed just now by"; a refused save by Enter that loses the focus, if it is proven.
+  The warning that moves the buttons by 48 px: left so.

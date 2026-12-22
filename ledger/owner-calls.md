@@ -49,3 +49,6 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 43 | A run of the playground when Flint stops | ends with its tab, also when its actions may have sent a form already | say so if it should get the grace period |
 | 44 | A dashboard tab after a restart of Flint | reloads by itself; unsaved fields outside a dialog are lost | say so if it should wait for "Reload page" |
 | 45 | The pages of a batch or crawl on `/v2` come in the order they were completed, not that of the addresses sent | left so, or a client that reads a running job misses pages | match them by `metadata.sourceURL` |
+| 46 | A page with a heading or a link beside "Loading..." | reads as finished, or every short page with a heading takes 5 s longer | say so if safety counts more than speed |
+| 47 | A finished page with a menu and one sentence, such as "No results" | waits 5 s, carries a warning and is not cached | lower `MaxSettleMs` |
+| 48 | Webhook events while no signing secret is set | wait twelve hours, then are given up | set the secret; say so if they should wait longer |
