@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Flint.Features.Activity;
+using Flint.Features.Fetching;
 using Flint.Infrastructure.Callers;
 
 namespace Flint.Tests.Features.Activity;
@@ -44,12 +45,58 @@ public class RequestEntryTests : UnitTestBase
         logged.Should().EndWith("p\"}");
     }
 
+    [Fact]
+    public void Given_A_Search_For_A_Url_With_Secrets_The_Target_Keeps_Neither()
+    {
+        // Arrange
+        _entry.DescribeSearch("https://anna:hunter2@shop.example/a?page=2&api_key=s3cr3t fence", "{}");
+
+        // Act
+        var record = RecordOf(_entry);
+
+        // Assert
+        record.Target.Should().Be("https://shop.example/a?page=2&api_key=redacted fence");
+        record.Host.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_Options_With_The_Secrets_Of_A_Url_They_Are_Left_Out()
+    {
+        // Arrange
+        var options = JsonSerializer.Serialize(new { url = "https://anna:hunter2@shop.example/?a=1&token=s3cr3t" });
+
+        // Act
+        var logged = OptionsOf(options);
+
+        // Assert
+        logged.Should().NotContain("hunter2");
+        logged.Should().NotContain("s3cr3t");
+        logged.Should().Contain("shop.example");
+    }
+
+    [Fact]
+    public void Given_An_Attempt_Whose_Reason_Quotes_A_Secret_It_Is_Left_Out()
+    {
+        // Arrange
+        var attempt = new FetchAttempt(
+            FetchRung.Http, AttemptOutcome.Failed, "No answer from https://a:b@shop.example/", null, TimeSpan.Zero);
+
+        _entry.Fetched(new RequestFetch(null, null, null, [attempt]));
+
+        // Act
+        var record = RecordOf(_entry);
+
+        // Assert
+        record.Fetch!.Attempts[0].Reason.Should().Be("No answer from https://shop.example/");
+    }
+
+    private static RequestRecord RecordOf(RequestEntry entry) =>
+        entry.ToRecord(RequestKind.Scrape, new Caller(CallerKind.User, null, "Anna Gruber"), TimeSpan.Zero);
+
     private string? OptionsOf(string options)
     {
         _entry.Describe(new Uri("https://shop.example/a"), options);
 
-        return _entry
-            .ToRecord(RequestKind.Scrape, new Caller(CallerKind.User, null, "Anna Gruber"), TimeSpan.Zero)
-            .Options;
+        return RecordOf(_entry).Options;
     }
 }

@@ -9,9 +9,6 @@ namespace Flint.Features.Searching;
 /// <summary>From a query to its hits, scraped when asked, all within the request's timeout.</summary>
 internal sealed class Searcher(RequestLog log, SourceSearch sources, HitScraper hits, NetworkClock clock) : ISearcher
 {
-    // A search has no address, and the log keeps its query with the options
-    private static readonly Uri NoAddress = new("", UriKind.Relative);
-
     public Task<SearchResult> SearchAsync(SearchRequest request, Caller caller, CancellationToken cancellationToken) =>
         log.RecordAsync(
             RequestKind.Search, caller, entry => SearchAsync(request, caller, entry, cancellationToken));
@@ -19,7 +16,7 @@ internal sealed class Searcher(RequestLog log, SourceSearch sources, HitScraper 
     private async Task<SearchResult> SearchAsync(
         SearchRequest request, Caller caller, RequestEntry entry, CancellationToken cancellationToken)
     {
-        entry.Describe(NoAddress, LoggedSearch.Of(request));
+        entry.DescribeSearch(request.Query, LoggedSearch.Of(request));
         var checkedRequest = SearchRequestRules.Check(request);
         using var span = SearchingTelemetry.Start(checkedRequest);
 

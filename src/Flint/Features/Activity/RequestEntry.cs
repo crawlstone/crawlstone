@@ -33,11 +33,18 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     {
         _host = LoggedText.HostOf(url);
         _target = LoggedText.Of(url);
+        Keep(options);
+    }
 
-        var redacted = FileTokens.Redact(options);
-        _options = redacted.Length > MaxOptionsLength
+    /// <summary>A search has a query in place of an address. The options as for an address.</summary>
+    public void DescribeSearch(string? query, string options)
+    {
+        _host = null;
+        _target = query is null
             ? null
-            : redacted;
+            : LoggedText.Of(query);
+
+        Keep(options);
     }
 
     public void Fetched(RequestFetch fetch) => _fetch = fetch;
@@ -83,8 +90,34 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
             Options = _options,
             ErrorCode = _error is null ? null : ErrorCatalog.Of(_error.Code).Code,
             ErrorMessage = _error is null ? null : LoggedText.Of(MessageOf(_error)),
-            Fetch = _fetch,
+            Fetch = _fetch is null ? null : Cleaned(_fetch),
             Warnings = _warnings
+        };
+
+    private void Keep(string options)
+    {
+        var redacted = LoggedText.WithoutSecrets(options);
+        _options = redacted.Length > MaxOptionsLength
+            ? null
+            : redacted;
+    }
+
+    // A reason may quote the address a rung was sent to
+    private static RequestFetch Cleaned(RequestFetch fetch) =>
+        fetch with
+        {
+            Attempts = [.. fetch.Attempts.Select(Cleaned)]
+        };
+
+    private static FetchAttempt Cleaned(FetchAttempt attempt) =>
+        attempt.Reason is { } reason
+            ? WithReason(attempt, LoggedText.Of(reason))
+            : attempt;
+
+    private static FetchAttempt WithReason(FetchAttempt attempt, string reason) =>
+        attempt with
+        {
+            Reason = reason
         };
 
     private void Fail(FlintError error)

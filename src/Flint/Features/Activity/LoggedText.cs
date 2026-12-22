@@ -18,7 +18,7 @@ internal static partial class LoggedText
         var port = url.IsDefaultPort ? "" : $":{url.Port}";
         var written = $"{url.Scheme}://{HostOf(url)}{port}{url.PathAndQuery}";
 
-        return Of(SecretParameter().Replace(written, Redacted));
+        return Of(written);
     }
 
     public static string? HostOf(Uri url) =>
@@ -32,17 +32,29 @@ internal static partial class LoggedText
     // Postgres refuses the null character in JSON, and with it every record of the same write
     public static string Of(string text)
     {
-        var redacted = FileTokens.Redact(text).Replace("\0", "", StringComparison.Ordinal);
+        var redacted = WithoutSecrets(text).Replace("\0", "", StringComparison.Ordinal);
 
         return redacted.Length > MaxLength
             ? redacted[..MaxLength] + "…"
             : redacted;
     }
 
-    // `token`, `api_key`, `X-Amz-Signature` and the like, up to the next parameter
+    /// <summary>The text without file tokens, and without the secrets of any URL in it, also within JSON.</summary>
+    public static string WithoutSecrets(string text)
+    {
+        var withoutUserInfo = UserInfo().Replace(FileTokens.Redact(text), "");
+
+        return SecretParameter().Replace(withoutUserInfo, Redacted);
+    }
+
+    [GeneratedRegex(@"(?<=://)[^/?#\s""\\]*@")]
+    private static partial Regex UserInfo();
+
+    // `token`, `api_key`, `X-Amz-Signature` and the like, up to the next parameter; JSON writes `&` as \u0026
     [GeneratedRegex(
-        @"(?<=[?&]([^=&#]*[-_.])?(access|refresh|id)?(token|key|apikey|secret|password|passwd|pwd|signature|sig|auth"
-        + @"|authorization|credential|credentials|jwt|session|sessionid)=)[^&#]+",
+        @"(?<=([?&]|\\u0026)([^=&#""\s\\]*[-_.])?(access|refresh|id)?"
+        + @"(token|key|apikey|secret|password|passwd|pwd|signature|sig|auth|authorization|credential|credentials"
+        + @"|jwt|session|sessionid)=)[^&#""\s\\]+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SecretParameter();
 }

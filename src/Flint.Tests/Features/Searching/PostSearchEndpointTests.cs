@@ -146,6 +146,7 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
         // Assert
         record.Kind.Should().Be(RequestKind.Search);
         record.Outcome.Should().Be(RequestOutcome.Succeeded);
+        record.Target.Should().Be(Searching.Query);
         record.Options.Should().Contain(Searching.Query);
         record.Options.Should().NotContain(Searching.Text);
     }
