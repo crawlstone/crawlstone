@@ -1,3 +1,4 @@
+using Flint.Features.Fetching;
 using Flint.Features.Jobs.Requests;
 using Flint.Infrastructure.Errors;
 
@@ -9,13 +10,17 @@ namespace Flint.Features.Jobs.Webhooks;
 /// </summary>
 internal sealed class WebhookSender(
     WebhookLanes lanes, WebhookCalls calls, WebhookBodies bodies, WebhookClient client, JobRequests requests,
-    TimeProvider time, ILogger<WebhookSender> logger)
+    NetworkClock clock, TimeProvider time, ILogger<WebhookSender> logger)
     : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
 
     // Of jobs, each with its few deliveries at once. After each batch the next job in line has its turn
     private const int MostAtOnce = 32;
+
+    // As long as this instance has the lane, or another one sends the same again
+    private static readonly TimeSpan[] SettlePauses =
+        [TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10)];
 
     private readonly SemaphoreSlim _places = new(MostAtOnce);
 
@@ -176,7 +181,7 @@ internal sealed class WebhookSender(
             if (batch is null) return false;
 
             var results = await SendAsync(batch);
-            await lanes.SettleAsync(batch, results, CancellationToken.None);
+            await SettleAsync(batch, results);
 
             return true;
         }
@@ -184,6 +189,26 @@ internal sealed class WebhookSender(
         {
             _places.Release();
         }
+    }
+
+    // What the receiver answered is known here alone, and it would get events twice whose answers are lost
+    private async Task SettleAsync(WebhookBatch batch, IReadOnlyList<WebhookResult> results)
+    {
+        foreach (var pause in SettlePauses)
+        {
+            try
+            {
+                await lanes.SettleAsync(batch, results, CancellationToken.None);
+                return;
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "The answers to job {JobId} can't be saved, it is tried again", batch.Job.Id);
+                await Task.Delay(pause, clock.Provider);
+            }
+        }
+
+        await lanes.SettleAsync(batch, results, CancellationToken.None);
     }
 
     private async Task<IReadOnlyList<WebhookResult>> SendAsync(WebhookBatch batch)

@@ -149,6 +149,29 @@ public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_An_Answer_That_Can_Not_Be_Saved_At_First_The_Event_Is_Not_Sent_Again()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.Held(answer.Task, SiteAnswers.Status(200));
+        var id = await StartAsync(OneByOne(StartOnly(receiver), NewSite().Url("/a")));
+        await receiver.WaitForAsync(1, Ct);
+        Fixture.Settles.Fail(id, times: 2);
+
+        // Act
+        answer.SetResult();
+        var deliveries = await WaitForDeliveriesAsync(id, AreDelivered);
+        Fixture.Clock.Advance(WebhookLanes.LongestHold + WebhookSender.Interval);
+        var left = await Service<WebhookLanes>().TakeAsync(id, Ct);
+
+        // Assert
+        left.Should().BeNull();
+        deliveries[0].Tries.Should().Be(1);
+        receiver.Received.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Given_An_Event_Flint_Fails_On_It_Is_Due_Again_And_The_Others_Do_Not_Wait()
     {
         // Arrange

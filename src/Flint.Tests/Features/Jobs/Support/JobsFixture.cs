@@ -6,6 +6,7 @@ using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
 using Flint.Tests.Testing.Site;
+using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,8 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
     public IAlbaHost Other { get; private set; } = null!;
 
     public ScriptedSites Sites { get; } = new();
+
+    public FailingSettles Settles { get; } = new();
 
     public override async ValueTask InitializeAsync()
     {
@@ -69,9 +72,12 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
         options.AllowedPrivateHosts = [.. SiteHosts.All];
     }
 
-    private void Script(IServiceCollection services) =>
+    private void Script(IServiceCollection services)
+    {
+        services.ConfigureMarten(options => options.Listeners.Add(Settles));
         services.AddSingleton<IScraper>(provider =>
             new ScriptedScraper(ActivatorUtilities.CreateInstance<Scraper>(provider), Sites));
+    }
 
     public override async ValueTask DisposeAsync()
     {
