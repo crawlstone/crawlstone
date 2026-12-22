@@ -13,3 +13,5 @@ A test of one feature also meets the traps of that feature, in the `CLAUDE.md` b
   VM's proxy for the test site and gets a 502, which counts as a page.
 - bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
   itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.
+- Events have the time of the injected clock, which stands still in a host test: two changes at one moment have no order.
+  Call `MomentPasses()` between them. A type a test appends as an event is no document any more for that host.

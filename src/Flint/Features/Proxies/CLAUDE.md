@@ -18,3 +18,5 @@
   any other refusal may be the proxy's own, so it holds for that proxy alone, for a minute.
 - Whatever writes or deletes a proxy's health takes its lock (`ProxyHealthStorage`) after the lock of the proxies, never
   before it, and a write under way is not cancelled: cut off as it commits, it would be counted twice.
+- What only the queue of proxy tests in memory knows ends with the instance. A test a proxy must get is owed with the
+  change itself (`ProxyHealthStorage.OweTestsAsync`), and whichever instance looks later runs it.
