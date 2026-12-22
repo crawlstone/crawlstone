@@ -1,0 +1,56 @@
+using Flint.Features.Scraping;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Live.Support;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Flint.Tests.Live;
+
+[Trait("Category", "Live")]
+public class LivePageTests(PostgresServer server) : LiveTestBase(server)
+{
+    [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
+    [InlineData("https://www.rfc-editor.org/rfc/rfc9309.html", "Robots Exclusion Protocol")]
+    [InlineData("https://de.wikipedia.org/wiki/Wien", "Bundeshauptstadt")]
+    [InlineData("https://www.postgresql.org/docs/current/sql-select.html", "retrieve rows from a table")]
+    [InlineData("https://quotes.toscrape.com/js/", "Albert Einstein")]
+    [InlineData("https://httpbin.org/redirect/2", "httpbin.org/get")]
+    public async Task Given_A_Public_Page_Its_Text_Comes_Back(string url, string expected)
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+
+        // Act
+        var result = await ScrapeAsync(fixture, url);
+
+        // Assert
+        result.StatusCode.Should().Be(200);
+        result.Markdown.Should().Contain(expected);
+    }
+
+    // The sites of L1 and L2 in ledger/reports/S29A-1.md: a script that writes late, and parts React streams
+    [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
+    [InlineData("https://bsky.app/")]
+    [InlineData("https://www.zalando.at/")]
+    public async Task Given_A_Page_That_Fills_Late_It_Does_Not_Come_Back_Empty(string url)
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+
+        // Act
+        var result = await ScrapeAsync(fixture, url);
+
+        // Assert
+        result.StatusCode.Should().Be(200);
+        result.Markdown.Should().NotBeNullOrWhiteSpace();
+    }
+
+    private static Task<ScrapeResult> ScrapeAsync(LiveFixture fixture, string url)
+    {
+        var request = new ScrapeRequest
+        {
+            Url = new Uri(url)
+        };
+
+        return fixture.Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);
+    }
+}
