@@ -16,7 +16,7 @@ internal sealed class ProxyCheckQueue
     private readonly Channel<(int Lane, long Turn, Guid Id)> _entries =
         Channel.CreateUnboundedPrioritized<(int Lane, long Turn, Guid Id)>();
 
-    private readonly Dictionary<Guid, (int Lane, bool IsSuspicion)> _waiting = [];
+    private readonly Dictionary<Guid, (int Lane, bool IsSuspicion, bool IsOwed)> _waiting = [];
 
     private readonly Dictionary<Guid, int> _running = [];
 
@@ -81,7 +81,14 @@ internal sealed class ProxyCheckQueue
         var isEarlier = !isKnown || lane < known.Lane;
         var isSuspicion = reason is ProxyCheckReason.Suspected && (!isKnown || known.IsSuspicion);
 
-        _waiting[id] = (isEarlier ? lane : known.Lane, isSuspicion);
+        var isOwed = reason switch
+        {
+            ProxyCheckReason.Imported or ProxyCheckReason.Owed => !isKnown || known.IsOwed,
+            ProxyCheckReason.Suspected => known.IsOwed,
+            _ => false
+        };
+
+        _waiting[id] = (isEarlier ? lane : known.Lane, isSuspicion, isOwed);
         if (isEarlier) TakeTurn(id, lane);
     }
 
@@ -103,7 +110,7 @@ internal sealed class ProxyCheckQueue
             _waiting.Remove(id);
             CountIn(id);
 
-            return new WaitingCheck(id, waiting.IsSuspicion);
+            return new WaitingCheck(id, waiting.IsSuspicion, waiting.IsOwed);
         }
     }
 

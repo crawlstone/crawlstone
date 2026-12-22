@@ -69,12 +69,16 @@ public sealed class ProxyChecks(
         }
     }
 
-    /// <summary>Tests a proxy whose turn it is, unless it is only suspected and rests or was tested just now.</summary>
+    /// <summary>
+    /// Tests a proxy whose turn it is, unless it is only suspected and rests or was tested just now, or another
+    /// instance has run the test it was owed.
+    /// </summary>
     public async Task RunWaitingAsync(WaitingCheck check, CancellationToken cancellationToken)
     {
         try
         {
             if (check.IsSuspicion && !await health.TryTakeSuspectedAsync(check.Id, cancellationToken)) return;
+            if (check.IsOwed && !await health.IsOwedAsync(check.Id, cancellationToken)) return;
 
             await TestAsync(check, cancellationToken);
         }
@@ -92,7 +96,7 @@ public sealed class ProxyChecks(
 
         try
         {
-            return await TestAsync(new WaitingCheck(id, IsSuspicion: false), cancellationToken);
+            return await TestAsync(new WaitingCheck(id, IsSuspicion: false, IsOwed: false), cancellationToken);
         }
         finally
         {

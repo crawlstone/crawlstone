@@ -370,7 +370,7 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         tester.Release();
 
         // Act
-        await other.EnqueueOwedAsync(Ct);
+        var early = await HealthAt(clock).TakeOwedAsync(10, Ct);
         clock.Advance(TimeSpan.FromMinutes(2));
         await other.EnqueueOwedAsync(Ct);
         await RunNextAsync(other, Ct);
@@ -378,8 +378,68 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         clock.Advance(TimeSpan.FromHours(1));
 
         // Assert
+        early.Should().BeEmpty();
         (await HealthAt(clock).TakeOwedAsync(10, Ct)).Should().BeEmpty();
         tester.Started.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Large_Import_Another_Instance_Leaves_It_The_Time_For_Its_Tests()
+    {
+        // Arrange
+        SetTestPage();
+        await ImportAsync(count: 100, ProxiesOf(CreateChecks()));
+        var soon = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(2.5));
+        var later = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(3));
+
+        // Act
+        var early = await HealthAt(soon).TakeOwedAsync(100, Ct);
+        var taken = await HealthAt(later).TakeOwedAsync(100, Ct);
+
+        // Assert
+        early.Should().BeEmpty();
+        taken.Should().HaveCount(100);
+    }
+
+    [Fact]
+    public async Task Given_An_Imported_Proxy_That_Another_Instance_Tested_First_It_Is_Not_Tested_Again()
+    {
+        // Arrange
+        SetTestPage();
+        var tester = new HeldTester(expected: 1);
+        var checks = CreateChecks(tester);
+        tester.Release();
+        await ImportAsync(count: 1, ProxiesOf(checks));
+        var id = (await Proxies.ListAsync(Ct))[0].Proxy.Id;
+        var elsewhere = new HeldTester(expected: 1) { Outcome = ProxyTestOutcome.Failed };
+        elsewhere.Release();
+        await CreateChecks(elsewhere).RunAsync(id, Ct);
+
+        // Act
+        await RunNextAsync(checks, Ct);
+
+        // Assert
+        tester.Started.Should().Be(0);
+        (await StateOfAsync(id)).Health!.Rests.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Test_That_Can_Not_Tell_It_Is_No_Longer_Owed()
+    {
+        // Arrange
+        SetTestPage();
+        var tester = new HeldTester(expected: 1) { Outcome = ProxyTestOutcome.Unknown };
+        var checks = CreateChecks(tester);
+        tester.Release();
+        await ImportAsync(count: 1, ProxiesOf(checks));
+
+        // Act
+        await RunNextAsync(checks, Ct);
+
+        // Assert
+        var later = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddHours(1));
+        tester.Started.Should().Be(1);
+        (await HealthAt(later).TakeOwedAsync(1, Ct)).Should().BeEmpty();
     }
 
     [Theory]
@@ -432,12 +492,11 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
     public async Task Given_Many_Proxies_To_Test_Fifty_Run_At_The_Same_Time()
     {
         // Arrange
-        await ImportAsync(count: 60);
         SetTestPage();
         var tester = new HeldTester(expected: 50);
         var checks = CreateChecks(tester);
+        await ImportAsync(count: 60, ProxiesOf(checks));
         using var worker = ActivatorUtilities.CreateInstance<ProxyCheckWorker>(Host.Services, checks);
-        checks.EnqueueImported((await Proxies.ListAsync(Ct)).Select(state => state.Proxy.Id));
 
         // Act
         await worker.StartAsync(Ct);
@@ -490,13 +549,13 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
         await checks.RunWaitingAsync(next, stopping);
     }
 
-    private Task ImportAsync(int count)
+    private Task ImportAsync(int count, ProxyAdministration? proxies = null)
     {
         var lines = Enumerable
             .Range(1, count)
             .Select(number => $"proxy-{number}.test:8080");
 
-        return Proxies.ImportAsync(ProxyList.Parse(string.Join('\n', lines)), Member, Ct);
+        return (proxies ?? Proxies).ImportAsync(ProxyList.Parse(string.Join('\n', lines)), Member, Ct);
     }
 
     private async Task RestAllAsync()

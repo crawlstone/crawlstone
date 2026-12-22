@@ -64,6 +64,15 @@ public sealed class ProxyHealthStorage(
         }));
     }
 
+    /// <summary>Whether nobody has tested the proxy since it became new or different.</summary>
+    public async Task<bool> IsOwedAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var health = await session.LoadAsync<ProxyHealth>(id, cancellationToken);
+
+        return health?.TestOwedSince is not null;
+    }
+
     /// <summary>
     /// The proxies, `most` of them, whose test nobody has run in time, such as after the end of the instance that was
     /// to. Only this instance takes them for the next two minutes.
