@@ -279,3 +279,9 @@ from the library's IL. Paths under `Features/Content/`.
 - **RF2-5.** Tests through `ContentReader` past `MaxWritten`, for HTML and Markdown (null and the warning), and for joined code lines.
 - **RF2-6, RF2-7.** An own warning for joined code lines; a warning when links or images are cut at 100,000.
 - The trap line that `ledger/reports/F2.md` proposes goes into CLAUDE.md.
+
+## S09 hand-back (2026-12-22)
+
+- **D52.** The routes stay as bootstrap and S09 have them: `/request-log`, `/api-keys`, `/audit-log`. Plan 60 §4 says otherwise and is wrong.
+- **D53.** Single-key shortcuts are on, with the off switch; Ctrl+K works inside text fields: confirmed.
+- **D54 → S22.** `/api-keys?action=issue`, which the palette opens, opens the dialog for a new key.

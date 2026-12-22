@@ -90,14 +90,14 @@ fetched, duration, error) with a state filter, page content in a sheet, webhook 
 that names what stops and what stays. A finished job offers "Run again". Expired content says so. References:
 Trigger.dev, Inngest, GitHub Actions.
 
-### 4.4 Requests, `/requests`
+### 4.4 Requests, `/request-log`
 
 One row per API call, playground run and job page: time, URL or query, type, result, how fetched, cache, duration,
 caller. Filters: type, outcome, host, key, time range; text search on URL prefix or host. The sheet shows the attempts
 as a small timeline with reasons, options, warnings, and "Open in playground". References: Vercel logs, Stripe API
 logs.
 
-### 4.5 API keys, `/keys`
+### 4.5 API keys, `/api-keys`
 
 Table (cards at phone width): name, last four characters, created, last used, limit, state. Actions: issue (dialog
 with name and limit, then the key once with copy and "I have stored it"), rename, change limit, rotate (names the
@@ -120,7 +120,7 @@ overridden. Rows save one by one with inline pending and error states. A secret 
 "Replace". Search field over all sections. "Test" buttons for SearXNG, Brave, Serper and the LLM. References: Vercel,
 Stripe Dashboard.
 
-### 4.8 Audit log, `/audit`
+### 4.8 Audit log, `/audit-log`
 
 Sentences with actor and time ("Anna rotated the key Outreach"), grouped by day, filters actor, area and time, old and
 new value in the row's expansion; secrets say only that they changed. References: GitHub, Vercel.

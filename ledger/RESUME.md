@@ -108,7 +108,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-21)
 
 - Landed: bootstrap, plan, S01 to S08, F1, F2 (all reviewed).
-- Running: S09 (slot 1), S10 (slot 2, with the rulings on S07, D42, D43, D51 first).
-- Next: S12 (with the rulings on F2 first: two high findings), then S14 and S16.
+- Running: UX review of S09 (slot 1; land after PASS, then its code review), S10 (slot 2), S12 (slot 3, with the rulings on F2 first).
+- Next: S14 and S16, then S21.
 - The orchestrator of this session works in `/home/user/flint-S06`, on the branch of that landed slice, and moves local `main`
   along after each push. A new session can remove that worktree.
