@@ -133,6 +133,45 @@ public class NewKeyIsSeenTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase
         after.Select(key => key.Key.Hash).Should().Equal(before.Select(key => key.Key.Hash));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Browser_That_Does_Not_Answer_No_Key_Is_Made_Until_It_Does(bool rotates)
+    {
+        // Arrange
+        var answer = JSInterop.SetupVoid("Date.now");
+        var cut = await OpenAsync(rotates);
+        var before = await Keys.ListAsync(Ct);
+
+        // Act
+        var change = cut.SubmitAsync();
+        var meanwhile = await Keys.ListAsync(Ct);
+        answer.SetVoidResult();
+        await change;
+
+        // Assert
+        meanwhile.Select(key => key.Key.Hash).Should().Equal(before.Select(key => key.Key.Hash));
+        cut.Secret().Should().StartWith(ApiKeySecret.Prefix);
+    }
+
+    [Fact]
+    public async Task Given_A_Browser_That_Never_Answers_The_Dialog_Says_So_And_No_Key_Is_Made()
+    {
+        // Arrange
+        var answer = JSInterop.SetupVoid("Date.now");
+        var cut = await OpenAsync(rotates: false);
+
+        // Act
+        var change = cut.SubmitAsync();
+        answer.SetException(new TaskCanceledException());
+        await change;
+        var keys = await Keys.ListAsync(Ct);
+
+        // Assert
+        cut.Dialog().Should().Contain("The browser didn't answer, so no key was made.");
+        keys.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Given_A_Dialog_The_Browser_Closed_While_The_Change_Runs_Another_Cannot_Take_Its_Place()
     {
@@ -222,7 +261,7 @@ public class NewKeyIsSeenTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase
 
         // Assert
         navigation.Uri.Should().Be(before);
-        cut.FindAll(".key-note[role=alert]").Should().ContainSingle();
+        cut.FindAll(".key-secret-held[role=alert]").Should().ContainSingle();
     }
 
     [Fact]

@@ -247,6 +247,9 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   with addresses of 2,000 characters fills the memory otherwise. Whatever finds more pages for a map asks it first.
 - A second Escape closes a dialog the page holds open, and raises `OnClosed`. A dialog that must stay, such as one
   showing a secret, checks its `Open` there before it takes itself away, as `KeyDialogBase` does.
+- Over a slow line a click on a button that is gone still reaches its handler, and a second submit runs after the first.
+  A change that can't be shown again checks its state in the handler, not through `Disabled` alone, as `KeyDialogBase`
+  does; `tools/qa/new-key.js` tries every order.
 - A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
   action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
 - Whatever has an end of its own (`ExpiresAt`) is deleted by the sweep: index the moment and register

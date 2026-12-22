@@ -8,8 +8,7 @@
     <ChildContent>
         @if (Issued is { } issued)
         {
-            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" IsCopyTried="IsCopyTried"
-                       OnCopyTried="CopyTried" />
+            <KeySecret Secret="issued.Secret" IsHeldBack="IsHeldBack" OnCopyTried="CopyTried" />
         }
         else
         {

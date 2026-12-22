@@ -2,22 +2,27 @@ using Flint.Components.Ui.Forms;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.ApiKeys.Pages;
 
 /// <summary>
 /// What the dialogs of the page share: each is made when it opens, closes itself, and tells the page to remove it once
 /// the browser has closed it. A refusal shows in the dialog, beside the field it names, and keeps what was typed.
-/// Over a slow line clicks arrive that were meant for what the browser showed before, so nothing closes the dialog while
-/// its change runs or before its new key was stored, and nothing changes a second time.
+/// Over a slow line clicks arrive that were meant for what the browser showed before, so nothing closes the dialog
+/// while its change runs or before its new key was stored, and nothing changes a second time.
 /// </summary>
 public abstract class KeyDialogBase : ComponentBase
 {
+    // A call sent while the line is broken is never sent again, unlike what a page shows
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(10);
+
     private IReadOnlyDictionary<string, string[]> _problems = new Dictionary<string, string[]>();
 
     private bool _isRefused;
 
-    private TaskCompletionSource? _seen;
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     protected ApiKeyAdministration Keys { get; set; } = null!;
@@ -37,7 +42,7 @@ public abstract class KeyDialogBase : ComponentBase
     /// <summary>False once it was cancelled or is done, before the browser has closed it.</summary>
     public bool IsOpen { get; private set; } = true;
 
-    /// <summary>While its change runs, whose outcome is still to be told, and until the key it made was stored.</summary>
+    /// <summary>While its change runs, whose outcome is to be told, and until the key it made was stored.</summary>
     public bool MustStay => IsBusy || IsKeyShowing;
 
     protected bool IsBusy { get; private set; }
@@ -109,7 +114,6 @@ public abstract class KeyDialogBase : ComponentBase
     // After the render that shows the errors, so the field is read with its own
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _seen?.TrySetResult();
         if (!_isRefused) return;
 
         _isRefused = false;
@@ -153,13 +157,20 @@ public abstract class KeyDialogBase : ComponentBase
             StateHasChanged();
         });
 
-    // Blazor calls OnAfterRender once the browser has answered, so no key is made for a page that is gone
-    private Task BeSeenAsync()
+    // Asks the browser for an answer after the submit, so no key is made for a page that is gone
+    private async Task BeSeenAsync()
     {
-        _seen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         StateHasChanged();
 
-        return _seen.Task;
+        try
+        {
+            await JS.InvokeVoidAsync("Date.now", AnswerTimeout);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
+        {
+            const string message = "The browser didn't answer, so no key was made. Try again.";
+            throw new FlintException(new FlintError(ErrorCode.InvalidRequest, message));
+        }
     }
 
     private void Show(FlintError error)

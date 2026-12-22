@@ -156,6 +156,18 @@ async function leaving(browser) {
     await settle(page);
     check("not stored before a copy", await button(page, "I have stored it").isDisabled());
 
+    // By hand: nothing selected is no copy, and focus selects the whole key
+    const key = page.locator(".key-secret-value");
+    await key.focus();
+    await page.evaluate(() => getSelection().removeAllRanges());
+    await page.keyboard.press("Control+c");
+    await settle(page);
+    check("a copy of nothing is none", await button(page, "I have stored it").isDisabled());
+    await button(page, "Copy").focus();
+    await key.focus();
+    const selected = await page.evaluate(() => getSelection().toString());
+    check("focus selects the key", selected.trim() === shown);
+
     await page.mouse.click(5, 5);
     page.asked = 0;
     await page.evaluate(() => location.reload());
@@ -164,8 +176,14 @@ async function leaving(browser) {
 
     await page.evaluate(() => history.back());
     await settle(page);
-    const held = await page.locator(".key-note[role=alert]").count();
+    const held = await page.locator(".key-secret-held[role=alert]").count();
     check("going back with the key on screen is held", held === 1 && await secret(page) === shown);
+
+    await button(page, "Copy").focus();
+    await key.focus();
+    await page.keyboard.press("Control+c");
+    await settle(page);
+    check("a copy by hand counts", await button(page, "I have stored it").isEnabled());
 
     await store(page);
     page.asked = 0;
@@ -199,8 +217,14 @@ async function brokenLine(browser) {
     await quickly(page, ["Issue key"]);
     await page.waitForTimeout(delay + 30);
     sockets.forEach(socket => socket.destroy());
-    await page.locator(".key-secret-value").waitFor({ timeout: 20000 }).catch(() => {});
-    await expectSeen(page, "a line that breaks off and comes back", name);
+
+    // Either the key shows or none was made and the dialog says so
+    const told = page.locator(".key-secret-value, dialog .key-failure");
+    await told.waitFor({ timeout: 25000 });
+    const shown = await page.locator(".key-secret-value").count();
+    await settle(page);
+    const made = await page.locator("tbody").getByText(name, { exact: true }).count();
+    check(`a line that breaks off and comes back, ${shown ? "the key shows" : "no key was made"}`, shown === made);
     await page.close();
 }
 
