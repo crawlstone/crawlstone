@@ -1095,3 +1095,9 @@ open and nobody owned:
 - **→ S28, small:** `AuditProjection.InMicroseconds` has a twin in `PostgresTime`; the six real seconds in
   `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
 - **→ S30.** 30 §8 names `NJsonSchema`, 40 §2 lacks the places of the model, 70 §9 the time of the suite.
+
+## F22 landed, F15's second part (2026-12-22, 23:52 UTC)
+
+- M4 to M6 are closed, and so is "Printing failed": it was a fault of the product, `PagePrinter` prints the page that came. All findings of S29B that need code
+  are on main now. The full suite on `e552a0a3` with F22 was green: 6,708 tests, 21 skipped.
+- Left so: a half-written Next.js page, whose data are strings within strings, passes as whole. None was seen; S29 keeps an eye on it.
