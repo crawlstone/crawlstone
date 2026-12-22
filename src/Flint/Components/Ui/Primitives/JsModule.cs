@@ -5,7 +5,8 @@ namespace Flint.Components.Ui.Primitives;
 /// <summary>
 /// One isolated JavaScript module of a component: imported on first use, the import shared by every later call, and
 /// released with the component that owns it, also while the import is still under way. A browser that cannot run a
-/// call, or a circuit that is gone, never fails the caller.
+/// call, or a circuit that is gone, never fails the caller. Calls that wait for the import run in the order they were
+/// made only where the caller's context orders them, as a circuit's does.
 /// </summary>
 internal class JsModule(IJSRuntime js, string path) : IAsyncDisposable
 {

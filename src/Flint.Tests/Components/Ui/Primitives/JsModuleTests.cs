@@ -27,6 +27,25 @@ public class JsModuleTests : UnitTestBase
 
         // Assert
         browser.Imports.Should().Be(1);
+        browser.Module.Calls.Should().BeEquivalentTo("one", "two");
+    }
+
+    [Fact]
+    public async Task Given_A_Circuit_Calls_That_Wait_For_The_Import_Run_In_The_Order_They_Were_Made()
+    {
+        // Arrange
+        var circuit = Dispatcher.CreateDefault();
+        var browser = new HeldBrowser();
+        await using var module = new JsModule(browser.Runtime, Path);
+        List<Task> calls = [];
+        await circuit.InvokeAsync(() => calls.Add(module.InvokeVoidAsync("one")));
+        await circuit.InvokeAsync(() => calls.Add(module.InvokeVoidAsync("two")));
+
+        // Act
+        browser.CompleteImports();
+        await Task.WhenAll(calls);
+
+        // Assert
         browser.Module.Calls.Should().Equal("one", "two");
     }
 
