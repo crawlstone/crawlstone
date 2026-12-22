@@ -43,6 +43,17 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
 
     public ScriptedChatClient Fails(Exception exception) => Says(_ => throw exception);
 
+    // Fails in the moment its caller gives up
+    public ScriptedChatClient FailsAtTheEnd(Exception exception) =>
+        Says(async ct =>
+        {
+            var given = new TaskCompletionSource();
+            await using var registration = ct.Register(given.SetResult);
+            await given.Task;
+
+            throw exception;
+        });
+
     public ScriptedChatClient Hangs() =>
         Says(async ct =>
         {

@@ -43,8 +43,11 @@ internal sealed partial class ModelCalls(NetworkClock clock, ILogger<ModelCalls>
 
             return (response, null);
         }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception)
         {
+            // Also when it failed for another reason just then, or the provider's words would get out
+            cancellationToken.ThrowIfCancellationRequested();
+
             return exception switch
             {
                 { InnerException: HttpRequestException { HttpRequestError: TooLong } }

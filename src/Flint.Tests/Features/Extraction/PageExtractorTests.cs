@@ -390,10 +390,11 @@ public class PageExtractorTests : UnitTestBase
     public async Task Given_A_Pause_Longer_Than_The_Time_Left_The_Limit_Is_Told_And_Not_A_Timeout()
     {
         // Arrange
-        _bench.Model.Fails(ProviderFailure.Of(429, retryAfter: "20"));
+        var bench = new ExtractorBench(Extraction, TimeProvider.System);
+        bench.Model.Fails(ProviderFailure.Of(429, retryAfter: "20"));
 
         // Act
-        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), TimeSpan.FromSeconds(10), Ct);
+        var act = () => bench.Extractor.SummarizeAsync(bench.Page(), TimeSpan.FromSeconds(10), Ct);
 
         // Assert
         var error = await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
@@ -443,6 +444,20 @@ public class PageExtractorTests : UnitTestBase
         // Assert
         var error = await act.Assert.FailsWithAsync(ErrorCode.Timeout);
         error.Message.Should().Contain("0.5 seconds");
+    }
+
+    [Fact]
+    public async Task Given_A_Provider_That_Fails_As_The_Time_Runs_Out_Its_Words_Stay_Inside()
+    {
+        // Arrange
+        var bench = new ExtractorBench(Extraction, TimeProvider.System);
+        bench.Model.FailsAtTheEnd(ProviderFailure.Of(401));
+
+        // Act
+        var act = () => bench.Extractor.SummarizeAsync(bench.Page(), Timeouts.ShortFetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.Timeout);
     }
 
     [Fact]
