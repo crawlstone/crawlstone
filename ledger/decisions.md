@@ -201,3 +201,15 @@ All accepted, for S08 before its own work; it owns F:Scraping and F:Activity for
 - **R6-6.** `Activity/RequestEntry.cs:35`: `Options` is redacted for file tokens before it is cut.
 - **R6-7.** `Caching/PageQuery.cs:61`: callers share a fetch whatever their timeout; a joiner whose time ends leaves alone, one that
   outlives the fetch's owner still gets the page. `IsStored` is OR-ed.
+
+## S07 hand-back (2026-12-22)
+
+- **D41 → S27.** `Browser:Sandbox = auto` of plan 80 is built with the image: Chrome's own sandbox where the kernel allows it,
+  `--no-sandbox` with a loud log line and a health note where it does not. Until then Chrome runs without a sandbox, and code that
+  escapes a renderer could go around the gateway. The image runs as a non-root user either way.
+- **D42 → S10.** The judge also sees `NeedsScript` in a page with a little static text whose content comes from inline script
+  (`quotes.toscrape.com/js` lost its quotes): for example under 1,000 visible characters and more inline script data than text. No
+  climb for a short, complete static page such as example.com.
+- **D43 → S10.** Profile folders that a killed Chrome left are removed at start, only those of Flint's own prefix with no live process.
+- **D44.** No disguise: `navigator.webdriver` stays true. Extra ladder steps and the settle rule of the report: confirmed.
+- **D45 → S11.** Scraping reads `FetchOutcome.Warnings` and caches them with the page.

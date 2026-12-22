@@ -14,6 +14,6 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
   one connection per instance held for `LISTEN` (a pooler in transaction mode breaks it); `settings` check in `/health/ready`.
 - **S04:** tables of `ApiKey`, `ApiKeyUsage`; settings `Limits:*`; `GET /api/v1/me`; limits count per instance.
 - **S03:** table of `RobotsEntry`; settings `Flint:Fetching:*`, `Flint:Egress:SystemProxy`.
-- **S07 (planned):** enter the server's public address in `Fetching:RefusedAddresses`.
+- **S07:** table of `HostProfile`; settings `Browser:*`; behind a NAT enter the server's public address in `Fetching:RefusedAddresses`.
 - **S05:** settings `Content:MaxDocumentPages`, `Content:MaxMarkdownMegabytes`.
 - **S06:** `POST /api/v1/scrape`, `GET /openapi/v1.json` (key); tables of `RequestRecord`, `CachedPage`; settings `Cache:*`.
