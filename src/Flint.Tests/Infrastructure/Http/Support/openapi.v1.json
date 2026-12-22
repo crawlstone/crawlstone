@@ -102,6 +102,41 @@
         }
       }
     },
+    "/api/v1/map": {
+      "post": {
+        "tags": [
+          "Mapping"
+        ],
+        "operationId": "map",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A failure: problem+json, whose `code` says which",
+            "content": {
+              "application/problem+json": {}
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs/{id}": {
       "delete": {
         "tags": [
@@ -1152,6 +1187,105 @@
         "additionalProperties": false
       },
       "JsonElement": {},
+      "MapLink": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastModified": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "MapRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "search": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sitemap": {
+            "$ref": "#/components/schemas/SitemapMode"
+          },
+          "includeSubdomains": {
+            "type": "boolean"
+          },
+          "ignoreQueryParameters": {
+            "type": "boolean"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "timeoutMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "useCache": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MapResult": {
+        "required": [
+          "links",
+          "warnings"
+        ],
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MapLink"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "MeResponse": {
         "required": [
           "name",
