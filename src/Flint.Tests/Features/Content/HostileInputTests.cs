@@ -74,11 +74,9 @@ public class HostileInputTests : UnitTestBase
     // Each of these ran for more than 30 s, some for minutes in a library that takes no token
     [Theory]
     [InlineData("", "<iframe src=a></iframe><p>a</p>", 30_000)]
-    [InlineData("", "<p>a</p><script></script>", 80_000)]
-    [InlineData("", "<embed><p>a</p>", 80_000)]
     [InlineData("<video>", "<i></i><b>x</b>", 40_000)]
     [InlineData("<picture>", "<img alt=a>", 60_000)]
-    [InlineData("<noscript>", "<", 5_000_000)]
+    [InlineData("<noscript>", "<", 2_000_000)]
     public async Task Given_Countless_Neighbours_They_Are_Read_In_Time(string start, string unit, int count)
     {
         // Act

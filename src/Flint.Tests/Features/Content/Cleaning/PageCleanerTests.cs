@@ -114,6 +114,22 @@ public class PageCleanerTests : UnitTestBase
         cleaned.Should().Be(expected);
     }
 
+    // AngleSharp goes through all of these at every removal, so none may be in the document that loses nodes
+    [Fact]
+    public void Given_Scripts_And_Frames_They_Never_Enter_The_Copy_That_Is_Cleaned()
+    {
+        // Arrange
+        const string html = "<head><base href=/><script></script></head><p>a</p><script></script><iframe></iframe>"
+            + "<embed><object><p>b</p></object>";
+
+        // Act
+        var copy = ReadingCopy.Of(HtmlDom.Parse(html, Ct), Ct);
+
+        // Assert
+        copy.QuerySelectorAll("script, iframe, frame, embed, object, base").Should().BeEmpty();
+        copy.Body!.InnerHtml.Should().Be("<p>a</p>");
+    }
+
     private string Cleaned(string html, bool rendered = false)
     {
         var document = HtmlDom.Parse("<body>" + html, Ct);
