@@ -34,7 +34,7 @@ public partial class Select<TValue> : IAsyncDisposable
     // What the browser shows, which follows _open once the render landed
     private bool _shown;
 
-    private int _active = -1;
+    private Occurrence<TValue>? _active;
 
     private ListNavigation _navigation;
 
@@ -72,6 +72,9 @@ public partial class Select<TValue> : IAsyncDisposable
         }
     }
 
+    // Where the active item stands now, -1 for none
+    private int ActiveIndex => _active?.IndexIn(Items) ?? -1;
+
     private bool ShowsPlaceholder => Placeholder is not null && SelectedIndex < 0;
 
     private string? ValueText =>
@@ -90,8 +93,8 @@ public partial class Select<TValue> : IAsyncDisposable
             : "false";
 
     private string? ActiveId =>
-        _open && _active >= 0
-            ? OptionId(_active)
+        _open && ActiveIndex is var active and >= 0
+            ? OptionId(active)
             : null;
 
     private string? LabelledBy => Field?.LabelId;
@@ -127,7 +130,6 @@ public partial class Select<TValue> : IAsyncDisposable
     protected override void OnParametersSet()
     {
         if (IsDisabled) Close();
-        if (_active >= Items.Count) _active = -1;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -192,10 +194,10 @@ public partial class Select<TValue> : IAsyncDisposable
         switch (key)
         {
             case "ArrowDown":
-                MoveTo(ListStep.Next(_active, 1, Items.Count));
+                MoveTo(ListStep.Next(ActiveIndex, 1, Items.Count));
                 break;
             case "ArrowUp":
-                MoveTo(ListStep.Next(_active, -1, Items.Count));
+                MoveTo(ListStep.Next(ActiveIndex, -1, Items.Count));
                 break;
             case "Home":
                 MoveTo(0);
@@ -204,7 +206,7 @@ public partial class Select<TValue> : IAsyncDisposable
                 MoveTo(Items.Count - 1);
                 break;
             case "Enter" or " " or "Tab" or "Alt+ArrowUp":
-                await ChooseAsync(_active);
+                await ChooseActiveAsync();
                 break;
             case "Escape":
                 Close();
@@ -217,7 +219,7 @@ public partial class Select<TValue> : IAsyncDisposable
         if (!_open) Open(SelectedIndex);
 
         List<string> texts = [.. Items.Select(ItemText)];
-        var found = TypeAhead.Find(key, texts, _active);
+        var found = TypeAhead.Find(key, texts, ActiveIndex);
         if (found >= 0) MoveTo(found);
     }
 
@@ -231,24 +233,28 @@ public partial class Select<TValue> : IAsyncDisposable
     private void Close()
     {
         _open = false;
-        _active = -1;
+        _active = null;
         TypeAhead.Clear();
     }
 
     private void MoveTo(int index)
     {
         _navigation = ListNavigation.Keyboard;
-        _active = index < Items.Count
-            ? index
-            : -1;
+        _active = Occurrence<TValue>.Of(Items, index);
     }
 
-    private async Task ChooseAsync(int index)
+    // An active item that left the list chooses nothing
+    private async Task ChooseActiveAsync()
+    {
+        var active = ActiveIndex;
+        if (active < 0) Close();
+        else await ChooseAsync(Items[active]);
+    }
+
+    private async Task ChooseAsync(TValue item)
     {
         Close();
-        if (index < 0) return;
-
-        await ChangeValueAsync(Items[index]);
+        await ChangeValueAsync(item);
         NotifyValueCommitted();
     }
 
@@ -257,7 +263,7 @@ public partial class Select<TValue> : IAsyncDisposable
     {
         if (index >= Items.Count) return;
 
-        _active = index;
+        _active = Occurrence<TValue>.Of(Items, index);
         _navigation = ListNavigation.Pointer;
         StateHasChanged();
     }

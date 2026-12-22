@@ -596,4 +596,60 @@ public class CommandPaletteTests : OverlaysTestBase
         // Assert
         render.Should().Throw<UnknownEntryException>().WithMessage($"*{nameof(ForeignCommandEntry)}*");
     }
+
+    [Fact]
+    public async Task Given_The_Commands_Change_While_It_Closes_The_Clicked_Command_Runs()
+    {
+        // Arrange
+        List<string> ran = [];
+        var closing = Overlay.SetupVoid("close", _ => true);
+        var cut = RenderPalette(RecordingCommands(Overlays.PaletteCommands, ran));
+        var click = cut.FindAll("[role=option]")[1].ClickAsync();
+        cut.Render(palette => palette.Add(
+            commands => commands.Items, RecordingCommands([.. Overlays.PaletteCommands.Skip(2)], ran)));
+
+        // Act
+        await cut.InvokeAsync(closing.SetVoidResult);
+        await click;
+
+        // Assert
+        ran.Should().Equal(Overlays.PaletteCommands[1].Text);
+    }
+
+    [Fact]
+    public async Task Given_The_Commands_Reorder_While_It_Closes_Enter_Runs_The_Command_It_Was_On()
+    {
+        // Arrange
+        List<string> ran = [];
+        var closing = Overlay.SetupVoid("close", _ => true);
+        var cut = RenderPalette(RecordingCommands(Overlays.PaletteCommands, ran));
+        await cut.Find("input").KeyDownAsync(Key.Down);
+        var enter = cut.Find("input").KeyDownAsync(Key.Enter);
+        cut.Render(palette => palette.Add(
+            commands => commands.Items, RecordingCommands([.. Overlays.PaletteCommands.Reverse()], ran)));
+
+        // Act
+        await cut.InvokeAsync(closing.SetVoidResult);
+        await enter;
+
+        // Assert
+        ran.Should().Equal(Overlays.PaletteCommands[1].Text);
+    }
+
+    [Fact]
+    public async Task Given_The_Commands_Shrink_Before_The_One_Moved_To_Enter_Runs_It()
+    {
+        // Arrange
+        List<string> ran = [];
+        var cut = RenderPalette(RecordingCommands(Overlays.PaletteCommands, ran));
+        await cut.Find("input").KeyDownAsync(Key.Down);
+        cut.Render(palette => palette.Add(
+            commands => commands.Items, RecordingCommands([.. Overlays.PaletteCommands.Skip(1)], ran)));
+
+        // Act
+        await cut.Find("input").KeyDownAsync(Key.Enter);
+
+        // Assert
+        ran.Should().Equal(Overlays.PaletteCommands[1].Text);
+    }
 }

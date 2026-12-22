@@ -616,4 +616,36 @@ public class ComboboxTests : OverlaysTestBase
         // Assert
         cut.ActiveId.Should().Be(cut.FindAll("[role=option]")[0].Id);
     }
+
+    [Fact]
+    public async Task Given_The_Items_Reorder_Under_The_Active_Option_Enter_Chooses_That_Item()
+    {
+        // Arrange
+        List<City> chosen = [];
+        var cut = RenderCombobox(combobox => combobox.Add(cities => cities.ValueChanged, chosen.Add));
+        await cut.Find("input").KeyDownAsync(Key.Down);
+        cut.Render(combobox => combobox.Add(cities => cities.Items, [.. Overlays.Cities.Reverse()]));
+
+        // Act
+        await cut.Find("input").KeyDownAsync(Key.Enter);
+
+        // Assert
+        chosen.Should().Equal(Overlays.Cities[0]);
+    }
+
+    [Fact]
+    public async Task Given_The_Active_Item_Left_Enter_Chooses_Nothing()
+    {
+        // Arrange
+        List<City> chosen = [];
+        var cut = RenderCombobox(combobox => combobox.Add(cities => cities.ValueChanged, chosen.Add));
+        await cut.Find("input").KeyDownAsync(Key.Down);
+        cut.Render(combobox => combobox.Add(cities => cities.Items, [.. Overlays.Cities.Skip(1)]));
+
+        // Act
+        await cut.Find("input").KeyDownAsync(Key.Enter);
+
+        // Assert
+        chosen.Should().BeEmpty();
+    }
 }

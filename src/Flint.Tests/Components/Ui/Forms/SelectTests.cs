@@ -477,4 +477,37 @@ public class SelectTests : FormsTestBase
         // Assert
         cut.Find("[role=listbox]").GetAttribute("data-navigation").Should().Be("pointer");
     }
+
+    [Fact]
+    public async Task Given_The_Items_Reorder_Under_The_Active_Option_Enter_Chooses_That_Item()
+    {
+        // Arrange
+        List<District> chosen = [];
+        var cut = RenderDistricts(select => select.Add(control => control.ValueChanged, chosen.Add));
+        await cut.PressAsync("ArrowDown");
+        cut.Render(select => select.Add(control => control.Items, [.. Forms.Districts.Reverse()]));
+
+        // Act
+        await cut.PressAsync("Enter");
+
+        // Assert
+        chosen.Should().Equal(Forms.Districts[0]);
+    }
+
+    [Fact]
+    public async Task Given_The_Active_Item_Left_Enter_Chooses_Nothing_And_Closes()
+    {
+        // Arrange
+        List<District> chosen = [];
+        var cut = RenderDistricts(select => select.Add(control => control.ValueChanged, chosen.Add));
+        await cut.PressAsync("ArrowDown");
+        cut.Render(select => select.Add(control => control.Items, [.. Forms.Districts.Skip(1)]));
+
+        // Act
+        await cut.PressAsync("Enter");
+
+        // Assert
+        chosen.Should().BeEmpty();
+        cut.IsOpen.Should().BeFalse();
+    }
 }

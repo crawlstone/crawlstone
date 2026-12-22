@@ -95,7 +95,7 @@
                      aria-selected="@(active == index ? "true" : "false")"
                      aria-disabled="@(command.Disabled ? "true" : null)"
                      aria-checked="@CheckedOf(command)"
-                     @onclick="() => RunAsync(index)">
+                     @onclick="() => RunAsync(command)">
                     @if (command.Checked is { } isChecked)
                     {
                         <span class="command-item-indicator">

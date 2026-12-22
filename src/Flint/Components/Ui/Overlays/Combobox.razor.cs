@@ -35,7 +35,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
 
     private IReadOnlyList<TItem> _matches = [];
 
-    private int _active = -1;
+    private Occurrence<TItem>? _active;
 
     private ListNavigation _navigation;
 
@@ -99,9 +99,12 @@ public partial class Combobox<TItem> : IAsyncDisposable
             ? "true"
             : "false";
 
+    // Where the active match stands now, -1 for none
+    private int ActiveIndex => _active?.IndexIn(_matches) ?? -1;
+
     private string? ActiveId =>
-        Open && _active >= 0
-            ? OptionId(_active)
+        Open && ActiveIndex is var active and >= 0
+            ? OptionId(active)
             : null;
 
     private string? LabelledBy => Field?.LabelId;
@@ -138,7 +141,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
     protected override void OnParametersSet()
     {
         _matches = FindMatches();
-        if (!Open || _active >= _matches.Count) _active = -1;
+        if (!Open) _active = null;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -216,18 +219,16 @@ public partial class Combobox<TItem> : IAsyncDisposable
     // A closed list opens on its first option for ArrowDown and its last for ArrowUp; an open one moves with wrap
     private async Task MoveAsync(int step)
     {
-        var from = Open
-            ? _active
-            : -1;
-
         await ChangeOpenAsync(true);
         _navigation = ListNavigation.Keyboard;
-        _active = ListStep.Next(from, step, _matches.Count);
+
+        var next = ListStep.Next(ActiveIndex, step, _matches.Count);
+        _active = Occurrence<TItem>.Of(_matches, next);
     }
 
     private Task ChooseActiveAsync() =>
-        _active >= 0
-            ? ChooseAsync(_matches[_active])
+        ActiveIndex is var active and >= 0
+            ? ChooseAsync(_matches[active])
             : ChangeOpenAsync(false);
 
     private async Task ChooseAsync(TItem item)
@@ -252,7 +253,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
 
     private async Task ChangeOpenAsync(bool open)
     {
-        if (!open) _active = -1;
+        if (!open) _active = null;
         if (open == Open) return;
 
         Open = open;
@@ -265,7 +266,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
 
         InputValue = text;
         _matches = FindMatches();
-        _active = -1;
+        _active = null;
 
         await InputValueChanged.InvokeAsync(text);
     }
@@ -275,7 +276,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
     {
         if (index >= _matches.Count) return;
 
-        _active = index;
+        _active = Occurrence<TItem>.Of(_matches, index);
         _navigation = ListNavigation.Pointer;
         StateHasChanged();
     }

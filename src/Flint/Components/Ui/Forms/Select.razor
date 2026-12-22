@@ -34,17 +34,21 @@
              aria-label="@AccessibleLabel"
              aria-labelledby="@LabelledBy"
              data-navigation="@_navigation.DataValue">
+            @{
+                var active = ActiveIndex;
+            }
             @for (var index = 0; index < Items.Count; index++)
             {
                 var position = index;
+                var item = Items[position];
                 <div id="@OptionId(position)"
                      class="select-option"
                      role="option"
                      data-option="@position"
                      aria-selected="@(position == SelectedIndex ? "true" : "false")"
-                     data-active="@(position == _active ? "true" : null)"
-                     @onclick="() => ChooseAsync(position)">
-                    <span class="select-option-text">@ItemText(Items[position])</span>
+                     data-active="@(position == active ? "true" : null)"
+                     @onclick="() => ChooseAsync(item)">
+                    <span class="select-option-text">@ItemText(item)</span>
                     @if (position == SelectedIndex)
                     {
                         <Icon Name="IconName.Check" />

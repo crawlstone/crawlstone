@@ -781,4 +781,61 @@ public class DropdownMenuTests : OverlaysTestBase
         // Assert
         render.Should().Throw<UnknownEntryException>().WithMessage($"*{nameof(ForeignMenuEntry)}*");
     }
+
+    [Fact]
+    public async Task Given_The_Items_Reorder_Under_The_Focus_Enter_Selects_The_Item_It_Was_On()
+    {
+        // Arrange
+        List<string> ran = [];
+        var cut = RenderMenu(RecordingItems(Overlays.MenuActions, ran));
+        var moved = cut.FindAll("[role=menuitem]")[^1].ReferenceId;
+        var reversed = RecordingItems([.. Overlays.MenuActions.Reverse()], ran);
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Down);
+        cut.Render(menu => menu.Add(dropdown => dropdown.Items, reversed));
+
+        // Act
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Enter);
+
+        // Assert
+        JSInterop.Assert.LastFocusOn(moved);
+        ran.Should().Equal(Overlays.MenuActions[0]);
+    }
+
+    [Fact]
+    public async Task Given_The_Item_With_Focus_Left_The_Menu_Takes_Focus_And_Enter_Selects_Nothing()
+    {
+        // Arrange
+        List<string> ran = [];
+        var cut = RenderMenu(RecordingItems(Overlays.MenuActions, ran));
+        var menu = cut.Find("[role=menu]").ReferenceId;
+        var shorter = RecordingItems([.. Overlays.MenuActions.Skip(1)], ran);
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Down);
+        cut.Render(parameters => parameters.Add(dropdown => dropdown.Items, shorter));
+
+        // Act
+        await cut.Find("[role=menu]").KeyDownAsync(Key.Enter);
+
+        // Assert
+        JSInterop.Assert.LastFocusOn(menu);
+        ran.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_The_Items_Change_While_The_Menu_Closes_The_Clicked_Item_Runs()
+    {
+        // Arrange
+        List<string> ran = [];
+        var hiding = Overlay.SetupVoid("hidePopover", _ => true);
+        var cut = RenderMenu(RecordingItems(Overlays.MenuActions, ran));
+        var click = cut.FindAll("[role=menuitem]")[1].ClickAsync();
+        var reversed = RecordingItems([.. Overlays.MenuActions.Reverse()], ran);
+        cut.Render(menu => menu.Add(dropdown => dropdown.Items, reversed));
+
+        // Act
+        await cut.InvokeAsync(hiding.SetVoidResult);
+        await click;
+
+        // Assert
+        ran.Should().Equal(Overlays.MenuActions[1]);
+    }
 }

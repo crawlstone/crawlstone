@@ -45,6 +45,9 @@
              aria-label="@AccessibleLabel"
              aria-labelledby="@LabelledBy"
              data-navigation="@_navigation.DataValue">
+            @{
+                var active = ActiveIndex;
+            }
             @for (var index = 0; index < _matches.Count; index++)
             {
                 var item = _matches[index];
@@ -53,8 +56,8 @@
                      class="combobox-option"
                      role="option"
                      data-option="@position"
-                     data-active="@(position == _active ? "true" : null)"
-                     aria-selected="@(position == _active ? "true" : "false")"
+                     data-active="@(position == active ? "true" : null)"
+                     aria-selected="@(position == active ? "true" : "false")"
                      @onclick="() => ChooseAsync(item)">
                     <span class="combobox-option-text">@ItemText(item)</span>
                     @if (IsChosen(item))

@@ -223,4 +223,19 @@ public abstract class OverlaysTestBase : ComponentTestBase
 
     private static IEnumerable<CommandItem> CommandsOf(IReadOnlyList<PaletteCommand> commands, int disabledIndex) =>
         commands.Select((command, index) => new CommandItem(command.Text, Disabled: index == disabledIndex));
+
+    // Items that note their text in the list when they run, built anew as a page builds them on every render
+    protected IReadOnlyList<DropdownMenuEntry> RecordingItems(IReadOnlyList<string> texts, List<string> ran) =>
+    [
+        .. texts.Select(text => new DropdownMenuItem(text, OnSelect: Recording(text, ran)))
+    ];
+
+    protected IReadOnlyList<CommandEntry> RecordingCommands(
+        IReadOnlyList<PaletteCommand> commands, List<string> ran) =>
+    [
+        .. commands.Select(command => new CommandItem(command.Text, OnSelect: Recording(command.Text, ran)))
+    ];
+
+    private EventCallback Recording(string text, List<string> ran) =>
+        EventCallback.Factory.Create(this, () => ran.Add(text));
 }

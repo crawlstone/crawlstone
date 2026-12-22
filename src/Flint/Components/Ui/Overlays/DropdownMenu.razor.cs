@@ -26,8 +26,11 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     private ElementReference _root;
 
-    // The place of the item with the roving tab stop, which has focus while the menu does
-    private int? _active;
+    // The item with the roving tab stop, which has focus while the menu does
+    private Occurrence<string?>? _active;
+
+    // The place focus was last put on, which shows another item once the list changes
+    private int? _focused;
 
     // A key on the trigger picks the item focus goes to once the menu shows; a click or code focuses the menu
     private DropdownMenuFocus _openingFocus = DropdownMenuFocus.Menu;
@@ -52,6 +55,12 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         Left = item => InvokeAsync(() => UnhighlightAsync(item))
     });
 
+    // Items are known by their text, since a page builds new records on every render; labels and separators have none
+    private IReadOnlyList<string?> Texts => [.. Items.Select(entry => (entry as IDropdownMenuAction)?.Text)];
+
+    // Where the active item stands now, -1 for none
+    private int ActiveIndex => _active?.IndexIn(Texts) ?? -1;
+
     private IEnumerable<int> EnabledItems =>
         Enumerable
             .Range(0, Items.Count)
@@ -66,7 +75,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     // A list that changed under the tab stop leaves no item active; a closed Open means the page refused an open
     protected override void OnParametersSet()
     {
-        if (_active is { } active && !IsEnabled(active)) _active = null;
+        if (!IsEnabled(ActiveIndex)) _active = null;
         if (!Open) EndOpening();
     }
 
@@ -77,6 +86,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
         await MenuPreventedKeys.SetAsync(Popup, MenuKeys);
         await Pointer.WatchAsync(Popup);
         await base.OnAfterRenderAsync(firstRender);
+        await KeepFocusOnActiveAsync();
     }
 
     protected override async Task OnPopupToggledAsync(bool open)
@@ -93,6 +103,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
         EndOpening();
         _active = null;
+        _focused = null;
         StateHasChanged();
     }
 
@@ -113,23 +124,23 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     }
 
     private string TabIndexOf(int index) =>
-        _active == index
+        ActiveIndex == index
             ? "0"
             : "-1";
 
     // Closes first, so focus is back on the trigger before the item's action opens a dialog or moves focus itself
-    private async Task SelectAsync(int index)
+    private async Task SelectAsync(IDropdownMenuAction action)
     {
-        if (!IsEnabled(index)) return;
+        if (action.Disabled) return;
 
         await ClosePopupAsync();
-        await ((IDropdownMenuAction)Items[index]).OnSelect.InvokeAsync();
+        await action.OnSelect.InvokeAsync();
     }
 
     // Told of a move, not an enter, so a menu opening under a resting pointer keeps the keyboard's item; mouse only
     private async Task HighlightAsync(int index, string pointerType)
     {
-        if (pointerType != "mouse" || _active == index || !IsEnabled(index)) return;
+        if (pointerType != "mouse" || ActiveIndex == index || !IsEnabled(index)) return;
 
         await FocusItemAsync(index);
     }
@@ -137,9 +148,10 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     // An item the pointer left gives focus back to the menu, so no item stays highlighted behind the pointer
     private async Task UnhighlightAsync(int index)
     {
-        if (_active != index) return;
+        if (ActiveIndex != index) return;
 
         _active = null;
+        _focused = null;
         StateHasChanged();
         await FocusMenuAsync();
     }
@@ -218,17 +230,29 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     {
         if (index is not { } item) return;
 
-        _active = item;
+        _active = Occurrence<string?>.Of(Texts, item);
+        _focused = item;
         StateHasChanged();
         await _elements[item].FocusAsync(preventScroll: true);
+    }
+
+    // The list changed under the focus: it follows the active item, or goes back to the menu when that one left
+    private Task KeepFocusOnActiveAsync()
+    {
+        var active = ActiveIndex;
+        if (_focused is not { } focused || focused == active) return Task.CompletedTask;
+        if (active >= 0) return FocusItemAsync(active);
+
+        _focused = null;
+        return FocusMenuAsync();
     }
 
     // Anchor positioning keeps the menu beside its trigger in view, so moving focus into it never scrolls the page
     private Task FocusMenuAsync() => Popup.FocusAsync(preventScroll: true).AsTask();
 
     private Task SelectActiveAsync() =>
-        _active is { } active
-            ? SelectAsync(active)
+        ActiveIndex is var active and >= 0 && Items[active] is IDropdownMenuAction action
+            ? SelectAsync(action)
             : Task.CompletedTask;
 
     // Typeahead by the first letter: the next enabled item after the active one whose text starts with the key
@@ -247,7 +271,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
     // The enabled items after the active one, then those before it, so a step or a search wraps around the ends
     private IEnumerable<int> ItemsAroundActive()
     {
-        var from = _active ?? -1;
+        var from = ActiveIndex;
         var after = Enumerable.Range(from + 1, Items.Count - from - 1);
         var before = Enumerable.Range(0, Math.Max(from, 0));
 
@@ -258,7 +282,7 @@ public partial class DropdownMenu() : PopoverBase("dropdown-menu")
 
     // An item or a radio item; labels and separators take no focus
     private bool IsEnabled(int index) =>
-        index < Items.Count && Items[index] is IDropdownMenuAction { Disabled: false };
+        index >= 0 && index < Items.Count && Items[index] is IDropdownMenuAction { Disabled: false };
 
     private static int? FirstOf(IEnumerable<int> indexes) =>
         indexes

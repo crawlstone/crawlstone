@@ -24,7 +24,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
     private List<CommandItem> _commands = [];
 
     // The place of the command the arrows or the pointer moved to; until then the first one available is active
-    private int? _moved;
+    private Occurrence<string>? _moved;
 
     private ListNavigation _navigation;
 
@@ -59,6 +59,9 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
     private IEnumerable<int> Places => Enumerable.Range(0, _commands.Count);
 
+    // Commands are known by their text: a page builds new records, with new callbacks, on every render
+    private IReadOnlyList<string> Texts => [.. _commands.Select(command => command.Text)];
+
     private bool HasMatches => Places.Any(IsShown);
 
     // Each entry with its position among the items and the place of its first command
@@ -87,15 +90,10 @@ public partial class CommandPalette() : ModalBase("command-palette")
         Wheeled = () => InvokeAsync(UsePointer)
     });
 
-    // New records every render: the moved command stays active as the nth command of its text
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-
-        var moved = MovedCommand();
         _commands = [.. Items.SelectMany(CommandsOf)];
-
-        _moved = PlaceOf(moved);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -120,7 +118,8 @@ public partial class CommandPalette() : ModalBase("command-palette")
     // The command the arrows or the pointer moved to while it is shown, else the first one available
     private int? ResolveActive()
     {
-        if (_moved is { } moved && IsShown(moved)) return moved;
+        var moved = _moved?.IndexIn(Texts) ?? -1;
+        if (moved >= 0 && IsShown(moved)) return moved;
 
         return Places
             .Cast<int?>()
@@ -131,30 +130,6 @@ public partial class CommandPalette() : ModalBase("command-palette")
         place is { } command
             ? OptionId(command)
             : null;
-
-    private CommandOccurrence? MovedCommand()
-    {
-        if (_moved is not { } moved || moved >= _commands.Count) return null;
-
-        var text = _commands[moved].Text;
-        var before = _commands
-            .Take(moved)
-            .Count(command => command.Text == text);
-
-        return new CommandOccurrence(text, before);
-    }
-
-    private int? PlaceOf(CommandOccurrence? occurrence)
-    {
-        if (occurrence is not { } command) return null;
-
-        var places = Places
-            .Where(place => _commands[place].Text == command.Text)
-            .Skip(command.Before)
-            .Cast<int?>();
-
-        return places.FirstOrDefault();
-    }
 
     private bool IsShown(int index) => Query.Length == 0 || Matches(_commands[index], Query);
 
@@ -173,12 +148,12 @@ public partial class CommandPalette() : ModalBase("command-palette")
     private string HeadingId(int position) => $"{ListId}-group-{position}";
 
     // Closes first, so focus is back on the opener before the command opens a dialog or moves focus itself
-    private async Task RunAsync(int index)
+    private async Task RunAsync(CommandItem command)
     {
-        if (_commands[index].Disabled) return;
+        if (command.Disabled) return;
 
         await CloseDialogAsync();
-        await _commands[index].OnSelect.InvokeAsync();
+        await command.OnSelect.InvokeAsync();
     }
 
     // A mouse on an enabled command; touch runs a command without a highlight
@@ -187,7 +162,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
         if (pointerType != "mouse" || index >= _commands.Count || _commands[index].Disabled) return;
 
         _navigation = ListNavigation.Pointer;
-        _moved = index;
+        _moved = Occurrence<string>.Of(Texts, index);
         StateHasChanged();
     }
 
@@ -204,7 +179,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
                 Move(-1);
                 break;
             case "Enter" when ResolveActive() is { } active:
-                await RunAsync(active);
+                await RunAsync(_commands[active]);
                 break;
         }
     }
@@ -230,7 +205,7 @@ public partial class CommandPalette() : ModalBase("command-palette")
 
         var to = ListStep.Next(from, step, available.Count);
         _navigation = ListNavigation.Keyboard;
-        if (to >= 0) _moved = available[to];
+        if (to >= 0) _moved = Occurrence<string>.Of(Texts, available[to]);
     }
 
     private void UsePointer()
@@ -257,9 +232,6 @@ public partial class CommandPalette() : ModalBase("command-palette")
             CommandItem item => [item],
             _ => throw new UnknownEntryException(nameof(CommandPalette), entry.GetType())
         };
-
-    // A command by its text and the number of commands of that text before it
-    private readonly record struct CommandOccurrence(string Text, int Before);
 
     public override async ValueTask DisposeAsync()
     {

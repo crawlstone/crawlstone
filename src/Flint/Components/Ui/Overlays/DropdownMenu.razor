@@ -59,7 +59,7 @@
               tabindex="@TabIndexOf(index)"
               aria-disabled="@(item.Disabled ? "true" : null)"
               data-variant="@(item.Destructive ? "destructive" : null)"
-              @onclick="() => SelectAsync(index)">
+              @onclick="() => SelectAsync(item)">
             @if (item.Icon is { } icon)
             {
                 <Icon Name="icon" />
@@ -85,7 +85,7 @@
               tabindex="@TabIndexOf(index)"
               aria-checked="@(radio.Checked ? "true" : "false")"
               aria-disabled="@(radio.Disabled ? "true" : null)"
-              @onclick="() => SelectAsync(index)">
+              @onclick="() => SelectAsync(radio)">
             <span class="dropdown-menu-item-indicator">
                 @if (radio.Checked)
                 {
