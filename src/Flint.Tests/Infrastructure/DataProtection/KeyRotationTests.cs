@@ -59,17 +59,61 @@ public class KeyRotationTests(PostgresServer server) : UnitTestBase
         var lost = TestCertificates.ThumbprintOf(_old).ToLowerInvariant();
 
         // Act
-        var host = await CertifiedHosts.StartAsync(database, _new, lost: lost);
-        var secret = await UnprotectAsync(host, ciphertext);
+        var first = await UnprotectAsync(await CertifiedHosts.StartAsync(database, _new, lost: lost), ciphertext);
+        var second = await UnprotectAsync(await CertifiedHosts.StartAsync(database, _new, lost: lost), ciphertext);
 
         // Assert
-        secret.Should().BeNull();
+        first.Should().BeNull();
+        second.Should().BeNull();
     }
 
-    // With a key that expired since, as each does after 90 days
-    private async Task<string> ProtectWithOldAsync(string database)
+    [Fact]
+    public async Task Given_A_Lost_Key_That_Has_Not_Expired_New_Secrets_Are_Kept_All_The_Same()
     {
-        await using var host = await CertifiedHosts.StartAsync(database, _old);
+        // Arrange
+        var database = await server.CreateDatabaseAsync("KeyLostInUse");
+        var lost = TestCertificates.ThumbprintOf(_old);
+        await using (await CertifiedHosts.StartAsync(database, _old))
+        {
+        }
+
+        // Act
+        var host = await CertifiedHosts.StartAsync(database, _new, lost: lost);
+        var ciphertext = host.Services.GetRequiredService<SettingSecrets>().Protect(Secret);
+        await host.DisposeAsync();
+        var secret = await UnprotectAsync(await CertifiedHosts.StartAsync(database, _new, lost: lost), ciphertext);
+
+        // Assert
+        secret.Should().Be(Secret);
+    }
+
+    [Fact]
+    public async Task Given_One_Of_Two_Old_Certificates_Lost_The_Other_Ones_Secrets_Are_Taken_Over()
+    {
+        // Arrange
+        var database = await server.CreateDatabaseAsync("KeyPartlyLost");
+        var older = TestCertificates.CreatePkcs12();
+        var lost = TestCertificates.ThumbprintOf(older);
+        await ProtectAsync(database, older);
+        var ciphertext = await ProtectAsync(database, _old, lost);
+
+        // Act
+        await using (await CertifiedHosts.StartAsync(database, _new, previous: _old, lost: lost))
+        {
+        }
+
+        var secret = await UnprotectAsync(await CertifiedHosts.StartAsync(database, _new, lost: lost), ciphertext);
+
+        // Assert
+        secret.Should().Be(Secret);
+    }
+
+    private Task<string> ProtectWithOldAsync(string database) => ProtectAsync(database, _old);
+
+    // With a key that expired since, as each does after 90 days
+    private static async Task<string> ProtectAsync(string database, string certificate, string? lost = null)
+    {
+        await using var host = await CertifiedHosts.StartAsync(database, certificate, lost: lost);
         var ciphertext = host.Services.GetRequiredService<SettingSecrets>().Protect(Secret);
 
         await using var session = host.Services.GetRequiredService<IDocumentStore>().LightweightSession();

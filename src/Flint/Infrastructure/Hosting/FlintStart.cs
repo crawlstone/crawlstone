@@ -4,41 +4,69 @@ using JasperFx.CommandLine;
 
 namespace Flint.Infrastructure.Hosting;
 
-/// <summary>Runs Flint, and says why when it can't start, as the last line of the log.</summary>
+/// <summary>Runs Flint, and says why when it can't start, in one line of the log.</summary>
 public static partial class FlintStart
 {
     private const int Failed = 1;
 
-    public static async Task<int> RunAsync(string[] args, Func<string[], WebApplication> build)
+    public static Task<int> RunAsync(string[] args, Func<string[], WebApplication> build)
     {
         // The tests start the host themselves and want its exceptions
-        if (JasperFxEnvironment.AutoStartHost) return await build(args).RunJasperFxCommands(args);
+        if (JasperFxEnvironment.AutoStartHost) return build(args).RunJasperFxCommands(args);
+
+        return args.Length > 0
+            ? RunCommandAsync(args, build)
+            : RunHostAsync(() => build(args), logging => logging.AddFlintConsole(IsProduction()));
+    }
+
+    // Such as `db-patch`: JasperFx looks for its commands first, which it tells in plain text, and tells their failures
+    private static async Task<int> RunCommandAsync(string[] args, Func<string[], WebApplication> build) =>
+        await build(args).RunJasperFxCommands(args);
+
+    /// <summary>Until the host is stopped. A failure has loggers of its own: the host's may never exist.</summary>
+    public static async Task<int> RunHostAsync(Func<WebApplication> build, Action<ILoggingBuilder> configureLogs)
+    {
+        WebApplication? app = null;
 
         try
         {
-            return await RunAsync(build(args), args);
+            app = build();
+            await app.StartAsync();
         }
         catch (Exception exception) when (exception is not HostAbortedException)
         {
-            Tell(exception);
+            // First, so that what the host still logs comes before the reason
+            if (app is not null) await app.DisposeAsync();
+            Tell(configureLogs, logger => LogNotStarted(logger, StartFailure.ReasonOf(exception), exception));
+
+            return Failed;
+        }
+
+        return await WaitAsync(app, configureLogs);
+    }
+
+    private static async Task<int> WaitAsync(WebApplication app, Action<ILoggingBuilder> configureLogs)
+    {
+        try
+        {
+            await using (app)
+            {
+                await app.WaitForShutdownAsync();
+            }
+
+            return 0;
+        }
+        catch (Exception exception)
+        {
+            Tell(configureLogs, logger => LogEnded(logger, exception));
             return Failed;
         }
     }
 
-    // The commands of JasperFx, such as `db-patch`, look for more of them first, which they tell in plain text
-    private static async Task<int> RunAsync(WebApplication app, string[] args)
+    private static void Tell(Action<ILoggingBuilder> configureLogs, Action<ILogger> tell)
     {
-        if (args.Length > 0) return await app.RunJasperFxCommands(args);
-
-        await app.RunAsync();
-        return 0;
-    }
-
-    // The host's own loggers are gone, or were never made
-    private static void Tell(Exception exception)
-    {
-        using var loggers = LoggerFactory.Create(logging => logging.AddFlintConsole(IsProduction()));
-        LogNotStarted(loggers.CreateLogger(typeof(FlintStart)), StartFailure.ReasonOf(exception), exception);
+        using var loggers = LoggerFactory.Create(configureLogs);
+        tell(loggers.CreateLogger(typeof(FlintStart)));
     }
 
     private static bool IsProduction() =>
@@ -46,4 +74,7 @@ public static partial class FlintStart
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Flint did not start. {Reason}")]
     private static partial void LogNotStarted(ILogger logger, string reason, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Flint stopped, and something failed on the way")]
+    private static partial void LogEnded(ILogger logger, Exception exception);
 }

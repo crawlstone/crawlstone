@@ -14,6 +14,7 @@ public static class ExportSettings
         foreach (var signal in Signals)
         {
             CheckEndpoint($"{Prefix}{signal}_ENDPOINT", configuration);
+            CheckIsReached($"{Prefix}{signal}_ENDPOINT", configuration);
             CheckProtocol($"{Prefix}{signal}_PROTOCOL", configuration);
         }
     }
@@ -28,6 +29,16 @@ public static class ExportSettings
 
         throw new InvalidOperationException(
             $"{key} must be an address that starts with http:// or https://, such as http://collector:4317");
+    }
+
+    // The general one switches the export on, those of a signal only lead elsewhere
+    private static void CheckIsReached(string key, IConfiguration configuration)
+    {
+        if (string.IsNullOrWhiteSpace(configuration[key])) return;
+        if (TelemetryRegistration.IsExportConfigured(configuration)) return;
+
+        throw new InvalidOperationException(
+            $"{key} counts only beside {TelemetryRegistration.OtlpEndpointVariable}. Set that one too, or alone");
     }
 
     private static void CheckProtocol(string key, IConfiguration configuration)

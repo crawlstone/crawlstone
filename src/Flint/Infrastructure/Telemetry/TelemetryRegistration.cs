@@ -39,6 +39,9 @@ public static class TelemetryRegistration
         // Traces, metrics and logs of the host and its libraries, exported over OTLP once an endpoint is configured
         public WebApplicationBuilder AddFlintTelemetry()
         {
+            LogLevels.Check(builder.Configuration);
+            ExportSettings.Check(builder.Configuration);
+
             var telemetry = builder.Services
                 .AddOpenTelemetry()
                 .ConfigureResource(resource => Describe(resource, builder.Environment))
@@ -74,7 +77,6 @@ public static class TelemetryRegistration
 
     private static void AddExport(OpenTelemetryBuilder telemetry, WebApplicationBuilder builder)
     {
-        ExportSettings.Check(builder.Configuration);
         builder.Services.AddHostedService<ExportWatch>();
         telemetry.UseOtlpExporter();
     }

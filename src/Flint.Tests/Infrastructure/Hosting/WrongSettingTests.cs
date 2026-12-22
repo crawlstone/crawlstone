@@ -40,6 +40,8 @@ public class WrongSettingTests : UnitTestBase
     [InlineData("Flint:Egress:SystemProxy", "socks5://proxy:1080", "http")]
     [InlineData("OTEL_EXPORTER_OTLP_ENDPOINT", "collector:4317", "http://")]
     [InlineData("OTEL_EXPORTER_OTLP_PROTOCOL", "http/json", "grpc")]
+    [InlineData("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "collector:4317", "http://")]
+    [InlineData("Logging:LogLevel:Default", "Warn", "Warning")]
     [InlineData("CHROME_PATH", "/nowhere/chrome", "CHROME_PATH")]
     [InlineData("Flint:Browser:Sandbox", "yes", "auto, on or off")]
     [InlineData("Flint:Jobs:Workers", "0", "Pages at once")]
