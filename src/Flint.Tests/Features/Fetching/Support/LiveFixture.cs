@@ -1,5 +1,7 @@
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Addresses;
+using Flint.Features.Fetching.Browsing;
+using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +14,8 @@ public sealed class LiveFixture(PostgresServer server) : FixtureBase(server)
     {
         builder.UseSetting(
             EgressOptions.EnvironmentVariable, Environment.GetEnvironmentVariable(EgressOptions.EnvironmentVariable));
+
+        builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
 
         builder.ConfigureServices(services =>
         {

@@ -33,6 +33,30 @@ public class LiveFetchTests(PostgresServer server) : UnitTestBase
         TestContext.Current.SendDiagnosticMessage($"{url}: {outcome.Page.StatusCode}, {outcome.Page.Body.Length} bytes");
     }
 
+    [Fact(Skip = Off, SkipUnless = nameof(IsLive))]
+    public async Task Given_A_Public_Page_The_Browser_Takes_Its_Picture()
+    {
+        // Arrange
+        await using var fixture = await StartAsync();
+        var needs = FetchNeeds.Plain with
+        {
+            Screenshot = new ScreenshotSpec(true, null, ImageFormat.Png, null)
+        };
+
+        var request = FetchRequests.Page(new Uri("https://example.com/")) with
+        {
+            Needs = needs
+        };
+
+        // Act
+        var outcome = await FetcherOf(fixture).FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Page.IsRendered.Should().BeTrue();
+        outcome.Page.Screenshot.Should().NotBeNull();
+        Encoding.UTF8.GetString(outcome.Page.Body).Should().Contain("Example Domain");
+    }
+
     [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
     [InlineData("http://169.254.169.254/")]
     [InlineData("http://localhost:5432/")]
