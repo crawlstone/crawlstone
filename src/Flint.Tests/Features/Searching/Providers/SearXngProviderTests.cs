@@ -1,0 +1,152 @@
+using Flint.Features.Searching;
+using Flint.Features.Searching.Providers;
+using Flint.Tests.Features.Searching.Support;
+using Flint.Tests.Testing.Site;
+
+namespace Flint.Tests.Features.Searching.Providers;
+
+public class SearXngProviderTests : UnitTestBase
+{
+    private SearchingTestData Searching => Data.Of<SearchingTestData>();
+
+    [Fact]
+    public async Task Sends_The_Query_In_The_Body_Not_In_The_Address()
+    {
+        // Arrange
+        string? sent = null;
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", async context =>
+        {
+            sent = (await context.Request.ReadFormAsync(Ct))["q"];
+            await ProviderAnswers.SearXng()(context);
+        });
+
+        // Act
+        await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        sent.Should().Be(Searching.Query);
+        site.Loopback.Paths.Should().Equal("/search");
+    }
+
+    [Fact]
+    public async Task Maps_Page_Time_Range_Language_And_Safe_Search()
+    {
+        // Arrange
+        var form = new Dictionary<string, string>();
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", async context =>
+        {
+            var fields = await context.Request.ReadFormAsync(Ct);
+            form = fields.ToDictionary(field => field.Key, field => $"{field.Value}");
+            await ProviderAnswers.SearXng()(context);
+        });
+
+        var query = ProviderQueries.Of(Searching.Query, SearchSource.News) with
+        {
+            Page = 2,
+            TimeRange = new(TimeRangePreset.Week),
+            Country = "at",
+            Language = "de",
+            SafeSearch = true
+        };
+
+        // Act
+        await site.SearXng.SearchAsync(query, Ct);
+
+        // Assert
+        form["format"].Should().Be("json");
+        form["categories"].Should().Be("news");
+        form["pageno"].Should().Be("2");
+        form["time_range"].Should().Be("week");
+        form["language"].Should().Be("de-AT");
+        form["safesearch"].Should().Be("2");
+    }
+
+    [Theory]
+    [InlineData("2026-11-19", "the last day")]
+    [InlineData("2026-11-01", "the last month")]
+    [InlineData("2024-01-01", "any time")]
+    public async Task Given_Two_Dates_It_Asks_For_The_Time_That_Covers_Them(string from, string asked)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXng());
+        var range = new TimeRange(null, DateOnly.Parse(from), new(2026, 11, 20));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query) with { TimeRange = range }, Ct);
+
+        // Assert
+        result.Warning.Should().Contain(asked);
+    }
+
+    [Fact]
+    public async Task Reads_The_Size_Of_An_Image()
+    {
+        // Arrange
+        var image = new { url = "https://a.test/page", img_src = "https://a.test/a.jpg", resolution = "1500×1000" };
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXng(image));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query, SearchSource.Images), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.Hits[0].ImageUrl.Should().Be("https://a.test/a.jpg");
+        result.Hits[0].ImageWidth.Should().Be(1500);
+        result.Hits[0].ImageHeight.Should().Be(1000);
+    }
+
+    [Fact]
+    public async Task Given_No_Hit_And_A_Refused_Engine_It_Says_So()
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXngWithout("duckduckgo"));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        result.Hits.Should().BeEmpty();
+        result.HasFailedEngines.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(403, "BadResponse", "answered 403. Its settings.yml needs `json` among `search.formats`")]
+    [InlineData(429, "RateLimited", "has reached its rate limit or quota")]
+    [InlineData(500, "Unavailable", "answered with the error 500")]
+    [InlineData(302, "BadResponse", "answered with the status 302")]
+    [InlineData(200, "BadResponse", "answered with something Flint can't read")]
+    public async Task Given_A_Broken_Answer_It_Tells_The_Reason(int status, string reason, string detail)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", SiteAnswers.Html($"<p>{Searching.Text}</p>", status));
+
+        // Act
+        var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        var failure = await Assert.ThrowsAsync<SearchProviderException>(search);
+        failure.Reason.ToString().Should().Be(reason);
+        failure.Message.Should().Be(detail);
+    }
+
+    [Fact]
+    public async Task Given_No_Server_It_Is_Unavailable()
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Options.Change(new() { SearXng = new() { BaseUrl = $"http://127.0.0.1:{DeadPorts.Next()}" } });
+
+        // Act
+        var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        var failure = await Assert.ThrowsAsync<SearchProviderException>(search);
+        failure.Reason.Should().Be(SearchFailureReason.Unavailable);
+    }
+}

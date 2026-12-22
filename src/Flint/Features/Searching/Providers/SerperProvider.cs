@@ -1,0 +1,95 @@
+using System.Globalization;
+using System.Net.Http.Json;
+using Microsoft.Extensions.Options;
+
+namespace Flint.Features.Searching.Providers;
+
+/// <summary>Serper's API (serper.dev), tested on shapes of a third party's description of it.</summary>
+internal sealed class SerperProvider(
+    IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, IOptions<SearchEndpoints> endpoints)
+    : ISearchProvider
+{
+    public const string ClientName = "Flint.Search.Serper";
+
+    private const int MaxCount = 100;
+
+    public SearchProviderKind Kind => SearchProviderKind.Serper;
+
+    public bool IsConfigured => Key.Length > 0;
+
+    public IReadOnlySet<SearchSource> Sources { get; } =
+        new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
+
+    private string Key => options.CurrentValue.Serper.ApiKey.Trim();
+
+    public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
+    {
+        var address = new Uri(endpoints.Value.Serper, PathOf(query.Source));
+        using var request = new HttpRequestMessage(HttpMethod.Post, address)
+        {
+            Content = JsonContent.Create(BodyOf(query))
+        };
+
+        request.Headers.Add("X-API-KEY", Key);
+
+        using var client = clients.CreateClient(ClientName);
+        var answer = await new ProviderHttp(client).SendAsync<SerperAnswer>(
+            request, ProviderHttp.NothingSpecial, cancellationToken);
+
+        var results = query.Source switch
+        {
+            SearchSource.News => answer.News,
+            SearchSource.Images => answer.Images,
+            _ => answer.Organic
+        };
+
+        return new([.. (results ?? []).OfType<SerperResult>().Select(HitOf)])
+        {
+            Warning = query.SafeSearch
+                ? "Serper promises no safe search, so results may not be filtered."
+                : null
+        };
+    }
+
+    private static string PathOf(SearchSource source) =>
+        source switch
+        {
+            SearchSource.News => "news",
+            SearchSource.Images => "images",
+            _ => "search"
+        };
+
+    private static SerperRequest BodyOf(ProviderQuery query) =>
+        new()
+        {
+            Query = query.Text,
+            Count = Math.Min(query.Count, MaxCount),
+            Page = query.Page,
+            Country = query.Country?.ToLowerInvariant(),
+            Language = query.Language?.ToLowerInvariant(),
+            TimeFilter = TimeFilterOf(query.TimeRange),
+            Safe = query.SafeSearch ? "active" : null
+        };
+
+    private static string? TimeFilterOf(TimeRange? range) =>
+        range switch
+        {
+            null => null,
+            { Preset: TimeRangePreset.Day } => "qdr:d",
+            { Preset: TimeRangePreset.Week } => "qdr:w",
+            { Preset: TimeRangePreset.Month } => "qdr:m",
+            { Preset: TimeRangePreset.Year } => "qdr:y",
+            _ => string.Create(
+                CultureInfo.InvariantCulture, $"cdr:1,cd_min:{range.From:MM/dd/yyyy},cd_max:{range.To:MM/dd/yyyy}")
+        };
+
+    private static ProviderHit HitOf(SerperResult result) =>
+        new(
+            Url: result.Link,
+            Title: result.Title,
+            Description: result.Snippet,
+            Date: result.Date,
+            ImageUrl: result.ImageUrl,
+            ImageWidth: result.ImageWidth,
+            ImageHeight: result.ImageHeight);
+}

@@ -1,0 +1,11 @@
+namespace Flint.Features.Searching.Providers;
+
+/// <summary>
+/// The only failure of a provider. The caller of the API reads the detail, so it is a sentence of Flint's own and
+/// quotes nothing the provider or an exception said.
+/// </summary>
+internal sealed class SearchProviderException(SearchFailureReason reason, string detail, Exception? inner = null)
+    : Exception(detail, inner)
+{
+    public SearchFailureReason Reason { get; } = reason;
+}
