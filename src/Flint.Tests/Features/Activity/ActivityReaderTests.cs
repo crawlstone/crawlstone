@@ -1,4 +1,8 @@
+using System.Text.Json;
 using Flint.Features.Activity;
+using Flint.Features.Jobs;
+using Flint.Features.Proxies;
+using Flint.Features.Proxies.Health;
 using Flint.Infrastructure.Persistence;
 using Flint.Tests.Features.Activity.Support;
 using Marten;
@@ -6,34 +10,241 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Activity;
 
-public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fixture)
+public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fixture), IAsyncLifetime
 {
+    private const string SearchUnavailable = "search_unavailable";
+
+    private static readonly ActivityNotice SearchIsDown =
+        new("Search is unavailable.", "/settings", "Open settings");
+
+    private static readonly ActivityNotice ProxiesAreDown =
+        new("All proxies are unavailable.", "/proxies", "Open proxies");
+
+    private DateTimeOffset Now => Fixture.Clock.GetUtcNow();
+
+    // One of the test's own, since the host's keeps a summary for a while
+    private ActivityReader Reader => field ??= ActivatorUtilities.CreateInstance<ActivityReader>(Host.Services);
+
+    // Notices and running jobs are those of the whole database
+    public async ValueTask InitializeAsync()
+    {
+        await WipeAsync<RequestRecord>();
+        await WipeAsync<ProxyEndpoint>();
+        await WipeAsync<ProxyHealth>();
+        await WipeAsync<JobProgress>();
+        await WipeAsync<Job>();
+        Host.Services.GetRequiredService<ProxyCatalog>().Invalidate();
+    }
+
     [Fact]
     public async Task Counts_The_Last_Day_By_The_Hour_And_Groups_Its_Failures()
     {
         // Arrange
-        var ids = Host.Services.GetRequiredService<Ids>();
-        var host = $"summary-{ids.New():N}.example";
-        var now = Host.Services.GetRequiredService<TimeProvider>().GetUtcNow();
-        var failed = RequestRecords.WithId(ids.New()) with
-        {
-            At = now,
-            Host = host,
-            Outcome = RequestOutcome.Failed,
-            ErrorCode = "timeout"
-        };
-
-        await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
-        session.Store(failed, failed with { Id = ids.New() });
-        await session.SaveChangesAsync(Ct);
+        await StoreAsync(Failure("timeout", Now), Failure("timeout", Now));
 
         // Act
-        var summary = await Host.Services.GetRequiredService<IActivityReader>().GetSummaryAsync(Ct);
+        var summary = await Reader.GetSummaryAsync(Ct);
 
         // Assert
         summary.Hours.Should().HaveCount(24);
-        summary.Hours[^1].Failed.Should().BeGreaterThanOrEqualTo(2);
-        summary.Failures.Should().Contain(new FailureGroup("timeout", host, 2));
+        summary.Hours[^1].Failed.Should().Be(2);
+        summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 2));
         summary.Median.Should().NotBeNull();
     }
+
+    [Fact]
+    public async Task Given_Two_Failed_Searches_In_A_Row_Search_Is_Not_Called_Down()
+    {
+        // Arrange
+        await StoreAsync(FailedSearch(minutesAgo: 1), FailedSearch(minutesAgo: 2));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Three_Failed_Searches_In_A_Row_It_Says_That_Search_Is_Down()
+    {
+        // Arrange
+        await StoreAsync(
+            FailedSearch(minutesAgo: 1),
+            FailedSearch(minutesAgo: 2),
+            FailedSearch(minutesAgo: 3));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().Equal(SearchIsDown);
+    }
+
+    [Fact]
+    public async Task Given_A_Search_That_Worked_Since_Search_Is_Not_Called_Down()
+    {
+        // Arrange
+        var worked = RequestRecords.WithId(NewId()) with
+        {
+            Kind = RequestKind.Search,
+            At = Now
+        };
+
+        await StoreAsync(
+            worked,
+            FailedSearch(minutesAgo: 1),
+            FailedSearch(minutesAgo: 2),
+            FailedSearch(minutesAgo: 3));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Failed_Searches_Of_An_Hour_Ago_Search_Is_Not_Called_Down()
+    {
+        // Arrange
+        await StoreAsync(
+            FailedSearch(minutesAgo: 60),
+            FailedSearch(minutesAgo: 61),
+            FailedSearch(minutesAgo: 62));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Enabled_Proxies_That_All_Rest_It_Says_That_They_Are_Down()
+    {
+        // Arrange
+        var resting = ProxyOf("one", enabled: true);
+        await StoreAsync(resting, ProxyOf("two", enabled: false));
+        await StoreAsync(RestOf(resting));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().Equal(ProxiesAreDown);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_That_Works_Beside_One_That_Rests_It_Says_Nothing()
+    {
+        // Arrange
+        var resting = ProxyOf("one", enabled: true);
+        await StoreAsync(resting, ProxyOf("two", enabled: true));
+        await StoreAsync(RestOf(resting));
+
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_No_Proxy_It_Says_Nothing()
+    {
+        // Act
+        var notices = await Reader.ListNoticesAsync(Ct);
+
+        // Assert
+        notices.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Lists_The_Jobs_That_Run_With_Their_Progress()
+    {
+        // Arrange
+        var running = JobOf(JobStatus.Running);
+        var progress = new JobProgress
+        {
+            Id = running.Id,
+            Status = JobStatus.Running,
+            Discovered = 10,
+            Pending = 5,
+            Completed = 3,
+            Failed = 2,
+            LastProgressAt = Now
+        };
+
+        await StoreAsync(running, JobOf(JobStatus.Completed));
+        await StoreAsync(progress);
+
+        // Act
+        var jobs = await Reader.ListRunningJobsAsync(Ct);
+
+        // Assert
+        jobs.Should().Equal(new RunningJob(running.Id, JobKind.Crawl, "docs.example", Done: 5, Total: 10));
+    }
+
+    private Guid NewId() => Host.Services.GetRequiredService<Ids>().New();
+
+    private RequestRecord Failure(string code, DateTimeOffset at) =>
+        RequestRecords.WithId(NewId()) with
+        {
+            At = at,
+            Host = "shop.example",
+            Outcome = RequestOutcome.Failed,
+            ErrorCode = code
+        };
+
+    private RequestRecord FailedSearch(int minutesAgo) =>
+        Failure(SearchUnavailable, Now.AddMinutes(-minutesAgo)) with
+        {
+            Kind = RequestKind.Search,
+            Host = null
+        };
+
+    private ProxyEndpoint ProxyOf(string name, bool enabled) =>
+        new(
+            Id: NewId(),
+            Label: name,
+            Scheme: ProxyScheme.Http,
+            Host: $"{name}.example",
+            Port: 8080,
+            User: null,
+            PasswordProtected: null,
+            Country: null,
+            Note: null,
+            Enabled: enabled,
+            AddedAt: Now
+        );
+
+    private ProxyHealth RestOf(ProxyEndpoint proxy) =>
+        new(proxy.Id)
+        {
+            RestUntil = Now.AddHours(1)
+        };
+
+    private Job JobOf(JobStatus status) =>
+        new()
+        {
+            Id = NewId(),
+            Kind = JobKind.Crawl,
+            Status = status,
+            Url = new Uri("https://docs.example/"),
+            Host = "docs.example",
+            Request = JsonSerializer.SerializeToElement(new { }),
+            ProtectedRequest = "",
+            StartedBy = Member.Name,
+            StartedAt = Now
+        };
+
+    private async Task StoreAsync<T>(params T[] documents) where T : notnull
+    {
+        await using var session = NewSession();
+        session.Store(documents);
+        await session.SaveChangesAsync(Ct);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

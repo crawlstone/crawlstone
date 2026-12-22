@@ -204,6 +204,55 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         found.Records.Select(record => record.Id).Should().Equal(hostless.Id);
     }
 
+    [Fact]
+    public async Task Given_A_Time_Range_Only_Its_Requests_Show()
+    {
+        // Arrange
+        var records = await StoreAsync(minutesAgo: [59, 61]);
+        var filter = new RequestFilter
+        {
+            Host = _host,
+            Window = TimeSpan.FromHours(1)
+        };
+
+        // Act
+        var found = await Reader.ListAsync(filter, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.Id).Should().Equal(records[0].Id);
+    }
+
+    [Fact]
+    public async Task Given_A_Type_Only_Its_Requests_Show()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment);
+        await StoreAtAsync(Moment, kind: RequestKind.Map);
+
+        // Act
+        var found = await Reader.ListAsync(filter with { Kind = RequestKind.Map }, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.Kind).Should().Equal(RequestKind.Map);
+    }
+
+    [Fact]
+    public async Task Given_A_Reason_Only_Its_Failures_Show()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost();
+        await StoreAtAsync(Moment);
+        await StoreAtAsync(Moment, errorCode: "timeout");
+        await StoreAtAsync(Moment, errorCode: "dns_failed");
+
+        // Act
+        var found = await Reader.ListAsync(filter with { ErrorCode = "timeout" }, null, 10, Ct);
+
+        // Assert
+        found.Records.Select(record => record.ErrorCode).Should().Equal("timeout");
+    }
+
     private RequestFilter SearchFor(string search) =>
         new()
         {
@@ -236,13 +285,16 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
         };
     }
 
-    private async Task StoreAtAsync(DateTimeOffset at, string? target = null)
+    private async Task StoreAtAsync(
+        DateTimeOffset at, string? target = null, RequestKind kind = RequestKind.Scrape, string? errorCode = null)
     {
         var record = RequestRecords.WithId(NewId()) with
         {
             At = at,
+            Kind = kind,
             Host = _host,
-            Target = target
+            Target = target,
+            ErrorCode = errorCode
         };
 
         await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
