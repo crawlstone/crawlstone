@@ -1,5 +1,4 @@
 using Flint.Features.Scraping;
-using Flint.Infrastructure.Blobs;
 
 namespace Flint.Features.Compat.Responses;
 
@@ -35,7 +34,7 @@ internal sealed class CompatDocuments(HttpRequest request)
     private string? LinkTo(BlobLink? blob) =>
         blob is null
             ? null
-            : $"{request.Scheme}://{request.Host}{GetFileEndpoint.PathOf(blob.Token)}";
+            : request.LinkOf(blob).Url;
 
     // The SDK has room for one
     private static string? Join(IReadOnlyList<string> warnings) =>

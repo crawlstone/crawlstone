@@ -111,32 +111,6 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_A_Screenshot_Or_An_Action_It_Is_Refused_Without_A_Visit()
-    {
-        // Arrange
-        var site = Site();
-        var screenshot = PageOf(site) with
-        {
-            Formats = [new MarkdownFormat(), new ScreenshotFormat()]
-        };
-
-        var action = PageOf(site) with
-        {
-            Browser = new BrowserOptions
-            {
-                Actions = [new PressAction { Key = "Enter" }]
-            }
-        };
-
-        // Act
-        await Scrape(screenshot).Assert.FailsWithAsync(ErrorCode.Unprocessable);
-        await Scrape(action).Assert.FailsWithAsync(ErrorCode.Unprocessable);
-
-        // Assert
-        site.Requests.Should().BeEmpty();
-    }
-
-    [Fact]
     public async Task Given_A_Page_That_Refuses_Robots_The_Result_Warns()
     {
         // Arrange

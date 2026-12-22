@@ -11,7 +11,7 @@ public class CompatDocumentsTests : UnitTestBase
 {
     private CompatTestData Compat => Data.Of<CompatTestData>();
 
-    private BlobLink File => new(Compat.Token, DateTimeOffset.UnixEpoch);
+    private BlobLink File => new($"/files/{Compat.Token}", DateTimeOffset.UnixEpoch);
 
     private string FileUrl => $"https://flint.example:8443/files/{Compat.Token}";
 

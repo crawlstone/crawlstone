@@ -1,4 +1,4 @@
 namespace Flint.Features.Scraping;
 
-/// <summary>A file in the blob store, which the APIs turn into a `/files` URL.</summary>
-public sealed record BlobLink(string Token, DateTimeOffset ExpiresAt);
+/// <summary>A file in the blob store, whose path under `/files` the APIs put their own address in front of.</summary>
+public sealed record BlobLink(string Url, DateTimeOffset ExpiresAt);

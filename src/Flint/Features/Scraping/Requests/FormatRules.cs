@@ -31,10 +31,17 @@ internal static class FormatRules
     private static string? ProblemOf(ScreenshotFormat screenshot) =>
         screenshot switch
         {
-            { Quality: < 1 or > 100 } => "The quality of a screenshot must be between 1 and 100.",
             { Quality: not null, Format: not ImageFormat.Jpeg } => "Only a jpeg screenshot has a quality.",
-            { Viewport.Width: < 240 or > 3_840 } => "The viewport must be 240 to 3840 wide.",
-            { Viewport.Height: < 240 or > 4_320 } => "The viewport must be 240 to 4320 high.",
+            _ => ProblemOf(screenshot.Quality, screenshot.Viewport)
+        };
+
+    // Shared with the screenshot of an action
+    public static string? ProblemOf(int? quality, Viewport? viewport) =>
+        (quality, viewport) switch
+        {
+            ( < 1 or > 100, _) => "The quality of a screenshot must be between 1 and 100.",
+            (_, { Width: < 240 or > 3_840 }) => "The viewport must be 240 to 3840 wide.",
+            (_, { Height: < 240 or > 4_320 }) => "The viewport must be 240 to 4320 high.",
             _ => null
         };
 

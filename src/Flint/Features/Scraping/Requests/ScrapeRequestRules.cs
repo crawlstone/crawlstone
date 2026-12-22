@@ -13,8 +13,6 @@ internal static class ScrapeRequestRules
 
     private const int MaxTimeoutMs = 300_000;
 
-    private const int MaxActions = 50;
-
     private const int MaxWaitMs = 60_000;
 
     public static void Check(ScrapeRequest request)
@@ -81,15 +79,12 @@ internal static class ScrapeRequestRules
 
     private static string? ProblemOf(BrowserOptions browser)
     {
-        if (browser.Actions.Count > MaxActions) return $"A request can have up to {MaxActions} actions.";
-        if (browser.Actions.Any(action => action is null)) return "An action can't be null.";
+        if (ActionRules.ProblemOf(browser.Actions) is { } problem) return problem;
 
         var waits = browser.Actions
             .OfType<WaitAction>()
             .Select(action => (long)(action.Milliseconds ?? 0))
             .ToList();
-        if (waits.Any(wait => wait < 0)) return "A wait can't be negative.";
-
         return waits.Sum() + browser.WaitForMs > MaxWaitMs
             ? $"All waits together, `waitForMs` included, can take up to {MaxWaitMs / 1_000} seconds."
             : null;

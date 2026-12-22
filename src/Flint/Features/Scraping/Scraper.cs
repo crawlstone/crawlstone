@@ -12,7 +12,7 @@ namespace Flint.Features.Scraping;
 /// <summary>From a request to its result: a slot, the page, its content, all within the request's timeout.</summary>
 internal sealed class Scraper(
     RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
-    NetworkClock clock)
+    ResultFiles files, NetworkClock clock)
     : IScraper
 {
     public Task<ScrapeResult> ScrapeAsync(ScrapeRequest request, Caller caller, CancellationToken cancellationToken)
@@ -53,7 +53,6 @@ internal sealed class Scraper(
     {
         run.Entry.Describe(run.Request.Url, LoggedOptions.Of(run.Request));
         ScrapeRequestRules.Check(run.Request);
-        BrowserOutputs.EnsureNone(run.Request);
         ModelFormats.EnsureOthers(run.Request.Formats);
 
         using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
@@ -93,7 +92,12 @@ internal sealed class Scraper(
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);
-        var result = ScrapeResults.Of(run, obtained, content, duration);
+        var saved = await files.SaveAsync(page, deadline.Token);
+        var result = ScrapeResults.Of(run, obtained, content, duration) with
+        {
+            Screenshot = saved.Screenshot,
+            Actions = saved.Actions
+        };
         run.Entry.Succeed(result.Warnings);
 
         return result;

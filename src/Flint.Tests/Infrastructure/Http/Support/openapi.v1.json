@@ -518,12 +518,12 @@
       },
       "BlobLink": {
         "required": [
-          "token",
+          "url",
           "expiresAt"
         ],
         "type": "object",
         "properties": {
-          "token": {
+          "url": {
             "type": "string"
           },
           "expiresAt": {

@@ -1,0 +1,296 @@
+using Flint.Tests.Features.ApiKeys.Support;
+using System.Text.Json.Nodes;
+using Alba;
+using Flint.Features.ApiKeys;
+using Flint.Features.Compat;
+using Flint.Infrastructure.Errors;
+using Microsoft.Extensions.DependencyInjection;
+using Flint.Infrastructure.Callers;
+using Flint.Features.Fetching;
+using Flint.Features.Scraping;
+using Flint.Features.Settings;
+using Flint.Infrastructure.Blobs;
+using Flint.Tests.Features.Scraping.Support;
+using Flint.Tests.Testing.Site;
+
+namespace Flint.Tests.Features.Scraping;
+
+public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClassFixture<ActionFixture>
+{
+    private static readonly byte[] PngStart = [0x89, 0x50, 0x4E, 0x47];
+
+    private static Caller Member => new(CallerKind.User, null, "Anna Gruber");
+
+    [Fact]
+    public async Task Given_A_Screenshot_It_Is_A_File_That_Expires()
+    {
+        // Arrange
+        var site = ActionSite();
+        var request = PageOf(site) with
+        {
+            Formats = [new ScreenshotFormat()]
+        };
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var content = await ReadFileAsync(result.Screenshot!);
+        content.Take(4).Should().Equal(PngStart);
+        result.Screenshot!.Url.Should().StartWith("/files/");
+        result.Screenshot.ExpiresAt.Should().Be(Fixture.Clock.GetUtcNow().AddHours(new RetentionOptions().FileHours));
+        result.Markdown.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_Typed_And_Clicked_Actions_The_Page_Shows_Their_Result()
+    {
+        // Arrange
+        var site = ActionSite();
+        var request = With(
+            site,
+            new TypeAction { Selector = "#name", Text = "Anna" },
+            new ClickAction { Selector = "#greet" },
+            new ClickAction { Selector = ".add", All = true },
+            new WaitAction { Selector = "#out" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Markdown.Should().Contain("Hello Anna");
+        result.Markdown.Should().Contain("one");
+        result.Markdown.Should().Contain("two");
+    }
+
+    [Fact]
+    public async Task Given_Actions_That_Make_Results_Each_Is_There_In_Order()
+    {
+        // Arrange
+        var site = ActionSite();
+        var request = With(
+            site,
+            new ScrapeAction(),
+            new ScriptAction { Source = "({ title: document.title, ids: [1, 2] })" },
+            new ScrollAction { Selector = "#box", Amount = new ScrollAmount(ScrollUnit.Max) },
+            new ScriptAction { Source = "document.getElementById('box').scrollTop" },
+            new ScrollAction(),
+            new ScriptAction { Source = "window.scrollY" },
+            new ScreenshotAction { Quality = 60 },
+            new PdfAction { Format = "A4" },
+            new WaitAction { Milliseconds = 10 },
+            new PressAction { Key = "Tab" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var actions = result.Actions!;
+        actions.Scrapes.Should().ContainSingle(scrape => scrape.Html.Contains("Order form"));
+        actions.Scripts[0].Value!.Value.GetRawText().Should().Be("""{"title":"Actions","ids":[1,2]}""");
+        actions.Scripts[1].Value!.Value.GetInt32().Should().Be(800);
+        actions.Scripts[2].Value!.Value.GetInt32().Should().BePositive();
+        var picture = await ReadFileAsync(actions.Screenshots[0]);
+        picture.Take(2).Should().Equal(0xFF, 0xD8);
+        var pdf = await ReadFileAsync(actions.Pdfs[0]);
+        pdf.Take(4).Should().Equal("%PDF"u8.ToArray());
+    }
+
+    [Fact]
+    public async Task Given_A_Click_That_Leads_On_The_Next_Page_Is_The_Result()
+    {
+        // Arrange
+        var site = ActionSite().Answer("/next", SiteAnswers.Html("<h1>Second page</h1>"));
+        var request = With(site, new ClickAction { Selector = "#next" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.FinalUrl.Should().Be(site.Url("/next"));
+        result.Markdown.Should().Contain("Second page");
+    }
+
+    [Fact]
+    public async Task Given_A_Script_Under_A_Strict_Content_Policy_It_Still_Runs()
+    {
+        // Arrange
+        var page = SiteAnswers.Html(ActionPage.Html).With("Content-Security-Policy", "default-src 'none'");
+        var site = Fixture.Site.NewHost().Answer("/", page);
+        var request = With(site, new ScriptAction { Source = "document.title" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("Actions");
+    }
+
+    [Theory]
+    [InlineData("#missing", "actions[0] (click `#missing`) did not finish within 5 seconds: its element may be missing or unusable.")]
+    [InlineData("#hang", "actions[0] (click `#hang`) did not finish within 5 seconds: its element may be missing or unusable.")]
+    public async Task Given_A_Click_That_Cannot_Finish_The_Request_Fails_And_Frees_The_Page(
+        string selector, string message)
+    {
+        // Arrange
+        var site = ActionSite();
+
+        // Act
+        var scrape = () => ScrapeAsync(With(site, new ClickAction { Selector = selector }));
+
+        // Assert
+        var failure = await scrape.Should().ThrowAsync<FlintException>();
+        failure.Which.Error.Message.Should().Be(message);
+        var next = await ScrapeAsync(With(site, new WaitAction { Milliseconds = 1 }));
+        next.Markdown.Should().Contain("Order form");
+    }
+
+    [Theory]
+    [InlineData("while (true) {}", "did not finish within 5 seconds.")]
+    [InlineData("new Promise(() => {})", "did not finish within 5 seconds.")]
+    [InlineData("throw new Error('no')", "threw an error.")]
+    [InlineData("'x'.repeat(2000000)", "returned more than 1 MB.")]
+    public async Task Given_A_Script_That_Hangs_Fails_Or_Floods_The_Request_Fails(string source, string why)
+    {
+        // Arrange
+        var site = ActionSite();
+
+        // Act
+        var scrape = () => ScrapeAsync(With(site, new ScriptAction { Source = source }));
+
+        // Assert
+        var failure = await scrape.Should().ThrowAsync<FlintException>();
+        failure.Which.Error.Message.Should().Be($"actions[0] (script) {why}");
+    }
+
+    [Fact]
+    public async Task Given_A_Click_To_An_Address_Flint_Never_Visits_The_Request_Is_Refused()
+    {
+        // Arrange
+        var request = With(ActionSite(), new ClickAction { Selector = "#inside" });
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+
+        // Assert
+        var failure = await scrape.Should().ThrowAsync<FlintException>();
+        failure.Which.Error.Code.Should().Be(ErrorCode.BlockedAddress);
+    }
+
+    [Fact]
+    public async Task Given_A_Click_That_Downloads_A_File_The_Request_Fails()
+    {
+        // Arrange
+        var file = SiteAnswers.Text("a,b", "text/csv").With("Content-Disposition", "attachment");
+        var site = ActionSite().Answer("/file", file);
+
+        // Act
+        var scrape = () => ScrapeAsync(With(site, new ClickAction { Selector = "#file" }));
+
+        // Assert
+        var failure = await scrape.Should().ThrowAsync<FlintException>();
+        failure.Which.Error.Message.Should()
+            .Be("actions[0] (click `#file`) started a download, which Flint refuses.");
+    }
+
+    [Fact]
+    public async Task Given_A_File_Instead_Of_A_Page_A_Warning_Says_That_No_Action_Ran()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Text("plain"));
+
+        // Act
+        var result = await ScrapeAsync(With(site, new PressAction { Key = "Enter" }));
+
+        // Assert
+        result.Warnings.Should().Contain("The address holds a file, so no action ran.");
+        result.Actions.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(PostScrapeEndpoint.Route, """ "formats": ["screenshot"], "browser": { "actions": [ACTIONS] } """)]
+    [InlineData(PostCompatScrapeEndpoint.Route, """ "formats": ["screenshot"], "actions": [ACTIONS] """)]
+    public async Task Given_A_Post_With_A_Screenshot_And_Actions_Its_Files_Can_Be_Fetched(string route, string body)
+    {
+        // Arrange
+        var actions = """{ "type": "click", "selector": "#greet" }, { "type": "screenshot" }, { "type": "pdf" }""";
+        var url = ActionSite().Url("/");
+        var sent = $$"""{ "url": "{{url}}", {{body.Replace("ACTIONS", actions)}} }""";
+        var key = await Host.Services
+            .GetRequiredService<ApiKeyAdministration>()
+            .IssueAsync(new IssueApiKey($"Actions {AggregateId}"), Member, Ct);
+
+        // Act
+        var posted = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Text(sent).ToUrl(route);
+            scenario.WithBearer(key.Secret);
+            scenario.WithRequestHeader("content-type", "application/json");
+        });
+
+        // Assert
+        var result = JsonNode.Parse(posted.ReadAsText())!;
+        var document = result["data"] ?? result;
+        var links = new[]
+        {
+            document["screenshot"]!,
+            document["actions"]!["screenshots"]![0]!,
+            document["actions"]!["pdfs"]![0]!
+        };
+        var addresses = links.Select(link => link is JsonValue value ? $"{value}" : $"{link["url"]}");
+
+        foreach (var address in addresses)
+        {
+            address.Should().StartWith("http://localhost/files/");
+            await Host.Scenario(scenario => scenario.Get.Url(new Uri(address).AbsolutePath));
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(60_000)]
+    public async Task Given_An_Age_From_The_Cache_Alone_Actions_Are_Not_Answered_By_It(long minAge)
+    {
+        // Arrange
+        var site = ActionSite();
+        await ScrapeAsync(PageOf(site));
+        var request = With(site, new PressAction { Key = "Tab" }) with
+        {
+            Cache = new CacheOptions { MinAgeMs = minAge }
+        };
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+
+        // Assert
+        var failure = await scrape.Should().ThrowAsync<FlintException>();
+        failure.Which.Error.Code.Should().Be(ErrorCode.NotCached);
+    }
+
+    private SiteHost ActionSite() => Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Html));
+
+    private static ScrapeRequest With(SiteHost site, params PageAction[] actions) =>
+        PageOf(site) with
+        {
+            Browser = new BrowserOptions { Actions = actions }
+        };
+
+    private static ScrapeRequest PageOf(SiteHost site) =>
+        new()
+        {
+            Url = site.Url("/")
+        };
+
+    private Task<ScrapeResult> ScrapeAsync(ScrapeRequest request) =>
+        Host.Services.GetRequiredService<IScraper>().ScrapeAsync(request, Member, Ct);
+
+    private async Task<byte[]> ReadFileAsync(BlobLink file)
+    {
+        var token = file.Url[(file.Url.LastIndexOf('/') + 1)..];
+        await using var blob = await Host.Services.GetRequiredService<IBlobStore>().OpenAsync(token, Ct);
+        using var content = new MemoryStream();
+        await blob!.Content.CopyToAsync(content, Ct);
+
+        return content.ToArray();
+    }
+}

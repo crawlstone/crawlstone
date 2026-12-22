@@ -2,7 +2,7 @@ using Flint.Infrastructure.Errors;
 
 namespace Flint.Features.Scraping;
 
-/// <summary>What a browser leaves beside the page. Nothing turns it into files yet, so it is refused.</summary>
+/// <summary>Crawls and batches still refuse screenshots and actions, since their results give no full links.</summary>
 internal static class BrowserOutputs
 {
     public static void EnsureNone(ScrapeRequest request)

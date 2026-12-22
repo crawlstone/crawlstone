@@ -22,6 +22,14 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"request\": { \"timeoutMs\": 1000, \"country\": \"at\", \"languages\": [\"de-AT\", \"en\"] } }")]
     [InlineData("{ \"request\": { \"timeoutMs\": 300000, \"headers\": { \"X-Api-Key\": \"geheim\" } } }")]
     [InlineData("{ \"cache\": { \"maxAgeMs\": 0, \"minAgeMs\": 0 } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30000 }, { \"type\": \"click\", \"selector\": \"a\", \"all\": true }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": \"max\" }, { \"type\": \"screenshot\", \"quality\": 80 }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"type\", \"text\": \"\" }, { \"type\": \"press\", \"key\": \"Control+A\" }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"pdf\", \"format\": \"a4\", \"scale\": 2 }, { \"type\": \"script\", \"source\": \"1\" }] } }")]
     public void Given_What_The_Plan_Allows_Nothing_Is_Refused(string options)
     {
         // Act
@@ -65,6 +73,28 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"cache\": { \"maxAgeMs\": -1 } }", "cache.maxAgeMs")]
     [InlineData("{ \"cache\": { \"minAgeMs\": -1 } }", "cache.minAgeMs")]
     [InlineData("{ \"documents\": { \"maxPages\": 0 } }", "documents.maxPages")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 1, \"selector\": \"a\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30001 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"click\", \"selector\": \" \" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": -1 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"quality\": 0 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"viewport\": { \"width\": 1, \"height\": 800 } }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"script\", \"source\": \"\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"pdf\", \"format\": \"B0\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"pdf\", \"scale\": 3 }] } }", "browser.actions")]
     public void Given_A_Broken_Rule_The_Refusal_Names_The_Field(string options, string field)
     {
         // Act

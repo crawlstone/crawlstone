@@ -3,6 +3,7 @@ using Flint.Features.Activity;
 using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Authorization;
 using Flint.Infrastructure.Errors;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
@@ -20,12 +21,15 @@ public static class PostScrapeEndpoint
     [RequestSizeLimit(MaxBodyBytes)]
     [Authorize(Policies.Api)]
     [WolverinePost(Route, OperationId = "scrape")]
-    public static Task<ScrapeResult> Post(
-        ScrapeRequest? request, ClaimsPrincipal user, IScraper scraper, CancellationToken cancellationToken)
+    public static async Task<ScrapeResult> Post(
+        ScrapeRequest? request, ClaimsPrincipal user, IScraper scraper, HttpRequest http,
+        CancellationToken cancellationToken)
     {
         // The JSON `null` is a body too
         if (request is null) throw new FlintException(new FlintError(ErrorCode.InvalidRequest, "The body is empty."));
 
-        return scraper.ScrapeAsync(request, user.Caller, cancellationToken);
+        var result = await scraper.ScrapeAsync(request, user.Caller, cancellationToken);
+
+        return http.WithFiles(result);
     }
 }
