@@ -166,6 +166,92 @@ public class ProxyEditorTests : ProxyPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Second_Warning_The_Browser_Has_Not_Shown_Nothing_Is_Saved()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        await cut.Find("form").SubmitAsync();
+        JSInterop.SetupVoid("Blazor._internal.domWrapper.focus", _ => true);
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("third.example")));
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        Proxies.Asked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Change_Taken_Back_Before_Any_Press_The_Next_One_Saves()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Proxy(1)));
+        var notices = cut.FindAll("[role=alert]").Count;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        notices.Should().Be(0);
+        Proxies.Saved.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Given_Another_Proxy_While_Open_The_Form_Is_Its_Own()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+
+        // Act
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Proxy(1)));
+        cut.Render(editor => editor.Add(sheet => sheet.Proxy, Elsewhere("other.example")));
+
+        // Assert
+        InputOf(cut, "Host").GetAttribute("value").Should().Be("proxy1.example");
+        cut.Find("[role=alert]").TextContent.Should().Contain("Host: other.example");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Save_And_A_Newer_List_The_Newest_Change_Is_Shown()
+    {
+        // Arrange
+        Proxies.Theirs = Elsewhere("other.example").Proxy;
+        var cut = RenderOf(Proxy(1));
+        cut.Render(editor => editor.Add(
+            sheet => sheet.OnSaved,
+            () => cut.Render(again => again.Add(sheet => sheet.Proxy, Elsewhere("third.example")))));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Should().Contain("Host: third.example");
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Save_After_The_Sheet_Closed_A_Toast_Says_So()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        Proxies.HeldAnswer = answer.Task;
+        Proxies.Theirs = Elsewhere("other.example").Proxy;
+        var cut = RenderOf(Proxy(1));
+        var submitted = cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Open, false));
+
+        // Act
+        answer.SetResult();
+        await submitted.WaitAsync(Ct);
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Description).Should().Equal("Proxy 1: Somebody else changed it meanwhile.");
+    }
+
+    [Fact]
     public async Task Given_The_Second_Click_Of_A_Double_Click_On_Save_It_Does_Not_Save_Over_A_Change()
     {
         // Arrange

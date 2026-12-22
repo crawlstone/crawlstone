@@ -160,7 +160,7 @@ public sealed partial class ProxyEditor : IDisposable
     // Filled as it opens, so a change that comes while it is open keeps what was typed
     protected override void OnParametersSet()
     {
-        if (Open && !_wasOpen) Fill(Proxy?.Proxy);
+        if (Open && (!_wasOpen || Proxy?.Proxy.Id != _base?.Id)) Fill(Proxy?.Proxy);
         else if (Open && IsRemoved && !_wasRemoved) _focusNotice = true;
 
         if (Proxy?.Proxy is { } listed && _listed?.HasFieldsOf(listed) is false) Hear(listed);
@@ -255,6 +255,7 @@ public sealed partial class ProxyEditor : IDisposable
             if (changed is not null)
             {
                 // The list first: the notice shows once the save has ended, and the focus goes there with it
+                if (IsStill(sheet)) Hear(changed);
                 await OnSaved.InvokeAsync();
                 if (!IsStill(sheet))
                 {
@@ -262,7 +263,6 @@ public sealed partial class ProxyEditor : IDisposable
                     return;
                 }
 
-                Hear(changed);
                 Warn();
                 return;
             }

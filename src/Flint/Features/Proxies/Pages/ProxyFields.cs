@@ -5,6 +5,9 @@ namespace Flint.Features.Proxies.Pages;
 /// <summary>What the fields of the sheet hold, the port as typed; never the password the proxy has.</summary>
 internal sealed class ProxyFields
 {
+    // Kept from change to change: somebody may set what was entered here, too, and then something else
+    private readonly HashSet<string> _touched = [];
+
     public ProxyScheme Scheme { get; set; }
 
     public string? Host { get; set; }
@@ -33,19 +36,41 @@ internal sealed class ProxyFields
             Note = proxy?.Note
         };
 
-    /// <summary>A field still as it was `before` follows the proxy to `now`; what was entered stays.</summary>
+    /// <summary>
+    /// A field nobody touched here follows the proxy from what it was `before` to `now`; what was entered stays, and a
+    /// password with the address and user it was entered for.
+    /// </summary>
     public void Follow(ProxyEndpoint before, ProxyEndpoint now)
     {
         var (old, latest) = (Of(before), Of(now));
+        Touch(old);
 
-        if (Scheme == old.Scheme) Scheme = latest.Scheme;
-        Host = Followed(Host, old.Host, latest.Host);
-        Port = Followed(Port, old.Port, latest.Port);
-        User = Followed(User, old.User, latest.User);
-        Note = Followed(Note, old.Note, latest.Note);
-        Label = Followed(Label, old.Label, latest.Label);
-        Country = Followed(Country, old.Country, latest.Country);
+        if (IsUntouched(nameof(Scheme))) Scheme = latest.Scheme;
+        if (IsUntouched(nameof(Host))) Host = latest.Host;
+        if (IsUntouched(nameof(Port))) Port = latest.Port;
+        if (IsUntouched(nameof(User))) User = latest.User;
+        if (IsUntouched(nameof(Note))) Note = latest.Note;
+        if (IsUntouched(nameof(Label))) Label = latest.Label;
+        if (IsUntouched(nameof(Country))) Country = latest.Country;
     }
+
+    private void Touch(ProxyFields old)
+    {
+        var hasPassword = !string.IsNullOrEmpty(Password);
+
+        if (hasPassword || Scheme != old.Scheme) _touched.Add(nameof(Scheme));
+        if (hasPassword || IsOther(Host, old.Host)) _touched.Add(nameof(Host));
+        if (hasPassword || IsOther(Port, old.Port)) _touched.Add(nameof(Port));
+        if (hasPassword || IsOther(User, old.User)) _touched.Add(nameof(User));
+        if (IsOther(Note, old.Note)) _touched.Add(nameof(Note));
+        if (IsOther(Label, old.Label)) _touched.Add(nameof(Label));
+        if (IsOther(Country, old.Country)) _touched.Add(nameof(Country));
+    }
+
+    private bool IsUntouched(string field) => !_touched.Contains(field);
+
+    // A field emptied by hand holds an empty text where the proxy has none
+    private static bool IsOther(string? entered, string? old) => (entered ?? "") != (old ?? "");
 
     // What is no number is out of range for the rules, which say what a port is
     public ProxyDetails Entered() =>
@@ -59,10 +84,4 @@ internal sealed class ProxyFields
             Label = Label,
             Note = Note
         };
-
-    // A field emptied by hand holds an empty text where the proxy has none
-    private static string? Followed(string? entered, string? old, string? latest) =>
-        (entered ?? "") == (old ?? "")
-            ? latest
-            : entered;
 }

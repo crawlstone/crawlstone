@@ -15,10 +15,10 @@
     border-radius: var(--radius-md);
 }
 
-/* Also after a click, which :focus-visible leaves out: the focus moved there to be seen */
+/* Also after a click, which :focus-visible leaves out: the focus moved there to be seen. Inside, or the sheet cuts it */
 .proxy-notice:focus {
     outline: var(--ring-width) solid var(--ring);
-    outline-offset: var(--ring-offset);
+    outline-offset: calc(var(--ring-width) * -1);
 }
 
 .proxy-notice p {

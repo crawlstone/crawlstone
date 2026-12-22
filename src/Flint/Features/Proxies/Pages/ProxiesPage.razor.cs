@@ -297,7 +297,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         }
 
         // Another proxy's question may be open by now
-        if (_removing == state) _removing = null;
+        if (_removing?.Proxy.Id == state.Proxy.Id) _removing = null;
     }
 
     private async Task ChangeAsync(string failure, Func<Infrastructure.Callers.Caller, Task> change)
