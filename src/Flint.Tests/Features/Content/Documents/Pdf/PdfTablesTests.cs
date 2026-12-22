@@ -188,5 +188,23 @@ public class PdfTablesTests : UnitTestBase
         document.Markdown.Should().Contain($"| Revenue from {name} | 1,200 {figure} | 1,300 {figure} |");
     }
 
+    [Fact]
+    public void Given_Losses_In_Brackets_The_Rows_Still_Stand_For_Themselves()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(72, 100, 272, 120).Box(272, 100, 372, 120).Box(372, 100, 472, 120)
+            .Box(72, 120, 272, 160).Box(272, 120, 372, 160).Box(372, 120, 472, 160)
+            .Line("Year", 114, 78).Line("2025", 114, 278).Line("2026", 114, 378)
+            .Line("Revenue", 134, 78).Line("1,200", 134, 278).Line("1,300", 134, 378)
+            .Line("Cost of sales", 152, 78).Line("(800)", 152, 278).Line("(750)", 152, 378);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Contain("| Revenue | 1,200 | 1,300 |\n| Cost of sales | (800) | (750) |");
+    }
+
     private static ParsedDocument Parse(PdfSources pdf) => PdfParser.Parse(pdf.Build(), int.MaxValue);
 }

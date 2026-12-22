@@ -30,6 +30,31 @@ public class PdfPageReaderTests : UnitTestBase
             """);
     }
 
+    [Fact]
+    public void Given_More_Turned_Heads_Than_Cells_Below_Them_The_Table_Stays_Level()
+    {
+        // Arrange
+        var columns = Enumerable.Range(0, 6);
+        var rules = columns.Select(column => $"{172 + 30 * column} 600 30 80 re {172 + 30 * column} 580 30 20 re ");
+        var heads = columns.Select(column => Text($"0 1 -1 0 {190 + 30 * column} 606", $"Head{column}"));
+        var pdf = RawPdf.OnePage(
+            "72 600 100 80 re 72 580 100 20 re " + string.Concat(rules) + "S "
+            + Text("1 0 0 1 78 640", "Part") + string.Concat(heads)
+            + Text("1 0 0 1 78 586", "Motor") + Text("1 0 0 1 178 586", "yes"));
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be(
+            """
+            | Part | Head0 | Head1 | Head2 | Head3 | Head4 | Head5 |
+            | --- | --- | --- | --- | --- | --- | --- |
+            | Motor | yes |  |  |  |  |  |
+
+            """);
+    }
+
     [Theory]
     [InlineData("0 1 -1 0")]
     [InlineData("0 -1 1 0")]

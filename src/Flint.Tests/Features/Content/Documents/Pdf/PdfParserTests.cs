@@ -99,6 +99,7 @@ public class PdfParserTests : UnitTestBase
     [InlineData("The well-known data is well-", "formed", "The well-known data is well-formed\n")]
     [InlineData("A well-known log-in and an in-", "stallation", "A well-known log-in and an installation\n")]
     [InlineData("The non-stop pump is non-appli-", "cable", "The non-stop pump is non-applicable\n")]
+    [InlineData("They read it to end and test it end-to-", "end", "They read it to end and test it end-to-end\n")]
     [InlineData("They stand under it to under-", "stand", "They stand under it to understand\n")]
     [InlineData("Eine Steuer, die zahlung der Steuer-", "zahlung", "Eine Steuer, die zahlung der Steuerzahlung\n")]
     [InlineData("See example.test/uri-", "schemes for it", "See example.test/uri-schemes for it\n")]

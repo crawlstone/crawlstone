@@ -41,8 +41,11 @@ public static class PdfStackedRows
     private static bool StartsName(PdfLine line) =>
         "$€£".Contains(line.Text[0]) || (char.IsLetterOrDigit(line.Text[0]) && !char.IsLower(line.Text[0]));
 
-    // The spread of the figure above it, or its share
-    private static bool IsBracketed(string text) => text.StartsWith('(') && text.EndsWith(')');
+    // The spread of the figure above it, or its share; `(800)` alone is a loss of 800
+    private static bool IsBracketed(string text) =>
+        text.StartsWith('(')
+        && text.EndsWith(')')
+        && (text.Contains('%') || text.Contains('±') || text.StartsWith("(0.", StringComparison.Ordinal));
 
     private static IReadOnlyList<PdfLine> LineOf(IReadOnlyList<PdfLine> cell, int line) =>
         cell.Count > 0

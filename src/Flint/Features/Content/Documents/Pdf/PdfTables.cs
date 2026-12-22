@@ -130,13 +130,21 @@ public static class PdfTables
             .Where(found => found.Place is not null)
             .ToLookup(found => found.Place!, found => found.Word);
 
-    // Rules stand along the page, so a table in any other direction is a drawing
+    // Rules stand along the page, so a table in any other direction is a drawing. A row of turned heads is one row
     private static double AngleOf(ILookup<PdfPlace, PdfWord> held) =>
         held
-            .CountBy(cell => cell.MaxBy(word => word.Text.Length)!.Angle)
+            .GroupBy(cell => cell.Key.Row)
+            .CountBy(MostTurned)
             .Where(angle => angle.Key % 90 == 0)
             .OrderBy(angle => angle.Key)
             .DefaultIfEmpty()
+            .MaxBy(angle => angle.Value)
+            .Key;
+
+    private static double MostTurned(IEnumerable<IGrouping<PdfPlace, PdfWord>> row) =>
+        row
+            .CountBy(cell => cell.MaxBy(word => word.Text.Length)!.Angle)
+            .OrderBy(angle => angle.Key)
             .MaxBy(angle => angle.Value)
             .Key;
 

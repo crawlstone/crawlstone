@@ -35,6 +35,9 @@ public sealed class PdfVocabulary
         if (start.Contains('/') || _words.Contains(PdfText.Plain(word + next))) return true;
         if (_words.Contains(PdfText.Plain(start + next))) return false;
 
+        // `end-to-end`, but `non-appli-` breaks a word
+        if (start.Split('-') is [.., _, var last] && _words.Contains(PdfText.Plain(last))) return true;
+
         // Whoever writes `source-language` writes `source-target` as well
         return IsPart(start.Split('-')[^1]) || IsPart(next.Split('-')[0]);
     }
