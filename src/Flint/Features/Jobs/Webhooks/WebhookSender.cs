@@ -203,7 +203,8 @@ internal sealed class WebhookSender(
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception, "The answers to job {JobId} can't be saved, it is tried again", batch.Job.Id);
+                logger.LogWarning(
+                    exception, "The answers to job {JobId} can't be saved, it is tried again", batch.Job.Id);
                 await Task.Delay(pause, clock.Provider);
             }
         }
