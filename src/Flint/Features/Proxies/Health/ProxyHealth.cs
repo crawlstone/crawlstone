@@ -29,6 +29,12 @@ public sealed record ProxyHealth(Guid Id)
     /// <summary>When its last test began that only a suspicion asked for.</summary>
     public DateTimeOffset? SuspectedAt { get; init; }
 
+    /// <summary>When it became new or different, until a test that began later has ended.</summary>
+    public DateTimeOffset? TestOwedSince { get; init; }
+
+    /// <summary>When whichever instance looks then takes the test it is owed, as nobody has run it by now.</summary>
+    public DateTimeOffset? TestDueAt { get; init; }
+
     public DateTimeOffset? LastUsedAt { get; init; }
 
     public DateTimeOffset? LastFailureAt { get; init; }
@@ -58,10 +64,24 @@ public sealed record ProxyHealth(Guid Id)
             Hours = [.. Merge(Hours, change.Hours).Where(hour => hour.Start > now - Memory)]
         };
 
-        return counted.RestAfter(change, options) is { } rest
-            ? counted.Rest(rest, now)
+        var tested = change is { Check: not null, TestedSince: { } start }
+            ? counted.TestedFrom(start)
             : counted;
+
+        return tested.RestAfter(change, options) is { } rest
+            ? tested.Rest(rest, now)
+            : tested;
     }
+
+    /// <summary>Owes the proxy no test any more, unless it changed after this one began.</summary>
+    public ProxyHealth TestedFrom(DateTimeOffset start) =>
+        start < TestOwedSince
+            ? this
+            : this with
+            {
+                TestOwedSince = null,
+                TestDueAt = null
+            };
 
     public ProxyHealth Recovered() =>
         this with

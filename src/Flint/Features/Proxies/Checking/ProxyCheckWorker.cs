@@ -10,10 +10,11 @@ public sealed class ProxyCheckWorker(
     // How late a rested proxy comes back at most
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    /// <summary>Queues the test of every proxy whose rest is over or whose suspicion is open.</summary>
+    /// <summary>Queues the test of every proxy owed one, or whose rest is over, or whose suspicion is open.</summary>
     public async Task WakeAsync(CancellationToken cancellationToken)
     {
         await checks.EnqueueRestedAsync(cancellationToken);
+        await checks.EnqueueOwedAsync(cancellationToken);
         await checks.EnqueueSuspectedAsync(cancellationToken);
         var proxies = await catalog.ListAsync(cancellationToken);
         ProxiesTelemetry.RecordHealthy(proxies.Count(proxy => proxy.IsAvailable));

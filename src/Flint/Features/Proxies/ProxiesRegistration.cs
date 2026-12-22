@@ -46,7 +46,10 @@ public static class ProxiesRegistration
     {
         options.Projections.Add(new ProxyProjection(), ProjectionLifecycle.Inline);
         options.Schema.For<ProxyEndpoint>().UniqueIndex(UniqueIndexType.Computed, proxy => proxy.Key);
-        options.Schema.For<ProxyHealth>().Index(health => health.RestUntil!);
+        options.Schema
+            .For<ProxyHealth>()
+            .Index(health => health.RestUntil!)
+            .Index(health => health.TestDueAt!);
         options.Schema
             .For<ProxyHostRest>()
             .Index(rest => rest.Host)

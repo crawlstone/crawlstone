@@ -30,6 +30,7 @@ public sealed class ProxyAdministration(
         await storage.CheckIsNewAsync(session, details.Key, id, cancellationToken);
 
         session.Events.StartStream<ProxyEndpoint>(id, AddedFrom(details));
+        await health.OweTestsAsync(session, [id], cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
         logger.LogInformation("Added the proxy {ProxyId}", id);
         checks.Enqueue(id);
@@ -55,6 +56,7 @@ public sealed class ProxyAdministration(
             session.Events.StartStream<ProxyEndpoint>(id, proxy);
         }
 
+        await health.OweTestsAsync(session, added.Keys, cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
         logger.LogInformation("Imported {Count} proxies", added.Count);
         checks.EnqueueImported(added.Keys);
@@ -79,6 +81,7 @@ public sealed class ProxyAdministration(
 
         await storage.CheckIsNewAsync(session, details.Key, id, cancellationToken);
         stream.AppendOne(changed);
+        await health.OweTestsAsync(session, [id], cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
         checks.Enqueue(id);
     }
@@ -116,6 +119,7 @@ public sealed class ProxyAdministration(
         if (stream.Aggregate!.Enabled == isEnabled) return;
 
         stream.AppendOne(isEnabled ? new ProxyEnabled() : new ProxyDisabled());
+        if (isEnabled) await health.OweTestsAsync(session, [id], cancellationToken);
         await storage.SaveAsync(session, cancellationToken);
     }
 

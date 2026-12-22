@@ -358,6 +358,77 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_An_Instance_That_Ended_After_An_Import_Another_One_Runs_Its_Tests_Once()
+    {
+        // Arrange
+        SetTestPage();
+        var list = ProxyList.Parse("proxy-1.test:8080\nproxy-2.test:8080");
+        await ProxiesOf(CreateChecks()).ImportAsync(list, Member, Ct);
+        var clock = new FakeTimeProvider(Fixture.Clock.GetUtcNow());
+        var tester = new HeldTester(expected: 2);
+        var other = CreateChecksAt(clock, tester);
+        tester.Release();
+
+        // Act
+        await other.EnqueueOwedAsync(Ct);
+        clock.Advance(TimeSpan.FromMinutes(2));
+        await other.EnqueueOwedAsync(Ct);
+        await RunNextAsync(other, Ct);
+        await RunNextAsync(other, Ct);
+        clock.Advance(TimeSpan.FromHours(1));
+
+        // Assert
+        (await HealthAt(clock).TakeOwedAsync(10, Ct)).Should().BeEmpty();
+        tester.Started.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("add")]
+    [InlineData("change")]
+    [InlineData("enable")]
+    public async Task Given_A_New_Or_Different_Proxy_Its_Test_Is_Owed(string change)
+    {
+        // Arrange
+        var proxies = ProxiesOf(CreateChecks());
+        if (change is "add") SetTestPage();
+        var id = await proxies.AddAsync(Proxy.Details, Member, Ct);
+        if (change is "enable") await proxies.DisableAsync(id, Member, Ct);
+        SetTestPage();
+
+        // Act
+        if (change is "change") await proxies.ChangeAsync(id, Proxy.Details.Updated, Member, Ct);
+        if (change is "enable") await proxies.EnableAsync(id, Member, Ct);
+
+        // Assert
+        var later = new FakeTimeProvider(Fixture.Clock.GetUtcNow().AddMinutes(2));
+        var taken = await Task.WhenAll(HealthAt(later).TakeOwedAsync(1, Ct), HealthAt(later).TakeOwedAsync(1, Ct));
+        taken.SelectMany(ids => ids).Should().Equal(id);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Changed_During_Its_Test_Another_One_Is_Owed()
+    {
+        // Arrange
+        SetTestPage();
+        var clock = new FakeTimeProvider(Fixture.Clock.GetUtcNow());
+        var tester = new HeldTester(expected: 1);
+        var checks = CreateChecksAt(clock, tester);
+        var proxies = ProxiesOf(checks);
+        var id = await proxies.AddAsync(Proxy.Details, Member, Ct);
+        var testing = RunNextAsync(checks, Ct);
+        await tester.Reached.WaitAsync(Ct);
+        MomentPasses();
+        await proxies.ChangeAsync(id, Proxy.Details.Updated, Member, Ct);
+
+        // Act
+        tester.Release();
+        await testing;
+
+        // Assert
+        (await LoadAsync<ProxyHealth>(id))!.TestOwedSince.Should().Be(Fixture.Clock.GetUtcNow());
+    }
+
+    [Fact]
     public async Task Given_Many_Proxies_To_Test_Fifty_Run_At_The_Same_Time()
     {
         // Arrange
@@ -386,11 +457,17 @@ public class ProxyChecksTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
     private ProxyChecks CreateChecksAt(FakeTimeProvider clock, HeldTester tester)
     {
         var log = new ProxyHealthLog();
-        var storage = ActivatorUtilities.CreateInstance<ProxyHealthStorage>(Host.Services, clock);
+        var storage = HealthAt(clock);
         var writer = ActivatorUtilities.CreateInstance<ProxyHealthWriter>(Host.Services, log, storage, clock);
 
         return CreateChecks(tester, clock, log, storage, writer);
     }
+
+    private ProxyHealthStorage HealthAt(FakeTimeProvider clock) =>
+        ActivatorUtilities.CreateInstance<ProxyHealthStorage>(Host.Services, clock);
+
+    private ProxyAdministration ProxiesOf(ProxyChecks checks) =>
+        ActivatorUtilities.CreateInstance<ProxyAdministration>(Host.Services, checks);
 
     private static async Task<IReadOnlyList<Guid>> WaitingAsync(ProxyChecks checks, int count) =>
         await checks

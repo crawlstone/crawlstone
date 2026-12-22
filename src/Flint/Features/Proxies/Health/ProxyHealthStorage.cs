@@ -1,6 +1,6 @@
+using Flint.Features.Proxies.Checking;
 using Marten;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Flint.Features.Proxies.Health;
 
@@ -14,8 +14,8 @@ public sealed class ProxyHealthStorage(
     // From the claim to the end of the test; should this instance die over it, another one takes the test up after that
     private static readonly TimeSpan TimeOfClaim = TimeSpan.FromMinutes(2);
 
-    // Two instances that add to one count would lose one of the two
-    private const string LockHealth = "select pg_advisory_xact_lock(hashtextextended('flint_proxy_health', 0))";
+    // How long the tests of an import take at most for each that run at once
+    private static readonly TimeSpan TimeOfTest = TimeSpan.FromSeconds(30);
 
     public async Task WriteAsync(
         IReadOnlyCollection<ProxyHealthChange> changes, CancellationToken cancellationToken)
@@ -40,6 +40,51 @@ public sealed class ProxyHealthStorage(
         catalog.Invalidate();
 
         ProxyHealth HealthOf(Guid id) => healthOf.GetValueOrDefault(id) ?? new ProxyHealth(id);
+    }
+
+    /// <summary>
+    /// Notes with the session's changes that the proxies are to be tested, which outlives this instance and its queue.
+    /// Only after the time they take here does another one look at them.
+    /// </summary>
+    public async Task OweTestsAsync(
+        IDocumentSession session, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (options.CurrentValue.FindTestPage() is null) return;
+
+        await session.LockHealthAsync(cancellationToken);
+        var stored = await session.LoadManyAsync<ProxyHealth>(cancellationToken, ids);
+        var healthOf = stored.ToDictionary(health => health.Id);
+        var now = time.GetUtcNow();
+        var due = now + TimeOfClaim + TimeOfTest * (ids.Count / ProxyChecks.MostAtOnce);
+
+        session.StoreObjects(ids.Select(id => (healthOf.GetValueOrDefault(id) ?? new ProxyHealth(id)) with
+        {
+            TestOwedSince = now,
+            TestDueAt = due
+        }));
+    }
+
+    /// <summary>
+    /// The proxies, `most` of them, whose test nobody has run in time, such as after the end of the instance that was
+    /// to. Only this instance takes them for the next two minutes.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> TakeOwedAsync(int most, CancellationToken cancellationToken)
+    {
+        if (options.CurrentValue.FindTestPage() is null) return [];
+
+        var now = time.GetUtcNow();
+        await using var session = await OpenAsync(cancellationToken);
+        var owed = await session
+            .Query<ProxyHealth>()
+            .Where(health => health.TestDueAt <= now)
+            .OrderBy(health => health.TestDueAt)
+            .Take(most)
+            .ToListAsync(cancellationToken);
+
+        session.StoreObjects(owed.Select(health => health with { TestDueAt = now + TimeOfClaim }));
+        await session.SaveChangesAsync(cancellationToken);
+
+        return [.. owed.Select(health => health.Id)];
     }
 
     /// <summary>
@@ -137,7 +182,7 @@ public sealed class ProxyHealthStorage(
         if (proxy is null) return;
 
         var known = await session.LoadAsync<ProxyHealth>(id, cancellationToken) ?? new ProxyHealth(id);
-        var health = known with
+        var health = known.TestedFrom(start) with
         {
             RestUntil = start < known.RestingSince ? known.RestUntil : null,
             LastCheck = check
@@ -151,8 +196,7 @@ public sealed class ProxyHealthStorage(
     /// <summary>Drops the health of a proxy with the session's changes, and lets no write run beside them.</summary>
     public async Task DeleteAsync(IDocumentSession session, Guid id, CancellationToken cancellationToken)
     {
-        await using var command = new NpgsqlCommand(LockHealth, session.Connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await session.LockHealthAsync(cancellationToken);
 
         session.Delete<ProxyHealth>(id);
         session.DeleteWhere<ProxyHostRest>(rest => rest.ProxyId == id);
@@ -172,8 +216,7 @@ public sealed class ProxyHealthStorage(
         try
         {
             await session.BeginTransactionAsync(cancellationToken);
-            await using var command = new NpgsqlCommand(LockHealth, session.Connection);
-            await command.ExecuteNonQueryAsync(cancellationToken);
+            await session.LockHealthAsync(cancellationToken);
 
             return session;
         }

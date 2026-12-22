@@ -40,6 +40,13 @@ public sealed class ProxyChecks(
         Enqueue(rested, ProxyCheckReason.Rested);
     }
 
+    /// <summary>Queues the tests that an instance owed when it ended.</summary>
+    public async Task EnqueueOwedAsync(CancellationToken cancellationToken)
+    {
+        var owed = await health.TakeOwedAsync(CountRoom(), cancellationToken);
+        Enqueue(owed, ProxyCheckReason.Owed);
+    }
+
     /// <summary>
     /// Queues another test of proxies that failed the one of a suspicion, so a dead one comes to its rest without a
     /// page for each.

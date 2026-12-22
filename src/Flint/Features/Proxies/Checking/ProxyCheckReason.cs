@@ -9,6 +9,9 @@ public enum ProxyCheckReason
     // It is new, one of thousands maybe
     Imported,
 
+    // It is new or different, and the instance that was to test it ended
+    Owed,
+
     // Its rest is over, and this instance claimed the test
     Rested,
 
