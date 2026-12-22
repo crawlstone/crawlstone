@@ -1,3 +1,4 @@
+using Flint.Tests.Testing.Site;
 using Flint.Tests.Contract.Support;
 
 namespace Flint.Tests.Contract;
@@ -24,11 +25,25 @@ public class AccountContractTests(ContractFixture fixture) : ContractTestBase(fi
         // Arrange
         var client = await ClientAsync();
 
+        var gate = new TaskCompletionSource();
+        var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var held = SiteAnswers.Held(gate.Task, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", context =>
+        {
+            arrived.TrySetResult();
+            return held(context);
+        });
+        var scrape = client.ScrapeAsync(site.Url("/").AbsoluteUri, cancellationToken: Ct);
+        await arrived.Task.WaitAsync(Ct);
+
         // Act
         var concurrency = await client.GetConcurrencyAsync(Ct);
 
         // Assert
-        concurrency.Current.Should().Be(0);
+        concurrency.Current.Should().Be(1);
         concurrency.MaxConcurrency.Should().Be(16);
+
+        gate.SetResult();
+        await scrape;
     }
 }
