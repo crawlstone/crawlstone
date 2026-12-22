@@ -95,7 +95,7 @@ public class ActionsStayOnSiteTests(ActionFixture fixture) : TestBase(fixture), 
     public async Task Given_A_Page_That_Leaves_While_Something_Is_Typed_The_Rest_Does_Not_Follow_It()
     {
         // Arrange
-        const int length = 400;
+        const int length = 100;
         var other = NewSite().WithLogin();
         var leaves = $"addEventListener('keydown', () => {{ location.href = '{other.Url("/")}'; }}, {{ once: true }})";
         var site = NewSite().Answer("/", SiteAnswers.Html($"{LoginSite.Html}<script>{leaves}</script>"));

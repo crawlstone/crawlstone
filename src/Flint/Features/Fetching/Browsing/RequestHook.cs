@@ -129,16 +129,24 @@ internal sealed class RequestHook
     private async Task LetGoAsync(Uri url)
     {
         await _admit(url);
-        Task held;
 
-        // One step, so whoever holds the page either sees where it goes or has it wait
+        while (!HasLetGo(url, out var held))
+        {
+            await held;
+        }
+    }
+
+    // One step, so whoever holds the page either sees where it goes or has it wait
+    private bool HasLetGo(Uri url, out Task held)
+    {
         lock (_changing)
         {
-            _heading = url;
             held = _held;
-        }
+            if (!held.IsCompleted && !_site.Covers(url)) return false;
 
-        if (!_site.Covers(url)) await held;
+            _heading = url;
+            return true;
+        }
     }
 
     private bool IsPageItself(JsonElement paused) =>
