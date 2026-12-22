@@ -72,7 +72,7 @@ internal sealed class PageVisit
         _created = clock.Now;
         _work = new PageWork(session);
         _scripts = new PageScripts(session);
-        _refresh = new PageRefresh(_activity, _scripts, clock);
+        _refresh = new PageRefresh(_activity, _scripts, session, clock);
         _navigations = new LedNavigations(session, _scripts, way);
         Bounds = new ActionBounds(way);
         page.Crash += (_, _) => _crash.TrySetResult();
@@ -130,7 +130,7 @@ internal sealed class PageVisit
         }
 
         await WaitAsAskedAsync(cancellationToken);
-        var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken);
+        var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken) || _refresh.IsCutShort;
 
         // With a text of its own the page is more than the way to a file
         if (_activity.Download.IsCompleted && await ReadTextLengthAsync() < EnoughText) throw await FileAsync();

@@ -84,6 +84,28 @@ public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Next_Page_That_Never_Comes_The_First_One_Is_Read_As_Unfinished()
+    {
+        // Arrange
+        var never = new TaskCompletionSource();
+        var host = Site.NewHost()
+            .Answer("/next", SiteAnswers.Held(never.Task, SiteAnswers.Html(Pages.Page)))
+            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='1;url=/next'>{Pages.Article}"));
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = Timeouts.Render
+        };
+
+        // Act
+        var page = await LoadAsync(request);
+
+        // Assert
+        page.FinalUrl.Should().Be(host.Url("/"));
+        page.IsUnfinished.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_A_Refresh_Of_Megabytes_It_Is_Left_In_The_Page()
     {
         // Arrange

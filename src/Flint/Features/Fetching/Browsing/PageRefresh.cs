@@ -7,7 +7,8 @@ namespace Flint.Features.Fetching.Browsing;
 /// Waits for the page that another one declares in a `meta http-equiv=refresh`. As over plain HTTP, that is one that
 /// comes within seconds, and only the first. Chrome goes there by itself.
 /// </summary>
-internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, NetworkClock clock)
+internal sealed class PageRefresh(
+    PageActivity activity, PageScripts scripts, ICDPSession session, NetworkClock clock)
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
 
@@ -20,6 +21,9 @@ internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, Ne
           return said && said.every(part => part.length < 10000) ? said : null;
         }
         """;
+
+    /// <summary>Whether the next page was still to come when the time was up.</summary>
+    public bool IsCutShort { get; private set; }
 
     /// <summary>Whether the page has made room for the next one.</summary>
     public async Task<bool> FollowAsync(
@@ -35,7 +39,14 @@ internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, Ne
             await Task.Delay(Pause, clock.Provider, cancellationToken);
         }
 
-        if (activity.Response == response) return false;
+        if (activity.Response == response)
+        {
+            IsCutShort = clock.Since(start) >= longest;
+
+            // While a page is on its way to the next one, Chrome lets no script read it
+            if (IsCutShort) await session.SendAsync("Page.stopLoading");
+            return false;
+        }
 
         await scripts.WaitForElementsAsync();
         return true;
@@ -45,7 +56,7 @@ internal sealed class PageRefresh(PageActivity activity, PageScripts scripts, Ne
             clock.Since(start) < longest
             && (activity.Request == request
                 ? clock.Since(start) < MetaRefresh.LongestWait
-                : activity.IsLoading && !activity.Download.IsCompleted && !HasStayed());
+                : activity.IsLoading && !HasStayed());
 
         bool HasStayed() =>
             Uri.TryCreate(activity.Request?.Url, UriKind.Absolute, out var url) && activity.HasStayedFrom(url);
