@@ -106,10 +106,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Run `scripts/dev-services.sh` from the main checkout only: elsewhere it recreates the shared SearXNG.
 - Everything runs as root here, so file modes prove nothing.
 
-## Latest state (2026-12-21)
+## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S10, S12, F1, F2 (all reviewed), S14 (review running).
+- Landed: bootstrap, plan, S01 to S10, S12, S14, F1, F2, all reviewed. The orchestrator ran build, format and
+  the whole suite on main at 57320c3 itself: 3391 passed, 0 failed, 9 skipped (`Live`).
 - Running: nothing else.
 - Next: F3 (proxies, one high finding) and S16, F4 (UI components, one high finding), then S11, S21.
-- The orchestrator of this session works in `/home/user/flint-S06`, on the branch of that landed slice, and moves local `main`
-  along after each push. A new session can remove that worktree.
+- Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
+  open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
+- A leftover worktree `/home/user/flint-S06` can be removed. In a fresh VM neither it nor any database exists.
