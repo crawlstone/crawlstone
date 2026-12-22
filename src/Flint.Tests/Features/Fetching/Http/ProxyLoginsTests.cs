@@ -1,6 +1,7 @@
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Http;
 using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Http.Support;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.Time.Testing;
@@ -270,6 +271,37 @@ public class ProxyLoginsTests : NetworkTestBase
 
         // Assert
         answer.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_A_Yes_While_The_Tunnel_Is_Tried_The_Password_Is_Sent_And_The_Page_Comes()
+    {
+        // Arrange
+        await using var proxy = new LateAskingProxy(() => _time.Advance(TimeSpan.FromSeconds(2)));
+        var visit = VisitTo(NewHost().Url("/"), Egress.Through(EgressProxies.At(proxy.Address, User, Pages.Secret)));
+
+        // Act
+        var answer = await Follower.FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_A_Caller_That_Gives_Up_On_A_Question_It_Ends_Without_Blaming_The_Proxy()
+    {
+        // Arrange
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        await using var proxy = NewProxy();
+        proxy.LeavesQuestionsWith = TestProxy.Silence;
+        proxy.LetsPatienceRunOut = caller.Cancel;
+        var visit = VisitTo(NewHost().Url("/"), Egress.Through(EgressProxies.At(proxy.Address, User, Pages.Secret)));
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => Follower.FollowAsync(visit, EnterFreely, caller.Token));
+
+        // Assert
+        failure.Should().BeAssignableTo<OperationCanceledException>();
     }
 
     private TestProxy NewProxy() => new(User, Pages.Secret);
