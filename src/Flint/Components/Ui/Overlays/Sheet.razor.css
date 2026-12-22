@@ -96,6 +96,11 @@
     border-top: var(--border-width) solid var(--border);
 }
 
+/* A toast rises above the footer, whose buttons stay in reach */
+.sheet:has(.sheet-footer) ::deep .toast-region {
+    bottom: calc(var(--control-md) + var(--space-4) * 3);
+}
+
 /* Centered on the title's first line, its icon in line with the content's right edge */
 .sheet ::deep .sheet-close {
     position: absolute;
