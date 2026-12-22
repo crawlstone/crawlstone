@@ -65,6 +65,34 @@ internal sealed class PageCache(
         }
     }
 
+    /// <summary>Drops the page with its body, never throwing.</summary>
+    public async Task RemoveAsync(PageQuery query)
+    {
+        using var limit = new CancellationTokenSource(WriteLimit, clock.Provider);
+
+        try
+        {
+            await DeleteAsync(query, limit.Token);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "A page can't be taken out of the cache");
+        }
+    }
+
+    private async Task DeleteAsync(PageQuery query, CancellationToken cancellationToken)
+    {
+        await using var session = store.LightweightSession();
+        await LockAsync(session, query.CacheId, cancellationToken);
+
+        var entry = await session.LoadAsync<CachedPage>(query.CacheId, cancellationToken);
+        if (entry is null) return;
+
+        await blobs.DeleteAsync(session, entry.BodyBlob, cancellationToken);
+        session.Delete(entry);
+        await session.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<ObtainedPage?> ReadAsync(PageQuery query, CancellationToken cancellationToken)
     {
         var entry = await LoadAsync(query, cancellationToken);
@@ -151,7 +179,7 @@ internal sealed class PageCache(
     private static bool IsWorthKeeping(FetchOutcome outcome) =>
         outcome.Page.StatusCode is >= 200 and < 300
         && outcome.Page.Body.Length <= ContentReader.MaxBodyBytes
-        && outcome.Attempts.Any(attempt => attempt.Rung == outcome.Rung && attempt.Outcome is AttemptOutcome.Ok);
+        && outcome.HasPage;
 
     private static Dictionary<string, string> SafeHeadersOf(FetchedPage page) =>
         page.Headers

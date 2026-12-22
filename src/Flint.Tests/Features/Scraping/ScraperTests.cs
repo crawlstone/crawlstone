@@ -1,5 +1,6 @@
 using Flint.Features.Activity;
 using Flint.Features.ApiKeys;
+using Flint.Features.Content;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Infrastructure.Errors;
@@ -124,6 +125,68 @@ public class ScraperTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
         result.StatusCode.Should().Be(403);
         result.Fetch.Attempts[^1].Outcome.Should().Be(AttemptOutcome.Blocked);
         result.Warnings.Should().Contain("The site refused automated access.");
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Whose_Text_Is_Lost_The_Result_Warns_And_The_Page_Is_Not_Cached()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Lost));
+
+        // Act
+        var first = await ScrapeAsync(PageOf(site));
+        var second = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        first.Markdown.Should().BeNullOrWhiteSpace();
+        first.Warnings.Should().Equal("The page has content, but no text was found in it.");
+        second.Fetch.Cache.Should().Be(CacheStatus.Miss);
+        site.Paths.Count(path => path == "/").Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Cached_Without_Its_Text_It_Is_Told_Once_More_And_Then_Fetched()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Lost));
+
+        var links = PageOf(site) with
+        {
+            Formats = [new LinksFormat()]
+        };
+
+        // Act
+        await ScrapeAsync(links);
+        var cached = await ScrapeAsync(PageOf(site));
+        var fetched = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        cached.Fetch.Cache.Should().Be(CacheStatus.Hit);
+        cached.Warnings.Should().Equal("The page has content, but no text was found in it.");
+        fetched.Fetch.Cache.Should().Be(CacheStatus.Miss);
+    }
+
+    [Fact]
+    public async Task Given_A_Selector_That_Finds_Nothing_The_Page_Stays_In_The_Cache()
+    {
+        // Arrange
+        var site = Site();
+
+        var narrow = PageOf(site) with
+        {
+            Content = new ContentOptions
+            {
+                Include = [".missing"]
+            }
+        };
+
+        // Act
+        await ScrapeAsync(narrow);
+        var result = await ScrapeAsync(PageOf(site));
+
+        // Assert
+        result.Fetch.Cache.Should().Be(CacheStatus.Hit);
+        result.Warnings.Should().BeEmpty();
     }
 
     [Fact]

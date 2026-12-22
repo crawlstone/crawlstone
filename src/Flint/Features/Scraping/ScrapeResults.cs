@@ -34,7 +34,12 @@ internal static class ScrapeResults
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,
-            Warnings = [.. obtained.Outcome.Warnings, .. content.Warnings]
+            Warnings =
+            [
+                .. obtained.Outcome.Warnings,
+                .. content.Warnings,
+                .. MissingText.WarningsOf(run.Request, obtained, content)
+            ]
         };
     }
 

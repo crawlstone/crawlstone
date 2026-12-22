@@ -55,9 +55,12 @@ internal sealed class PageSource(
                 var page = await flight.Page.WaitAsync(deadline.Token);
                 if (page.IsCutShort && !isOwn && !IsShortOfTime(deadline)) continue;
 
-                await WaitUntilStoredAsync(flight, deadline);
+                await WaitUntilStoredAsync(flight.Settled, deadline);
 
-                return page;
+                return page with
+                {
+                    Stored = flight.Settled
+                };
             }
             catch (FlintException exception) when (!isOwn && exception.Error.Code is ErrorCode.Timeout)
             {
@@ -71,14 +74,28 @@ internal sealed class PageSource(
         }
     }
 
-    private async Task WaitUntilStoredAsync(PageFlight flight, Deadline deadline)
+    /// <summary>Takes a page out of the cache that turned out to hold less than it should.</summary>
+    public async Task ForgetAsync(ScrapeRequest request, ObtainedPage page, Deadline deadline)
+    {
+        if (PageQuery.Of(request, options.CurrentValue) is not { } query) return;
+
+        await WaitUntilStoredAsync(RemoveAsync(), deadline);
+
+        async Task RemoveAsync()
+        {
+            await page.Stored;
+            await cache.RemoveAsync(query);
+        }
+    }
+
+    private async Task WaitUntilStoredAsync(Task storing, Deadline deadline)
     {
         var share = deadline.Remaining * ShareOfStoreWait;
         var wait = TimeSpan.FromTicks(Math.Clamp(share.Ticks, 0, LongestStoreWait.Ticks));
 
         try
         {
-            await flight.Settled.WaitAsync(wait, clock.Provider, deadline.Token);
+            await storing.WaitAsync(wait, clock.Provider, deadline.Token);
         }
         catch (TimeoutException)
         {

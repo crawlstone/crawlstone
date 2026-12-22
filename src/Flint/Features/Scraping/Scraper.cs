@@ -111,6 +111,8 @@ internal sealed partial class Scraper(
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);
+        if (MissingText.IsIn(run.Request, obtained, content)) await pages.ForgetAsync(run.Request, obtained, deadline);
+
         var saved = await files.SaveAsync(page, deadline.Token);
         var written = await WriteAsync(run, page, content, deadline);
         var result = ScrapeResults.Of(run, obtained, content, duration);

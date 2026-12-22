@@ -21,5 +21,8 @@ public class ScrapingTestData(Faker faker) : ITestData<ScrapingTestData>
         </html>
         """;
 
+    // Panels a script would show, which the cleaning drops
+    public string Lost => $"<body><div aria-hidden=\"true\"><p>{Text}</p></div><div aria-hidden=\"true\"><p>{Changed}</p></div></body>";
+
     public static ScrapingTestData Create(Faker faker) => new(faker);
 }
