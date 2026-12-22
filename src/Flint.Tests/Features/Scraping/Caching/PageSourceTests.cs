@@ -126,8 +126,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         var logger = new WarningRecorder<PageCache>();
         await using var store = DocumentStore.For("Host=127.0.0.1;Port=1;Database=none;Username=none;Timeout=1");
         var cache = ActivatorUtilities.CreateInstance<PageCache>(Host.Services, store, logger);
-        var flights = new PageFlights(cache);
-        var pages = ActivatorUtilities.CreateInstance<PageSource>(Host.Services, cache, flights);
+        var pages = SourceWith(cache);
         using var deadline = DeadlineOf(Timeouts.Fetch);
 
         // Act
@@ -138,6 +137,25 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         page.Outcome.Page.StatusCode.Should().Be(200);
         logger.Warned.IsCompleted.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Given_A_Cache_That_Hangs_As_It_Writes_A_Page_Within_Its_Time_Still_Arrives()
+    {
+        // Arrange
+        var cache = ActivatorUtilities.CreateInstance<PageCache>(Host.Services, new HangingBlobs());
+        var pages = SourceWith(cache);
+        using var deadline = DeadlineOf(Timeouts.ShortFetch * 4);
+
+        // Act
+        var page = await pages.GetAsync(PageOf(Site()), deadline);
+
+        // Assert
+        page.Outcome.Page.StatusCode.Should().Be(200);
+        deadline.HasPassed.Should().BeFalse();
+    }
+
+    private PageSource SourceWith(PageCache cache) =>
+        ActivatorUtilities.CreateInstance<PageSource>(Host.Services, cache, new PageFlights(cache));
 
     private Deadline DeadlineOf(TimeSpan limit) =>
         new(limit, Host.Services.GetRequiredService<NetworkClock>(), Ct);

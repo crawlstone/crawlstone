@@ -13,6 +13,9 @@ internal sealed class PageSource(
     // A slow database may delay the answer this much, so that the next request finds the page in the cache
     private static readonly TimeSpan LongestStoreWait = TimeSpan.FromSeconds(2);
 
+    // And no more than this of the time left, since the page still has to be read
+    private const double ShareOfStoreWait = 0.1;
+
     private static readonly TimeSpan ShortestTimeout = TimeSpan.FromMilliseconds(1);
 
     public async Task<ObtainedPage> GetAsync(ScrapeRequest request, Deadline deadline)
@@ -40,7 +43,7 @@ internal sealed class PageSource(
             try
             {
                 var page = await flight.Page.WaitAsync(deadline.Token);
-                await WaitUntilStoredAsync(flight, deadline.Token);
+                await WaitUntilStoredAsync(flight, deadline);
 
                 return page;
             }
@@ -56,11 +59,14 @@ internal sealed class PageSource(
         }
     }
 
-    private async Task WaitUntilStoredAsync(PageFlight flight, CancellationToken cancellationToken)
+    private async Task WaitUntilStoredAsync(PageFlight flight, Deadline deadline)
     {
+        var share = deadline.Remaining * ShareOfStoreWait;
+        var wait = TimeSpan.FromTicks(Math.Clamp(share.Ticks, 0, LongestStoreWait.Ticks));
+
         try
         {
-            await flight.Settled.WaitAsync(LongestStoreWait, clock.Provider, cancellationToken);
+            await flight.Settled.WaitAsync(wait, clock.Provider, deadline.Token);
         }
         catch (TimeoutException)
         {

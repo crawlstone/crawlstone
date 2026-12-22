@@ -7,6 +7,7 @@ using Flint.Tests.Features.Scraping.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Scraping.Caching;
 
@@ -178,6 +179,26 @@ public class PageCacheTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
         (await EntryOfAsync(site) is not null).Should().Be(isKept);
     }
 
+    [Fact]
+    public async Task Given_A_Database_That_Hangs_As_It_Reads_The_Page_Counts_As_Missing()
+    {
+        // Arrange
+        var site = Site();
+        var blobs = new HangingBlobs();
+        var time = new FakeTimeProvider();
+        var cache = ActivatorUtilities.CreateInstance<PageCache>(Host.Services, blobs, new NetworkClock(time));
+        await ScrapeAsync(PageOf(site));
+
+        // Act
+        var search = cache.FindAsync(QueryOf(PageOf(site)), Ct);
+        await blobs.Asked.WaitAsync(Ct);
+        time.Advance(PageCache.ReadLimit);
+        var page = await search;
+
+        // Assert
+        page.Should().BeNull();
+    }
+
     private SiteHost Changing() =>
         Fixture.Site.NewHost().Answer("/", SiteAnswers.InTurn(
             SiteAnswers.Html(Scraping.Page),
@@ -188,10 +209,10 @@ public class PageCacheTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
     private async Task<CachedPage?> EntryOfAsync(SiteHost site)
     {
         await using var session = NewSession();
-        var query = PageQuery.Of(PageOf(site), new PageCacheOptions());
-
-        return await session.LoadAsync<CachedPage>(query!.CacheId, Ct);
+        return await session.LoadAsync<CachedPage>(QueryOf(PageOf(site)).CacheId, Ct);
     }
+
+    private static PageQuery QueryOf(ScrapeRequest request) => PageQuery.Of(request, new PageCacheOptions())!;
 
     private async Task<bool> HasBlobAsync(string token)
     {

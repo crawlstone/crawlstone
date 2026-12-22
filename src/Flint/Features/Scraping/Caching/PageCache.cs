@@ -11,12 +11,15 @@ namespace Flint.Features.Scraping.Caching;
 /// <summary>Fetched pages in Postgres. A scrape never fails for it: what can't be read is a miss.</summary>
 internal sealed class PageCache(
     IDocumentStore store, IBlobStore blobs, IOptionsMonitor<PageCacheOptions> options, TimeProvider time,
-    ILogger<PageCache> logger)
+    NetworkClock clock, ILogger<PageCache> logger)
 {
     // Two fetches of one page end at the same time, and the first one's body has to go with its entry
     private const string LockEntry = "select pg_advisory_xact_lock(hashtextextended($1, 0))";
 
     private const string UnknownType = "application/octet-stream";
+
+    // A fetch takes about as long, so waiting any longer for the database gains nothing
+    public static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(2);
 
     // A database that hangs may not hold back a page that is already there
     private static readonly TimeSpan WriteLimit = TimeSpan.FromSeconds(10);
@@ -31,18 +34,14 @@ internal sealed class PageCache(
     {
         if (!query.ReadsCache) return null;
 
+        using var limit = new Deadline(ReadLimit, clock, cancellationToken);
+
         try
         {
-            var entry = await LoadAsync(query, cancellationToken);
-            if (entry is null) return null;
-
-            var body = await ReadBodyAsync(entry, cancellationToken);
-
-            return body is null
-                ? null
-                : new ObtainedPage(OutcomeOf(entry, body), CacheStatus.Hit, entry.FetchedAt);
+            // Not only cancelled: a connection that is dead takes its time to notice
+            return await ReadAsync(query, limit.Token).WaitAsync(limit.Token);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(exception, "The page cache can't be read");
             return null;
@@ -54,7 +53,7 @@ internal sealed class PageCache(
     {
         if (!query.IsStored || !IsWorthKeeping(outcome)) return;
 
-        using var limit = new CancellationTokenSource(WriteLimit, time);
+        using var limit = new CancellationTokenSource(WriteLimit, clock.Provider);
 
         try
         {
@@ -64,6 +63,18 @@ internal sealed class PageCache(
         {
             logger.LogWarning(exception, "A page can't be written to the cache");
         }
+    }
+
+    private async Task<ObtainedPage?> ReadAsync(PageQuery query, CancellationToken cancellationToken)
+    {
+        var entry = await LoadAsync(query, cancellationToken);
+        if (entry is null) return null;
+
+        var body = await ReadBodyAsync(entry, cancellationToken);
+
+        return body is null
+            ? null
+            : new ObtainedPage(OutcomeOf(entry, body), CacheStatus.Hit, entry.FetchedAt);
     }
 
     private async Task<CachedPage?> LoadAsync(PageQuery query, CancellationToken cancellationToken)
