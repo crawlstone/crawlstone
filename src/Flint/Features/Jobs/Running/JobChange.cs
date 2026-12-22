@@ -1,4 +1,6 @@
 using Flint.Features.Jobs.Events;
+using Flint.Features.Jobs.Webhooks;
+using Flint.Infrastructure.Persistence;
 using Marten;
 using Marten.Patching;
 using Wolverine.Marten;
@@ -10,10 +12,12 @@ namespace Flint.Features.Jobs.Running;
 /// so the counts match the pages and exactly one change sees the last page end.
 /// </summary>
 public sealed class JobChange(
-    IDocumentSession session, MartenOutbox outbox, JobProgress progress, JobsOptions options)
+    IDocumentSession session, MartenOutbox outbox, JobProgress progress, JobsOptions options, Ids ids)
 {
     // As this change leaves them, which no query sees before it is saved
     private readonly Dictionary<Guid, JobPage> _pages = [];
+
+    private readonly List<WebhookDelivery> _deliveries = [];
 
     public required DateTimeOffset Now { get; init; }
 
@@ -22,6 +26,26 @@ public sealed class JobChange(
     public Guid JobId => Progress.Id;
 
     public IReadOnlyCollection<JobPage> Pages => _pages.Values;
+
+    /// <summary>Whether it has something for the job's webhook.</summary>
+    public bool TellsWebhook => _deliveries.Count > 0;
+
+    /// <summary>Tells the webhook of these events from now on, the start first.</summary>
+    public void ReportTo(JobWebhook webhook)
+    {
+        Progress = Progress with
+        {
+            WebhookEvents = [.. webhook.Events.Distinct()]
+        };
+
+        var lane = new WebhookLane
+        {
+            Id = JobId
+        };
+
+        session.Store(lane);
+        Tell(WebhookEvent.Started);
+    }
 
     /// <summary>A page the job didn't know, with its state.</summary>
     public void Add(JobPage page)
@@ -39,6 +63,8 @@ public sealed class JobChange(
         {
             State = state
         };
+
+        if (state is JobPageState.Completed or JobPageState.Failed) Tell(WebhookEvent.Page, page.Id);
     }
 
     /// <summary>The page as it is now, where it is.</summary>
@@ -82,8 +108,11 @@ public sealed class JobChange(
             Completed: Progress.Completed,
             Failed: Progress.Failed,
             ExpiresAt: ExpiresAt));
+
+        Tell(WebhookEvent.Failed);
     }
 
+    /// <summary>The webhook hears nothing of it: a caller who cancels knows.</summary>
     public void Cancel(string by)
     {
         CancelOpenPages();
@@ -105,7 +134,32 @@ public sealed class JobChange(
 
         session.Store(Progress);
         session.StoreObjects(_pages.Values);
+        session.Store<WebhookDelivery>(_deliveries);
         await session.SaveChangesAsync(cancellationToken);
+    }
+
+    private void Tell(WebhookEvent webhookEvent, Guid? pageId = null)
+    {
+        if (!Progress.WebhookEvents.Contains(webhookEvent)) return;
+
+        Progress = Progress with
+        {
+            WebhookCount = Progress.WebhookCount + 1
+        };
+
+        _deliveries.Add(new WebhookDelivery
+        {
+            Id = ids.New(),
+            JobId = JobId,
+            Number = Progress.WebhookCount,
+            Event = webhookEvent,
+            PageId = pageId,
+            CreatedAt = Now,
+            DueAt = Now,
+            Total = Progress.Total,
+            Completed = Progress.Completed,
+            Failed = Progress.Failed
+        });
     }
 
     private DateTimeOffset ExpiresAt => Now.AddHours(options.RetentionHours);
@@ -144,12 +198,16 @@ public sealed class JobChange(
         Progress = Progress.WithoutOpenPages();
     }
 
-    private void Complete() =>
+    private void Complete()
+    {
         End(JobStatus.Completed, new JobCompleted(
             Total: Progress.Total,
             Completed: Progress.Completed,
             Failed: Progress.Failed,
             ExpiresAt: ExpiresAt));
+
+        Tell(WebhookEvent.Completed);
+    }
 
     private void End(JobStatus status, object ended)
     {

@@ -87,6 +87,18 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
         return new ItemPage<JobPageResult>(items, next);
     }
 
+    /// <summary>What the page brought; null when it failed or has expired.</summary>
+    public async Task<ScrapeResult?> ReadResultAsync(JobPage page, CancellationToken cancellationToken)
+    {
+        await using var blob = page.ResultBlob is { } token
+            ? await blobs.OpenAsync(token, cancellationToken)
+            : null;
+
+        return blob is null
+            ? null
+            : await ReadAsync(blob, cancellationToken);
+    }
+
     private void EnsureNotExpired(Job job)
     {
         if (job.ExpiresAt <= time.GetUtcNow()) throw Expired();
@@ -152,7 +164,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
     private static async Task<ScrapeResult?> ReadAsync(Blob blob, CancellationToken cancellationToken) =>
         await JsonSerializer.DeserializeAsync<ScrapeResult>(blob.Content, FlintJson.Options, cancellationToken);
 
-    private static JobPageResult ResultOf(JobPage page, ScrapeResult? content) =>
+    internal static JobPageResult ResultOf(JobPage page, ScrapeResult? content) =>
         new()
         {
             Id = page.Id,
@@ -168,7 +180,7 @@ public sealed class JobReader(IDocumentStore store, IBlobStore blobs, TimeProvid
             Content = content
         };
 
-    private static JobSummary SummaryOf(Job job, JobProgress? progress)
+    internal static JobSummary SummaryOf(Job job, JobProgress? progress)
     {
         // Two reads: a job that ends in between has its last counts in both
         var (total, completed, failed) = job.Status is JobStatus.Running && progress is not null

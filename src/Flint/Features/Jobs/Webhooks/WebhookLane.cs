@@ -1,0 +1,56 @@
+namespace Flint.Features.Jobs.Webhooks;
+
+/// <summary>
+/// The way of a job's events to their receiver, there until the last one is done with. A receiver that is silent has
+/// all of them wait: one try shows whether it is back, where ten thousand would each run into the timeout.
+/// </summary>
+public sealed record WebhookLane
+{
+    // The job's
+    public required Guid Id { get; init; }
+
+    // Whose turn it is to deliver, on whichever instance
+    public Guid? Hold { get; init; }
+
+    // From then on whoever has the hold counts as gone
+    public DateTimeOffset? HeldUntil { get; init; }
+
+    // The first try that nobody answered since the last answer
+    public DateTimeOffset? SilentSince { get; init; }
+
+    public int SilentTries { get; init; }
+
+    public DateTimeOffset? RestsUntil { get; init; }
+
+    public bool IsFree(DateTimeOffset now) => !(HeldUntil > now) && !(RestsUntil > now);
+
+    public WebhookLane Taken(Guid hold, DateTimeOffset until) =>
+        this with
+        {
+            Hold = hold,
+            HeldUntil = until
+        };
+
+    public WebhookLane Released() =>
+        this with
+        {
+            Hold = null,
+            HeldUntil = null
+        };
+
+    public WebhookLane Heard() =>
+        this with
+        {
+            SilentSince = null,
+            SilentTries = 0,
+            RestsUntil = null
+        };
+
+    public WebhookLane Silent(DateTimeOffset since, int tries, DateTimeOffset restsUntil) =>
+        this with
+        {
+            SilentSince = since,
+            SilentTries = tries,
+            RestsUntil = restsUntil
+        };
+}

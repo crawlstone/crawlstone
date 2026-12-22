@@ -14,9 +14,7 @@ internal static partial class JobRules
     {
         if (concurrency < 1) throw JobRefusals.Of("concurrency", "At least one page must run at a time.");
 
-        // Nothing delivers them yet, and nobody should wait for one in vain
-        if (webhook is not null)
-            throw new FlintException(new FlintError(ErrorCode.Unprocessable, "Webhooks are not available yet."));
+        if (webhook is not null) WebhookRules.Check(webhook);
 
         Check(options);
     }

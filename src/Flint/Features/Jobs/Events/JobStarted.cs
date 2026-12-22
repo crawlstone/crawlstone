@@ -12,5 +12,6 @@ public sealed record JobStarted(
     string? Host,
     JsonElement Request,
     string ProtectedRequest,
-    Guid? KeyId
+    Guid? KeyId,
+    JobFacade Facade = JobFacade.Native
 );

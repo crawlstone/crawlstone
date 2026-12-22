@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Flint.Features.Jobs.Running;
+using Flint.Features.Jobs.Webhooks;
 
 namespace Flint.Features.Jobs;
 
@@ -14,18 +15,25 @@ internal static class JobsTelemetry
 
     private static readonly Counter<long> Pages = Meter.CreateCounter<long>("flint.jobs.pages");
 
+    private static readonly Counter<long> Webhooks = Meter.CreateCounter<long>("flint.jobs.webhooks");
+
     private static readonly Gauge<int> Active = Meter.CreateGauge<int>("flint.jobs.active");
 
-    // The host alone: a path can name a person, a query can hold a secret
-    public static System.Diagnostics.Activity? StartPage(Uri url)
-    {
-        var span = Source.StartActivity("job.page");
-        span?.SetTag("server.address", url.IdnHost);
+    public static System.Diagnostics.Activity? StartPage(Uri url) => Start("job.page", url);
 
-        return span;
-    }
+    /// <summary>One try to deliver to a webhook.</summary>
+    public static System.Diagnostics.Activity? StartWebhook(Uri url) => Start("job.webhook", url);
 
     public static void RecordActive(int count) => Active.Record(count);
+
+    /// <summary>Counts the tries to deliver; one that stays `pending` is tried again.</summary>
+    public static void Delivered(IReadOnlyList<WebhookDelivery> deliveries)
+    {
+        foreach (var delivery in deliveries)
+        {
+            Webhooks.Add(1, new KeyValuePair<string, object?>("state", delivery.State.ToString().ToLowerInvariant()));
+        }
+    }
 
     /// <summary>Counts the pages that came to their end.</summary>
     public static void Changed(JobChange change)
@@ -36,5 +44,14 @@ internal static class JobsTelemetry
 
             Pages.Add(1, new KeyValuePair<string, object?>("state", page.State.ToString().ToLowerInvariant()));
         }
+    }
+
+    // The host alone: a path can name a person, a query can hold a secret
+    private static System.Diagnostics.Activity? Start(string name, Uri url)
+    {
+        var span = Source.StartActivity(name);
+        span?.SetTag("server.address", url.IdnHost);
+
+        return span;
     }
 }

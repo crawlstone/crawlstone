@@ -1,4 +1,6 @@
+using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.Live;
+using Flint.Infrastructure.Persistence;
 using Marten;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -10,7 +12,7 @@ namespace Flint.Features.Jobs.Running;
 /// <summary>Opens the changes of jobs: each a transaction no other change of the same job runs beside.</summary>
 public sealed class JobChanges(
     IDocumentStore store, IWolverineRuntime wolverine, IOptionsMonitor<JobsOptions> options, ILiveFeed live,
-    TimeProvider time)
+    WebhookCalls webhooks, Ids ids, TimeProvider time)
 {
     private const string TakeLock = "select pg_advisory_xact_lock(hashtextextended($1, 0))";
 
@@ -61,12 +63,13 @@ public sealed class JobChanges(
         await change.SaveAsync(cancellationToken);
 
         JobsTelemetry.Changed(change);
+        if (change.TellsWebhook) webhooks.Call(change.JobId);
         live.Publish(new LiveUpdate(LiveTopics.Jobs, change.JobId));
         live.Publish(new LiveUpdate(LiveTopics.Job(change.JobId), change.JobId));
     }
 
     private JobChange New(IDocumentSession session, JobProgress progress) =>
-        new(session, new MartenOutbox(wolverine, session), progress, options.CurrentValue)
+        new(session, new MartenOutbox(wolverine, session), progress, options.CurrentValue, ids)
         {
             Now = time.GetUtcNow()
         };

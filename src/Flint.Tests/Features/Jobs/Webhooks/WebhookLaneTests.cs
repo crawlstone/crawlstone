@@ -1,0 +1,249 @@
+using Flint.Features.Jobs;
+using Flint.Features.Jobs.Webhooks;
+using Flint.Tests.Features.Jobs.Support;
+using Flint.Tests.Testing.Site;
+using Marten.Patching;
+
+namespace Flint.Tests.Features.Jobs.Webhooks;
+
+// What one job's receiver does to its other events, to other jobs and after a restart
+public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    [Fact]
+    public async Task Given_A_Silent_Receiver_One_Try_Speaks_For_All_Events_Until_It_Is_Back()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.Reset();
+        var id = await StartAsync(OneByOne(receiver.Webhook, NewSite().Urls(20)));
+        await WaitForEndAsync(id);
+        await WaitForDeliveriesAsync(id, all => all.Sum(delivery => delivery.Tries) == 1);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(1) + WebhookSender.Interval);
+        await WaitForDeliveriesAsync(id, all => all.Sum(delivery => delivery.Tries) == 2);
+        var whileSilent = receiver.Received.Count;
+        receiver.Answer = SiteAnswers.Status(200);
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(5) + WebhookSender.Interval);
+        var deliveries = await WaitForDeliveriesAsync(id, AreDelivered);
+
+        // Assert
+        whileSilent.Should().Be(2);
+        deliveries.Should().HaveCount(22);
+        receiver.Received.Should().HaveCount(24);
+    }
+
+    [Fact]
+    public async Task Given_A_Receiver_That_Stays_Silent_All_That_Waited_Is_Given_Up()
+    {
+        // Arrange
+        int[] minutes = [1, 5, 15];
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.Reset();
+        var held = new HeldPages(1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartAsync(OneByOne(receiver.Webhook, site.Urls(5)));
+        await WaitForDeliveriesAsync(id, all => all[0].Tries == 1);
+        held.Open();
+        await WaitForEndAsync(id);
+
+        // Act
+        foreach (var (index, minute) in minutes.Index())
+        {
+            await WaitForDeliveriesAsync(id, all => all.Sum(delivery => delivery.Tries) == index + 1);
+            Fixture.Clock.Advance(TimeSpan.FromMinutes(minute) + WebhookSender.Interval);
+        }
+
+        var deliveries = await WaitForDeliveriesAsync(
+            id, all => all.All(delivery => delivery.State is WebhookDeliveryState.GivenUp));
+
+        // Assert
+        deliveries.Should().HaveCount(7);
+        receiver.Received.Should().HaveCount(4);
+    }
+
+    [Fact]
+    public async Task Given_An_Event_The_Receiver_Never_Answers_The_Others_Arrive_All_The_Same()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        receiver.Answer = context => receiver.Received[^1].Type == "job.started"
+            ? SiteAnswers.Reset()(context)
+            : SiteAnswers.Status(200)(context);
+        var id = await StartAsync(OneByOne(receiver.Webhook, NewSite().Urls(3)));
+        await WaitForEndAsync(id);
+        await WaitForDeliveriesAsync(id, all => all[0].Tries == 1);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(1) + WebhookSender.Interval);
+        var deliveries = await WaitForDeliveriesAsync(id, all => AreDelivered([.. all.Skip(1)]));
+
+        // Assert
+        deliveries.Should().HaveCount(5);
+        deliveries[0].State.Should().Be(WebhookDeliveryState.Pending);
+    }
+
+    [Fact]
+    public async Task Given_A_Receiver_That_Does_Not_Come_To_An_End_Other_Jobs_And_Their_Events_Go_On()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var slow = NewReceiver();
+        var quick = NewReceiver();
+        slow.Answer = SiteAnswers.Held(gate.Task, SiteAnswers.Status(200));
+        var waiting = await StartAsync(OneByOne(slow.Webhook, NewSite().Urls(3)));
+        await slow.WaitForAsync(1, Ct);
+
+        // Act
+        await StartAsync(OneByOne(quick.Webhook, NewSite().Urls(3)));
+        await quick.WaitForAsync(5, Ct);
+        var arrived = slow.Received.Count;
+        gate.SetResult();
+        var deliveries = await WaitForDeliveriesAsync(waiting, all => all.Count == 5 && AreDelivered(all));
+
+        // Assert
+        arrived.Should().Be(1);
+        deliveries.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public async Task Given_An_Instance_That_Died_With_A_Delivery_Another_One_Sends_It_Again()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
+        await GivenHeldLaneAsync(id, hold, TimeSpan.FromMinutes(3));
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(1) + WebhookSender.Interval);
+        var free = await Service<WebhookLanes>().TakeAsync(id, Ct);
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(2));
+        var deliveries = await WaitForDeliveriesAsync(id, AreDelivered);
+
+        // Assert
+        free.Should().BeNull();
+        deliveries[0].Tries.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_An_Instance_That_Lost_Its_Hold_What_It_Reports_Late_Does_Not_Count()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
+        await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1));
+        var job = await LoadAsync<Flint.Features.Jobs.Job>(id);
+        var before = await DeliveriesOfAsync(id);
+        var late = new WebhookBatch(Guid.Empty, job!, before);
+
+        // Act
+        await Service<WebhookLanes>().SettleAsync(late, [WebhookResult.Answered(200, TimeSpan.Zero)], Ct);
+        var after = await DeliveriesOfAsync(id);
+        var lane = await LoadAsync<WebhookLane>(id);
+
+        // Assert
+        lane!.Hold.Should().Be(hold);
+        after[0].State.Should().Be(WebhookDeliveryState.Pending);
+    }
+
+    [Fact]
+    public async Task Given_An_Event_Flint_Fails_On_It_Is_Due_Again_And_The_Others_Do_Not_Wait()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
+        await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1));
+        var job = await LoadAsync<Flint.Features.Jobs.Job>(id);
+        var batch = new WebhookBatch(hold, job!, await DeliveriesOfAsync(id));
+
+        // Act
+        await Service<WebhookLanes>().SettleAsync(batch, [WebhookResult.Unsent("Broken.")], Ct);
+        var after = await DeliveriesOfAsync(id);
+        var lane = await LoadAsync<WebhookLane>(id);
+
+        // Assert
+        after[0].Tries.Should().Be(2);
+        after[0].DueAt.Should().Be(Fixture.Clock.GetUtcNow() + TimeSpan.FromMinutes(5));
+        lane!.RestsUntil.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Whose_Events_Are_All_Delivered_Nobody_Looks_For_More()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+
+        // Act
+        var id = await StartAsync(OneByOne(receiver.Webhook, NewSite().Url("/a")));
+        await WaitForDeliveriesAsync(id, all => all.Count == 3 && AreDelivered(all));
+        await Service<WebhookLanes>().TakeAsync(id, Ct);
+        var lane = await LoadAsync<WebhookLane>(id);
+
+        // Assert
+        lane.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Job_That_Expired_What_Waits_For_Its_Receiver_Goes_With_It()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        await WaitForEndAsync(id);
+        await GivenHeldLaneAsync(id, Guid.Empty, TimeSpan.FromDays(3));
+        Fixture.Clock.Advance(TimeSpan.FromDays(2));
+
+        // Act
+        await Sweep.SweepAsync(Ct);
+        var lane = await LoadAsync<WebhookLane>(id);
+        var deliveries = await DeliveriesOfAsync(id);
+
+        // Assert
+        lane.Should().BeNull();
+        deliveries.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Whose_Request_Can_Not_Be_Read_Its_Events_Are_Given_Up()
+    {
+        // Arrange
+        var id = await GivenAFailedStartAsync();
+        await using var session = NewSession();
+        session.Patch<Flint.Features.Jobs.Job>(id).Set(job => job.ProtectedRequest, "lost");
+        await session.SaveChangesAsync(Ct);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromMinutes(1) + WebhookSender.Interval);
+        var deliveries = await WaitForDeliveriesAsync(id, all => all[0].State is not WebhookDeliveryState.Pending);
+
+        // Assert
+        deliveries[0].State.Should().Be(WebhookDeliveryState.GivenUp);
+        deliveries[0].Error.Should().Be("The request of this job can't be read anymore.");
+    }
+
+    // The receiver takes the second try
+    private async Task<Guid> GivenAFailedStartAsync()
+    {
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.InTurn(SiteAnswers.Status(500), SiteAnswers.Status(200));
+        var id = await StartAsync(OneByOne(StartOnly(receiver), NewSite().Url("/a")));
+        await WaitForDeliveriesAsync(id, all => all[0].Tries == 1);
+
+        return id;
+    }
+
+    private async Task GivenHeldLaneAsync(Guid id, Guid hold, TimeSpan time)
+    {
+        var lane = new WebhookLane
+        {
+            Id = id
+        };
+
+        await using var session = NewSession();
+        session.Store(lane.Taken(hold, Fixture.Clock.GetUtcNow() + time));
+        await session.SaveChangesAsync(Ct);
+    }
+
+    private static bool AreDelivered(IReadOnlyList<WebhookDelivery> deliveries) =>
+        deliveries.All(delivery => delivery.State is WebhookDeliveryState.Delivered);
+}

@@ -25,6 +25,8 @@ public sealed record Job
 
     public Guid? KeyId { get; init; }
 
+    public JobFacade Facade { get; init; }
+
     // The key's name as it was then, or the member's
     public string? StartedBy { get; init; }
 

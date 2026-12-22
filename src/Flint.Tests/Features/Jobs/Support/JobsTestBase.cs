@@ -3,6 +3,7 @@ using Flint.Features.ApiKeys;
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Running;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Mapping;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Live;
@@ -31,6 +32,22 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
     protected PageFinisher Finisher => Service<PageFinisher>();
 
     protected ScriptedSite NewSite() => Fixture.Sites.New();
+
+    protected WebhookReceiver NewReceiver() => new(Fixture.Site.NewHost());
+
+    protected static JobWebhook StartOnly(WebhookReceiver receiver) =>
+        receiver.Webhook with
+        {
+            Events = [WebhookEvent.Started]
+        };
+
+    // A batch whose pages come to their end in their order
+    protected static BatchRequest OneByOne(JobWebhook webhook, params string[] urls) =>
+        Batch(urls) with
+        {
+            Concurrency = 1,
+            Webhook = webhook
+        };
 
     protected T Service<T>() where T : notnull => Host.Services.GetRequiredService<T>();
 
@@ -62,8 +79,15 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
 
     protected Task<JobSummary> WaitForEndAsync(Guid id) => WaitForAsync(id, job => job.Status is not JobStatus.Running);
 
+    protected Task<JobSummary> WaitForAsync(Guid id, Func<JobSummary, bool> isReached) =>
+        WaitForAsync(id, () => Reader.GetAsync(id, Member, Ct), isReached);
+
+    protected Task<IReadOnlyList<WebhookDelivery>> WaitForDeliveriesAsync(
+        Guid id, Func<IReadOnlyList<WebhookDelivery>, bool> isReached) =>
+        WaitForAsync(id, () => DeliveriesOfAsync(id), isReached);
+
     // Looks again whenever the job tells of a change, on whichever instance it runs
-    protected async Task<JobSummary> WaitForAsync(Guid id, Func<JobSummary, bool> isReached)
+    private async Task<T> WaitForAsync<T>(Guid id, Func<Task<T>> read, Func<T, bool> isReached)
     {
         using var changed = new SemaphoreSlim(0);
         using var here = Service<ILiveFeed>().Subscribe(LiveTopics.Job(id), SignalAsync);
@@ -73,11 +97,11 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
 
         while (true)
         {
-            var job = await Reader.GetAsync(id, Member, Ct);
-            if (isReached(job)) return job;
+            var state = await read();
+            if (isReached(state)) return state;
 
             var isChanged = await changed.WaitAsync(Timeouts.Tracked, Ct);
-            isChanged.Should().BeTrue("the job goes on, and it stands at {0}", job);
+            isChanged.Should().BeTrue("the job goes on, and it stands at {0}", state);
         }
 
         Task SignalAsync(LiveUpdate update)
@@ -95,6 +119,17 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
             .Query<JobPage>()
             .Where(page => page.JobId == id)
             .OrderBy(page => page.Ordinal)
+            .ToListAsync(Ct);
+    }
+
+    protected async Task<IReadOnlyList<WebhookDelivery>> DeliveriesOfAsync(Guid id)
+    {
+        await using var session = NewSession();
+
+        return await session
+            .Query<WebhookDelivery>()
+            .Where(delivery => delivery.JobId == id)
+            .OrderBy(delivery => delivery.Number)
             .ToListAsync(Ct);
     }
 

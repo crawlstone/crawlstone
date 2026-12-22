@@ -43,7 +43,12 @@ public static class JobsRegistration
             services.AddSingleton<JobStarter>();
             services.AddSingleton<JobRequests>();
             services.AddSingleton<JobCanceller>();
+            services.AddSingleton<WebhookLanes>();
+            services.AddSingleton<WebhookCalls>();
+            services.AddSingleton<WebhookBodies>();
+            services.AddSingleton<WebhookClient>();
             services.AddSingleton<WebhookSecret>();
+            services.AddSingleton<IWebhookAddresses>(provider => provider.GetRequiredService<WebhookClient>());
             services.AddSingleton<RunningPages>();
             services.AddSingleton<PageFinisher>();
             services.AddSingleton<IPageRunner, PageRunner>();
@@ -51,6 +56,7 @@ public static class JobsRegistration
             services.AddHostedService<JobWatch>();
             services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
             services.AddHostedService(provider => provider.GetRequiredService<WebhookSecret>());
+            services.AddHostedService<WebhookSender>();
             services.AddAuditSource<JobsAuditSource>();
             services.AddDemoData<JobsDemoData>();
             services.ConfigureMarten(Configure);
@@ -82,6 +88,11 @@ public static class JobsRegistration
             .Index(page => new { page.JobId, page.Ordinal });
 
         options.Schema.For<JobStartFingerprint>();
+        options.Schema.For<WebhookLane>();
+
+        options.Schema
+            .For<WebhookDelivery>()
+            .Index(delivery => new { delivery.JobId, delivery.State, delivery.Tries, delivery.Number });
     }
 
     // Only `PageSlots` limits the work: what waits for its turn at a slow site must not keep others out

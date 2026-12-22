@@ -109,8 +109,26 @@ public class PostBatchEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
         Body(result)["code"]!.GetValue<string>().Should().Be("invalid_request");
     }
 
+    [Fact]
+    public async Task Given_A_Webhook_At_A_Private_Address_No_Batch_Starts()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var webhook = new
+        {
+            url = "http://169.254.169.254/latest"
+        };
+
+        // Act
+        var result = await PostAsync(new { urls = NewSite().Urls(1), webhook }, key, 400);
+        var jobs = await Reader.ListAsync(new JobFilter(), CallerOf(key), Ct);
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("blocked_address");
+        jobs.Items.Should().BeEmpty();
+    }
+
     [Theory]
-    [InlineData("""{ "urls": ["https://shop.example/"], "webhook": { "url": "https://hooks.example/" } }""")]
     [InlineData("""{ "urls": ["https://shop.example/"], "scrape": { "formats": ["screenshot"] } }""")]
     public async Task Given_What_Flint_Does_Not_Do_Yet_No_Job_Starts(string body)
     {

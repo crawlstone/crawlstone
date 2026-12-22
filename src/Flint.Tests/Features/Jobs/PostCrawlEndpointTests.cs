@@ -108,17 +108,42 @@ public class PostCrawlEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_A_Webhook_No_Crawl_Starts_Since_Nothing_Would_Deliver_It()
+    public async Task Given_A_Webhook_At_A_Private_Address_No_Crawl_Starts()
     {
         // Arrange
         var url = NewSite().Url("/");
         var key = await IssueKeyAsync(Job.KeyName);
 
         // Act
-        var result = await PostAsync(new { url, webhook = new { url } }, key, 422);
+        var result = await PostAsync(new { url, webhook = new { url = "http://169.254.169.254/latest" } }, key, 400);
+        var jobs = await Reader.ListAsync(new JobFilter(), CallerOf(key), Ct);
 
         // Assert
-        Body(result)["code"]!.GetValue<string>().Should().Be("unprocessable");
+        Body(result)["code"]!.GetValue<string>().Should().Be("blocked_address");
+        jobs.Items.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("url", """{ "url": "ftp://hooks.example/" }""")]
+    [InlineData("url", """{ "url": "/hook" }""")]
+    [InlineData("url", """{ "url": "https://anna:geheim@hooks.example/" }""")]
+    [InlineData("events", """{ "url": "https://hooks.example/", "events": [] }""")]
+    [InlineData("headers", """{ "url": "https://hooks.example/", "headers": { "Host": "a.example" } }""")]
+    [InlineData("headers", """{ "url": "https://hooks.example/", "headers": { "X": "a\r\nY: b" } }""")]
+    [InlineData("headers", """{ "url": "https://hooks.example/", "headers": { "content-type": "a/b" } }""")]
+    [InlineData("headers", """{ "url": "https://hooks.example/", "headers": { "x-flint-signature": "sha256=0" } }""")]
+    [InlineData("metadata", """{ "url": "https://hooks.example/", "metadata": { "order": null } }""")]
+    public async Task Given_A_Webhook_That_Breaks_A_Rule_The_Refusal_Names_The_Field(string field, string webhook)
+    {
+        // Arrange
+        var body = $$"""{ "url": "shop.example", "webhook": {{webhook}} }""";
+
+        // Act
+        var result = await PostTextAsync(body, 400);
+
+        // Assert
+        Body(result)["errors"]![$"webhook.{field}"].Should().NotBeNull();
+        result.ReadAsText().Should().NotContain("geheim");
     }
 
     private Task<IScenarioResult> PostAsync(object body, IssuedApiKey key, int status, string? idempotencyKey = null) =>

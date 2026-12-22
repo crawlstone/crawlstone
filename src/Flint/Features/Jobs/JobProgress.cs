@@ -26,6 +26,12 @@ public sealed record JobProgress
     // Where the start of a crawl led to, once it was fetched
     public Uri? LandedAt { get; init; }
 
+    // What its webhook wants to hear of; none without one
+    public IReadOnlyList<WebhookEvent> WebhookEvents { get; init; } = [];
+
+    // How many events its webhook has got or will get
+    public int WebhookCount { get; init; }
+
     public required DateTimeOffset LastProgressAt { get; init; }
 
     // Until the pages and their results are deleted, null while the job runs and once they are

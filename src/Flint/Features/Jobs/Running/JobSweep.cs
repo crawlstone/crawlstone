@@ -1,4 +1,5 @@
 using Flint.Features.Jobs.Requests;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.Blobs;
 using Marten;
 using Marten.Patching;
@@ -153,7 +154,15 @@ public sealed class JobSweep(
         }
 
         var isLast = pages.Count < PagesAtOnce;
-        if (isLast) session.Patch<JobProgress>(jobId).Set(progress => progress.PagesExpireAt, null);
+
+        if (isLast)
+        {
+            // An event that still waits would tell of pages that are gone
+            session.Delete<WebhookLane>(jobId);
+            session.DeleteWhere<WebhookDelivery>(delivery => delivery.JobId == jobId);
+
+            session.Patch<JobProgress>(jobId).Set(progress => progress.PagesExpireAt, null);
+        }
 
         await session.SaveChangesAsync(cancellationToken);
         return isLast;

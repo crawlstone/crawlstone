@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Trace;
 using Wolverine;
 
 namespace Flint.Tests.Features.Jobs.Support;
@@ -27,7 +28,15 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
         Other = await AlbaHost.For<Program>(ConfigureOther);
     }
 
-    protected override void Configure(IWebHostBuilder builder) => builder.ConfigureTestServices(Script);
+    // What an exporter would get of the first instance
+    public SpanRecorder Spans { get; } = new();
+
+    protected override void Configure(IWebHostBuilder builder) =>
+        builder.ConfigureTestServices(services =>
+        {
+            Script(services);
+            services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(Spans));
+        });
 
     private void ConfigureOther(IWebHostBuilder builder)
     {

@@ -22,15 +22,17 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
     private readonly IDataProtector _protector = dataProtection.CreateProtector("Flint.Jobs");
 
     /// <summary>The start of a crawl. Refuses what Postgres can't store.</summary>
-    public JobStarted Seal(CrawlRequest request, Guid? keyId) =>
+    public JobStarted Seal(CrawlRequest request, Guid? keyId, JobFacade facade = JobFacade.Native) =>
         Seal(JobKind.Crawl, request, request.Scrape, keyId) with
         {
             Url = request.Url,
-            Host = request.Url.IdnHost
+            Host = request.Url.IdnHost,
+            Facade = facade
         };
 
     /// <summary>The start of a batch, without its addresses. Refuses what Postgres can't store.</summary>
-    public JobStarted Seal(BatchRequest request, BatchUrls urls, Guid? keyId)
+    public JobStarted Seal(
+        BatchRequest request, BatchUrls urls, Guid? keyId, JobFacade facade = JobFacade.Native)
     {
         var withoutUrls = request with
         {
@@ -39,7 +41,8 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
 
         return Seal(JobKind.Batch, withoutUrls, request.Scrape, keyId) with
         {
-            Host = urls.Pages.FirstOrDefault()?.Url.IdnHost
+            Host = urls.Pages.FirstOrDefault()?.Url.IdnHost,
+            Facade = facade
         };
     }
 
@@ -49,6 +52,15 @@ public sealed class JobRequests(IDataProtectionProvider dataProtection)
         {
             JobKind.Batch => Open<BatchRequest>(job).Scrape.For(page),
             JobKind.Crawl => RequestOf(Open<CrawlRequest>(job), page),
+            _ => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, null)
+        };
+
+    /// <summary>Where the job reports to, or null. Fails like `RequestOf`.</summary>
+    public JobWebhook? WebhookOf(Job job) =>
+        job.Kind switch
+        {
+            JobKind.Batch => Open<BatchRequest>(job).Webhook,
+            JobKind.Crawl => Open<CrawlRequest>(job).Webhook,
             _ => throw new ArgumentOutOfRangeException(nameof(job), job.Kind, null)
         };
 

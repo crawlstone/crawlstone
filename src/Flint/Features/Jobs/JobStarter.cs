@@ -3,6 +3,7 @@ using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Events;
 using Flint.Features.Jobs.Requests;
 using Flint.Features.Jobs.Running;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Scraping.Requests;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
@@ -16,23 +17,25 @@ namespace Flint.Features.Jobs;
 /// hold secrets, which a queue would store in clear.
 /// </summary>
 public sealed class JobStarter(
-    JobChanges changes, JobRequests requests, RequestLog log, Ids ids, TimeProvider time)
+    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, RequestLog log, Ids ids, TimeProvider time)
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
 
     /// <summary>Starts a batch, or finds the one the same caller started under this key.</summary>
     public Task<JobReference> StartBatchAsync(
-        BatchRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken) =>
+        BatchRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
+        JobFacade facade = JobFacade.Native) =>
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
             BatchRules.Check(request);
 
             var urls = BatchUrls.Of(request.Urls);
-            var started = requests.Seal(request, urls, caller.KeyId);
+            var started = requests.Seal(request, urls, caller.KeyId, facade);
             if (urls.Pages is [var first, ..]) entry.Describe(first.Url, started.Request.GetRawText());
             if (!request.IgnoreInvalidUrls) urls.EnsureValid();
+            await EnsureAllowedAsync(request.Webhook, cancellationToken);
 
-            var batch = new NewJob(ids.New(), started, urls.Pages, caller.Name);
+            var batch = new NewJob(ids.New(), started, urls.Pages, request.Webhook, caller.Name);
             var job = await StartAsync(batch, FingerprintOf(request, batch, caller, key), cancellationToken);
             entry.Succeed([]);
 
@@ -44,7 +47,8 @@ public sealed class JobStarter(
 
     /// <summary>Starts a crawl, or finds the one the same caller started under this key.</summary>
     public Task<JobReference> StartCrawlAsync(
-        CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken) =>
+        CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
+        JobFacade facade = JobFacade.Native) =>
         log.RecordAsync(RequestKind.Crawl, caller, async entry =>
         {
             var crawl = request with
@@ -54,16 +58,23 @@ public sealed class JobStarter(
 
             CrawlRules.Check(crawl);
 
-            var started = requests.Seal(crawl, caller.KeyId);
+            var started = requests.Seal(crawl, caller.KeyId, facade);
             entry.Describe(crawl.Url, started.Request.GetRawText());
+            await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
 
             var start = new JobAddress(crawl.Url, CrawlAddress.KeyOf(crawl.Url, crawl));
-            var job = new NewJob(ids.New(), started, [start], caller.Name);
+            var job = new NewJob(ids.New(), started, [start], crawl.Webhook, caller.Name);
             var reference = await StartAsync(job, FingerprintOf(request, job, caller, key), cancellationToken);
             entry.Succeed([]);
 
             return reference;
         });
+
+    // Each delivery is checked again as it dials; this tells the caller now
+    private async Task EnsureAllowedAsync(JobWebhook? webhook, CancellationToken cancellationToken)
+    {
+        if (webhook is not null) await webhooks.EnsureAllowedAsync(webhook.Url, cancellationToken);
+    }
 
     private async Task<JobReference> StartAsync(
         NewJob job, JobStartFingerprint? fingerprint, CancellationToken cancellationToken)
@@ -74,6 +85,7 @@ public sealed class JobStarter(
 
         var change = changes.Start(session, job.Id);
         session.Events.StartStream<Job>(job.Id, job.Event);
+        if (job.Webhook is { } webhook) change.ReportTo(webhook);
 
         foreach (var (index, page) in job.Pages.Index())
         {
@@ -140,6 +152,7 @@ public sealed class JobStarter(
         Guid Id,
         JobStarted Event,
         IReadOnlyList<JobAddress> Pages,
+        JobWebhook? Webhook,
         string StartedBy
     );
 }

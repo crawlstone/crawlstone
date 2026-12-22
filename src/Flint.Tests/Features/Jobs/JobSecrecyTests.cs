@@ -1,7 +1,10 @@
 using Flint.Features.Fetching;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Features.Proxies.Support;
+using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Flint.Tests.Features.Jobs;
@@ -36,5 +39,28 @@ public class JobSecrecyTests(JobsFixture fixture) : JobsTestBase(fixture)
         rows.Should().BeEmpty();
         site.Visits.Should().HaveCount(2);
         site.Visits.Should().OnlyContain(visit => visit.Request.Headers["Authorization"] == Job.Secret);
+    }
+
+    [Fact]
+    public async Task Given_A_Webhook_Whose_Address_And_Header_Are_Secret_No_Table_And_No_Span_Holds_Them()
+    {
+        // Arrange
+        var receiver = new WebhookReceiver(Fixture.Site.NewHost(), $"/{Job.Secret}");
+        receiver.Answer = SiteAnswers.InTurn(SiteAnswers.Status(500), SiteAnswers.Status(200));
+        var signing = Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.SigningSecret;
+        var webhook = receiver.Webhook with
+        {
+            Headers = new Dictionary<string, string> { ["Authorization"] = Job.Secret }
+        };
+
+        // Act
+        var id = await StartAsync(OneByOne(webhook, NewSite().Url("/a")));
+        await WaitForDeliveriesAsync(id, all => all.Count == 3 && all.All(delivery => delivery.Tries > 0));
+        var rows = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [Job.Secret, signing], Ct);
+
+        // Assert
+        rows.Should().BeEmpty();
+        Fixture.Spans.Names.Should().Contain("job.webhook");
+        Fixture.Spans.Texts.Should().NotContain(text => text.Contains(Job.Secret, StringComparison.Ordinal));
     }
 }
