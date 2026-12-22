@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Flint.Features.Content;
 using Flint.Tests.Features.Content.Support;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Content;
 
@@ -102,6 +103,6 @@ public partial class LargePageTests : UnitTestBase
     private static partial Regex Mark();
 
     private static Task<PageContent> ReadAsync(string html) =>
-        ContentReaders.New(TimeProvider.System)
+        ContentReaders.New(new FakeTimeProvider())
             .ReadAsync(ContentSources.Html(html), new ContentOptions(), ContentSources.CleanedParts, Ct);
 }

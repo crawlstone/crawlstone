@@ -3,14 +3,19 @@ using Flint.Tests.Features.Content.Support;
 
 namespace Flint.Tests.Features.Content;
 
-// Work grows with the page and no faster (R5-12): counted in memory where a page would make more of itself, and
-// against the reader's own 30 s where a search from each element took minutes
+// Work grows with the page and no faster (R5-12): counted in memory where a page would make more of itself, and in the
+// processor time of this thread where a search from each element took minutes, so a busy machine changes nothing
 public class HostileInputTests : UnitTestBase
 {
-    private const int Small = 2_000;
+    private const int Small = 1_000;
 
     // Four times the page may cost four times as much; what every read costs and the garbage of buffers are the rest
     private const double Growth = 5.5;
+
+    // A search from each element makes it sixteen; the garbage of a large page costs a little more than that of a small
+    private const double WorkGrowth = 9;
+
+    private const double DepthGrowth = 2.5;
 
     private const long Little = 1_500_000_000;
 
@@ -92,39 +97,67 @@ public class HostileInputTests : UnitTestBase
         allocated.Should().BeLessThan(Little);
     }
 
-    // Each of these ran for more than 30 s, some for minutes in a library that takes no token
+    // Each of these took minutes, some in a library that takes no token: a search from each element through the others
     [Theory]
-    [InlineData("", "<iframe src=a></iframe><p>a</p>", 30_000)]
-    [InlineData("<video>", "<i></i><b>x</b>", 40_000)]
-    [InlineData("<picture>", "<img alt=a>", 60_000)]
-    [InlineData("<noscript>", "<", 2_000_000)]
-    [InlineData("<table><tr><td>a</td><td>" + Blank, "<p></p>", 200_000)]
-    public async Task Given_Countless_Neighbours_They_Are_Read_In_Time(string start, string unit, int count)
+    [InlineData("", "<iframe src=a></iframe><p>a</p>", 5_000)]
+    [InlineData("<video>", "<i></i><b>x</b>", 5_000)]
+    [InlineData("<picture>", "<img alt=a>", 10_000)]
+    [InlineData("<noscript>", "<", 250_000)]
+    [InlineData("<table><tr><td>a</td><td>" + Blank, "<p></p>", 10_000)]
+    [InlineData("<ul>", "<li><i>w</i></li>", 10_000)]
+    [InlineData("<ol>", "<li><b>1.</b>w</li>", 5_000)]
+    [InlineData("", "<a href=/a> w </a>", 5_000)]
+    [InlineData("<p>", "<span class=a>w</span><span class=b>W</span>", 5_000)]
+    [InlineData("", "<i aria-hidden=true>1</i><i class=sr-only>one</i>", 5_000)]
+    [InlineData("<div hidden id=S:0>", "<template id=B:0></template><!--$-->w", 5_000)]
+    public void Given_Four_Times_The_Page_Reading_It_Takes_Four_Times_The_Work(string start, string unit, int count)
     {
+        // Arrange
+        var opening = start.Replace(Blank, new string(' ', 1_000_000));
+
         // Act
-        var content = await ReadAsync(start.Replace(Blank, new string(' ', 1_000_000)) + Repeated(unit, count));
+        var growth = GrowthOf(opening + Repeated(unit, count), opening + Repeated(unit, 4 * count), WorkGrowth);
 
         // Assert
-        content.Markdown.Should().NotBeNull();
-    }
-
-    [Theory]
-    [InlineData("<h1><div>", 200, 1_000_000)]
-    [InlineData("<a href=x><table><td>", 120, 1_000_000)]
-    [InlineData("<pre><div>", 240, 1_000_000)]
-    [InlineData("<main>", 480, 1_000_000)]
-    public async Task Given_A_Megabyte_Of_Text_Below_Hundreds_Of_Elements_It_Is_Read_In_Time(
-        string start, int levels, int characters)
-    {
-        // Act
-        var content = await ReadAsync(Repeated(start, levels) + new string('w', characters));
-
-        // Assert
-        content.Markdown.Should().NotBeNull();
+        growth.Should().BeLessThan(WorkGrowth);
     }
 
     [Fact]
-    public async Task Given_Countless_Late_Parts_Inside_Each_Other_They_Are_Read()
+    public void Given_Four_Times_The_Attributes_An_Element_Takes_Four_Times_The_Work()
+    {
+        // Act
+        var growth = GrowthOf(PageOf(attributes: 25_000), PageOf(attributes: 100_000), WorkGrowth);
+
+        // Assert
+        growth.Should().BeLessThan(WorkGrowth);
+
+        static string PageOf(int attributes)
+        {
+            var names = string.Join(' ', Enumerable.Range(0, attributes).Select(number => "a" + number));
+            return $"<div {names}>" + Repeated("<p hidden>a</p>", 2_000);
+        }
+    }
+
+    // The same text, and four times the elements around it: whoever reads it again for each of them takes that much longer
+    [Theory]
+    [InlineData("<h1><div>", 50)]
+    [InlineData("<a href=x><table><td>", 30)]
+    [InlineData("<pre><div>", 60)]
+    [InlineData("<main>", 120)]
+    public void Given_Four_Times_The_Elements_Around_A_Text_It_Takes_Little_More_Work(string start, int levels)
+    {
+        // Arrange
+        var text = new string('w', 500_000);
+
+        // Act
+        var growth = GrowthOf(Repeated(start, levels) + text, Repeated(start, 4 * levels) + text, DepthGrowth);
+
+        // Assert
+        growth.Should().BeLessThan(DepthGrowth);
+    }
+
+    [Fact]
+    public void Given_Countless_Late_Parts_Inside_Each_Other_They_Are_Read()
     {
         // Arrange
         var parts = Enumerable
@@ -132,7 +165,7 @@ public class HostileInputTests : UnitTestBase
             .Select(number => $"<div hidden id=S:{number:x}>w <template id=B:{number + 1:x}></template></div>");
 
         // Act
-        var content = await ReadAsync("<p>a</p><template id=B:0></template>" + string.Concat(parts));
+        var content = Read("<p>a</p><template id=B:0></template>" + string.Concat(parts));
 
         // Assert
         content.Markdown!.Split('w').Should().HaveCount(50_001);
@@ -159,26 +192,16 @@ public class HostileInputTests : UnitTestBase
     [InlineData("<img>")]
     [InlineData("<button>a</button>")]
     [InlineData("<video></video>")]
-    public async Task Given_Many_Elements_At_The_Deepest_Level_They_Are_Read_In_Time(string unit)
-    {
-        // Act
-        var content = await ReadAsync(Repeated("<div>", 500) + Repeated(unit, 30_000));
-
-        // Assert
-        content.Markdown.Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Given_An_Element_Of_Countless_Attributes_It_Is_Read_In_Time()
+    public void Given_Many_Elements_Four_Times_As_Deep_They_Take_Little_More_Work(string unit)
     {
         // Arrange
-        var attributes = string.Join(' ', Enumerable.Range(0, 200_000).Select(number => "a" + number));
+        var units = Repeated(unit, 10_000);
 
         // Act
-        var content = await ReadAsync($"<div {attributes}>" + Repeated("<p hidden>a</p>", 20_000));
+        var growth = GrowthOf(Repeated("<div>", 125) + units, Repeated("<div>", 500) + units, DepthGrowth);
 
         // Assert
-        content.Markdown.Should().NotBeNull();
+        growth.Should().BeLessThan(DepthGrowth);
     }
 
     private static string Repeated(string unit, int count) => string.Concat(Enumerable.Repeat(unit, count));
@@ -193,8 +216,27 @@ public class HostileInputTests : UnitTestBase
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
-    // The reader's own limit fails the test, long before a search from each element would be through
-    private static Task<PageContent> ReadAsync(string html) =>
-        ContentReaders.New(TimeProvider.System)
-            .ReadAsync(ContentSources.Html(html), new ContentOptions(), ContentSources.CleanedParts, Ct);
+    private static PageContent Read(string html) =>
+        HtmlContent.Read(
+            ContentSources.Html(""),
+            html,
+            new ContentRequest(new ContentOptions(), ContentSources.CleanedParts),
+            new PageBudget(Ct));
+
+    // How many times the work of the first page the second takes. What else the machine does can only add to it, so the
+    // least of three counts
+    private static double GrowthOf(string small, string large, double enough)
+    {
+        Read(small);
+        var least = double.MaxValue;
+
+        for (var attempt = 0; attempt < 3 && least >= enough; attempt++)
+        {
+            var first = ThreadWork.Of(() => Read(small));
+            var second = ThreadWork.Of(() => Read(large));
+            least = Math.Min(least, second / first);
+        }
+
+        return least;
+    }
 }
