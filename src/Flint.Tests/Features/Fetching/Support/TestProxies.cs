@@ -11,6 +11,10 @@ internal sealed class TestProxies : IEgressProxies
 
     private readonly ConcurrentQueue<(string Host, ProxyOutcome Outcome)> _reports = new();
 
+    private int _picks;
+
+    public int Picks => _picks;
+
     public void Add(string host, params Uri[] addresses) =>
         _ofHosts[host] = [.. addresses.Select(address => EgressProxies.At(address))];
 
@@ -20,8 +24,12 @@ internal sealed class TestProxies : IEgressProxies
     public ProxyUse UseFor(ProxyUse asked) => asked;
 
     public Task<EgressProxy?> PickAsync(
-        FetchRequest request, IReadOnlyList<EgressProxy> tried, CancellationToken cancellationToken) =>
-        Task.FromResult(_ofHosts.GetValueOrDefault(request.Url.Host, []).Except(tried).FirstOrDefault());
+        FetchRequest request, IReadOnlyList<EgressProxy> tried, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _picks);
+
+        return Task.FromResult(_ofHosts.GetValueOrDefault(request.Url.Host, []).Except(tried).FirstOrDefault());
+    }
 
     // Nobody asks how many run
     public IDisposable Enter(EgressProxy proxy) => new CancellationTokenSource();

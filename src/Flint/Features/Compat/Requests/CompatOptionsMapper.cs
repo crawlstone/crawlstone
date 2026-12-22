@@ -1,6 +1,7 @@
 using Flint.Features.Content;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping;
+using Flint.Features.Scraping.Requests;
 
 namespace Flint.Features.Compat.Requests;
 
@@ -13,16 +14,24 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
         var formats = NamedOption.ListOf("formats", sent.Formats);
         var actions = NamedOption.ListOf("actions", sent.Actions);
         var parsers = NamedOption.ListOf("parsers", sent.Parsers);
-        var proxy = await proxies.ChooseAsync(sent, site, cancellationToken);
+        var asked = CompatProxies.AskedFor(sent);
 
         var options = new ScrapeOptions
         {
             Formats = CompatFormats.Of(formats),
             Content = ContentOf(sent),
             Browser = BrowserOf(sent, CompatActions.Of(actions)),
-            Request = RequestOf(sent, proxy),
+            Request = RequestOf(sent, asked),
             Cache = CacheOf(sent),
             Documents = CompatParsers.Of(sent.Parsers is null ? null : parsers)
+        };
+
+        // Before any proxy is picked, so a request that is refused costs none
+        ScrapeRequestRules.Check(options.For(site));
+        var proxy = await proxies.ChooseAsync(sent, site, cancellationToken);
+        var chosen = options with
+        {
+            Request = options.Request with { Proxy = proxy }
         };
 
         var warnings = UnsupportedOptions
@@ -32,7 +41,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             .Distinct()
             .ToList();
 
-        return new MappedOptions(options, warnings);
+        return new MappedOptions(chosen, warnings);
     }
 
     private static ContentOptions ContentOf(CompatScrapeOptions sent)

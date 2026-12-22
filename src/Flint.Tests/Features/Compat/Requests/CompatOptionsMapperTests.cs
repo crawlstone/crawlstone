@@ -196,6 +196,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "parsers": ["docx"] }""", "parsers[0]")]
     [InlineData("""{ "parsers": [{ "type": "pdf", "maxPages": "all" }] }""", "parsers[0].maxPages")]
     [InlineData("""{ "actions": [{ "type": "hover" }] }""", "actions[0]")]
+    [InlineData("""{ "actions": ["screenshot"] }""", "actions[0]")]
     [InlineData("""{ "actions": [{ "type": "click", "selector": "a" }, { "type": "click" }] }""", "actions[1]")]
     public async Task Given_A_Value_That_Cannot_Be_Read_The_Refusal_Names_The_Field(string sent, string field)
     {
@@ -297,6 +298,19 @@ public class CompatOptionsMapperTests : UnitTestBase
         // Assert
         options.Request.Proxy.Should().Be(ProxyUse.Auto);
         warnings.Should().Equal($"There is no working proxy, so `proxy: {proxy}` was treated as `auto`.");
+    }
+
+    [Theory]
+    [InlineData("""{ "proxy": "enhanced", "timeout": 1 }""")]
+    [InlineData("""{ "proxy": "stealth", "headers": { "Host": "example.com" } }""")]
+    public async Task Given_A_Request_That_Is_Refused_No_Proxy_Is_Picked(string sent)
+    {
+        // Act
+        var refusal = await _mapping.RefusalOfAsync(sent, Ct);
+
+        // Assert
+        refusal!.Code.Should().Be(ErrorCode.InvalidRequest);
+        _mapping.Proxies.Picks.Should().Be(0);
     }
 
     [Fact]

@@ -7,16 +7,20 @@ internal sealed class CompatProxies(IEgressProxies proxies)
 {
     private const string Field = "proxy";
 
-    public async Task<ProxyUse> ChooseAsync(
-        CompatScrapeOptions sent, Uri site, CancellationToken cancellationToken) =>
+    /// <summary>What was asked for, before it is known whether there is a proxy to serve it.</summary>
+    public static ProxyUse AskedFor(CompatScrapeOptions sent) =>
         sent.Proxy switch
         {
-            null or "auto" => ProxyUse.Auto,
+            null or "auto" or "enhanced" or "stealth" => ProxyUse.Auto,
             "basic" => ProxyUse.Never,
-            "enhanced" or "stealth" when await HasProxyAsync(sent, site, cancellationToken) => ProxyUse.Always,
-            "enhanced" or "stealth" => ProxyUse.Auto,
             _ => throw CompatRefusals.Of(Field, "`proxy` must be `basic`, `enhanced` or `auto`.")
         };
+
+    public async Task<ProxyUse> ChooseAsync(
+        CompatScrapeOptions sent, Uri site, CancellationToken cancellationToken) =>
+        sent.Proxy is "enhanced" or "stealth" && await HasProxyAsync(sent, site, cancellationToken)
+            ? ProxyUse.Always
+            : AskedFor(sent);
 
     public static IEnumerable<string> WarningsOf(CompatScrapeOptions sent, ProxyUse chosen) =>
         sent.Proxy is "enhanced" or "stealth" && chosen is ProxyUse.Auto
