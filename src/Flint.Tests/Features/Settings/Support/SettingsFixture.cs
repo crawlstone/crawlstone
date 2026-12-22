@@ -1,3 +1,4 @@
+using Flint.Features.Settings;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Settings;
@@ -14,6 +15,9 @@ namespace Flint.Tests.Features.Settings.Support;
 // Two instances on one database that know the sample settings, and more of them for a test that watches one start
 public sealed class SettingsFixture(PostgresServer server) : FixtureBase(server)
 {
+    // The heartbeat reloads too, which would hide a lost notification and a missing poll
+    public static readonly TimeSpan NoHeartbeat = TimeSpan.FromHours(1);
+
     public IAlbaHost Other { get; private set; } = null!;
 
     public override async ValueTask InitializeAsync()
@@ -50,6 +54,7 @@ public sealed class SettingsFixture(PostgresServer server) : FixtureBase(server)
     {
         services.AddRuntimeSettings(typeof(SampleOptions).Assembly);
         services.AddSingleton<IValidateOptions<SampleOptions>, SampleOptionsValidation>();
+        services.Configure<SettingsWatcherOptions>(options => options.Heartbeat = NoHeartbeat);
     }
 
     public override async ValueTask DisposeAsync()

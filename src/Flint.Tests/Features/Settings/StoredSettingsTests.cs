@@ -96,7 +96,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         var reloaded = new TaskCompletionSource();
 
         // Act
-        var listening = storage.ListenAsync(ReloadAsync, SettingsWatcher.Heartbeat, stopping.Token);
+        var listening = storage.ListenAsync(ReloadAsync, SettingsFixture.NoHeartbeat, stopping.Token);
         await reloaded.Task.WaitAsync(Ct);
         await stopping.CancelAsync();
 
@@ -120,7 +120,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         var calls = 0;
 
         // Act
-        var listening = storage.ListenAsync(ReloadAsync, SettingsWatcher.Heartbeat, stopping.Token);
+        var listening = storage.ListenAsync(ReloadAsync, SettingsFixture.NoHeartbeat, stopping.Token);
         await heard.Task.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         await stopping.CancelAsync();
 

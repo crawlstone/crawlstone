@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+
 namespace Flint.Features.Settings;
 
 /// <summary>
@@ -5,14 +7,14 @@ namespace Flint.Features.Settings;
 /// changes of every instance.
 /// </summary>
 public sealed class SettingsWatcher(
-    SettingsStorage storage, StoredSettings settings, TimeProvider time, ILogger<SettingsWatcher> logger)
-    : BackgroundService, IHostedLifecycleService
+    SettingsStorage storage,
+    StoredSettings settings,
+    IOptions<SettingsWatcherOptions> options,
+    TimeProvider time,
+    ILogger<SettingsWatcher> logger) : BackgroundService, IHostedLifecycleService
 {
     // How late a change can be when its notification was lost
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
-
-    // How long the listening connection may stay silent before it is checked, in real time
-    public static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(30);
 
     public static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
 
@@ -40,7 +42,8 @@ public sealed class SettingsWatcher(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await TryAsync(() => storage.ListenAsync(ReloadAsync, Heartbeat, stoppingToken), stoppingToken);
+            await TryAsync(
+                () => storage.ListenAsync(ReloadAsync, options.Value.Heartbeat, stoppingToken), stoppingToken);
             await WaitAsync(ReconnectDelay, stoppingToken);
         }
     }
