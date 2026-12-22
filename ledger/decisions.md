@@ -1024,3 +1024,11 @@ open and nobody owned:
 
 - `reports/S29B-2.md`: **O1 and O4 → S28E, first** (told already). O5 is owner call 18. O2 (credits count lower than Firecrawl's) and O3 (the SDK hides the
   warnings of search and map) stay as they are; O2 is an owner call.
+
+## S30A landed (2026-12-22, 21:55 UTC)
+
+- Confirmed: its deviations and the rehearsal with a real Authentik; HO-1 is fixed. Its list "For S30" stands in `reports/S30A.md`.
+- **HO-2 → F23.** `--seed-demo=true` as the last switch ends Flint with code 1 and no word.
+- **Flakes → S28C,** red once beside a second stack: `LiveTableTests.Given_An_Update_During_A_Read_The_Rows_Get_Another`,
+  `ProxyLoginsTests.Given_A_Yes_While_The_Tunnel_Is_Tried_The_Password_Is_Sent_And_The_Page_Comes`.
+- S28C-4 and S28C-5: D20, D72 and the tests that measured the clock are closed. Owner calls 36 to 38 are new.

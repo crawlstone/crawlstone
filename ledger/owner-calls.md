@@ -17,7 +17,7 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 11 | Proxies that take only Digest passwords don't work for plain-http pages | Basic only, as tunnels always were | say so if a proxy seller needs Digest |
 | 12 | What a webhook tells | a cancelled job sends nothing, a native page event has no content, a new signing secret counts at once without an overlap | say which of the three should differ |
 | 13 | The 32 senders of webhooks are shared per job, not per key, so one key with hundreds of jobs and a slow receiver delays the others by minutes | left so | ask for a limit per key |
-| 14 | Branches `slice/S99` (a probe), `slice/S15`, `slice/S23`, `slice/S26` on origin | left: agents may push but not delete a branch here | delete them on GitHub once those slices are landed |
+| 14 | All `slice/...` branches on origin, about 20 (`slice/S99` was a probe) | left: agents may push but not delete a branch here | delete them on GitHub once those slices are landed |
 | 15 | A search whose hits are scraped with a caller's `Authorization` or `Cookie` header | refused with a 400, since the headers would go to every site found (S20 builds it) | say so if a client needs them; other headers pass |
 | 16 | Should the dashboard issue keys with an end date? | no, as the plan has only name and limit; the model knows one | say so, and the dialog gets the field |
 | 17 | Remove many proxies at once, for example all dead ones after an import | no, one by one, as planned | say so, and the page gets it |
@@ -39,3 +39,6 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 33 | A finished page of one sentence with a script takes 5 s | it waits, since only its words tell it from "Loading" | lower `MaxSettleMs` |
 | 34 | Look-alike domains in search hits (`xn--80ak6aa92e.com` reads like apple.com) | shown in Unicode, as planned | say so, and they stay in punycode |
 | 35 | Jobs, their events and Wolverine's dead letters are never deleted; their page results are | kept | say how long they should stay |
+| 36 | Credits count lower than Firecrawl's (search 1 instead of 2 per 10 hits, a PDF 1 instead of 1 per page), so Outreach's budget of 300 per run lets more through | left so (D110) | lower `WebCreditsPerRun`, or ask for Firecrawl's counting |
+| 37 | Who signs out of Flint is signed in again at once with Authentik's default invalidation flow | step 1 of `docs/plan/HANDOVER.md` names the flow that ends the session | choose the flow in Authentik |
+| 38 | A proxy whose test can't tell, because the test page is down, is owed no further test | left so | say so if it should be tried again |
