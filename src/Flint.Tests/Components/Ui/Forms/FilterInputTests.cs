@@ -84,6 +84,73 @@ public class FilterInputTests : FormsTestBase
         _handedOn.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Given_The_Field_Is_Left_Before_The_Typing_Paused_The_Text_Is_Handed_On_At_Once_And_Once()
+    {
+        // Arrange
+        var cut = RenderField();
+        var typing = cut.Find("input").InputAsync("sta");
+
+        // Act
+        await cut.Find("input").FocusOutAsync();
+        var handedOnLeaving = _handedOn.ToList();
+        await cut.InvokeAsync(() => _time.Advance(Pause));
+        await typing;
+
+        // Assert
+        handedOnLeaving.Should().Equal("sta");
+        _handedOn.Should().Equal("sta");
+    }
+
+    [Fact]
+    public async Task Given_The_Field_Is_Left_Without_New_Typing_Nothing_Is_Handed_On()
+    {
+        // Arrange
+        var cut = RenderField("docs");
+
+        // Act
+        await cut.Find("input").FocusOutAsync();
+
+        // Assert
+        _handedOn.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Clear_Right_After_Typing_The_Field_Empties_And_The_Text_Never_Comes_Back()
+    {
+        // Arrange
+        var cut = RenderField();
+        var typing = cut.Find("input").InputAsync("sta");
+        await cut.Find("input").FocusOutAsync();
+        cut.Render(parameters => parameters.Add(x => x.Value, "sta"));
+
+        // Act
+        cut.Render(parameters => parameters.Add(x => x.Value, null));
+        await cut.InvokeAsync(() => _time.Advance(Pause));
+        await typing;
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().BeNullOrEmpty();
+        _handedOn.Should().Equal("sta");
+    }
+
+    [Fact]
+    public async Task Given_A_Clear_That_Arrives_After_Newer_Typing_The_Typing_Stays()
+    {
+        // Arrange
+        var cut = RenderField("sta");
+        var typing = cut.Find("input").InputAsync("docs");
+
+        // Act
+        cut.Render(parameters => parameters.Add(x => x.Value, null));
+        await cut.InvokeAsync(() => _time.Advance(Pause));
+        await typing;
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be("docs");
+        _handedOn.Should().Equal("docs");
+    }
+
     private IRenderedComponent<FilterInput> RenderField(string? value = null) =>
         Render<FilterInput>(parameters => parameters
             .Add(x => x.Value, value)

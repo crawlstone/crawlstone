@@ -3,5 +3,6 @@
 <Input @attributes="AdditionalAttributes"
        Value="@_text"
        ValueChanged="TypeAsync"
+       @onfocusout="LeaveAsync"
        Type="InputType.Search"
        Placeholder="@Placeholder" />

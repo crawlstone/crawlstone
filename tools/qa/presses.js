@@ -52,7 +52,7 @@ async function watchedPage(browser, options = { viewport: { width: 1440, height:
 async function openPage(browser, line, path, ready) {
     const page = await watchedPage(browser);
     await page.goto(line.url + path);
-    await ready(page).waitFor({ timeout: 30000 });
+    await ready(page).waitFor({ timeout: 15000 });
     await settle(page, line);
     return page;
 }

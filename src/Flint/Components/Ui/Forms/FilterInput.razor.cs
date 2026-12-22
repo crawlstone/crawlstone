@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Components;
 namespace Flint.Components.Ui.Forms;
 
 /// <summary>
-/// The search field of a list filtered by what its URL or query holds. It hands the text on once the typing pauses,
-/// and a value coming back to it never overwrites newer typing; any other new value, as a link sets it, shows.
+/// The search field of a list filtered by what its URL or query holds. It hands the text on once the typing pauses or
+/// the field is left, so whatever is pressed next comes after it. A value coming back to it never overwrites newer
+/// typing, nor does a clear pressed before it; any other new value, as a link sets it, shows.
 /// Further attributes land on the input.
 /// </summary>
 public partial class FilterInput
@@ -15,6 +16,9 @@ public partial class FilterInput
     private readonly Queue<string?> _unanswered = [];
 
     private CancellationTokenSource? _pause;
+
+    // Until the typing paused, and after the last key only
+    private bool _typing;
 
     private string? _text;
 
@@ -46,7 +50,10 @@ public partial class FilterInput
         _seen = value;
         if (TryAnswer(value)) return;
 
-        _pause?.Cancel();
+        // Leaving the field hands its text on, so a clear pressed before this typing is only arriving now
+        if (value is null && _typing) return;
+
+        StopPause();
         _unanswered.Clear();
         _text = value;
     }
@@ -66,9 +73,20 @@ public partial class FilterInput
     private async Task TypeAsync(string? text)
     {
         _text = text;
-        if (!await PausedAsync()) return;
+        if (await PausedAsync()) await HandOnAsync();
+    }
 
-        var value = NullIfEmpty(text);
+    private async Task LeaveAsync()
+    {
+        if (!_typing) return;
+
+        StopPause();
+        await HandOnAsync();
+    }
+
+    private async Task HandOnAsync()
+    {
+        var value = NullIfEmpty(_text);
         if (value == Held) return;
 
         _unanswered.Enqueue(value);
@@ -78,8 +96,8 @@ public partial class FilterInput
     // False once something newer, a key or a value from outside, took the text's place
     private async Task<bool> PausedAsync()
     {
-        _pause?.Cancel();
-        _pause?.Dispose();
+        StopPause();
+        _typing = true;
         var pause = _pause = new CancellationTokenSource();
         var token = pause.Token;
 
@@ -87,7 +105,18 @@ public partial class FilterInput
             ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext;
         await Task.Delay(TypingPause, Time, token).ConfigureAwait(Quietly);
 
-        return !token.IsCancellationRequested;
+        if (token.IsCancellationRequested) return false;
+
+        _typing = false;
+        return true;
+    }
+
+    private void StopPause()
+    {
+        _typing = false;
+        _pause?.Cancel();
+        _pause?.Dispose();
+        _pause = null;
     }
 
     private static string? NullIfEmpty(string? value) =>
@@ -95,9 +124,5 @@ public partial class FilterInput
             ? null
             : value;
 
-    public void Dispose()
-    {
-        _pause?.Cancel();
-        _pause?.Dispose();
-    }
+    public void Dispose() => StopPause();
 }
