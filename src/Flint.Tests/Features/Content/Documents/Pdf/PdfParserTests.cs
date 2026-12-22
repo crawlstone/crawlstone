@@ -96,7 +96,7 @@ public class PdfParserTests : UnitTestBase
     [Theory]
     [InlineData("The installa-", "tion of it takes a day or two", "The installation of it takes a day or two\n")]
     [InlineData("A self-made plan is a self-", "made plan and nothing more", "A self-made plan is a self-made plan and nothing more\n")]
-    [InlineData("A sequence is aligned: the sequence-", "aligned one", "A sequence is aligned: the sequence-aligned one\n")]
+    [InlineData("Data that is well formed is well-", "formed", "Data that is well formed is well-formed\n")]
     [InlineData("It is the state-of-the-", "art of pumps", "It is the state-of-the-art of pumps\n")]
     [InlineData("See example.test/uri-", "schemes for it", "See example.test/uri-schemes for it\n")]
     [InlineData("All of the pages 10-", "20 are about the pump", "All of the pages 10-20 are about the pump\n")]

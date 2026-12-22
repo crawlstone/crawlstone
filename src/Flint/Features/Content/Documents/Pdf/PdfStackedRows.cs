@@ -1,0 +1,42 @@
+namespace Flint.Features.Content.Documents.Pdf;
+
+// Rows of figures that share one ruled row, since the table has a rule after every third of them or so
+public static class PdfStackedRows
+{
+    private const string Figures = "0123456789.,$€£%()+-–−* ";
+
+    // A single one may have its spread below it
+    private const int MinColumns = 2;
+
+    // In sizes of the font
+    private const double MaxShift = 0.4;
+
+    /// <summary>The rows a ruled row holds, which is itself unless its name and its figures stand line by line.</summary>
+    public static IEnumerable<IReadOnlyList<IReadOnlyList<PdfLine>>> Of(IReadOnlyList<IReadOnlyList<PdfLine>> row)
+    {
+        var names = row[0];
+        var figures = row
+            .Skip(1)
+            .Where(cell => cell.Count > 0)
+            .ToList();
+        var isStacked = names.Count > 1
+            && figures.Count >= MinColumns
+            && figures.All(cell => cell.Count == names.Count && AreFigures(cell, names));
+        if (!isStacked) return [row];
+
+        return Enumerable
+            .Range(0, names.Count)
+            .Select(line => (IReadOnlyList<IReadOnlyList<PdfLine>>)[.. row.Select(cell => LineOf(cell, line))]);
+    }
+
+    private static bool AreFigures(IReadOnlyList<PdfLine> cell, IReadOnlyList<PdfLine> names) =>
+        cell
+            .Zip(names)
+            .All(pair => pair.First.Text.All(Figures.Contains)
+                && Math.Abs(pair.First.Baseline - pair.Second.Baseline) < MaxShift * pair.Second.Size);
+
+    private static IReadOnlyList<PdfLine> LineOf(IReadOnlyList<PdfLine> cell, int line) =>
+        cell.Count > 0
+            ? [cell[line]]
+            : [];
+}

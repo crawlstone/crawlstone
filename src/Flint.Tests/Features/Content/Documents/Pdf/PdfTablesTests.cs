@@ -73,5 +73,52 @@ public class PdfTablesTests : UnitTestBase
         document.Words.Should().BeEquivalentTo(pdf.Words);
     }
 
+    [Fact]
+    public void Given_Figures_In_Rows_Without_Rules_Between_Or_Beside_Them_Each_Row_Stands_For_Itself()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Rule(100, 72, 472).Rule(120, 72, 472).Rule(160, 72, 472).Rule(200, 72, 472)
+            .Stroke(172, 100, 200).Stroke(272, 100, 200).Stroke(372, 100, 200)
+            .Line("Part", 114, 78).Line("small", 114, 178).Line("large", 114, 278).Line("both", 114, 378)
+            .Line("Motor", 134, 78).Line("120", 134, 178).Line("180", 134, 278).Line("$300", 134, 378)
+            .Line("Wheel", 152, 78).Line("35", 152, 178).Line("45", 152, 278).Line("80", 152, 378)
+            .Line("Valve", 174, 78).Line("7", 174, 178).Line("8", 174, 278).Line("15", 174, 378)
+            .Line("Box", 192, 78).Line("1", 192, 178).Line("2", 192, 278).Line("3", 192, 378);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Be(
+            """
+            | Part | small | large | both |
+            | --- | --- | --- | --- |
+            | Motor | 120 | 180 | $300 |
+            | Wheel | 35 | 45 | 80 |
+            | Valve | 7 | 8 | 15 |
+            | Box | 1 | 2 | 3 |
+
+            """);
+    }
+
+    [Fact]
+    public void Given_Text_On_More_Than_One_Line_In_Each_Cell_The_Row_Stays_One()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Box(72, 100, 222, 120).Box(222, 100, 372, 120)
+            .Box(72, 120, 222, 160).Box(222, 120, 372, 160)
+            .Line("Part", 114, 78).Line("Use", 114, 228)
+            .Line("The motor of", 134, 78).Line("turns the wheel", 134, 228)
+            .Line("the pump", 152, 78).Line("on the roof", 152, 228);
+
+        // Act
+        var document = Parse(pdf);
+
+        // Assert
+        document.Markdown.Should().Contain("| The motor of the pump | turns the wheel on the roof |");
+    }
+
     private static ParsedDocument Parse(PdfSources pdf) => PdfParser.Parse(pdf.Build(), int.MaxValue);
 }

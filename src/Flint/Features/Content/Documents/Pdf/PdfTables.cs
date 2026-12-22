@@ -21,6 +21,24 @@ public static class PdfTables
         var rulings = PdfRulings.Of(page);
         if (rulings.Count is < 4 or > MaxRulings) return [];
 
+        var tables = TablesOf(page, rulings);
+        var sides = tables
+            .SelectMany(table => PdfOpenSides.Of(table.BoundingBox, rulings))
+            .ToList();
+
+        // One that is none with its sides closed is taken as it is
+        if (sides.Count > 0) tables = [.. TablesOf(page, [.. rulings, .. sides]), .. tables];
+
+        return
+        [
+            .. tables
+                .Select(table => Taken(table, words))
+                .OfType<PdfTable>()
+        ];
+    }
+
+    private static List<Table> TablesOf(Page page, List<Ruling> rulings)
+    {
         // Without its text, which the words of the page stand for
         var area = new PageArea(
             page.CropBox.Bounds, 0, page.Number, page, [], rulings, 1, 1, new RectangleSpatialIndex<TextElement>());
@@ -30,8 +48,6 @@ public static class PdfTables
             .. Ruled
                 .Extract(area)
                 .Where(table => table.RowCount > 1 && table.ColumnCount > 1)
-                .Select(table => Taken(table, words))
-                .OfType<PdfTable>()
         ];
     }
 
@@ -62,9 +78,12 @@ public static class PdfTables
         var taken = held.SelectMany(cell => cell);
         words.RemoveAll(new HashSet<PdfWord>(taken, ReferenceEqualityComparer.Instance).Contains);
 
-        return new PdfTable(
-            table.BoundingBox.Top,
-            [.. rows.Order().Select(row => LinesOf(row, columns.Order(), held))]);
+        var lines = rows
+            .Order()
+            .Select(row => LinesOf(row, columns.Order(), held))
+            .ToList();
+
+        return new PdfTable(table.BoundingBox.Top, [lines[0], .. lines.Skip(1).SelectMany(PdfStackedRows.Of)]);
     }
 
     // A cell that goes on below or to the right stands once, where it starts
