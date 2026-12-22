@@ -44,7 +44,8 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
 | S19 | Webhooks | 40 §8 | F:Jobs | F8 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
-| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed) |
+| S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed), reviewed |
+| F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | |
 | S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |

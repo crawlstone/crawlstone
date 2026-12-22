@@ -580,3 +580,20 @@ For fix slice F9 (risky; strong, high), which also takes RF3-4 and RF3-7 from S1
 - **D89 → S22 to S26.** Text filters kept in the address use `FilterInput`; new rows are counted against the ids shown, never by time; demo data is
   added with `services.AddDemoData<T>()`.
 - **D90 → S28.** Keyset paging compares a cursor of 100 ns with the database's microseconds; one row of the same microsecond could be skipped.
+
+## Review of S21 (2026-12-22)
+
+RS21-5 goes to S19, which owns F:Jobs; the others to escalation F10 (strong, high), before S22 and S23, which copy the pattern. Paths under
+`Features/Activity/`.
+
+- **RS21-1, high.** `Pages/RequestLogPage.razor.cs:175`: a live update never cancels a first page that is loading, and an empty result is reloaded
+  only when something new matches. Test: a held load and two updates; an empty filter under steady traffic.
+- **RS21-2.** Same file, `:167,187,196`: the count is reset when the new page lands, not only at the click.
+- **RS21-3.** `RequestLogReader.cs:42,91`, `ActivityRegistration.cs:34`: every query of the live path is bounded in time and rows, one count per tab at
+  a time (`LiveRefresh`), prefix filters and the common filters have an index. Shown with EXPLAIN on 100,000 entries.
+- **RS21-4.** Host tests for both notices (2 and 3 failed searches), the running jobs, and the time, type and reason filters.
+- **RS21-5 → S19.** The demo jobs move to an `IDemoData` of Features/Jobs, and Activity asks for running jobs through a contract of its own that
+  Jobs implements (`IRunningJobs`). This settles D81.
+- **RS21-6.** `:118`: loading until the provider is set, never "No requests" first.
+- **RS21-7.** `ActivityReader.cs:98`: failures are counted over the same 24 hours their link opens.
+- **RS21-8.** `ActivityReader.cs:30`: the shared cache is one reference.
