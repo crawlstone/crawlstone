@@ -946,3 +946,8 @@ bUnit tests hold, S26 lands without a third look.
 - **→ S28, small:** `NJsonSchema` is referenced and unused; `DurationOf` stands twice; "Check the search settings." repeats its heading; a progress
   contract in `IScraper` instead of `FetchWatch` reading spans, if it stays cheap.
 - Confirmed: the schema check of S13 instead of NJsonSchema, Markdig for the playground.
+
+## S23 landed (2026-12-22)
+
+D121 and UX23-13 are done, without an exemption in `FeatureLayerTests`. The note that holds a person on the page had no UX look: S28 looks at it when it
+builds D126.

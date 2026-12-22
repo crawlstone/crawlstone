@@ -36,3 +36,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S13:** settings `Llm:*` (`BaseUrl`, `ApiKey`, `Model`, limits, `Temperature`, `StructuredOutput`); package `NJsonSchema` unused so far.
 - **S20:** `POST /v2/map`. **S24:** page `/playground`; package Markdig 1.8.0 (BSD-2-Clause). **F17, S28A:** nothing to do.
 - **S27A:** `FLINT_MEMORY`, `FLINT_COMMAND_TIMEOUT`; at least 4 GB for Flint, 8 GB for the server; `docs/operations.md` leads through the deployment.
+- **S23:** pages `/settings`, `/settings/{section}`, `/audit-log`. No setting, table or package.
