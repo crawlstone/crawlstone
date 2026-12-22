@@ -48,6 +48,8 @@ internal sealed class PageVisit
 
     private readonly PageWork _work;
 
+    private readonly PageRefresh _refresh;
+
     private readonly LedNavigations _navigations;
 
     private readonly RequestHook _hook;
@@ -70,6 +72,7 @@ internal sealed class PageVisit
         _created = clock.Now;
         _work = new PageWork(session);
         _scripts = new PageScripts(session);
+        _refresh = new PageRefresh(_activity, _scripts, clock);
         _navigations = new LedNavigations(session, _scripts, way);
         Bounds = new ActionBounds(way);
         page.Crash += (_, _) => _crash.TrySetResult();
@@ -120,6 +123,8 @@ internal sealed class PageVisit
         await EnsureNoViewerAsync(Arrived());
         var start = _clock.Now;
         var hasSettled = await SettleAsync(cancellationToken);
+        if (await _refresh.FollowAsync(Arrived(), cancellationToken))
+            hasSettled = await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
         var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken);
 

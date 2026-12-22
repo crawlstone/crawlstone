@@ -11,11 +11,17 @@ internal static class MetaRefresh
     // A longer one is a page that reloads itself or a notice meant to be read
     private const int LongestSeconds = 5;
 
+    /// <summary>Longer than any refresh that is followed takes, and the page's own load ahead of it.</summary>
+    public static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(LongestSeconds + 3);
+
     /// <summary>The target of a refresh within five seconds, as the page wrote it, or null.</summary>
     public static string? Read(string html) =>
         HtmlOutline.Read(html).Refresh is { } content
-            ? TargetOf(content.AsSpan().Trim())
+            ? TargetIn(content)
             : null;
+
+    /// <summary>The same from the `content` of its element.</summary>
+    public static string? TargetIn(string content) => TargetOf(content.AsSpan().Trim());
 
     // `0; url=/next` in all the spellings browsers take, read by hand since a hostile one stalls a regular expression
     private static string? TargetOf(ReadOnlySpan<char> content)
