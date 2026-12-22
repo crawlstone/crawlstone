@@ -730,3 +730,13 @@ For escalation F13 (strong, xhigh), the first launch of the next session, after 
 - **RS19-7.** `PageActionsTests.cs:93`: two instances run the same page through `IPageRunner`, and the site sees one visit.
 - **RS19-8.** `Running/JobChange.cs:116`: a cancel also drops the events that still wait, so that cancelling stops calls to a wrong receiver.
 - **RS19-9.** Fairness between keys: owner call 13.
+
+## F12 hand-back, and the end of the session (2026-12-22)
+
+- **D106.** A script whose page left while it was still queued fails the scrape with 422, since a second run could send a form twice: confirmed.
+- **D107 → F13, first.** `WebhookLaneTests.Given_A_Job_Whose_Request_Can_Not_Be_Read_Its_Events_Are_Given_Up` is red in 3 of 5 runs alone, on main since S19:
+  `Delivered` for `GivenUp`. Perhaps the test's patch of the job is overwritten by a save still under way; not proven. Find out whether the
+  product can lose such a write as well.
+- **D108 → S28.** The orchestrator's whole suite on the landed F12, run in three parts at once beside `dotnet format`: 4,343 tests, 4 red. D107;
+  `LargePageTests` (D74) and `HostileInputTests` (`<pre>a</pre>`) at their 30 s limit, and one `EgressGatewayTests` case (502 for a GET that breaks
+  off). The last three were green alone (47 of 47, and 5 of 5 runs), so they depend on load.

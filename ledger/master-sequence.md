@@ -35,7 +35,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | F9 | Fixes RF7-1, 2, 4, 5; RF3-4, RF3-7; RF5-2 to RF5-4 | `decisions.md` | `src/Flint/Features/Fetching/{Http,Robots,Judging}/` + tests, F:Proxies | F7 | risky | landed 5eb19be..9e4b0bb, 4072 tests, reviewed |
 | S11 | Actions through both facades | 10 §2.3; 20 §7 | F:Fetching without `Http/`, `Robots/`, `Judging/` while F9 runs, F:Compat, F:Scraping | S08, F7 | feature | landed 3f1667d..de65031, 4012 tests, reviewed |
 | F11 | Fixes D93, RS11-1 to RS11-9: actions run once, hostile scripts, large PDFs, search | `decisions.md` | F:Fetching without `Http/`, `Robots/`, `Judging/` (F9 had them), F:Scraping, F:Compat, F:Searching, `src/Flint.Tests/Contract/` | S11, before S13, S15, S24 | escalated defect | landed 536cd2e..c9d4c04, 4201 tests, reviewed |
-| F12 | Fixes RF11-1 to RF11-3: a script that never ran, a half character, tunnels of ordinary pages | `decisions.md` | `src/Flint/Features/Fetching/Browsing/` + tests | F11 | escalated defect | |
+| F12 | Fixes RF11-1 to RF11-3: a script that never ran, a half character, tunnels of ordinary pages | `decisions.md` | `src/Flint/Features/Fetching/Browsing/` + tests | F11 | escalated defect | landed bf317d9..2234a40, 4333 tests, 1 red (D107, not its own) |
 | S12 | PDF and DOCX | 30 §7 | F:Content | F2 | risky, for the fixes of RF2 | landed 587b66c..b29803f, 3300 tests, reviewed |
 | S13 | JSON and summary by LLM | 30 §8 | F:Extraction, F:Scraping; for R12 F:Content | S06, S02 | feature | |
 | S14 | Search: providers, native endpoint, scraping of hits | 50 | F:Searching, `deploy/searxng/` | S06, S02 | feature | landed 908b3bc..248a1b4, 3391 tests, reviewed |
@@ -45,7 +45,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | F8 | Fixes RS17-1 to RS17-8: slow hosts with redirects, hostile sitemaps, killer pages | `decisions.md` | F:Jobs | S17 | escalated defect | landed a4d5af5..9fb1b9e, 3959 tests, 1 red (D92, not its own), reviewed |
 | S18 | Map and sitemaps | 40 §6 | F:Mapping | S06 | feature | |
 | S19 | Webhooks | 40 §8 | F:Jobs; for RS21-5 F:Activity | F8 | risky | landed 4b7b19b..050c906, 4304 tests, reviewed |
-| F13 | Fixes RS19-1 to RS19-8: a crawl's actions stay on the named site, webhook leftovers | `decisions.md` | F:Jobs, `src/Flint/Features/Fetching/{Browsing,Ladder}/` + tests, F:Scraping | S19, F12, before S18, S20, S25 | escalated defect | |
+| F13 | D107 first, then fixes RS19-1 to RS19-8: a crawl's actions stay on the named site, webhook leftovers | `decisions.md` | F:Jobs, `src/Flint/Features/Fetching/{Browsing,Ladder}/` + tests, F:Scraping | S19, F12, before S18, S20, S25 | escalated defect | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
 | S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed), reviewed |
 | F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | landed 696f4b6..b75b242, 4061 tests, reviewed |

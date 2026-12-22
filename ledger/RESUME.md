@@ -110,9 +110,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S10, S12, S14, S11, S16, S17, S19, S21, F1 to F11, all reviewed.
-- Running: F12 (slot 1, one high finding).
-- Next: F13 (one high finding: a crawl types passwords into other sites) before all else, beside it S22 (with RF10), then S23, S13, S15, S18.
+- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed but F12: launch its reviewer (`bf317d9^..2234a40`, risky,
+  high) with the first wave.
+- Running: nothing.
+- Next: F13 before all else (D107, then one high finding: a crawl can type a caller's password into other sites), beside it S22 (with RF10).
+  Then S23, S13, S15, S18, S20.
+- main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
-- A leftover worktree `/home/user/flint-S06` can be removed. In a fresh VM neither it nor any database exists.
+- The worktree `/home/user/flint-F12` (slot 1, landed) can be closed. In a fresh VM neither it nor any database exists.
