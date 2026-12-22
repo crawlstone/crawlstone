@@ -31,7 +31,9 @@
   `OnAfterRender`, or the gate opens too early. bUnit acknowledges at once: only `tools/qa/twice.js` sees a slow line.
 - `<Form Class="x">` has the page's class but not its CSS scope: write `.around ::deep .x`, with an element around it.
 - Never call `FocusAsync` of an `ElementReference`: `FocusIfRenderedAsync` forgives one that is gone, `TryFocusAsync`
-  tells. `PressConventionTests` refuses the call, and raw forms and clicks in a page.
+  tells.
+- A page handles no press itself: no `@onclick`, `@onpointerdown` and the like on an element or a component, no raw form
+  with `@onsubmit`, and no `OnClick` on a submit button, which has no gate. `PressConventionTests` refuses all of them.
 - `wwwroot/js/presses.js` drops every click with a `detail` over 1 on a control, and a held Enter, before Blazor sees
   them. A script test of two presses uses `element.click()`; `tools/qa/presses.js` has the ways to press twice.
 - A menu takes the focus in the browser as it opens (`autofocus`, `openOnArrows`), a round trip before the server knows:

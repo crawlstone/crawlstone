@@ -3,7 +3,8 @@ using Flint.Tests.Testing.Conventions;
 
 namespace Flint.Tests.Conventions.Support;
 
-// Where a page would run an action twice, or fail on a focus: raw forms and clicks, and a direct focus call. Only the
+// Where a page would run an action twice, or fail on a focus: raw forms and presses, a click on a submit button,
+// and a direct focus call. Only the
 // components of Components/Ui handle a press themselves, as "<file>:<line>: <what to do>"
 public static partial class Presses
 {
@@ -11,8 +12,25 @@ public static partial class Presses
 
     private const string FocusExtension = $"{Ui}Primitives/ElementReferenceExtensions.cs";
 
-    // Its click moves the focus and nothing else, so a second one does no harm
+    private const string SubmitType = "ButtonType.Submit";
+
+    // The skip link's click moves the focus and nothing else, so a second one does no harm
     private const string SkipLink = "src/Flint/Components/Shell/ShellLayout.razor";
+
+    private const string SkipHandler = "SkipToContentAsync";
+
+    // Each of them is a press, also one that comes before the click or after two of them
+    private static readonly string[] PressEvents =
+    [
+        "onclick", "ondblclick", "onmousedown", "onmouseup", "onpointerdown", "onpointerup", "ontouchstart", "ontouchend"
+    ];
+
+    // Submit buttons that still take a click, until a later part of S28D removes it; no file joins this list
+    public static readonly IReadOnlyList<string> SubmitClicksWaiting =
+    [
+        "src/Flint/Features/Proxies/Pages/ProxyEditor.razor",
+        "src/Flint/Features/Settings/Pages/SettingRow.razor"
+    ];
 
     public static IEnumerable<string> RawForms() =>
         Outside(StyleSources.MarkupFiles)
@@ -21,9 +39,22 @@ public static partial class Presses
 
     public static IEnumerable<string> RawClicks() =>
         Outside(StyleSources.MarkupFiles)
-            .Where(file => file != SkipLink)
-            .SelectMany(file => ClickLines(Read(file))
-                .Select(line => $"{file}:{line}: take Button, IconButton or RowButton, which start an action once"));
+            .SelectMany(file => Handled(Read(file))
+                .Where(press => !IsSkipLink(file, press.Handler))
+                .Select(press => press.Line)
+                .Distinct()
+                .Select(line => $"{file}:{line}: take OnClick of Button, IconButton or RowButton, which starts it once"));
+
+    public static IEnumerable<string> SubmitClicks() =>
+        Outside(StyleSources.MarkupFiles)
+            .Where(file => !SubmitClicksWaiting.Contains(file))
+            .SelectMany(file => SubmitClickLines(Read(file))
+                .Select(line => $"{file}:{line}: a submit button's OnClick has no gate: take the Form's OnSubmit"));
+
+    public static IEnumerable<string> SubmitClicksDone() =>
+        SubmitClicksWaiting
+            .Where(file => !SubmitClickLines(Read(file)).Any())
+            .Select(file => $"{file}: breaks the rule no more, so take it off the list");
 
     // A component's markup and code declare its elements together, and an element offered to others counts everywhere
     public static IEnumerable<string> DirectFocusCalls()
@@ -38,14 +69,26 @@ public static partial class Presses
             .SelectMany(files => FocusCallsIn([.. files], offered));
     }
 
-    public static bool IsExemptionUsed => ClickLines(Read(SkipLink)).Any();
+    public static bool IsExemptionUsed => Handled(Read(SkipLink)).Any(press => IsSkipLink(SkipLink, press.Handler));
 
     // A form that posts without a circuit has no handler and is none of these
     public static IEnumerable<int> FormLines(string markup) =>
-        Lines(HandledForm(), markup);
+        StartTag
+            .In(markup)
+            .Where(tag => tag.Name == "EditForm" || tag.HandlerOf("onsubmit") is not null)
+            .Select(tag => tag.Line);
 
+    // On a component too, which may pass its attributes on to an element
     public static IEnumerable<int> ClickLines(string markup) =>
-        Lines(ClickedElement(), markup);
+        Handled(markup)
+            .Select(press => press.Line)
+            .Distinct();
+
+    public static IEnumerable<int> SubmitClickLines(string markup) =>
+        StartTag
+            .In(markup)
+            .Where(tag => tag.ValueOf("Type")?.Contains(SubmitType) == true && tag.ValueOf("OnClick") is not null)
+            .Select(tag => tag.Line);
 
     public static IEnumerable<int> FocusLines(string code, IReadOnlyList<string> offered)
     {
@@ -88,25 +131,19 @@ public static partial class Presses
 
     private static string ComponentOf(string file) => file.Replace(".razor.cs", ".razor");
 
-    private static IEnumerable<int> Lines(Regex element, string markup)
-    {
-        var text = Markup.WithoutComments(markup);
-        return element.Matches(text).Select(match => LineAt(text, match.Index));
-    }
+    private static bool IsSkipLink(string file, string handler) => file == SkipLink && handler == SkipHandler;
+
+    private static IEnumerable<(int Line, string Handler)> Handled(string markup) =>
+        StartTag
+            .In(markup)
+            .SelectMany(tag => PressEvents
+                .Select(tag.HandlerOf)
+                .OfType<string>()
+                .Select(handler => (tag.Line, handler)));
 
     private static int LineAt(string text, int index) => text[..index].Count(character => character == '\n') + 1;
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(TestSources.RepositoryDirectory, file));
-
-    // Inside a start tag: a quoted value may hold the > of a lambda or a generic
-    private const string InTag = """(?:"@\(.*?\)"|"[^"]*"|'[^']*'|[^>"'])*?""";
-
-    [GeneratedRegex($@"<EditForm\b|<form\b{InTag}(?<=\s)@onsubmit\s*=")]
-    private static partial Regex HandledForm();
-
-    // An element, whose name starts with a small letter, and no component
-    [GeneratedRegex($@"<[a-z][\w-]*\b{InTag}(?<=\s)@onclick\s*=")]
-    private static partial Regex ClickedElement();
 
     // A field, property or parameter, also a dictionary, list or array of them
     [GeneratedRegex(@"\bElementReference(?:\?|\[\]|>)*\s+(?<name>\w+)\s*(?:[;=,){]|=>)")]
