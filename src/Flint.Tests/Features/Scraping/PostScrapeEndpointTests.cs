@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Flint.Features.Activity;
+using Flint.Features.Fetching;
 using Flint.Features.Scraping;
 using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
@@ -13,6 +14,22 @@ namespace Flint.Tests.Features.Scraping;
 
 public class PostScrapeEndpointTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
 {
+    [Fact]
+    public async Task Given_A_Page_That_Never_Comes_The_Record_Has_The_Rungs_That_Were_Tried()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", new HeldVisit().AnswerAsync);
+
+        // Act
+        var result = await PostAsync(new { url = site.Url("/"), request = new { timeoutMs = 1_000 } }, 408);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.ErrorCode.Should().Be("timeout");
+        record.Fetch!.Attempts.Should().ContainSingle();
+        record.Fetch.Attempts[0].Rung.Should().Be(FetchRung.Http);
+    }
+
     [Fact]
     public async Task Returns_The_Page_As_Markdown()
     {

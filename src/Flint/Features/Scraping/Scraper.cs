@@ -84,7 +84,7 @@ internal sealed partial class Scraper(
         using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
 
         // Without the slot from here on: a model takes its time, and other pages could be fetched meanwhile
-        var reading = await InTimeAsync(run, deadline, () => ReadAsync(run, deadline));
+        var reading = await InTimeAsync(run, deadline, () => ReadAsync(run, deadline, cancellationToken));
 
         // Outside the page's time, which is mostly over when a stop ends a long wait
         var written = run.IsOfJob && models.AskModel(formats)
@@ -117,9 +117,10 @@ internal sealed partial class Scraper(
         if (!run.IsOfJob && models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom();
     }
 
-    private async Task<PageReading> ReadAsync(ScrapeRun run, Deadline deadline)
+    private async Task<PageReading> ReadAsync(
+        ScrapeRun run, Deadline deadline, CancellationToken cancellationToken)
     {
-        if (run.IsOfJob) return await FetchAsync(run, deadline);
+        if (run.IsOfJob) return await FetchAsync(run, deadline, cancellationToken);
 
         using var slot = await slots.EnterAsync(deadline.Token);
         using var counted = running.Add();
@@ -127,13 +128,14 @@ internal sealed partial class Scraper(
         // Again, since many can have passed while this one waited for its slot
         EnsureRoom(run);
 
-        return await FetchAsync(run, deadline);
+        return await FetchAsync(run, deadline, cancellationToken);
     }
 
-    private async Task<PageReading> FetchAsync(ScrapeRun run, Deadline deadline)
+    private async Task<PageReading> FetchAsync(
+        ScrapeRun run, Deadline deadline, CancellationToken cancellationToken)
     {
         var start = clock.Now;
-        var obtained = await GetPageAsync(run, deadline);
+        var obtained = await GetPageAsync(run, deadline, cancellationToken);
         var duration = clock.Since(start);
         run.Entry.Fetched(ScrapeResults.LoggedFetchOf(obtained));
 
@@ -232,11 +234,12 @@ internal sealed partial class Scraper(
     }
 
     // The fetch had only what the slot left over, but the caller knows the limit of the whole request
-    private async Task<ObtainedPage> GetPageAsync(ScrapeRun run, Deadline deadline)
+    private async Task<ObtainedPage> GetPageAsync(
+        ScrapeRun run, Deadline deadline, CancellationToken cancellationToken)
     {
         try
         {
-            return await pages.GetAsync(run.Request, run.Progress, deadline);
+            return await pages.GetAsync(run.Request, run.Progress, deadline, cancellationToken);
         }
         catch (FlintException exception) when (exception.Error.Code is ErrorCode.Timeout)
         {

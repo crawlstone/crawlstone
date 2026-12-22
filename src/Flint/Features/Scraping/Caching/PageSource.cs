@@ -17,27 +17,43 @@ internal sealed class PageSource(
     // And no more than this of the time left, since the page still has to be read
     private const double ShareOfStoreWait = 0.1;
 
+    // The fetch has the same time as the request, and tells at its end which rungs it tried
+    private static readonly TimeSpan LongestLastWord = TimeSpan.FromSeconds(1);
+
     private static readonly TimeSpan ShortestTimeout = TimeSpan.FromMilliseconds(1);
 
-    public async Task<ObtainedPage> GetAsync(ScrapeRequest request, ActionProgress progress, Deadline deadline)
+    public async Task<ObtainedPage> GetAsync(
+        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken)
     {
         var query = PageQuery.Of(request, options.CurrentValue);
 
         return query is null
-            ? await GetAloneAsync(request, progress, deadline)
-            : await GetSharedAsync(request, query, deadline);
+            ? await GetAloneAsync(request, progress, deadline, cancellationToken)
+            : await GetSharedAsync(request, query, deadline, cancellationToken);
     }
 
     // Whatever has actions comes this way, since its page is of nobody else
     private async Task<ObtainedPage> GetAloneAsync(
-        ScrapeRequest request, ActionProgress progress, Deadline deadline)
+        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken)
     {
         if (request.Cache.MinAgeMs is not null) throw NotCached();
 
-        return await FetchAsync(request, progress, CacheStatus.Bypass, deadline, deadline.Token);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        try
+        {
+            var page = FetchAsync(request, progress, CacheStatus.Bypass, deadline, leaving.Token);
+
+            return await HearOutAsync(page, deadline, cancellationToken);
+        }
+        finally
+        {
+            await leaving.CancelAsync();
+        }
     }
 
-    private async Task<ObtainedPage> GetSharedAsync(ScrapeRequest request, PageQuery query, Deadline deadline)
+    private async Task<ObtainedPage> GetSharedAsync(
+        ScrapeRequest request, PageQuery query, Deadline deadline, CancellationToken cancellationToken)
     {
         var isStored = options.CurrentValue.Stores(request);
         var shared = request with
@@ -52,7 +68,7 @@ internal sealed class PageSource(
 
             try
             {
-                var page = await flight.Page.WaitAsync(deadline.Token);
+                var page = await HearOutAsync(flight.Page, deadline, cancellationToken);
                 if (page.IsCutShort && !isOwn && !IsShortOfTime(deadline)) continue;
 
                 await WaitUntilStoredAsync(flight.Settled, deadline);
@@ -62,14 +78,36 @@ internal sealed class PageSource(
                     Stored = flight.Settled
                 };
             }
-            catch (FlintException exception) when (!isOwn && exception.Error.Code is ErrorCode.Timeout)
+            catch (FlintException exception)
+                when (!isOwn && exception.Error.Code is ErrorCode.Timeout && !deadline.HasPassed)
             {
                 // Whoever started the flight had less time left, so this request goes on by itself
-                deadline.Token.ThrowIfCancellationRequested();
+                cancellationToken.ThrowIfCancellationRequested();
             }
             finally
             {
                 flights.Leave(query, flight);
+            }
+        }
+    }
+
+    // Or a request that ran out of time would be recorded without what was tried for it
+    private async Task<ObtainedPage> HearOutAsync(
+        Task<ObtainedPage> page, Deadline deadline, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await page.WaitAsync(deadline.Token);
+        }
+        catch (OperationCanceledException exception) when (deadline.HasPassed)
+        {
+            try
+            {
+                return await page.WaitAsync(LongestLastWord, clock.Provider, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                throw exception;
             }
         }
     }

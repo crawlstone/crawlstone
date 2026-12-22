@@ -93,15 +93,74 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var ample = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief);
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief, Ct);
         await visit.Arrived.WaitAsync(Ct);
-        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample, Ct);
         await Xunit.Record.ExceptionAsync(() => first);
         var page = await second;
 
         // Assert
         page.Outcome.Page.StatusCode.Should().Be(200);
         site.Paths.Count(path => path == "/").Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Page_That_Never_Comes_The_Timeout_Tells_What_Was_Tried(bool isAlone)
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", new HeldVisit().AnswerAsync);
+        var pages = Host.Services.GetRequiredService<PageSource>();
+        var headers = isAlone
+            ? new Dictionary<string, string> { ["X-Caller"] = Scraping.Title }
+            : [];
+        var request = PageOf(site) with
+        {
+            Request = new RequestOptions { Headers = headers }
+        };
+        using var deadline = DeadlineOf(Timeouts.ShortFetch);
+
+        // Act
+        var failure = await Xunit.Record.ExceptionAsync(
+            () => pages.GetAsync(request, new ActionProgress(), deadline, Ct));
+
+        // Assert
+        var attempts = ((FetchException)failure!).Attempts;
+        attempts.Should().ContainSingle();
+        attempts[0].Outcome.Should().Be(AttemptOutcome.Failed);
+        attempts[0].Rung.Should().Be(FetchRung.Http);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Caller_That_Leaves_Nobody_Waits_For_A_Last_Word(bool isAlone)
+    {
+        // Arrange
+        var visit = new HeldVisit();
+        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        var pages = Host.Services.GetRequiredService<PageSource>();
+        var headers = isAlone
+            ? new Dictionary<string, string> { ["X-Caller"] = Scraping.Title }
+            : [];
+        var request = PageOf(site) with
+        {
+            Request = new RequestOptions { Headers = headers }
+        };
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var deadline = new Deadline(
+            Timeouts.Fetch, Host.Services.GetRequiredService<NetworkClock>(), leaving.Token);
+        var page = pages.GetAsync(request, new ActionProgress(), deadline, leaving.Token);
+        await visit.Arrived.WaitAsync(Ct);
+
+        // Act
+        await leaving.CancelAsync();
+        var left = await Xunit.Record.ExceptionAsync(() => page);
+        await visit.Left.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+
+        // Assert
+        left.Should().BeAssignableTo<OperationCanceledException>();
     }
 
     [Fact]
@@ -117,9 +176,9 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var ample = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief);
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief, Ct);
         await visit.Arrived.WaitAsync(Ct);
-        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample, Ct);
         gate.SetResult();
         var cut = await first;
         var whole = await second;
@@ -233,7 +292,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var deadline = DeadlineOf(Timeouts.Fetch);
 
         // Act
-        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline);
+        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline, Ct);
 
         // Assert
         page.Cache.Should().Be(CacheStatus.Miss);
@@ -250,7 +309,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         using var deadline = DeadlineOf(Timeouts.ShortFetch * 4);
 
         // Act
-        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline);
+        var page = await pages.GetAsync(PageOf(Site()), new ActionProgress(), deadline, Ct);
 
         // Assert
         page.Outcome.Page.StatusCode.Should().Be(200);
