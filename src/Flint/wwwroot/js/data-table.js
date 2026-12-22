@@ -1,13 +1,8 @@
 // Keeps the keyboard in a table whose rows move or leave under it: a row that moves takes the focus along, and focus
-// that was on a row that left goes to the table. A click on a row does what its `[data-row-action]` does, and a table
-// without a stated count is kept from going blank.
+// that was on a row that left goes to the table. It also keeps a table without a stated count from going blank.
 // Imported by Components/Ui/DataDisplay/DataTable.razor.cs.
 
 const watches = new WeakMap();
-
-// What takes a click for itself, so the row leaves it alone
-const interactive = "a, button, input, select, textarea, label, summary, audio, video, dialog, [popover], [tabindex], "
-    + "[contenteditable], [role=button], [role=link], [role=menu], [role=checkbox], [role=switch]";
 
 export function watch(box) {
     if (!box || watches.has(box)) return;
@@ -46,7 +41,6 @@ export function watch(box) {
     };
 
     box.addEventListener("focusin", onFocus);
-    box.addEventListener("click", clickRowAction);
     box.addEventListener("keydown", hideEnd, true);
     box.addEventListener("scroll", checkSoon, { passive: true });
     document.addEventListener("pointerdown", onPress, true);
@@ -55,29 +49,12 @@ export function watch(box) {
     watches.set(box, () => {
         rows.disconnect();
         box.removeEventListener("focusin", onFocus);
-        box.removeEventListener("click", clickRowAction);
         box.removeEventListener("keydown", hideEnd, true);
         box.removeEventListener("scroll", checkSoon);
         clearTimeout(check);
         document.removeEventListener("pointerdown", onPress, true);
         document.removeEventListener("close", onClose, true);
     });
-}
-
-// The click goes to the control itself, which takes the focus first, so that a sheet it opens gives the focus back there.
-// The second click of a double click, one with a modifier key and one that ends a selection of text do nothing.
-function clickRowAction(event) {
-    const row = event.target.closest("tbody > tr");
-    const action = row?.querySelector("[data-row-action]");
-    if (!action || event.defaultPrevented || event.button !== 0 || event.detail > 1) return;
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-
-    const control = event.target.closest(interactive);
-    const selection = getSelection();
-    if ((control && row.contains(control)) || (!selection.isCollapsed && selection.containsNode(row, true))) return;
-
-    action.focus({ preventScroll: true });
-    action.click();
 }
 
 // Virtualize asks for rows when one of its spacers, the empty rows above and below them, comes into view or changes its
