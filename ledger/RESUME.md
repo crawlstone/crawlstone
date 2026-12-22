@@ -120,7 +120,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
   certificate is in the system store; plain-http sites do not answer from here. Never bypass the proxy.
 - `dotnet build` servers keep a `flock` alive: always `flock -o`.
 - Docker Hub rate-limits this address (429). Pull the official copy and tag it: `docker pull
-  public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`.
+  public.ecr.aws/docker/library/postgres:18 && docker tag public.ecr.aws/docker/library/postgres:18 postgres:18`. When that says "Data limit exceeded", `mirror.gcr.io/library/postgres:18` has it.
 - Run `scripts/dev-services.sh` from the main checkout only: elsewhere it recreates the shared SearXNG.
 - Everything runs as root here, so file modes prove nothing.
 - The VM's Chrome can be newer than Flint's, which turns one `BrowserRequestTests` test red (D70). Unzip the version of the `Dockerfile`
@@ -128,12 +128,10 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-22)
 
-- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed but F12: launch its reviewer (`bf317d9^..2234a40`, risky,
-  high) with the first wave.
-- Running: S15, S23, S26 in cloud sessions of their own ("Remote builders"). Nothing locally.
-- Next: F13 before all else (D107, then one high finding: a crawl can type a caller's password into other sites), beside it S22 (with RF10).
-  Then S13, S18, S25, S20.
+- Landed: bootstrap, plan, S01 to S12, S14, S16, S17, S19, S21, F1 to F12. All reviewed but F12, whose reviewer (`bf317d9^..2234a40`, risky,
+  high) runs.
+- Running: S15, S23, S26 in cloud sessions of their own ("Remote builders"). Locally F13 (slot 1) and S22 (slot 2).
+- Next: S13, S18, S25, S20.
 - main has one red test, D107. Three more turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
-- The worktree `/home/user/flint-F12` (slot 1, landed) can be closed. In a fresh VM neither it nor any database exists.
