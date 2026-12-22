@@ -12,6 +12,10 @@ public class MarkupTextTests : UnitTestBase
     [InlineData("one<br/>two", "one two")]
     [InlineData("<STRONG class=\"x\">List&lt;T&gt;</STRONG> Class", "List<T> Class")]
     [InlineData("List<T> Class, Dictionary<string, int> and <TBase>", "List<T> Class, Dictionary<string, int> and <TBase>")]
+    [InlineData("How to use the <a> tag", "How to use the <a> tag")]
+    [InlineData("std::vector<s> and </i>", "std::vector<s> and </i>")]
+    [InlineData("<b>The</b> <i> element", "The <i> element")]
+    [InlineData("a<wbr>b <span class=x>c", "ab c")]
     [InlineData(null, null)]
     public void Given_A_Text_With_Markup_Its_Words_Stay(string? markup, string? expected)
     {
