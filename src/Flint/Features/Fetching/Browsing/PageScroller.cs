@@ -12,7 +12,8 @@ internal static class PageScroller
         () => {
           const page = document.scrollingElement ?? document.documentElement;
           if (page.scrollHeight > innerHeight + 1) return page;
-          const isScroller = box => box.scrollHeight > box.clientHeight + 1
+          const isScroller = box => !box.closest('textarea, dialog, [role=dialog]')
+            && box.scrollHeight > box.clientHeight + 1
             && box.clientWidth >= innerWidth / 2 && box.clientHeight >= innerHeight / 2
             && /auto|scroll|overlay/.test(getComputedStyle(box).overflowY);
           return document.elementsFromPoint(innerWidth / 2, innerHeight / 2).find(isScroller) ?? page;

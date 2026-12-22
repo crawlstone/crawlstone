@@ -71,6 +71,21 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     }
 
     [Fact]
+    public async Task Given_A_Page_With_A_Large_Text_Field_The_Picture_Is_As_High_As_The_Page()
+    {
+        // Arrange
+        var lines = string.Join('\n', Enumerable.Range(0, 500));
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"<!doctype html><body style='margin:0'><textarea style='width:90vw;height:90vh'>{lines}</textarea></body>"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = FullPage }));
+
+        // Assert
+        SizeOf(page.Screenshot!).Height.Should().Be(768);
+    }
+
+    [Fact]
     public async Task Given_An_Endless_Page_The_Picture_Ends_And_Says_So()
     {
         // Act
