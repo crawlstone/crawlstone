@@ -226,8 +226,8 @@ public class BrowserPoolTests : BrowserPoolTestBase
         using var left = Process.Start("sleep", "600");
         using var own = Process.Start("sleep", "600");
         var ended = ProcessIdentity.Of(left.Id) with { StartedAt = DateTimeOffset.UnixEpoch };
-        await WriteRecordAsync(new ChromeRecord(ProcessIdentity.Of(left.Id), ended));
-        await WriteRecordAsync(new ChromeRecord(ProcessIdentity.Of(own.Id), ProcessIdentity.Current));
+        await WriteRecordAsync(new ChromeRecord(ProcessIdentity.Of(left.Id), ended, null));
+        await WriteRecordAsync(new ChromeRecord(ProcessIdentity.Of(own.Id), ProcessIdentity.Current, null));
 
         // Act
         await Pool.StartAsync(Ct);
@@ -237,6 +237,47 @@ public class BrowserPoolTests : BrowserPoolTestBase
 
         // Assert
         wasSpared.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_Profiles_A_Killed_Chrome_Left_Behind_Only_Those_Of_Ended_Flints_Are_Removed()
+    {
+        // Arrange
+        using var gone = Process.Start("sleep", "0");
+        var ended = ProcessIdentity.Of(gone.Id) with { StartedAt = DateTimeOffset.UnixEpoch };
+        var left = Directory.CreateTempSubdirectory("playwright_chromiumdev_profile-");
+        var used = Directory.CreateTempSubdirectory("playwright_chromiumdev_profile-");
+        var other = Directory.CreateTempSubdirectory("flint-other-");
+        await File.WriteAllTextAsync(Path.Combine(left.FullName, "Cookies"), Pages.Secret, Ct);
+        await WriteRecordAsync(new ChromeRecord(ended with { Id = 1 }, ended, left.FullName));
+        await WriteRecordAsync(new ChromeRecord(ended with { Id = 2 }, ended, other.FullName));
+        await WriteRecordAsync(new ChromeRecord(ended with { Id = 3 }, ProcessIdentity.Current, used.FullName));
+
+        // Act
+        await Pool.StartAsync(Ct);
+        var remaining = new[] { left, used, other }.Select(folder => Directory.Exists(folder.FullName)).ToList();
+        used.Delete();
+        other.Delete();
+
+        // Assert
+        remaining.Should().Equal(false, true, true);
+    }
+
+    [Fact]
+    public async Task Given_A_Chrome_That_Is_Killed_Its_Profile_Goes_With_It()
+    {
+        // Arrange
+        var lost = await LeaseAsync();
+        var existed = Directory.Exists(lost.Chrome.Profile);
+
+        // Act
+        Crash(lost);
+        lost.Dispose();
+        await Pool.StopAsync(Ct);
+
+        // Assert
+        existed.Should().BeTrue();
+        Directory.Exists(lost.Chrome.Profile).Should().BeFalse();
     }
 
     [Fact]

@@ -154,7 +154,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         {
             var chrome = await ChromeProcess.StartAsync(_chrome.Value.Path!, _clock);
             chrome.Browser.Disconnected += (_, _) => Retire(chrome, "lost");
-            _records.Add(chrome.Identity);
+            _records.Add(chrome.Identity, chrome.Profile);
 
             return chrome;
         }
@@ -263,7 +263,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         }
 
         await chrome.CloseAsync();
-        _records.Remove(chrome.Identity);
+        _records.Remove(chrome.Identity, chrome.Profile);
     }
 
     private void Track(Task ending)

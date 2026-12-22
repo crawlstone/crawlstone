@@ -4,16 +4,18 @@ using System.Text.Json;
 namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
-/// Notes which Chromes run, so the next start ends those a killed Flint left behind. A note that can't be written
-/// costs that only, never a page.
+/// Notes which Chromes run, so the next start ends those a killed Flint left behind and removes their profiles. A
+/// note that can't be written costs that only, never a page.
 /// </summary>
 internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logger)
 {
+    private const string ProfilePrefix = "playwright_chromiumdev_profile-";
+
     public static string DefaultFolder => Path.Combine(Path.GetTempPath(), "flint-chrome");
 
-    public virtual void Add(ProcessIdentity chrome)
+    public virtual void Add(ProcessIdentity chrome, string? profile)
     {
-        var record = new ChromeRecord(chrome, ProcessIdentity.Current);
+        var record = new ChromeRecord(chrome, ProcessIdentity.Current, profile);
 
         TryFiles(() =>
         {
@@ -22,7 +24,13 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
         });
     }
 
-    public void Remove(ProcessIdentity chrome) => TryFiles(() => File.Delete(PathOf(chrome)));
+    /// <summary>Forgets a Chrome that ended, with the profile a killed one leaves.</summary>
+    public void Remove(ProcessIdentity chrome, string? profile) =>
+        TryFiles(() =>
+        {
+            File.Delete(PathOf(chrome));
+            RemoveProfile(profile);
+        });
 
     /// <summary>Ends each Chrome whose Flint is gone and tells how many there were.</summary>
     public int KillLeftBehind()
@@ -51,8 +59,22 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
         var isRunning = record is { Chrome.IsRunning: true };
         if (isRunning) record!.Chrome.Kill();
         File.Delete(path);
+        RemoveProfile(record?.Profile);
 
         return isRunning;
+    }
+
+    // A note on disk is no reason to delete anything but such a folder
+    private static void RemoveProfile(string? path)
+    {
+        if (path is null) return;
+
+        var folder = new DirectoryInfo(path);
+        var temporary = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        var isProfile = folder.Name.StartsWith(ProfilePrefix, StringComparison.Ordinal)
+            && folder.Parent?.FullName == temporary;
+
+        if (isProfile && folder.Exists) folder.Delete(recursive: true);
     }
 
     private static ChromeRecord? Read(string path)

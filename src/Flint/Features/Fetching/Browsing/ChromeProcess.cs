@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.Playwright;
 
@@ -6,6 +7,8 @@ namespace Flint.Features.Fetching.Browsing;
 /// <summary>One running Chrome with the Playwright driver that steers it.</summary>
 internal sealed class ChromeProcess
 {
+    private const string ProfileArgument = "--user-data-dir=";
+
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
     // Playwright tells of a closed page a moment before it tells of the end of Chrome
@@ -31,9 +34,11 @@ internal sealed class ChromeProcess
 
     private bool _isRetired;
 
-    private ChromeProcess(IPlaywright playwright, IBrowser browser, ProcessIdentity identity, NetworkClock clock)
+    private ChromeProcess(
+        IPlaywright playwright, IBrowser browser, ProcessIdentity identity, string? profile, NetworkClock clock)
     {
         Browser = browser;
+        Profile = profile;
         Identity = identity;
         _clock = clock;
         _playwright = playwright;
@@ -44,6 +49,9 @@ internal sealed class ChromeProcess
     public IBrowser Browser { get; }
 
     public ProcessIdentity Identity { get; }
+
+    /// <summary>The folder Playwright made for it, which stays when Chrome is killed.</summary>
+    public string? Profile { get; }
 
     /// <summary>Completes when it is retired and its last page is gone.</summary>
     public Task Left => _left.Task;
@@ -56,14 +64,29 @@ internal sealed class ChromeProcess
         {
             var browser = await playwright.Chromium.LaunchAsync(ChromeLaunch.OptionsFor(path));
             var id = await ReadProcessIdAsync(browser);
+            var profile = await ReadProfileAsync(id);
 
-            return new ChromeProcess(playwright, browser, ProcessIdentity.Of(id), clock);
+            return new ChromeProcess(playwright, browser, ProcessIdentity.Of(id), profile, clock);
         }
         catch
         {
             playwright.Dispose();
             throw;
         }
+    }
+
+    // Neither Playwright nor Chrome tells it; where the system has no such file, the folder just stays
+    private static async Task<string?> ReadProfileAsync(int processId)
+    {
+        var path = $"/proc/{processId.ToString(CultureInfo.InvariantCulture)}/cmdline";
+        if (!File.Exists(path)) return null;
+
+        var arguments = await File.ReadAllTextAsync(path);
+
+        return arguments
+            .Split('\0')
+            .FirstOrDefault(argument => argument.StartsWith(ProfileArgument, StringComparison.Ordinal))
+            ?[ProfileArgument.Length..];
     }
 
     private static async Task<int> ReadProcessIdAsync(IBrowser browser)

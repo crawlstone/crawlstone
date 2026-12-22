@@ -9,9 +9,9 @@ internal sealed class DeadlyRecords(string folder, RetirementLog log, Cancellati
 {
     public ProcessIdentity? Killed { get; private set; }
 
-    public override void Add(ProcessIdentity chrome)
+    public override void Add(ProcessIdentity chrome, string? profile)
     {
-        base.Add(chrome);
+        base.Add(chrome, profile);
         if (Killed is not null) return;
 
         Killed = chrome;
