@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Wolverine;
 using Wolverine.Runtime;
 using Wolverine.Runtime.Agents;
@@ -13,6 +14,12 @@ internal sealed partial class DeadNodes(
     : BackgroundService, IHostedLifecycleService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
+
+    // A stop must not wait for a database that is away
+    private static readonly TimeSpan LongestLook = TimeSpan.FromSeconds(2);
+
+    // Out of the collector's reach, which would let go of the lock while handlers of a cut-off stop still work
+    private static readonly ConcurrentBag<NodeFile> Held = [];
 
     private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -40,16 +47,13 @@ internal sealed partial class DeadNodes(
     {
         await _started.Task.WaitAsync(stoppingToken);
 
-        // Where the own lock proves nothing, neither does another
-        if (_own is null) return;
-
         using var timer = new PeriodicTimer(Interval, time);
 
         do
         {
             try
             {
-                await ReleaseAsync(stoppingToken);
+                await LookAsync(stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
@@ -64,6 +68,11 @@ internal sealed partial class DeadNodes(
         try
         {
             _own = files.Hold(runtime.Options.UniqueNodeId);
+
+            if (_own is null)
+                LogOff();
+            else
+                Held.Add(_own);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -71,19 +80,21 @@ internal sealed partial class DeadNodes(
         }
     }
 
-    private async Task ReleaseAsync(CancellationToken cancellationToken)
+    /// <summary>One round: whoever died since the last one is forgotten, and its messages are free.</summary>
+    public async Task LookAsync(CancellationToken cancellationToken)
     {
+        // Where the own lock proves nothing, neither does another
+        if (_own is null) return;
+
+        files.RemoveUnfinished();
+
         foreach (var file in files.TakeLeftBehind())
         {
-            try
+            // Without the deletion the file stays for the next round
+            using (file)
             {
                 await ReleaseAsync(file.NodeId, cancellationToken);
-                file.Dispose();
-            }
-            finally
-            {
-                // Does nothing once the file is gone
-                file.Leave();
+                file.Delete();
             }
         }
     }
@@ -106,13 +117,24 @@ internal sealed partial class DeadNodes(
 
     public Task StoppingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    // The container does it once every service has stopped, and with them the last message
-    public override void Dispose()
+    // Only once the database knows nothing of this node: else the file is what tells the next start of its messages
+    public async Task StoppedAsync(CancellationToken cancellationToken)
     {
-        _own?.Dispose();
-        base.Dispose();
+        if (_own is null) return;
+
+        using var limit = new CancellationTokenSource(LongestLook, TimeProvider.System);
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, cancellationToken);
+
+        try
+        {
+            var nodes = await runtime.Storage.Nodes.LoadAllNodesAsync(ending.Token);
+            if (nodes.All(node => node.NodeId != _own.NodeId)) _own.Delete();
+        }
+        catch (Exception exception)
+        {
+            // A stop in order stays one, whatever became of the database or the folder
+            LogKept(exception);
+        }
     }
 
     [LoggerMessage(
@@ -124,4 +146,14 @@ internal sealed partial class DeadNodes(
         Level = LogLevel.Warning,
         Message = "The messages of a Flint that was killed may wait until Wolverine gives it up")]
     private partial void LogFailed(Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "The file of this node stays, the next start frees what it left")]
+    private partial void LogKept(Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "The folder for temporary files knows no locks, so jobs wait over a minute after Flint was killed")]
+    private partial void LogOff();
 }

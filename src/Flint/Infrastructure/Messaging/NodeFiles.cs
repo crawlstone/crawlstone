@@ -10,57 +10,94 @@ namespace Flint.Infrastructure.Messaging;
 /// the process is gone, however it ended, and never before: not while it is paused, nor for anything that becomes of
 /// the network or the database. So whoever gets the lock has the proof that nobody works for that node any more.
 /// </summary>
-internal sealed class NodeFiles(string folder)
+internal class NodeFiles(string folder, TimeProvider time)
 {
     private const string Suffix = ".node";
 
+    // Of a file that isn't locked yet
+    private const string Unfinished = ".new";
+
+    private static readonly TimeSpan LongestStart = TimeSpan.FromMinutes(1);
+
     /// <summary>Beside those of other Flints on this machine that work on another database.</summary>
-    public static NodeFiles For(NpgsqlDataSource database)
+    public static NodeFiles For(NpgsqlDataSource database, TimeProvider time)
     {
         var target = new NpgsqlConnectionStringBuilder(database.ConnectionString);
         var name = Encoding.UTF8.GetBytes($"{target.Host}:{target.Port}/{target.Database}");
         var hash = Convert.ToHexStringLower(SHA256.HashData(name));
 
-        return new NodeFiles(Path.Combine(Path.GetTempPath(), "flint-nodes", hash[..16]));
+        return new NodeFiles(Path.Combine(Path.GetTempPath(), "flint-nodes", hash[..16]), time);
     }
 
     /// <summary>
-    /// Locks the file of this process until the result is disposed. Null where a lock keeps nobody out, as on some
-    /// network drives: there nothing can be proven.
+    /// Locks the file of this process, whose holder must not let go of it before the process ends. Null where a lock
+    /// keeps nobody out, as on some network drives: there nothing can be proven.
     /// </summary>
-    public NodeFile? Hold(Guid nodeId)
+    public virtual NodeFile? Hold(Guid nodeId)
     {
         Directory.CreateDirectory(folder);
         var path = PathOf(nodeId);
 
         // Under another name until it is locked, or it would look like that of a dead node for a moment
-        var unlocked = path + ".new";
-        var file = new NodeFile(nodeId, path, Lock(unlocked, FileMode.CreateNew));
+        var unfinished = path + Unfinished;
+        var locked = Lock(unfinished, FileMode.CreateNew);
 
-        if (TryLock(unlocked) is { } second)
+        try
         {
-            second.Dispose();
-            file.Dispose();
-            File.Delete(unlocked);
-            return null;
+            if (KeepsOthersOut(unfinished))
+            {
+                File.Move(unfinished, path);
+                return new NodeFile(nodeId, path, locked);
+            }
+
+            File.Delete(unfinished);
+        }
+        catch
+        {
+            locked.Dispose();
+            throw;
         }
 
-        File.Move(unlocked, path);
-        return file;
+        locked.Dispose();
+        return null;
     }
 
-    /// <summary>The files whose processes are gone, each locked until it is disposed, which deletes it.</summary>
+    /// <summary>The files whose processes are gone, each locked until it is disposed.</summary>
     public IEnumerable<NodeFile> TakeLeftBehind()
     {
-        if (!Directory.Exists(folder)) yield break;
-
-        foreach (var path in Directory.EnumerateFiles(folder, "*" + Suffix))
+        foreach (var path in FilesWith(Suffix))
         {
             if (!Guid.TryParse(Path.GetFileNameWithoutExtension(path), CultureInfo.InvariantCulture, out var nodeId))
                 continue;
 
-            if (TryLock(path) is { } stream) yield return new NodeFile(nodeId, path, stream);
+            if (TryLock(path) is { } locked) yield return new NodeFile(nodeId, path, locked);
         }
+    }
+
+    /// <summary>Deletes what is left of processes that ended before they had their file.</summary>
+    public void RemoveUnfinished()
+    {
+        var latest = time.GetUtcNow().UtcDateTime - LongestStart;
+
+        foreach (var path in FilesWith(Suffix + Unfinished))
+        {
+            // One that is just being made isn't locked for a moment
+            if (File.GetLastWriteTimeUtc(path) > latest) continue;
+
+            using var locked = TryLock(path);
+            if (locked is not null) File.Delete(path);
+        }
+    }
+
+    private IEnumerable<string> FilesWith(string suffix) =>
+        Directory.Exists(folder)
+            ? Directory.EnumerateFiles(folder, "*" + suffix)
+            : [];
+
+    private static bool KeepsOthersOut(string path)
+    {
+        using var second = TryLock(path);
+        return second is null;
     }
 
     private string PathOf(Guid nodeId) => Path.Combine(folder, nodeId.ToString("N") + Suffix);
@@ -69,11 +106,16 @@ internal sealed class NodeFiles(string folder)
     {
         try
         {
-            return Lock(path, FileMode.Open);
+            var locked = Lock(path, FileMode.Open);
+            if (File.Exists(path)) return locked;
+
+            // Deleted between the two: the lock is on a file that no longer stands for any node
+            locked.Dispose();
+            return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Its process lives, or it was deleted just now
+            // Its process lives, or it is gone already
             return null;
         }
     }

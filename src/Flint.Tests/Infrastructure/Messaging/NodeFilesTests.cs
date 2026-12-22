@@ -1,4 +1,5 @@
 using Flint.Infrastructure.Messaging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Infrastructure.Messaging;
 
@@ -8,7 +9,9 @@ public sealed class NodeFilesTests : UnitTestBase, IDisposable
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("flint-nodes-");
 
-    private NodeFiles Files => new(_folder.FullName);
+    private readonly FakeTimeProvider _clock = new(DateTimeOffset.UnixEpoch.AddYears(60));
+
+    private NodeFiles Files => new(_folder.FullName, _clock);
 
     private string PathOfNode => Path.Combine(_folder.FullName, $"{Node:N}.node");
 
@@ -42,7 +45,22 @@ public sealed class NodeFilesTests : UnitTestBase, IDisposable
     }
 
     [Fact]
-    public void Given_A_Taken_File_Its_End_Deletes_It()
+    public void Given_A_Taken_File_Its_Deletion_Leaves_Nothing_To_Take()
+    {
+        // Arrange
+        File.WriteAllText(PathOfNode, "");
+        var taken = Files.TakeLeftBehind().Single();
+
+        // Act
+        taken.Delete();
+
+        // Assert
+        File.Exists(PathOfNode).Should().BeFalse();
+        Files.TakeLeftBehind().Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_A_Taken_File_That_Is_Not_Deleted_It_Can_Be_Taken_Again()
     {
         // Arrange
         File.WriteAllText(PathOfNode, "");
@@ -50,20 +68,6 @@ public sealed class NodeFilesTests : UnitTestBase, IDisposable
 
         // Act
         taken.Dispose();
-
-        // Assert
-        File.Exists(PathOfNode).Should().BeFalse();
-    }
-
-    [Fact]
-    public void Given_A_Taken_File_That_Is_Left_It_Can_Be_Taken_Again()
-    {
-        // Arrange
-        File.WriteAllText(PathOfNode, "");
-        var taken = Files.TakeLeftBehind().Single();
-
-        // Act
-        taken.Leave();
         using var again = Files.TakeLeftBehind().Single();
 
         // Assert
@@ -82,6 +86,33 @@ public sealed class NodeFilesTests : UnitTestBase, IDisposable
 
         // Assert
         left.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_Files_That_Were_Never_Finished_Only_The_Unlocked_Ones_Older_Than_A_Minute_Go()
+    {
+        // Arrange
+        var old = WriteUnfinished("old", TimeSpan.FromSeconds(61));
+        var recent = WriteUnfinished("recent", TimeSpan.FromSeconds(59));
+        var held = WriteUnfinished("held", TimeSpan.FromSeconds(61));
+        using var locked = new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        // Act
+        Files.RemoveUnfinished();
+
+        // Assert
+        File.Exists(old).Should().BeFalse();
+        File.Exists(recent).Should().BeTrue();
+        File.Exists(held).Should().BeTrue();
+    }
+
+    private string WriteUnfinished(string name, TimeSpan age)
+    {
+        var path = Path.Combine(_folder.FullName, $"{name}.node.new");
+        File.WriteAllText(path, "");
+        File.SetLastWriteTimeUtc(path, _clock.GetUtcNow().UtcDateTime - age);
+
+        return path;
     }
 
     public void Dispose() => _folder.Delete(recursive: true);

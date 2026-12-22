@@ -11,11 +11,20 @@ public static class MessagingRegistration
         // Wolverine on Marten's database: transactions, durable local queues and the outbox
         public WebApplicationBuilder AddFlintMessaging(TimeSpan drainTimeout)
         {
-            builder.Services.AddSingleton(provider => NodeFiles.For(provider.GetRequiredService<NpgsqlDataSource>()));
-            builder.Services.AddHostedService<DeadNodes>();
+            builder.Services.AddSingleton(CreateNodeFiles);
+
+            // There an open file can't be renamed, and nobody runs Flint for long
+            if (!OperatingSystem.IsWindows()) builder.Services.AddHostedService<DeadNodes>();
+
             builder.Host.UseWolverine(options => Configure(options, drainTimeout));
             return builder;
         }
+    }
+
+    private static NodeFiles CreateNodeFiles(IServiceProvider services)
+    {
+        var database = services.GetRequiredService<NpgsqlDataSource>();
+        return NodeFiles.For(database, TimeProvider.System);
     }
 
     private static void Configure(WolverineOptions options, TimeSpan drainTimeout)
