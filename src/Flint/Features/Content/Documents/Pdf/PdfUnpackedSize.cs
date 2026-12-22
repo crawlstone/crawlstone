@@ -6,7 +6,7 @@ using UglyToad.PdfPig.Util;
 namespace Flint.Features.Content.Documents.Pdf;
 
 /// <summary>How much a filter of PdfPig makes of a stream, counted without keeping it until it is enough.</summary>
-public static class PdfUnpackedSize
+public sealed class PdfUnpackedSize(long enough)
 {
     private const int LzwClear = 256;
 
@@ -17,14 +17,14 @@ public static class PdfUnpackedSize
     // No code is wider than twelve bits, so none names a later entry
     private const int LzwEntries = 4_096;
 
-    public static long Of(IFilter filter, Memory<byte> packed, DictionaryToken stream, int index, long enough)
+    public long Of(IFilter filter, Memory<byte> packed, DictionaryToken stream, int index)
     {
         var parameters = DecodeParameterResolver.GetFilterParameters(stream, index);
 
         return filter switch
         {
-            FlateFilter => OfFlate(packed, enough) + LineOf(parameters),
-            LzwFilter => OfLzw(packed.Span, parameters, enough) + LineOf(parameters),
+            FlateFilter => OfFlate(packed) + LineOf(parameters),
+            LzwFilter => OfLzw(packed.Span, parameters) + LineOf(parameters),
             CcittFaxDecodeFilter => OfFax(parameters, stream),
             RunLengthFilter => OfRuns(packed.Span),
 
@@ -44,7 +44,7 @@ public static class PdfUnpackedSize
         return Math.Max(0, samples * parameters.GetIntOrDefault(NameToken.BitsPerComponent, 8) / 8);
     }
 
-    private static long OfFlate(Memory<byte> packed, long enough)
+    private long OfFlate(Memory<byte> packed)
     {
         // The two bytes before the packed data say how it was packed
         const int header = 2;
@@ -71,7 +71,7 @@ public static class PdfUnpackedSize
     }
 
     // Reads the codes as PdfPig does, but keeps only how long the text of each entry is
-    private static long OfLzw(ReadOnlySpan<byte> packed, DictionaryToken parameters, long enough)
+    private long OfLzw(ReadOnlySpan<byte> packed, DictionaryToken parameters)
     {
         var late = parameters.GetIntOrDefault(NameToken.EarlyChange, 1) == 1 ? 0 : 1;
         var lengths = new int[LzwEntries];

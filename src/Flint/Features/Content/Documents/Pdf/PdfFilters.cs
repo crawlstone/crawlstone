@@ -11,6 +11,8 @@ public sealed class PdfFilters : IFilterProvider
 
     private const long MaxUnpackedBytes = MaxUnpackedMegabytes * 1024L * 1024;
 
+    private static readonly PdfUnpackedSize Unpacked = new(MaxUnpackedBytes);
+
     private static readonly IFilterProvider Inner = DefaultFilterProvider.Instance;
 
     public IReadOnlyList<IFilter> GetFilters(DictionaryToken dictionary) => Limited(Inner.GetFilters(dictionary));
@@ -31,7 +33,7 @@ public sealed class PdfFilters : IFilterProvider
         public Memory<byte> Decode(
             Memory<byte> input, DictionaryToken streamDictionary, IFilterProvider filterProvider, int filterIndex)
         {
-            var size = PdfUnpackedSize.Of(inner, input, streamDictionary, filterIndex, MaxUnpackedBytes);
+            var size = Unpacked.Of(inner, input, streamDictionary, filterIndex);
             if (size > MaxUnpackedBytes) throw TooLarge();
 
             return inner.Decode(input, streamDictionary, filterProvider, filterIndex);

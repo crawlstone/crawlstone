@@ -20,7 +20,7 @@ public class PdfUnpackedSizeTests : UnitTestBase
         var stream = StreamOf(entries);
 
         // Act
-        var size = PdfUnpackedSize.Of(filter, packed, stream, 0, long.MaxValue);
+        var size = new PdfUnpackedSize(long.MaxValue).Of(filter, packed, stream, 0);
         var unpacked = filter.Decode(packed, stream, DefaultFilterProvider.Instance, 0);
 
         // Assert
@@ -43,7 +43,7 @@ public class PdfUnpackedSizeTests : UnitTestBase
     public void Given_Enough_The_Count_Ends()
     {
         // Act
-        var size = PdfUnpackedSize.Of(new LzwFilter(), PdfPackings.LzwSpaces(8), StreamOf([]), 0, 1_000);
+        var size = new PdfUnpackedSize(1_000).Of(new LzwFilter(), PdfPackings.LzwSpaces(8), StreamOf([]), 0);
 
         // Assert
         size.Should().BeInRange(1_001, 5_000);
