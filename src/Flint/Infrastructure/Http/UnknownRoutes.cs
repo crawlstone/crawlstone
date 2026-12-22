@@ -99,9 +99,16 @@ public static class UnknownRoutes
 
     private static bool Matches(RouteEndpoint endpoint, PathString path)
     {
+        var values = new RouteValueDictionary();
         var template = new RouteTemplate(endpoint.RoutePattern);
-        return new TemplateMatcher(template, []).TryMatch(path, []);
+
+        return new TemplateMatcher(template, []).TryMatch(path, values)
+            && endpoint.RoutePattern.Parameters.Where(IsGuid).All(id => Guid.TryParse($"{values[id.Name]}", out _));
     }
+
+    // The one constraint a route of Flint has: a word in the place of an id is another route
+    private static bool IsGuid(RoutePatternParameterPart parameter) =>
+        parameter.ParameterPolicies.Any(policy => policy.Content == "guid");
 
     private static bool Takes(RouteEndpoint endpoint, string method) =>
         endpoint.Metadata.GetMetadata<IHttpMethodMetadata>() is { } taken && taken.HttpMethods.Contains(method);
