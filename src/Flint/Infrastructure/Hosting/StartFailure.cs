@@ -1,19 +1,41 @@
 using System.Reflection;
+using System.Net.Sockets;
 using Flint.Infrastructure.Settings;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Flint.Infrastructure.Hosting;
 
 /// <summary>Why Flint did not start, in words for whoever runs it.</summary>
 public static class StartFailure
 {
+    private const string DatabaseProblem =
+        "The database can't be used: check ConnectionStrings:Flint, or POSTGRES_PASSWORD with docker compose.";
+
     public static string ReasonOf(Exception exception) =>
         exception switch
         {
             AggregateException several => string.Join("; ", several.InnerExceptions.Select(ReasonOf)),
             OptionsValidationException invalid => string.Join("; ", NamedFailuresOf(invalid)),
+            _ when IsOfDatabase(exception) => $"{DatabaseProblem} {exception.GetBaseException().Message}",
             _ => WithCause(exception)
         };
+
+    // Npgsql lets an unknown host through as it is, and nothing else looks one up before Flint has started
+    private static bool IsOfDatabase(Exception exception) =>
+        exception.GetBaseException() is SocketException
+        {
+            SocketErrorCode: SocketError.HostNotFound or SocketError.TryAgain
+        }
+        || ChainOf(exception).Any(link => link is NpgsqlException);
+
+    private static IEnumerable<Exception> ChainOf(Exception exception)
+    {
+        for (var link = exception; link is not null; link = link.InnerException)
+        {
+            yield return link;
+        }
+    }
 
     private static IEnumerable<string> NamedFailuresOf(OptionsValidationException invalid) =>
         invalid.Failures.Select(failure => Name(invalid, failure));

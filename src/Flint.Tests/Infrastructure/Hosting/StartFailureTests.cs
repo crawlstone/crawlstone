@@ -1,6 +1,8 @@
+using System.Net.Sockets;
 using Flint.Features.Jobs;
 using Flint.Infrastructure.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Flint.Tests.Infrastructure.Hosting;
 
@@ -18,6 +20,21 @@ public class StartFailureTests : UnitTestBase
 
         // Assert
         reason.Should().Be("The migration failed. password authentication failed");
+    }
+
+    [Fact]
+    public void Given_A_Database_That_Refuses_The_Setting_Is_Named()
+    {
+        // Arrange
+        var refused = new NpgsqlException("password authentication failed");
+        var unknown = new SocketException((int)SocketError.HostNotFound);
+
+        // Act
+        var reasons = new[] { StartFailure.ReasonOf(refused), StartFailure.ReasonOf(unknown) };
+
+        // Assert
+        reasons.Should().OnlyContain(reason => reason.Contains("ConnectionStrings:Flint"));
+        reasons[0].Should().Contain("password authentication failed");
     }
 
     [Fact]

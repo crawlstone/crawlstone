@@ -10,11 +10,15 @@ public static class TestCertificates
 
     private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public static string CreatePkcs12()
+    public static string CreatePkcs12() => CreatePkcs12(Start.AddYears(10));
+
+    public static string CreateExpiredPkcs12() => CreatePkcs12(Start.AddDays(1));
+
+    private static string CreatePkcs12(DateTimeOffset end)
     {
         using var key = RSA.Create(2048);
         var request = new CertificateRequest("CN=flint-tests", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        using var certificate = request.CreateSelfSigned(Start, Start.AddYears(10));
+        using var certificate = request.CreateSelfSigned(Start, end);
 
         return Convert.ToBase64String(certificate.Export(X509ContentType.Pkcs12, Password));
     }

@@ -65,6 +65,19 @@ public class KeyProtectionValidationTests : UnitTestBase
         result.FailureMessage.Should().Contain("no base64 PKCS#12 certificate");
     }
 
+    [Fact]
+    public void Given_A_Certificate_That_Can_Only_Sign_It_Fails()
+    {
+        // Arrange
+        var options = OptionsWith(TestCertificates.CreateSigningPkcs12(), TestCertificates.Password);
+
+        // Act
+        var result = Validate(Environments.Production, options);
+
+        // Assert
+        result.FailureMessage.Should().Contain("no RSA key");
+    }
+
     private static ValidateOptionsResult Validate(string environment, KeyProtectionOptions options)
     {
         var validation = new KeyProtectionValidation(new HostingEnvironment { EnvironmentName = environment });

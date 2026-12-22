@@ -131,6 +131,6 @@ public sealed partial class KeyRingRotation(
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "{Count} keys are encrypted with the current certificate now, those it replaced are needed no more")]
+        Message = "The current certificate has taken over the keys of the one it replaced ({Count})")]
     private partial void LogRotated(int count);
 }

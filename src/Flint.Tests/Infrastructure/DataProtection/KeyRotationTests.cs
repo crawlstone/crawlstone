@@ -13,7 +13,8 @@ public class KeyRotationTests(PostgresServer server) : UnitTestBase
 
     private readonly string _old = TestCertificates.CreatePkcs12();
 
-    private readonly string _new = TestCertificates.CreatePkcs12();
+    // Its end date makes no difference, as the guide says
+    private readonly string _new = TestCertificates.CreateExpiredPkcs12();
 
     [Fact]
     public async Task Given_One_Start_With_Both_Certificates_The_Old_One_Is_Needed_No_More()
