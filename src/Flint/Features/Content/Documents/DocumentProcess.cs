@@ -34,14 +34,19 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
     {
         using var process = Start(kind, maxPages);
 
+        // A process leaves the streams open that somebody read or wrote
+        using var input = process.StandardInput.BaseStream;
+        using var output = process.StandardOutput.BaseStream;
+        using var errors = process.StandardError.BaseStream;
+
         // A read of a pipe does not end with its token, but with the process at its other end
         await using var stopping = cancellationToken.Register(process.Kill);
+        var writing = WriteAsync(input, body, cancellationToken);
+        var complaining = ReadComplaintAsync(errors, cancellationToken);
 
         try
         {
-            var writing = WriteAsync(process, body, cancellationToken);
-            var complaining = ReadComplaintAsync(process, cancellationToken);
-            var answer = await ReadAnswerAsync(process, cancellationToken);
+            var answer = await ReadAnswerAsync(output, cancellationToken);
             await Task.WhenAll(writing, complaining);
             await process.WaitForExitAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -52,6 +57,9 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         finally
         {
             await StopAsync(process);
+
+            // Both still hold a stream, and what they fail with says nothing the answer did not
+            await Task.WhenAll(writing, complaining).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 
@@ -96,12 +104,12 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         environment["DOTNET_GCHeapHardLimit"] = MaxHeapBytes.ToString("x", CultureInfo.InvariantCulture);
     }
 
-    private static async Task WriteAsync(Process process, byte[] body, CancellationToken cancellationToken)
+    private static async Task WriteAsync(Stream input, byte[] body, CancellationToken cancellationToken)
     {
         try
         {
-            await process.StandardInput.BaseStream.WriteAsync(body, cancellationToken);
-            process.StandardInput.Close();
+            await input.WriteAsync(body, cancellationToken);
+            input.Close();
         }
         catch (IOException)
         {
@@ -109,11 +117,10 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         }
     }
 
-    private static async Task<byte[]> ReadAnswerAsync(Process process, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadAnswerAsync(Stream output, CancellationToken cancellationToken)
     {
         using var answer = new MemoryStream();
         var buffer = new byte[81_920];
-        var output = process.StandardOutput.BaseStream;
 
         while (await output.ReadAsync(buffer, cancellationToken) is > 0 and var read)
         {
@@ -127,11 +134,10 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
     }
 
     // To its end, or the process would wait for a reader
-    private static async Task<string?> ReadComplaintAsync(Process process, CancellationToken cancellationToken)
+    private static async Task<string?> ReadComplaintAsync(Stream errors, CancellationToken cancellationToken)
     {
         using var complaint = new MemoryStream();
         var buffer = new byte[4_096];
-        var errors = process.StandardError.BaseStream;
 
         while (await errors.ReadAsync(buffer, cancellationToken) is > 0 and var read)
         {

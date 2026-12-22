@@ -77,6 +77,24 @@ public class DocumentProcessTests : UnitTestBase
         _log.Text.Should().Contain("could not be started");
     }
 
+    [Fact]
+    public async Task Given_A_Read_Is_Over_Its_Three_Streams_Are_Closed()
+    {
+        // Arrange
+        using var script = new ReaderScript("links=$(readlink /proc/$$/fd/[012]); echo \"$links\" > \"$0.out\"; exit 1");
+
+        // Act
+        await ErrorOfAsync(script.Runtime);
+        var open = Directory
+            .GetFiles("/proc/self/fd")
+            .Select(descriptor => new FileInfo(descriptor).LinkTarget);
+
+        // Assert
+        script.Output.Should().HaveCount(3);
+        script.Output.Should().OnlyContain(pipe => pipe.StartsWith("pipe:["));
+        open.Should().NotContain(link => script.Output.Contains(link));
+    }
+
     private async Task<FlintError> ErrorOfAsync(DocumentRuntime runtime)
     {
         var documents = new DocumentProcess(runtime, _log);
