@@ -33,7 +33,12 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S22:** page `/api-keys`. No setting, table or package.
 - **S26:** page `/proxies`. No setting, table or package.
 - **F13:** nothing to do; crawls run actions on the named site alone.
-- **S13:** settings `Llm:*` (`BaseUrl`, `ApiKey`, `Model`, limits, `Temperature`, `StructuredOutput`); package `NJsonSchema` unused so far.
-- **S20:** `POST /v2/map`. **S24:** page `/playground`; package Markdig 1.8.0 (BSD-2-Clause). **F17, S28A:** nothing to do.
+- **S13:** field `Tokens` of `RequestRecord`; settings `Llm:*` (`BaseUrl`, `ApiKey`, `Model`, limits, `Temperature`, `StructuredOutput`); package `NJsonSchema` unused so far.
+- **S20:** `/v2/crawl`, `/v2/batch/scrape`, `/v2/map` with their status routes; set `Flint__PublicUrl` to the public address, or webhooks carry paths instead of links.
+- **S24:** page `/playground`; package Markdig 1.8.0 (BSD-2-Clause). **F17, S28A:** nothing to do.
 - **S27A:** `FLINT_MEMORY`, `FLINT_COMMAND_TIMEOUT`; at least 4 GB for Flint, 8 GB for the server; `docs/operations.md` leads through the deployment.
 - **S23:** pages `/settings`, `/settings/{section}`, `/audit-log`. No setting, table or package.
+- **S25:** pages `/jobs`, `/jobs/{id}`; index on `WebhookDelivery (JobId, Number)`, built at start.
+- **S27B:** settings `Shutdown:GracePeriod`; the sweep deletes what has ended; error code `unavailable` (503) while Flint stops.
+- **S28B:** the package SmartReader is gone. **F14, F16, F19, S28C-3:** nothing to do.
+- **S28C-2:** an upgrade builds its indexes at the start without a time limit; stop the old Flint first (`docs/operations.md`).

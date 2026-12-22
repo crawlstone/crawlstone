@@ -1001,3 +1001,21 @@ RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26
   the handover. What runs alone at the end shrinks to checks. S28C lands its last part (D20, D72) before F20, since it is built already.
 - **D128.** The second live look's first part (`reports/S29B-1.md`), all accepted, high: M1 to M3 → F21 with the lead of S28B, M4 → F22 with the lead of F14,
   since both still have their real pages to compare with.
+
+## Reports of the leads, read together (2026-12-22, 21:35 UTC)
+
+S13, S18, S20, S24, S25, S27A, S27B, S28B, S28C-2, S28C-3, F14, F16, F19. Their deviations are confirmed, their owner calls are 24 to 35. What they left
+open and nobody owned:
+
+- **D129 → S28D.** The request log goes blank after End twice, as any table without a stated total (`reports/S25.md`, "Left open"): cured in the
+  component, not by counting the log. Also: the log page shows `Tokens` (S13); `PlaceholderPage` with its test and mentions goes; `/settings`
+  names its section in the trail; one set of words for durations; `BrowserEcho` and `BeSeenAsync` become one with D126 (F19); the flaky
+  `IssueKeyDialogTests.Given_The_First_Key_Was_Stored_Focus_Goes_To_The_Header_Button` (a third of the runs of its class).
+- **D130 → S28E.** `POST /api/v1/crawls` gets a `RequestSizeLimit` as the batch has one (F16). `?limit=ten` on a native list tells what is wrong, if cheap.
+- **D131 → F15.** `NavigationFailures.cs`: no browser code (`ERR_...`) in the message (S25). Walls that answer 200 with "checking your browser" count as L5 (S28B).
+- **D132 → S30A.** Plan 30 §4 without SmartReader, §5 with Unicode `sup` and `sub` (S28B). `Flint__PublicUrl` is a step of the handover: without it
+  webhooks carry paths instead of links to screenshots.
+- **Left, with the reason in the reports:** titles of a map are the first link's text; cached pages give no titles; `9/1/2025` in a hit reads as September 1st; scrolling back in a
+  crawl of over 2,000 pages reads small parts; PDF tables without rules stay text; warnings of the playground name settings without a link.
+- **Closed since:** the guide on index builds (S28C-2), `unavailable` in 10 §1.1 (S27B), `extract.llm` (S27B), RS20-6 and L18 are S28E's by its row.
+- Owner call 20 stood twice: the consent pages are 23 now.

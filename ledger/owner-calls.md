@@ -23,7 +23,19 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 17 | Remove many proxies at once, for example all dead ones after an import | no, one by one, as planned | say so, and the page gets it |
 | 18 | The SDK repeats a 408 four times by itself, so a page over its timeout is fetched four times | 408 stays, as Firecrawl has it | say so, and `/v2` answers a status no client repeats |
 | 19 | A map lists cached pages that other keys scraped, without their queries | kept, as the plan asks | say so if the clients of one Flint don't trust each other |
-| 20 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked | say if Flint should decline or accept such dialogs by itself |
+| 23 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked | say if Flint should decline or accept such dialogs by itself |
 | 20 | Actions on a page that redirects to another host, such as `login.example.com` | not run, with a warning: the caller names that address itself | say so if a list of allowed hosts is wanted |
 | 21 | Cancelling a job that has already ended doesn't stop its waiting webhook events | left so | say so, and the cancel stops them too |
 | 22 | Thumbnails of image hits in the playground | none, links alone: loading them tells foreign sites who looks | say so |
+| 24 | A model that hangs or fails in a job | the page stays with a warning, the job ends completed; each call may hold a worker up to 90 s (`Llm:TimeoutSeconds`) until S28E moves it out | say if such a job should fail |
+| 25 | The cache of sitemaps has no total limit, a site can name 200 files of 2 MB, kept a day | none, as for the page cache | ask for a limit |
+| 26 | Metadata of a webhook on `/v2` comes back as texts (`3` as `"3"`) | texts, as native jobs keep them | say so if a receiver compares types |
+| 27 | An equal start on `/v2` within 10 s without an idempotency key | is the first job, even when that has ended | say so if repeats must start anew |
+| 28 | "Run again" of a job uses its stored headers, actions and webhook, under the member who clicks | yes, the dialog says so | say so, and it starts without them |
+| 29 | Chrome's sandbox | `auto`: runs without one, with a warning, where the server allows none | set it to `on` once it works on the server (`docs/operations.md`) |
+| 30 | Spans, metrics and logs name no site | the request log has them by request id | say so if traces should carry the host |
+| 31 | The update of the tables waits without a limit for an old Flint with an open transaction | no `lock_timeout`; compose stops the old one first | ask for a limit |
+| 32 | Revoking a key somebody else has just rotated | refused once, the second click revokes | say so if one click should do |
+| 33 | A finished page of one sentence with a script takes 5 s | it waits, since only its words tell it from "Loading" | lower `MaxSettleMs` |
+| 34 | Look-alike domains in search hits (`xn--80ak6aa92e.com` reads like apple.com) | shown in Unicode, as planned | say so, and they stay in punycode |
+| 35 | Jobs, their events and Wolverine's dead letters are never deleted; their page results are | kept | say how long they should stay |

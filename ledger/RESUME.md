@@ -14,8 +14,6 @@ Method: skill `long-horizon-delegation`
    there if it is missing. `git fetch origin main && git checkout -B main origin/main`, after checking that nothing
    local would be lost (`git log origin/main..main --oneline`, `git status --short`).
 2. `cat ledger/STATE`. `owner` or `done`: stop, change nothing.
-   **Before 21:00 UTC on 2026-12-22** (`date -u`): stop as well, without taking the lock. Nothing may be launched here until then ("Slow until").
-   After it, delete this line and that section.
 3. `ledger/tools/lock.sh take`. "held": another orchestrator is alive, stop. "taken": you are it. A lock is stale after
    4 hours.
 4. The session branch the harness may name (`claude/...`) is not used. The owner ordered: everything lands on `main`
@@ -130,13 +128,13 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-22, 21:10 UTC)
+## Latest state (2026-12-22, 21:35 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S29A, F1 to F14, F16, F17, F19. All features of the brief are on main. No review is open.
 - Nothing runs locally, no slot is taken, no worktree is left.
 - With leads: the list under "Slice leads" (D127). Nothing is left to launch from the sequence until they are done.
-- Reports of leads not read into decisions, owner calls and the release checklist yet: S13, S18, S20, S24, S25, S27A, S27B, S28B-1 to S28B, S28C-2,
-  S28C-3, F14, F16, F19. **That is the first work of the next orchestrator.**
+- All lead reports on main up to S28C-3, F19, S29B-1 and S30A-1 are read into the ledger (section "Reports of the leads, read together" in
+  `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
 - main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
