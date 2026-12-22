@@ -8,13 +8,13 @@
     <div class="request-filters" role="search" aria-label="Filter requests">
         <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
                 Items="Ranges" ItemText="RangeLabel" Label="Time range" />
-        <Select TValue="string" Value="@(Kind ?? "")" ValueChanged='value => ShowAsync("kind", value)'
+        <Select TValue="string" Value="@(_filter.Kind?.ToString() ?? "")" ValueChanged='value => ShowAsync("kind", value)'
                 Items="Kinds" ItemText="KindLabel" Label="Type" />
-        <Select TValue="string" Value="@(Outcome ?? "")" ValueChanged='value => ShowAsync("outcome", value)'
+        <Select TValue="string" Value="@(_filter.Outcome?.ToString() ?? "")" ValueChanged='value => ShowAsync("outcome", value)'
                 Items="Outcomes" ItemText="OutcomeLabel" Label="Result" />
         @if (_keys.Count > 0)
         {
-            <Select TValue="string" Value="@(Key ?? "")" ValueChanged='value => ShowAsync("key", value)'
+            <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
                     Items="KeyValues" ItemText="KeyLabel" Label="API key" />
         }
         <FilterInput Value="@Host" ValueChanged='value => ShowAsync("host", value)' Placeholder="Host"

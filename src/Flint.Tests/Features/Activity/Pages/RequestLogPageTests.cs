@@ -76,6 +76,22 @@ public class RequestLogPageTests : ActivityPageTestBase
         });
     }
 
+    [Theory]
+    [InlineData("kind=search&outcome=failed")]
+    [InlineData("kind=SEARCH&outcome=Failed")]
+    public void Given_A_Link_With_A_Type_And_A_Result_The_Filters_Show_Them(string query)
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/request-log?{query}");
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.Find("[aria-label=Type] .select-value").TextContent.Should().Be("Search");
+        cut.Find("[aria-label=Result] .select-value").TextContent.Should().Be("Failed");
+    }
+
     [Fact]
     public void Given_A_Log_That_Loads_It_Shows_Skeletons()
     {
