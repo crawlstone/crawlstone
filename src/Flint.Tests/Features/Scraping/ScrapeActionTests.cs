@@ -209,6 +209,40 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Turns_Into_A_Download_After_The_Actions_The_Request_Fails()
+    {
+        // Arrange
+        const string leaveOnScroll = "addEventListener('scroll', () => location.href = '/file', { once: true })";
+        var file = SiteAnswers.Text("a,b", "text/csv").With("Content-Disposition", "attachment");
+        var request = With(ActionSite().Answer("/file", file), new ScriptAction { Source = leaveOnScroll }) with
+        {
+            Formats = [new ScreenshotFormat { FullPage = true }]
+        };
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        error.Message.Should().Be("The actions led to a file, which Flint does not download. 1 of 1 actions had run.");
+    }
+
+    [Fact]
+    public async Task Given_A_Click_To_A_Text_It_Is_The_Result_With_What_The_Actions_Made()
+    {
+        // Arrange
+        var site = ActionSite().Answer("/next", SiteAnswers.Text("{ \"stock\": 3 }", "application/json"));
+
+        // Act
+        var result = await ScrapeAsync(With(site, new ScrapeAction(), new ClickAction { Selector = "#next" }));
+
+        // Assert
+        result.FinalUrl.Should().Be(site.Url("/next"));
+        result.ContentType.Should().Be("application/json");
+        result.Actions!.Scrapes.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Given_A_File_Instead_Of_A_Page_A_Warning_Says_That_No_Action_Ran()
     {
         // Arrange

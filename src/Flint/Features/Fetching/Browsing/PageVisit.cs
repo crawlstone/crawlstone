@@ -98,14 +98,11 @@ internal sealed class PageVisit
         if (!IsHtml(response)) return await ReadFileAsync(response);
         if (_request.Needs.Actions is []) return await ReadPageAsync(response, cancellationToken);
 
+        var hadDownload = HasStartedDownload;
         var runner = new ActionRunner(this, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
 
-        // The actions may have led to another page
-        var reached = Arrived();
-        var page = IsHtml(reached)
-            ? await ReadPageAsync(reached, cancellationToken)
-            : await ReadFileAsync(reached);
+        var page = await ReadReachedAsync(hadDownload, cancellationToken);
 
         return page with
         {
@@ -113,6 +110,32 @@ internal sealed class PageVisit
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
     }
+
+    // The actions may have led to another page, or to a file, which only a second request could bring
+    private async Task<FetchedPage> ReadReachedAsync(bool hadDownload, CancellationToken cancellationToken)
+    {
+        var response = Arrived();
+
+        try
+        {
+            var page = IsHtml(response)
+                ? await ReadPageAsync(response, cancellationToken)
+                : await ReadFileAsync(response);
+
+            return HasStartedDownload && !hadDownload
+                ? throw FileAfterActions(null)
+                : page;
+        }
+        catch (DownloadStartedException exception)
+        {
+            throw FileAfterActions(exception);
+        }
+    }
+
+    private static FlintException FileAfterActions(Exception? cause) =>
+        new(
+            new FlintError(ErrorCode.Unprocessable, "The actions led to a file, which Flint does not download."),
+            cause);
 
     private async Task<FetchedPage> ReadPageAsync(IResponse response, CancellationToken cancellationToken)
     {
