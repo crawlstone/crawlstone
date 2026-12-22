@@ -31,9 +31,15 @@ internal static class JobsTelemetry
     {
         foreach (var delivery in deliveries)
         {
-            Webhooks.Add(1, new KeyValuePair<string, object?>("state", delivery.State.ToString().ToLowerInvariant()));
+            Count(delivery.State, 1);
         }
     }
+
+    /// <summary>Counts events that were given up without another try.</summary>
+    public static void GivenUp(int count) => Count(WebhookDeliveryState.GivenUp, count);
+
+    private static void Count(WebhookDeliveryState state, int count) =>
+        Webhooks.Add(count, new KeyValuePair<string, object?>("state", state.ToString().ToLowerInvariant()));
 
     /// <summary>Counts the pages that came to their end.</summary>
     public static void Changed(JobChange change)

@@ -71,7 +71,16 @@ internal sealed class WebhookLanes(
 
         LogGivenUp(jobId, settled);
         JobsTelemetry.Delivered(settled);
+        Report(jobId, change.Loss);
         live.Publish(new LiveUpdate(LiveTopics.Job(jobId), jobId));
+    }
+
+    private void Report(Guid jobId, WebhookLoss? loss)
+    {
+        if (loss is null) return;
+
+        JobsTelemetry.GivenUp(loss.Count);
+        logger.LogWarning("Gave up {Count} waiting events of job {JobId}: {Reason}", loss.Count, jobId, loss.Reason);
     }
 
     // The lane, which nobody else changes until the session ends; null when the job has none

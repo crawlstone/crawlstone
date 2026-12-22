@@ -5,12 +5,14 @@ using Flint.Features.Scraping;
 using Flint.Infrastructure.Hosting;
 using Flint.Infrastructure.Persistence;
 using Flint.Infrastructure.Telemetry;
+using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Site;
 using Marten;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry.Trace;
 using Wolverine;
 
@@ -24,6 +26,9 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
     public ScriptedSites Sites { get; } = new();
 
     public FailingSettles Settles { get; } = new();
+
+    // The warnings of both instances
+    public LogRecorder Logs { get; } = new();
 
     public override async ValueTask InitializeAsync()
     {
@@ -74,6 +79,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
 
     private void Script(IServiceCollection services)
     {
+        services.AddLogging(logging => logging.AddProvider(Logs));
         services.ConfigureMarten(options => options.Listeners.Add(Settles));
         services.AddSingleton<IScraper>(provider =>
             new ScriptedScraper(ActivatorUtilities.CreateInstance<Scraper>(provider), Sites));

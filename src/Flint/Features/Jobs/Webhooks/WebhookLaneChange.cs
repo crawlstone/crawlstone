@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Marten;
 using Marten.Patching;
 
@@ -11,6 +12,9 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
     private const string StaysSilent = "The receiver has given no answer for too long.";
 
     public WebhookLane Lane { get; private set; } = lane;
+
+    /// <summary>What this change gave up beside the deliveries it settled.</summary>
+    public WebhookLoss? Loss { get; private set; }
 
     /// <summary>
     /// What is due, all of one kind: the start arrives before the first page, and the end after the last one. Those
@@ -65,7 +69,7 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
 
         Lane = Lane.Released();
         if (results.Any(result => result.IsAnswered)) Lane = Lane.Heard();
-        else if (results.Any(result => result.IsSilence)) settled = GoSilent(settled);
+        else if (results.Any(result => result.IsSilence)) settled = await GoSilentAsync(settled, cancellationToken);
 
         session.Store(Lane);
         session.Store<WebhookDelivery>(settled);
@@ -75,7 +79,8 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
     }
 
     // After as many tries as a single delivery gets, all that waited since the first of them are given up
-    private List<WebhookDelivery> GoSilent(List<WebhookDelivery> settled)
+    private async Task<List<WebhookDelivery>> GoSilentAsync(
+        List<WebhookDelivery> settled, CancellationToken cancellationToken)
     {
         var since = Lane.SilentSince ?? now;
         var tries = Lane.SilentTries + 1;
@@ -86,18 +91,19 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
             return settled;
         }
 
-        session
-            .Patch<WebhookDelivery>(delivery =>
-                delivery.JobId == Lane.Id
+        Guid[] saved = [.. settled.Select(delivery => delivery.Id)];
+
+        await GiveUpAsync(
+            delivery => delivery.JobId == Lane.Id
                 && delivery.State == WebhookDeliveryState.Pending
-                && delivery.CreatedAt <= since)
-            .Set(delivery => delivery.State, WebhookDeliveryState.GivenUp)
-            .Set(delivery => delivery.Error, StaysSilent);
+                && delivery.CreatedAt <= since
+                && !delivery.Id.IsOneOf(saved),
+            StaysSilent,
+            cancellationToken);
 
         // Later ones have not had their time yet
         Lane = Lane.Silent(now, 1, WebhookSchedule.NextAfter(1, now)!.Value);
 
-        // These are saved after the patch, as they are here
         return
         [
             .. settled.Select(delivery =>
@@ -105,5 +111,21 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
                     ? delivery.GivenUp(StaysSilent)
                     : delivery)
         ];
+    }
+
+    private async Task GiveUpAsync(
+        Expression<Func<WebhookDelivery, bool>> which, string reason, CancellationToken cancellationToken)
+    {
+        var count = await session
+            .Query<WebhookDelivery>()
+            .CountAsync(which, cancellationToken);
+        if (count == 0) return;
+
+        session
+            .Patch(which)
+            .Set(delivery => delivery.State, WebhookDeliveryState.GivenUp)
+            .Set(delivery => delivery.Error, reason);
+
+        Loss = new WebhookLoss(count, reason);
     }
 }

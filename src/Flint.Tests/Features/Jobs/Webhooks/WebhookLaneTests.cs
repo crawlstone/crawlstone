@@ -48,6 +48,7 @@ public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
         await WaitForDeliveriesAsync(id, all => all[0].Tries == 1);
         held.Open();
         await WaitForEndAsync(id);
+        using var givenUp = new WebhookCounts("givenup");
 
         // Act
         foreach (var (index, minute) in minutes.Index())
@@ -62,6 +63,8 @@ public class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         deliveries.Should().HaveCount(7);
         receiver.Received.Should().HaveCount(4);
+        givenUp.Count.Should().BeGreaterThanOrEqualTo(7);
+        Fixture.Logs.Lines.Should().ContainSingle(line => line.Contains($"Gave up 6 waiting events of job {id}"));
     }
 
     [Fact]
