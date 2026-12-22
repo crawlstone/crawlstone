@@ -51,6 +51,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to close every connection once it read the request
     public bool HangsUp { get; set; }
 
+    // Set to do so for this host alone, as some proxies do for a site that is down
+    public string? HangsUpOn { get; set; }
+
     // Set to close every connection as soon as it is there
     public bool ClosesAtOnce { get; set; }
 
@@ -90,7 +93,7 @@ public sealed class TestProxy : IAsyncDisposable
             {
                 var head = await ReadHeadAsync(stream);
                 _requests.Enqueue(head[0]);
-                if (HangsUp) return;
+                if (HangsUp || (HangsUpOn is not null && head[0].Contains(HangsUpOn))) return;
 
                 await AnswerAsync(stream, head);
             }

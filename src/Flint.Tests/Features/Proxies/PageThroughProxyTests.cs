@@ -160,21 +160,22 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
 
     // As proxies do that say nothing about a site they can't reach
     [Theory]
-    [InlineData("http")]
-    [InlineData("https")]
-    public async Task Given_A_Dead_Site_Behind_Idle_Proxies_That_Close_Connections_None_Rests(string scheme)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Dead_Site_Behind_Idle_Proxies_That_Close_Connections_None_Rests(bool isSecure)
     {
         // Arrange
-        await using var first = new TestProxy();
-        await using var second = new TestProxy();
-        await using var third = new TestProxy();
+        var host = Site.NewHost();
+        await using var first = NewProxy();
+        await using var second = NewProxy();
+        await using var third = NewProxy();
         var ids = new List<Guid>();
         foreach (var proxy in new[] { first, second, third })
         {
             ids.Add(await AddAsync(DetailsOf(proxy.Address)));
         }
 
-        var url = new Uri($"{scheme}://{Site.NewHost().Name}:{DeadPorts.Next()}/");
+        var url = isSecure ? host.SecureUrl("/") : host.Url("/");
         SetTestPage();
 
         // Act
@@ -188,6 +189,12 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         third.Requests.Should().Contain(line => line.StartsWith("CONNECT"));
         states.Should().AllSatisfy(state => state.IsAvailable.Should().BeTrue());
         states.Should().AllSatisfy(state => (state.Health?.Failures ?? 0).Should().Be(0));
+
+        TestProxy NewProxy() =>
+            new()
+            {
+                HangsUpOn = host.Name
+            };
     }
 
     [Fact]
