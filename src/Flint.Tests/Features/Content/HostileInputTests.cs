@@ -14,6 +14,9 @@ public class HostileInputTests : UnitTestBase
 
     private const long Little = 1_500_000_000;
 
+    // Stands for a megabyte of spaces, which no attribute can hold
+    private const string Blank = "{blank}";
+
     [Theory]
     [InlineData("", "<!--x-->a")]
     [InlineData("", "<p>words</p>")]
@@ -77,10 +80,11 @@ public class HostileInputTests : UnitTestBase
     [InlineData("<video>", "<i></i><b>x</b>", 40_000)]
     [InlineData("<picture>", "<img alt=a>", 60_000)]
     [InlineData("<noscript>", "<", 2_000_000)]
+    [InlineData("<table><tr><td>a</td><td>" + Blank, "<p></p>", 200_000)]
     public async Task Given_Countless_Neighbours_They_Are_Read_In_Time(string start, string unit, int count)
     {
         // Act
-        var content = await ReadAsync(start + Repeated(unit, count));
+        var content = await ReadAsync(start.Replace(Blank, new string(' ', 1_000_000)) + Repeated(unit, count));
 
         // Assert
         content.Markdown.Should().NotBeNull();

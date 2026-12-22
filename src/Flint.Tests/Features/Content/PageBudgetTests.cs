@@ -68,14 +68,15 @@ public class PageBudgetTests : UnitTestBase
     public void Given_More_Nodes_Than_A_Table_May_Add_The_Later_Ones_Still_Fit()
     {
         // Act
-        var tooMany = _budget.TryAddNodes(PageBudget.MaxAddedNodes + 1);
-        var all = _budget.TryAddNodes(PageBudget.MaxAddedNodes);
-        var oneMore = _budget.TryAddNodes(1);
+        var tooMany = _budget.TryAddNodes(PageBudget.MaxAddedNodes + 1, "too large");
+        var all = _budget.TryAddNodes(PageBudget.MaxAddedNodes, "");
+        var oneMore = _budget.TryAddNodes(1, "too large");
 
         // Assert
         tooMany.Should().BeFalse();
         all.Should().BeTrue();
         oneMore.Should().BeFalse();
+        _budget.Warnings.Should().Equal("too large");
     }
 
     [Fact]

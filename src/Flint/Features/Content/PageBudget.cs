@@ -48,14 +48,14 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         throw new FlintException(new FlintError(ErrorCode.TooLarge, message));
     }
 
-    /// <summary>Whether a table may add this many nodes; one that may not is written as text.</summary>
-    public bool TryAddNodes(long nodes)
+    /// <summary>Whether a table may add this many nodes; the warning says what became of one that may not.</summary>
+    public bool TryAddNodes(long nodes, string warning)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_added + nodes > MaxAddedNodes)
         {
-            Warn("A table too large to line up its cells was written as text.");
+            Warn(warning);
             return false;
         }
 
@@ -85,10 +85,19 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         using var writer = new LimitedWriter(MaxWritten);
         write(writer);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!writer.IsOver) return writer.ToString();
+
+        return Fits(part, writer.Length)
+            ? writer.ToString()
+            : null;
+    }
+
+    /// <summary>Whether a part of this many characters may be written; one that may not is left out.</summary>
+    public bool Fits(string part, long characters)
+    {
+        if (characters <= MaxWritten) return true;
 
         Warn($"The {part} was left out, it is longer than {MaxWritten} characters.");
-        return null;
+        return false;
     }
 
     public void Warn(string warning)

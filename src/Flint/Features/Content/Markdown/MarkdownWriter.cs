@@ -8,11 +8,14 @@ namespace Flint.Features.Content.Markdown;
 // GitHub flavored Markdown from a cleaned DOM
 public static class MarkdownWriter
 {
+    private const string Part = "Markdown";
+
     public static string? Write(IElement body, PageBudget budget)
     {
         var copy = (IElement)body.Clone();
         MarkdownPreparation.Prepare(copy, budget);
-        if (budget.Written("Markdown", copy.WriteInnerHtml) is not { } html) return null;
+        if (budget.Written(Part, copy.WriteInnerHtml) is not { } html) return null;
+        if (!budget.Fits(Part, html.Length + LineStarts.LengthOf(copy, budget.Token))) return null;
 
         var converter = CreateConverter(budget.Token);
         var document = converter.Parse(html);
@@ -24,7 +27,9 @@ public static class MarkdownWriter
         }
 
         var markdown = converter.Render(document);
-        return MarkdownText.Tidy(markdown);
+        return budget.Fits(Part, markdown.Length)
+            ? MarkdownText.Tidy(markdown)
+            : null;
     }
 
     private static Converter CreateConverter(CancellationToken cancellationToken)

@@ -3,9 +3,8 @@ namespace Flint.Features.Content;
 // Drops what goes past its limit, so a part that turns out too long never takes the memory for all of it
 public sealed class LimitedWriter(int maxCharacters) : StringWriter
 {
-    private long _written;
-
-    public bool IsOver => _written > maxCharacters;
+    /// <summary>What was written in all, also when it was dropped.</summary>
+    public long Length { get; private set; }
 
     public override void Write(char value) => Write([value]);
 
@@ -15,7 +14,7 @@ public sealed class LimitedWriter(int maxCharacters) : StringWriter
 
     public override void Write(ReadOnlySpan<char> buffer)
     {
-        _written += buffer.Length;
-        if (!IsOver) GetStringBuilder().Append(buffer);
+        Length += buffer.Length;
+        if (Length <= maxCharacters) GetStringBuilder().Append(buffer);
     }
 }

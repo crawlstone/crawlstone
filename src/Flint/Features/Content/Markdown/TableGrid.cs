@@ -13,6 +13,8 @@ public sealed class TableGrid
     // A longer value is not repeated down its rows
     private const int MaxRepeated = 500;
 
+    private const string TooLarge = "A table too large to line up its cells was written as text.";
+
     private readonly List<Dictionary<int, INode>> _values;
 
     // The columns cells of the rows above take in each row
@@ -36,7 +38,7 @@ public sealed class TableGrid
 
         var columns = grid._values.Max(cells => cells.Count == 0 ? 0 : cells.Keys.Max() + 1);
 
-        return budget.TryAddNodes((long)rows.Count * columns)
+        return budget.TryAddNodes((long)rows.Count * columns, TooLarge)
             ? [.. grid._values.Select(cells => Filled(cells, columns))]
             : null;
     }
@@ -69,7 +71,7 @@ public sealed class TableGrid
         var (first, count) = rows.GetOffsetAndLength(_values.Count);
         var repeats = cell.TextContent.Length <= MaxRepeated;
         var nodes = repeats ? cell.Nodes(budget.Token).Count() : 1;
-        if (!budget.TryAddNodes((long)nodes * count)) return false;
+        if (!budget.TryAddNodes((long)nodes * count, TooLarge)) return false;
 
         for (var below = first; below < first + count; below++)
         {

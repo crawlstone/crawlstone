@@ -158,6 +158,52 @@ public class ContentReaderTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Html_Longer_Than_One_Part_May_Be_It_Is_Left_Out_With_A_Warning()
+    {
+        // Arrange
+        var html = new string('&', PageBudget.MaxWritten / "&amp;".Length + 1);
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(html), new ContentOptions(), ContentNeeds.Html);
+
+        // Assert
+        content.Html.Should().BeNull();
+        content.Warnings.Should().ContainSingle(warning => warning.StartsWith("The HTML was left out"));
+    }
+
+    // A megabyte of blank code lines, each of which starts with the marks of ten quotes
+    [Fact]
+    public async Task Given_Markdown_Longer_Than_One_Part_May_Be_It_Is_Left_Out_With_A_Warning()
+    {
+        // Arrange
+        var quotes = string.Concat(Enumerable.Repeat("<blockquote>", 10));
+        var html = $"{quotes}<pre>a{new string('\n', 1_100_000)}b</pre>";
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(html), new ContentOptions(), Everything);
+
+        // Assert
+        content.Markdown.Should().BeNull();
+        content.Html.Should().NotBeNull();
+        content.Warnings.Should().ContainSingle(warning => warning.StartsWith("The Markdown was left out"));
+    }
+
+    [Fact]
+    public async Task Given_Code_Of_Countless_Lines_In_A_Table_They_Are_Joined_With_A_Warning()
+    {
+        // Arrange
+        var lines = string.Concat(Enumerable.Repeat("w\n", PageBudget.MaxAddedNodes / 2));
+        var html = $"<table><tr><td>a</td><td><pre>{lines}</pre></td></tr></table>";
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(html), new ContentOptions());
+
+        // Assert
+        content.Markdown.Should().Contain("| a | `w w w ");
+        content.Warnings.Should().ContainSingle(warning => warning.StartsWith("Code of many lines"));
+    }
+
+    [Fact]
     public async Task Given_The_Time_Runs_Out_While_A_Page_Is_Read_The_Work_Stops()
     {
         // Arrange

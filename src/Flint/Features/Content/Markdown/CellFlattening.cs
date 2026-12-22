@@ -9,6 +9,8 @@ public static class CellFlattening
     // The line break, the code and its text
     private const int NodesPerLine = 3;
 
+    private const string Joined = "Code of many lines in a table was joined into one line.";
+
     public static void Flatten(IElement cell, PageBudget budget)
     {
         foreach (var block in cell.QuerySelectorAll("pre").ToList())
@@ -16,10 +18,18 @@ public static class CellFlattening
             InlineLines(block, budget);
         }
 
+        INode? blank = null;
+
         foreach (var block in cell.QuerySelectorAll("p,div,h1,h2,h3,h4,h5,h6,blockquote,section,article").ToList())
         {
-            if (block.PreviousSibling is { } previous && previous.TextContent.Trim().Length > 0)
-                block.Parent!.InsertBefore(cell.Owner!.CreateElement("br"), block);
+            budget.Token.ThrowIfCancellationRequested();
+
+            // The blank text before one empty block stands before the next one too, and is read once
+            if (block.PreviousSibling is { } previous && previous != blank)
+            {
+                blank = string.IsNullOrWhiteSpace(previous.TextContent) ? previous : null;
+                if (blank is null) block.Parent!.InsertBefore(cell.Owner!.CreateElement("br"), block);
+            }
 
             block.Unwrap();
         }
@@ -30,7 +40,8 @@ public static class CellFlattening
     {
         var owner = block.Owner!;
         var text = block.TextContent.ReplaceLineEndings("\n");
-        var isWithin = budget.TryAddNodes(NodesPerLine * (long)text.Count(character => character == '\n'));
+        var nodes = NodesPerLine * (long)text.Count(character => character == '\n');
+        var isWithin = budget.TryAddNodes(nodes, Joined);
         var lines = isWithin ? text.Split('\n') : [text.Replace('\n', ' ')];
 
         for (var index = 0; index < lines.Length; index++)
