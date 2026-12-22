@@ -1,8 +1,8 @@
 namespace Flint.Features.Jobs.Pages;
 
 /// <summary>
-/// One job as the list shows it. `Done` counts the pages that came to an end, failed ones included. `Warning` holds all
-/// of its warnings.
+/// One job as the list shows it. `Done` counts the pages that came to an end, failed ones included. `Warning` says
+/// the one it has, or how many.
 /// </summary>
 public sealed record JobRow(
     Guid Id,

@@ -102,6 +102,15 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
         return [.. jobs.Select(job => RowOf(job, progressOf.GetValueOrDefault(job.Id)))];
     }
 
+    // Of several the row says how many, its page says which
+    private static string? WarningOf(IReadOnlyList<string> warnings) =>
+        warnings switch
+        {
+            [] => null,
+            [var only] => only,
+            _ => $"{warnings.Count} warnings, see the job"
+        };
+
     private static JobRow RowOf(Job job, JobProgress? progress)
     {
         var summary = JobReader.SummaryOf(job, progress);
@@ -119,6 +128,6 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
             FinishedAt: job.FinishedAt,
             ExpiresAt: job.ExpiresAt,
             StartedBy: job.StartedBy,
-            Warning: summary.Warnings is [] ? null : string.Join(' ', summary.Warnings));
+            Warning: WarningOf(summary.Warnings));
     }
 }

@@ -34,6 +34,9 @@
     max-height: calc(var(--space-12) * 3);
     overflow: auto;
     margin-block-start: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
 }
 
 .job-warning-box:focus-visible {

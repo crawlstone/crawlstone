@@ -132,9 +132,16 @@
     }
 }
 
+/* The words of the progress say what its bar shows, and the name needs the place */
 @media (max-width: 56rem) {
-    .job-table ::deep .job-most {
+    .job-table ::deep .job-most,
+    .job-table ::deep .job-expired,
+    .job-table ::deep .job-counts .progress {
         display: none;
+    }
+
+    .job-table ::deep .job-progress {
+        width: calc(var(--space-12) * 4);
     }
 
     .job-table ::deep col:nth-child(5) {
