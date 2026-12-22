@@ -48,6 +48,28 @@ public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         request.Headers.Should().NotContain(header => header.Value.Contains("Headless"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Page_That_Sends_A_Form_By_Itself_Its_Streams_Go_On(bool isOld)
+    {
+        // Arrange
+        var isSent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(FormPage.Streaming))
+            .Answer("/order", SiteAnswers.Opens(isSent))
+            .Answer("/stream", SiteAnswers.Stalled(isSent.Task));
+
+        var url = isOld ? host.OldSecureUrl("/") : host.SecureUrl("/");
+
+        // Act
+        var page = await LoadAsync(PageAt(url) with { SkipTls = true });
+
+        // Assert
+        TextOf(page).Should().Contain("<p id=\"out\">Read to the end</p>");
+        host.Forms.Should().Be(1);
+    }
+
     [Fact]
     public async Task Given_The_Callers_Headers_Only_Their_Site_Gets_Them()
     {

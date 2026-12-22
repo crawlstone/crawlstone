@@ -20,6 +20,21 @@ public static class FormPage
         <a id="next" href="/next">Next</a>
         """;
 
+    // An ordinary page that sends a form in a frame while it still reads a stream
+    public const string Streaming =
+        """
+        <!doctype html>
+        <p id="out">Reading</p>
+        <iframe name="aside"></iframe>
+        <form method="post" action="/order" target="aside"></form>
+        <script>
+            const say = text => { document.getElementById('out').textContent = text; };
+            fetch('/stream')
+                .then(answer => { document.querySelector('form').submit(); return answer.text(); })
+                .then(() => say('Read to the end'), () => say('Lost'));
+        </script>
+        """;
+
     // What a site shows that takes Flint for a robot
     public const string Challenge =
         "<html><head><title>Just a moment...</title></head><body></body></html>";

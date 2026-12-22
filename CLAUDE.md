@@ -225,7 +225,8 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - A request's actions run once, since a form may have been sent. `ActionProgress` alone decides: whatever could start a
   fetch over asks its `HasBegun`, and a failure after that leaves through `EndWith`, whose status no client repeats.
 - Chrome sends a request again by itself, a form too, when a connection it used before breaks off without an answer. So
-  the gateway answers a broken form over http, and `RequestHook` ends the host's tunnels before a form goes out over https.
+  the gateway answers a broken form over http, and `RequestHook` ends the host's tunnels before a form goes out over
+  https, in a scrape with actions alone: a page's other streams end with them.
 - A caller's script runs through `CallerScript`, never `PageScripts`, which runs a script again after a navigation. What
   Flint runs in that world later must be made in `Prepare`, before a script could change the language there.
 - A context's number names no page: another site counts from 1 again. A call that must reach the page it was meant for

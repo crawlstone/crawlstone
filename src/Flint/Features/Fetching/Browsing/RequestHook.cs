@@ -82,7 +82,7 @@ internal sealed class RequestHook
             if (IsPageItself(paused)) await _admit(url);
 
             var headers = HeadersFor(url, target.GetProperty("headers"), IsDocument(paused));
-            if (IsForm(paused)) _gateway.Renew(url);
+            if (IsFormOfActions(paused)) _gateway.Renew(url);
 
             await ContinueAsync(id, headers);
         }
@@ -102,6 +102,10 @@ internal sealed class RequestHook
 
     private static bool IsDocument(JsonElement paused) =>
         paused.GetProperty("resourceType").GetString() == "Document";
+
+    // A page without actions keeps its tunnels, whose streams would end with them
+    private bool IsFormOfActions(JsonElement paused) =>
+        _request.Needs.Actions.Count > 0 && IsForm(paused);
 
     private static bool IsForm(JsonElement paused) =>
         IsDocument(paused) && paused.GetProperty("request").GetProperty("method").GetString() is not ("GET" or "HEAD");
