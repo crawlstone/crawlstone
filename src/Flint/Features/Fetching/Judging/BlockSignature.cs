@@ -16,17 +16,29 @@ internal sealed record BlockSignature(string Vendor)
     // Parts of a challenge page; an entry with several needs them all
     public string[][] Fragments { get; init; } = [];
 
-    // Whether the vendor sends its challenge page with status 200
-    public bool AnswersOk { get; init; }
+    // Those that stand on nothing but a challenge page, which then may come with status 200
+    public string[][] OkFragments { get; init; } = [];
+
+    // A page that says more than this is no such one
+    public int MostOkText { get; init; } = 500;
 
     public bool HasChallengeHeader(IReadOnlyDictionary<string, string> headers) =>
         ChallengeHeaders.Any(header => HasHeader(headers, header));
 
-    public bool HasFragment(string text) =>
-        Fragments.Any(parts => parts.All(part => text.Contains(part, StringComparison.OrdinalIgnoreCase)));
+    /// <summary>Whether a page of that status and so many visible characters is a challenge page.</summary>
+    public bool IsChallenge(int status, int characters, string text) =>
+        status switch
+        {
+            200 => characters <= MostOkText && HasOneOf(OkFragments, text),
+            202 or 401 or 403 or 405 or 429 or 503 => HasOneOf(Fragments, text) || HasOneOf(OkFragments, text),
+            _ => false
+        };
 
     public bool IsHinted(IReadOnlyDictionary<string, string> headers) =>
         HintHeaders.Any(header => HasHeader(headers, header)) || HintCookies.Any(cookie => SetsCookie(headers, cookie));
+
+    private static bool HasOneOf(string[][] fragments, string text) =>
+        fragments.Any(parts => parts.All(part => text.Contains(part, StringComparison.OrdinalIgnoreCase)));
 
     private static bool HasHeader(IReadOnlyDictionary<string, string> headers, (string Name, string Value) header) =>
         headers.TryGetValue(header.Name, out var value)

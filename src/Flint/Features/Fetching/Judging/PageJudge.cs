@@ -65,7 +65,7 @@ internal static class PageJudge
 
         // An article about a vendor quotes its markers too, but has more to say than a challenge
         var marked = outline.VisibleCharacters < HtmlScanner.EnoughText
-            ? signatures.FirstOrDefault(signature => CanSend(signature, page.StatusCode) && signature.HasFragment(text))
+            ? signatures.FirstOrDefault(IsSender)
             : null;
 
         if (marked is not null) return $"Refused by {marked.Vendor}";
@@ -76,11 +76,10 @@ internal static class PageJudge
         return hinted is null
             ? $"The site answered {page.StatusCode}"
             : $"The site answered {page.StatusCode} through {hinted.Vendor}";
-    }
 
-    private static bool CanSend(BlockSignature signature, int status) =>
-        status is 202 or 401 or 403 or 405 or 429 or 503
-        || (status == 200 && signature.AnswersOk);
+        bool IsSender(BlockSignature signature) =>
+            signature.IsChallenge(page.StatusCode, outline.VisibleCharacters, text);
+    }
 
     private static bool IsFrame(HtmlOutline outline) =>
         outline.VisibleCharacters < FrameText

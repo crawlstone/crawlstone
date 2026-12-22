@@ -23,6 +23,14 @@ public class BlockSignatureTests : UnitTestBase
     [InlineData("Imperva", 200, "<iframe src=\"/_Incapsula_Resource?x=1\"></iframe>")]
     [InlineData("Imperva", 403, "Request unsuccessful. Incapsula incident ID: 1-2")]
     [InlineData("Anubis", 200, "<script id=\"anubis_challenge\" type=\"application/json\">{}</script>")]
+    [InlineData("Fastly", 200, "<title>Client Challenge</title><script src=\"/_fs-ch-1T1/script.js\"></script>")]
+    [InlineData("Fastly", 200, "<TITLE>Client Challenge</TITLE><p>A required part of this site</p>/_fs-ch-1T1/")]
+    [InlineData("Akamai", 200, "<script src=\"/_sec/verify?provider=interstitial\"></script>")]
+    [InlineData("Akamai", 200, "<div id=\"sec-if-cpt-container\"></div>")]
+    [InlineData("HUMAN", 200, "<h1>Robot or human?</h1><div id=\"px-captcha\"></div>")]
+    [InlineData("Amazon", 200, "<form method=\"get\" action=\"/errors/validateCaptcha\"><button></button></form>")]
+    [InlineData("Amazon", 200, "<h4>Klicke auf die Schaltfläche unten, um mit dem Einkauf fortzufahren</h4> © Amazon.com, Inc.")]
+    [InlineData("Amazon", 503, "<h4>Click the button below to continue shopping</h4> © Amazon.com, Inc.")]
     [InlineData("DuckDuckGo", 202, "<script src=\"/anomaly.js\"></script>")]
     [InlineData("DuckDuckGo", 202, "<form id=\"challenge-form\"></form>")]
     [InlineData("a network filter", 403, "We detected automated queries from your network")]
@@ -35,6 +43,40 @@ public class BlockSignatureTests : UnitTestBase
         // Assert
         verdict.State.Should().Be(PageState.Blocked);
         verdict.Reason.Should().Be($"Refused by {vendor}");
+    }
+
+    // What short good pages have in common with a wall
+    [Theory]
+    [InlineData("<p>Your cart is empty. Click the button below to continue shopping.</p><button>Shop</button>")]
+    [InlineData("<p>Sign in to go on</p><script src=\"/_Incapsula_Resource?SWJIYLWA=1\"></script>")]
+    [InlineData("<p>Sign in to go on</p><script>window._pxAppId='PX1'</script>")]
+    [InlineData("<p>Sign in to go on</p><script src=\"/_fs-ch-1T1/script.js\"></script>")]
+    [InlineData("<title>Client Challenge</title><p>Our coaches welcome every client to the winter challenge.</p>")]
+    [InlineData("<h1>Access Denied</h1><p>A film of 1998</p>")]
+    [InlineData("<p>We have seen unusual traffic on the A1 today.</p>")]
+    public void Given_A_Short_Page_With_Something_Of_A_Wall_It_Is_No_Refusal(string body)
+    {
+        // Act
+        var verdict = PageJudge.Judge(FetchedPages.Html(body));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    [Theory]
+    [InlineData("<form action=\"/errors/validateCaptcha\"></form>")]
+    [InlineData("<title>Client Challenge</title><script src=\"/_fs-ch-1T1/script.js\"></script>")]
+    [InlineData("<div id=\"px-captcha\"></div>")]
+    public void Given_A_Page_With_Text_Of_Its_Own_The_Marks_Of_A_Wall_Do_Not_Count(string mark)
+    {
+        // Arrange
+        var page = FetchedPages.Html($"{mark}<p>{new string('a', 501)}</p>");
+
+        // Act
+        var verdict = PageJudge.Judge(page);
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
     }
 
     [Theory]

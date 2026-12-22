@@ -33,24 +33,44 @@ internal static class BlockSignatures
         {
             HintHeaders = [("server", "AkamaiGHost")],
             HintCookies = ["_abck=", "bm_sz="],
-            Fragments = [["Access Denied", "Reference #"]]
+            Fragments = [["Access Denied", "Reference #"]],
+            OkFragments = [["/_sec/verify?provider=interstitial"], ["sec-if-cpt-container"]]
         },
         new("HUMAN")
         {
             HintCookies = ["_px3=", "_pxhd="],
-            Fragments = [["_pxAppId"], ["id=\"px-captcha\""], ["captcha.px-cdn.net"]]
+            Fragments = [["_pxAppId"], ["captcha.px-cdn.net"]],
+            OkFragments = [["id=\"px-captcha\""]]
         },
         new("Imperva")
         {
-            AnswersOk = true,
             HintHeaders = [("x-iinfo", "")],
             HintCookies = ["incap_ses_"],
-            Fragments = [["_Incapsula_Resource"], ["Incapsula incident ID"]]
+            Fragments = [["Incapsula incident ID"]],
+
+            // Good pages load it too
+            OkFragments = [["_Incapsula_Resource"]],
+            MostOkText = 0
         },
         new("Anubis")
         {
-            AnswersOk = true,
-            Fragments = [["id=\"anubis_challenge\""]]
+            OkFragments = [["id=\"anubis_challenge\""]],
+
+            // It explains itself at length
+            MostOkText = HtmlScanner.EnoughText - 1
+        },
+        new("Fastly")
+        {
+            OkFragments = [["<title>Client Challenge</title>", "/_fs-ch-"]]
+        },
+        new("Amazon")
+        {
+            OkFragments =
+            [
+                ["action=\"/errors/validateCaptcha\""],
+                ["um mit dem Einkauf fortzufahren", "Amazon.com"],
+                ["Click the button below to continue shopping", "Amazon.com"]
+            ]
         },
         new("DuckDuckGo")
         {
