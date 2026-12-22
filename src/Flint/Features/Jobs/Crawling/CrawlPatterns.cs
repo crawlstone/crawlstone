@@ -8,8 +8,8 @@ namespace Flint.Features.Jobs.Crawling;
 /// </summary>
 internal sealed class CrawlPatterns : IDisposable
 {
-    // They hold what they learned about the addresses, half a megabyte per pattern
-    private const int MostCrawls = 16;
+    // They hold what they learned about the addresses, half a megabyte per pattern; a crawl can have this many
+    public const int Most = 2 * PathPatterns.MostPatterns;
 
     public static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(2);
 
@@ -29,14 +29,17 @@ internal sealed class CrawlPatterns : IDisposable
 
     public PathPatterns Of(Guid jobId, CrawlRequest request)
     {
+        // They cost nothing, and would take the place of others
+        if (request.IncludePaths.Count + request.ExcludePaths.Count == 0) return new PathPatterns(request);
+
         Entry entry;
 
         lock (_changing)
         {
             if (!_known.TryGetValue(jobId, out entry!))
             {
-                if (_known.Count == MostCrawls) RemoveLongestIdle();
-                entry = new Entry(new Lazy<PathPatterns>(() => new PathPatterns(request)));
+                entry = new Entry(request);
+                MakeRoomFor(entry.Count);
                 _known.Add(jobId, entry);
             }
 
@@ -47,10 +50,17 @@ internal sealed class CrawlPatterns : IDisposable
         return entry.Patterns.Value;
     }
 
-    private void RemoveLongestIdle()
+    private void MakeRoomFor(int count)
     {
-        var longest = _known.MinBy(entry => entry.Value.LastUsed);
-        _known.Remove(longest.Key);
+        var held = _known.Values.Sum(entry => entry.Count);
+
+        foreach (var (jobId, entry) in _known.OrderBy(entry => entry.Value.LastUsed).ToList())
+        {
+            if (held + count <= Most) return;
+
+            _known.Remove(jobId);
+            held -= entry.Count;
+        }
     }
 
     private void RemoveIdle()
@@ -71,9 +81,11 @@ internal sealed class CrawlPatterns : IDisposable
 
     public void Dispose() => _sweep.Dispose();
 
-    private sealed class Entry(Lazy<PathPatterns> patterns)
+    private sealed class Entry(CrawlRequest request)
     {
-        public Lazy<PathPatterns> Patterns { get; } = patterns;
+        public Lazy<PathPatterns> Patterns { get; } = new(() => new PathPatterns(request));
+
+        public int Count { get; } = request.IncludePaths.Count + request.ExcludePaths.Count;
 
         public long LastUsed { get; set; }
     }
