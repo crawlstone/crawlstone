@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Firecrawl.Models;
 using Flint.Tests.Contract.Support;
 using Flint.Tests.Testing.Site;
@@ -183,5 +184,33 @@ public class ScrapeContractTests(ContractFixture fixture) : ContractTestBase(fix
         document.Warning.Should().Contain("`proxy: stealth`");
         document.Warning.Should().Contain("`pdf.mode`");
         document.Warning.Should().Contain("`json`");
+    }
+
+    [Fact]
+    public async Task Given_A_Screenshot_And_Actions_The_Sdk_Reads_Their_Links()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Html));
+        var client = await ClientAsync();
+        var options = new ScrapeOptions
+        {
+            Formats = ["markdown", "screenshot"],
+            Actions =
+            [
+                new() { ["type"] = "write", ["selector"] = "#name", ["text"] = "Anna" },
+                new() { ["type"] = "click", ["selector"] = "#greet" },
+                new() { ["type"] = "wait", ["milliseconds"] = 10 },
+                new() { ["type"] = "screenshot" },
+                new() { ["type"] = "executeJavascript", ["script"] = "document.title" }
+            ]
+        };
+
+        // Act
+        var document = await client.ScrapeAsync(site.Url("/").AbsoluteUri, options, Ct);
+
+        // Assert
+        document.Markdown.Should().Contain("Hello Anna");
+        document.Screenshot.Should().StartWith("http://localhost/files/");
+        $"{JsonSerializer.Serialize(document.Actions)}".Should().Contain("\"Actions\"");
     }
 }
