@@ -6,6 +6,9 @@ public static class ErrorRegistration
     {
         public IServiceCollection AddFlintErrors()
         {
+            // Ahead of the framework's writer, which would take every request that accepts JSON
+            services.AddSingleton<IProblemDetailsWriter, CompatProblemWriter>();
+
             services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.Complete);
             services.AddExceptionHandler<FlintExceptionHandler>();
 

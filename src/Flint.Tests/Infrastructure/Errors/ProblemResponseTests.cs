@@ -160,15 +160,13 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
         problem.GetProperty("requestId").GetString().Should().Be(requestId);
     }
 
-    [Theory]
-    [InlineData("/v2/nothing")]
-    [InlineData("/files/a/b")]
-    public async Task Given_A_Route_Of_A_Program_No_Page_Answers(string url)
+    [Fact]
+    public async Task Given_A_Route_Of_A_Program_No_Page_Answers()
     {
         // Act
         var result = await Host.Scenario(scenario =>
         {
-            scenario.Get.Url(url);
+            scenario.Get.Url("/files/a/b");
             scenario.StatusCodeShouldBe(404);
         });
 

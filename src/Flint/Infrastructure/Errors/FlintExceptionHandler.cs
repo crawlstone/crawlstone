@@ -16,11 +16,17 @@ public sealed class FlintExceptionHandler : IExceptionHandler
         if (error.RetryAfter is { } retryAfter)
             httpContext.Response.Headers.RetryAfter = SecondsOf(retryAfter);
 
-        var problem = Problems.Of(error);
-        var result = TypedResults.Problem(problem);
-        await result.ExecuteAsync(httpContext);
-
+        await WriteAsync(httpContext, error, cancellationToken);
         return true;
+    }
+
+    // Each API has its own shape and its own statuses
+    private static Task WriteAsync(HttpContext context, FlintError error, CancellationToken cancellationToken)
+    {
+        if (CompatErrors.IsCompat(context.Request)) return CompatErrors.WriteAsync(context, error, cancellationToken);
+
+        var problem = Problems.Of(error);
+        return TypedResults.Problem(problem).ExecuteAsync(context);
     }
 
     private static FlintError? ErrorOf(Exception exception) =>
