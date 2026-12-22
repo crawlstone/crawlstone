@@ -46,11 +46,11 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S19 | Webhooks | 40 §8 | F:Jobs; for RS21-5 F:Activity | F8 | risky | |
 | S20 | Compat jobs and map | 10 §5; 40 §8 | F:Compat, `src/Flint.Tests/Contract/` | S15, S18, S19 | risky | |
 | S21 | Demo data; request log page; activity page | 60 §3, §4.1, §4.4 | F:Activity, `src/Flint/Infrastructure/DemoData/`, `docs/qa/S21/`; for RF4 `src/Flint/Components/Ui/`, `src/Flint/wwwroot/js/`, `src/Flint.Tests/Components/Ui/` | S06, F4 | feature, UI | landed c8bd02f..836cc11, 3924 tests, UX passed (UX21-1 to 9 closed), reviewed |
-| F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | landed 696f4b6..b75b242, 4061 tests |
-| S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/` | S04, S09, S21 | feature, UI | |
+| F10 | Fixes RS21-1 to 4, 6 to 8: live updates of the request log, its queries and tests | `decisions.md` | F:Activity, `src/Flint/Components/Ui/` + tests | S21, before S22 and S23 | escalated defect | landed 696f4b6..b75b242, 4061 tests, reviewed |
+| S22 | API keys page | 60 §4.5 | `Features/ApiKeys/Pages/` + tests, `docs/qa/S22/`; for RF10 `src/Flint/Infrastructure/Live/`, `src/Flint/Components/Ui/DataDisplay/` + tests, F:Activity | S04, S09, S21 | feature, UI | |
 | S23 | Settings and audit pages | 60 §4.7, §4.8 | F:Settings, F:Audit, `docs/qa/S23/` | S02, S09, S21 | feature, UI | |
 | S24 | Playground | 60 §4.2 | F:Playground, `docs/qa/S24/` | S11, S13, S14, F4 | feature, UI | |
-| S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/` | S19, S21 | feature, UI | |
+| S25 | Jobs pages | 60 §4.3 | `Features/Jobs/Pages/` + tests, `docs/qa/S25/`; for RF10-2 `src/Flint/Infrastructure/Live/`, `src/Flint/Components/Ui/DataDisplay/` + tests | S19, S21 | feature, UI | |
 | S26 | Proxies page | 60 §4.6 | F:Proxies, `docs/qa/S26/` | F9, S21 | feature, UI | |
 | S27 | Operations: retention sweep, telemetry, sandbox probe, shutdown, image and compose verified, `docs/operations.md` | 80 | `src/Flint/Infrastructure/`, `src/Flint/Features/Fetching/Browser*`, tests of both, `Dockerfile`, `docker-compose.yml`, `deploy/`, `scripts/`, `docs/operations.md` | S20 | feature | |
 | S28 | Hardening: every row of 70 §6 and §7, open rulings, three green suites | 70 §6–§9 | `src/`; runs alone | S11–S27 | risky | |

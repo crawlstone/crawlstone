@@ -651,3 +651,18 @@ All accepted, for escalation F11 (strong, high), in the first free slot. Paths u
 - **D97.** The six indexes of the request log (158 instead of 84 µs per insert, behind the answers) and the cache that keeps its first page:
   confirmed. The activity page's failures cover the last 24 hours, its sentence and chart 24 clock hours: left so, S28 may align the sentence.
 - **D98 → S22 to S26.** Live tables use `LiveRows<TItem>` with `NewRowsButton`, other live pages `LiveRefresh`; `tools/qa/live.js` checks them.
+
+## Review of F10 (2026-12-22)
+
+RF10-1, 3 and 5 go to S22 before its own work, RF10-2 to S25, RF10-4 to S27.
+
+- **RF10-1.** `Infrastructure/Live/LiveRefresh.cs:67`, `Components/Ui/DataDisplay/LiveRows.cs:82`: a refresh or count that fails is logged each time and
+  never lost with a discarded task. Test: two failures under updates give two warnings.
+- **RF10-2 → S25.** `LiveRows` can refresh the rows on screen in place, by their ids, without a skeleton or a jump, so that a running job moves.
+  Never `ShowNew` on each update, which is RS21-1 again. S22, S23 and S26 don't need it.
+- **RF10-3.** `Features/Activity/LoggedText.cs:24`: a stored host has at most 253 characters, or its index refuses the entry and the request is
+  missing from the log. Test: a scrape with a host of 3,000 characters is in the log.
+- **RF10-4 → S27.** The operations guide says that indexes added by an upgrade are built at start, and how to build them by hand first on a log of
+  millions of entries. S27 checks what the start does when that takes longer than the command timeout.
+- **RF10-5.** `LiveRowsTests`: a count held across a retry of the same filter ends in `NewCount` 0.
+- **RF10-6, left so.** The reload of an empty table has Npgsql's 30 s limit; it is bounded in rows.
