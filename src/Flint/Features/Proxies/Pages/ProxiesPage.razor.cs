@@ -30,6 +30,9 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     private readonly HashSet<Guid> _testing = [];
 
+    // Each on its own, so another proxy can be removed meanwhile
+    private readonly HashSet<Guid> _beingRemoved = [];
+
     private LiveRefresh _live = null!;
 
     private ProxyRowArrows? _arrows;
@@ -45,8 +48,6 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     private IReadOnlyList<ProxyState> _shown = [];
 
     private bool _failed;
-
-    private bool _busy;
 
     private bool _editorOpen;
 
@@ -284,9 +285,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     private async Task RemoveAsync()
     {
-        if (_removing is not { } state || _busy) return;
-
-        _busy = true;
+        if (_removing is not { } state || !_beingRemoved.Add(state.Proxy.Id)) return;
 
         try
         {
@@ -294,7 +293,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         }
         finally
         {
-            _busy = false;
+            _beingRemoved.Remove(state.Proxy.Id);
         }
 
         // Another proxy's question may be open by now

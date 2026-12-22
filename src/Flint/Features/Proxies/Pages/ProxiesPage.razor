@@ -139,6 +139,7 @@
         Description="Flint stops using this proxy and forgets its password and its health. You can't undo this.">
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _removing = null">Cancel</Button>
-        <Button Variant="ButtonVariant.Destructive" Loading="_busy" OnClick="RemoveAsync">Remove proxy</Button>
+        <Button Variant="ButtonVariant.Destructive" Loading="_removing is not null && _beingRemoved.Contains(_removing.Proxy.Id)"
+                OnClick="RemoveAsync">Remove proxy</Button>
     </Footer>
 </Dialog>

@@ -362,12 +362,14 @@ public class ProxiesPageTests : ProxyPageTestBase
             .Single(button => button.TextContent.Trim() == "Cancel")
             .ClickAsync();
         await ChooseAsync(cut, "Remove", "Proxy 2");
+        var isBusy = cut.FindAll("dialog[data-state=open] button[aria-busy=true]").Count > 0;
 
         // Act
         answer.SetResult();
         await removing.WaitAsync(Ct);
 
         // Assert
+        isBusy.Should().BeFalse();
         cut.Find("dialog[data-state=open]").TextContent.Should().Contain("Remove Proxy 2?");
         Proxies.Targets.Should().Equal(Proxy(1).Proxy.Id);
     }
