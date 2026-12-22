@@ -8,11 +8,6 @@ namespace Flint.Features.Jobs.Crawling.Sitemaps;
 /// <summary>Reads the sitemaps of a site: those its robots.txt names, or else the ones at the usual places.</summary>
 internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, NetworkClock clock)
 {
-    private const int MostFiles = 200;
-
-    // An index in an index in an index
-    private const int DeepestIndex = 3;
-
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
 
     private static readonly string[] UsualPlaces = ["/sitemap.xml", "/sitemap_index.xml"];
@@ -38,20 +33,12 @@ internal sealed class SitemapReader(IPageFetcher fetcher, SiteRobots robots, Net
 
     private async Task ReadAsync(SitemapReading reading, IEnumerable<Uri> files, Deadline deadline)
     {
-        var waiting = new Queue<(Uri File, int Depth)>(files.Select(file => (file, 0)));
+        reading.Start(files);
 
-        while (!reading.IsFull && waiting.TryDequeue(out var next))
+        while (reading.TakeFile() is { } file)
         {
-            if (!reading.Begin(next.File, MostFiles)) continue;
-
-            var content = await FetchAsync(next.File, reading.Request, deadline);
-            reading.Add(content.Pages);
-            if (next.Depth == DeepestIndex) continue;
-
-            foreach (var file in content.Files)
-            {
-                waiting.Enqueue((file, next.Depth + 1));
-            }
+            var content = await FetchAsync(file, reading.Request, deadline);
+            reading.Add(content);
         }
     }
 

@@ -1,0 +1,85 @@
+using System.Globalization;
+using Flint.Features.Jobs;
+using Flint.Features.Jobs.Crawling;
+using Flint.Features.Jobs.Crawling.Sitemaps;
+
+namespace Flint.Tests.Features.Jobs.Crawling.Sitemaps;
+
+public class SitemapReadingTests : UnitTestBase
+{
+    private static readonly CrawlRequest Request = new()
+    {
+        Url = new Uri("https://a.example/")
+    };
+
+    [Fact]
+    public void Given_Indexes_That_Name_Files_Without_End_Those_Read_And_Those_Waiting_Are_Few()
+    {
+        // Arrange
+        var read = 0;
+        var mostKnown = 0;
+        var reading = NewReading();
+
+        // Act
+        reading.Start([new Uri("https://a.example/sitemap.xml")]);
+
+        while (reading.TakeFile() is not null)
+        {
+            read++;
+            reading.Add(new SitemapFile([], FilesOf(read)));
+            mostKnown = Math.Max(mostKnown, read + reading.WaitingFiles);
+        }
+
+        // Assert
+        read.Should().Be(SitemapReading.MostFiles);
+        mostKnown.Should().Be(SitemapReading.MostFiles);
+    }
+
+    [Fact]
+    public void Given_An_Index_That_Names_Itself_It_Is_Read_Once()
+    {
+        // Arrange
+        var index = new Uri("https://a.example/sitemap.xml");
+        var reading = NewReading();
+        reading.Start([index, index]);
+
+        // Act
+        var first = reading.TakeFile();
+        reading.Add(new SitemapFile([], [index]));
+        var second = reading.TakeFile();
+
+        // Assert
+        first.Should().Be(index);
+        second.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_An_Index_In_Too_Many_Others_Its_Files_Are_Left_Alone()
+    {
+        // Arrange
+        var reading = NewReading();
+        var read = new List<Uri>();
+        reading.Start([new Uri("https://a.example/0")]);
+
+        // Act
+        while (reading.TakeFile() is { } file)
+        {
+            read.Add(file);
+            reading.Add(new SitemapFile([], [new Uri(file, read.Count.ToString(CultureInfo.InvariantCulture))]));
+        }
+
+        // Assert
+        read.Should().HaveCount(4);
+        read[^1].AbsolutePath.Should().Be("/3");
+    }
+
+    private static SitemapReading NewReading() =>
+        new(Request, urls => urls.Select(url => new FoundPage(url, url.AbsoluteUri, 0)), most: 10);
+
+    private static List<Uri> FilesOf(int index) =>
+    [
+        .. Enumerable
+            .Range(1, 1_000)
+            .Select(number => new Uri($"https://a.example/{index}/{number}"))
+    ];
+}
