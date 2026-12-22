@@ -16,6 +16,9 @@ internal sealed class HeadReader(Stream stream)
     /// <summary>What was read behind the last head, which belongs to the body or the tunnel.</summary>
     public ReadOnlyMemory<byte> Rest => _buffer.AsMemory(_start, _end - _start);
 
+    /// <summary>Whether the other side closed before a head was whole.</summary>
+    public bool HasEnded { get; private set; }
+
     /// <summary>The next head with its empty line; null when the other side closed or sent one too long.</summary>
     public async Task<string?> ReadAsync(CancellationToken cancellationToken)
     {
@@ -28,7 +31,8 @@ internal sealed class HeadReader(Stream stream)
             if (_end == _buffer.Length) return null;
 
             var count = await stream.ReadAsync(_buffer.AsMemory(_end), cancellationToken);
-            if (count == 0) return null;
+            HasEnded = count == 0;
+            if (HasEnded) return null;
 
             _end += count;
         }

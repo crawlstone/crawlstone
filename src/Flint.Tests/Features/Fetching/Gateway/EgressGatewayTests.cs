@@ -168,22 +168,26 @@ public class EgressGatewayTests : GatewayTestBase
         await hangUp.Should().NotThrowAsync<OperationCanceledException>();
     }
 
+    // Whether a server resets the connection or closes it, and what of it arrives first, is a matter of luck
     [Theory]
-    [InlineData("GET", false)]
-    [InlineData("POST", true)]
-    public async Task Given_A_Site_That_Breaks_Off_Only_A_Form_Gets_An_Answer(string method, bool isAnswered)
+    [InlineData("GET", true, false)]
+    [InlineData("GET", false, false)]
+    [InlineData("POST", true, true)]
+    [InlineData("POST", false, true)]
+    public async Task Given_A_Site_That_Breaks_Off_Only_A_Form_Gets_An_Answer(
+        string method, bool resets, bool isAnswered)
     {
         // Arrange
         using var session = Gateway.Open(Egress.Direct);
-        var host = Site.NewHost().Answer("/", SiteAnswers.Reset());
-        var request = $"{method} {host.Url("/")} HTTP/1.1\r\nProxy-Authorization: {session.Authorization}\r\n"
-            + "Content-Length: 1\r\n\r\nx";
+        using var site = new BreakingSite(resets);
+        var request = $"{method} http://{Site.NewHost().Name}:{site.Port}/ HTTP/1.1\r\n"
+            + $"Proxy-Authorization: {session.Authorization}\r\nContent-Length: 1\r\n\r\nx";
 
         // Act
         var answer = await ReadToEndAsync(await SendRawAsync(request));
 
         // Assert
-        host.Paths.Should().Equal("/");
+        site.Requests.Should().Be(1);
         answer.StartsWith("HTTP/1.1 502 ", StringComparison.Ordinal).Should().Be(isAnswered);
         answer.Contains("Flint-Gateway", StringComparison.Ordinal).Should().Be(isAnswered);
     }

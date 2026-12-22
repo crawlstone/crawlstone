@@ -184,7 +184,12 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
     {
         try
         {
-            return await fromSite.ReadAsync(watch.Token);
+            var head = await fromSite.ReadAsync(watch.Token);
+
+            // Whether a site that breaks off resets or closes is a matter of who is faster, so both end the same
+            return fromSite.HasEnded
+                ? throw new EndOfStreamException()
+                : head;
         }
         catch (IOException) when (!request.IsRepeatable)
         {
