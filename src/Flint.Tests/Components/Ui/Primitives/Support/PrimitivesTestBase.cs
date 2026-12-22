@@ -17,4 +17,12 @@ public abstract class PrimitivesTestBase : ComponentTestBase
             .Add(parameter => parameter.Owner, owner)
             .Add(parameter => parameter.Label, Primitives.OwnerLabel)
             .Add(parameter => parameter.Parts, parts));
+
+    // keyboard.js as PreventedKeys loads it; loose, since a test that renders nothing never sets the interop up
+    protected BunitJSModuleInterop SetUpKeyboard()
+    {
+        var keyboard = JSInterop.SetupModule(PreventedKeys.ModulePath);
+        keyboard.Mode = JSRuntimeMode.Loose;
+        return keyboard;
+    }
 }
