@@ -70,7 +70,7 @@
 }
 
 .proxy-table ::deep .proxy-actions {
-    width: calc(var(--space-12) * 2);
+    width: calc(var(--space-12) + var(--space-8));
 }
 
 .proxy-table ::deep table:has(.data-table-message) {

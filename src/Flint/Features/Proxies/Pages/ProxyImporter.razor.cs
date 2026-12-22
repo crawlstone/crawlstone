@@ -28,6 +28,10 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
     private ElementReference _list;
 
+    private ElementReference _preview;
+
+    private bool _isPreviewNew;
+
     private ProxyList? _parsed;
 
     private ProxyImport? _import;
@@ -64,12 +68,23 @@ public sealed partial class ProxyImporter : IAsyncDisposable
     private ToastService Toasts { get; set; } = null!;
 
     [Inject]
+    private ILogger<ProxyImporter> Logger { get; set; } = null!;
+
+    [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
     protected override void OnParametersSet()
     {
         if (Open && !_wasOpen) Reset();
         _wasOpen = Open;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_isPreviewNew || _import is null) return;
+
+        _isPreviewNew = false;
+        await _preview.FocusIfRenderedAsync();
     }
 
     private void Reset()
@@ -99,6 +114,7 @@ public sealed partial class ProxyImporter : IAsyncDisposable
 
             _import = await Proxies.PreviewAsync(list, _left.Token);
             _parsed = list;
+            _isPreviewNew = true;
         });
     }
 
@@ -153,6 +169,8 @@ public sealed partial class ProxyImporter : IAsyncDisposable
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            // Without what was pasted, which holds passwords
+            Logger.LogWarning("The list of proxies can't be handled: {Error}", exception.GetType().Name);
             _failure = failure;
         }
         finally

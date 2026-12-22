@@ -97,6 +97,21 @@ public class ProxiesPageTests : ProxyPageTestBase
     }
 
     [Fact]
+    public void Given_Numbered_Names_Nine_Stands_Before_Ten()
+    {
+        // Arrange
+        Proxies.States.AddRange([Proxy(10), Proxy(9)]);
+
+        // Act
+        var cut = Render<ProxiesPage>();
+
+        // Assert
+        cut.WaitForAssertion(
+            () => cut.FindAll(".proxy-open").Select(row => row.TextContent.Trim()).Should().Equal("Proxy 9", "Proxy 10"),
+            Timeouts.Render);
+    }
+
+    [Fact]
     public void Given_A_Proxy_With_A_Password_Neither_It_Nor_Its_Id_Is_In_The_Page()
     {
         // Arrange

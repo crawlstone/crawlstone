@@ -1,3 +1,4 @@
+using System.Globalization;
 using Flint.Components.Ui.DataDisplay;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
@@ -20,6 +21,10 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
 
     private static readonly IReadOnlyList<string> StatusValues = ["", .. Enum.GetNames<ProxyStatus>()];
+
+    // By the numbers in them, so proxy 9 stands before proxy 10
+    private static readonly StringComparer ByName =
+        StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.NumericOrdering);
 
     private readonly CancellationTokenSource _left = new();
 
@@ -152,6 +157,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         _shown =
         [
             .. (_states ?? [])
+                .OrderBy(state => state.Proxy.Name, ByName)
                 .Where(state => status is null || ProxyWords.StatusOf(state) == status)
                 .Where(state => string.IsNullOrEmpty(search) || Matches(state.Proxy, search))
         ];

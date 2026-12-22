@@ -43,3 +43,8 @@
 .proxy-import-failure {
     color: var(--destructive);
 }
+
+.proxy-preview:focus-visible {
+    outline: var(--ring-width) solid var(--ring);
+    outline-offset: var(--ring-offset);
+}

@@ -18,7 +18,8 @@
         }
         @if (_import is { } import)
         {
-            <div class="proxy-preview" aria-live="polite">
+            @* Takes the focus its button had, and lets a keyboard scroll a long one *@
+            <div class="proxy-preview" @ref="_preview" tabindex="0" role="region" aria-label="Preview">
                 <p>@Counted(import.New.Count, "proxy", "proxies") will be added.</p>
                 @if (import.New.Count > 0)
                 {
