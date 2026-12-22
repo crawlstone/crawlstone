@@ -913,3 +913,11 @@ three builders run here. Paths under `Features/ApiKeys/Pages/`.
   for rotating a secret, `WebhookSecret` implements it, Jobs registers it. A small run in S23's worktree does it once F13 has landed; no exemption
   in the test. **UX23-13** goes with it: leaving the page with a new signing secret on screen asks first, as RS22-5.
 - **D122.** Since S27A the image has Chrome 159: `CHROME_PATH=/opt/pw-browsers/chromium`. This closes D70.
+
+## F13 hand-back (2026-12-22)
+
+- D107 is closed: the job's own end overwrote the test's patch, and Flint can't lose a write to a job. The sweep's deleted deliveries that came back are
+  fixed. RS19-1 to 8, RF12-2 and RF12-3 are done. RF12-1: the binding can't be reached from a child frame, seen in Chrome 158 and 159; tests stay.
+- **D123.** Confirmed: `www.` counts as the same site for actions. Owner calls 20 and 21 for the other two defaults.
+- **D124 → S28.** A crawl says in a warning how many off-site pages were read without their actions. After a click or a script a page that leaves by
+  itself takes later typing along: into the docs (S30), with D102. `PageFetcherTests.Given_A_Site_That_Never_Answers...` was red twice under load.

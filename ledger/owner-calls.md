@@ -24,3 +24,5 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 18 | The SDK repeats a 408 four times by itself, so a page over its timeout is fetched four times | 408 stays, as Firecrawl has it | say so, and `/v2` answers a status no client repeats |
 | 19 | A map lists cached pages that other keys scraped, without their queries | kept, as the plan asks | say so if the clients of one Flint don't trust each other |
 | 20 | Consent pages (golem.de, derstandard.at) come back as the page itself | a warning in the answer, nothing is clicked | say if Flint should decline or accept such dialogs by itself |
+| 20 | Actions on a page that redirects to another host, such as `login.example.com` | not run, with a warning: the caller names that address itself | say so if a list of allowed hosts is wanted |
+| 21 | Cancelling a job that has already ended doesn't stop its waiting webhook events | left so | say so, and the cancel stops them too |
