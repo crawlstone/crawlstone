@@ -9,6 +9,8 @@ internal sealed class HttpExchange(
     HttpEgressPool pool, EgressNetwork network, RequestHeaders headers, BodyReader bodies, HostGate gate,
     RetryAfter retryAfter)
 {
+    private readonly CarriedAnswers _carried = new(network);
+
     public async Task<HttpAnswer> GetAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
         try
@@ -46,7 +48,7 @@ internal sealed class HttpExchange(
         using var response = await egress.SendAsync(message, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
-        await EnsureOfSiteAsync(visit, answer, cancellationToken);
+        await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);
         CloseGateWhenAsked(answer);
         if (answer.Location is not null) return answer;
         if (visit.Purpose is FetchPurpose.Page) MediaTypes.EnsureReadable(answer.ContentType);
@@ -70,18 +72,6 @@ internal sealed class HttpExchange(
         headers.Apply(message, visit);
 
         return message;
-    }
-
-    // Without a tunnel the proxy's own refusal arrives as if the site had answered
-    private async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
-    {
-        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
-        if (answer.StatusCode is 407) throw HttpTunnel.WrongPassword();
-        if (answer.StatusCode is not (502 or 503 or 504)) return;
-
-        // Either can say so; a proxy that does not reach the site opens no tunnel to it either
-        var site = new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port);
-        await using var tunnel = await network.DialAsync(site, visit.Egress, cancellationToken);
     }
 
     private void CloseGateWhenAsked(HttpAnswer answer)

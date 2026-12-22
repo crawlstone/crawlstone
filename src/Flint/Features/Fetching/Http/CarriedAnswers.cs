@@ -1,0 +1,56 @@
+using System.Net;
+using Flint.Infrastructure.Errors;
+
+namespace Flint.Features.Fetching.Http;
+
+/// <summary>
+/// Tells what a site said from what the proxy said that carried the request, since without a tunnel both arrive the
+/// same way. Whether a tunnel opens is up to the proxy alone, so a site can't put a fault of its own on it.
+/// </summary>
+internal sealed class CarriedAnswers(EgressNetwork network)
+{
+    private const int SecurePort = 443;
+
+    /// <summary>Throws when the answer is the proxy's own.</summary>
+    public async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
+    {
+        if (visit.Egress.Proxy?.Carries(visit.Url) is not true) return;
+
+        if (answer.StatusCode is 407)
+            await EnsurePasswordIsRightAsync(visit, cancellationToken);
+        else if (answer.StatusCode is 502 or 503 or 504)
+            await EnsureSiteIsReachedAsync(visit, cancellationToken);
+    }
+
+    private async Task EnsurePasswordIsRightAsync(HttpVisit visit, CancellationToken cancellationToken)
+    {
+        var failure = await FindFailureAsync(visit, visit.Url.Port, cancellationToken);
+
+        // Many proxies open tunnels to this port alone, and say so before they ask for the password
+        if (failure is not null && NetworkFailures.IsForbidden(failure))
+            failure = await FindFailureAsync(visit, SecurePort, cancellationToken);
+
+        if (failure is not null && NetworkFailures.FaultOf(failure) is ProxyFault.WrongPassword) throw failure;
+    }
+
+    // A proxy that does not reach the site opens no tunnel to it either
+    private async Task EnsureSiteIsReachedAsync(HttpVisit visit, CancellationToken cancellationToken)
+    {
+        if (await FindFailureAsync(visit, visit.Url.Port, cancellationToken) is { } failure) throw failure;
+    }
+
+    private async Task<FlintException?> FindFailureAsync(HttpVisit visit, int port, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var site = new DnsEndPoint(visit.Url.IdnHost, port);
+            await using var tunnel = await network.DialAsync(site, visit.Egress, cancellationToken);
+
+            return null;
+        }
+        catch (FlintException failure)
+        {
+            return failure;
+        }
+    }
+}

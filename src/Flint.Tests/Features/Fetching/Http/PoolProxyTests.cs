@@ -5,6 +5,7 @@ using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Fetching.Http;
 
@@ -166,6 +167,63 @@ public class PoolProxyTests : NetworkTestBase
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Site_That_Asks_For_A_Proxy_Password_It_Is_Its_Own_Answer(bool isSecure)
+    {
+        // Arrange
+        await using var proxy = new TestProxy("flint", Pages.Secret);
+        var host = Site.NewHost().Answer("/", ProxyLogin());
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
+        var visit = VisitTo(isSecure ? host.SecureUrl("/") : host.Url("/"), egress) with
+        {
+            SkipTls = true
+        };
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(407);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Without_Tunnels_To_The_Site_A_407_Of_The_Site_Is_Its_Own_Answer()
+    {
+        // Arrange
+        await using var proxy = new TestProxy("flint", Pages.Secret)
+        {
+            ForbidTunnelsWith = 403
+        };
+
+        var host = Site.NewHost().Answer("/", ProxyLogin());
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "flint", Pages.Secret));
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null)
+            .FollowAsync(VisitTo(host.Url("/"), egress), EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(407);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Without_Tunnels_To_The_Site_A_Wrong_Password_Shows_All_The_Same()
+    {
+        // Arrange
+        await using var proxy = new TestProxy("flint", Pages.Secret)
+        {
+            ForbidTunnelsWith = 403
+        };
+
+        // Act
+        var fault = await FaultOfAsync(Site.NewHost().Url("/"), proxy.Address);
+
+        // Assert
+        fault.Should().Be(ProxyFault.WrongPassword);
+    }
+
+    [Theory]
     [MemberData(nameof(Refused))]
     public async Task Given_A_Refused_Host_A_Proxy_Of_The_Pool_Is_Not_Asked(string host)
     {
@@ -196,6 +254,10 @@ public class PoolProxyTests : NetworkTestBase
         text.Should().NotContain(Pages.Secret);
         text.Should().Contain("proxy.example:3128");
     }
+
+    // What a proxy says to a client that has not proven itself
+    private static RequestDelegate ProxyLogin() =>
+        SiteAnswers.Status(407).With("Proxy-Authenticate", "Basic realm=\"proxy\"");
 
     private async Task<ProxyFault?> FaultOfAsync(Uri url, Uri proxy)
     {

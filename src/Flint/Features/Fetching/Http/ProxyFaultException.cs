@@ -5,4 +5,7 @@ internal sealed class ProxyFaultException(ProxyFault fault, string message, Exce
     : Exception(message, inner)
 {
     public ProxyFault Fault { get; } = fault;
+
+    /// <summary>Whether it turned the connection down by a rule of its own, without having tried the site.</summary>
+    public bool IsForbidden { get; init; }
 }

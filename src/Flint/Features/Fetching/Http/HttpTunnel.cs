@@ -21,18 +21,29 @@ internal static class HttpTunnel
 
         throw status == (int)HttpStatusCode.ProxyAuthenticationRequired
             ? WrongPassword()
-            : Refused($"The proxy opened no connection to {target.Host} (status {status})");
+            : RefusedWith(status, target.Host);
     }
 
     public static FlintException Refused(string message, Exception? cause = null) =>
-        Failure(ProxyFault.RefusedSite, message, cause);
+        Failure(new ProxyFaultException(ProxyFault.RefusedSite, message, cause));
 
     public static FlintException WrongPassword() =>
-        Failure(ProxyFault.WrongPassword, "The proxy rejected the credentials", null);
+        Failure(new ProxyFaultException(ProxyFault.WrongPassword, "The proxy rejected the credentials"));
+
+    private static FlintException RefusedWith(int status, string host)
+    {
+        var message = $"The proxy opened no connection to {host} (status {status})";
+        var fault = new ProxyFaultException(ProxyFault.RefusedSite, message)
+        {
+            IsForbidden = status is >= 400 and < 500
+        };
+
+        return Failure(fault);
+    }
 
     // The cause marks it as a site that was never reached
-    private static FlintException Failure(ProxyFault fault, string message, Exception? cause) =>
-        new(new FlintError(ErrorCode.ConnectionFailed, message), new ProxyFaultException(fault, message, cause));
+    private static FlintException Failure(ProxyFaultException fault) =>
+        new(new FlintError(ErrorCode.ConnectionFailed, fault.Message), fault);
 
     private static byte[] CreateRequest(DnsEndPoint target, NetworkCredential? credentials)
     {

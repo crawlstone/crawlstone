@@ -36,6 +36,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to answer every request with it, as a proxy does that refuses a host
     public int? RefuseWith { get; set; }
 
+    // Set to turn down tunnels to all ports but 443 with it before the password counts, as Squid does by default
+    public int? ForbidTunnelsWith { get; set; }
+
     private async Task AcceptAsync()
     {
         try
@@ -75,6 +78,8 @@ public sealed class TestProxy : IAsyncDisposable
 
     private int? StatusFor(string[] head)
     {
+        var isForbidden = head[0].StartsWith("CONNECT ", StringComparison.Ordinal) && !head[0].Contains(":443 ");
+        if (ForbidTunnelsWith is not null && isForbidden) return ForbidTunnelsWith;
         if (_authorization is not null && !head.Contains($"Proxy-Authorization: {_authorization}")) return 407;
 
         return RefuseWith;

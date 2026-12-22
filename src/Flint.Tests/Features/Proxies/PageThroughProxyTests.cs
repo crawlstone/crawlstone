@@ -135,6 +135,33 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         (state.Health?.Failures ?? 0).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData("http", BrowserMode.Never)]
+    [InlineData("http", BrowserMode.Always)]
+    [InlineData("socks5", BrowserMode.Never)]
+    [InlineData("socks5", BrowserMode.Always)]
+    public async Task Given_A_Site_That_Asks_For_A_Proxy_Password_The_Proxy_Is_Not_Blamed(
+        string scheme, BrowserMode mode)
+    {
+        // Arrange
+        var login = SiteAnswers.Status(407).With("Proxy-Authenticate", "Basic realm=\"proxy\"");
+        var host = Site.NewHost().Answer("/", login).Answer("/robots.txt", login);
+        var id = await AddGostAsync(scheme, withLogin: true);
+        var request = Through(host.Url("/")) with
+        {
+            Needs = FetchNeeds.Plain with { Mode = mode }
+        };
+
+        // Act
+        await Record.ExceptionAsync(() => Fetcher.FetchAsync(request, Ct));
+
+        // Assert
+        var state = await StateOfAsync(id);
+        host.Paths.Should().Contain("/");
+        state.IsAvailable.Should().BeTrue();
+        (state.Health?.Failures ?? 0).Should().Be(0);
+    }
+
     [Fact]
     public async Task Given_Proxies_For_Every_Page_An_Open_Request_Takes_One_And_Never_Means_Never()
     {

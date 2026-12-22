@@ -402,6 +402,20 @@ public class RobotsPolicyTests(FetchingFixture fixture) : FetchingTestBase(fixtu
     }
 
     [Fact]
+    public async Task Given_A_407_Of_The_Site_Through_A_Proxy_It_Has_No_Robots_Txt()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var host = Site.NewHost().Answer("/robots.txt", SiteAnswers.Status(407));
+
+        // Act
+        var verdict = await CheckAsync(host.Url("/"), Through(proxy.Address));
+
+        // Assert
+        verdict.IsAllowed.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_A_Robots_Txt_Read_Through_A_Proxy_The_Next_Fetch_Knows_It()
     {
         // Arrange
