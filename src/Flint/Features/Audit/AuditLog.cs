@@ -3,8 +3,31 @@ using Marten;
 namespace Flint.Features.Audit;
 
 /// <summary>Reads the audit log, the newest entry first.</summary>
-public sealed class AuditLog(IDocumentStore store)
+public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sources) : IAuditReader
 {
+    // However many a caller asks for, one page is all it gets
+    public const int MostEntries = 200;
+
+    // The actors a filter offers; past that, a name is still found by its link
+    private const int MostActors = 200;
+
+    public IReadOnlyList<string> Areas { get; } =
+        [.. sources.Select(source => source.Area).Distinct().Order(StringComparer.Ordinal)];
+
+    public async Task<IReadOnlyList<string>> ListActorsAsync(CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var actors = await session
+            .Query<AuditEntry>()
+            .Where(entry => entry.Actor != null)
+            .Select(entry => entry.Actor!)
+            .Distinct()
+            .Take(MostActors)
+            .ToListAsync(cancellationToken);
+
+        return [.. actors.Order(StringComparer.CurrentCultureIgnoreCase)];
+    }
+
     /// <summary>
     /// The first `count` entries after `after`, the last one of the page before, or from the newest without one.
     /// </summary>
@@ -23,7 +46,7 @@ public sealed class AuditLog(IDocumentStore store)
         return await entries
             .OrderByDescending(entry => entry.At)
             .ThenByDescending(entry => entry.Id)
-            .Take(count)
+            .Take(Math.Clamp(count, 0, MostEntries))
             .ToListAsync(cancellationToken);
     }
 
@@ -31,8 +54,9 @@ public sealed class AuditLog(IDocumentStore store)
     {
         if (filter.Actor is { } actor) entries = entries.Where(entry => entry.Actor == actor);
         if (filter.Area is { } area) entries = entries.Where(entry => entry.Area == area);
-        if (filter.From is { } from) entries = entries.Where(entry => entry.At >= from);
-        if (filter.Until is { } until) entries = entries.Where(entry => entry.At < until);
+        // Postgres takes a time with an offset only as the same moment in UTC
+        if (filter.From?.ToUniversalTime() is { } from) entries = entries.Where(entry => entry.At >= from);
+        if (filter.Until?.ToUniversalTime() is { } until) entries = entries.Where(entry => entry.At < until);
 
         return entries;
     }

@@ -165,6 +165,59 @@ public class AuditLogTests(SettingsFixture fixture) : SettingsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Time_With_Another_Offset_It_Means_The_Same_Moment()
+    {
+        // Arrange
+        await ChangeAsync(SampleOptions.DelayPath, "1");
+        await ChangeAsync(SampleOptions.DelayPath, "2");
+        var all = await Log.ListAsync(Mine, after: null, count: 10, Ct);
+        var filter = Mine with
+        {
+            From = all[1].At.ToOffset(TimeSpan.FromHours(2)),
+            Until = all[0].At.ToOffset(TimeSpan.FromHours(-7))
+        };
+
+        // Act
+        var entries = await Log.ListAsync(filter, after: null, count: 10, Ct);
+
+        // Assert
+        entries.Select(entry => entry.Id).Should().Equal(all[1].Id);
+    }
+
+    [Fact]
+    public async Task Given_A_Huge_Count_One_Page_Comes_Back()
+    {
+        // Arrange
+        await using var session = NewSession();
+        session.LastModifiedBy = Administrator.Name;
+        var changes = Enumerable
+            .Range(0, AuditLog.MostEntries + 1)
+            .Select(number => (object)new SettingChanged(SampleOptions.DelayPath, null, $"{number}", false));
+        session.Events.Append(SettingOverrides.StreamId, [.. changes]);
+        await session.SaveChangesAsync(Ct);
+
+        // Act
+        var entries = await Log.ListAsync(Mine, after: null, count: int.MaxValue, Ct);
+
+        // Assert
+        entries.Should().HaveCount(AuditLog.MostEntries);
+    }
+
+    [Fact]
+    public async Task The_Actors_Are_Listed_Once_Each()
+    {
+        // Arrange
+        await ChangeAsync(SampleOptions.DelayPath, "1");
+        await ChangeAsync(SampleOptions.DelayPath, "2");
+
+        // Act
+        var actors = await Log.ListActorsAsync(Ct);
+
+        // Assert
+        actors.Should().ContainSingle(actor => actor == Administrator.Name);
+    }
+
+    [Fact]
     public async Task Given_Another_Area_The_Settings_Are_Left_Out()
     {
         // Arrange

@@ -13,6 +13,7 @@ public static class AuditRegistration
         public IServiceCollection AddAudit()
         {
             services.AddSingleton<AuditLog>();
+            services.AddSingleton<IAuditReader>(provider => provider.GetRequiredService<AuditLog>());
             services.AddAuditSource<SettingsAuditSource>();
             services.ConfigureMarten(Configure);
             services.AddRetention<AuditEntry>(entry => entry.At, RetentionOf);
