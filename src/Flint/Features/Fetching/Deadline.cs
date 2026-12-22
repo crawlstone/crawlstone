@@ -27,7 +27,17 @@ internal sealed class Deadline : IDisposable
 
     public CancellationToken Token => _linked.Token;
 
-    public TimeSpan Remaining => _limit - _clock.Since(_start);
+    // Never less than nothing: on a busy machine the timer fires late, and none can be made from a negative rest
+    public TimeSpan Remaining
+    {
+        get
+        {
+            var left = _limit - _clock.Since(_start);
+            return left > TimeSpan.Zero
+                ? left
+                : TimeSpan.Zero;
+        }
+    }
 
     // A caller that gave up is no timeout, even when both happened
     public bool HasPassed => _timer.IsCancellationRequested && !_caller.IsCancellationRequested;

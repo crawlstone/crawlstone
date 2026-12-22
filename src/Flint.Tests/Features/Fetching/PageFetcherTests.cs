@@ -187,6 +187,29 @@ public class PageFetcherTests(FetchingFixture fixture) : FetchingTestBase(fixtur
         error.Message.Should().Be("The page did not arrive within 0.5 seconds");
     }
 
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1_000)]
+    public async Task Given_An_Attempt_That_Begins_Late_The_Error_Tells_The_Time_Of_The_Whole_Fetch(int goneMs)
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Held(gate.Task, SiteAnswers.Html(Pages.Page)));
+        var clock = new NetworkClock(new HurriedClock(TimeSpan.FromMilliseconds(goneMs)));
+        var fetcher = ActivatorUtilities.CreateInstance<PageFetcher>(Host.Services, clock);
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = Timeouts.ShortFetch
+        };
+
+        // Act
+        var fetch = () => fetcher.FetchAsync(request, Ct) as Task;
+        var error = await fetch.Assert.FailsWithAsync(ErrorCode.Timeout);
+
+        // Assert
+        error.Message.Should().Be("The page did not arrive within 0.5 seconds");
+    }
+
     [Fact]
     public async Task Given_A_Page_That_Stops_Halfway_The_Timeout_Covers_The_Body_Too()
     {

@@ -206,7 +206,9 @@ internal sealed partial class PageFetcher(
     private async Task<AttemptReport> AttemptAsync(Climb climb, FetchRung rung)
     {
         var request = climb.Request;
-        var time = TimeFor(climb, rung);
+        var remaining = climb.Deadline.Remaining;
+        var isShared = LeavesTimeToOthers(climb, rung, remaining);
+        var time = isShared ? remaining * ShareOfHttp : remaining;
         using var limit = new Deadline(time, clock, climb.Deadline.Token);
         using var activity = FetchingTelemetry.StartAttempt(rung, request.Url);
         using var use = climb.EgressOf(rung).Proxy is { } proxy ? proxies.Enter(proxy) : null;
@@ -232,8 +234,9 @@ internal sealed partial class PageFetcher(
         }
         catch (OperationCanceledException exception) when (limit.HasPassed || climb.Deadline.HasPassed)
         {
-            var isLast = climb.Deadline.HasPassed;
-            var error = TimedOut(isLast ? climb.Request.Timeout : time);
+            // With all the time that was left, the attempt's timer can end a moment before the fetch's
+            var isOwnLimit = isShared && !climb.Deadline.HasPassed;
+            var error = TimedOut(isOwnLimit ? time : request.Timeout);
             return Finish(Failed(StepResult.TimedOut, error.Message, new FlintException(error, exception)));
         }
 
@@ -261,17 +264,10 @@ internal sealed partial class PageFetcher(
         }
     }
 
-    private TimeSpan TimeFor(Climb climb, FetchRung rung)
-    {
-        var remaining = climb.Deadline.Remaining;
-        var isShared = rung is FetchRung.Http or FetchRung.ProxyHttp
-            && remaining * (1 - ShareOfHttp) >= LadderPlanner.LeastTime
-            && LadderPlanner.CanGoOnAfter(climb.Situation(rungs.HasBrowser), rung);
-
-        return isShared
-            ? remaining * ShareOfHttp
-            : remaining;
-    }
+    private bool LeavesTimeToOthers(Climb climb, FetchRung rung, TimeSpan remaining) =>
+        rung is FetchRung.Http or FetchRung.ProxyHttp
+        && remaining * (1 - ShareOfHttp) >= LadderPlanner.LeastTime
+        && LadderPlanner.CanGoOnAfter(climb.Situation(rungs.HasBrowser), rung);
 
     // The file may be on another site than the page that led to it, which can be off limits
     private async Task<FlintException?> FollowAsync(Climb climb, DownloadStartedException download, Egress egress)
