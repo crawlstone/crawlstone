@@ -57,6 +57,7 @@ internal static partial class SearchRequestRules
         try
         {
             ScrapeRequestRules.Check(options.For(AnyPage));
+            ModelFormats.EnsureOthers(options.Formats);
         }
         catch (FlintException exception) when (exception.Error.Details is { } details)
         {

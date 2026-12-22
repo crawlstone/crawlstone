@@ -122,6 +122,26 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     }
 
     [Fact]
+    public async Task Given_Only_Model_Formats_For_The_Hits_No_Provider_Is_Asked()
+    {
+        // Arrange
+        var asked = false;
+        Fixture.SearXngAnswers(Searching.Query, context =>
+        {
+            asked = true;
+            return ProviderAnswers.SearXng()(context);
+        });
+        var scrape = new { formats = new[] { "summary" } };
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, scrape }, 503);
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("llm_unavailable");
+        asked.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_No_Key_Nothing_Is_Searched()
     {
         // Act & Assert
