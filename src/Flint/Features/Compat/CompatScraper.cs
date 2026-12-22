@@ -2,7 +2,6 @@ using Flint.Features.Activity;
 using Flint.Features.Compat.Requests;
 using Flint.Features.Compat.Responses;
 using Flint.Features.Scraping;
-using Flint.Features.Scraping.Requests;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 
@@ -17,7 +16,7 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
         HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
         var sent = await CompatJson.ReadBodyAsync<CompatScrapeRequest>(request, cancellationToken);
-        var url = UrlOf(sent);
+        var url = CompatUrls.Of(sent.Url);
 
         return await log.RecordAsync(RequestKind.Scrape, caller, async entry =>
         {
@@ -38,14 +37,5 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
         var document = documents.Of(result, sent.Url!, mapped.Warnings);
 
         return new CompatScrapeResponse(Success: true, document);
-    }
-
-    private static Uri UrlOf(CompatScrapeRequest sent)
-    {
-        if (string.IsNullOrWhiteSpace(sent.Url)) throw CompatRefusals.Of("url", "`url` is required.");
-
-        return Uri.TryCreate(sent.Url, UriKind.RelativeOrAbsolute, out var url)
-            ? TargetUrl.Complete(url)
-            : throw CompatRefusals.Of("url", "The URL is not a web address.");
     }
 }

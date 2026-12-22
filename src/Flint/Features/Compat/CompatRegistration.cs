@@ -13,6 +13,7 @@ public static class CompatRegistration
             services.AddSingleton<ICompatScraper, CompatScraper>();
             services.AddSingleton<CompatSearchMapper>();
             services.AddSingleton<ICompatSearcher, CompatSearcher>();
+            services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();
 
             return services;
         }
