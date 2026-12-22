@@ -42,3 +42,4 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 36 | Credits count lower than Firecrawl's (search 1 instead of 2 per 10 hits, a PDF 1 instead of 1 per page), so Outreach's budget of 300 per run lets more through | left so (D110) | lower `WebCreditsPerRun`, or ask for Firecrawl's counting |
 | 37 | Who signs out of Flint is signed in again at once with Authentik's default invalidation flow | step 1 of `docs/plan/HANDOVER.md` names the flow that ends the session | choose the flow in Authentik |
 | 38 | A proxy whose test can't tell, because the test page is down, is owed no further test | left so | say so if it should be tried again |
+| 39 | A proxy changed by somebody else while a new password is typed for it | the password stays with the host, port, user and type it was typed for | say so if the other person's address should count |

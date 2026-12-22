@@ -43,3 +43,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **S28B:** the package SmartReader is gone. **F14, F16, F19, S28C-3:** nothing to do.
 - **S28C-2:** an upgrade builds its indexes at the start without a time limit; stop the old Flint first (`docs/operations.md`).
 - **S28C-4:** an index on the health of proxies, built at start. **S30A:** `docs/plan/HANDOVER.md` leads through the way to production.
+- **F20:** nothing to do.

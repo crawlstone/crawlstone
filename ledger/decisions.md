@@ -1032,3 +1032,10 @@ open and nobody owned:
 - **Flakes → S28C,** red once beside a second stack: `LiveTableTests.Given_An_Update_During_A_Read_The_Rows_Get_Another`,
   `ProxyLoginsTests.Given_A_Yes_While_The_Tunnel_Is_Tried_The_Password_Is_Sent_And_The_Page_Comes`.
 - S28C-4 and S28C-5: D20, D72 and the tests that measured the clock are closed. Owner calls 36 to 38 are new.
+
+## F20 landed (2026-12-22, 21:55 UTC)
+
+- RS26-1 to 5, RS23-3 and 4 are closed. **RS26-6 → S28D, with D125:** End right after Enter on a row's menu, before the menu has the focus, scrolls the
+  row away; `tools/qa/proxies.js` shows it (13 of 14 checks), and D125 is done when all 14 hold.
+- Enabling, disabling and removing a proxy ask for no version: left so, each says what it does and ends the same either way.
+- F:Proxies and F:Audit are free: their pages for S28D, the tests of F:Proxies for S28E.
