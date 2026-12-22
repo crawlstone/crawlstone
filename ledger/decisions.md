@@ -483,3 +483,17 @@ All accepted. RF5-1 goes to F6, which runs and owns the path; the others to S26 
 - **RF5-3.** `Proxies/Importing/ProxyLineParser.cs:53`, narrowing RF3-3: a reading with a port over 65535 drops out, and an IP address is always the
   host, never a user name, so `203.0.113.7:8080:anna:1234` is read. Dotted names stay ambiguous.
 - **RF5-4.** `Proxies/Checking/ProxyCheckQueue.cs:54`: an entry that waits is not run beside a member's own test. Test: queued first, then tested.
+
+## UX review of S21 (2026-12-22): BLOCK at d4b4dfe
+
+A fresh builder fixes these in the S21 worktree (`docs/qa/S21/README.md` there has the details), then a fresh UX review, then the landing.
+
+- **UX21-1.** Request log, host and URL filters: the page's own navigation never overwrites newer typing. Test with 75 ms delay, `tools/qa/typing.js`.
+- **UX21-2.** The result and kind filters show the value of a link such as `outcome=failed`, in any case of letters.
+- **UX21-3.** The sheet's title is clamped; the whole target stands in the body.
+- **UX21-4.** No clipped cell at 1440, 1024 and 768 without its whole text within reach; columns fit their words.
+- **UX21-5.** Prerendering goes off for the whole app (`Components/App.razor`), as P18 says. Check the theme's first paint, the reconnect
+  banner and the first load of every page that exists.
+- **UX21-6,** from the notes: the "No host" link filters to entries without a host; the reason filter gets its label; "Try again" everywhere;
+  a visible skeleton; the sheet's footer aligned; copying says so; no false "page was cut" in the demo data; the console's 404 found.
+- Not fixed on purpose: a running job links to `/jobs` until S25; phone width is not required.
