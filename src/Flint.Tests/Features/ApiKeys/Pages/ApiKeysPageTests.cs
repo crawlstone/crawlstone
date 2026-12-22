@@ -34,7 +34,7 @@ public class ApiKeysPageTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
         cut.Table().Should().Contain(Key.Name.Default);
         cut.Table().Should().Contain($"flint_…{issued.Secret.LastFour}");
         cut.Table().Should().Contain("Never used");
-        cut.Table().Should().Contain("300 per minute (default)");
+        cut.Table().Should().Contain("300 (default)");
         cut.Markup.Should().NotContain(issued.Secret.Reveal());
     }
 

@@ -14,6 +14,7 @@
     padding: var(--space-2) var(--space-3);
     border-bottom: var(--border-width) solid var(--border);
     text-align: start;
+    white-space: nowrap;
     vertical-align: middle;
     font-variant-numeric: tabular-nums;
 }
@@ -31,16 +32,12 @@
     font-weight: 500;
 }
 
+/* The name takes what the other columns leave, which keep to one line */
 .key-name {
-    width: 25%;
+    width: 100%;
     max-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.key-table code,
-.key-table td ::deep .relative-time {
     white-space: nowrap;
 }
 
@@ -65,8 +62,8 @@
     text-align: end;
 }
 
-/* A card per key on a phone */
-@media (max-width: 48rem) {
+/* A card per key on a phone, and wherever the columns would not fit beside the sidebar */
+@media (max-width: 62rem) {
     .key-table,
     .key-table tbody,
     .key-table tr,
@@ -91,6 +88,7 @@
     .key-table td {
         padding: var(--space-1) 0;
         border: 0;
+        white-space: normal;
     }
 
     .key-table .key-name {

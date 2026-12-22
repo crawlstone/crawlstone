@@ -44,7 +44,7 @@
                     <th scope="col">Key</th>
                     <th scope="col">Created</th>
                     <th scope="col">Last used</th>
-                    <th scope="col">Limit</th>
+                    <th scope="col">Limit per minute</th>
                     <th scope="col">State</th>
                     <th scope="col" class="key-actions"><span class="sr-only">Actions</span></th>
                 </tr>
@@ -67,7 +67,7 @@
                                 <span>Never used</span>
                             }
                         </td>
-                        <td data-label="Limit">@KeyWords.LimitOf(key.RequestsPerMinute, DefaultLimit)</td>
+                        <td data-label="Limit per minute">@KeyWords.LimitCellOf(key.RequestsPerMinute, DefaultLimit)</td>
                         <td data-label="State">
                             @if (key.RevokedAt is { } revoked)
                             {

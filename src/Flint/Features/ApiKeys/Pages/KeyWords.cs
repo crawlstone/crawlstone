@@ -13,6 +13,12 @@ internal static class KeyWords
             ? PerMinute(own)
             : $"{PerMinute(byDefault)} (default)";
 
+    /// <summary>The limit under a column that names the unit.</summary>
+    public static string LimitCellOf(int? limit, int byDefault) =>
+        limit is { } own
+            ? own.ToString("N0", CultureInfo.CurrentCulture)
+            : $"{byDefault.ToString("N0", CultureInfo.CurrentCulture)} (default)";
+
     public static string PerMinute(int requests) =>
         $"{requests.ToString("N0", CultureInfo.CurrentCulture)} per minute";
 
