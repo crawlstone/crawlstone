@@ -67,7 +67,7 @@ public partial class ShellLayout
 
     private void OpenNavigation() => _navigationOpen = true;
 
-    private async Task SkipToContentAsync() => await _main.FocusAsync();
+    private async Task SkipToContentAsync() => await _main.FocusIfRenderedAsync();
 
     public ValueTask DisposeAsync() => Browser.DisposeAsync();
 }

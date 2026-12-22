@@ -93,7 +93,7 @@ public partial class Tabs : IAsyncDisposable
         if (_focusPending is not { } item) return;
 
         _focusPending = null;
-        await item.TabElement.FocusAsync();
+        await item.TabElement.FocusIfRenderedAsync();
     }
 
     private async Task HandleKeyDownAsync(KeyboardEventArgs args)

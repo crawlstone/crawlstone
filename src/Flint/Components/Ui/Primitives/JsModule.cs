@@ -110,6 +110,7 @@ internal class JsModule(IJSRuntime js, string path) : IAsyncDisposable
         }
     }
 
-    private static bool IsGone(Exception exception) =>
+    /// <summary>Whether a call failed because the element, the page or the circuit is no longer there.</summary>
+    internal static bool IsGone(Exception exception) =>
         exception is JSException or JSDisconnectedException or TaskCanceledException;
 }

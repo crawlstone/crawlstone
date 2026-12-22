@@ -154,7 +154,7 @@ public partial class Select<TValue> : IAsyncDisposable
         if (_open) Close();
         else Open(SelectedIndex);
 
-        await _control.FocusAsync(preventScroll: true);
+        await _control.FocusIfRenderedAsync(preventScroll: true);
     }
 
     private async Task OnKeyDownAsync(KeyboardEventArgs args)

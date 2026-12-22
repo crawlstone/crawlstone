@@ -213,7 +213,7 @@ public partial class Combobox<TItem> : IAsyncDisposable
     private async Task ToggleAsync()
     {
         await ChangeOpenAsync(!Open);
-        await _input.FocusAsync(preventScroll: true);
+        await _input.FocusIfRenderedAsync(preventScroll: true);
     }
 
     // A closed list opens on its first option for ArrowDown and its last for ArrowUp; an open one moves with wrap
