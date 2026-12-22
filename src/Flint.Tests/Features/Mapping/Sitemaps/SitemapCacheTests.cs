@@ -2,6 +2,7 @@ using System.Text;
 using Flint.Features.Fetching;
 using Flint.Features.Mapping;
 using Flint.Features.Mapping.Sitemaps;
+using Flint.Infrastructure.Blobs;
 using Flint.Tests.Features.Mapping.Support;
 using Flint.Tests.Testing.Site;
 using Marten;
@@ -69,15 +70,33 @@ public class SitemapCacheTests(MappingFixture fixture) : MappingTestBase(fixture
     }
 
     [Fact]
+    public async Task Given_A_File_That_Is_Written_Anew_The_Body_Before_Is_Gone()
+    {
+        // Arrange
+        var file = Address();
+        await StoreAsync(file, file, "<urlset><url><loc>/1</loc></url></urlset>");
+        var before = await EntryOfAsync(file);
+
+        // Act
+        await StoreAsync(file, file, "<urlset><url><loc>/2</loc></url></urlset>");
+        var after = await EntryOfAsync(file);
+        await using var old = await Blobs.OpenAsync(before.BodyBlob, Ct);
+        await using var current = await Blobs.OpenAsync(after.BodyBlob, Ct);
+
+        // Assert
+        old.Should().BeNull();
+        current.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Given_An_Entry_Whose_Time_Is_Over_It_Is_Not_Taken()
     {
         // Arrange
         var file = Address();
         await StoreAsync(file, file, "<urlset><url><loc>/1</loc></url></urlset>");
 
+        var entry = await EntryOfAsync(file);
         await using var session = NewSession();
-        var entries = await session.Query<SitemapEntry>().ToListAsync(Ct);
-        var entry = entries.Single(entry => entry.FinalUrl == file);
         session.Store(entry with { ExpiresAt = Fixture.Clock.GetUtcNow() });
         await session.SaveChangesAsync(Ct);
 
@@ -87,6 +106,16 @@ public class SitemapCacheTests(MappingFixture fixture) : MappingTestBase(fixture
         // Assert
         entry.ExpiresAt.Should().Be(Fixture.Clock.GetUtcNow().AddHours(24));
         found.Should().BeNull();
+    }
+
+    private IBlobStore Blobs => Host.Services.GetRequiredService<IBlobStore>();
+
+    private async Task<SitemapEntry> EntryOfAsync(Uri file)
+    {
+        await using var session = NewSession();
+        var entries = await session.Query<SitemapEntry>().ToListAsync(Ct);
+
+        return entries.Single(entry => entry.FinalUrl == file);
     }
 
     private Uri Address() => new($"https://a.example/{Mapping.Secret}.xml");

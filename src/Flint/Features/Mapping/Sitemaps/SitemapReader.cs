@@ -54,16 +54,36 @@ internal sealed class SitemapReader(
 
         await using var place = await reading.Enter(file, cancellationToken);
         var start = clock.Now;
-        var content = await FetchAsync(file, reading, cancellationToken);
-
-        if (content is null) reading.Miss();
-        else reading.Add(content, cancellationToken);
-
+        var page = await FetchAsync(file, reading, cancellationToken);
+        await AddAsync(reading, file, page, cancellationToken);
         reading.Spend(clock.Since(start));
     }
 
-    // Null for a file that is there, or may be, and doesn't come
-    private async Task<SitemapFile?> FetchAsync(Uri file, SitemapReading reading, CancellationToken cancellationToken)
+    private async Task AddAsync(
+        SitemapReading reading, Uri file, FetchedPage? page, CancellationToken cancellationToken)
+    {
+        if (page is not null && IsMissing(page, reading.IsGuess)) return;
+
+        if (page is not { StatusCode: >= 200 and < 300 })
+        {
+            reading.Miss();
+            return;
+        }
+
+        var content = SitemapParser.Parse(page.Body, page.FinalUrl);
+        reading.Add(content, cancellationToken);
+
+        // Last, so that a time that runs out meanwhile takes no page away
+        await cache.StoreAsync(file, page, content, reading.Caching, cancellationToken);
+    }
+
+    // Some servers refuse what they don't have
+    private static bool IsMissing(FetchedPage page, bool isGuess) =>
+        page.StatusCode is StatusCodes.Status404NotFound or StatusCodes.Status410Gone
+        || (isGuess && page.StatusCode is >= 400 and < 500 and not StatusCodes.Status429TooManyRequests);
+
+    // Null for a file that doesn't come
+    private async Task<FetchedPage?> FetchAsync(Uri file, SitemapReading reading, CancellationToken cancellationToken)
     {
         var (site, options) = reading.Owner;
         var delay = await robots.FindDelayAsync(file, options, cancellationToken);
@@ -94,14 +114,7 @@ internal sealed class SitemapReader(
         {
             var outcome = await fetcher.FetchAsync(request, cancellationToken);
 
-            var page = outcome.Page;
-            if (page.StatusCode is StatusCodes.Status404NotFound or StatusCodes.Status410Gone) return SitemapFile.Empty;
-            if (page.StatusCode is < 200 or >= 300) return null;
-
-            var content = SitemapParser.Parse(page.Body, page.FinalUrl);
-            await cache.StoreAsync(file, page, content, reading.Caching, cancellationToken);
-
-            return content;
+            return outcome.Page;
         }
         catch (FlintException)
         {

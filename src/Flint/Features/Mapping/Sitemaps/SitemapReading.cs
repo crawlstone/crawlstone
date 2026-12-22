@@ -25,7 +25,7 @@ internal sealed class SitemapReading(
 
     private int _depth;
 
-    private bool _isGuess;
+    private bool _areGuesses;
 
     private TimeSpan _spent;
 
@@ -55,7 +55,7 @@ internal sealed class SitemapReading(
     /// <summary>Starts with these files, unless they were read before. A site that names them has them.</summary>
     public void Start(IEnumerable<Uri> files, bool areNamed)
     {
-        _isGuess = !areNamed;
+        _areGuesses = !areNamed;
         Enqueue(files, depth: 0);
     }
 
@@ -70,6 +70,9 @@ internal sealed class SitemapReading(
         return next.File;
     }
 
+    /// <summary>Whether the site never named the file taken last.</summary>
+    public bool IsGuess => _areGuesses && _depth == 0;
+
     /// <summary>The file taken last can't be read, though the site may have it.</summary>
     public void Miss() => HasGaps = true;
 
@@ -79,7 +82,7 @@ internal sealed class SitemapReading(
         var pages = UntilCancelled(content.Pages, cancellationToken);
 
         // Many sites answer with a page of theirs where they have no sitemap
-        var isOtherPage = _isGuess && _depth == 0 && content.IsEmpty;
+        var isOtherPage = IsGuess && content.IsEmpty;
         if (!content.IsWhole && !isOtherPage) HasGaps = true;
 
         foreach (var page in admit(pages))

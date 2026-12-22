@@ -75,12 +75,15 @@ internal sealed class SitemapCache(
         return SitemapParser.Parse(body, entry.FinalUrl);
     }
 
-    // The body an entry had before expires by itself
+    // A map without the cache writes each file anew, and the body before goes with its entry
     private async Task SaveAsync(Uri file, Uri finalUrl, byte[] packed, CancellationToken cancellationToken)
     {
         var expiresAt = time.GetUtcNow() + Lifetime;
         using var body = new MemoryStream(packed, writable: false);
         await using var session = store.LightweightSession();
+        var replaced = await session.LoadAsync<SitemapEntry>(IdOf(file), cancellationToken);
+        if (replaced is not null) await blobs.DeleteAsync(session, replaced.BodyBlob, cancellationToken);
+
         var token = await blobs.SaveAsync(session, body, "application/gzip", expiresAt, cancellationToken);
 
         session.Store(new SitemapEntry

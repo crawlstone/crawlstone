@@ -416,6 +416,24 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         result.Warnings.Should().Equal(isMissed ? [Gaps] : []);
     }
 
+    [Theory]
+    [InlineData(403, false)]
+    [InlineData(405, false)]
+    [InlineData(503, true)]
+    public async Task Given_No_Named_Sitemap_A_Refusal_At_The_Usual_Places_Means_There_Is_None(
+        int status, bool isMissed)
+    {
+        // Arrange
+        var host = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<p>Zirbe"));
+        host.Answer("/sitemap.xml", SiteAnswers.Status(status));
+
+        // Act
+        var result = await MapAsync(RequestOf(host));
+
+        // Assert
+        result.Warnings.Should().Equal(isMissed ? [Gaps] : []);
+    }
+
     [Fact]
     public async Task Given_A_Site_That_Answers_Everything_With_A_Page_No_Sitemap_Is_Missed()
     {
