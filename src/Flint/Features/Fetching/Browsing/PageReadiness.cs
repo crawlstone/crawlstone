@@ -47,7 +47,9 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             element.checkVisibility({ visibilityProperty: true }) || getComputedStyle(element).display === 'contents';
           const isLarge = element => {
             const box = element.getBoundingClientRect();
-            const isLoaded = element.localName !== 'img' || element.naturalWidth > 0;
+            // One in the page's own address holds the place of the real one, or hides the page meanwhile
+            const isLoaded = element.localName !== 'img'
+              || (element.naturalWidth > 0 && !element.src.startsWith('data:'));
             return isLoaded && isShown(element) && box.width * box.height > innerWidth * innerHeight / 8;
           };
 
@@ -63,9 +65,14 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
             const links = [...element.querySelectorAll('a, button')].reduce((sum, link) => sum + textIn(link), 0);
             return links * 2 >= textIn(element);
           };
+          // The header of an article or a section is no frame of the page
+          const isOfPart = element =>
+            element.matches('header, footer') && !!element.parentElement?.closest('article, section, main');
           const isFrame = (element, inMain) =>
             element !== body
-            && (element.matches(inMain ? menus : frames) || isPinned(element) || (!inMain && isNamedFrame(element)))
+            && ((element.matches(inMain ? menus : frames) && !isOfPart(element))
+              || isPinned(element)
+              || (!inMain && isNamedFrame(element)))
             && !element.querySelector(mains);
 
           // Goes through the page's own part until it has enough, into open shadow roots and frames of the same site
@@ -177,7 +184,8 @@ internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwri
           // Without a screenshot no picture is loaded, but a gallery is still one
           const isPicture = element => element.localName === 'img' && /^https?:/.test(element.src);
           const offered = own.hasMain ? offers : `${heads}, ${fields}, table`;
-          const hasContent = parts.some(element =>
+          const hasForm = own.beside.some(element => element.matches(fields) && isShown(element));
+          const hasContent = hasForm || parts.some(element =>
               (element.matches(offered) && says(element)) || (element.matches(pictures) && isLarge(element)))
             || parts.filter(isPicture).length > 1;
           const hasBoxes = parts.filter(isBox).length > mostBoxes;

@@ -104,9 +104,9 @@ internal sealed class PageVisit
         await _scripts.WaitForElementsAsync();
         await EnsureNoViewerAsync(Arrived());
         var start = _clock.Now;
-        await SettleAsync(cancellationToken);
+        var hasSettled = await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
-        var isUnfinished = !await FillAsync(start, cancellationToken);
+        var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken);
 
         // With a text of its own the page is more than the way to a file
         if (_activity.Download.IsCompleted && await ReadTextLengthAsync() < EnoughText) throw await FileAsync();
@@ -304,7 +304,8 @@ internal sealed class PageVisit
             || string.IsNullOrWhiteSpace(type)
             || MediaTypes.IsHtml(type));
 
-    public async Task SettleAsync(CancellationToken cancellationToken)
+    /// <summary>Waits until the page rests, false when it never did in the time it has.</summary>
+    public async Task<bool> SettleAsync(CancellationToken cancellationToken)
     {
         var start = _clock.Now;
         var length = -1;
@@ -314,22 +315,26 @@ internal sealed class PageVisit
             var started = _activity.Started;
             await _work.ReadAsync();
             await Task.Delay(_limits.Quiet, _clock.Provider, cancellationToken);
-            if (_activity.Started == started && !_activity.IsLoading) return;
+            if (_activity.Started == started && !_activity.IsLoading) return true;
 
             var before = length;
             length = await ReadTextLengthAsync();
-            if (length == before && length >= EnoughText) return;
+            if (length == before && length >= EnoughText) return true;
         }
+
+        return false;
     }
 
     // A script that waits for a timer or a socket asks the network nothing; false when it never wrote
-    private async Task<bool> FillAsync(long start, CancellationToken cancellationToken)
+    private async Task<bool> FillAsync(long start, bool hasSettled, CancellationToken cancellationToken)
     {
         if (!CanFill()) return true;
 
         var seen = await ReadReadinessAsync();
         var isAtWork = seen.IsThin && await _work.ReadAsync();
         if (!seen.IsWaiting && !isAtWork) return true;
+
+        var isQuiet = hasSettled;
 
         while (TimeToFill(start) is var left && left > TimeSpan.Zero)
         {
@@ -339,12 +344,13 @@ internal sealed class PageVisit
 
             var before = seen;
             seen = await ReadReadinessAsync();
-            var isQuiet = _activity.Started == started && !_activity.IsLoading;
+            isQuiet = _activity.Started == started && !_activity.IsLoading;
             isAtWork = seen.IsThin && await _work.ReadAsync();
             if (isQuiet && !isAtWork && !seen.IsWaiting && seen.Text == before.Text) return true;
         }
 
-        return !seen.IsUnwritten;
+        // A mere sentence is the page only once nothing goes on behind it
+        return !seen.IsUnwritten && (!seen.MayBeUnwritten || (isQuiet && !isAtWork));
     }
 
     // Half of the caller's time is for the rungs before this one and for reading the page

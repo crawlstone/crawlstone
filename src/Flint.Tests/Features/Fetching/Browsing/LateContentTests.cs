@@ -13,6 +13,11 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     private const string Spinner =
         "<style>@keyframes turn { to { rotate: 360deg } } i { display: block; animation: turn 1s infinite }</style><i></i>";
 
+    // A picture as large as the window that shows nothing
+    private const string Veil =
+        "<img width=\"1366\" height=\"700\" alt=\"\" src=\"data:image/svg+xml;utf8,"
+        + "<svg xmlns='http://www.w3.org/2000/svg' width='1366' height='700'/>\">";
+
     private const string Boxes =
         "<style>b { display: block; width: 300px; height: 20px; margin: 9px; background: #ddd }</style><b></b><b></b><b></b>";
 
@@ -29,6 +34,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<div id=\"root\"></div>" + Logo)]
     [InlineData("<div id=\"root\"></div><p>Loading, please wait</p>")]
     [InlineData("<div id=\"root\"></div><h1>Shop</h1><a href=\"/\">Home</a>")]
+    [InlineData(Veil + "<div id=\"__nuxt\"><div>Loading...</div></div>")]
     [InlineData("<main id=\"content\">Einen Moment noch</main>")]
     [InlineData("<h1>Shop</h1><main aria-busy=\"true\"></main>")]
     [InlineData("<h1>Shop</h1><progress></progress>")]
@@ -100,6 +106,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<nav>", "</nav><main><iframe srcdoc=\"<h1>Shop</h1>\"></iframe></main>")]
     [InlineData("<div class=\"menu\">", "</div><h1>Shop</h1><p>Geschlossen</p>")]
     [InlineData("<h1>Verzeichnis</h1><div>", "</div>")]
+    [InlineData("<aside>", "</aside><section><header><h1>todos</h1><input></header><main></main></section>")]
     [InlineData("<main>", "</main>")]
     [InlineData("<body class=\"nav menu\"><p>" + Imprint + "</p><div>", "</div>")]
     [InlineData("<nav>" + Spinner, "</nav><main><h1>Shop</h1><p>Geschlossen</p></main>")]
@@ -209,6 +216,30 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Act
         var page = await LoadAsync(PageAt(
             Late("<div id=\"root\"></div>", 60_000), needs => needs with { Actions = [action] }));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Sentence_Whose_Page_Is_Still_At_Work_It_Is_Taken_Unfinished()
+    {
+        // Arrange
+        var url = PageWith(
+            """
+            <p>Loading...</p>
+            <script>
+              const work = () => {
+                const until = performance.now() + 40;
+                while (performance.now() < until) { }
+                setTimeout(work);
+              };
+              work();
+            </script>
+            """);
+
+        // Act
+        var page = await LoadAsync(PageAt(url));
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
