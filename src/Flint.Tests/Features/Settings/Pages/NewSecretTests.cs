@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Components.Secrets;
+using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Searching;
 using Flint.Features.Settings;
@@ -23,12 +24,14 @@ public class NewSecretTests : ComponentTestBase
     private static readonly SettingDefinition Secret = new(
         "Brave:ApiKey", [], typeof(BraveOptions).GetProperty(nameof(BraveOptions.ApiKey))!);
 
+    private readonly FakeTimeProvider _time = new();
+
     private readonly StubSettingsEditor _editor = new() { Rotates = true };
 
     public NewSecretTests()
     {
         Services.AddSingleton<ISettingsEditor>(_editor);
-        Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
+        Services.AddSingleton<TimeProvider>(_time);
         Services.AddSingleton<ToastService>();
     }
 
@@ -46,6 +49,28 @@ public class NewSecretTests : ComponentTestBase
         before.Should().Be((false, false));
         AsksBeforeAReload(cut).Should().BeTrue();
         HoldsLinks(cut).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Rotate secret")]
+    [InlineData("Reset to default")]
+    public async Task Given_A_Cancelled_Question_A_Late_Click_On_Its_Answer_Does_Nothing(string question)
+    {
+        // Arrange
+        var cut = RenderRow();
+        await ClickAsync(cut, question);
+        var confirm = cut.FindComponents<Button>()
+            .Single(button => button.Instance.Class == "setting-confirm")
+            .Instance.OnClick;
+
+        await cut.Find("dialog[data-state=open] .dialog-footer button").ClickAsync(new MouseEventArgs { Detail = 1 });
+
+        // Act
+        await cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+
+        // Assert
+        _editor.Rotations.Should().BeEmpty();
+        _editor.Resets.Should().Be(0);
     }
 
     [Fact]
@@ -66,7 +91,7 @@ public class NewSecretTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task Given_A_Browser_That_Acknowledged_The_Warning_Saving_Over_It_Counts_At_Once()
+    public async Task Given_A_Browser_That_Acknowledged_The_Warning_Saving_Over_It_Needs_No_Other_Answer()
     {
         // Arrange
         Services.AddSecrets();
@@ -76,6 +101,7 @@ public class NewSecretTests : ComponentTestBase
         await ClickAsync(cut, "Replace");
         cut.Find("input").Input("fake-secret");
         cut.Render(parameters => parameters.Add(row => row.State, StateOf(Old + 1)));
+        await cut.InvokeAsync(() => _time.Advance(SettingRow.ReadingTime));
 
         // Act
         await cut.Find("form").SubmitAsync();
@@ -144,7 +170,7 @@ public class NewSecretTests : ComponentTestBase
     }
 
     private static SettingState StateOf(int version) =>
-        new(Secret, version) { IsSet = true, IsOverridden = true };
+        new(Secret, version) { IsSet = true, IsOverridden = true, HasDefault = true };
 
     private IRenderedComponent<SettingRow> RenderRow() =>
         Render<SettingRow>(parameters => parameters

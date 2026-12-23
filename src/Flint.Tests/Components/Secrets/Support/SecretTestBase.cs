@@ -4,6 +4,7 @@ using Flint.Components.Ui.Foundations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Components.Secrets.Support;
 
@@ -13,6 +14,10 @@ public abstract class SecretTestBase : ComponentTestBase
     protected const string Secret = "fake-secret-for-tests-only";
 
     protected const string Stored = "I have stored it";
+
+    private readonly FakeTimeProvider _time = new();
+
+    protected SecretTestBase() => Services.AddSingleton<TimeProvider>(_time);
 
     protected SecretKeeper Keeper => field ??= new(JSInterop.JSRuntime);
 
@@ -44,12 +49,12 @@ public abstract class SecretTestBase : ComponentTestBase
         return cut;
     }
 
-    // Until the browser was asked about the note, right behind the render that shows it
-    protected static async Task ReplaceAsync(IRenderedComponent<SecretDialog> cut)
-    {
+    protected static void Replace(IRenderedComponent<SecretDialog> cut) =>
         cut.Render(parameters => parameters.Add(dialog => dialog.Replaced, "Ben Moser changed it meanwhile."));
-        await cut.InvokeAsync(() => { });
-    }
+
+    // As long as the note needs to be read, after which a click is meant
+    protected Task ReadAsync(IRenderedComponent<SecretDialog> cut) =>
+        cut.InvokeAsync(() => _time.Advance(SecretDialog.ReadingTime));
 
     protected static bool IsOpen(IRenderedComponent<SecretDialog> cut) =>
         cut.Find("dialog").GetAttribute("data-state") == "open";

@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Components.Secrets;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys;
 using Flint.Features.ApiKeys.Pages;
@@ -18,6 +19,7 @@ public class NewKeyReplacedTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         // Arrange
         var cut = await RotateAsync();
         await EndAsync(cut, isRevoked);
+        await cut.InvokeAsync(() => Fixture.Clock.Advance(SecretDialog.ReadingTime));
         var note = cut.Find(".key-secret-replaced[role=alert]").TextContent;
 
         // Act

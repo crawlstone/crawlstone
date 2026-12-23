@@ -1,11 +1,14 @@
 using Flint.Components.Secrets;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Components.Secrets;
 
 public class RenderWatchTests : ComponentTestBase
 {
     private const string News = "news";
+
+    private static readonly TimeSpan Reading = TimeSpan.FromSeconds(1);
 
     private readonly List<string> _shown = [];
 
@@ -64,6 +67,31 @@ public class RenderWatchTests : ComponentTestBase
         // Assert
         before.Should().BeFalse();
         shown.Should().Be(News);
+    }
+
+    [Fact]
+    public async Task Given_A_Time_To_Read_It_Is_Told_After_It_And_Newer_News_Takes_Its_Own()
+    {
+        // Arrange
+        var time = new FakeTimeProvider();
+        Services.AddSingleton<TimeProvider>(time);
+        await OpenTheCircuitAsync();
+        using var watch = new RenderWatch<string>(Services, _shown.Add, Reading);
+        watch.RenderBegins(News, isNews: true);
+        watch.RenderBegins("newer", isNews: true);
+        watch.RenderShown();
+        watch.RenderShown();
+
+        // Act
+        var atOnce = _shown.Count;
+        time.Advance(Reading);
+        var first = _shown.ToList();
+        time.Advance(Reading);
+
+        // Assert
+        atOnce.Should().Be(0);
+        first.Should().Equal(News);
+        _shown.Should().Equal(News, "newer");
     }
 
     private async Task OpenTheCircuitAsync()

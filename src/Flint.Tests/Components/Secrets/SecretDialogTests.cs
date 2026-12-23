@@ -240,7 +240,8 @@ public class SecretDialogTests : SecretTestBase
     {
         // Arrange
         var cut = await RenderSecretAsync();
-        await ReplaceAsync(cut);
+        Replace(cut);
+        await ReadAsync(cut);
         var note = cut.Find(".other-replaced[role=alert]").TextContent.Trim();
 
         // Act
@@ -272,7 +273,8 @@ public class SecretDialogTests : SecretTestBase
     {
         // Arrange
         var cut = await RenderSecretAsync();
-        await ReplaceAsync(cut);
+        Replace(cut);
+        await ReadAsync(cut);
 
         // Act
         await CloseAsync(cut);
@@ -289,13 +291,14 @@ public class SecretDialogTests : SecretTestBase
         var cut = await RenderSecretAsync();
         await ClickAsync(cut, "Copy");
         JSInterop.SetupVoid("Date.now");
-        await ReplaceAsync(cut);
+        Replace(cut);
 
         // Act
         await ClickAsync(cut, "Close");
 
         // Assert
         IsOpen(cut).Should().BeTrue();
+        Button(cut, "Close").GetAttribute("aria-busy").Should().Be("true");
         cut.Find(".other-replaced").TextContent.Should().Contain("Ben Moser changed it meanwhile.");
     }
 
@@ -304,7 +307,8 @@ public class SecretDialogTests : SecretTestBase
     {
         // Arrange
         var cut = await RenderSecretAsync();
-        await ReplaceAsync(cut);
+        Replace(cut);
+        await ReadAsync(cut);
         await ClickAsync(cut, "Close");
         await CloseAsync(cut);
 
@@ -317,21 +321,22 @@ public class SecretDialogTests : SecretTestBase
     }
 
     [Fact]
-    public async Task Given_An_Answer_That_Got_Lost_The_Next_Click_Asks_The_Browser_Again()
+    public async Task Given_An_Answer_That_Got_Lost_The_Browser_Is_Asked_Again_After_A_While()
     {
         // Arrange
         var cut = await RenderSecretAsync();
         JSInterop.SetupVoid("Date.now").SetException(new TaskCanceledException());
-        await ReplaceAsync(cut);
+        Replace(cut);
         JSInterop.SetupVoid("Date.now").SetVoidResult();
-        await ClickAsync(cut, "Close");
-        var isOpenAfterTheFirst = IsOpen(cut);
+        await ReadAsync(cut);
+        var isHeld = Keeper.MustStay;
 
         // Act
+        await ReadAsync(cut);
         await ClickAsync(cut, "Close");
 
         // Assert
-        isOpenAfterTheFirst.Should().BeTrue();
+        isHeld.Should().BeTrue();
         IsOpen(cut).Should().BeFalse();
     }
 

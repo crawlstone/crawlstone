@@ -9,6 +9,9 @@ namespace Flint.Components.Secrets;
 /// </summary>
 public sealed partial class SecretDialog : IDisposable
 {
+    /// <summary>How long news stands on screen before a click counts as given on it.</summary>
+    public static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(1);
+
     private OneTimeSecret? _secret;
 
     // BrowserLine is only there with a circuit, so it is looked up instead of injected
@@ -71,7 +74,7 @@ public sealed partial class SecretDialog : IDisposable
     public EventCallback OnClosed { get; set; }
 
     // What the browser has shown of a secret that somebody replaced
-    private RenderWatch<string?> Note => field ??= new(Services, _ => Keeper.ReplacementShown());
+    private RenderWatch<string?> Note => field ??= new(Services, _ => Keeper.ReplacementShown(), ReadingTime);
 
     private string? ShownDescription =>
         (ShowsSecret, Keeper.IsReplaced) switch
@@ -114,5 +117,9 @@ public sealed partial class SecretDialog : IDisposable
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Keeper.Changed -= Refresh;
+    public void Dispose()
+    {
+        Note.Dispose();
+        Keeper.Changed -= Refresh;
+    }
 }

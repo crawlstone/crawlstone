@@ -1,10 +1,11 @@
 @using Flint.Infrastructure.Settings
 
 @{
-    Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead);
+    Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead && !_pending);
 }
 <div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
-    <form class="setting-form" @onsubmit="SaveAsync" novalidate>
+    <Form OnSubmit="SaveAsync" novalidate>
+    <div class="setting-form">
         <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"
                    Description="@Definition.Help" Error="@_error">
             @if (Definition.IsSecret)
@@ -80,7 +81,7 @@
         @if (_draft is not null || _replacing)
         {
             <div class="setting-actions">
-                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending"
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending || (_elsewhere && IsAhead)"
                         OnClick="args => _repeatedSave = args.Detail > 1">
                     @(_elsewhere ? "Save over it" : "Save")
                 </Button>
@@ -90,7 +91,8 @@
                 </Button>
             </div>
         }
-    </form>
+    </div>
+    </Form>
 
     @if (Editor.FindTest(Path) is { } test)
     {
@@ -106,27 +108,32 @@
         }
         @if (State.IsOverridden)
         {
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending" OnClick="AskResetAsync">
-                Reset to default
-                <span class="sr-only">@Definition.Label</span>
-            </Button>
+            @if (CanReset)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending"
+                        OnClick="AskResetAsync">
+                    @ResetVerb
+                    <span class="sr-only">@Definition.Label</span>
+                </Button>
+            }
             @if (State.ChangedAt is { } at)
             {
                 <span>Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</span>
             }
         }
-        <span role="status">@(_saved ? "Saved" : "")</span>
+        <span role="status">@Outcome</span>
     </div>
 </div>
 
-<Dialog Title="@($"Reset {Definition.Label} to default?")" Open="_confirmingReset"
+<Dialog Title="@(IsRemoval ? $"Remove {Definition.Label}?" : $"Reset {Definition.Label} to default?")"
+        Open="_confirmingReset"
         OpenChanged="open => _confirmingReset = open"
-        Description="Flint forgets the stored value and can't show it again. The default applies.">
+        Description="@($"Flint forgets the stored value and can't show it again. {ResetEffect}")">
     <ChildContent>@LastChange</ChildContent>
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
         <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ConfirmResetAsync">
-            Reset to default
+            @ResetVerb
         </Button>
     </Footer>
 </Dialog>
