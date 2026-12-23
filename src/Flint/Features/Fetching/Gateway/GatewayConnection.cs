@@ -58,7 +58,8 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
             await ChallengeAsync(isLast: request.BodyLength != 0, limit.Token);
             if (request.BodyLength == 0) continue;
 
-            await SkipBodyAsync(request.BodyLength ?? 0, limit.Token);
+            // The end of a chunked one is not looked for: the client ends once it has the answer
+            await SkipBodyAsync(request.BodyLength ?? long.MaxValue, limit.Token);
             return null;
         }
 

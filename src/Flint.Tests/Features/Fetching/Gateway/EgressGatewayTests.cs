@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
 using Flint.Features.Fetching;
@@ -72,6 +73,25 @@ public class EgressGatewayTests : GatewayTestBase
         // Act
         var stream = await SendRawAsync($"POST {host.Url("/")} HTTP/1.1\r\nContent-Length: {body.Length}\r\n\r\n");
         await stream.WriteAsync(body, Ct);
+        var answer = await ReadToEndAsync(stream);
+
+        // Assert
+        answer.Should().StartWith("HTTP/1.1 407");
+    }
+
+    [Fact]
+    public async Task Given_A_Large_Chunked_Body_Before_The_Password_The_Client_Hears_It_Too()
+    {
+        // Arrange
+        var body = new byte[10_000_000];
+        var host = Site.NewHost();
+
+        // Act
+        var stream = await SendRawAsync($"POST {host.Url("/")} HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n");
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"{body.Length:x}\r\n"), Ct);
+        await stream.WriteAsync(body, Ct);
+        await stream.WriteAsync("\r\n0\r\n\r\n"u8.ToArray(), Ct);
+        stream.Socket.Shutdown(SocketShutdown.Send);
         var answer = await ReadToEndAsync(stream);
 
         // Assert
