@@ -73,6 +73,7 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - `DOMContentLoaded` never comes when the answer breaks off, the page calls `stop()`, or `document.open` begins it anew.
   Wait for elements with `PageScripts`, which knows them; an answer that breaks off ends the visit (`BreakOff`).
 - Chrome follows a refresh of 0 s before anybody looks; `PageWay.FirstRefresh` tells. It counts the seconds of a later one
-  only once the whole page has loaded, so a script that never comes keeps the page waiting for good.
+  only once the whole page has loaded, so a script that never comes keeps the page waiting for good. One at once to the page
+  itself is followed once (`PageWay.TryEndCircle`), or it would never be read; with a second or more it goes on.
 - A rung's `request.Timeout` is the time of that attempt, not the caller's.
 - An error of a caller's script is told by its kind and line. Its words stand in the request log and can hold a password.

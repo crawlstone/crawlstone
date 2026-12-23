@@ -12,6 +12,11 @@ namespace Flint.Features.Fetching.Browsing;
 /// </summary>
 internal sealed class RequestHook
 {
+    // What Chrome does with the page that is there when the next one is refused
+    private const string ShowsAnError = "BlockedByClient";
+
+    private const string StaysWhereItIs = "Aborted";
+
     private readonly ICDPSession _session;
 
     private readonly string _frame;
@@ -58,6 +63,7 @@ internal sealed class RequestHook
         session.Event("Fetch.requestPaused").OnEvent += (_, paused) => _ = hook.HandleAsync(paused!.Value);
         session.Event("Page.frameNavigated").OnEvent += (_, arrived) => hook.OnArrived(arrived!.Value);
         session.Event("Page.frameRequestedNavigation").OnEvent += (_, asked) => hook.OnAsked(asked!.Value);
+        session.Event("Page.frameScheduledNavigation").OnEvent += (_, planned) => hook.OnScheduled(planned!.Value);
 
         await session.SendAsync("Page.enable");
 
@@ -101,6 +107,12 @@ internal sealed class RequestHook
                 return;
             }
 
+            if (IsPageItself(paused) && _way.TryEndCircle(url))
+            {
+                await RefuseAsync(id, StaysWhereItIs);
+                return;
+            }
+
             if (IsPageItself(paused)) await LetGoAsync(TripOf(paused), url);
             else if (IsDocument(paused)) await LetFrameGoAsync(url);
 
@@ -113,7 +125,7 @@ internal sealed class RequestHook
         {
             Failure = failure;
             _way.Refuse(TripOf(paused));
-            await RefuseAsync(id);
+            await RefuseAsync(id, ShowsAnError);
         }
         catch (Exception exception) when (exception is PlaywrightException or OperationCanceledException)
         {
@@ -154,6 +166,16 @@ internal sealed class RequestHook
     {
         var isRefresh = asked.GetProperty("reason").GetString() is "metaTagRefresh";
         if (isRefresh && asked.GetProperty("frameId").GetString() == _frame) _way.Refresh();
+    }
+
+    // Only here Chrome says how long the page wants to wait; one that asks its site every few seconds may go on
+    private void OnScheduled(JsonElement scheduled)
+    {
+        var isAtOnce = scheduled.GetProperty("reason").GetString() is "metaTagRefresh"
+            && scheduled.GetProperty("delay").GetDouble() < 1;
+
+        if (isAtOnce && scheduled.GetProperty("frameId").GetString() == _frame)
+            _way.RefreshAtOnce(scheduled.GetProperty("url").GetString()!);
     }
 
     // The same for every redirect, and what Chrome names the page by that comes of it
@@ -214,14 +236,14 @@ internal sealed class RequestHook
             ["headers"] = headers.Select(header => new { name = header.Key, value = header.Value }).ToArray()
         });
 
-    private async Task RefuseAsync(string id)
+    private async Task RefuseAsync(string id, string reason)
     {
         try
         {
             await _session.SendAsync("Fetch.failRequest", new Dictionary<string, object>
             {
                 ["requestId"] = id,
-                ["errorReason"] = "BlockedByClient"
+                ["errorReason"] = reason
             });
         }
         catch (PlaywrightException)

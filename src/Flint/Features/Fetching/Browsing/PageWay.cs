@@ -30,6 +30,11 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 
     private int? _firstRefresh;
 
+    // Where a refresh at once goes, until Chrome asks for it
+    private Uri? _refresh;
+
+    private bool _hasReloaded;
+
     // The last one, whatever keeps the page where it is
     private PageHold? _hold;
 
@@ -217,6 +222,31 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     public void Refresh()
     {
         lock (_changing) _firstRefresh ??= _arrivals;
+    }
+
+    /// <summary>Such a refresh goes to the address at once, before anybody can read the page.</summary>
+    public void RefreshAtOnce(string address)
+    {
+        lock (_changing) Uri.TryCreate(address, UriKind.Absolute, out _refresh);
+    }
+
+    /// <summary>
+    /// Ends the refreshes at once that bring the page that is there again: the second one may differ by a cookie, those
+    /// after it would come for ever. False when Chrome asks for the address for another reason.
+    /// </summary>
+    public bool TryEndCircle(Uri url)
+    {
+        lock (_changing)
+        {
+            var isRefresh = _refresh is not null && IsSame(_refresh, url) && !_led.Exists(led => IsSame(led, url));
+            _refresh = null;
+            if (!isRefresh || _shown is null || !IsSame(_shown, url)) return false;
+
+            var isAgain = _hasReloaded;
+            _hasReloaded = true;
+
+            return isAgain;
+        }
     }
 
     /// <summary>The address was refused, so the page shows an error of Chrome's own.</summary>
