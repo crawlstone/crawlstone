@@ -66,8 +66,8 @@ internal sealed class PageVisit
 
     private readonly ICDPSession _session;
 
-    // Whether the page went on at each look, so its text may stand under the status of the one before
-    private bool _hasNeverStood;
+    // How many pages had come when the text was read
+    private int _read;
 
     private PageVisit(
         IPage page, ICDPSession session, PageActivity activity, PageWay way, RequestHook hook, GatewaySession gateway,
@@ -250,11 +250,11 @@ internal sealed class PageVisit
         var (response, html) = await ReadTogetherAsync(cancellationToken);
         if (html is null) return await ReadFileAsync(response);
 
+        // Before the picture, which takes a while: the page may leave its address meanwhile
+        var page = await CreatePageAsync(response, html, Encoding.UTF8, isRendered: true);
         var (screenshot, warnings) = _request.Needs.Screenshot is { } spec
             ? await ShootAsync(spec, cancellationToken)
             : (null, []);
-
-        var page = await CreatePageAsync(response, html, Encoding.UTF8, isRendered: true);
 
         return page with
         {
@@ -268,14 +268,13 @@ internal sealed class PageVisit
     {
         for (var moves = 0; ; moves++)
         {
-            var arrivals = _way.Arrivals;
+            _read = _way.Arrivals;
             var response = await ReachedAsync(cancellationToken);
             if (!IsHtml(response)) return (response, null);
 
             await EnsureNoViewerAsync(response);
             var html = await ReadHtmlAsync();
-            _hasNeverStood = _way.Arrivals != arrivals;
-            if (!_hasNeverStood || moves == MostMoves) return (response, html);
+            if (!HasGoneOn || moves == MostMoves) return (response, html);
         }
     }
 
@@ -293,7 +292,10 @@ internal sealed class PageVisit
     public Uri CurrentUrl => FinalUrl(Arrived());
 
     // Of the page that is there now, whatever became of those before it
-    private bool IsCutShort => _refresh.IsPending || !_scripts.HadElements || _hasNeverStood;
+    private bool IsCutShort => _refresh.IsPending || !_scripts.HadElements || HasGoneOn;
+
+    // Then its status or its picture may be another page's
+    private bool HasGoneOn => _way.Arrivals != _read;
 
     // Not the one that is just leaving, unless the next one doesn't come
     private async Task<IResponse> ReachedAsync(CancellationToken cancellationToken)

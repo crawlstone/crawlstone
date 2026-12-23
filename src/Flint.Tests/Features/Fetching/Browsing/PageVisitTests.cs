@@ -82,10 +82,36 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         bool IsFirstOfLook() => calls++ % 2 == 0;
     }
 
-    private static Task GoOnAsync(IPage page, SiteHost host) =>
-        page.GotoAsync(host.Url("/").AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
+    [Fact]
+    public async Task Given_A_Page_That_Goes_On_While_Its_Picture_Is_Taken_It_Is_Unfinished_And_Keeps_Its_Address()
+    {
+        // Arrange
+        var hasLeft = false;
+        var spec = new ScreenshotSpec(FullPage: true, Quality: null, ImageFormat.Png, Viewport: null);
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html(Pages.Page))
+            .Answer("/next", SiteAnswers.Html(Pages.Article));
 
-    private async Task<FetchedPage> VisitAsync(SiteHost host, string call, Func<IPage, Task> before)
+        // Act
+        var page = await VisitAsync(host, PageScroller.ScrollThrough, page =>
+        {
+            if (hasLeft) return Task.CompletedTask;
+
+            hasLeft = true;
+            return GoOnAsync(page, host, "/next");
+        }, spec);
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        page.FinalUrl.Should().Be(host.Url("/"));
+        TextOf(page).Should().Contain(Pages.Title);
+    }
+
+    private static Task GoOnAsync(IPage page, SiteHost host, string path = "/") =>
+        page.GotoAsync(host.Url(path).AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
+
+    private async Task<FetchedPage> VisitAsync(
+        SiteHost host, string call, Func<IPage, Task> before, ScreenshotSpec? screenshot = null)
     {
         using var own = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
         var context = SessionContext.Around(own.Context, (page, session) =>
@@ -103,7 +129,7 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
             LongestAction: Limit);
 
         var plan = new VisitPlan(
-            Request: PageAt(host.Url("/")),
+            Request: PageAt(host.Url("/"), needs => needs with { Screenshot = screenshot }),
             Languages: "de",
             Admit: _ => Task.CompletedTask,
             Limits: limits,
