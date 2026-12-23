@@ -78,7 +78,7 @@ public sealed partial class SecretDialog : IDisposable
         {
             (false, _) => QuestionDescription,
             (true, false) => Description,
-            (true, true) => $"This {Noun} is of no use any more, so don't store it."
+            (true, true) => $"Somebody changed this {Noun} meanwhile, so don't store it."
         };
 
     private bool IsOpen => Asking || Keeper.IsShowing;

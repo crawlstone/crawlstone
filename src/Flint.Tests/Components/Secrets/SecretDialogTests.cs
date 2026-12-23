@@ -264,7 +264,7 @@ public class SecretDialogTests : SecretTestBase
         // Assert
         before.Should().Be("It isn't shown again.");
         cut.Find(".dialog-description").TextContent
-            .Should().Be("This secret is of no use any more, so don't store it.");
+            .Should().Be("Somebody changed this secret meanwhile, so don't store it.");
     }
 
     [Fact]
