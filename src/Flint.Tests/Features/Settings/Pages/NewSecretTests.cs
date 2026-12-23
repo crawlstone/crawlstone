@@ -32,18 +32,19 @@ public class NewSecretTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task Given_An_Open_Question_A_Reload_Asks()
+    public async Task Given_An_Open_Question_Leaving_Asks_And_Before_It_No_Link_Waits()
     {
         // Arrange
         var cut = RenderRow();
-        var before = AsksBeforeAReload(cut);
+        var before = (AsksBeforeAReload(cut), HoldsLinks(cut));
 
         // Act
         await ClickAsync(cut, "Rotate secret");
 
         // Assert
-        before.Should().BeFalse();
+        before.Should().Be((false, false));
         AsksBeforeAReload(cut).Should().BeTrue();
+        HoldsLinks(cut).Should().BeTrue();
     }
 
     [Fact]
@@ -92,6 +93,9 @@ public class NewSecretTests : ComponentTestBase
 
     private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>
         cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;
+
+    private static bool HoldsLinks(IRenderedComponent<SettingRow> cut) =>
+        cut.FindComponent<NavigationLock>().Instance.OnBeforeInternalNavigation.HasDelegate;
 
     private static Task ClickAsync(IRenderedComponent<SettingRow> cut, string text) =>
         cut.FindAll("button")

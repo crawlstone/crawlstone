@@ -30,6 +30,7 @@ public class SecretLockTests : SecretTestBase
             .Add(held => held.Asking, true));
 
         // Assert
+        Holds(cut).Should().BeTrue();
         AsksBeforeAReload(cut).Should().BeTrue();
     }
 
@@ -117,6 +118,28 @@ public class SecretLockTests : SecretTestBase
         // Assert
         AsksBeforeAReload(cut).Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Given_Nothing_To_Lose_No_Link_Waits_For_The_Server()
+    {
+        // Arrange
+        var cut = RenderLock(Keeper);
+        var before = Holds(cut);
+
+        // Act
+        await MakeAsync(cut);
+        var meanwhile = Holds(cut);
+        await cut.InvokeAsync(Keeper.CopyTried);
+        await cut.InvokeAsync(Keeper.PutAway);
+
+        // Assert
+        before.Should().BeFalse();
+        meanwhile.Should().BeTrue();
+        Holds(cut).Should().BeFalse();
+    }
+
+    private static bool Holds(IRenderedComponent<SecretLock> cut) =>
+        cut.FindComponent<NavigationLock>().Instance.OnBeforeInternalNavigation.HasDelegate;
 
     private IRenderedComponent<SecretLock> RenderLock(SecretKeeper? keeper) =>
         Render<SecretLock>(parameters => parameters.Add(held => held.Keeper, keeper));
