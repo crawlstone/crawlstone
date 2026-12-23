@@ -1,4 +1,5 @@
 using Flint.Components.Ui.Overlays;
+using Flint.Features.ApiKeys;
 using Flint.Features.ApiKeys.Pages;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,29 @@ public class KeyChangeIsToldTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         toasts.Toasts.Should().ContainSingle();
         toasts.Toasts[0].Title.Should().Be(title);
         toasts.Toasts[0].Description.Should().Contain($"{Key.Name.Default}: {Told}");
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Left_A_Refusal_Of_The_Change_Is_Told()
+    {
+        // Arrange
+        var taken = $"{Key.Name.Default}-taken";
+        var cut = await OpenAsync("Rename");
+        await Keys.IssueAsync(new IssueApiKey(taken, null), Member, Ct);
+        await cut.TypeAsync(0, taken);
+        await using var held = await KeyTableLock.TakeBeforeReadingAsync(Store, Ct);
+        var change = cut.SubmitAsync();
+        var toasts = Services.GetRequiredService<ToastService>();
+
+        // Act
+        await DisposeComponentsAsync();
+        await held.ReleaseAsync(Ct);
+        await change;
+
+        // Assert
+        toasts.Toasts.Should().ContainSingle();
+        toasts.Toasts[0].Title.Should().Be("Couldn't rename the key");
+        toasts.Toasts[0].Description.Should().StartWith($"{Key.Name.Default}: ").And.NotContain(Told);
     }
 
     private async Task<IRenderedComponent<ApiKeysPage>> OpenAsync(string action)

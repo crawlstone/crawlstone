@@ -10,14 +10,23 @@ public sealed class KeyTableLock : IAsyncDisposable
 
     private KeyTableLock(NpgsqlConnection connection) => _connection = connection;
 
-    public static async Task<KeyTableLock> TakeAsync(IDocumentStore store, CancellationToken cancellationToken)
+    public static Task<KeyTableLock> TakeAsync(IDocumentStore store, CancellationToken cancellationToken) =>
+        TakeAsync(store, "mt_doc_apikey", cancellationToken);
+
+    // Holds a change before it reads the key, so that one that is refused waits too
+    public static Task<KeyTableLock> TakeBeforeReadingAsync(
+        IDocumentStore store, CancellationToken cancellationToken) =>
+        TakeAsync(store, "mt_streams", cancellationToken);
+
+    private static async Task<KeyTableLock> TakeAsync(
+        IDocumentStore store, string table, CancellationToken cancellationToken)
     {
         var connection = (NpgsqlConnection)store.Storage.Database.CreateConnection();
         await connection.OpenAsync(cancellationToken);
 
         // The connection's end lets go of it
         await using var command = new NpgsqlCommand(
-            "begin; lock table public.mt_doc_apikey in exclusive mode", connection);
+            $"begin; lock table public.{table} in exclusive mode", connection);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
         return new KeyTableLock(connection);
