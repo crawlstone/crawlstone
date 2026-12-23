@@ -1197,6 +1197,7 @@ All that is still open for it, so that nobody collects it again; every older "�
 7. RF30-1 to RF30-3 ("Review of F30").
 8. F31-A to F31-C ("F31 landed").
 9. The six real seconds in `Contract/ErrorContractTests` ("S28F landed").
+10. `SentNames.Of` calls `CallerNames.Told` ("F32 landed").
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
 
 ## F29 landed (2026-12-23, 06:35 UTC)
@@ -1295,3 +1296,12 @@ Read, not run. No high finding. All accepted, for **F32** (risky), beside S28G, 
 - **RS28F-5, taken as a defect,** no owner call: `PagePatience.cs:30`. A sign-in of several hops keeps the caller's element, with its four fifths, while the way home is still open; only the
   actions' own waits stop counting. Before S28F it was waited for.
 - **RS28F-6, low.** `ConventionViolations.cs:32` also sees `WebApplicationFactory<` and `new AlbaHost`.
+
+## F32 landed (2026-12-23)
+
+- RS28F-1 to RS28F-6, F31-A to F31-C and the six real seconds of `ErrorContractTests` are closed (items 8 and 9 of "What S28 takes"). F31-A was wider: a refused schema stood whole in
+  the stored options, it is "redacted" there now.
+- Confirmed: the one cut of a told name is `Infrastructure/Http/CallerNames`; natively 50 characters too; RS28F-2 is proven by breaking the wait itself, since `EnoughText` 2,000 waits
+  for nothing. Left: a page that comes home late can have too little time for a long `wait` and end in a 408, as the caller gave the time.
+- **→ S28,** item 10: `Compat/Requests/SentNames.Of` calls `CallerNames.Told` instead of repeating it.
+- **→ S30.** 20 §7: the shares of `reports/F32.md` count, over those of F29 and F30.
