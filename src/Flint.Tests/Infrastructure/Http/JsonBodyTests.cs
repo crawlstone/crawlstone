@@ -193,6 +193,22 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
         problem["errors"]!.AsObject().Select(error => error.Key).Should().Equal(field);
     }
 
+    [Theory]
+    [InlineData("""{"url":"https://a.test"," url":1,"Öl":1,"":1}""", "",
+        "(field 2, whose name cannot be repeated)", "(field 3, whose name cannot be repeated)",
+        "(field 4, whose name cannot be repeated)")]
+    [InlineData("""{"url":"https://a.test","request":{"headers":{"A":"b"," C":5,"Ö":5}}}""", "request.headers.",
+        "(field 2, whose name cannot be repeated)", "(field 3, whose name cannot be repeated)")]
+    public async Task Given_Names_Of_Which_Nothing_May_Be_Told_Each_Field_Is_Told_By_Its_Place(
+        string body, string path, params string[] fields)
+    {
+        // Act
+        var problem = await RefusedAsync(Scrape, body);
+
+        // Assert
+        problem["errors"]!.AsObject().Select(error => error.Key).Should().Equal(fields.Select(field => path + field));
+    }
+
     [Fact]
     public async Task Given_A_Name_Without_End_It_Is_Cut()
     {

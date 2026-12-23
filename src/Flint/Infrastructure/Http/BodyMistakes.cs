@@ -76,11 +76,12 @@ internal sealed class BodyMistakes
             .ToList();
         var sent = new HashSet<JsonPropertyInfo>();
 
-        foreach (var member in json.EnumerateObject().Where(member => member.Name != tag))
+        foreach (var (index, member) in json.EnumerateObject().Index())
         {
             if (IsFull) return;
+            if (member.Name == tag) continue;
 
-            var place = Join(path, member.Name);
+            var place = Join(path, member.Name, index);
 
             if (fields.Find(field => IsNamed(field, member.Name)) is { } field)
             {
@@ -137,12 +138,13 @@ internal sealed class BodyMistakes
     {
         var twice = json
             .EnumerateObject()
-            .GroupBy(member => member.Name, StringComparer.Ordinal)
+            .Index()
+            .GroupBy(member => member.Item.Name, StringComparer.Ordinal)
             .Where(members => members.Count() > 1);
 
         foreach (var members in twice)
         {
-            Add(Join(path, members.Key), "is sent twice.");
+            Add(Join(path, members.Key, members.First().Index), "is sent twice.");
         }
 
         CheckObject(json, type, path, tag);
@@ -174,11 +176,11 @@ internal sealed class BodyMistakes
         }
 
         var values = _options.GetTypeInfo(type.ElementType!);
-        foreach (var member in json.EnumerateObject())
+        foreach (var (index, member) in json.EnumerateObject().Index())
         {
             if (IsFull) return;
 
-            Check(member.Value, values, Join(path, member.Name));
+            Check(member.Value, values, Join(path, member.Name, index));
         }
     }
 
@@ -235,10 +237,16 @@ internal sealed class BodyMistakes
     private bool RefusesUnknown(JsonTypeInfo type) =>
         (type.UnmappedMemberHandling ?? _options.UnmappedMemberHandling) is JsonUnmappedMemberHandling.Disallow;
 
+    // Of a name nothing may be told of, the place tells which field it is
+    private static string Join(string path, string name, int index) =>
+        CallerNames.Quoted(name).Length == 0
+            ? Join(path, $"(field {index + 1}, whose name cannot be repeated)")
+            : Join(path, CallerNames.Told(name));
+
     private static string Join(string path, string name) =>
         path.Length == 0
-            ? CallerNames.Told(name)
-            : $"{path}.{CallerNames.Told(name)}";
+            ? name
+            : $"{path}.{name}";
 
     private static string ListOf(IEnumerable<string> names) => ExpectedValue.ListOf(names);
 }
