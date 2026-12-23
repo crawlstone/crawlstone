@@ -1159,3 +1159,19 @@ hands `PageRefresh` whatever page is current by then. Each gets its test; what c
   `ConsentPageTests.Given_A_Chapter_About_Consent_Behind_A_Redirect_It_Is_A_Page` is red when its article is short. The seed must not hold a path.
 - **→ S28.** A caller's header that isn't ASCII is told as "The connection ended": a 400 that names the header, on both facades.
 - **→ S30.** 20 §7: the limits of `reports/F28.md`, and that the wait for `DOMContentLoaded` has an end.
+
+## Review of F28 (2026-12-23)
+
+No high finding. All accepted, for F29, local, beside S28D, whose paths it doesn't touch. Under `Features/Fetching/Browsing/`. F29 also takes the two tests and the header that
+"F28 landed" gave to S28.
+
+- **RF28-1.** `PageRecall.cs:38`: a page's own redirect is not stopped while a selector the caller waits for is pending. Tests: `waitForSelector`, 60 s, the target
+  answers at 35 s; a first `wait` for a selector, the target at 20 s.
+- **RF28-2.** `PageVisit.cs:79`: the time spent waiting for a place in the pool comes off before the patience is reckoned. Test: one place, held for two thirds of
+  the timeout, then a body that stalls.
+- **RF28-3.** `PagePatience.cs:20`, `PageScripts.cs:23`: during an action the patience is half of the request's time, not of the action's 30 s, as far as the action's own limit
+  allows, and a page taken early because of that limit is not taken for good. Test: a click to a page that streams for 18 s, timeout 120 s, comes whole.
+- **RF28-4.** `PageVisit.cs:358`: a tunnel or proxy error is no broken-off answer. **RF28-5.** `PageRecall.cs:45`: a page that commits just before the stop is not told as "the page
+  before it", and an old text never gets the next page's status. **RF28-6.** `PageVisit.cs:280`: `ReachedAsync` ends with the page or the patience. **RF28-7.**
+  `PageRefresh.cs:39`: a refresh of 0 s to `#x` or `tel:` ends the wait at once.
+- A last click that redirects after a `fetch` can be stopped after half of the time: within owner call 59, left so.

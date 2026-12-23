@@ -133,7 +133,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-23, 04:05 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C, S28E, S29A, S29B, S30A, F1 to F27. All features of the brief are on main. No review is open.
-- F28 has landed, its review runs. Nothing else runs locally, no slot is taken.
+- F29 runs locally in slot 1, `/home/user/flint-F29`.
 - With leads: the list under "Slice leads" (D127). Nothing is left to launch from the sequence until they are done.
 - All lead reports on main up to S28C, S28E, F1 to F27, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
