@@ -2,7 +2,7 @@
 // menu, a proxy changed under the open sheet over a slow line, and no password of an import in what the server sends.
 //   NODE_PATH=$(npm root -g) node tools/qa/proxies.js [appPort] [oneWayDelayMs]
 // The first person's browser goes through a TCP proxy on appPort + 1 that delays each way. It imports 60 made-up
-// proxies, whose names no other run has, and leaves them there. Until D125 is done, the check "leaves the row where it is (D125)" fails.
+// proxies, whose names no other run has, and leaves them there.
 const net = require("net");
 const { chromium } = require("playwright");
 
