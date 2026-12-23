@@ -53,7 +53,10 @@
   when items change in place). Virtualize scrolls its box on Home and End from any control inside, prevented or not;
   `keyboard.js` hides those two from the box for a widget that handles them.
 - A click over a slow line was meant for what the browser showed then. An action that ends something for good goes with the
-  version the browser has shown for certain (`BrowserEcho`, `SettingRow`), never with the newest: `State.Version` at the
+  version the browser has shown for certain (`RenderWatch`, `SettingRow`), never with the newest: `State.Version` at the
   moment of the click undoes unseen what somebody else just did. `tools/qa/secret-conflict.js` checks.
+- A secret that is shown once goes through `Components/Secrets`: `SecretKeeper` holds the rules, `SecretDialog` and
+  `SecretLock` keep it on screen, `BrowserEcho` asks whether the browser is there before one is made. A component watched
+  by `RenderWatch` calls `RenderBegins` first in its markup, or an older render counts as seen.
 - `Virtualize` can leave a `DataTable` blank: it keeps its box at the bottom after End, and takes what a spacer tells
   after its own anchor restore for its own scrolling. `data-table.js` sees to both; `tools/qa/table-end.js` checks.
