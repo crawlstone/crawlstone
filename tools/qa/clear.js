@@ -40,6 +40,8 @@ async function clearedForNext(browser, { path, next, left }) {
     const box = await clear(page).boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await next(page);
+    // The first one after the app's start takes its time; what comes last is looked at after it
+    await page.waitForURL(url => left.test(url.search), { timeout: 5000 }).catch(() => {});
     await settle(page, line);
     await settle(page, line);
     const { search: query } = new URL(page.url());
@@ -84,6 +86,21 @@ async function typedAndLeft(browser, path, label, link, [first, more], expected)
     await page.goBack();
     await settle(page, line);
     all.check(`${title}, then back`, new URL(page.url()).pathname === path, page.url());
+    await expectHealthy(page, all, title);
+    await page.close();
+}
+
+async function typedInPlayground(browser, wait) {
+    const field = page => page.getByLabel("Address", { exact: true });
+    const page = await openPage(browser, line, "/playground", field);
+    await field(page).pressSequentially("shop.example");
+    await page.waitForTimeout(wait);
+    await page.locator("a[href$='/jobs']").first().click();
+    await page.waitForTimeout(500);
+    await settle(page, line);
+    await settle(page, line);
+    const title = `${line.delay} ms, a link ${wait} ms after typing in the playground`;
+    all.check(title, new URL(page.url()).pathname === "/jobs", page.url());
     await expectHealthy(page, all, title);
     await page.close();
 }
@@ -167,6 +184,8 @@ async function run() {
         work.push(...leaving.flatMap(([path, label]) => [["", "shop"], ["e", "c"]].flatMap(typed =>
             [["jobs", /^\/jobs$/], ["audit-log", /^\/audit-log$/]].map(([link, expected]) =>
                 () => typedAndLeft(browser, path, label, link, typed, expected)))));
+        // The playground writes what is typed into its address 400 ms after the last key
+        work.push(...[0, 200, 380, 420, 700].map(wait => () => typedInPlayground(browser, wait)));
         work.push(() => otherSection(browser));
         work.push(...[320, 450].map(pause => () => twoSearches(browser, pause)));
         const next = async () => {
