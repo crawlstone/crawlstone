@@ -35,7 +35,7 @@ internal sealed class PageRecall(
 
             // In all, since a script can send the page off again and again
             away += clock.Since(start);
-            if (bounds.MayHaveLed || away < patience.Left) continue;
+            if (bounds.MayHaveLed || !patience.HasEnded(away)) continue;
             if (way.TryGiveUp(trip)) await StopAsync();
         }
     }

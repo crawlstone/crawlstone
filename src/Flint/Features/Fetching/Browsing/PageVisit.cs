@@ -77,6 +77,7 @@ internal sealed class PageVisit
         _activity = activity;
         _request = plan.Request;
         Patience = new PagePatience(_request.Timeout, clock);
+        Patience.AwaitsSelector = IsForSelector(_request.Needs);
         _work = new PageWork(session);
         _scripts = new PageScripts(session, Patience);
         _time = new PageTime(_activity, Patience, _limits.LongestSettle, clock);
@@ -110,6 +111,12 @@ internal sealed class PageVisit
 
         return visit;
     }
+
+    private static bool IsForSelector(FetchNeeds needs) =>
+        needs.WaitSelector is not null || BeginsWithSelector(needs);
+
+    private static bool BeginsWithSelector(FetchNeeds needs) =>
+        needs.Actions is [var first, ..] && ActionRunner.SelectorOf(first) is not null;
 
     private async Task PrepareForActionsAsync()
     {
@@ -473,6 +480,7 @@ internal sealed class PageVisit
     private async Task WaitAsAskedAsync(CancellationToken cancellationToken)
     {
         if (_request.Needs.WaitSelector is { } selector) await WaitForAsync(selector);
+        Patience.AwaitsSelector = BeginsWithSelector(_request.Needs);
         if (_request.Needs.Wait > TimeSpan.Zero)
             await Task.Delay(_request.Needs.Wait, _clock.Provider, cancellationToken);
     }

@@ -1,0 +1,105 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Flint.Tests.Features.Fetching.Browsing;
+
+public sealed class PagePatienceTests : UnitTestBase, IDisposable
+{
+    private readonly FakeTimeProvider _time = new();
+
+    private readonly PagePatience _patience;
+
+    private readonly Deadline _action;
+
+    public PagePatienceTests()
+    {
+        var clock = new NetworkClock(_time);
+        _patience = new PagePatience(TimeSpan.FromSeconds(60), clock);
+        _action = new Deadline(TimeSpan.FromSeconds(30), clock, Ct);
+    }
+
+    [Theory]
+    [InlineData(29, false)]
+    [InlineData(30, true)]
+    public void Given_A_Next_Page_It_Has_Half_Of_The_Time(int seconds, bool expected)
+    {
+        // Act
+        var hasEnded = HasEndedAfter(seconds);
+
+        // Assert
+        hasEnded.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(35, false)]
+    [InlineData(47, false)]
+    [InlineData(48, true)]
+    public void Given_An_Element_The_Caller_Waits_For_The_Next_Page_Has_Longer(int seconds, bool expected)
+    {
+        // Arrange
+        _patience.AwaitsSelector = true;
+
+        // Act
+        var hasEnded = HasEndedAfter(seconds);
+
+        // Assert
+        hasEnded.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(20, false)]
+    [InlineData(23, false)]
+    [InlineData(24, true)]
+    public void Given_An_Action_The_Next_Page_Has_Most_Of_Its_Limit(int seconds, bool expected)
+    {
+        // Arrange
+        _patience.KeepWithin(_action);
+
+        // Act
+        var hasEnded = HasEndedAfter(seconds);
+
+        // Assert
+        hasEnded.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_An_Action_The_Elements_Are_Waited_For_As_Long_As_Its_Limit_Allows()
+    {
+        // Arrange
+        var before = _patience.LongestForElements;
+
+        // Act
+        _patience.KeepWithin(_action);
+
+        // Assert
+        before.Should().Be(TimeSpan.FromSeconds(30));
+        _patience.IsShortOfAction.Should().BeTrue();
+        _patience.LongestForElements.Should().Be(TimeSpan.FromSeconds(24));
+    }
+
+    [Fact]
+    public void Given_Little_Time_Of_The_Request_No_Action_Has_More()
+    {
+        // Arrange
+        _time.Advance(TimeSpan.FromSeconds(40));
+        using var action = new Deadline(TimeSpan.FromSeconds(30), new NetworkClock(_time), Ct);
+
+        // Act
+        _patience.KeepWithin(action);
+
+        // Assert
+        _patience.IsShortOfAction.Should().BeFalse();
+        _patience.LongestForElements.Should().Be(TimeSpan.FromSeconds(10));
+    }
+
+    public void Dispose() => _action.Dispose();
+
+    private bool HasEndedAfter(int seconds)
+    {
+        var time = TimeSpan.FromSeconds(seconds);
+        _time.Advance(time);
+
+        return _patience.HasEnded(time);
+    }
+}

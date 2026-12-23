@@ -14,20 +14,22 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
     // A page that keeps on navigating is taken where it is, or not at all
     private const int Attempts = 5;
 
-    // No event tells of a page that stops itself or is written anew, and the latter may stay open for good
+    // No event tells of a page that stops itself or is written anew, and the latter may stay open for good. What the
+    // actions took as it was, for want of their own time, is waited for again behind them
     private const string Elements =
         """
-        async longest => {
+        async (longest, isWithinAction, isForGood) => {
           const isOld = () => performance.getEntriesByType('navigation')[0]?.domContentLoadedEventStart > 0;
           const areThere = () => document.readyState !== 'loading' || isOld();
-          if (areThere() || globalThis.isTaken) return areThere();
+          const isTaken = globalThis.taken === 'for good' || (globalThis.taken && isWithinAction);
+          if (areThere() || isTaken) return areThere();
           await new Promise(resolve => {
             const end = () => { clearInterval(look); clearTimeout(late); resolve(); };
             const look = setInterval(() => { if (document.readyState === 'complete' || isOld()) end(); }, 100);
             const late = setTimeout(end, longest);
             document.addEventListener('DOMContentLoaded', end);
           });
-          globalThis.isTaken = true;
+          globalThis.taken = isForGood ? 'for good' : 'by the actions';
           return areThere();
         }
         """;
@@ -85,8 +87,9 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
 
     private async Task TryWaitAsync()
     {
-        var longest = (long)patience.Longest.TotalMilliseconds;
-        HadElements = await TryRunAsync<bool>(Elements, [longest]);
+        var isForGood = !patience.IsShortOfAction;
+        var longest = (long)patience.LongestForElements.TotalMilliseconds;
+        HadElements = await TryRunAsync<bool>(Elements, [longest, patience.IsWithinAction, isForGood]);
     }
 
     private async Task<T?> TryRunAsync<T>(string function, object[] arguments)

@@ -93,6 +93,7 @@ internal sealed class ActionRunner(
 
         visit.Bounds.End();
         visit.Patience.KeepWithin(null);
+        visit.Patience.AwaitsSelector = false;
 
         var results = new ActionResults
         {
@@ -143,6 +144,7 @@ internal sealed class ActionRunner(
 
         using var limit = new Deadline(time, clock, cancellationToken);
         visit.Patience.KeepWithin(limit);
+        visit.Patience.AwaitsSelector = SelectorOf(action) is not null;
         var performing = PerformAsync(action, limit.Token);
 
         try
@@ -340,7 +342,8 @@ internal sealed class ActionRunner(
             : $"actions[{index}] ({type} `{selector[..Math.Min(selector.Length, MostQuoted)]}`)";
     }
 
-    private static string? SelectorOf(PageAction action) =>
+    /// <summary>The element an action waits for, or null.</summary>
+    public static string? SelectorOf(PageAction action) =>
         action switch
         {
             WaitAction wait => wait.Selector,
