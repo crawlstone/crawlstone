@@ -128,6 +128,46 @@ public class PageJudgeTests : UnitTestBase
         verdict.State.Should().Be(PageState.Ok);
     }
 
+    // Over plain HTTP one refresh is followed; what still refreshes behind it waits for its site
+    [Theory]
+    [InlineData("0", null)]
+    [InlineData("0;url=/next", null)]
+    [InlineData("0.5; URL='https://other.example/#top'", null)]
+    [InlineData("3;url=/next", "0")]
+    [InlineData("300", "0;url=/next")]
+    public void Given_A_Page_That_Refreshes_At_Once_It_Is_Unfinished(string content, string? header)
+    {
+        // Act
+        var verdict = PageJudge.Judge(RefreshingPage(content, header));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Unfinished);
+    }
+
+    [Theory]
+    [InlineData("1", "5;url=/next")]
+    [InlineData("0;url=#top", "0;url=#")]
+    [InlineData("0;url=shop-app://open", "0;url=mailto:shop@shop.test")]
+    public void Given_A_Refresh_That_Leaves_Time_To_Read_Or_Brings_No_Page_It_Is_Ok(string content, string header)
+    {
+        // Act
+        var verdict = PageJudge.Judge(RefreshingPage(content, header));
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
+    // Chrome has followed what there was to follow, and says itself when the page is unfinished
+    [Fact]
+    public void Given_A_Refresh_In_A_Rendered_Page_It_Is_Ok()
+    {
+        // Act
+        var verdict = PageJudge.Judge(RefreshingPage("0;url=/file.zip", null) with { IsRendered = true });
+
+        // Assert
+        verdict.State.Should().Be(PageState.Ok);
+    }
+
     [Fact]
     public void Given_A_Frame_Around_Data_A_Script_Writes_It_May_Need_The_Script()
     {
@@ -496,4 +536,16 @@ public class PageJudgeTests : UnitTestBase
     private static string Text(int length) => string.Concat(Enumerable.Repeat("word ", length / 5));
 
     private static string DataOf(int length) => $"var data = '{new string('x', length)}';";
+
+    private FetchedPage RefreshingPage(string content, string? header)
+    {
+        var headers = header is null
+            ? new Dictionary<string, string>()
+            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Refresh"] = header };
+
+        return FetchedPages.Html($"<meta http-equiv=refresh content=\"{content}\">{Pages.Page}") with
+        {
+            Headers = headers
+        };
+    }
 }

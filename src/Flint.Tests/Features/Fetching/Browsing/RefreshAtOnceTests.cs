@@ -16,6 +16,8 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
 
     private static PageAction Go => new ClickAction { Selector = "#go" };
 
+    private IPageFetcher Fetcher => Host.Services.GetRequiredService<IPageFetcher>();
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -87,6 +89,41 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         host.Forms.Should().Be(7);
         page.IsUnfinished.Should().BeFalse();
         TextOf(page).Should().Contain(Pages.Title);
+    }
+
+    // The first visit is one over plain HTTP, where nobody reloads
+    [Fact]
+    public async Task Given_A_Page_That_Waits_Over_Plain_Http_Too_The_Browser_Gets_It()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", Behind(3, Pages.Page));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.HasPage.Should().BeTrue();
+        outcome.Warnings.Should().BeEmpty();
+        outcome.Rung.Should().Be(FetchRung.Browser);
+        TextOf(outcome.Page).Should().Contain(Pages.Title);
+    }
+
+    [Theory]
+    [InlineData(BrowserMode.Auto)]
+    [InlineData(BrowserMode.Never)]
+    public async Task Given_A_Page_That_Waits_For_Ever_It_Carries_Its_Warning_And_Is_No_Page_To_Keep(BrowserMode mode)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html($"{Waiting}{Pages.Page}"));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PageAt(host.Url("/"), needs => needs with { Mode = mode }), Ct);
+
+        // Assert
+        outcome.HasPage.Should().BeFalse();
+        TextOf(outcome.Page).Should().Contain(Pages.Title);
+        outcome.ContentWarnings.Should().Equal(
+            "The page still waited for its script when it was read, so its content may be missing.");
     }
 
     [Theory]

@@ -78,6 +78,6 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   addresses: a page waits for its site that way, and two can lead to each other for ever. Chrome follows five
   (`RefreshesAtOnce`). A page that asks for one more stays (`PageWay.IsEndless`), and one that is read before it got to its
   own is `PageRefresh.IsPending`: both are unfinished, with a warning and never cached. With a second or more a page goes on
-  as long as somebody waits.
+  as long as somebody waits. Over plain HTTP one refresh is followed; a page that still has one at once goes to the browser.
 - A rung's `request.Timeout` is the time of that attempt, not the caller's.
 - An error of a caller's script is told by its kind and line. Its words stand in the request log and can hold a password.

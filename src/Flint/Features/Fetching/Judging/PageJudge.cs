@@ -45,6 +45,9 @@ internal static class PageJudge
         if (outline is { ShownCharacters: 0, HasImage: false })
             return new PageVerdict(PageState.Empty, "The page shows no text and no image");
 
+        if (!page.IsRendered && StillRefreshes(page, outline))
+            return new PageVerdict(PageState.Unfinished, "The page refreshes at once");
+
         return page.IsUnfinished
             ? new PageVerdict(PageState.Unfinished, "The page still waited for its script")
             : PageVerdict.Ok;
@@ -97,6 +100,15 @@ internal static class PageJudge
 
         bool IsSender(BlockSignature signature) =>
             signature.IsChallenge(page.StatusCode, outline.VisibleCharacters, text);
+    }
+
+    // Over plain HTTP one refresh is followed, and never one to the page itself; a browser keeps cookies on the way
+    private static bool StillRefreshes(FetchedPage page, HtmlOutline outline)
+    {
+        return LeavesAtOnce(outline.Refresh) || LeavesAtOnce(page.Headers.GetValueOrDefault("refresh"));
+
+        bool LeavesAtOnce(string? content) =>
+            content is not null && MetaRefresh.LeavesAtOnce(content, page.FinalUrl, page.FinalUrl);
     }
 
     private static bool IsFrame(HtmlOutline outline) =>
