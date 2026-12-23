@@ -1201,3 +1201,15 @@ All that is still open for it, so that nobody collects it again; every older "�
 - RF28-1 to RF28-6 are fixed, RF28-7 can't be reproduced and has two tests. Tests draw the same data in every folder. A refused header is named.
 - Confirmed: four fifths of the time instead of half where the caller waits for an element or an action runs (owner call 59).
 - **→ S30.** 20 §7: the shares of `reports/F29.md`.
+
+## Review of F29 (2026-12-23)
+
+Read, not run. All accepted, for F30 (escalated, before S28). Each red first.
+
+- **RF29-1, high,** older than F29. `Scraping/Requests/LoggedOptions.cs:16`: header names go into the request log whole, and `Scraper.cs:79` and `Searcher.cs:21` describe a request
+  before they check it. `{"Authorization: Bearer x":""}` gets its 400, and the log keeps `x`. Names are cut as in the answer; two may be cut alike. Test on both routes, on the stored options.
+- **RF29-4, low, with it.** `HeaderRules.cs:45`: the cut ends at the first character no header name may hold, and at `=`. A name that looks like a secret as a whole can't be told apart: left.
+- **RF29-2.** `Browsing/PagePatience.cs:60`: a pending `waitForMs` comes off the time a page has, or the selector's four fifths run into the caller's timeout.
+- **RF29-3.** `Browsing/PageVisit.cs:122`: the caller waits for an element while any action not yet done has a selector, not only the first one.
+- **RF29-5, low.** RF28-5 gets a test through `PageVisit`. **RF29-6, low.** `PageVisit.cs:280`: a page that still moves after three looks is unfinished, so its text never
+  gets cached with another page's status. **RF29-7, low.** `PageRecallTests.cs:63` looks at `Ct`; `BrowserFailureTests` waits for `/silent` to be asked for before it ends Chrome.
