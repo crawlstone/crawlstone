@@ -73,12 +73,14 @@ public sealed class LiveJobSource(IReadOnlyList<LiveJob> jobs)
 
     private async Task<IReadOnlyList<LiveJob>> ReadAsync(IReadOnlyList<Guid> ids, CancellationToken ct)
     {
+        // Before the read is told of, since the test may take the gate away for the next one then
+        var gate = ReadGate;
         Reads.Add(ids);
         ReadTokens.Add(ct);
         _firstRead.TrySetResult();
         IReadOnlyList<LiveJob> found = [.. _jobs.Where(job => ids.Contains(job.Id))];
 
-        if (ReadGate is { } gate) await gate.Task;
+        if (gate is not null) await gate.Task;
         if (ReadFails) throw new InvalidOperationException("The database is away.");
 
         return found;

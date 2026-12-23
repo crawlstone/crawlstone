@@ -235,6 +235,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
         Show(source);
         await PublishAsync();
+        await ReadAsync(source);
         source.Finish(2);
         await PublishAsync();
         var gate = source.ReadGate;
@@ -349,6 +350,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         source.Finish(PageSize - 1);
         var gate = source.ReadGate = new TaskCompletionSource();
         await PublishAsync();
+        await ReadAsync(source);
         source.ReadGate = null;
         await ScrollToEndAsync();
         await _clock.WaitingAsync(Timeouts.Render, Ct);
