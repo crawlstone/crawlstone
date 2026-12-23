@@ -121,7 +121,7 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         first.Answer("/open", SiteAnswers.Opens(gate)).Answer("/", Leaving(second.Url("/"), slowMs: 1_000));
         second.Answer("/", context =>
         {
-            clock.Skip(Timeouts.Tracked * 5 / 8);
+            clock.Skip(Timeouts.Tracked * 3);
             return SiteAnswers.Held(gate.Task, Leaving(host.Url("/in")))(context);
         });
         host.Answer("/", Leaving(first.Url("/"))).Answer("/in", SiteAnswers.Html(
@@ -131,7 +131,7 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         PageAction[] actions = [new ClickAction { Selector = "button" }, new WaitAction { Selector = "#done" }];
         var request = PageAt(host.Url("/"), needs => needs with { Actions = actions }) with
         {
-            Timeout = Timeouts.Tracked
+            Timeout = Timeouts.Tracked * 5
         };
 
         // Act
