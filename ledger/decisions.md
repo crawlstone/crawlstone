@@ -1373,3 +1373,10 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
   second try would load the page that ate the memory once more, and mustn't repeat actions. Roadmap, "Known limits".
 - S29-2, S29-3, S29-4, low: known limits. `tools/qa/offline-suite.sh` is the gate's third run. One early run of it had 89 "Process exited" beside another builder's Chrome, cause not
   found: the gate runs alone, and a repeat of it there is a finding, not a flake.
+
+## F33 landed (2026-12-23)
+
+- RS28-1 to RS28-8 are closed; the four proofs of RS28-8 were seen red without their rule. Beyond the ruling and accepted: over plain HTTP a page that refreshes at once counted as finished and
+  was cached; it is unfinished now and goes to the browser.
+- Left, low: a `Refresh` header of 1 s or more isn't waited for; a page whose template always reloads it costs seven visits a scrape and is never cached.
+- F33 is reviewed at once, without waiting for F34 (against D137's one reviewer): that saves the wait.

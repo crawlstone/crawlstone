@@ -80,6 +80,7 @@ Pure function from a `FetchedPage` to `Ok`, `Blocked(reason)`, `Empty`, `NeedsSc
   (`#root`, `#app`, `#__next`, `app-root`), a `noscript` text that asks for JavaScript, more than 5 script tags with
   no paragraph.
 - **Empty:** no visible text and no image.
+- **Unfinished:** a page that refreshes itself at once; it goes to the browser (§7, Refresh).
 - 404, 410, 5xx without markers are `Ok`: the target answered. 429 with `Retry-After` up to 10 s and time left waits and
   repeats the rung once.
 
@@ -177,7 +178,9 @@ A small HTTP proxy inside Flint, on a loopback port chosen by the system, used o
   another site the actions' times stop counting, their elements keep the four fifths until none will run. A page taken
   early is unfinished, warned of and not cached. A page on its way to an address that doesn't answer is stopped and
   read as it was, except while an action may have led there. An answer that breaks off is an error (502).
-- **Refresh:** a `<meta http-equiv=refresh>` of up to 5 s is followed, as over HTTP.
+- **Refresh:** a `<meta http-equiv=refresh>` of up to 5 s is followed, as over HTTP. At once (0 s, by the tag or a `Refresh` header),
+  at most five in a row, whatever the address; counted anew after an arrival an action led to. A page still at it is
+  unfinished: a warning, never cached.
 - **Flood** (`PageFlood`): past 10 million characters of messages, errors, addresses and request bodies, 20,000
   messages or 5,000 requests the page is ended with a 422.
 - Dialogs are dismissed, pop-ups closed, `beforeunload` ignored. The main response gives status and headers; a
