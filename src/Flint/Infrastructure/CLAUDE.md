@@ -30,3 +30,9 @@
   tab ends as an unhandled exception in the log. Blazor's log of navigations is off, since it writes the whole address.
 - A health check that fails is an error in the log at every probe. What is expected, such as a stop, answers by itself
   (`StoppingProbe`).
+- A node of Wolverine is dead only when the lock on its file in `<temp>/flint-nodes` is free (`NodeFiles`); a missed
+  heartbeat or a lost connection proves nothing. Lock a file before it gets its `.node` name, never let go of the own
+  lock before the process ends, and delete the own file only once the node's row is gone. Never shorten
+  `StaleNodeTimeout`: a node given up alive works on.
+- `DeadNodes` does nothing in Solo mode, and so in most tests. A test of a killed Flint takes `FlintProcess`, with a
+  `TMPDIR` of its own.

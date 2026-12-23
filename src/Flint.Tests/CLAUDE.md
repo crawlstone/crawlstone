@@ -18,3 +18,6 @@ A test of one feature also meets the traps of that feature, in the `CLAUDE.md` b
   itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.
 - Events have the time of the injected clock, which stands still in a host test: two changes at one moment have no order.
   Call `MomentPasses()` between them. A type a test appends as an event is no document any more for that host.
+- A new look for a secret proves itself with `Planted`: a look that can't find a planted one proves nothing.
+  `TrustedCertificate` is trusted only because a module initializer calls libc's `setenv`: OpenSSL doesn't see
+  `Environment.SetEnvironmentVariable`.
