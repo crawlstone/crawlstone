@@ -15,6 +15,9 @@ public sealed class WordPackage
 
     public required string Document { get; init; }
 
+    // Megabytes of spaces at the end of the first paragraph, written as they are packed: as a string they cost gigabytes
+    public int Spaces { get; init; }
+
     // Of the main part, to pictures and other parts
     public string Relationships { get; init; } = "";
 
@@ -57,7 +60,7 @@ public sealed class WordPackage
     {
         if (Pieces == 1)
         {
-            Add(zip, Name, Document);
+            AddWithSpaces(zip);
             return;
         }
 
@@ -66,6 +69,22 @@ public sealed class WordPackage
             var last = piece == Pieces - 1 ? ".last" : "";
             Add(zip, $"{Name}/[{piece}]{last}.piece", new string(text));
         }
+    }
+
+    private void AddWithSpaces(ZipArchive zip)
+    {
+        var end = Spaces == 0 ? Document.Length : Document.IndexOf("</w:p>", StringComparison.Ordinal);
+        var megabyte = Encoding.UTF8.GetBytes(new string(' ', 1024 * 1024));
+
+        using var entry = zip.CreateEntry(Name, CompressionLevel.Fastest).Open();
+        entry.Write(Encoding.UTF8.GetBytes(Document[..end]));
+
+        for (var written = 0; written < Spaces; written++)
+        {
+            entry.Write(megabyte);
+        }
+
+        entry.Write(Encoding.UTF8.GetBytes(Document[end..]));
     }
 
     private static void Add(ZipArchive zip, string name, string content)

@@ -62,8 +62,16 @@ public static class HostileDocuments
             RawPdf.Stream(encoding, filters));
 
     /// <summary>A Word document whose text is so many megabytes long once it is unpacked.</summary>
-    public static byte[] PackedWord(int megabytes) =>
-        WordOf(Word($"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));
+    public static byte[] PackedWord(int megabytes)
+    {
+        var package = new WordPackage
+        {
+            Document = Word("<w:p></w:p>"),
+            Spaces = megabytes
+        };
+
+        return package.Build();
+    }
 
     public static byte[] NestedWord(int depth) => WordOf(NestedText(depth));
 

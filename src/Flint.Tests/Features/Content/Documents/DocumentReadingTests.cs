@@ -255,7 +255,8 @@ public class DocumentReadingTests : UnitTestBase
         var word = new WordPackage
         {
             Name = "word/document.bin",
-            Document = HostileDocuments.Word($"<w:p>{new string(' ', 70 * 1024 * 1024)}</w:p>"),
+            Document = HostileDocuments.Word("<w:p></w:p>"),
+            Spaces = 70,
             Declaration = $"<Default Extension=\"bin\" ContentType=\"{WordPackage.MainType}\"/>"
         };
 
