@@ -1,3 +1,4 @@
+using Flint.Components.Shell.Navigation;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Authentication;
@@ -50,6 +51,10 @@ public sealed partial class SettingsPage : IAsyncDisposable
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
+    // Null where the page is rendered without the router, as alone in a test
+    [CascadingParameter]
+    private HeadingFocus? Heading { get; set; }
+
     [Parameter]
     public string? Section { get; set; }
 
@@ -99,8 +104,10 @@ public sealed partial class SettingsPage : IAsyncDisposable
     protected override async Task OnParametersSetAsync()
     {
         // Not while an address is on its way, which the step would undo
-        if (Section is null && !Searching && _address.Latest == Navigation.Uri && Current is { } first)
-            await _address.GoToAsync(LinkOf(first), replaces: true);
+        if (Section is not null || Searching || _address.Latest != Navigation.Uri || Current is not { } first) return;
+
+        Heading?.StaysFor(LinkOf(first));
+        await _address.GoToAsync(LinkOf(first), replaces: true);
     }
 
     private async Task LoadAsync()

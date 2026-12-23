@@ -3,6 +3,22 @@ export function timeZone() {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+// Where a person types: a click or a key there says they are past the heading
+const typing = "main :is(textarea, select, [contenteditable], "
+    + "input:not([type=checkbox], [type=radio], [type=button], [type=submit]))";
+
+// The heading of the page just arrived at, so that a screen reader says it. Over a slow line this comes after the page
+// shows: whoever is typing in it by then keeps the focus, and every letter
+export function focusHeading() {
+    if (document.activeElement?.matches(typing)) return;
+
+    const heading = document.querySelector("h1");
+    if (!heading) return;
+
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+}
+
 // Focus falls to the body when what has it is taken out of the page: a virtualized row, a button that did its work.
 // Then it goes to the nearest ancestor still there that takes it, so that a table's keys go on working
 export function keepFocus(main) {

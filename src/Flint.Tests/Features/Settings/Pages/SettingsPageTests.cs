@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Components.Shell;
+using Flint.Components.Shell.Navigation;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Tests.Testing.Components;
@@ -58,6 +59,28 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         var section = cut.Find(".settings-nav a[aria-current=page]").TextContent.Trim();
         var header = cut.FindComponent<PageHeader>().Instance;
         (header.Title, header.Crumb).Should().Be(("Settings", section));
+    }
+
+    [Fact]
+    public void Given_No_Section_The_Step_To_The_First_Moves_No_Focus()
+    {
+        // Arrange
+        var browser = _bunit.JSInterop.SetupModule(ShellLayout.BrowserModulePath);
+        var navigation = _bunit.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/settings");
+        var cut = _bunit.Render<HeadingFocus>(parameters => parameters
+            .Add(focus => focus.RouteData, new RouteData(typeof(SettingsPage), new Dictionary<string, object?>()))
+            .AddChildContent<SettingsPage>());
+        cut.WaitForElement(".settings-nav a[aria-current=page]");
+        var section = new Uri(navigation.Uri).Segments[^1];
+
+        // Act
+        cut.Render(parameters => parameters.Add(
+            focus => focus.RouteData,
+            new RouteData(typeof(SettingsPage), new Dictionary<string, object?> { ["Section"] = section })));
+
+        // Assert
+        browser.Invocations.Where(invocation => invocation.Identifier == "focusHeading").Should().ContainSingle();
     }
 
     [Fact]

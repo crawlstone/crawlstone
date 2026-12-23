@@ -1,8 +1,9 @@
 <CascadingValue Value="Theme" IsFixed="true">
     <Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(NotFoundPage)">
         <Found Context="routeData">
-            <RouteView RouteData="routeData" DefaultLayout="typeof(ShellLayout)" />
-            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+            <HeadingFocus RouteData="routeData">
+                <RouteView RouteData="routeData" DefaultLayout="typeof(ShellLayout)" />
+            </HeadingFocus>
         </Found>
     </Router>
 </CascadingValue>
