@@ -1,0 +1,151 @@
+using Flint.Components.Ui.Forms;
+using Flint.Tests.Testing.Components;
+
+namespace Flint.Tests.Components.Ui.Forms;
+
+public class FilterAddressTests : UnitTestBase
+{
+    [Fact]
+    public async Task Sets_One_Filter_And_Keeps_The_Others()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?status=failed");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("kind", "Crawl"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?status=failed&kind=Crawl");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Given_An_Empty_Value_The_Filter_Goes(string? value)
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?status=failed&kind=Crawl");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("kind", value));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?status=failed");
+    }
+
+    [Fact]
+    public async Task Given_Filters_Just_Cleared_The_Next_One_Does_Not_Bring_Them_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?status=failed&kind=Crawl&range=all");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        var cleared = address.ClearAsync("status", "kind");
+
+        // Act
+        await AfterAsync(browser, cleared, address.SetAsync("q", "docs"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?range=all&q=docs");
+    }
+
+    [Fact]
+    public async Task Given_Two_Fields_Filled_Within_A_Round_Trip_Both_Filter()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        var host = address.SetAsync("host", "aa");
+        browser.Deliver();
+
+        // Act
+        await AfterAsync(browser, host, address.SetAsync("q", "bb"));
+
+        // Assert
+        browser.Shown.Should().Be("/request-log?host=aa&q=bb");
+    }
+
+    [Fact]
+    public async Task Given_One_Of_Two_Changes_Told_The_Next_One_Builds_On_The_Second()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        var first = address.SetAsync("status", "failed");
+        browser.Deliver();
+        var second = address.SetAsync("status", null);
+
+        // Act
+        await AfterAsync(browser, first, second, address.SetAsync("kind", "Crawl"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?kind=Crawl");
+    }
+
+    [Fact]
+    public async Task Given_A_Link_To_Another_Page_First_Nobody_Is_Led_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        browser.PressLink("/jobs");
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("q", "shop"), address.SetAsync("host", "docs"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs");
+    }
+
+    [Fact]
+    public async Task Given_A_Link_To_The_Same_Page_First_The_Filter_Goes_On_Top()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log?outcome=failed");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        browser.PressLink("/request-log?kind=search");
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("q", "shop"), address.SetAsync("host", "docs"));
+
+        // Assert
+        browser.Shown.Should().Be("/request-log?kind=search&q=shop&host=docs");
+    }
+
+    [Fact]
+    public async Task Given_A_Link_The_Page_Heard_Of_The_Next_Filter_Builds_On_It()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?status=failed");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        browser.PressLink("/jobs?key=1");
+        browser.DeliverAll();
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("kind", "Crawl"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?key=1&kind=Crawl");
+    }
+
+    [Fact]
+    public async Task Given_The_Filter_It_Has_Already_Nothing_Is_Asked()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?kind=Crawl");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+
+        // Act
+        await address.SetAsync("kind", "Crawl");
+
+        // Assert
+        browser.IsQuiet.Should().BeTrue();
+    }
+
+    private static async Task AfterAsync(SlowNavigation browser, params Task[] changes)
+    {
+        browser.DeliverAll();
+        await Task.WhenAll(changes).WaitAsync(Ct);
+    }
+}

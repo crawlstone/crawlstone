@@ -1,0 +1,88 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Flint.Tests.Testing.Components;
+
+/// <summary>
+/// A browser over a slow line, with the script of FilterAddress: what is asked of it and what it tells stay on their
+/// way until <see cref="DeliverAll"/>.
+/// </summary>
+public sealed class SlowNavigation : NavigationManager
+{
+    private const string Host = "http://localhost";
+
+    private readonly Queue<Action> _toBrowser = [];
+
+    private readonly Queue<Action> _toServer = [];
+
+    public SlowNavigation(string path)
+    {
+        Shown = path;
+        Initialize($"{Host}/", Host + path);
+    }
+
+    /// <summary>Where the browser stands, whether the page knows it yet or not.</summary>
+    public string Shown { get; private set; }
+
+    public IJSRuntime Scripts => new Script(this);
+
+    public bool IsQuiet => _toBrowser.Count == 0 && _toServer.Count == 0;
+
+    /// <summary>A link, or the way back, pressed now.</summary>
+    public void PressLink(string path)
+    {
+        Shown = path;
+        _toServer.Enqueue(() =>
+        {
+            Uri = Host + path;
+            NotifyLocationChanged(isInterceptedLink: true);
+        });
+    }
+
+    /// <summary>What was asked reaches the browser, and what it tells the page.</summary>
+    public void Deliver()
+    {
+        Run(_toBrowser);
+        Run(_toServer);
+    }
+
+    public void DeliverAll()
+    {
+        while (!IsQuiet) Deliver();
+    }
+
+    protected override void NavigateToCore(string uri, NavigationOptions options) =>
+        _toBrowser.Enqueue(() => PressLink(ToAbsoluteUri(uri).PathAndQuery));
+
+    private static void Run(Queue<Action> messages)
+    {
+        for (var left = messages.Count; left > 0; left--) messages.Dequeue()();
+    }
+
+    private ValueTask<TValue> Replace<TValue>(string from, string to)
+    {
+        var answer = new TaskCompletionSource<TValue>();
+        _toBrowser.Enqueue(() =>
+        {
+            var isThere = Host + Shown == from;
+            if (isThere) PressLink(new Uri(to).PathAndQuery);
+            _toServer.Enqueue(() => answer.SetResult((TValue)(object)isThere));
+        });
+
+        return new ValueTask<TValue>(answer.Task);
+    }
+
+    private sealed class Script(SlowNavigation browser) : IJSRuntime, IJSObjectReference
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            identifier == "import"
+                ? ValueTask.FromResult((TValue)(object)this)
+                : browser.Replace<TValue>((string)args![0]!, (string)args[1]!);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(
+            string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            browser.Replace<TValue>((string)args![0]!, (string)args[1]!);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}
