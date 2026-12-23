@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Flint.Features.Extraction.Places;
 using Flint.Features.Fetching;
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Crawling;
 using Flint.Features.Jobs.Running;
 using Flint.Features.Mapping;
 using Flint.Tests.Features.Jobs.Support;
@@ -48,7 +49,7 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
     public async Task Given_A_Start_That_May_Have_Ended_Flint_Only_Its_First_Sitemap_File_Goes_Alone()
     {
         // Arrange
-        var slots = Fixture.Other.Services.GetRequiredService<PageSlots>();
+        using var slots = ActivatorUtilities.CreateInstance<PageSlots>(Fixture.Other.Services);
         var running = new ConcurrentDictionary<string, int>();
         var held = new HeldPages(1);
         var host = Fixture.Site.NewHost().Robots("User-agent: *\nSitemap: /sitemap.xml");
@@ -63,10 +64,7 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         var start = (await PagesOfAsync(id))[0];
 
         // Act
-        await Fixture.Other.Services
-            .GetRequiredService<IPageRunner>()
-            .RunAsync(new ScrapeJobPage(id, start.Id), Ct);
-
+        await RunnerWith(slots).RunAsync(new ScrapeJobPage(id, start.Id), Ct);
         held.Open();
 
         // Assert
@@ -161,6 +159,16 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     // The pages that run once another one wants to, which leaves again
+    // The second instance's own slots also hold the pages of other tests' jobs, which its sweep sends again
+    private PageRunner RunnerWith(PageSlots slots)
+    {
+        var services = Fixture.Other.Services;
+        var visits = ActivatorUtilities.CreateInstance<Visits>(services, slots);
+        var explorer = ActivatorUtilities.CreateInstance<CrawlExplorer>(services, visits);
+
+        return ActivatorUtilities.CreateInstance<PageRunner>(services, visits, explorer);
+    }
+
     private static async Task<int> CountWithAnotherAsync(PageSlots slots)
     {
         using var leaving = new CancellationTokenSource();
