@@ -17,7 +17,7 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(4);
 
     [Fact]
-    public async Task Given_A_Next_Page_That_Comes_Just_Before_The_Stop_It_Is_Unfinished_And_Not_Told_As_The_One_Before()
+    public async Task Given_A_Next_Page_That_Comes_Just_Before_The_Stop_It_Is_Read_As_Unfinished()
     {
         // Arrange
         var gate = new TaskCompletionSource();
