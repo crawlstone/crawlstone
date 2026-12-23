@@ -165,7 +165,7 @@ public abstract class KeyDialogBase : ComponentBase, IDisposable
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            Failure = "Flint couldn't save this. Check the list, then try again.";
+            Failure = "Flint couldn't save this. Check the key, then try again.";
             TellWhenGone();
         }
     }
