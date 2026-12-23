@@ -7,7 +7,7 @@ namespace Flint.Features.Scraping.Requests;
 
 /// <summary>
 /// The options of a request as the request log keeps them: to try it again, but without its secrets. They are written
-/// before anybody has checked them, so each field may hold what was meant for another one.
+/// before anybody has checked them, so a whole header line may stand in the place of its name.
 /// </summary>
 internal static partial class LoggedOptions
 {
