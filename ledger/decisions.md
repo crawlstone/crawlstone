@@ -1355,3 +1355,14 @@ Read, not run. No high or medium finding. All accepted, for **F34** (feature, UI
 - **RS28G-2.** `SettingRow.razor.cs:322`: after a save on a slow line the focus jumps back from another field. It moves only from the body or from within the row.
 - **RS28G-3.** `SettingsPage.razor.cs:107`: a search still under way when `/settings` is asked for leaves the page without a section.
 - **RS28G-4.** A convention: a component with a `DeferredFocus` calls both `RenderBegins` and `RenderShown`. **RS28G-5.** `KeyDialogBase.cs:163`: a refusal after the page was left gets its test.
+
+## Less process for the rest (D137, 2026-12-23)
+
+Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better and more efficiently. From here on, over `RESUME.md` and the slices' rows:
+
+- **Side by side:** S29 (slot 3) and S30 (slot 4) start now beside F33 and F34, as they need little of the machine. S29 leaves F33's and F34's paths alone until those have landed; S30
+  writes what stands and leaves marked gaps for the last figures.
+- **Whole suites only at the gate.** A builder runs the tests its change touches and says so. The gate stays at three in a row (00 §13, item 3); the last of them is the one with the
+  network cut (70 §10), so that run isn't extra. S29's product fixes land before the gate.
+- **One reviewer** reads F33 and F34 together. The UX look at F34 covers only the three flows it changed.
+- **No more fix rounds for low findings.** High and medium ones are fixed. Low ones go as known limits into `docs/plan/99-roadmap.md` with their reason.

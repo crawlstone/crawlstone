@@ -133,7 +133,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-23, 14:56 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, S28, S28F, S28G, F1 to F32. No review is open. All features of the brief are on main.
-- Running since 14:55 UTC: F33 in slot 1, F34 in slot 2. Maxi got the overview; `HANDOFF.md` is used up and deleted. The weekly usage limit may stop workers until 2026-12-29, 21:00 UTC: then update the ledger, free the lock, end.
+- **D137 (`decisions.md`, last section) cuts the process; it wins over this file.**
+- Running since 14:55 UTC: F33 in slot 1, F34 in slot 2; since 15:15 UTC S29 in slot 3, S30 in slot 4. Maxi got the overview; `HANDOFF.md` is used up and deleted. The weekly usage limit may stop workers until 2026-12-29, 21:00 UTC: then update the ledger, free the lock, end.
 - **Side by side, launched again:** **F33** (opus, xhigh, slot 1), section "Review of S28" in `decisions.md`; **F34** (mid, medium, UI, slot 2),
   section "Code review of S28G". Then a reviewer for each, and a UX look at F34 before it lands.
 - **Then the gate of S28,** run by the orchestrator itself on main: three whole suites in a row, green. Then S29 (also "→ S29" under "S28 landed, without its gate"), then S30.
