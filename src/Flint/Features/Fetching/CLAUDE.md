@@ -59,6 +59,13 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - While a page is on its way to the next one, Chrome answers no call to it: no script, picture, PDF or click. `PageRecall`
   alone ends that, beside whatever waits: once the page has been away as long as there is time left (`PagePatience`), and
   never where an action of the caller may have led (`ActionBounds.MayHaveLed`). The page's own scripts run on meanwhile.
+- `PagePatience` runs from before the wait for a place. Half of the time is for what a page does by itself, four fifths where
+  the caller waits for an element (`AwaitsSelector`) or an action has its own limit. What an action took early for want of its
+  limit is waited for again behind the last one, not by the next: that one would have no time left to do anything.
+- With its Chrome gone, a page that is on its way stays so for good and raises nothing. A loop that asks only `PageWay` ends
+  with `PageActivity.IsClosed`.
+- Arrivals, not requests, tell which page is there: the answer of the next one may come before it does, so read a text and its
+  answer together (`ReadTogetherAsync`), and after a stop take `PageActivity.Shown`.
 - `DOMContentLoaded` never comes when the answer breaks off, the page calls `stop()`, or `document.open` begins it anew.
   Wait for elements with `PageScripts`, which knows them; an answer that breaks off ends the visit (`BreakOff`).
 - Chrome follows a refresh of 0 s before anybody looks; `PageWay.FirstRefresh` tells. It counts the seconds of a later one
