@@ -1,7 +1,10 @@
 using System.Text;
+using System.Text.Json;
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
+using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -126,10 +129,15 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<nav>" + Spinner, "</nav><main><h1>Shop</h1><p>Geschlossen</p></main>")]
     public async Task Given_A_Menu_Beside_A_Short_Finished_Part_It_Is_Not_Waited_For(string start, string end)
     {
+        // Arrange
+        var url = Late($"{start}{Links}{end}", 60_000);
+
         // Act
-        var page = await LoadAsync(PageAt(Late($"{start}{Links}{end}", 3_000)));
+        var page = await LoadAsync(PageAt(url));
+        var readiness = await ReadReadinessAsync(url);
 
         // Assert
+        readiness.IsWaiting.Should().BeFalse();
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
     }
@@ -176,10 +184,15 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     [InlineData("<iframe srcdoc=\"<h1>Shop</h1>\"></iframe>")]
     public async Task Given_A_Short_Page_That_Is_Finished_It_Is_Not_Waited_For(string body)
     {
+        // Arrange
+        var url = Late(body, 60_000);
+
         // Act
-        var page = await LoadAsync(PageAt(Late(body, 3_000)));
+        var page = await LoadAsync(PageAt(url));
+        var readiness = await ReadReadinessAsync(url);
 
         // Assert
+        readiness.IsWaiting.Should().BeFalse();
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
     }
@@ -224,7 +237,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     public async Task Given_A_Short_Timeout_The_Page_Is_Read_Before_It_Is_Over()
     {
         // Arrange
-        var request = PageAt(Late("<div id=\"root\"></div>", 3_000)) with
+        var request = PageAt(Late("<div id=\"root\"></div>", 60_000)) with
         {
             Timeout = TimeSpan.FromSeconds(4)
         };
@@ -320,7 +333,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     public async Task Given_A_Selector_That_Shows_The_Rest_Of_The_Page_Is_Not_Waited_For()
     {
         // Arrange
-        var url = Late("<div id=\"root\"></div><i class=\"ready\">!</i>", 3_000);
+        var url = Late("<div id=\"root\"></div><i class=\"ready\">!</i>", 60_000);
 
         // Act
         var page = await LoadAsync(PageAt(url, needs => needs with { WaitSelector = ".ready" }));
@@ -328,6 +341,19 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
+    }
+
+    // Asked of the page itself: Flint also waits for one that works for long, as every page does on a busy machine
+    private async Task<PageReadiness> ReadReadinessAsync(Uri url)
+    {
+        const int enough = 200;
+        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+
+        var page = await lease.Context.NewPageAsync();
+        await page.GotoAsync(url.AbsoluteUri);
+        var readiness = await page.EvaluateAsync<JsonElement>(PageReadiness.Script, enough);
+
+        return readiness.Deserialize<PageReadiness>(JsonSerializerOptions.Web)!;
     }
 
     private Uri Late(string body, int milliseconds) =>
