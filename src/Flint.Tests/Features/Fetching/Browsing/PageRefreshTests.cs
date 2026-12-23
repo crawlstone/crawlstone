@@ -213,13 +213,14 @@ public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         page.FinalUrl.Should().Be(host.Url("/app"));
     }
 
+    // Chrome follows a refresh itself, but not before all has loaded: the silent script keeps the page where it is
     [Fact]
     public async Task Given_A_Refresh_Of_Megabytes_It_Is_Left_In_The_Page()
     {
         // Arrange
-        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+        var host = Site.NewHost().Answer("/silent.js", SiteAnswers.Silent()).Answer("/", SiteAnswers.Html(
             $$"""
-            {{Pages.Page}}<script>
+            {{Pages.Article}}<script async src=/silent.js></script><script>
               const meta = document.createElement('meta');
               meta.content = '1;url=/next?' + 'x'.repeat(5e5);
               meta.httpEquiv = 'refresh-later';
@@ -232,7 +233,8 @@ public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         var page = await LoadAsync(PageAt(host.Url("/")));
 
         // Assert
-        TextOf(page).Should().Contain(Pages.Title);
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain(Pages.Article);
     }
 
     [Fact]
