@@ -92,14 +92,15 @@ internal sealed class FilterAddress : IAsyncDisposable
     {
         // Asked for already, it is asked again, in case the line lost the call
         if (to != from) _asked.Add(to);
+        var browser = _browser;
         bool? isMade;
         try
         {
-            (_, isMade) = await _browser.InvokeAsync<bool?>("go", from, to, replaces).WaitAsync(Lost, _time);
+            (_, isMade) = await browser.InvokeAsync<bool?>("go", from, to, replaces).WaitAsync(Lost, _time);
         }
         catch (TimeoutException)
         {
-            GiveUpLost(to);
+            GiveUpLost(to, browser);
             return null;
         }
 
@@ -127,10 +128,10 @@ internal sealed class FilterAddress : IAsyncDisposable
     private void Forget(string address) => _asked.RemoveRange(0, _asked.IndexOf(address) + 1);
 
     // The script may be what got lost, and a call to it would wait for it in vain
-    private void GiveUpLost(string address)
+    private void GiveUpLost(string address, JsModule browser)
     {
         Forget(address);
-        if (_disposed) return;
+        if (_disposed || browser != _browser) return;
 
         _ = _browser.DisposeAsync();
         _browser = new JsModule(_js, ModulePath);

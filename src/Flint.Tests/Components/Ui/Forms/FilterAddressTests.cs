@@ -253,6 +253,31 @@ public class FilterAddressTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Two_Lost_Changes_The_Second_One_Given_Up_Leaves_The_New_Script_Alone()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log");
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
+        var first = address.SetAsync("q", "shop");
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var second = address.SetAsync("host", "docs");
+        browser.LoseEverything();
+        browser.IsScriptSlow = true;
+        _time.Advance(TimeSpan.FromSeconds(11));
+        await first.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+        var third = address.SetAsync("kind", "search");
+        _time.Advance(TimeSpan.FromSeconds(1));
+        await second.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Act
+        browser.PressLink("/jobs");
+        await AfterAsync(browser, third);
+
+        // Assert
+        browser.Shown.Should().Be("/jobs");
+    }
+
+    [Fact]
     public async Task Goes_To_Another_Page()
     {
         // Arrange
