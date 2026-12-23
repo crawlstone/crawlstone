@@ -27,3 +27,9 @@ Verdict: BLOCK. Chrome, slot 1, 75 to 400 ms added each way; scripts are `tools/
 
 `<name>-<width>-<theme>.png`: `key-failure-{rename,limit,revoke}`, `rotate-none`, `webhooks-none`, `deliveries-none`,
 `setting-overtaken`, `setting-refused`, `settings-first`. The other files are the builder's.
+
+## After the fixes (builder, not reviewed)
+
+`rotate-none-*`, `rotate-without-secret-*` and `setting-overtaken-*` were taken again by `unreadable.js`, with axe
+clean on each state it shot. The counts stand in `ledger/reports/S28G.md`; `step.js`, `secret-focus.js` and
+`arrivals.js` take them.
