@@ -64,5 +64,9 @@
   after its own anchor restore for its own scrolling. `data-table.js` sees to both; `tools/qa/table-end.js` checks.
 - `OnAfterRender` may answer an older render than the state it reads: over a slow line, and Blazor holds renders back
   after a burst of typing. Focus that follows a change takes `DeferredFocus`; bUnit can't see it.
+- A focus the server moves after a round trip goes through `FocusModule` (`js/focus.js`), which leaves alone whoever
+  has gone on; a plain `FocusAsync` there takes the focus from them.
+- A page arrived at with a modal dialog is inert, so `focusHeading` waits for the dialog's `close`. No suite test runs
+  `browser.js` or `focus.js`: a change of them runs `tools/qa/f34.js` against the running app.
 - A page that changes its own route (`/settings` to its first section) tells `HeadingFocus.StaysFor` first, or the
   heading takes the focus from whoever is busy there.
