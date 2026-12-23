@@ -56,6 +56,9 @@ public sealed partial class SettingRow : IDisposable
 
     private bool _confirmingRotate;
 
+    // Where the page goes under the open question, by a search for example
+    private string? _nextAddress;
+
     // The version an open question is about: the answer to it holds for no other
     private int _askedVersion;
 
@@ -78,6 +81,9 @@ public sealed partial class SettingRow : IDisposable
 
     [Inject]
     private IServiceProvider Services { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
 
     [Inject]
     private ILogger<SettingRow> Logger { get; set; } = null!;
@@ -107,6 +113,10 @@ public sealed partial class SettingRow : IDisposable
     private SettingDefinition Definition => State.Definition;
 
     private string Path => Definition.Path;
+
+    // The page's address is about to change, and this row may be gone with it
+    private bool IsAddressChanging =>
+        _nextAddress is { } next && next != new Uri(Navigation.Uri).AbsoluteUri;
 
     private RenderWatch<ShownRow> Shown => field ??= new(Services, HasShown, ReadingTime);
 
@@ -236,6 +246,7 @@ public sealed partial class SettingRow : IDisposable
 
     private void AskRotate()
     {
+        _nextAddress = null;
         _askedVersion = _shownVersion;
         _confirmingRotate = true;
     }
@@ -319,6 +330,13 @@ public sealed partial class SettingRow : IDisposable
         // A second rotation would replace the secret on its way, which nobody could read again
         if (!_confirmingRotate || _pending) return;
 
+        // Nor would anybody see it when the search takes the row away
+        if (IsAddressChanging)
+        {
+            CancelRotate();
+            return;
+        }
+
         _pending = true;
         _savedVersion = null;
         _error = null;
@@ -353,6 +371,15 @@ public sealed partial class SettingRow : IDisposable
         if (secret is not null) KnowOwn(secret.Version);
 
         return secret?.Value;
+    }
+
+    // A search of the page keeps its path, and the question
+    private void LeaveQuestion(string address)
+    {
+        var target = Navigation.ToAbsoluteUri(address);
+        _nextAddress = target.AbsoluteUri;
+
+        if (target.AbsolutePath != new Uri(Navigation.Uri).AbsolutePath) CancelRotate();
     }
 
     private void CancelRotate()

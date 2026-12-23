@@ -104,6 +104,43 @@ public class NewSecretTests : ComponentTestBase
         cut.FindAll("dialog[data-state=open]").Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task Given_A_Search_Under_The_Question_It_Stays_And_Its_Answer_Counts()
+    {
+        // Arrange
+        var cut = RenderRow();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        await ClickAsync(cut, "Rotate secret");
+        await cut.InvokeAsync(() => navigation.NavigateTo("/?q=signing secret"));
+        var open = cut.FindAll("dialog[data-state=open]").Count;
+
+        // Act
+        var confirming = cut.Find(".setting-confirm").ClickAsync(new MouseEventArgs { Detail = 1 });
+        _editor.Rotations[0].SetResult("fake-new-secret");
+        await confirming;
+
+        // Assert
+        open.Should().Be(1);
+        cut.Find(".new-secret-value").TextContent.Should().Be("fake-new-secret");
+    }
+
+    [Fact]
+    public async Task Given_A_Search_Still_On_Its_Way_The_Answer_Rotates_Nothing_And_Closes_The_Question()
+    {
+        // Arrange
+        var cut = RenderRow();
+        await ClickAsync(cut, "Rotate secret");
+        var held = cut.FindComponent<SecretLock>().Instance;
+        await cut.InvokeAsync(() => held.OnLeaving.InvokeAsync("/?q=other"));
+
+        // Act
+        await cut.Find(".setting-confirm").ClickAsync(new MouseEventArgs { Detail = 1 });
+
+        // Assert
+        _editor.Rotations.Should().BeEmpty();
+        cut.FindAll("dialog[data-state=open]").Should().BeEmpty();
+    }
+
     private static SettingState StateOf(int version) =>
         new(Secret, version) { IsSet = true, IsOverridden = true };
 
