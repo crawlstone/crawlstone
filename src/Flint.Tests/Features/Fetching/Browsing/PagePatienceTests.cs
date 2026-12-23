@@ -95,7 +95,8 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
         hasEndedOnTheWayHome.Should().Be(expected);
     }
 
-    // Of 60 s: half, but no more than four fifths of what the wait leaves
+    // Of 60 s: half, but no more than four fifths of what the wait leaves. One that can't be met leaves nothing, so the
+    // page before it is read at once
     [Theory]
     [InlineData(true, 20, 31, false)]
     [InlineData(true, 20, 32, true)]
@@ -103,6 +104,9 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
     [InlineData(false, 20, 30, true)]
     [InlineData(false, 40, 15, false)]
     [InlineData(false, 40, 16, true)]
+    [InlineData(true, 60, 0, true)]
+    [InlineData(false, 60, 0, true)]
+    [InlineData(false, 90, 0, true)]
     public void Given_A_Time_The_Caller_Has_Yet_To_Wait_The_Next_Page_Leaves_Room_For_It(
         bool hasSelector, int waitSeconds, int seconds, bool expected)
     {
