@@ -53,3 +53,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F21:** nothing to do.
 - **S28E-3:** setting `Llm:ConcurrentPages` (16); the packages NJsonSchema, Newtonsoft.Json and Namotion.Reflection are gone. **S28C:** nothing to do.
 - **F22, F27, F15-2:** nothing to do.
+- **F18, S28E-4:** nothing to do. A Flint that ran before 2026-12-23 with an `https` proxy: owner call 55, and delete `RobotsEntry` and the cached pages once.

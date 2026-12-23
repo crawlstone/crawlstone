@@ -1105,3 +1105,14 @@ open and nobody owned:
 ## F27 landed (2026-12-22, 23:50 UTC)
 
 - D124 shows in the dashboard. Left so: the job's page doesn't list the pages read without actions, the sheet of each says it.
+
+## F18 landed, S28E's fourth part (2026-12-23, 00:25 UTC)
+
+- RS13-1 to 3 are closed, with prefetched pages and frames of other sites. F15 can finish: L15, L16, L19, D102.
+- **D60 is closed, and it found a high one:** requests to https sites went in the clear behind a proxy reached over TLS, with the caller's `Authorization` and
+  `Cookie`. Fixed, tested at the bytes, reviewed: no second way. S28E goes on with D111, L12, L18 and `?limit=ten`.
+- **→ S28.** A page cut short hangs to its timeout in one of ten runs with actions (F18, seventh look), older than F18: find the cause. Red once under load:
+  `ScrapeSecrecyTests...Type_A_Secret...`, a script that ran into its 5 s.
+- **→ S29.** Each origin has a Chrome process of its own since F18: measure the memory in the built image, with pages full of frames, against the 4 GB
+  the guide asks for, and correct the guide if it isn't enough.
+- **→ S30.** Owner calls 53 and 54 stand in the handover beside "Actions that send something".
