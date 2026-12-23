@@ -28,8 +28,11 @@ public static partial class ConventionViolations
                 Hint: "use Ct from the test base",
                 WrappedInTesting: true
             ),
+            // The one factory there is ends a host whose start failed
             ["raw host"] = new(
-                Pattern: new(@"\bAlbaHost\.For\b|\bnew\s+WebApplicationFactory\b"),
+                Pattern: new(
+                    @"\bAlbaHost\.For\b|\bnew\s+AlbaHost\b"
+                    + @"|(?<!\bFailingStartFactory\s*:\s*)\bWebApplicationFactory<"),
                 Hint: "start it with TestHost, or it stays in memory for the rest of the run",
                 WrappedInTesting: true
             ),

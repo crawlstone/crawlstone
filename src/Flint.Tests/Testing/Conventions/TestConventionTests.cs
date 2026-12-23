@@ -65,6 +65,23 @@ public class TestConventionTests
     }
 
     [Theory]
+    [InlineData("await AlbaHost.For<Program>()", true)]
+    [InlineData("new AlbaHost(builder)", true)]
+    [InlineData("new WebApplicationFactory<Program>()", true)]
+    [InlineData("class OwnFactory : WebApplicationFactory<Program>", true)]
+    [InlineData("class OwnTests(WebApplicationFactory<Program> factory)", true)]
+    [InlineData("public sealed class FailingStartFactory : WebApplicationFactory<Program>", false)]
+    [InlineData("await TestHost.StartAsync(Configure)", false)]
+    public void Given_A_Way_To_Start_A_Host_Only_Those_That_End_It_Are_Free(string line, bool isBanned)
+    {
+        // Act
+        var isFound = ConventionViolations.BannedCalls["raw host"].Pattern.IsMatch(line);
+
+        // Assert
+        isFound.Should().Be(isBanned);
+    }
+
+    [Theory]
     [MemberData(nameof(BannedCalls))]
     public void A_Banned_Call_Stays_Out_Of_The_Tests(string call)
     {
