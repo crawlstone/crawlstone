@@ -1317,3 +1317,14 @@ Read, not run. No high or medium finding. Three low ones, for S28 (item 11 of "W
   host if that is cheap, or else the file says so.
 - **RF32-3.** `BodyMistakes.cs:239`: a native field whose name can't be told at all (`" url"`, `"Öl"`) is told as `…`, and two of them share one key. It is told as a field whose name can't
   be repeated, each with a key of its own. Test in `JsonBodyTests`.
+
+## S28 landed, without its gate (2026-12-23)
+
+- Items 10 and 11 are closed. Every row of 70 §6 and §7 has a test that fails without its rule; five were narrow or hollow. 461 marks of this file were looked up: no high or medium finding is
+  open. The 21 skipped tests are the live ones behind `FLINT_LIVE=1`, for S29.
+- Two defects found and fixed: a page that reloads itself at 0 s failed in the browser, it is followed once and then read; a map out of time blamed its sitemaps.
+- **D24 is closed:** no limit per address for requests without a valid key. A mistyped key fails by its checksum, a forged one costs one indexed read; a flood is Traefik's matter.
+- Confirmed as left: a refresh of 0 s to `about:blank` or `ws://` in the browser; a page that reloads until an element is there is read after its second visit; `…` for a name that can't be told
+  in the facade; pages fetched twice after a node paused for 100 s; RS18-12, RS18-13, F27's list, S25's small parts of a long crawl.
+- **→ S29.** Chrome's memory with a process per origin in the built image; the suite with the outbound network cut (70 §10.1), in a container without a way out.
+- **The gate** (three whole suites in a row, green, on the last commit) follows once S28G has landed; the orchestrator runs it.
