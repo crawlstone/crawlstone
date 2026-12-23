@@ -15,7 +15,18 @@ public class RefusedRequestSecrecyTests(SecrecyFixture fixture) : SecrecyTestBas
     [InlineData("/api/v1/crawls", """{ "url": "http://shop.test/", "webhook": { "url": "ftp://shop.test/SECRET" } }""")]
     [InlineData("/api/v1/crawls", """{ "url": "http://a.test/", "webhook": { "url": "http://a:SECRET@a.test/" } }""")]
     [InlineData("/api/v1/batches", """{ "urls": ["ftp://shop.test/?token=SECRET"] }""")]
+    [InlineData("/api/v1/map", """{ "url": "http://127.0.0.1/?token=SECRET" }""")]
     [InlineData("/v2/scrape", """{ "url": "http://127.0.0.1/?token=SECRET" }""")]
+    [InlineData("/v2/map", """{ "url": "http://anna:SECRET@127.0.0.1/" }""")]
+    [InlineData("/v2/crawl", """{ "url": "ftp://shop.test/?token=SECRET" }""")]
+    [InlineData("/v2/crawl", """{ "url": "http://a.test/", "webhook": "http://127.0.0.1/SECRET" }""")]
+    [InlineData(
+        "/v2/batch/scrape",
+        """{ "urls": ["http://a.test/"], "webhook": { "url": "http://a:SECRET@a.test/" } }""")]
+    [InlineData("/v2/batch/scrape", """{ "urls": ["ftp://shop.test/?token=SECRET"] }""")]
+    [InlineData(
+        "/v2/search",
+        """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "headers": { "A": "SECRET\n" } } }""")]
     public async Task Given_A_Refused_Request_No_Error_Log_Or_Span_Holds_The_Secret_In_It(string route, string body)
     {
         // Act
