@@ -252,6 +252,22 @@ public class SecretDialogTests : SecretTestBase
     }
 
     [Fact]
+    public async Task Given_A_Secret_Somebody_Replaced_Nothing_Asks_To_Store_It_Any_More()
+    {
+        // Arrange
+        var cut = await RenderSecretAsync();
+        var before = cut.Find(".dialog-description").TextContent;
+
+        // Act
+        Replace(cut);
+
+        // Assert
+        before.Should().Be("It isn't shown again.");
+        cut.Find(".dialog-description").TextContent
+            .Should().Be("This secret is of no use any more, so don't store it.");
+    }
+
+    [Fact]
     public async Task Given_A_Secret_Somebody_Replaced_Escape_Closes_It()
     {
         // Arrange

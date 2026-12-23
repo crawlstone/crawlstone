@@ -73,6 +73,14 @@ public sealed partial class SecretDialog : IDisposable
     // What the browser has shown of a secret that somebody replaced
     private RenderWatch<string?> Note => field ??= new(Services, _ => Keeper.ReplacementShown());
 
+    private string? ShownDescription =>
+        (ShowsSecret, Keeper.IsReplaced) switch
+        {
+            (false, _) => QuestionDescription,
+            (true, false) => Description,
+            (true, true) => $"This {Noun} is of no use any more, so don't store it."
+        };
+
     private bool IsOpen => Asking || Keeper.IsShowing;
 
     // Kept until the browser has closed the dialog, or the question would flash up again
