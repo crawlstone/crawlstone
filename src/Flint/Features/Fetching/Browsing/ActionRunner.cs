@@ -93,7 +93,7 @@ internal sealed class ActionRunner(
 
         visit.Bounds.End();
         visit.Patience.KeepWithin(null);
-        visit.Patience.AwaitsSelector = false;
+        visit.Patience.Pending = CallerWaits.None;
 
         var results = new ActionResults
         {
@@ -118,6 +118,7 @@ internal sealed class ActionRunner(
 
         try
         {
+            visit.Patience.Pending = CallerWaits.From(actions, index);
             await RunWithinLimitAsync(index, actions[index], cancellationToken);
             return null;
         }
@@ -144,7 +145,6 @@ internal sealed class ActionRunner(
 
         using var limit = new Deadline(time, clock, cancellationToken);
         visit.Patience.KeepWithin(limit);
-        visit.Patience.AwaitsSelector = SelectorOf(action) is not null;
         var performing = PerformAsync(action, limit.Token);
 
         try

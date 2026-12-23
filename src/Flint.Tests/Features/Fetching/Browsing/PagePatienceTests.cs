@@ -38,13 +38,49 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
     public void Given_An_Element_The_Caller_Waits_For_The_Next_Page_Has_Longer(int seconds, bool expected)
     {
         // Arrange
-        _patience.AwaitsSelector = true;
+        _patience.Pending = new CallerWaits(HasSelector: true, Time: TimeSpan.Zero);
 
         // Act
         var hasEnded = HasEndedAfter(seconds);
 
         // Assert
         hasEnded.Should().Be(expected);
+    }
+
+    // Of 60 s: half, but no more than four fifths of what the wait leaves
+    [Theory]
+    [InlineData(true, 20, 31, false)]
+    [InlineData(true, 20, 32, true)]
+    [InlineData(false, 20, 29, false)]
+    [InlineData(false, 20, 30, true)]
+    [InlineData(false, 40, 15, false)]
+    [InlineData(false, 40, 16, true)]
+    public void Given_A_Time_The_Caller_Has_Yet_To_Wait_The_Next_Page_Leaves_Room_For_It(
+        bool hasSelector, int waitSeconds, int seconds, bool expected)
+    {
+        // Arrange
+        _patience.Pending = new CallerWaits(hasSelector, TimeSpan.FromSeconds(waitSeconds));
+
+        // Act
+        var hasEnded = HasEndedAfter(seconds);
+
+        // Assert
+        hasEnded.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(20, 30, 20)]
+    [InlineData(40, 16, 10)]
+    [InlineData(60, 0, 0)]
+    public void Given_A_Time_The_Caller_Has_Yet_To_Wait_The_Page_That_Is_There_Leaves_Room_For_It(
+        int waitSeconds, int elements, int rest)
+    {
+        // Act
+        _patience.Pending = new CallerWaits(HasSelector: false, TimeSpan.FromSeconds(waitSeconds));
+
+        // Assert
+        _patience.Longest.Should().Be(TimeSpan.FromSeconds(rest));
+        _patience.LongestForElements.Should().Be(TimeSpan.FromSeconds(elements));
     }
 
     [Theory]

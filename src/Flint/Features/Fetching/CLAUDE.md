@@ -60,7 +60,9 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   alone ends that, beside whatever waits: once the page has been away as long as there is time left (`PagePatience`), and
   never where an action of the caller may have led (`ActionBounds.MayHaveLed`). The page's own scripts run on meanwhile.
 - `PagePatience` runs from before the wait for a place. Half of the time is for what a page does by itself, four fifths where
-  the caller waits for an element (`AwaitsSelector`) or an action has its own limit. What an action took early for want of its
+  the caller waits for an element or an action has its own limit. `Pending` says what the caller has yet to wait for, all
+  actions to come included, and whoever begins a part of it sets the rest: a time among it (`waitForMs`, `wait`) comes off
+  what a page has, or the request ends in a timeout with its page in hand. What an action took early for want of its
   limit is waited for again behind the last one, not by the next: that one would have no time left to do anything.
 - With its Chrome gone, a page that is on its way stays so for good and raises nothing. A loop that asks only `PageWay` ends
   with `PageActivity.IsClosed`.

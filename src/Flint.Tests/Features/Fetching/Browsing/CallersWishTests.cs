@@ -17,18 +17,16 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
 
     private const int SlowMs = 10_000;
 
+    // More than the last fifth
+    private const int WaitMs = 4_000;
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Given_An_Element_Of_The_Next_Page_A_Slow_One_Is_Waited_For(bool isAction)
     {
         // Arrange
-        var gate = new TaskCompletionSource();
-        var host = Site.NewHost()
-            .Answer("/open", SiteAnswers.Opens(gate))
-            .Answer("/slow", SiteAnswers.Held(gate.Task, SiteAnswers.Html($"<h1 id=there>{Pages.Title}</h1>")))
-            .Answer("/", SiteAnswers.Html(
-                $"{Pages.Article}<script>location.href = '/slow'; setTimeout(() => fetch('/open'), {SlowMs})</script>"));
+        var host = LeavingSlowly();
 
         // Act
         var page = await LoadAsync(WaitingFor("#there", host, isAction)).WaitAsync(Limit, TimeProvider.System, Ct);
@@ -39,19 +37,55 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         page.FinalUrl.Should().Be(host.Url("/slow"));
     }
 
+    [Fact]
+    public async Task Given_An_Element_Of_A_Later_Action_A_Slow_Next_Page_Is_Waited_For()
+    {
+        // Arrange
+        var host = LeavingSlowly();
+        PageAction[] actions = [new WaitAction { Milliseconds = 100 }, new WaitAction { Selector = "#there" }];
+        var request = Limited(host, needs => needs with { Actions = actions });
+
+        // Act
+        var page = await LoadAsync(request).WaitAsync(Limit, TimeProvider.System, Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        page.FinalUrl.Should().Be(host.Url("/slow"));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public async Task Given_An_Element_Of_A_Page_That_Leaves_For_Nothing_It_Is_Read_In_Time(bool isAction)
     {
         // Arrange
-        var host = Site.NewHost()
-            .Answer("/silent", SiteAnswers.Silent())
-            .Answer("/", SiteAnswers.Html(
-                $"<h1 id=there>{Pages.Title}</h1>{Pages.Article}<script>location.href = '/silent'</script>"));
+        var host = LeavingForNothing();
 
         // Act
         var page = await LoadAsync(WaitingFor("#there", host, isAction)).WaitAsync(Limit, TimeProvider.System, Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        page.FinalUrl.Should().Be(host.Url("/"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Wait_Behind_The_Element_Of_Such_A_Page_It_Is_Read_In_Time_Too(bool isAction)
+    {
+        // Arrange
+        var host = LeavingForNothing();
+        PageAction[] actions = isAction ? [new WaitAction { Milliseconds = WaitMs }] : [];
+        var request = Limited(host, needs => needs with
+        {
+            Actions = actions,
+            WaitSelector = "#there",
+            Wait = isAction ? TimeSpan.Zero : TimeSpan.FromMilliseconds(WaitMs)
+        });
+
+        // Act
+        var page = await LoadAsync(request).WaitAsync(Limit, TimeProvider.System, Ct);
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
@@ -82,19 +116,39 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Article);
     }
 
+    private SiteHost LeavingSlowly()
+    {
+        var gate = new TaskCompletionSource();
+
+        return Site.NewHost()
+            .Answer("/open", SiteAnswers.Opens(gate))
+            .Answer("/slow", SiteAnswers.Held(gate.Task, SiteAnswers.Html($"<h1 id=there>{Pages.Title}</h1>")))
+            .Answer("/", SiteAnswers.Html(
+                $"{Pages.Article}<script>location.href = '/slow'; setTimeout(() => fetch('/open'), {SlowMs})</script>"));
+    }
+
+    private SiteHost LeavingForNothing() =>
+        Site.NewHost()
+            .Answer("/silent", SiteAnswers.Silent())
+            .Answer("/", SiteAnswers.Html(
+                $"<h1 id=there>{Pages.Title}</h1>{Pages.Article}<script>location.href = '/silent'</script>"));
+
     private static FetchRequest WaitingFor(string selector, SiteHost host, bool isAction)
     {
         PageAction[] actions = isAction ? [new WaitAction { Selector = selector }] : [];
 
-        return PageAt(host.Url("/"), needs => needs with
+        return Limited(host, needs => needs with
         {
             Actions = actions,
             WaitSelector = isAction ? null : selector
-        }) with
+        });
+    }
+
+    private static FetchRequest Limited(SiteHost host, Func<FetchNeeds, FetchNeeds> change) =>
+        PageAt(host.Url("/"), change) with
         {
             Timeout = Limit
         };
-    }
 
     private static BrowserSettings OnePlace() =>
         new()
