@@ -24,6 +24,6 @@ what their pages describe. Firecrawl's dashboard was not looked at. The dialog i
 ## Screenshots
 
 `<which>-<state>-<width>-<theme>.png`, with example values. `key` is the API keys page, `signing-secret` the webhook
-settings, `replaced` a key that somebody rotated again. States: `new`, `held` after Escape, `copy-failed-held` after a copy the
-browser refused and Escape. The others were taken
-before the place grew by a line. axe-core 4.10.2 found nothing in the dialog in any of them.
+settings, `replaced` a key that somebody rotated again. States: `new`, `held` after Escape, `copy-failed-held` after a
+copy the browser refused and Escape; these were taken before the place for the note grew by a line. axe-core 4.10.2
+found nothing in the dialog in any of them.
