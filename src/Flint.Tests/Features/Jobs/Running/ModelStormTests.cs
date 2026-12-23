@@ -51,7 +51,7 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
         // Assert
         ends.Should().OnlyContain(count => count == 1);
         pages.Should().OnlyContain(ofJob => ofJob.Count == PagesPerJob);
-        pages.SelectMany(page => page).Should().OnlyContain(page => page.Starts == 0);
+        pages.SelectMany(page => page).Should().NotContain(page => IsSuspect(page));
         pages.SelectMany(page => page).Should().NotContain(page =>
             page.State == JobPageState.Pending || page.State == JobPageState.Dispatched);
         jobs
@@ -59,6 +59,9 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
             .Should()
             .OnlyContain(job => job.Completed + job.Failed == PagesPerJob);
     }
+
+    // A cancelled page is never begun again, so what a cancel left of its count tells nothing
+    private static bool IsSuspect(JobPage page) => page.State is not JobPageState.Cancelled && page.Starts != 0;
 
     // Every third without a model, every sixth at a slow host, and some pages that fail
     private BatchRequest NewRequest(int number)

@@ -1,8 +1,10 @@
 using Flint.Features.Jobs;
 using Flint.Features.Jobs.Running;
 using Flint.Tests.Features.Jobs.Support;
+using Marten;
 using Marten.Patching;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Flint.Tests.Features.Jobs.Running;
 
@@ -36,6 +38,29 @@ public class PageStartsTests(JobsFixture fixture) : JobsTestBase(fixture)
         site.Paths.Should().Equal("/1");
         pages[1].ErrorCode.Should().Be("internal");
         pages[1].Error.Should().Be("Flint ended 3 times while it worked on this page.");
+    }
+
+    [Fact]
+    public async Task Given_A_Cancel_That_Crosses_The_Count_The_Start_Is_Taken_Back()
+    {
+        // Arrange
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var id = await StartAsync(Batch(NewSite().Url("/a")));
+        await WaitForEndAsync(id);
+        var page = (await PagesOfAsync(id))[0];
+        await using var store = NewStore(new CancelsAfterCommit(leaving));
+        var starts = ActivatorUtilities.CreateInstance<PageStarts>(Host.Services, store);
+        var visit = new Visit(page.Id, starts);
+
+        // Act
+        await Record.ExceptionAsync(() => visit.CountAsync(leaving.Token));
+        var counted = (await PagesOfAsync(id))[0].Starts;
+        await visit.DisposeAsync();
+        var left = (await PagesOfAsync(id))[0].Starts;
+
+        // Assert
+        counted.Should().Be(1);
+        left.Should().Be(0);
     }
 
     [Fact]
@@ -132,4 +157,11 @@ public class PageStartsTests(JobsFixture fixture) : JobsTestBase(fixture)
         session.Patch<JobPage>(pageId).Set(page => page.Starts, starts);
         await session.SaveChangesAsync(Ct);
     }
+
+    private DocumentStore NewStore(IDocumentSessionListener listener) =>
+        DocumentStore.For(options =>
+        {
+            options.Connection(Host.Services.GetRequiredService<NpgsqlDataSource>());
+            options.Listeners.Add(listener);
+        });
 }

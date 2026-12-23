@@ -29,7 +29,10 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
 
     public async Task CountAsync(CancellationToken cancellationToken)
     {
-        await starts.CountAsync(pageId, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Not cancelled any more: cut off as it commits, the start would count and nobody would take it back
+        await starts.CountAsync(pageId, CancellationToken.None);
         _isCounted = true;
     }
 
