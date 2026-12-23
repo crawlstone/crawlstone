@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Flint.Infrastructure.Settings;
+using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Contract.Support;
 
@@ -12,6 +14,9 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
     public const string Summary = "Eine Preisliste.";
 
     private readonly ConcurrentDictionary<string, object[]> _hits = new();
+
+    // On which the limit of a fetch passes
+    public FakeTimeProvider FetchTime { get; } = new();
 
     // What the SearXNG stand-in finds for a query; for any other it finds nothing
     public void SearchFinds(string query, params object[] hits) => _hits[query] = hits;
@@ -22,6 +27,7 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
         Site.Host("127.0.0.1")
             .Answer("/search", AnswerSearchAsync)
             .Answer("/v1/chat/completions", AnswerChatAsync);
+        builder.ConfigureServices(services => services.AddFetcherOn(FetchTime));
         builder.UseSetting("CHROME_PATH", TestChrome.Path);
         builder.UseSetting(
             RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), $"http://127.0.0.1:{Site.Port}");
