@@ -132,9 +132,9 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-23, 08:55 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, S28F, F1 to F32. No review is open. All features of the brief are on main.
-- Running: the review of S28; the second UX look at S28G (slot 1), then it lands and gets its code review. Then the gate of S28: three whole suites in a row on main, run by the orchestrator.
-- **Next:** a reviewer for each that lands, then **S28** alone (what is still open, and the gate), S29, S30.
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, S28, S28F, S28G, F1 to F32; the code review of S28G is open. All features of the brief are on main.
+- Running: F33 (opus, xhigh, slot 1), the code review of S28G. Then the gate of S28: three whole suites in a row on main, run by the orchestrator.
+- **Next:** a reviewer for each that lands, the gate, S29, S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.

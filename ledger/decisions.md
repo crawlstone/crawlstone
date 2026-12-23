@@ -1328,3 +1328,21 @@ Read, not run. No high or medium finding. Three low ones, for S28 (item 11 of "W
   in the facade; pages fetched twice after a node paused for 100 s; RS18-12, RS18-13, F27's list, S25's small parts of a long crawl.
 - **→ S29.** Chrome's memory with a process per origin in the built image; the suite with the outbound network cut (70 §10.1), in a container without a way out.
 - **The gate** (three whole suites in a row, green, on the last commit) follows once S28G has landed; the orchestrator runs it.
+
+## S28G landed (2026-12-23)
+
+- Items 2 and 3 of "What S28 takes", RF31-1, RF31-2 and UX28G-1 to 4 are closed; the second UX look passed over all sidebar pages. `HeadingFocus` replaces Blazor's `FocusOnNavigate`.
+- Of the second look: after `?action=issue` and Escape the focus is sometimes on the body instead of the heading: **UX28G-5, low,** for whoever takes the code review's findings. "Not set" beside
+  "Must be entered again" on an unreadable secret is left: both are true.
+
+## Review of S28 (2026-12-23)
+
+Read, not run. No high finding. All accepted, for **F33** (escalated defect), before the gate.
+
+- **RS28-1, RS28-2, medium; RS28-3.** `PageWay.cs:240-247`: "followed once" holds once per visit, not per page, so the next page's cookie reload is stopped; a waiting page that needs three
+  visits is taken as finished at the second, and can be cached; two addresses that refresh to each other never end. **Ruled:** at-once refreshes are counted since the last arrival an
+  action led to, whatever the address, at most five; a page still refreshing after them is unfinished, with its warning, and never cached. This replaces "followed once" of "S28 landed".
+- **RS28-4, low.** `RequestHook.cs:174`: a `Refresh: 0` header counts like the meta tag. **RS28-5, low.** `PageWay.cs:228`: a refresh to a fragment of the page is no refresh, and only a GET is ended.
+- **RS28-6, RS28-7, low.** 70 §6: main-frame navigation and redirect over all refused hosts, and the direct targets of `BrowserIsolationTests.cs:38` all asserted; successful scrape, batch and
+  map on `/v2` with a secret in address and header leave nothing in logs and spans.
+- **RS28-8.** Of the five mended proofs only the webhook rows were seen red without their rule. F33 sees the other four red, and says so.
