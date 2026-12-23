@@ -109,6 +109,24 @@ public class PageWayTests : UnitTestBase
         _way.IsAtHome.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Given_A_Way_Home_From_Another_Site_The_Page_Is_Elsewhere_Again_Once_It_Brought_Nothing(bool hasStayed)
+    {
+        // Arrange
+        Go("1", Third);
+        var before = _way.IsElsewhere;
+
+        // Act
+        Leave("2", Home);
+        if (hasStayed) _stayed.Add(Home);
+
+        // Assert
+        before.Should().BeTrue();
+        _way.IsElsewhere.Should().Be(hasStayed);
+    }
+
     // The first may still be shown while the second is asked for
     [Fact]
     public void Given_A_Way_Home_Behind_One_To_Another_Site_The_Page_Is_Not_At_Home_Before_It_Arrives()

@@ -74,7 +74,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     {
         get
         {
-            lock (_changing) return _shown is not null && !MayRunAt(_shown) && !_trips.Exists(IsWanted);
+            lock (_changing) return _shown is not null && !MayRunAt(_shown) && !_trips.Exists(LeadsBack);
         }
     }
 
@@ -83,7 +83,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     {
         get
         {
-            lock (_changing) return _trips is [.., var last] && IsWanted(last) && !hasStayedFrom(last.Address);
+            lock (_changing) return _trips is [.., var last] && LeadsBack(last);
         }
     }
 
@@ -266,6 +266,8 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 
     private bool StaysAtHome(PageTrip trip) =>
         !trip.HasLeft || IsWanted(trip) || hasStayedFrom(trip.Address);
+
+    private bool LeadsBack(PageTrip trip) => IsWanted(trip) && !hasStayedFrom(trip.Address);
 
     private bool IsWanted(PageTrip trip) => trip.IsLed || MayRunAt(trip.Address);
 
