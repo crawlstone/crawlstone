@@ -1,5 +1,6 @@
 using Flint.Components.Ui.Overlays;
 using Flint.Tests.Components.Secrets.Support;
+using Flint.Tests.Testing.Conventions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -52,6 +53,21 @@ public class SecretDialogTests : SecretTestBase
 
         // Assert
         cut.Markup.Split(Secret).Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task It_Carries_The_Mark_That_Keeps_A_Tab_Without_Its_Circuit_From_Reloading()
+    {
+        // Arrange
+        var script = Path.Combine(TestSources.RepositoryDirectory, "src/Flint/wwwroot/js/reconnect.js");
+
+        // Act
+        var cut = await RenderSecretAsync();
+        var kept = await File.ReadAllTextAsync(script, Ct);
+
+        // Assert
+        cut.FindAll("dialog[data-state=open] [data-shown-once]").Should().ContainSingle();
+        kept.Should().Contain("dialog[open] :is(input, textarea, [data-shown-once])");
     }
 
     [Fact]
