@@ -1,6 +1,7 @@
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Browsing;
 using Flint.Features.Scraping;
+using Flint.Features.Scraping.Caching;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
@@ -149,20 +150,25 @@ public sealed class ActionsRunOnceTests(ActionFixture fixture)
     public async Task Given_No_Time_Left_After_The_Form_The_Failure_Is_No_Timeout_To_Try_Again_After()
     {
         // Arrange
-        var site = FormSite();
-        var request = With(site, Send, new WaitAction { Milliseconds = 30_000 }) with
+        var slow = new ScriptAction { Source = "fetch('/slow')" };
+        var clock = new FakeTimeProvider();
+        var fetcher = ActivatorUtilities.CreateInstance<PageFetcher>(Host.Services, new NetworkClock(clock));
+        var source = ActivatorUtilities.CreateInstance<PageSource>(Host.Services, fetcher);
+        var scraper = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, source);
+        var site = FormSite().Answer("/slow", context =>
         {
-            Request = new RequestOptions { TimeoutMs = 6_000 }
-        };
+            clock.Advance(TimeSpan.FromHours(1));
+            return SiteAnswers.Silent()(context);
+        });
 
         // Act
-        var scrape = () => ScrapeAsync(request);
+        var scrape = () => scraper.ScrapeAsync(With(site, Send, slow), Member, Ct);
 
         // Assert
         var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
         site.Forms.Should().Be(1);
         error.Message.Should().Be(
-            "The page was not ready within 6 seconds. It happened during actions[1] (wait). 1 of 2 actions had run.");
+            "The page was not ready within 60 seconds. It happened during actions[1] (script). 1 of 2 actions had run.");
     }
 
     [Fact]
