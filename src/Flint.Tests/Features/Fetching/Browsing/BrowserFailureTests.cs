@@ -61,16 +61,16 @@ public class BrowserFailureTests(BrowserFixture fixture) : BrowserTestBase(fixtu
     public async Task Given_A_Chrome_That_Ends_While_Its_Page_Leaves_The_Next_One_Loads_It(string leave, int status)
     {
         // Arrange
+        var hasLeft = new TaskCompletionSource();
         var host = Site.NewHost()
-            .Answer("/silent", SiteAnswers.Silent())
+            .Answer("/silent", SiteAnswers.Tells(hasLeft, SiteAnswers.Silent()))
             .Answer("/", SiteAnswers.InTurn(SiteAnswers.Html(Pages.Article + leave, status), SiteAnswers.Html(Pages.Page)));
 
-        var calm = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
         using var other = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
 
         // Act
         var loading = LoadAsync(PageAt(host.Url("/"), needs => needs with { Wait = TimeSpan.FromMilliseconds(1_500) }));
-        await LoadAsync(PageAt(calm.Url("/"), needs => needs with { Wait = TimeSpan.FromSeconds(3) }));
+        await hasLeft.Task.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
         other.Chrome.Identity.Kill();
         var page = await loading.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
 

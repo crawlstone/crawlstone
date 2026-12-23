@@ -53,7 +53,8 @@ public class PageRecallTests : UnitTestBase
     {
         var clock = new NetworkClock(_time);
         var session = new StoppableSession(onStop);
-        using var watching = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var patience = new CancellationTokenSource(Timeouts.Tracked, TimeProvider.System);
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(Ct, patience.Token);
         var recall = new PageRecall(
             DispatchProxy.Create<IPage, OpenPage>(), _way, new ActionBounds(_way),
             new PagePatience(TimeSpan.FromSeconds(1), clock), session, clock);
@@ -62,6 +63,7 @@ public class PageRecallTests : UnitTestBase
 
         while (!session.Stopped.IsCompleted)
         {
+            watching.Token.ThrowIfCancellationRequested();
             _time.Advance(TimeSpan.FromMilliseconds(100));
         }
 
