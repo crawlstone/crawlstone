@@ -33,3 +33,24 @@ Verdict: BLOCK. Chrome, slot 1, 75 to 400 ms added each way; scripts are `tools/
 `rotate-none-*`, `rotate-without-secret-*` and `setting-overtaken-*` were taken again by `unreadable.js`, with axe
 clean on each state it shot. The counts stand in `ledger/reports/S28G.md`; `step.js`, `secret-focus.js` and
 `arrivals.js` take them.
+
+## Second look (2026-12-23)
+
+Verdict: PASS. Slot 1, Chromium, 0, 75 and 250 ms added each way.
+
+| Check | Result |
+|---|---|
+| UX28G-1 unreadable secret | Closed: the rotate dialog says Flint can't read it; axe clean at 1440, 1024, 390, light and dark |
+| UX28G-2 typing after the sidebar | Closed: every letter kept on Settings, Proxies, Request log and Playground |
+| UX28G-3 focus after a saved secret | Closed: "Replace", 5 of 5 by Enter and by Save at each delay |
+| UX28G-4 rotated by another tab | Closed: "changed it after you"; axe clean |
+| Focus on click, Enter, deep link, Back, Forward, all eight pages | Heading every time |
+| Dialogs, proxy editor, key dialog, action list, tabs, audit log | Focus lands and returns; open dialogs keep it |
+
+Notes, none blocking:
+
+1. `/api-keys?action=issue` by deep link, then Escape: focus is sometimes left on the body, not the heading (seen at 0,
+   75 and 250 ms, about 1 in 4). Not compared with the merge base.
+2. An unreadable secret's row says "Not set" beside "Must be entered again". The row is older than the fix batch.
+
+Not checked: a screen reader, limit and revoke dialogs, the proxy editor's notice about another tab's change.
