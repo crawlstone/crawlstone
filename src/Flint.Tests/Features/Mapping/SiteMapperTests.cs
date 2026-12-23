@@ -7,6 +7,7 @@ using Flint.Tests.Features.Mapping.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Features.Mapping;
 
@@ -171,6 +172,35 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         // Assert
         PathsOf(result).Should().Equal("/", "/a", "/cached");
         result.Warnings.Should().Equal("The time of 2 seconds was over before everything was read.");
+    }
+
+    // A fetch that has the rest of the map's time can end a moment before the map's own timer
+    [Fact]
+    public async Task Given_A_Sitemap_That_Ends_With_The_Time_Of_The_Map_The_Time_Is_The_Reason()
+    {
+        // Arrange
+        var time = new FakeTimeProvider();
+        var host = Fixture.Site.NewHost();
+        var explorer = Host.Services.GetRequiredService<SiteExplorer>();
+        using var share = new AddressShare(new AddressRoom());
+        using var deadline = new Deadline(TimeSpan.FromSeconds(2), new NetworkClock(time), Ct);
+        host.Answer("/", SiteAnswers.Html("<a href=/a>Zirbe</a>"));
+        host.Answer("/sitemap.xml", context =>
+        {
+            time.Advance(TimeSpan.FromMilliseconds(1_999));
+            return SiteAnswers.Status(503)(context);
+        });
+
+        var request = RequestOf(host) with
+        {
+            TimeoutMs = 2_000
+        };
+
+        // Act
+        var findings = await explorer.ExploreAsync(new MapRun(request, Member, deadline, share), Ct);
+
+        // Assert
+        findings.Warnings.Should().Equal("The time of 2 seconds was over before everything was read.");
     }
 
     [Fact]

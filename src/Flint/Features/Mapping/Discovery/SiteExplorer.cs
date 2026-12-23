@@ -8,6 +8,9 @@ namespace Flint.Features.Mapping.Discovery;
 /// </summary>
 internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startPages, CachedAddresses cache)
 {
+    // What had the rest of the time can end that much before the deadline's own timer, and would be told as a gap
+    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(10);
+
     public async Task<MapFindings> ExploreAsync(MapRun run, CancellationToken cancellationToken)
     {
         var (request, scope) = (run.Request, new MapScope(run.Request));
@@ -43,7 +46,7 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
         }
 
         // Before the links are put together, which takes a moment but misses nothing
-        var isLate = run.Deadline.HasPassed;
+        var isLate = run.Deadline.HasPassed || run.Deadline.Remaining < Moment;
         var sources = new Sources(listed, start, known, isLate);
         var links = Collect(run, scope, sources, cancellationToken);
 
