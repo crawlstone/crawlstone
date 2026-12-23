@@ -38,13 +38,13 @@ public class PressConventionTests : UnitTestBase
     }
 
     [Fact]
-    public void Every_File_That_Waits_Still_Has_A_Submit_Button_With_A_Click()
+    public void Every_File_That_Keeps_A_Submit_Click_Still_Has_One()
     {
         // Act
-        var done = Presses.SubmitClicksDone().ToList();
+        var gone = Presses.SubmitClicksGone().ToList();
 
         // Assert
-        done.Should().BeEmpty(Listings.Of(done));
+        gone.Should().BeEmpty(Listings.Of(gone));
     }
 
     [Fact]

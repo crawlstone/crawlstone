@@ -25,8 +25,8 @@ public static partial class Presses
         "onclick", "ondblclick", "onmousedown", "onmouseup", "onpointerdown", "onpointerup", "ontouchstart", "ontouchend"
     ];
 
-    // Submit buttons that still take a click, until a later part of S28D removes it; no file joins this list
-    public static readonly IReadOnlyList<string> SubmitClicksWaiting =
+    // Their Save can go over somebody else's change, worth a second lock beside presses.js: they keep the button's click
+    public static readonly IReadOnlyList<string> SubmitClicksKept =
     [
         "src/Flint/Features/Proxies/Pages/ProxyEditor.razor",
         "src/Flint/Features/Settings/Pages/SettingRow.razor"
@@ -47,12 +47,12 @@ public static partial class Presses
 
     public static IEnumerable<string> SubmitClicks() =>
         Outside(StyleSources.MarkupFiles)
-            .Where(file => !SubmitClicksWaiting.Contains(file))
+            .Where(file => !SubmitClicksKept.Contains(file))
             .SelectMany(file => SubmitClickLines(Read(file))
                 .Select(line => $"{file}:{line}: a submit button's OnClick has no gate: take the Form's OnSubmit"));
 
-    public static IEnumerable<string> SubmitClicksDone() =>
-        SubmitClicksWaiting
+    public static IEnumerable<string> SubmitClicksGone() =>
+        SubmitClicksKept
             .Where(file => !SubmitClickLines(Read(file)).Any())
             .Select(file => $"{file}: breaks the rule no more, so take it off the list");
 
