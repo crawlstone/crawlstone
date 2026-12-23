@@ -33,6 +33,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         refusal.Should().BeOfType<FlintException>();
         ((FlintException)refusal!).Error.Code.Should().Be(ErrorCode.BlockedAddress);
         result.IsAnswered.Should().BeFalse();
+        result.Error.Should().Contain("off limits");
         Fixture.Site.Requests.Should().NotContain(request => request.Path == "/hook" && request.Host == host);
     }
 
