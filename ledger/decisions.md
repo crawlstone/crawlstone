@@ -1198,6 +1198,7 @@ All that is still open for it, so that nobody collects it again; every older "�
 8. F31-A to F31-C ("F31 landed").
 9. The six real seconds in `Contract/ErrorContractTests` ("S28F landed").
 10. `SentNames.Of` calls `CallerNames.Told` ("F32 landed").
+11. RF32-1 to RF32-3 ("Review of F32").
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
 
 ## F29 landed (2026-12-23, 06:35 UTC)
@@ -1305,3 +1306,14 @@ Read, not run. No high finding. All accepted, for **F32** (risky), beside S28G, 
   for nothing. Left: a page that comes home late can have too little time for a long `wait` and end in a 408, as the caller gave the time.
 - **→ S28,** item 10: `Compat/Requests/SentNames.Of` calls `CallerNames.Told` instead of repeating it.
 - **→ S30.** 20 §7: the shares of `reports/F32.md` count, over those of F29 and F30.
+
+## Review of F32 (2026-12-23)
+
+Read, not run. No high or medium finding. Three low ones, for S28 (item 11 of "What S28 takes").
+
+- **RF32-1.** `PagePatience.cs:33`, `PageRecall.cs:49`: waits longer than the time left on the way home stop that way at once, and the answer is a 200 with the page before it and two
+  warnings, not the 408 noted under "F32 landed". Kept: such waits can't be met, and a page with a warning says more than a 408. A row in `PagePatienceTests` pins it.
+- **RF32-2.** `Fetching/CLAUDE.md` says the fetcher runs on real time in host tests; the contract collection has a clock of its own that only one test moves. The one test gets its own
+  host if that is cheap, or else the file says so.
+- **RF32-3.** `BodyMistakes.cs:239`: a native field whose name can't be told at all (`" url"`, `"Öl"`) is told as `…`, and two of them share one key. It is told as a field whose name can't
+  be repeated, each with a key of its own. Test in `JsonBodyTests`.
