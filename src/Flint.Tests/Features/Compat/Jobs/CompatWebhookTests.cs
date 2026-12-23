@@ -105,6 +105,7 @@ public class CompatWebhookTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
         var key = await IssueKeyAsync(Job.KeyName);
         var receiver = NewReceiver();
         var id = await StartedAsync(Batches, new { urls = HeldSite().Urls(1), webhook = receiver.Url }, key);
+        await receiver.WaitForAsync(1, Ct);
 
         // Act
         await DeleteAsync($"{Batches}/{id}", key);
