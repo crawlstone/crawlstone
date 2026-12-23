@@ -1234,3 +1234,13 @@ Read, not run. No high or medium finding. All three accepted, for S28 (item 7 of
 - **RF30-2, low.** `Browsing/ActionRunner.cs:121`: no test sees that an action already done stops counting. Test through the runner: timeout 16 s, `wait` 9 s, `scrape`, the page
   leaves at 10 s for one that answers 1.5 s later.
 - **RF30-3, low.** `Gateway/GatewayConnection.cs:61`: a chunked body isn't read before the 407. Read it until the client ends, within the same limit; the 10 MB test sent chunked.
+
+## The suite's memory, and S28 in parts (2026-12-23)
+
+`reports/S28-memory.md`: the tests keep it; one host under six rounds of load stays at 39 to 43 MB of live heap, so no leak in production was found.
+
+- **SM-1.** Ended hosts hang on the 100 ms timer that ASP.NET's `RateLimitingMiddleware` never disposes, through the ExecutionContext its start captured. **Cured in the tests:** a host is
+  started so that the timer captures nothing of its fixture. Rejected: a middleware of our own in `HttpRegistration.cs`, since production has one such timer per process, and a
+  limiter that guards the API isn't swapped, nor its metrics given up, for the tests' sake. If the tests can't cure it, SM-2 and SM-3 alone must do, and the rest is written down.
+- **SM-2.** The failed starts of `WrongSettingTests` are disposed. **SM-3.** The hostile documents are written in blocks, not built as strings.
+- S28 in parts: **S28F** takes items 1, 4, 5 and 7 of "What S28 takes", beside F31; **S28G** items 2 and 3 (UI), after it; **S28** itself what then is open, and the gate, alone.

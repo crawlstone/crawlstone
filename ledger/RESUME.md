@@ -133,9 +133,8 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-23, 08:55 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F30. No review is open. All features of the brief are on main.
-- Running: F31 (opus, xhigh, slot 1), and in `/home/user/flint-S28mem` (slot 2, nothing to land) the look for the suite's memory, which writes
-  `reports/S28-memory.md`.
-- **Next: S28,** alone, after a reviewer for F31: its list is "What S28 takes" in `decisions.md`, the memory of the suite first. Then S29, then S30.
+- Running: F31 (opus, xhigh, slot 1), S28F (opus, high, slot 2).
+- **Next:** a reviewer for each that lands, S28G in the first free slot, then **S28** alone (what is still open, and the gate), S29, S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.

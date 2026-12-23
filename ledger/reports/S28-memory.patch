@@ -1,0 +1,314 @@
+diff --git a/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs b/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
+index b0c50d10..c599c310 100644
+--- a/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
++++ b/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
+@@ -255,7 +255,7 @@ public class DocumentReadingTests : UnitTestBase
+         var word = new WordPackage
+         {
+             Name = "word/document.bin",
+-            Document = HostileDocuments.Word($"<w:p>{new string(' ', 70 * 1024 * 1024)}</w:p>"),
++            Document = HostileDocuments.Word($"<w:p>{(Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? "\u000170\u0001" : new string(' ', 70 * 1024 * 1024))}</w:p>"),
+             Declaration = $"<Default Extension=\"bin\" ContentType=\"{WordPackage.MainType}\"/>"
+         };
+ 
+diff --git a/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs b/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
+index 586dc2bb..c81dfcef 100644
+--- a/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
++++ b/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
+@@ -63,7 +63,7 @@ public static class HostileDocuments
+ 
+     /// <summary>A Word document whose text is so many megabytes long once it is unpacked.</summary>
+     public static byte[] PackedWord(int megabytes) =>
+-        WordOf(Word($"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));
++        WordOf(Word($"<w:p>{(Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? $"\u0001{megabytes}\u0001" : new string(' ', megabytes * 1024 * 1024))}</w:p>"));
+ 
+     public static byte[] NestedWord(int depth) => WordOf(NestedText(depth));
+ 
+diff --git a/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs b/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
+index d8749ac3..c151e9cf 100644
+--- a/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
++++ b/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
+@@ -71,6 +71,11 @@ public sealed class WordPackage
+     private static void Add(ZipArchive zip, string name, string content)
+     {
+         using var entry = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
+-        entry.Write(Encoding.UTF8.GetBytes(content));
++        var parts = content.Split('\u0001');
++        if (parts.Length != 3) { entry.Write(Encoding.UTF8.GetBytes(content)); return; }
++        entry.Write(Encoding.UTF8.GetBytes(parts[0]));
++        var megabyte = Encoding.UTF8.GetBytes(new string(' ', 1024 * 1024));
++        for (var i = 0; i < int.Parse(parts[1]); i++) entry.Write(megabyte);
++        entry.Write(Encoding.UTF8.GetBytes(parts[2]));
+     }
+ }
+diff --git a/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs b/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs
+new file mode 100644
+index 00000000..79092eef
+--- /dev/null
++++ b/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs
+@@ -0,0 +1,43 @@
++using System.Runtime.CompilerServices;
++using Flint.Tests.Infrastructure.DataProtection.Support;
++
++namespace Flint.Tests.Infrastructure.Hosting;
++
++/// <summary>What a host held goes with it, or a run of many hosts fills the machine.</summary>
++public class EndedHostTests(PostgresServer server) : UnitTestBase
++{
++    private const int Hosts = 3;
++
++    [Fact]
++    public async Task Given_Hosts_That_Ended_Nothing_Keeps_Them()
++    {
++        // Arrange
++        var database = await server.CreateDatabaseAsync("EndedHost");
++        var certificate = TestCertificates.CreatePkcs12();
++        var ended = new List<WeakReference>();
++
++        // Act
++        for (var i = 0; i < Hosts; i++) ended.Add(await StartAndEndAsync(database, certificate));
++        Collect();
++
++        // Assert, but for the last one: what ran last may still hold it for a moment
++        var alive = ended.SkipLast(1).Count(host => host.IsAlive);
++        alive.Should().Be(0);
++    }
++
++    [MethodImpl(MethodImplOptions.NoInlining)]
++    private static async Task<WeakReference> StartAndEndAsync(string database, string certificate)
++    {
++        await using var host = await CertifiedHosts.StartAsync(database, certificate);
++        return new WeakReference(host.Services);
++    }
++
++    private static void Collect()
++    {
++        for (var i = 0; i < 3; i++)
++        {
++            GC.Collect();
++            GC.WaitForPendingFinalizers();
++        }
++    }
++}
+diff --git a/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs b/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
+new file mode 100644
+index 00000000..818420c2
+--- /dev/null
++++ b/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
+@@ -0,0 +1,24 @@
++using Microsoft.AspNetCore.Mvc.Testing;
++using Microsoft.Extensions.Hosting;
++
++namespace Flint.Tests.Infrastructure.Hosting.Support;
++
++/// <summary>Ends a host that did not start: the framework's own factory leaves it, its exporters included.</summary>
++public sealed class FailingStartFactory : WebApplicationFactory<Program>
++{
++    protected override IHost CreateHost(IHostBuilder builder)
++    {
++        var host = builder.Build();
++
++        try
++        {
++            host.Start();
++            return host;
++        }
++        catch
++        {
++            ((IAsyncDisposable)host).DisposeAsync().AsTask().GetAwaiter().GetResult();
++            throw;
++        }
++    }
++}
+diff --git a/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs b/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
+index 2d35c522..f0ba921f 100644
+--- a/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
++++ b/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
+@@ -49,11 +49,12 @@ public class WrongSettingTests : UnitTestBase
+     public async Task Given_A_Wrong_Setting_The_Start_Stops_And_Names_It(string setting, string value, string advice)
+     {
+         // Arrange
+-        await using var factory = new WebApplicationFactory<Program>()
++        await using var factory = new Support.FailingStartFactory()
+             .WithWebHostBuilder(builder => Configure(builder, setting, value));
+ 
+         // Act
+         var failure = Record.Exception(() => factory.Server);
++        if (Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("start")) Flint.Tests.Testing.Fixtures.MemoryProbe.DisposeUndisposed(nameof(WrongSettingTests));
+         var reason = failure is null ? "" : StartFailure.ReasonOf(failure);
+ 
+         // Assert
+diff --git a/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs b/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
+index cbd0b703..73a389be 100644
+--- a/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
++++ b/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
+@@ -29,6 +29,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
+ 
+     public virtual async ValueTask InitializeAsync()
+     {
++        MemoryProbe.Track(this);
+         await Site.StartAsync();
+         var connectionString = await server.CreateDatabaseAsync(GetType().Name);
+ 
+diff --git a/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs b/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs
+new file mode 100644
+index 00000000..07e22d61
+--- /dev/null
++++ b/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs
+@@ -0,0 +1,121 @@
++#pragma warning disable
++using System.Diagnostics;
++using System.Runtime;
++using System.Runtime.CompilerServices;
++using Microsoft.Extensions.DependencyInjection;
++using Microsoft.Extensions.Hosting;
++
++namespace Flint.Tests.Testing.Fixtures;
++
++// S28 measurement only: samples to $S28_PROBE every $S28_EVERY seconds, with a forced full GC when $S28_GC=1
++public static class MemoryProbe
++{
++    private static readonly List<WeakReference> Hosts = [];
++    private static readonly List<WeakReference> Fixtures = [];
++    private static readonly List<string> Labels = [];
++    public static bool Fix(string name) => (Environment.GetEnvironmentVariable("S28_FIX") ?? "").Split(',').Contains(name);
++
++    private static bool IsDisposed(object host)
++    {
++        try { ((IHost)host).Services.GetService<Microsoft.Extensions.Configuration.IConfiguration>(); return false; }
++        catch (ObjectDisposedException) { return true; }
++    }
++
++    private static void Table()
++    {
++        for (var i = 0; i < Hosts.Count; i++)
++        {
++            var state = Hosts[i].Target is { } h ? (IsDisposed(h) ? "ALIVE" : "ALIVE-UNDISPOSED") : "gone";
++            File.AppendAllText(_path + ".hosts", $"{state} {Labels[i]}\n");
++        }
++    }
++
++    // What a failed start leaves behind
++    public static void DisposeUndisposed(string testClass)
++    {
++        for (var i = 0; i < Hosts.Count; i++)
++        {
++            if (Labels[i].StartsWith(testClass) && Hosts[i].Target is IAsyncDisposable h && !IsDisposed(h))
++                try { h.DisposeAsync().AsTask().GetAwaiter().GetResult(); } catch (Exception e) { File.AppendAllText(_path + ".hosts", "dispose failed " + e.Message + "\n"); }
++        }
++    }
++    private static string? _path;
++    private static readonly Stopwatch Watch = Stopwatch.StartNew();
++    private static readonly object Gate = new();
++    private static bool _gc;
++
++    [ModuleInitializer]
++    internal static void Start()
++    {
++        _path = Environment.GetEnvironmentVariable("S28_PROBE");
++        if (_path is null) return;
++        _gc = Environment.GetEnvironmentVariable("S28_GC") == "1";
++        var every = int.Parse(Environment.GetEnvironmentVariable("S28_EVERY") ?? "10");
++        File.WriteAllText(_path, "pid " + Environment.ProcessId + " server=" + GCSettings.IsServerGC + "\n");
++        DiagnosticListener.AllListeners.Subscribe(new Listeners());
++        new Thread(() => { while (true) { Sample("t", _gc); Thread.Sleep(every * 1000); } }) { IsBackground = true }.Start();
++    }
++
++    public static void Track(object fixture) { lock (Fixtures) Fixtures.Add(new WeakReference(fixture)); }
++
++    public static void Sample(string mark, bool gc)
++    {
++        if (_path is null) return;
++        lock (Gate)
++        {
++            if (gc) Collect();
++            var info = GC.GetGCMemoryInfo(gc ? GCKind.FullBlocking : GCKind.Any);
++            int alive, all;
++            lock (Hosts) { alive = Hosts.Count(h => h.IsAlive); all = Hosts.Count; }
++            int fixtures; lock (Fixtures) fixtures = Fixtures.Count(f => f.IsAlive);
++            var line = $"{mark} {Watch.Elapsed.TotalSeconds:F0}s rss={Status("VmRSS")} hwm={Status("VmHWM")} "
++                + $"heap={GC.GetTotalMemory(false) >> 20} committed={info.TotalCommittedBytes >> 20} frag={info.FragmentedBytes >> 20} "
++                + $"gen0={info.GenerationInfo[0].SizeAfterBytes >> 20} gen2={info.GenerationInfo[2].SizeAfterBytes >> 20} "
++                + $"loh={info.GenerationInfo[3].SizeAfterBytes >> 20} poh={info.GenerationInfo[4].SizeAfterBytes >> 20} hosts={alive}/{all} fixtures={fixtures} "
++                + $"asm={AppDomain.CurrentDomain.GetAssemblies().Length} threads={Process.GetCurrentProcess().Threads.Count} "
++                + $"timers={Timer.ActiveCount} pauses={GC.GetTotalPauseDuration().TotalSeconds:F0}\n";
++            File.AppendAllText(_path, line);
++        }
++    }
++
++    public static async Task EndAsync()
++    {
++        if (_path is null) return;
++        for (var i = 0; i < 3; i++) { await Task.Delay(1500); Sample("end", true); }
++        File.Delete(_path + ".hosts"); Table();
++        if (Fix("enddispose")) { DisposeUndisposed(""); for (var i = 0; i < 2; i++) { await Task.Delay(3000); Sample("after", true); } File.AppendAllText(_path + ".hosts", "-- after\n"); Table(); }
++        var hold = _path + ".hold";
++        while (File.Exists(hold)) await Task.Delay(500);
++    }
++
++    private static void Collect()
++    {
++        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
++        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
++        GC.WaitForPendingFinalizers();
++        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
++    }
++
++    private static long Status(string key) =>
++        long.Parse(File.ReadLines("/proc/self/status").First(l => l.StartsWith(key + ":")).Split((char[])[' ', '\t'], StringSplitOptions.RemoveEmptyEntries)[1]) >> 10;
++
++    private sealed class Listeners : IObserver<DiagnosticListener>
++    {
++        public void OnCompleted() { }
++        public void OnError(Exception error) { }
++        public void OnNext(DiagnosticListener value) { if (value.Name == "Microsoft.Extensions.Hosting") value.Subscribe(new Events()); }
++    }
++
++    private sealed class Events : IObserver<KeyValuePair<string, object?>>
++    {
++        public void OnCompleted() { }
++        public void OnError(Exception error) { }
++        public void OnNext(KeyValuePair<string, object?> value)
++        {
++            if (value.Key != "HostBuilt") return;
++            var c = Xunit.TestContext.Current;
++            var label = c.TestClass?.TestClassSimpleName + "|" + c.TestMethod?.MethodName + "|" + c.TestCollection?.TestCollectionDisplayName + "|" + value.Value!.GetType().Name;
++            lock (Hosts) { Hosts.Add(new WeakReference(value.Value)); Labels.Add(label); }
++        }
++    }
++}
+diff --git a/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs b/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
+index bbe926fd..fd5dab57 100644
+--- a/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
++++ b/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
+@@ -68,5 +68,6 @@ public sealed class PostgresServer : IAsyncLifetime
+     {
+         _creating.Dispose();
+         await _container.DisposeAsync();
++        await MemoryProbe.EndAsync();
+     }
+ }
+diff --git a/src/Flint/Infrastructure/Http/HttpRegistration.cs b/src/Flint/Infrastructure/Http/HttpRegistration.cs
+index 624e13e0..2ff933b9 100644
+--- a/src/Flint/Infrastructure/Http/HttpRegistration.cs
++++ b/src/Flint/Infrastructure/Http/HttpRegistration.cs
+@@ -40,7 +40,18 @@ public static class HttpRegistration
+             app.UseAuthorization();
+ 
+             // Behind the authorization, so a request without a valid key costs nobody's limit and gets no bucket
+-            app.UseRateLimiter();
++            if ((Environment.GetEnvironmentVariable("S28_FIX") ?? "").Contains("rl"))
++            {
++                app.Use(async (context, next) =>
++                {
++                    var limits = context.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>>().Value;
++                    using var lease = limits.GlobalLimiter!.AttemptAcquire(context);
++                    if (lease.IsAcquired) { await next(context); return; }
++                    context.Response.StatusCode = limits.RejectionStatusCode;
++                    await limits.OnRejected!(new Microsoft.AspNetCore.RateLimiting.OnRejectedContext { HttpContext = context, Lease = lease }, context.RequestAborted);
++                });
++            }
++            else app.UseRateLimiter();
+             app.UseMiddleware<JsonBodyMiddleware>();
+             app.UseAntiforgery();
+             app.MapWolverineEndpoints(Configure);
