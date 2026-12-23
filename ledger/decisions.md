@@ -1196,6 +1196,7 @@ All that is still open for it, so that nobody collects it again; every older "�
 5. `AuditProjection.InMicroseconds` has a twin in `PostgresTime`.
 7. RF30-1 to RF30-3 ("Review of F30").
 8. F31-A to F31-C ("F31 landed").
+9. The six real seconds in `Contract/ErrorContractTests` ("S28F landed").
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
 
 ## F29 landed (2026-12-23, 06:35 UTC)
@@ -1262,3 +1263,11 @@ Read, not run. F31: no finding. `4a5d0529` and `99c768af`: no high or medium fin
 
 - **RF31-1.** `SettingsPageTests.cs:63`: no test sees that the step from `/settings` replaces the history entry. **RF31-2.** `SettingsPage.razor.cs:99-102`: a search typed right after
   the field was cleared is lost when the browser answers late. Test with `SlowNavigation`.
+
+## S28F landed (2026-12-23)
+
+- SM-1 to SM-3, RF30-1 to RF30-3, the flakes of item 4, F31-D and item 5 are closed. **The whole suite runs in one process again:** 7371 tests, 0 failed, 987 s, 4.5 GB at its peak.
+- Confirmed: `RateLimiterEnd` disposes the limiter with its host through private fields, since the timer holds the limiter itself, captured context or not; a renamed field fails loudly.
+  Every test host starts through `TestHost`, held by a convention. The product is untouched, as ruled.
+- **→ S28,** item 9: the six real seconds in `Contract/ErrorContractTests`, whose twin in `ActionsRunOnceTests` now ends on a clock of the test.
+- Left: 10 s for a client that never ends a refused chunked body, the limit the connection's head has too.

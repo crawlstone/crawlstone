@@ -132,13 +132,13 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 
 ## Latest state (2026-12-23, 08:55 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F31. No review is open. All features of the brief are on main.
-- Running: S28F (opus, high, slot 2), S28G (slot 1).
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F31. S28F has landed, its review is open. All features of the brief are on main.
+- Running: the review of S28F; S28G (slot 1) is built and has its UX review, then it lands and gets its code review.
 - **Next:** a reviewer for each that lands, then **S28** alone (what is still open, and the gate), S29, S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
-- main has no known red test. Some turn red only when the machine is overloaded (D108). **The whole suite in one process runs this VM out of memory** (9.8 GB, killed
-  twice, `reports/F29.md`): run it in two halves, one after the other, with the test executable's `-namespace 'Flint.Tests.Features*'` and `-namespace- 'Flint.Tests.Features*'`.
+- main has no known red test. Some turn red only when the machine is overloaded (D108). The whole suite runs in one process again (16 minutes, 4.5 GB, `reports/S28F.md`): leave
+  5 GB free for it, and no second one beside it.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
