@@ -1116,3 +1116,11 @@ open and nobody owned:
 - **→ S29.** Each origin has a Chrome process of its own since F18: measure the memory in the built image, with pages full of frames, against the 4 GB
   the guide asks for, and correct the guide if it isn't enough.
 - **→ S30.** Owner calls 53 and 54 stand in the handover beside "Actions that send something".
+
+## F15 landed (2026-12-23, 00:40 UTC)
+
+- L15, L16, L19 and D102 are closed, and with them the first live look but for L12 and L18, which S28E has. The suite was green on F18 and F15: 6,856 tests.
+- **→ S28, together with F18's page that hangs in one of ten runs:** where a page's own script leaves for an address that never answers, Chrome runs no script
+  on the old page and the read hangs to the caller's timeout (`reports/F15.md`, Reviews). Likely one cause; both need a test.
+- **→ S28, a read** of the joint of `PageRefresh` and `PageWork`, solved in a rebase and seen by no reviewer.
+- **→ S30.** 20 §7: the refresh and the limits of a flood; for users: `return` in a script, what an error tells, and that Chrome can send a script's POST again.

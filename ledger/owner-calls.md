@@ -59,3 +59,5 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 53 | Actions after a page went to another site by its own code, such as a sign-in SDK or an identity provider that forwards by script | not run, with a sentence why: it can't be told from a page that carries a password away | request the address of the login itself, or go there with a `script` action |
 | 54 | Typing into a frame of another site (a payment or login frame) | refused | request the frame's address itself |
 | 55 | Callers' logins sent through an `https` proxy before 2026-12-23 were readable at that proxy (`reports/S28E-4.md`), fixed | nothing to do, since no Flint is deployed as far as the ledger knows | if one ran with such a proxy, change those logins |
+| 56 | What an error thrown by a `script` action said | told by kind and line, not by its words, since they can hold a password | return the words from the script |
+| 57 | A page that floods Chrome with messages or requests (5,000 requests, 10 million characters) | ended with a 422, though its text may have been there | say so if a warning should do |
