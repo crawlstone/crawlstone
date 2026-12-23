@@ -15,7 +15,7 @@ namespace Flint.Features.Settings.Pages;
 /// from elsewhere never takes away. Whatever is sent goes with the version the browser is known to have shown, so
 /// a click that was on its way as somebody else's change came is a conflict, and never undoes it unseen.
 /// </summary>
-public sealed partial class SettingRow : IDisposable
+public sealed partial class SettingRow : IAsyncDisposable
 {
     /// <summary>How long news stands on screen before a click counts as given on it.</summary>
     public static readonly TimeSpan ReadingTime = SecretDialog.ReadingTime;
@@ -77,6 +77,9 @@ public sealed partial class SettingRow : IDisposable
     // Where the keyboard goes once the browser shows it
     private readonly DeferredFocus _focus = new();
 
+    // The row, which the focus moves within: somebody who has left it keeps the focus
+    private ElementReference _row;
+
     [Inject]
     private ISettingsEditor Editor { get; set; } = null!;
 
@@ -125,6 +128,8 @@ public sealed partial class SettingRow : IDisposable
     private RenderWatch<ShownRow> Shown => field ??= new(Services, HasShown, ReadingTime);
 
     private SecretKeeper Keeper => field ??= new(JS);
+
+    private FocusModule FocusOf => field ??= new(JS);
 
     // Something newer is on its way to the browser: the state itself, or the warning beside a draft
     private bool IsAhead => State.Version > (_elsewhere ? Math.Min(_shownVersion, _baseVersion) : _shownVersion);
@@ -231,7 +236,7 @@ public sealed partial class SettingRow : IDisposable
         _draft = "";
         Begin();
         _savedVersion = null;
-        _focus.Ask(() => _input?.FocusAsync() ?? ValueTask.CompletedTask);
+        _focus.Ask(() => MoveFocusAsync(_input?.Element));
     }
 
     private Task CancelAsync()
@@ -413,7 +418,7 @@ public sealed partial class SettingRow : IDisposable
     }
 
     // The button in the dialog that made the secret is gone
-    private Task FocusRotateAsync() => _rotate?.FocusAsync().AsTask() ?? Task.CompletedTask;
+    private Task FocusRotateAsync() => MoveFocusAsync(_rotate?.Element).AsTask();
 
     private void Discard()
     {
@@ -425,16 +430,22 @@ public sealed partial class SettingRow : IDisposable
 
     // Saving removes the focused button; a removed control keeps its reference, so the kind says what is shown
     private ValueTask FocusControl() =>
-        Definition switch
+        MoveFocusAsync(Definition switch
         {
-            { IsSecret: true } when !_replacing => _replace?.FocusAsync() ?? ValueTask.CompletedTask,
-            { Kind: SettingKind.List } => _textarea?.FocusAsync() ?? ValueTask.CompletedTask,
-            { Kind: SettingKind.Choice } => _select?.FocusAsync() ?? ValueTask.CompletedTask,
-            { Kind: SettingKind.Switch } => ValueTask.CompletedTask,
-            _ => _input?.FocusAsync() ?? ValueTask.CompletedTask
-        };
+            { IsSecret: true } when !_replacing => _replace?.Element,
+            { Kind: SettingKind.List } => _textarea?.Element,
+            { Kind: SettingKind.Choice } => _select?.Element,
+            { Kind: SettingKind.Switch } => null,
+            _ => _input?.Element
+        });
 
-    public void Dispose() => Shown.Dispose();
+    private ValueTask MoveFocusAsync(ElementReference? target) => FocusOf.FocusFromAsync(_row, target);
+
+    public async ValueTask DisposeAsync()
+    {
+        Shown.Dispose();
+        await FocusOf.DisposeAsync();
+    }
 
     private static string? InputModeOf(SettingKind kind) =>
         kind switch

@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
+using Flint.Components.Ui.Primitives;
 using Flint.Features.Searching;
 using Flint.Features.Settings;
 using Flint.Features.Settings.Pages;
@@ -29,8 +30,12 @@ public class SettingRowTests : ComponentTestBase
 
     private readonly StubSettingsEditor _editor = new() { Rotates = true };
 
+    private readonly BunitJSModuleInterop _focus;
+
     public SettingRowTests()
     {
+        _focus = JSInterop.SetupModule(FocusModule.ModulePath);
+        _focus.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton<ISettingsEditor>(_editor);
         Services.AddSingleton<TimeProvider>(new FakeTimeProvider());
         Services.AddSingleton<ToastService>();
@@ -180,7 +185,7 @@ public class SettingRowTests : ComponentTestBase
         await cut.FindAll("dialog")[^1].TriggerEventAsync("onclose", EventArgs.Empty);
 
         // Assert
-        ((ElementReference)JSInterop.FocusCalls[^1].Arguments[0]!).Id.Should().Be(opener);
+        FocusMoves[^1].Should().Be(opener);
     }
 
     [Fact]
@@ -211,18 +216,18 @@ public class SettingRowTests : ComponentTestBase
         await ClickAsync(cut, "Replace");
         cut.Find("input").Input("fake-secret");
         var field = cut.FindComponent<Input>().ReferenceId;
-        var before = JSInterop.FocusCalls.Count;
+        var before = FocusMoves.Length;
         var saving = cut.Find("form").SubmitAsync();
 
         // Act
         cut.Render(parameters => parameters.Add(row => row.SectionVersion, 1));
-        var meanwhile = JSInterop.FocusCalls.Count - before;
+        var meanwhile = FocusMoves.Length - before;
         reread.SetResult();
         await saving;
 
         // Assert
         meanwhile.Should().Be(0);
-        JSInterop.Assert.LastFocusOn(field);
+        FocusMoves[^1].Should().Be(field);
     }
 
     [Fact]
@@ -233,14 +238,35 @@ public class SettingRowTests : ComponentTestBase
         await ClickAsync(cut, "Replace");
         cut.Find("input").Input("fake-secret");
         var field = cut.FindComponent<Input>().ReferenceId;
+        var before = FocusMoves.Length;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        FocusMoves.Should().HaveCount(before + 1);
+        FocusMoves[^1].Should().Be(field);
+    }
+
+    // The script leaves a focus alone that is outside the row, so every move names its row
+    [Fact]
+    public async Task Given_A_Save_The_Focus_Is_Moved_Only_From_The_Row()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Saved));
+        var cut = RenderSecretRow();
+        var row = cut.Find(".setting-row").GetAttribute("blazor:elementReference");
+        await ClickAsync(cut, "Replace");
+        cut.Find("input").Input("fake-secret");
         var before = JSInterop.FocusCalls.Count;
 
         // Act
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        JSInterop.FocusCalls.Should().HaveCount(before + 1);
-        JSInterop.Assert.LastFocusOn(field);
+        JSInterop.FocusCalls.Should().HaveCount(before);
+        var home = (ElementReference)_focus.Invocations["focusFrom"][^1].Arguments[0]!;
+        home.Id.Should().Be(row);
     }
 
     [Fact]
@@ -401,6 +427,10 @@ public class SettingRowTests : ComponentTestBase
         // Assert
         cut.FindAll(".setting-test").Should().BeEmpty();
     }
+
+    // What the script was asked to focus, whether or not the browser let it
+    private string[] FocusMoves =>
+        [.. _focus.Invocations["focusFrom"].Select(call => ((ElementReference)call.Arguments[1]!).Id)];
 
     private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>
         cut.FindComponent<NavigationLock>().Instance.ConfirmExternalNavigation;

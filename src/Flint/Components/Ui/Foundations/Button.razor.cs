@@ -65,6 +65,9 @@ public partial class Button
     /// <summary>Moves focus to the button or link; before its first render it does nothing.</summary>
     public ValueTask FocusAsync() => _element.FocusIfRenderedAsync();
 
+    // For a focus that a script moves
+    internal ElementReference Element => _element;
+
     protected override void OnAfterRender(bool firstRender) => _gate.RenderShown();
 
     private Task HandleClickAsync(MouseEventArgs args)

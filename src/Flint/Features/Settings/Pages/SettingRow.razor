@@ -4,7 +4,7 @@
     _focus.RenderBegins();
     Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead && !_pending);
 }
-<div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
+<div @ref="_row" class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
     <Form OnSubmit="SaveAsync" novalidate>
     <div class="setting-form">
         <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"

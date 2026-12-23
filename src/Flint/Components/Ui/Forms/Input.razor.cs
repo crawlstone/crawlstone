@@ -26,4 +26,7 @@ public partial class Input
     /// nothing, so a page calls it once the render that shows the field is done.
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
+
+    // For a focus that a script moves
+    internal ElementReference Element => _control;
 }

@@ -127,6 +127,9 @@ public partial class Select<TValue> : IAsyncDisposable
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
 
+    // For a focus that a script moves
+    internal ElementReference Element => _control;
+
     protected override void OnParametersSet()
     {
         if (IsDisabled) Close();
