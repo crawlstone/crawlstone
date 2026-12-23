@@ -1,4 +1,3 @@
-using Crawlstone.Infrastructure.Hosting;
 using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 using Crawlstone.Tests.Infrastructure.Hosting.Support;
 using Microsoft.AspNetCore.Hosting;
@@ -44,22 +43,34 @@ public class WrongSettingTests : UnitTestBase
     [InlineData("Logging:LogLevel:Default", "Warn", "Warning")]
     [InlineData("CHROME_PATH", "/nowhere/chrome", "CHROME_PATH")]
     [InlineData("Crawlstone:Browser:Sandbox", "yes", "auto, on or off")]
-    [InlineData("Crawlstone:Jobs:Workers", "0", "Pages at once")]
     [InlineData("Crawlstone:Jobs:Workers", "many", "Crawlstone:Jobs:Workers")]
     public async Task Given_A_Wrong_Setting_The_Start_Stops_And_Names_It(string setting, string value, string advice)
     {
-        // Arrange
-        await using var factory = new FailingStartFactory()
-            .WithWebHostBuilder(builder => Configure(builder, setting, value));
-
         // Act
-        var failure = Record.Exception(() => factory.Server);
-        var reason = failure is null ? "" : StartFailure.ReasonOf(failure);
+        var reason = await FailStartAsync(setting, value);
 
         // Assert
         reason.Should().Contain(NameOf(setting));
         reason.Should().Contain(advice);
         reason.Should().NotContain("of-it");
+    }
+
+    [Fact]
+    public async Task Given_A_Runtime_Setting_Out_Of_Range_The_Start_Stops_And_Tells_Its_Label()
+    {
+        // Act
+        var reason = await FailStartAsync("Crawlstone:Jobs:Workers", "0");
+
+        // Assert
+        reason.Should().Contain("Pages at once");
+    }
+
+    private static async Task<string> FailStartAsync(string setting, string value)
+    {
+        await using var factory = new FailingStartFactory()
+            .WithWebHostBuilder(builder => Configure(builder, setting, value));
+
+        return Record.Exception(() => factory.Server)?.ToString() ?? "";
     }
 
     // A list and a certificate are named as a whole

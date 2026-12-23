@@ -19,8 +19,6 @@
   does `blazor.web.js` for a `.razor` file, is missing in the image and nowhere else: name it in the project file.
 - The binder takes `30` for 30 days. A bootstrap setting is read and checked by hand, throws or fails its validation
   with the setting's name and what to write, and gets its row in `WrongSettingTests`.
-- The log's `Crawlstone did not start.` comes from `CrawlstoneStart`, which the tests' hosts pass by (`HostStart`): they
-  start through JasperFx and hand their exceptions to the test.
 - The settings read their secrets in `StartingAsync`, before any service starts. What has to come before that, as
   `KeyRingRotation` does, is a lifecycle service registered ahead of the features.
 - A tab whose circuit ends connects again at once, and the port stays open while requests and jobs end. So

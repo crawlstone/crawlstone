@@ -75,12 +75,12 @@ Run one `crawlstone` only: limits per key count per instance.
 6. **Ports.** The compose file also opens 8080, 5432 and 8888 on the server's loopback interface alone. When one is
    taken, set `CRAWLSTONE_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
 
-A missing or wrong setting stops the start. A line of the log then begins with `Crawlstone did not start.`, names the
-setting and says what to write. It writes the name as `Crawlstone:Section:Setting`; in the environment that is
-`Crawlstone__Section__Setting`.
+A missing or wrong setting stops the start. The reason in the log names the setting and says what to write. It
+writes the name as `Crawlstone:Section:Setting`; in the environment that is `Crawlstone__Section__Setting`. A setting
+of the dashboard may be named by its label there.
 
 ```bash
-docker logs <crawlstone container> 2>&1 | grep 'did not start' | tail -1
+docker logs <crawlstone container> 2>&1 | grep -E 'Hosting failed to start|Unhandled exception' | tail -1
 ```
 
 ### Without Dokploy
@@ -209,8 +209,9 @@ that something was ended.
 - **`/health/ready`** also needs Postgres and the loaded settings. Point your monitoring here, by the status code:
   `Degraded` comes with 200 too and only says that Chrome has no sandbox. Each such call also logs a warning. SearXNG
   and proxies are not part of it: without them the rest of Crawlstone works.
-- **Logs** go to the console, never with keys or secrets. In production each line is JSON, but for the commands of
-  this guide that start a second Crawlstone, such as `db-patch`. Docker keeps the last 100 MB of each container.
+- **Logs** go to the console, never with keys or secrets. In production each line is JSON, but for what JasperFx
+  and .NET print themselves: the search for commands at each start, a failed start, and commands such as `db-patch`.
+  Docker keeps the last 100 MB of each container.
 - **Traces, metrics and logs** go to `OTEL_EXPORTER_OTLP_ENDPOINT` when it is set. None of them
   names a site or an address: the request log in the dashboard has those, by the request's id. When the
   collector doesn't answer, Crawlstone works on and warns once an hour.
@@ -335,7 +336,7 @@ their pages. Postgres reuses the space of deleted rows and doesn't give it back 
 
 | You see | Do |
 |---|---|
-| The container starts again and again | `docker logs <crawlstone container> 2>&1 \| grep 'did not start' \| tail -1` says why: mostly a setting |
+| The container starts again and again | `docker logs <crawlstone container> 2>&1 \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1` says why: mostly a setting |
 | Sign-in ends in an error, or Authentik says the redirect URI is wrong and shows `http://` | `Crawlstone__ForwardedHeaders__KnownNetworks__0` doesn't name Traefik's network |
 | Signed in, but "no access" | the person is not in `crawlstone-admins`, or the provider leaves out the groups; sign in again after a change |
 | "Sign-in failed" after Authentik asked for the password | the log says why. `invalid_client`: the client secret is wrong. Something about the issuer: the authority isn't the one the provider shows |

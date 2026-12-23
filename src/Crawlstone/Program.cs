@@ -1,14 +1,13 @@
 using Crawlstone.Features;
 using Crawlstone.Infrastructure.Hosting;
+using JasperFx;
 
-return await CrawlstoneStart.RunAsync(args, static args =>
-{
-    var builder = WebApplication.CreateBuilder(args);
-    builder.AddCrawlstoneInfrastructure();
-    builder.Services.AddFeatures();
+var builder = WebApplication.CreateBuilder(args);
+builder.AddCrawlstoneInfrastructure();
+builder.Services.AddFeatures();
 
-    var app = builder.Build();
-    app.MapCrawlstoneInfrastructure();
-    app.MapFeatures();
-    return app;
-});
+var app = builder.Build();
+app.MapCrawlstoneInfrastructure();
+app.MapFeatures();
+
+return await app.RunJasperFxCommands(args);
