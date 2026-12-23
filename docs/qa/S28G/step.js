@@ -9,7 +9,7 @@ const nav = (page, name) => page.getByRole("navigation", { name: "Main" }).getBy
         q.state.delay = delay;
         const page = await q.open(browser, "/jobs");
         const rest = () => page.waitForTimeout(8 * delay + 1500);
-        const count = { whole: 0, focusKept: 0, step: 0, headingOnArrival: 0, deep: 0, back: 0, again: 0, late: 0 };
+        const count = { whole: 0, focusKept: 0, step: 0, headingOnArrival: 0, back: 0, again: 0 };
         const lost = [];
         for (let i = 0; i < tries; i++) {
             const search = page.getByRole("searchbox", { name: "Search all settings" });
