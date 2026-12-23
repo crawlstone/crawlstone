@@ -1,6 +1,7 @@
 @using Flint.Infrastructure.Settings
 
 @{
+    _focus.RenderBegins();
     Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead && !_pending);
 }
 <div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">

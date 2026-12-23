@@ -1,6 +1,7 @@
 using Flint.Components.Secrets;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
+using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
@@ -70,8 +71,8 @@ public sealed partial class SettingRow : IDisposable
 
     private string? _error;
 
-    // Where the keyboard goes once the next render shows it
-    private Func<ValueTask>? _focus;
+    // Where the keyboard goes once the browser shows it
+    private readonly DeferredFocus _focus = new();
 
     [Inject]
     private ISettingsEditor Editor { get; set; } = null!;
@@ -174,7 +175,11 @@ public sealed partial class SettingRow : IDisposable
         _elsewhere = true;
     }
 
-    protected override void OnAfterRender(bool firstRender) => Shown.RenderShown();
+    protected override void OnAfterRender(bool firstRender)
+    {
+        Shown.RenderShown();
+        _focus.RenderShown();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -185,11 +190,7 @@ public sealed partial class SettingRow : IDisposable
         }
 
         // A field takes no focus while it saves and is disabled
-        if (!_pending && _focus is { } focus)
-        {
-            _focus = null;
-            await focus();
-        }
+        if (!_pending) await _focus.ApplyAsync();
     }
 
     private void HasShown(ShownRow row)
@@ -222,13 +223,13 @@ public sealed partial class SettingRow : IDisposable
         _draft = "";
         Begin();
         _savedVersion = null;
-        _focus = () => _input?.FocusAsync() ?? ValueTask.CompletedTask;
+        _focus.Ask(() => _input?.FocusAsync() ?? ValueTask.CompletedTask);
     }
 
     private Task CancelAsync()
     {
         Discard();
-        _focus = FocusControl;
+        _focus.Ask(FocusControl);
 
         return Task.CompletedTask;
     }
@@ -295,7 +296,6 @@ public sealed partial class SettingRow : IDisposable
             var isConflict = result.Outcome is SettingOutcome.Conflict;
             if (!isConflict) Took(result);
 
-            _focus = FocusControl;
             await Changed.InvokeAsync();
 
             // Told together with what it is now, and only once it can be saved over
@@ -306,11 +306,12 @@ public sealed partial class SettingRow : IDisposable
             // The exception's type alone: a message could quote the value, which may be a secret
             Logger.LogWarning("Saving {Setting} failed with {Exception}", Path, exception.GetType().Name);
             _error = "Couldn't save. Try again.";
-            _focus = FocusControl;
         }
         finally
         {
             _pending = false;
+            // Only a render from here on shows the control enabled
+            _focus.Ask(FocusControl);
         }
     }
 
