@@ -421,6 +421,7 @@ for one that is not in that list.
 | 58 | A page whose answer breaks off halfway | an error (502), as over HTTP | code |
 | 60 | A dashboard tab whose line was away for minutes | is loaded anew; with typed text in a dialog it waits for a reload | code |
 | 61 | With two instances, a key changed on one shows on the other's open page only at its next request | left so, one instance is planned | code |
+| 62 | A page whose tab ends because the memory ran out | fails with a clear error and is not tried again; ask for it again, or give the container more memory | code |
 | — | Proxy lines whose login could be an address | refused at the import | write them as `http://user:password@host:port` |
 | — | Callers without a key | have no limit, each wrong key costs a query | Traefik's rate limit |
 | — | Wikipedia in SearXNG | left out, since it wants a contact address | `deploy/searxng/settings.yml` |
@@ -437,7 +438,7 @@ for one that is not in that list.
 | Brave and Serper with a key | recorded answers; Brave refused a made-up key as it should. Serper was never asked at all | step 7 |
 | Outreach itself | 30 SDK releases with a program that calls as it might | the switch above |
 | A webhook to a receiver on the internet with a trusted certificate | receivers of our own | the first job with one |
-| Chrome's memory in the built image, one process per origin | pending: the measurement | S29 |
+| Chrome's memory in the built image, one process per origin | in 4 GB, 4 pages of 20 heavy frames at once (3.8 GB); a page of 100 such frames never fits (`docs/operations.md`) | watch the memory in the first weeks, owner call 62 |
 | Weeks of running, and more load | 300 scrapes at once: 216 answered, 84 were told to wait (429). No test over many hours | watch the memory in the first weeks |
 | Browsers other than Chrome, screen readers | keyboard and an automatic check (axe) | you, now and then |
 
@@ -447,12 +448,12 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 
 | # | Point | State | Evidence |
 |---|---|---|---|
-| 1 | Everything of the brief's §2 works through both APIs | done, pending: the last live smoke | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`. Pending: S29 |
+| 1 | Everything of the brief's §2 works through both APIs | done | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`; once more in `ledger/reports/S29.md` |
 | 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Flint.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
 | 3 | Build and format clean, three green suites in a row | pending: three green suites on the last commit (S28) | the whole suite once: 7,371 tests, 0 failed, `ledger/reports/S28F.md` |
 | 4 | Every page passed the UX check | done, pending: F34 | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/S28G/README.md` |
 | 5 | The security tests pass | done | `src/Flint.Tests/Security/`, `ledger/reports/S28A.md` |
-| 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done, pending: image memory | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md` |
-| 7 | The live test ran against real sites | done, pending: the live smoke of S29 | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md` |
+| 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md`; memory in `ledger/reports/S29.md` |
+| 7 | The live test ran against real sites | done | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md`; 20 more: `docs/qa/live/S29-sites.md` |
 | 8 | Every finding is fixed or ruled on, every owner call is listed | pending: F33, F34 | `ledger/decisions.md`; owner calls above and in `ledger/owner-calls.md` |
 | 9 | This handover with the steps to production and to Outreach | done | this file |

@@ -32,6 +32,9 @@ orchestrator may add it and records that in `ledger/decisions.md`.
 - **Loading:** a half-written Next.js page whose data are strings within strings would pass as whole. A `defer` script
   that never comes holds a page for half of the time. A page that leaves in the moment it is read can carry the status
   of the one before. A page that comes home late from another site can have too little time for a long `wait` (408).
+- **Memory:** a page whose tab the kernel ends for memory fails and is not tried again, in a job neither.
+- **Live sites:** excalidraw.com came back empty with a warning in 2 of 3 tries in the image; golem.de and
+  derstandard.at give their consent page with a warning.
 - **Actions:** Chrome can send a form or a script's `fetch` POST again when a connection breaks. A timeout names no
   attempts.
 - **Map and search:** titles of a map are the first link's text, cached pages give none. A hit's `9/1/2025` reads as

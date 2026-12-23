@@ -1366,3 +1366,10 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
   network cut (70 §10), so that run isn't extra. S29's product fixes land before the gate.
 - **One reviewer** reads F33 and F34 together. The UX look at F34 covers only the three flows it changed.
 - **No more fix rounds for low findings.** High and medium ones are fixed. Low ones go as known limits into `docs/plan/99-roadmap.md` with their reason.
+
+## S29 landed (2026-12-23)
+
+- **S29-1, medium, left as it is: an exception to D137, owner call 62.** A tab ended for memory fails its page at once. The failure is told, the guide says so, the client can ask again; a
+  second try would load the page that ate the memory once more, and mustn't repeat actions. Roadmap, "Known limits".
+- S29-2, S29-3, S29-4, low: known limits. `tools/qa/offline-suite.sh` is the gate's third run. One early run of it had 89 "Process exited" beside another builder's Chrome, cause not
+  found: the gate runs alone, and a repeat of it there is a finding, not a flake.
