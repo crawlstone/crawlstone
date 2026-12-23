@@ -21,10 +21,16 @@ internal sealed class PageVisit
     // A page that keeps on going to the next one is taken where it is
     private const int MostMoves = 3;
 
+    // The first one, and those at once behind it
+    private const int MostRefreshes = 1 + RefreshesAtOnce.Most;
+
     private const string LedElsewhere = $"The address led to another site, so no action ran. {ActionBounds.Advice}";
 
     private const string LeftForNothing =
         "The page was on its way to another address, which did not answer in time. This is the page before it.";
+
+    private static readonly string KeepsRefreshing =
+        $"The page kept refreshing at once, {RefreshesAtOnce.Most} times and more, so its content may be missing.";
 
     // Chrome shows it in a viewer, unlike Playwright's headless shell, which downloads it
     private const string Pdf = "application/pdf";
@@ -147,19 +153,24 @@ internal sealed class PageVisit
         {
             var page = await ReadAsync(cancellationToken);
             if (_recall.HasCutShort) return page with { IsUnfinished = true };
-            if (!_recall.HasStopped) return page;
+            if (_recall.HasStopped) return Unfinished(page, LeftForNothing);
 
-            return page with
-            {
-                IsUnfinished = true,
-                Warnings = [.. page.Warnings, LeftForNothing]
-            };
+            return _way.IsEndless
+                ? Unfinished(page, KeepsRefreshing)
+                : page;
         }
         finally
         {
             await reading.CancelAsync();
         }
     }
+
+    private static FetchedPage Unfinished(FetchedPage page, string warning) =>
+        page with
+        {
+            IsUnfinished = true,
+            Warnings = [.. page.Warnings, warning]
+        };
 
     private async Task<FetchedPage> ReadAsync(CancellationToken cancellationToken)
     {
@@ -168,8 +179,7 @@ internal sealed class PageVisit
 
         await _scripts.WaitForElementsAsync();
         await EnsureNoViewerAsync(Arrived());
-        var hasSettled = await SettleAsync(cancellationToken);
-        if (await _refresh.FollowAsync(Arrived(), cancellationToken)) hasSettled = await SettleAsync(cancellationToken);
+        var hasSettled = await SettleAtLastAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
         var isFilled = await FillAsync(hasSettled, cancellationToken);
 
@@ -211,6 +221,20 @@ internal sealed class PageVisit
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
+    }
+
+    // Each page the one before it makes room for has the time of any page
+    private async Task<bool> SettleAtLastAsync(CancellationToken cancellationToken)
+    {
+        var hasSettled = await SettleAsync(cancellationToken);
+
+        for (var refreshes = 0; refreshes < MostRefreshes; refreshes++)
+        {
+            if (!await _refresh.FollowAsync(Arrived(), cancellationToken)) break;
+            hasSettled = await SettleAsync(cancellationToken);
+        }
+
+        return hasSettled;
     }
 
     // What they type was meant for the site the caller named
@@ -277,6 +301,7 @@ internal sealed class PageVisit
             if (!IsHtml(response)) return (response, null);
 
             await EnsureNoViewerAsync(response);
+            await _refresh.LookAsync(response);
             var html = await ReadHtmlAsync();
             if (!HasGoneOn || moves == MostMoves) return (response, html);
         }

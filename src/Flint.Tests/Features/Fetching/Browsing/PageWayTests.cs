@@ -97,6 +97,65 @@ public class PageWayTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_Five_Refreshes_At_Once_In_A_Row_The_Sixth_Is_One_Too_Many()
+    {
+        // Act
+        var answers = RefreshInTurn(6);
+
+        // Assert
+        _way.IsEndless.Should().BeTrue();
+        answers.Should().Equal(true, true, true, true, true, false);
+    }
+
+    [Fact]
+    public void Given_A_Refresh_One_Too_Many_The_Next_Page_Is_Not_Endless()
+    {
+        // Arrange
+        RefreshInTurn(6);
+
+        // Act
+        Go("next", Home);
+
+        // Assert
+        _way.IsEndless.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Given_Another_Page_The_Refreshes_Count_Anew_Only_Behind_An_Action(bool isLed)
+    {
+        // Arrange
+        RefreshInTurn(5);
+        _way.Listen();
+        if (isLed) _way.Lead(Third.AbsoluteUri);
+        Go("next", Third);
+
+        // Act
+        var answers = RefreshInTurn(1);
+
+        // Assert
+        answers.Should().Equal(isLed);
+    }
+
+    [Fact]
+    public void Given_Too_Many_Refreshes_The_Way_Of_An_Action_To_The_Same_Address_Is_Free()
+    {
+        // Arrange
+        RefreshInTurn(5);
+        _way.RefreshAtOnce(Home.AbsoluteUri);
+        _way.Listen();
+        _way.Lead(Home.AbsoluteUri);
+
+        // Act
+        var mayAsk = _way.MayAskFor(Home);
+
+        // Assert
+        mayAsk.Should().BeTrue();
+        _way.IsEndless.Should().BeFalse();
+    }
+
+    [Fact]
     public void Given_A_Way_That_Brought_Nothing_The_Page_Is_At_Home()
     {
         // Arrange
@@ -267,5 +326,21 @@ public class PageWayTests : UnitTestBase
     {
         _way.Begin(trip, url);
         return _way.TryLeave(trip, url, out _);
+    }
+
+    // Home and the third site in turn, since their addresses don't matter
+    private List<bool> RefreshInTurn(int times)
+    {
+        var answers = new List<bool>();
+
+        for (var turn = 1; turn <= times; turn++)
+        {
+            var next = turn % 2 == 0 ? Home : Third;
+            _way.RefreshAtOnce(next.AbsoluteUri);
+            answers.Add(_way.MayAskFor(next));
+            if (answers[^1]) Go($"refresh {turn}", next);
+        }
+
+        return answers;
     }
 }

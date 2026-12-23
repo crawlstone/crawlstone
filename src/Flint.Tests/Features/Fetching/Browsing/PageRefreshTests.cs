@@ -237,25 +237,6 @@ public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Article);
     }
 
-    [Theory]
-    [InlineData("0")]
-    [InlineData("0;url=")]
-    [InlineData("0;url=/")]
-    public async Task Given_A_Page_That_Brings_Itself_Again_For_Ever_It_Is_Read_All_The_Same(string content)
-    {
-        // Arrange
-        var host = Site.NewHost()
-            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='{content}'>{Pages.Page}"));
-
-        // Act
-        var page = await LoadAsync(PageAt(host.Url("/")));
-
-        // Assert
-        page.IsUnfinished.Should().BeFalse();
-        TextOf(page).Should().Contain(Pages.Title);
-        host.Paths.Should().Equal("/robots.txt", "/", "/");
-    }
-
     // As one that says "please wait" until its site has done the work
     [Fact]
     public async Task Given_A_Page_That_Asks_Its_Site_Every_Second_The_Awaited_Element_Comes()
@@ -275,26 +256,6 @@ public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
 
         // Act
         var page = await LoadAsync(request);
-
-        // Assert
-        TextOf(page).Should().Contain(Pages.Title);
-    }
-
-    [Fact]
-    public async Task Given_A_Page_That_Brings_Itself_Again_With_A_Cookie_The_Second_One_Is_Read()
-    {
-        // Arrange
-        var host = Site.NewHost().Answer("/", context =>
-        {
-            var isKnown = context.Request.Cookies.ContainsKey("seen");
-            context.Response.Cookies.Append("seen", "1");
-            var html = isKnown ? Pages.Page : "<meta http-equiv=refresh content='0'>";
-
-            return SiteAnswers.Html(html)(context);
-        });
-
-        // Act
-        var page = await LoadAsync(PageAt(host.Url("/")));
 
         // Assert
         TextOf(page).Should().Contain(Pages.Title);

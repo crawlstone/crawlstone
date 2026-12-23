@@ -30,10 +30,10 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 
     private int? _firstRefresh;
 
-    // Where a refresh at once goes, until Chrome asks for it
+    // Where the refresh at once goes, until Chrome asks for it
     private Uri? _refresh;
 
-    private bool _hasReloaded;
+    private readonly RefreshesAtOnce _refreshes = new();
 
     // The last one, whatever keeps the page where it is
     private PageHold? _hold;
@@ -62,6 +62,24 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         get
         {
             lock (_changing) return _firstRefresh;
+        }
+    }
+
+    /// <summary>Whether the page that is there has refreshed at once, whatever became of it.</summary>
+    public bool HasRefreshedAtOnce
+    {
+        get
+        {
+            lock (_changing) return _refreshes.Last == _arrivals;
+        }
+    }
+
+    /// <summary>Whether the page that is there refreshed at once once too often and was made to stay.</summary>
+    public bool IsEndless
+    {
+        get
+        {
+            lock (_changing) return _refreshes.Ended == _arrivals;
         }
     }
 
@@ -231,21 +249,17 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     }
 
     /// <summary>
-    /// Ends the refreshes at once that bring the page that is there again: the second one may differ by a cookie, those
-    /// after it would come for ever. False when Chrome asks for the address for another reason.
+    /// Whether Chrome may ask for the address. Not for that of a refresh at once behind too many others since the last
+    /// page an action led to.
     /// </summary>
-    public bool TryEndCircle(Uri url)
+    public bool MayAskFor(Uri url)
     {
         lock (_changing)
         {
             var isRefresh = _refresh is not null && IsSame(_refresh, url) && !_led.Exists(led => IsSame(led, url));
             _refresh = null;
-            if (!isRefresh || _shown is null || !IsSame(_shown, url)) return false;
 
-            var isAgain = _hasReloaded;
-            _hasReloaded = true;
-
-            return isAgain;
+            return !isRefresh || _refreshes.TryFollow(_arrivals);
         }
     }
 
@@ -279,6 +293,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
             _trips.RemoveRange(0, trip is null ? 0 : _trips.IndexOf(trip) + 1);
             _shown = url;
             _arrivals++;
+            if (trip is { IsLed: true }) _refreshes.Restart();
 
             if (_home.Covers(url))
             {

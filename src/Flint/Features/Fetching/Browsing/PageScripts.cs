@@ -12,7 +12,7 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
     private const string World = "flint";
 
     // A page that keeps on navigating is taken where it is, or not at all
-    private const int Attempts = 5;
+    private const int Attempts = 2 * RefreshesAtOnce.Most;
 
     // No event tells of a page that stops itself or is written anew. What actions took early is waited for behind them
     private const string Elements =

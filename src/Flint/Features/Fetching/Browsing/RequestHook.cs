@@ -107,7 +107,7 @@ internal sealed class RequestHook
                 return;
             }
 
-            if (IsPageItself(paused) && _way.TryEndCircle(url))
+            if (IsPageItself(paused) && !_way.MayAskFor(url))
             {
                 await RefuseAsync(id, StaysWhereItIs);
                 return;
