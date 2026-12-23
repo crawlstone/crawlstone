@@ -7,16 +7,39 @@ export function timeZone() {
 const typing = "main :is(textarea, select, [contenteditable], "
     + "input:not([type=checkbox], [type=radio], [type=button], [type=submit]))";
 
+// Ends the wait for the dialog that kept the heading from taking the focus
+let stopWaiting = () => {};
+
 // The heading of the page just arrived at, so that a screen reader says it. Over a slow line this comes after the page
-// shows: whoever is typing in it by then keeps the focus, and every letter
+// shows: whoever is typing in it by then keeps the focus, and every letter. A page arrived at with a dialog is inert,
+// so there the heading has its turn once the dialog is closed, if nothing else holds the focus then
 export function focusHeading() {
-    if (document.activeElement?.matches(typing)) return;
+    stopWaiting();
 
     const heading = document.querySelector("h1");
     if (!heading) return;
 
     if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    if (document.querySelector("dialog:modal")) focusOnceClosed(heading);
+    else if (!document.activeElement?.matches(typing)) heading.focus({ preventScroll: true });
+}
+
+function focusOnceClosed(heading) {
+    const closed = () => {
+        if (document.querySelector("dialog:modal")) return;
+
+        stopWaiting();
+        if (heading.isConnected && isFree(heading)) heading.focus({ preventScroll: true });
+    };
+
+    stopWaiting = () => document.removeEventListener("close", closed, true);
+    document.addEventListener("close", closed, true);
+}
+
+// Nobody holds the focus: it is on an ancestor, as the body is, or still on a control of a dialog that just closed
+function isFree(element) {
+    const active = document.activeElement;
+    return !active || active.contains(element) || active.closest("dialog:not([open])") !== null;
 }
 
 // Focus falls to the body when what has it is taken out of the page: a virtualized row, a button that did its work.
