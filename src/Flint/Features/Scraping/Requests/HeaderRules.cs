@@ -9,6 +9,8 @@ internal static class HeaderRules
 
     private const int MaxBytes = 8 * 1_024;
 
+    private const int MaxQuoted = 50;
+
     // They describe the connection, which is Flint's
     private static readonly HashSet<string> Reserved =
         new(["Host", "Content-Length", "Connection", "Transfer-Encoding"], StringComparer.OrdinalIgnoreCase);
@@ -17,18 +19,33 @@ internal static class HeaderRules
     private static readonly SearchValues<char> NameCharacters =
         SearchValues.Create("!#$%&'*+-.^_`|~0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
-    // Never quotes a value, which may be the caller's secret
+    // Names the header, and never quotes a value, which may be the caller's secret
     public static string? ProblemOf(IReadOnlyDictionary<string, string> headers)
     {
         if (headers.Count > MaxHeaders) return $"There can be up to {MaxHeaders} headers.";
-        if (!headers.Keys.All(IsName)) return "A header name holds a character it can't have.";
+        if (headers.Keys.FirstOrDefault(name => !IsName(name)) is { } broken) return ProblemOfName(broken);
         if (headers.Keys.FirstOrDefault(IsReserved) is { } reserved) return $"Flint sets `{reserved}` itself.";
-        if (!headers.Values.All(IsValue))
-            return "A header value can't be null, and it can hold ASCII only, without a line break or a tab.";
+        if (headers.Keys.FirstOrDefault(name => !IsValue(headers[name])) is { } name)
+            return $"The value of the header `{Quoted(name)}` can't be null, and it can hold ASCII only, without a "
+                + "line break or a tab.";
 
         return headers.Sum(SizeOf) > MaxBytes
             ? $"All headers together can have up to {MaxBytes / 1_024} KB."
             : null;
+    }
+
+    private static string ProblemOfName(string name) =>
+        Quoted(name) is { Length: > 0 } quoted
+            ? $"The header name `{quoted}` can't hold anything but ASCII letters, digits and signs such as `-`."
+            : "A header needs a name of ASCII letters, digits and signs such as `-`.";
+
+    // A whole line in the place of the name brings its value along, behind a colon or a space
+    private static string Quoted(string name)
+    {
+        var end = name.AsSpan().IndexOfAny(": =\r\n\t");
+        var quoted = end < 0 ? name : name[..end];
+
+        return quoted[..Math.Min(quoted.Length, MaxQuoted)];
     }
 
     private static bool IsName(string name) => name.Length > 0 && !name.AsSpan().ContainsAnyExcept(NameCharacters);
