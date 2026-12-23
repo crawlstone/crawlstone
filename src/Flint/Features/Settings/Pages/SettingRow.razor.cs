@@ -66,6 +66,9 @@ public sealed partial class SettingRow : IDisposable
     // The version that holds the new secret: a higher one has replaced it
     private int? _rotatedVersion;
 
+    // Whether that change was a rotation, which its dialog told of, so the row says nothing
+    private bool _rotated;
+
     // The Save button's click was the second or later of a double click
     private bool _repeatedSave;
 
@@ -160,7 +163,7 @@ public sealed partial class SettingRow : IDisposable
     private string Outcome =>
         IsOvertaken
             ? $"{State.ChangedBy ?? "Someone"} changed it after you"
-            : _savedVersion is null
+            : _savedVersion is null || _rotated
                 ? ""
                 : "Saved";
 
@@ -334,6 +337,7 @@ public sealed partial class SettingRow : IDisposable
                 Discard();
                 if (result.SavedVersion is { } version) KnowOwn(version);
                 _savedVersion = result.SavedVersion ?? result.State.Version;
+                _rotated = false;
                 break;
         }
     }
@@ -384,7 +388,12 @@ public sealed partial class SettingRow : IDisposable
         var secret = await Editor.RotateAsync(Path, version, By, CancellationToken.None);
         _rotatedVersion = secret?.Version;
         _elsewhere = secret is null;
-        if (secret is not null) KnowOwn(secret.Version);
+        if (secret is not null)
+        {
+            KnowOwn(secret.Version);
+            _savedVersion = secret.Version;
+            _rotated = true;
+        }
 
         return secret?.Value;
     }

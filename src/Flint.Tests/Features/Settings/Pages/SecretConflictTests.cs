@@ -453,6 +453,20 @@ public class SecretConflictTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_An_Own_Rotation_That_Somebody_Replaced_The_Row_Says_So()
+    {
+        // Arrange
+        var cut = await RotateAsync();
+
+        // Act
+        Change(cut, Newer + 1);
+
+        // Assert
+        cut.Find("[role=status]").TextContent.Should().Be("Ben Moser changed it after you");
+        cut.Find(".setting-meta").TextContent.Should().NotContain("Changed");
+    }
+
+    [Fact]
     public async Task Given_A_Saved_Secret_An_Own_Rotation_Is_Not_Told_As_Somebody_Else_s()
     {
         // Arrange
