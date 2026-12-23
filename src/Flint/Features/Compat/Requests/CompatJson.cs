@@ -29,9 +29,9 @@ internal static class CompatJson
         }
         catch (JsonException exception)
         {
-            // The exception's own words quote what was sent
-            var field = Join(path, exception.Path);
-            throw CompatRefusals.Of(field, $"{CompatRefusals.Quote(field)} has a value Flint cannot read.", exception);
+            // The exception's own words quote what was sent, and its path the names in it
+            var field = SentNames.InPath(Join(path, exception.Path));
+            throw CompatRefusals.Of(field, $"`{field}` has a value Flint cannot read.", exception);
         }
     }
 
@@ -79,7 +79,7 @@ internal static class CompatJson
     }
 
     // `formats[1]` and `$.quality` are `formats[1].quality`
-    private static string Join(string path, string? inner) => $"{path}{inner?[1..]}".TrimStart('.');
+    private static string Join(string path, string? inner) => $"{path}{inner?[1..]}";
 
     private static JsonSerializerOptions Create()
     {

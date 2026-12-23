@@ -4,6 +4,7 @@ using Flint.Features.ApiKeys;
 using Flint.Features.Compat;
 using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
+using Flint.Tests.Features.Proxies.Support;
 using Flint.Tests.Features.Searching.Support;
 using Flint.Tests.Infrastructure.Errors.Support;
 using Flint.Tests.Testing.Http;
@@ -75,6 +76,23 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         warning.Should().Contain("`scrapeOptions.teleport`");
         warning.Should().NotContain("integration");
         warning.Should().NotContain("origin");
+    }
+
+    [Fact]
+    public async Task Given_A_Header_Line_As_A_Name_No_Log_Line_And_No_Span_Holds_Its_Secret()
+    {
+        // Arrange
+        using var spans = new SpanRecorder();
+        var headers = new Dictionary<string, int> { [$"Authorization: Bearer {Searching.Key}"] = 5 };
+        var scrapeOptions = new { formats = new[] { "markdown" }, headers };
+
+        // Act
+        await SearchAsync(new { query = Searching.Query, scrapeOptions }, 400);
+
+        // Assert
+        spans.Text.Should().NotContain(Searching.Key);
+        Fixture.Logs.Text.Should().Contain(PostCompatSearchEndpoint.Route);
+        Fixture.Logs.Text.Should().NotContain(Searching.Key);
     }
 
     [Theory]
