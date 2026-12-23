@@ -46,6 +46,28 @@ public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         host.Paths.Should().NotContain("/next");
     }
 
+    // Longer than such a page takes, shorter than a next one is waited for
+    [Theory]
+    [InlineData("0;url=#prices")]
+    [InlineData("0;url=tel:123")]
+    public async Task Given_A_Refresh_At_Once_That_Leads_To_No_Page_Nobody_Waits_For_One(string content)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"""
+            <meta http-equiv=refresh content="{content}"><h1 id=prices>{Pages.Title}</h1>{Pages.Article}
+            <script>setTimeout(() => navigator.sendBeacon('/late'), 7000)</script>
+            """));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        host.Paths.Should().NotContain("/late");
+        TextOf(page).Should().Contain(Pages.Title);
+    }
+
     [Fact]
     public async Task Given_A_Refresh_To_An_App_Its_Text_Has_The_Time_Of_Any_Page()
     {
