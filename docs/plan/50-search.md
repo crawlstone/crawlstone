@@ -17,7 +17,7 @@ public interface ISearchProvider
 }
 ```
 
-`ProviderQuery` is one source per call: `Text, Source, Count, Page, TimeRange, Country, Language, SafeSearch`. A
+`ProviderQuery` is one source per call: `Text, Source, Count, Page, TimeRange, Country, Language, Location, SafeSearch`. A
 provider maps it to its own parameters and reads its own response; nothing provider-specific leaves the adapter.
 `SearchProviderException(Kind, Reason: RateLimited | Unauthorized | Unavailable | Timeout | BadResponse)` is its only
 failure.
@@ -60,6 +60,7 @@ with the reasons. Zero hits without failures: 200 with empty lists.
 | Time range | `time_range` day, week, month, year | `freshness` | `tbs` |
 | Page size | the engine's, paged by `pageno` | `count` up to 20, `offset` | `num`, `page` |
 | Language, country | `language` as `de-AT` | `search_lang`, `country` | `hl`, `gl` |
+| `location` | ignored | ignored | passed on; refused with a 400, it is asked again without |
 | Notes | 200 with no hit and a filled `unresponsive_engines` is a **failure**; engine names it does not know are silently replaced by the defaults | adapter tested on recorded shapes from its docs | the same |
 
 Base addresses of Brave and Serper are constants with an override for tests. All three clients are named `HttpClient`s.
@@ -74,11 +75,10 @@ Request timeout 6 s. `80-ops.md` §2 has the service.
 
 ## 6. Compat mapping
 
-> **The code differs:** Serper gets the country of `location` alone (D111).
-
 - `sources` strings or objects; `limit` applies per source; `tbs` `qdr:h|d|w|m|y` and `cdr:1,cd_min,cd_max` map to
   `timeRange` (hour becomes day with a warning on SearXNG); `sbd:1` sorts by date where dates exist; `location` is
-  passed on to Serper and otherwise only used for its country.
+  passed on to Serper and otherwise only used for its country. A country gets the language
+  most of its sites use, with a warning where it has several. The native API has no `location`.
 - `categories`: `github` adds `site:github.com`; `pdf` adds `filetype:pdf`; `research` adds a fixed list of scholarly
   sites. Such hits carry `category`. Others give 400.
 - `scrapeOptions` absent, or with empty `formats`: no scraping. With them, hits carry the document fields next to

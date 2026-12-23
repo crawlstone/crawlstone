@@ -55,6 +55,8 @@ Rules that make this correct:
   10,000 pages never holds more than its window.
 - **Queue:** durable local queue `job-pages` with `Jobs:Workers` (default 8) parallel messages. Execution timeout of the
   handler: the page's scrape timeout plus 60 s.
+- **The model** is called outside a job's worker: a page that waits for it holds no worker of other jobs.
+  `Llm:ConcurrentPages` (16) pages are read at once, half of them for jobs.
 - **Handler failures** never dead-letter a page: the handler catches a `FlintException` and records the page as
   failed. An unexpected exception retries twice with a cool-down (1 s, 10 s), then a last-resort policy records it as
   failed with code `internal`.
@@ -177,7 +179,8 @@ other formats or filters hits it too.
 - Cancel while the last page completes: the lock decides; the later one is a no-op. Never two final events.
 - A crawl whose limit is reached while pages are open: discovery stops, open pages finish.
 - Two pages discover the same URL at the same time: the lock serializes, the unique index backs it.
-- A process killed between fetch and completion: the page is fetched again. Accepted.
+- A process killed between fetch and completion: the page is fetched again. Accepted. The job goes on about 10 s after
+  the kill in the same container, about 80 s in a new one.
 - A page with 5,000 links: insert in one batch, cut at the limit.
 - A job whose API key was revoked keeps running; the record keeps the key's name.
 - `appendToId` of the compat batch: adds URLs under the lock while the job runs, 400 once it has ended.

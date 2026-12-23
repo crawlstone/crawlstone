@@ -170,6 +170,16 @@ A small HTTP proxy inside Flint, on a loopback port chosen by the system, used o
 - **Navigation:** `GotoAsync` until `DOMContentLoaded`, then settle: no new network request for `Browser:SettleMs`, or
   the DOM's text length stable over two samples, at most `MaxSettleMs`. A page that never goes idle ends there. Then
   `waitForSelector`, then `waitForMs`, then actions, then content.
+- **How long a page is waited for** (`Browsing/PagePatience`): no wait for `DOMContentLoaded` or for the next page is
+  without end. A page by itself gets half of the time that is left, at most four fifths of what the caller's own waits
+  leave; where the caller waits for an element (`waitForSelector` or an action's selector) it gets four fifths, and an
+  action's own limit counts as four fifths too. `waitForMs` and `wait` actions still to come are taken off first; on
+  another site the actions' times stop counting, their elements keep the four fifths until none will run. A page taken
+  early is unfinished, warned of and not cached. A page on its way to an address that doesn't answer is stopped and
+  read as it was, except while an action may have led there. An answer that breaks off is an error (502).
+- **Refresh:** a `<meta http-equiv=refresh>` of up to 5 s is followed, as over HTTP.
+- **Flood** (`PageFlood`): past 10 million characters of messages, errors, addresses and request bodies, 20,000
+  messages or 5,000 requests the page is ended with a 422.
 - Dialogs are dismissed, pop-ups closed, `beforeunload` ignored. The main response gives status and headers; a
   client-side redirect uses the last main-frame response.
 - **Content:** `page.ContentAsync()`; open shadow roots are serialized into the output through a script, and same-origin
@@ -192,7 +202,9 @@ A small HTTP proxy inside Flint, on a loopback port chosen by the system, used o
 | pdf | the page as PDF into `actions.pdfs` |
 
 A missing target fails the request with `unprocessable` and names the action by its position and selector. A caller's
-script has no more rights than the page itself.
+script has no more rights than the page itself. It may end in `return`. A script that throws is told by the kind of
+error and its line, never by its words, which can hold a secret. Chrome can send a script's own `fetch` POST again when
+a connection breaks.
 
 **Screenshots:** viewport or full page. Full page scrolls once through to load lazy images, caps the height at 16,384
 px and says so in a warning. Stored as blobs with `Retention:FileHours`.

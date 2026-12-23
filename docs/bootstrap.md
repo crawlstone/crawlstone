@@ -90,3 +90,9 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 - A session rooted outside this folder doesn't run the SessionStart hook. Run `scripts/dev-services.sh` there.
 - `docker build` in the cloud VM needs its certificate, `--network host` and an https mirror of Ubuntu's archive, in a
   copy of the `Dockerfile` that is never committed.
+
+## The public suffix list
+
+`src/Flint/Infrastructure/Urls/Suffixes/public_suffix_list.dat` is a copy of
+<https://publicsuffix.org/list/public_suffix_list.dat> (MPL 2.0), kept unchanged. To refresh it, download the list over
+that file, run the tests and commit it.

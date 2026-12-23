@@ -49,26 +49,18 @@ Input HTML over 20 MB is `too_large`; DOM depth over 512 is flattened before rec
 
 ## 4. Main content
 
-> **The code differs:** SmartReader is gone, and with it the candidate Readable. Marked, Stripped and the cleaned body
-> are left (`MainContent/MainContentRule.cs`).
+Only with `MainOnly` and without `Include` (`MainContent/`). In doubt more comes: a menu too many is seen, a lost
+paragraph is not.
 
-Only with `MainOnly` and without `Include`. Three candidates:
+- **Markup is certain** (`nav`, `footer`, a role). **A class or id name is a suspicion**, outweighed by sentences in the
+  box, a table of facts or much unlinked text. `has-`, `with-`, `no-`, `without-` and `hide-` name a layout. Notices
+  (cookies, newsletter, comments) go by name, but never an `article` or `main`.
+- **A marked part stands for the page only when little is lost beside it**, measured in prose, unlinked text and
+  headlines (`MainContentRule`, `MarkTrust`). `<main>` comes first and is trusted most, then `content` (only without a
+  `<main>` or around one, never in a header or menu), then articles (only without a `<main>`).
+- Otherwise the body without boilerplate; when that is under 100 characters and the body is not, the cleaned body.
 
-1. **Marked:** the largest of `main`, `[role=main]`, `article` (all top-level articles joined), `#content`, `.content`
-   that holds at least 40 % of the page's text outside boilerplate.
-2. **Readable:** SmartReader's article content, with `KeepClasses = true` (code languages are lost otherwise), from
-   the DOM. Never its static or image methods: they fetch by themselves.
-3. **Stripped:** the body without `header`, `footer`, `nav`, `aside`, their roles, and class or id tokens of a fixed
-   list (`sidebar`, `menu`, `breadcrumb`, `cookie`, `consent`, `newsletter`, `share`, `social`, `related`, `comments`,
-   `advert`, `modal`), unless the element holds more than half of the text.
-
-**Rule.** Text length T of Stripped is the yardstick. Take Marked when its text is at least 50 % of T. Else take
-Readable when SmartReader calls the page readable, its text is at least 60 % of T, and it keeps at least 80 % of the
-tables, code blocks and lists of Stripped. Else take Stripped. When Stripped is under 100 characters and the body is
-not, take the cleaned body. Marked is stripped of boilerplate inside it as well. The first `h1` of the page is put in
-front when the chosen part lacks it and the title matches it.
-
-The thresholds are constants of `MainContentRule` with a table of tests; the corpus decides on changes.
+The thresholds are constants with a table of tests; the corpus decides on changes.
 
 ## 5. Markdown
 
@@ -143,8 +135,6 @@ With `documents.parse = false` a document answers `unprocessable` naming its con
 
 ## 8. LLM: JSON and summary (`Features/Extraction`)
 
-> **The code differs:** answers are checked by `Schemas/SchemaValidator.cs`, not by NJsonSchema.
-
 ```csharp
 public interface IPageExtractor
 {
@@ -163,8 +153,7 @@ public interface IPageExtractor
   `ChatResponseFormat.ForJsonSchema` and, when the endpoint refuses that with a 400, falls back to JSON mode with the
   schema in the prompt and remembers that for the client. Only a prompt: JSON mode, "an object with fitting names".
 - **Input** over `MaxInputTokens` (estimated at 4 characters per token) is cut at a block boundary with a warning.
-- **Answer:** fences stripped, parsed, validated against the schema with a validator whose license is MIT, Apache or
-  BSD and needs no fee (candidate `NJsonSchema`; the builder checks and records it). Invalid: one more round with the
+- **Answer:** fences stripped, parsed, validated against the schema by `Schemas/SchemaValidator.cs`, our own. Invalid: one more round with the
   errors. Still invalid: `unprocessable` with the first errors.
 - **Failures:** 401 and 403 of the provider say "The model provider refused the key"; 429 and 5xx retry twice with
   backoff inside the timeout.

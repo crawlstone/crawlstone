@@ -50,7 +50,7 @@ Auth: `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Errors: `application/
 | POST `/batches` | start a batch | 202 `JobReference`, `Location` |
 | GET `/jobs?kind=&status=&after=&limit=` | jobs, newest first | 200 page of `JobSummary` |
 | GET `/jobs/{id}` | state and counters | 200 `JobSummary` |
-| GET `/jobs/{id}/pages?state=&after=&limit=&include=content` | pages of a job in order of discovery | 200 page of `JobPageResult` |
+| GET `/jobs/{id}/pages?state=&after=&limit=&include=content` | pages of a job in order of discovery; with `state=completed` in the order they were completed | 200 page of `JobPageResult` |
 | DELETE `/jobs/{id}` | cancel. Repeating it is fine. | 200 `JobSummary` |
 | GET `/me` | the calling key: name, last four, limits, usage in the current window | 200 |
 
@@ -132,7 +132,7 @@ down, left, right; `amount` pixels, `viewport` or `max`; `selector`), `screensho
 - **Webhook:** `{ url, headers, metadata, events [started|page|completed|failed] = all }`.
 - **`JobReference`:** `{ id, kind, status, url, invalidUrls }`.
 - **`JobSummary`:** `{ id, kind, status running|completed|failed|cancelled, url, total, completed, failed, startedAt,
-  finishedAt, expiresAt, error }`.
+  finishedAt, expiresAt, error, warnings[] }`. `warnings` says how many pages were read without the job's actions.
 
 ## 3. Internal contracts
 
@@ -222,9 +222,9 @@ first); queued time counts against the request's timeout.
   (basic|enhanced), cacheState (hit|miss), cachedAt, creditsUsed (int), numPages`, plus other meta tags by name. A
   known name wins over a meta tag of that name.
 - **Job status.** Flat, no `data` envelope: `success, id, status, total, completed, creditsUsed, createdAt,
-  completedAt, expiresAt, next, data[]`. Status words exactly `scraping`, `completed`, `failed`, `cancelled`. `total`
+  completedAt, expiresAt, error, warning, next, data[]`. Status words exactly `scraping`, `completed`, `failed`, `cancelled`. `total`
   leaves failed pages out, so `completed == total` at the end. All counts are JSON integers. `data` holds fetched
-  pages in order of discovery, target errors included; pages that could not be fetched appear under `/errors`.
+  pages in the order they were completed, target errors included; pages that could not be fetched appear under `/errors`.
 - **`next`.** Absolute. Built from `Flint:PublicUrl` only when that has the same host as the request, otherwise from
   the request's own scheme and host after forwarded headers, because the SDK refuses another origin. `?skip=<n>`. A
   page of data holds at most 100 documents and 10 MB, at least one. `next` is present **only when a further document

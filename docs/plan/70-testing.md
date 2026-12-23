@@ -97,7 +97,7 @@ slice of each milestone runs the suite three times.
 
 ## 9. Speed
 
-Target: plain run under 5 minutes on 4 cores. Browser tests share one Chrome and run in one collection. Two builders
+The plain run takes 10 to 17 minutes on 4 cores (owner call 50) and 4.5 GB at its peak. Browser tests share one Chrome and run in one collection. Two builders
 never run the full suite at once (`flock -o /tmp/flint-suite.lock`).
 
 ## 10. Acceptance checks
