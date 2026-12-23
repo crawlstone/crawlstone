@@ -1346,3 +1346,12 @@ Read, not run. No high finding. All accepted, for **F33** (escalated defect), be
 - **RS28-6, RS28-7, low.** 70 §6: main-frame navigation and redirect over all refused hosts, and the direct targets of `BrowserIsolationTests.cs:38` all asserted; successful scrape, batch and
   map on `/v2` with a secret in address and header leave nothing in logs and spans.
 - **RS28-8.** Of the five mended proofs only the webhook rows were seen red without their rule. F33 sees the other four red, and says so.
+
+## Code review of S28G (2026-12-23)
+
+Read, not run. No high or medium finding. All accepted, for **F34** (feature, UI), beside F33, before the gate.
+
+- **RS28G-1** (UX28G-5). `browser.js:12`: the heading's focus races the `?action=issue` dialog and is lost on the inert page. It is given when that dialog closes, if nothing else holds it.
+- **RS28G-2.** `SettingRow.razor.cs:322`: after a save on a slow line the focus jumps back from another field. It moves only from the body or from within the row.
+- **RS28G-3.** `SettingsPage.razor.cs:107`: a search still under way when `/settings` is asked for leaves the page without a section.
+- **RS28G-4.** A convention: a component with a `DeferredFocus` calls both `RenderBegins` and `RenderShown`. **RS28G-5.** `KeyDialogBase.cs:163`: a refusal after the page was left gets its test.
