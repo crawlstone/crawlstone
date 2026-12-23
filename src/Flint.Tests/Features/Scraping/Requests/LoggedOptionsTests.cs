@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Flint.Features.Fetching;
 using Flint.Features.Scraping.Requests;
 using Flint.Tests.Features.Scraping.Support;
@@ -36,6 +37,32 @@ public class LoggedOptionsTests : UnitTestBase
         options.Should().NotContain(Secret);
         options.Should().Contain("Authorization");
         options.Should().Contain("\"script\"");
+    }
+
+    [Fact]
+    public void Given_Whole_Lines_In_The_Place_Of_Names_The_Name_They_Begin_With_Is_Kept_Once()
+    {
+        // Arrange
+        var headers = new Dictionary<string, string>
+        {
+            [$"Authorization: Bearer {Secret}"] = "",
+            [$"Authorization: Basic {Secret}"] = "",
+            ["X-Caller"] = ""
+        };
+
+        var request = ScrapeRequests.Plain with
+        {
+            Request = new RequestOptions
+            {
+                Headers = headers
+            }
+        };
+
+        // Act
+        var options = JsonNode.Parse(LoggedOptions.Of(request))!;
+
+        // Assert
+        options["request"]!["headers"]!.AsObject().Select(header => header.Key).Should().Equal("Authorization", "X-Caller");
     }
 
     [Fact]

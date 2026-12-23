@@ -36,13 +36,16 @@ internal static class HeaderRules
 
     private static string ProblemOfName(string name) =>
         Quoted(name) is { Length: > 0 } quoted
-            ? $"The header name `{quoted}` can't hold anything but ASCII letters, digits and signs such as `-`."
+            ? $"The header name that begins with `{quoted}` can hold only ASCII letters, digits and signs such as `-`."
             : "A header needs a name of ASCII letters, digits and signs such as `-`.";
 
-    // A whole line in the place of the name brings its value along, behind a colon or a space
-    private static string Quoted(string name)
+    /// <summary>
+    /// As much of a name as may be told or stored. A whole line in the place of the name brings its value along, so it
+    /// ends with the first character no name can hold.
+    /// </summary>
+    public static string Quoted(string name)
     {
-        var end = name.AsSpan().IndexOfAny(": =\r\n\t");
+        var end = name.AsSpan().IndexOfAnyExcept(NameCharacters);
         var quoted = end < 0 ? name : name[..end];
 
         return quoted[..Math.Min(quoted.Length, MaxQuoted)];

@@ -4,16 +4,25 @@ using Flint.Infrastructure.Json;
 
 namespace Flint.Features.Scraping.Requests;
 
-/// <summary>The options of a request as the request log keeps them: to try it again, but without its secrets.</summary>
+/// <summary>
+/// The options of a request as the request log keeps them: to try it again, but without its secrets. They are written
+/// before anybody has checked them, so each field may hold what was meant for another one.
+/// </summary>
 internal static class LoggedOptions
 {
     private const string Redacted = "redacted";
 
     public static string Of(ScrapeRequest request)
     {
+        // Two whole lines can begin with the same name
+        var headers = request.Request.Headers.Keys
+            .Select(HeaderRules.Quoted)
+            .Distinct()
+            .ToDictionary(name => name, _ => Redacted);
+
         var transport = request.Request with
         {
-            Headers = request.Request.Headers.Keys.ToDictionary(name => name, _ => Redacted)
+            Headers = headers
         };
 
         var browser = request.Browser with

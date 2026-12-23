@@ -1,9 +1,11 @@
+using System.Text.Json;
 using Flint.Features.ApiKeys;
 using Flint.Features.Compat;
 using Flint.Features.Jobs;
 using Flint.Features.Scraping;
 using Flint.Features.Scraping.Requests;
 using Flint.Features.Searching;
+using Flint.Tests.Features.Activity.Support;
 using Flint.Tests.Features.ApiKeys.Support;
 using Flint.Tests.Features.Scraping.Support;
 
@@ -13,10 +15,36 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
 {
     private const string Options = """{ "headers": HEADERS }""";
 
+    // Every way for a caller's headers into Flint
+    public static TheoryData<string, string> Endpoints =>
+        new()
+        {
+            { PostScrapeEndpoint.Route, $$"""{ "url": "https://a.test", "request": {{Options}} }""" },
+            { PostBatchEndpoint.Route, $$"""{ "urls": ["https://a.test"], "scrape": { "request": {{Options}} } }""" },
+            { PostCrawlEndpoint.Route, $$"""{ "url": "https://a.test", "scrape": { "request": {{Options}} } }""" },
+            { PostSearchEndpoint.Route, $$"""{ "query": "a", "scrape": { "request": {{Options}} } }""" },
+            { PostCompatScrapeEndpoint.Route, """{ "url": "https://a.test", "headers": HEADERS }""" },
+            { PostCompatBatchEndpoint.Route, """{ "urls": ["https://a.test"], "headers": HEADERS }""" },
+            { PostCompatCrawlEndpoint.Route, $$"""{ "url": "https://a.test", "scrapeOptions": {{Options}} }""" },
+            {
+                PostCompatSearchEndpoint.Route,
+                """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "headers": HEADERS } }"""
+            }
+        };
+
     [Theory]
-    [InlineData("X-Käse", "`X-Käse`")]
+    [InlineData("X-Käse", "`X-K`")]
     [InlineData("X Y", "`X`")]
     [InlineData("Authorization: Bearer geheim", "`Authorization`")]
+    [InlineData("Authorization=geheim", "`Authorization`")]
+    [InlineData("Authorization;geheim", "`Authorization`")]
+    [InlineData("Authorization,geheim", "`Authorization`")]
+    [InlineData("Authorization\"geheim", "`Authorization`")]
+    [InlineData("Authorization/geheim", "`Authorization`")]
+    [InlineData("Authorization\u00a0geheim", "`Authorization`")]
+    [InlineData("Authorization：geheim", "`Authorization`")]
+    [InlineData("Authorization\0geheim", "`Authorization`")]
+    [InlineData(": geheim", "A header needs a name")]
     [InlineData("", "A header needs a name")]
     public void Given_A_Name_That_Is_None_It_Is_Told_Without_What_Follows_It(string name, string told)
     {
@@ -43,16 +71,7 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
     }
 
     [Theory]
-    [InlineData(PostScrapeEndpoint.Route, $$"""{ "url": "https://a.test", "request": {{Options}} }""")]
-    [InlineData(PostBatchEndpoint.Route, $$"""{ "urls": ["https://a.test"], "scrape": { "request": {{Options}} } }""")]
-    [InlineData(PostCrawlEndpoint.Route, $$"""{ "url": "https://a.test", "scrape": { "request": {{Options}} } }""")]
-    [InlineData(PostSearchEndpoint.Route, $$"""{ "query": "a", "scrape": { "request": {{Options}} } }""")]
-    [InlineData(PostCompatScrapeEndpoint.Route, """{ "url": "https://a.test", "headers": HEADERS }""")]
-    [InlineData(PostCompatBatchEndpoint.Route, """{ "urls": ["https://a.test"], "headers": HEADERS }""")]
-    [InlineData(PostCompatCrawlEndpoint.Route, $$"""{ "url": "https://a.test", "scrapeOptions": {{Options}} }""")]
-    [InlineData(
-        PostCompatSearchEndpoint.Route,
-        """{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "headers": HEADERS } }""")]
+    [MemberData(nameof(Endpoints))]
     public async Task Given_A_Header_That_Is_Not_Ascii_Each_Endpoint_Answers_400_And_Names_It(string route, string body)
     {
         // Arrange
@@ -61,8 +80,8 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
         var ofName = body.Replace("HEADERS", $$"""{ "X-Käse": "{{Scraping.Secret}}" }""");
 
         // Act
-        var value = await PostAsync(route, ofValue, key.Secret);
-        var name = await PostAsync(route, ofName, key.Secret);
+        var value = (await PostAsync(route, ofValue, key.Secret)).ReadAsText();
+        var name = (await PostAsync(route, ofName, key.Secret)).ReadAsText();
 
         // Assert
         name.Should().Contain("X-K");
@@ -71,22 +90,37 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
         value.Should().NotContain(Scraping.Secret);
     }
 
+    [Theory]
+    [MemberData(nameof(Endpoints))]
+    public async Task Given_Lines_In_The_Place_Of_Names_The_Request_Log_Keeps_No_Value(string route, string body)
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+        var lines = body.Replace(
+            "HEADERS",
+            $$"""{ "Authorization: Bearer {{Scraping.Secret}}": "", "Authorization: Basic {{Scraping.Secret}}": "" }""");
+
+        // Act
+        var refused = await PostAsync(route, lines, key.Secret);
+        var record = await Host.WaitForRecordAsync(refused.RequestId, Ct);
+
+        // Assert
+        record.ErrorMessage.Should().Contain("Authorization");
+        JsonSerializer.Serialize(record).Should().NotContain(Scraping.Secret);
+    }
+
     private static string? ProblemOf(string name, string value) =>
         HeaderRules.ProblemOf(new Dictionary<string, string>
         {
             [name] = value
         });
 
-    private async Task<string> PostAsync(string route, string body, ApiKeySecret key)
-    {
-        var result = await Host.Scenario(scenario =>
+    private Task<IScenarioResult> PostAsync(string route, string body, ApiKeySecret key) =>
+        Host.Scenario(scenario =>
         {
             scenario.Post.Text(body).ToUrl(route);
             scenario.WithBearer(key);
             scenario.WithRequestHeader("content-type", "application/json");
             scenario.StatusCodeShouldBe(400);
         });
-
-        return result.ReadAsText();
-    }
 }
