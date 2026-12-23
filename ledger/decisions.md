@@ -1149,3 +1149,13 @@ hands `PageRefresh` whatever page is current by then. Each gets its test; what c
 - **RJ-6, low.** A load that hangs past the wait leaves a refresh armed, and the page that only redirects is read as finished and cached.
 - **RJ-7, low, from F22.** `PageVisit.cs:170`: with actions a page cut short loses its mark.
 - Checked and right: scripts run once at most, a stopped refresh stays unfinished, robots on a new origin, nothing unfinished is cached.
+
+## F28 landed (2026-12-23, 04:05 UTC)
+
+- The page that hangs is explained and fixed: an answer that breaks off never tells Chrome's `DOMContentLoaded`, and a page on its way to a silent address
+  answers no call. RJ-1 to RJ-7 are closed, each red before. The two lines in `PageFetcher.cs` are confirmed.
+- **→ S28, first:** two tests that depend on the folder they are built in, since `TestFaker` seeds with a path.
+  `PageSourceTests.Given_A_Caller_That_Leaves_Nobody_Waits_For_A_Last_Word` hangs without an end when its title isn't ASCII;
+  `ConsentPageTests.Given_A_Chapter_About_Consent_Behind_A_Redirect_It_Is_A_Page` is red when its article is short. The seed must not hold a path.
+- **→ S28.** A caller's header that isn't ASCII is told as "The connection ended": a 400 that names the header, on both facades.
+- **→ S30.** 20 §7: the limits of `reports/F28.md`, and that the wait for `DOMContentLoaded` has an end.
