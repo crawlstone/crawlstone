@@ -111,7 +111,7 @@ public class ScrapeSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixtur
             site,
             new { type = "type", selector = "#name", text = Secrets.Typed },
             new { type = "script", source = $"location = '{away}'" },
-            new { type = "click", selector = "#missing" });
+            new { type = "script", source = "throw new Error('No more.')" });
 
         // Act
         var (error, record) = await PostAsync(PostScrapeEndpoint.Route, request, 422);
@@ -119,7 +119,7 @@ public class ScrapeSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixtur
         // Assert
         Leaks.Should().BeEmpty();
         site.Paths.Should().Contain(away);
-        error.Should().Contain("actions[2] (click");
+        error.Should().Contain("actions[2] (script) threw an error");
         error.Should().NotContainAny(Hidden);
         TextOf(record).Should().NotContainAny(HiddenInTheRequestLog);
     }
