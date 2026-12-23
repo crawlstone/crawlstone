@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Components.Words;
@@ -13,7 +14,7 @@ using Microsoft.JSInterop;
 namespace Flint.Features.Jobs.Pages;
 
 /// <summary>One job: what was asked, how far it is, its pages and webhook, and cancel or run again.</summary>
-public sealed partial class JobDetailPage : IDisposable
+public sealed partial class JobDetailPage : IAsyncDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
@@ -22,6 +23,8 @@ public sealed partial class JobDetailPage : IDisposable
     private LiveRefresh? _live;
 
     private ITimer? _expiry;
+
+    private FilterAddress _address = null!;
 
     // Grows with each read, so a slow one never replaces a newer one
     private int _reads;
@@ -100,6 +103,8 @@ public sealed partial class JobDetailPage : IDisposable
     [
         new DropdownMenuItem("Copy job ID", IconName.Copy, OnSelect: EventCallback.Factory.Create(this, CopyIdAsync))
     ];
+
+    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -304,9 +309,8 @@ public sealed partial class JobDetailPage : IDisposable
 
     private void Open(JobPageRow row) => _opened = row;
 
-    private void ChooseState(JobPageState? state) =>
-        Navigation.NavigateTo(
-            Navigation.GetUriWithQueryParameter("state", state?.ToString().ToLowerInvariant()), replace: true);
+    private Task ChooseStateAsync(JobPageState? state) =>
+        _address.SetAsync("state", state?.ToString().ToLowerInvariant());
 
     private async Task CopyIdAsync()
     {
@@ -323,11 +327,12 @@ public sealed partial class JobDetailPage : IDisposable
             ? $"Started {(job.StartedWithKey ? "with the API key" : "by")} {by}"
             : "Started";
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _live?.Dispose();
         _expiry?.Dispose();
-        _shown.Cancel();
+        await _shown.CancelAsync();
         _shown.Dispose();
+        if (_address is not null) await _address.DisposeAsync();
     }
 }

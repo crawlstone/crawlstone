@@ -38,8 +38,9 @@
   them. A script test of two presses uses `element.click()`; `tools/qa/presses.js` has the ways to press twice.
 - A menu takes the focus in the browser as it opens (`autofocus`, `openOnArrows`), a round trip before the server knows:
   its keys and clicks arrive while `Open` is still false, and count.
-- `FilterInput` hands its text on when the field is left, so a "Clear filters" comes after it. A page that builds an
-  address from `Navigation.Uri` still reads the old one until the browser answered: filters just cleared come back.
+- `FilterInput` hands its text on when the field is left, also by a link the browser follows at once, and
+  `Navigation.Uri` is the old address until the browser answered. So a page keeps its filters with `FilterAddress`,
+  which leads nobody back and loses no other filter; a convention test refuses the rest, `tools/qa/clear.js` checks.
 - A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
   action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
 - Text of a fetched page is shown as text, or through the playground's `SafeMarkdown`, never as a `MarkupString`: Markdig

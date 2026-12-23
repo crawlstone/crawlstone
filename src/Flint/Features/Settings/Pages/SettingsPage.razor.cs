@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Authentication;
 using Flint.Infrastructure.Callers;
@@ -5,11 +6,12 @@ using Flint.Infrastructure.Live;
 using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Settings.Pages;
 
 /// <summary>The runtime settings by section, searchable over all of them, up to date with other tabs.</summary>
-public sealed partial class SettingsPage : IDisposable
+public sealed partial class SettingsPage : IAsyncDisposable
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
 
@@ -28,6 +30,8 @@ public sealed partial class SettingsPage : IDisposable
 
     private ElementReference _content;
 
+    private FilterAddress _address = null!;
+
     [Inject]
     private ISettingsEditor Editor { get; set; } = null!;
 
@@ -39,6 +43,9 @@ public sealed partial class SettingsPage : IDisposable
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
@@ -68,6 +75,7 @@ public sealed partial class SettingsPage : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS);
         _live = new LiveRefresh(
             Feed, Time, RefreshInterval, _ => InvokeAsync(RefreshAsync), LiveTopics.Settings);
         _by = (await Authentication).User.Caller;
@@ -152,22 +160,15 @@ public sealed partial class SettingsPage : IDisposable
         return texts.Any(text => text.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
     }
 
-    private Task SearchAsync(string? search)
-    {
-        var chosen = string.IsNullOrEmpty(search)
-            ? null
-            : search;
-
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("q", chosen), replace: true);
-        return Task.CompletedTask;
-    }
+    private Task SearchAsync(string? search) => _address.SetAsync("q", search);
 
     private static string LinkOf(SettingsSection section) => $"/settings/{section.Name.ToLowerInvariant()}";
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _live?.Dispose();
-        _left.Cancel();
+        await _left.CancelAsync();
         _left.Dispose();
+        if (_address is not null) await _address.DisposeAsync();
     }
 }

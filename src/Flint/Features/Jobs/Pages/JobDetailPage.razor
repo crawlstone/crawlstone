@@ -94,7 +94,7 @@ else
         else
         {
             <JobPagesTable @key="job.Id" JobId="job.Id" State="ChosenState" IsRunning="job.IsRunning"
-                           StateChosen="ChooseState" OnOpen="Open" Host="@job.Host" />
+                           StateChosen="ChooseStateAsync" OnOpen="Open" Host="@job.Host" />
         }
 
         @if (job.HasWebhook && !job.IsExpired)

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Flint.Components.Ui.DataDisplay;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Words;
 using Flint.Infrastructure.Live;
 using Microsoft.AspNetCore.Components;
@@ -17,6 +18,8 @@ public sealed partial class JobsPage : IAsyncDisposable
     private readonly CancellationTokenSource _left = new();
 
     private LiveRows<JobRow> _rows = null!;
+
+    private FilterAddress _address = null!;
 
     private ElementReference _tableBox;
 
@@ -64,6 +67,7 @@ public sealed partial class JobsPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS);
         _rows = new LiveRows<JobRow>(
             Feed, Time, LiveTopics.Jobs, InvokeAsync, StateHasChanged,
             new RowRefresh<JobRow>(job => job.Id, Jobs.ReadAsync));
@@ -113,28 +117,9 @@ public sealed partial class JobsPage : IAsyncDisposable
         return new DataTablePage<JobRow>(slice.Rows, slice.NextCursor, slice.Total);
     }
 
-    private Task ShowAsync(string name, string? value)
-    {
-        var chosen = string.IsNullOrEmpty(value)
-            ? null
-            : value;
+    private Task ShowAsync(string name, string? value) => _address.SetAsync(name, value);
 
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(name, chosen), replace: true);
-        return Task.CompletedTask;
-    }
-
-    private Task ClearAsync()
-    {
-        var bare = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["status"] = null,
-            ["kind"] = null,
-            ["key"] = null
-        });
-
-        Navigation.NavigateTo(bare, replace: true);
-        return Task.CompletedTask;
-    }
+    private Task ClearAsync() => _address.ClearAsync("status", "kind", "key");
 
     private static TEnum? ParseOf<TEnum>(string? value)
         where TEnum : struct, Enum =>
@@ -176,6 +161,7 @@ public sealed partial class JobsPage : IAsyncDisposable
         _rows?.Dispose();
         await _left.CancelAsync();
         if (_arrows is not null) await _arrows.DisposeAsync();
+        if (_address is not null) await _address.DisposeAsync();
         _left.Dispose();
     }
 }

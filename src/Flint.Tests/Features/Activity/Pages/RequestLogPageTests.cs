@@ -1,4 +1,5 @@
 using Flint.Components.Ui.DataDisplay;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Extraction;
 using Flint.Features.Activity;
@@ -6,6 +7,7 @@ using Flint.Features.Activity.Pages;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Activity.Support;
+using Flint.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -101,6 +103,27 @@ public class RequestLogPageTests : ActivityPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("No requests match these filters."));
+    }
+
+    [Fact]
+    public async Task Given_Filters_Just_Cleared_The_Next_One_Does_Not_Bring_Them_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log?range=all&outcome=failed&host=shop.example");
+        Services.AddSingleton<NavigationManager>(browser);
+        var cut = Render<RequestLogPage>();
+        var next = cut
+            .FindComponents<FilterInput>()
+            .Select(field => field.Instance)
+            .Single(field => field.Placeholder == "URL or host starts with");
+        await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("docs"));
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be("/request-log?range=all&q=docs");
     }
 
     [Fact]

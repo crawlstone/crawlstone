@@ -1,7 +1,9 @@
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Audit;
 using Flint.Features.Audit.Pages;
 using Flint.Tests.Features.Audit.Support;
+using Flint.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Flint.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -178,6 +180,27 @@ public class AuditLogPageTests : ComponentTestBase
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("Nothing was changed yet."));
         JSInterop.FocusedReferenceId.Should().Be(content);
+    }
+
+    [Fact]
+    public async Task Given_Filters_Just_Cleared_The_Next_One_Does_Not_Bring_Them_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/audit-log?actor=Anna");
+        Services.AddSingleton<NavigationManager>(browser);
+        var cut = Render<AuditLogPage>();
+        var next = cut
+            .FindComponents<Select<string>>()
+            .Select(select => select.Instance)
+            .Single(select => select.Label == "Time range");
+        await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("7d"));
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be("/audit-log?range=7d");
     }
 
     [Fact]

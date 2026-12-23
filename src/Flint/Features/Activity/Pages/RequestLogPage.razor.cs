@@ -1,4 +1,5 @@
 using Flint.Components.Ui.DataDisplay;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Components.Words;
@@ -22,6 +23,8 @@ public sealed partial class RequestLogPage : IAsyncDisposable
     private readonly CancellationTokenSource _left = new();
 
     private LiveRows<RequestRecord> _rows = null!;
+
+    private FilterAddress _address = null!;
 
     private ElementReference _tableBox;
 
@@ -95,6 +98,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS);
         _rows = new LiveRows<RequestRecord>(Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged);
         ShowFiltered();
 
@@ -165,32 +169,10 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         Toasts.Show(copied ? "Request ID copied" : "The request ID couldn't be copied");
     }
 
-    private Task ShowAsync(string name, string? value)
-    {
-        var chosen = string.IsNullOrEmpty(value) || (name == "range" && value == DefaultRange)
-            ? null
-            : value;
+    private Task ShowAsync(string name, string? value) =>
+        _address.SetAsync(name, name == "range" && value == DefaultRange ? null : value);
 
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(name, chosen), replace: true);
-        return Task.CompletedTask;
-    }
-
-    private Task ClearAsync()
-    {
-        var bare = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["kind"] = null,
-            ["outcome"] = null,
-            ["host"] = null,
-            ["nohost"] = null,
-            ["key"] = null,
-            ["error"] = null,
-            ["q"] = null
-        });
-
-        Navigation.NavigateTo(bare, replace: true);
-        return Task.CompletedTask;
-    }
+    private Task ClearAsync() => _address.ClearAsync("kind", "outcome", "host", "nohost", "key", "error", "q");
 
     private static TEnum? ParseOf<TEnum>(string? value)
         where TEnum : struct, Enum =>
@@ -236,6 +218,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         _rows?.Dispose();
         await _left.CancelAsync();
         if (_arrows is not null) await _arrows.DisposeAsync();
+        if (_address is not null) await _address.DisposeAsync();
         _left.Dispose();
     }
 }

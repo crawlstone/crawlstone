@@ -1,5 +1,6 @@
 using System.Globalization;
 using Flint.Components.Ui.DataDisplay;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Components.Ui.Primitives;
@@ -34,6 +35,8 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     private readonly HashSet<Guid> _beingRemoved = [];
 
     private LiveRefresh _live = null!;
+
+    private FilterAddress _address = null!;
 
     private ProxyRowArrows? _arrows;
 
@@ -121,6 +124,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS);
         _live = new LiveRefresh(
             Feed, Time, RefreshInterval, ct => InvokeAsync(() => LoadAsync(ct)), ProxyTopics.Proxies);
 
@@ -329,23 +333,16 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     private void Note(string failure, Exception exception) =>
         Logger.LogWarning("{Failure}: {Error}", failure, exception.GetType().Name);
 
-    private void Show(string name, string? value) =>
-        Navigation.NavigateTo(
-            Navigation.GetUriWithQueryParameter(name, string.IsNullOrEmpty(value) ? null : value), replace: true);
+    private Task ShowAsync(string name, string? value) => _address.SetAsync(name, value);
 
-    // The button goes with the empty state, so the focus it had moves to the search field
+    // The focus goes from the button, which leaves, to the search field: after the clear, or that undoes what is typed
     private async Task ClearFiltersAsync()
     {
+        var cleared = _address.ClearAsync("q", "state");
+
         _script ??= new ProxiesScript(JS);
         await _script.FocusSearchAsync(_filterBox);
-
-        var bare = Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
-        {
-            ["q"] = null,
-            ["state"] = null
-        });
-
-        Navigation.NavigateTo(bare, replace: true);
+        await cleared;
     }
 
     public async ValueTask DisposeAsync()
@@ -353,6 +350,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         _live?.Dispose();
         await _left.CancelAsync();
         if (_arrows is not null) await _arrows.DisposeAsync();
+        if (_address is not null) await _address.DisposeAsync();
         if (_script is not null) await _script.DisposeAsync();
         _left.Dispose();
     }

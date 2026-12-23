@@ -1,0 +1,30 @@
+using Flint.Tests.Conventions.Support;
+using Flint.Tests.Testing.Conventions;
+
+namespace Flint.Tests.Conventions;
+
+public class FilterAddressConventionTests : UnitTestBase
+{
+    [Fact]
+    public void No_Page_Writes_Its_Query_Itself()
+    {
+        // Act
+        var violations = FilterAddresses.WrittenElsewhere().ToList();
+
+        // Assert
+        violations.Should().BeEmpty(Listings.Of(violations));
+        FilterAddresses.IsExemptionUsed.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Navigation.GetUriWithQueryParameter(name, value)", 1)]
+    [InlineData("var bare =\n    Navigation.GetUriWithQueryParameters(filters);", 2)]
+    public void Given_A_Query_Written_By_Hand_It_Is_Found(string code, int line)
+    {
+        // Act
+        var lines = FilterAddresses.LinesIn(code);
+
+        // Assert
+        lines.Should().Equal(line);
+    }
+}

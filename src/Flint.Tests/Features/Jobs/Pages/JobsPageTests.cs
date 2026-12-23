@@ -3,6 +3,7 @@ using Flint.Features.Jobs;
 using Flint.Features.Jobs.Pages;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Jobs.Pages.Support;
+using Flint.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -155,6 +156,27 @@ public class JobsPageTests : JobsPageTestBase
 
         // Assert
         Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public async Task Given_Filters_Just_Cleared_The_Next_One_Does_Not_Bring_Them_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs?status=failed");
+        Services.AddSingleton<NavigationManager>(browser);
+        var cut = Render<JobsPage>();
+        var next = cut
+            .FindComponents<Select<string>>()
+            .Select(select => select.Instance)
+            .Single(select => select.Label == "Type");
+        await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("Crawl"));
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be("/jobs?kind=Crawl");
     }
 
     [Theory]

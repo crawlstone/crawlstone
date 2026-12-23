@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Proxies;
 using Flint.Features.Proxies.Checking;
@@ -7,6 +8,7 @@ using Flint.Infrastructure.Errors;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Features.Proxies.Pages.Support;
 using Flint.Tests.Features.Proxies.Support;
+using Flint.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -164,6 +166,26 @@ public class ProxiesPageTests : ProxyPageTestBase
         // Assert
         navigation.Uri.Should().EndWith("/proxies");
         script.VerifyInvoke("focusSearch");
+    }
+
+    [Fact]
+    public async Task Given_Filters_Just_Cleared_The_Next_One_Does_Not_Bring_Them_Back()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/proxies?state=resting");
+        Services.AddSingleton<NavigationManager>(browser);
+        Proxies.States.Add(Proxy(1));
+        JSInterop.SetupModule(ProxiesScript.ModulePath).SetupVoid("focusSearch", _ => true).SetVoidResult();
+        var cut = Render<ProxiesPage>();
+        var next = cut.FindComponent<FilterInput>().Instance;
+        await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("vienna"));
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be("/proxies?q=vienna");
     }
 
     [Fact]

@@ -1,10 +1,12 @@
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace Flint.Features.Audit.Pages;
 
 /// <summary>Who changed what, grouped by day, filtered by the query string and paged by keyset.</summary>
-public sealed partial class AuditLogPage : IDisposable
+public sealed partial class AuditLogPage : IAsyncDisposable
 {
     private const int PageSize = 50;
 
@@ -14,6 +16,8 @@ public sealed partial class AuditLogPage : IDisposable
 
     // Cancelled when a filter changes, so a slow answer never fills the list of another
     private CancellationTokenSource _loading = new();
+
+    private FilterAddress _address = null!;
 
     private List<AuditEntry>? _entries;
 
@@ -44,6 +48,9 @@ public sealed partial class AuditLogPage : IDisposable
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
     private ILogger<AuditLogPage> Logger { get; set; } = null!;
@@ -88,6 +95,8 @@ public sealed partial class AuditLogPage : IDisposable
     private DateOnly Today => DayOf(Time.GetUtcNow());
 
     private IEnumerable<IGrouping<DateOnly, AuditEntry>> Days => _entries!.GroupBy(entry => DayOf(entry.At));
+
+    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS);
 
     protected override Task OnParametersSetAsync()
     {
@@ -227,21 +236,10 @@ public sealed partial class AuditLogPage : IDisposable
     private DateOnly DayOf(DateTimeOffset at) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, Zone ?? TimeZoneInfo.Utc).DateTime);
 
-    private Task ShowAsync(string name, string? value)
-    {
-        var chosen = string.IsNullOrEmpty(value) || (name == "range" && value == AllTime)
-            ? null
-            : value;
+    private Task ShowAsync(string name, string? value) =>
+        _address.SetAsync(name, name == "range" && value == AllTime ? null : value);
 
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter(name, chosen), replace: true);
-        return Task.CompletedTask;
-    }
-
-    private Task ClearAsync()
-    {
-        Navigation.NavigateTo("/audit-log", replace: true);
-        return Task.CompletedTask;
-    }
+    private Task ClearAsync() => _address.ClearAsync("actor", "area", "range");
 
     private static string RangeLabel(string range) =>
         range switch
@@ -257,9 +255,10 @@ public sealed partial class AuditLogPage : IDisposable
             ? null
             : value;
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        _loading.Cancel();
+        await _loading.CancelAsync();
         _loading.Dispose();
+        if (_address is not null) await _address.DisposeAsync();
     }
 }
