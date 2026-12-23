@@ -29,7 +29,7 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
     /// <summary>Whether an action is under way, whose own limit counts too.</summary>
     public bool IsWithinAction => _action is not null;
 
-    /// <summary>The longest wait that begins now, half of what is left of the request and of the running action.</summary>
+    /// <summary>The longest wait that begins now, half of what the request and the running action have left.</summary>
     public TimeSpan Longest => Shorter(OfRequest, OfAction) * MostByItself;
 
     /// <summary>The longest wait for the elements of the page.</summary>
@@ -54,7 +54,7 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
 
     private TimeSpan OfAction => _action?.Remaining ?? TimeSpan.MaxValue / 2;
 
-    /// <summary>Whether the next page has been waited for so long that the rest is needed for the one before it.</summary>
+    /// <summary>Whether the next page has had its time, and the rest is needed for the one before it.</summary>
     public bool HasEnded(TimeSpan waited)
     {
         var ofRequest = _awaitsSelector ? MostForCaller : MostByItself;
