@@ -1213,3 +1213,13 @@ Read, not run. All accepted, for F30 (escalated, before S28). Each red first.
 - **RF29-3.** `Browsing/PageVisit.cs:122`: the caller waits for an element while any action not yet done has a selector, not only the first one.
 - **RF29-5, low.** RF28-5 gets a test through `PageVisit`. **RF29-6, low.** `PageVisit.cs:280`: a page that still moves after three looks is unfinished, so its text never
   gets cached with another page's status. **RF29-7, low.** `PageRecallTests.cs:63` looks at `Ct`; `BrowserFailureTests` waits for `/silent` to be asked for before it ends Chrome.
+
+## F30 landed (2026-12-23, 08:55 UTC)
+
+- RF29-1 to RF29-7 are closed. Confirmed: `wait` actions count like `waitForMs`; a page that leaves by itself keeps half of the whole time, at most four fifths of what
+  the waits leave; a key pressed that is no key name is redacted in the log.
+- What it saw in paths it didn't own, all accepted, for **F31** (escalated, before S28), each red first and proven on the stored record:
+  - **F30-A, high.** `Compat/Requests/CompatJson.cs:33`: a header line as a name with a value of the wrong kind leaves the secret in the stored `ErrorMessage` (`/v2/search`, `/v2/crawl`).
+  - **F30-B, medium.** `CompatSearchMapper.cs:180` and `:195`: an unknown field is named whole in the stored `Warnings`.
+  - **F30-C, low.** `Searching/LoggedSearch.cs`: `includeDomains: ["anna:x@host"]` keeps `x`.
+- **→ S30.** 20 §7: the shares of `reports/F30.md`, which replace those of `reports/F29.md` where they differ.

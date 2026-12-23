@@ -130,12 +130,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-23, 06:45 UTC)
+## Latest state (2026-12-23, 08:55 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F29. All features of the brief are on main. No review is open.
-- F29 has landed and is reviewed. Nothing runs, no slot is taken, no worktree is left.
-- **Next: F30** (escalated defect: opus, xhigh), slot 1, at once; a reviewer after it. **Then S28,** alone: its list is "What S28 takes" in `decisions.md`, the memory
-  of the suite first. A look for that memory only reads and measures, so it may run beside F30. Then S29, then S30.
+- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F29. F30 has landed, its review is open. All features of the brief are on main.
+- Running: F31 (opus, xhigh, slot 1), the review of F30, and in `/home/user/flint-S28mem` (slot 2, nothing to land) the look for the suite's memory, which writes
+  `reports/S28-memory.md`.
+- **Next: S28,** alone, after a reviewer for F31: its list is "What S28 takes" in `decisions.md`, the memory of the suite first. Then S29, then S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
