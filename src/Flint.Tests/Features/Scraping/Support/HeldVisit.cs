@@ -13,7 +13,8 @@ public sealed class HeldVisit(Task? gate = null, RequestDelegate? answer = null)
 
     public Task Left => _left.Task;
 
-    public Task Arrived => _arrived.Task;
+    // With an end of its own: a request that was refused before it was sent never arrives
+    public Task Arrived => _arrived.Task.WaitAsync(Timeouts.Tracked, TimeProvider.System);
 
     public async Task AnswerAsync(HttpContext context)
     {
