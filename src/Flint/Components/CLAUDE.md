@@ -41,6 +41,8 @@
 - `FilterInput` hands its text on when the field is left, also by a link the browser follows at once, and
   `Navigation.Uri` is the old address until the browser answered. So a page keeps its filters with `FilterAddress`,
   which leads nobody back and loses no other filter; a convention test refuses the rest, `tools/qa/clear.js` checks.
+- A button that clears filters has `data-clears-filters`: `js/filters.js` empties the fields at the press, or the
+  server's answer wipes what was typed since.
 - A page's first render comes before `OnParametersSet` while `OnInitializedAsync` waits. A query that asks for an
   action is dropped from the address only once `OnParametersSet` has seen it, as `ApiKeysPage` does.
 - Text of a fetched page is shown as text, or through the playground's `SafeMarkdown`, never as a `MarkupString`: Markdig

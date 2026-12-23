@@ -4,12 +4,12 @@
 // cleared ones back, fills two fields within a round trip, which must both filter, and presses a link right after
 // typing, which must neither lead back nor take the page it leads to out of the history.
 //   NODE_PATH=$(npm root -g) node tools/qa/clear.js [appPort] [oneWayDelayMs]
-// Without a delay it runs 0, 150 and 300 ms. It delays each way through a TCP proxy on appPort + 1.
+// Without a delay it runs 0, 50, 150 and 300 ms. It delays each way through a TCP proxy on appPort + 1.
 const { chromium } = require("playwright");
 const { slowLine, checks, openPage, settle, expectHealthy } = require("./presses.js");
 
 const port = Number(process.argv[2] || 5080);
-const delays = process.argv[3] ? [Number(process.argv[3])] : [0, 150, 300];
+const delays = process.argv[3] ? [Number(process.argv[3])] : [0, 50, 150, 300];
 // The pause the field waits for is 300 ms, and each answer takes one round trip
 const waits = [0, 120, 280, 320, 450, 700, 1000, 1500];
 const all = checks();

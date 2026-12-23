@@ -43,7 +43,7 @@
                     {
                         <EmptyState Icon="IconName.Search" Text="@($"No setting matches “{Search}”.")">
                             <Action>
-                                <Button Variant="ButtonVariant.Outline" OnClick="() => SearchAsync(null)">
+                                <Button Variant="ButtonVariant.Outline" OnClick="() => SearchAsync(null)" data-clears-filters>
                                     Clear search
                                 </Button>
                             </Action>

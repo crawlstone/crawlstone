@@ -44,7 +44,9 @@
         }
         @if (_filter.IsNarrowed)
         {
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync" data-clears-filters>
+                Clear filters
+            </Button>
         }
         else
         {
@@ -98,7 +100,9 @@
                 {
                     <EmptyState Text="No requests match these filters.">
                         <Action>
-                            <Button Variant="ButtonVariant.Outline" OnClick="ClearAsync">Clear filters</Button>
+                            <Button Variant="ButtonVariant.Outline" OnClick="ClearAsync" data-clears-filters>
+                                Clear filters
+                            </Button>
                         </Action>
                     </EmptyState>
                 }

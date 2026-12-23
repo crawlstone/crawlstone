@@ -152,6 +152,37 @@ public class FilterInputTests : FormsTestBase
     }
 
     [Fact]
+    public async Task Given_A_Clear_That_Arrives_After_Newer_Text_Was_Handed_On_The_Text_Stays()
+    {
+        // Arrange
+        var cut = RenderField("sta");
+        var typing = cut.Find("input").InputAsync("docs");
+        await cut.Find("input").FocusOutAsync();
+        await typing;
+
+        // Act
+        cut.Render(parameters => parameters.Add(x => x.Value, null));
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be("docs");
+    }
+
+    [Fact]
+    public async Task Given_A_Field_Emptied_At_The_Press_The_Clear_Does_Not_Write_It_Again()
+    {
+        // Arrange
+        var cut = RenderField("sta");
+        _ = cut.Find("input").InputAsync("");
+        await cut.InvokeAsync(() => _time.Advance(Pause));
+
+        // Act
+        cut.Render(parameters => parameters.Add(x => x.Value, null));
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be("");
+    }
+
+    [Fact]
     public async Task Given_A_Filter_That_Was_Given_Up_The_Field_Shows_Its_Value_And_Takes_The_Same_Text_Again()
     {
         // Arrange

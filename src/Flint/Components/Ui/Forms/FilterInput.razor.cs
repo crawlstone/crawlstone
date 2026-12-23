@@ -58,11 +58,13 @@ public partial class FilterInput
         if (TryAnswer(value)) return;
 
         // Leaving the field hands its text on, so a clear pressed before this typing is only arriving now
-        if (value is null && _typing) return;
+        if (value is null && (_typing || _unanswered.Count > 0)) return;
 
         StopPause();
         _unanswered.Clear();
-        _text = value;
+
+        // Already emptied by the press on a clear (js/filters.js), it isn't written: a letter may be on its way
+        if (NullIfEmpty(_text) != value) _text = value;
     }
 
     // The answered value goes, and with it the ones before, which it overtook

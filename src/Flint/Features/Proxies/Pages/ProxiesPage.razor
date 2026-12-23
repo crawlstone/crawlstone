@@ -120,7 +120,9 @@
                 <EmptyContent>
                     <EmptyState Text="No proxies match these filters.">
                         <Action>
-                            <Button Variant="ButtonVariant.Outline" OnClick="ClearFiltersAsync">Clear filters</Button>
+                            <Button Variant="ButtonVariant.Outline" OnClick="ClearFiltersAsync" data-clears-filters>
+                                Clear filters
+                            </Button>
                         </Action>
                     </EmptyState>
                 </EmptyContent>
