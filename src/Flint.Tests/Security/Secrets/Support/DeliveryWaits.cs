@@ -11,9 +11,9 @@ public static class DeliveryWaits
 {
     extension(FixtureBase fixture)
     {
-        // The first delivery of a job, looked at again whenever the job tells of a change
-        public async Task<WebhookDelivery> WaitForDeliveryAsync(
-            string answer, Func<WebhookDelivery, bool> isReached, CancellationToken cancellationToken)
+        // The deliveries of a job in their order, looked at again whenever the job tells of a change
+        public async Task<IReadOnlyList<WebhookDelivery>> WaitForDeliveriesAsync(
+            string answer, Func<IReadOnlyList<WebhookDelivery>, bool> isReached, CancellationToken cancellationToken)
         {
             var id = JsonNode.Parse(answer)!["id"]!.GetValue<Guid>();
             var changes = Channel.CreateUnbounded<LiveUpdate>();
@@ -23,8 +23,8 @@ public static class DeliveryWaits
 
             while (true)
             {
-                var delivery = await fixture.FindDeliveryAsync(id, cancellationToken);
-                if (delivery is not null && isReached(delivery)) return delivery;
+                var deliveries = await fixture.FindDeliveriesAsync(id, cancellationToken);
+                if (isReached(deliveries)) return deliveries;
 
                 await changes.Reader
                     .ReadAsync(cancellationToken)
@@ -33,7 +33,8 @@ public static class DeliveryWaits
             }
         }
 
-        private async Task<WebhookDelivery?> FindDeliveryAsync(Guid job, CancellationToken cancellationToken)
+        private async Task<IReadOnlyList<WebhookDelivery>> FindDeliveriesAsync(
+            Guid job, CancellationToken cancellationToken)
         {
             await using var session = fixture.Host.Services
                 .GetRequiredService<IDocumentStore>()
@@ -43,7 +44,7 @@ public static class DeliveryWaits
                 .Query<WebhookDelivery>()
                 .Where(delivery => delivery.JobId == job)
                 .OrderBy(delivery => delivery.Number)
-                .FirstOrDefaultAsync(cancellationToken);
+                .ToListAsync(cancellationToken);
         }
     }
 }

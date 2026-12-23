@@ -1,4 +1,5 @@
 using Flint.Features.Jobs;
+using Flint.Features.Jobs.Webhooks;
 using Flint.Tests.Features.Jobs.Support;
 using Flint.Tests.Security.Secrets.Support;
 using Flint.Tests.Testing.Site;
@@ -21,8 +22,9 @@ public class CrawlSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture
         site.Answer("/", SiteAnswers.Html($"<a href='/broken{Secrets.Query}'>Preise</a>"));
 
         // Act
-        await PostAsync(PostCrawlEndpoint.Route, CrawlOf(site, receiver.Url), 202);
+        var (answer, _) = await PostAsync(PostCrawlEndpoint.Route, CrawlOf(site, receiver.Url), 202);
         var webhooks = await receiver.WaitForAsync(5, Ct);
+        await Fixture.WaitForDeliveriesAsync(answer, AreOver, Ct);
         var records = await RecordsAsync();
 
         // Assert
@@ -49,14 +51,18 @@ public class CrawlSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture
 
         // Act
         var (answer, _) = await PostAsync(PostCrawlEndpoint.Route, CrawlOf(site, target), 202);
-        var delivery = await Fixture.WaitForDeliveryAsync(answer, delivery => delivery.Tries > 0, Ct);
+        var deliveries = await Fixture.WaitForDeliveriesAsync(answer, all => all.Any(sent => sent.Tries > 0), Ct);
 
         // Assert
         Leaks.Should().BeEmpty();
-        delivery.Attempts[0].StatusCode.Should().BeNull();
-        delivery.Attempts[0].Error.Should().NotContain(Secrets.Webhook);
+        deliveries[0].Attempts[0].StatusCode.Should().BeNull();
+        deliveries[0].Attempts[0].Error.Should().NotContain(Secrets.Webhook);
         Fixture.Trace.Lines.Should().Contain(line => line.StartsWith("job.webhook"));
     }
+
+    // The start, three pages and the end, so nothing of the job can still come to the log
+    private static bool AreOver(IReadOnlyList<WebhookDelivery> deliveries) =>
+        deliveries.Count(delivery => delivery.State is WebhookDeliveryState.Delivered) == 5;
 
     private object CrawlOf(SiteHost site, Uri receiver) =>
         new
