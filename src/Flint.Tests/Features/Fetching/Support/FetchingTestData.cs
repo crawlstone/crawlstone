@@ -6,9 +6,9 @@ public class FetchingTestData(Faker faker) : ITestData<FetchingTestData>
 {
     public string Title { get; } = faker.Lorem.Sentence();
 
-    // Well over what the judge takes for a short page
+    // Over what the judge takes for a short page, however short its paragraphs are drawn
     public string Article { get; } = string.Concat(
-        faker.Lorem.Paragraphs(12).Split('\n').Select(text => $"<p>{text}</p>"));
+        faker.Lorem.Paragraphs(40).Split('\n').Select(text => $"<p>{text}</p>"));
 
     // A page nothing is wrong with
     public string Page => $"<!doctype html><html><head><title>{Title}</title></head><body>{Article}</body></html>";
