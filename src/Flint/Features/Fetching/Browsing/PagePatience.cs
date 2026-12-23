@@ -26,10 +26,13 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
         set => _pending = value;
     }
 
-    /// <summary>What the actions have yet to wait for, as far as they run where the page stands.</summary>
+    /// <summary>
+    /// What the actions have yet to wait for. Where none of them will run their times don't count, but an element of
+    /// theirs may still come with a page on the way home.
+    /// </summary>
     public CallerWaits PendingActions
     {
-        get => IsElsewhere() ? CallerWaits.None : _pendingActions;
+        get => IsElsewhere() ? _pendingActions with { Time = TimeSpan.Zero } : _pendingActions;
         set => _pendingActions = value;
     }
 

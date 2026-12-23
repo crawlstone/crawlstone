@@ -59,11 +59,11 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
 - While a page is on its way to the next one, Chrome answers no call to it: no script, picture, PDF or click. `PageRecall`
   alone ends that, beside whatever waits: once the page has been away as long as there is time left (`PagePatience`), and
   never where an action of the caller may have led (`ActionBounds.MayHaveLed`). The page's own scripts run on meanwhile.
-- `PagePatience` runs from before the wait for a place. Half of the time is for what a page does by itself, four fifths where
-  the caller waits for an element or an action has its own limit. `Pending` says what the caller has yet to wait for, and
-  `PendingActions` what the actions have, which counts only where they will run. Whoever begins a part of it sets the
-  rest: a time among it (`waitForMs`, `wait`) comes off what a page has, or the request ends in a timeout with its page in
-  hand. What an action took early for want of its
+- `PagePatience` runs from before the wait for a place. Half of the time is for what a page does by itself, four fifths
+  where the caller waits for an element or an action has its own limit. `Pending` says what the caller has yet to wait
+  for, and `PendingActions` what the actions have: on another site their times don't count, their element does until it
+  is clear that none will run. Whoever begins a part of it sets the rest: a time among it (`waitForMs`, `wait`) comes
+  off what a page has, or the request ends in a timeout with its page in hand. What an action took early for want of its
   limit is waited for again behind the last one, not by the next: that one would have no time left to do anything.
 - With its Chrome gone, a page that is on its way stays so for good and raises nothing. A loop that asks only `PageWay` ends
   with `PageActivity.IsClosed`.

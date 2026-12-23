@@ -4,6 +4,7 @@ using Flint.Tests.Features.Fetching.Browsing.Support;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
@@ -97,8 +98,7 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
     {
         // Arrange
         var other = LeavingAfter(0, SlowMs / 2);
-        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
-            $"{Pages.Article}<script>location.href = '{other.Url("/")}'</script>"));
+        var host = Site.NewHost().Answer("/", Leaving(other.Url("/")));
         PageAction[] actions = [new WaitAction { Milliseconds = 12_000 }];
 
         // Act
@@ -108,6 +108,31 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         // Assert
         page.IsUnfinished.Should().BeFalse();
         page.FinalUrl.Should().Be(other.Url("/slow"));
+    }
+
+    // Of the hops of a sign-in only the last leads home, where the action finds its element
+    [Fact]
+    public async Task Given_A_Way_Home_Over_Two_Other_Sites_An_Action_Behind_It_Waits_For_A_Slow_One()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var (host, first, second) = (Site.NewHost(), Site.NewHost(), Site.NewHost());
+        first.Answer("/open", SiteAnswers.Opens(gate)).Answer("/", Leaving(second.Url("/"), SlowMs));
+        second.Answer("/", SiteAnswers.Held(gate.Task, Leaving(host.Url("/in"))));
+        host.Answer("/", Leaving(first.Url("/"))).Answer("/in", SiteAnswers.Html(
+            $"<h1>{Pages.Title}</h1><button onclick=\"this.id = 'done'\">Go</button>"));
+
+        PageAction[] actions = [new ClickAction { Selector = "button" }, new WaitAction { Selector = "#done" }];
+
+        // Act
+        var page = await LoadAsync(Limited(host, needs => needs with { Actions = actions }))
+            .WaitAsync(Limit, TimeProvider.System, Ct);
+
+        // Assert
+        page.Warnings.Should().BeEmpty();
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain("done");
+        page.FinalUrl.Should().Be(host.Url("/in"));
     }
 
     [Fact]
@@ -171,6 +196,16 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
                 </script>
                 """));
     }
+
+    // For a page whose site answers once `/open` of this one is asked for, so long after it left
+    private RequestDelegate Leaving(Uri next, int slowMs = 0) =>
+        SiteAnswers.Html(
+            $"""
+            {Pages.Article}<script>
+              location.href = '{next}';
+              if ({slowMs}) setTimeout(() => fetch('/open'), {slowMs});
+            </script>
+            """);
 
     private SiteHost LeavingForNothing() =>
         Site.NewHost()

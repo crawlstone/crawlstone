@@ -47,19 +47,21 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
         hasEnded.Should().Be(expected);
     }
 
-    // Of 60 s: half where nothing is left to wait for, four fifths of what both waits leave otherwise
+    // Of 60 s: four fifths of what the waits leave for an element, elsewhere of what `waitForMs` alone does, or else half
     [Theory]
-    [InlineData(false, 15, false)]
-    [InlineData(false, 16, true)]
-    [InlineData(true, 29, false)]
-    [InlineData(true, 30, true)]
-    public void Given_Actions_To_Come_Their_Waits_Count_Only_Where_They_Will_Run(
-        bool isElsewhere, int seconds, bool expected)
+    [InlineData(false, true, 15, false)]
+    [InlineData(false, true, 16, true)]
+    [InlineData(true, true, 39, false)]
+    [InlineData(true, true, 40, true)]
+    [InlineData(true, false, 29, false)]
+    [InlineData(true, false, 30, true)]
+    public void Given_Actions_To_Come_Their_Waits_Count_Only_Where_They_Will_Run_And_Their_Element_Everywhere(
+        bool isElsewhere, bool hasSelector, int seconds, bool expected)
     {
         // Arrange
         _patience.IsElsewhere = () => isElsewhere;
         _patience.Pending = new CallerWaits(HasSelector: false, TimeSpan.FromSeconds(10));
-        _patience.PendingActions = new CallerWaits(HasSelector: true, TimeSpan.FromSeconds(30));
+        _patience.PendingActions = new CallerWaits(hasSelector, TimeSpan.FromSeconds(30));
 
         // Act
         var hasEnded = HasEndedAfter(seconds);
