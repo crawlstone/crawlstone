@@ -113,7 +113,7 @@ internal sealed class FilterAddress : IAsyncDisposable
         }
 
         // Without its script the page goes there all the same
-        _navigation.NavigateTo(to, replaces);
+        _navigation.NavigateTo(to, replace: replaces);
         return true;
     }
 
