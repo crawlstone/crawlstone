@@ -22,9 +22,9 @@
             <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
                     Items="KeyValues" ItemText="KeyLabel" Label="API key" />
         }
-        <FilterInput Value="@Host" ValueChanged='value => ShowAsync("host", value)' Placeholder="Host"
+        <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Host"
                      aria-label="Host" />
-        <FilterInput Value="@Search" ValueChanged='value => ShowAsync("q", value)' Placeholder="URL or host starts with"
+        <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="URL or host starts with"
                      aria-label="URL or host starts with" />
         @if (ErrorReason is { } reason)
         {

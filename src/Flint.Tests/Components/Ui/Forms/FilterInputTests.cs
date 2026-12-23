@@ -151,6 +151,53 @@ public class FilterInputTests : FormsTestBase
         _handedOn.Should().Equal("docs");
     }
 
+    [Fact]
+    public async Task Given_A_Filter_That_Was_Given_Up_The_Field_Shows_Its_Value_And_Takes_The_Same_Text_Again()
+    {
+        // Arrange
+        var cut = Render<FilterInput>(parameters => parameters
+            .Add(x => x.Value, "docs")
+            .Add(x => x.Filter, text =>
+            {
+                _handedOn.Add(text);
+                return Task.FromResult(false);
+            }));
+        await TypeAndLeaveAsync(cut);
+        var shown = cut.Find("input").GetAttribute("value");
+
+        // Act
+        await TypeAndLeaveAsync(cut);
+
+        // Assert
+        shown.Should().Be("docs");
+        _handedOn.Should().Equal("retry", "retry");
+    }
+
+    [Fact]
+    public async Task Given_Newer_Typing_When_A_Filter_Is_Given_Up_The_Typing_Stays()
+    {
+        // Arrange
+        var isMade = new TaskCompletionSource<bool>();
+        var cut = Render<FilterInput>(parameters => parameters.Add(x => x.Filter, _ => isMade.Task));
+        _ = cut.Find("input").InputAsync("retry");
+        var left = cut.Find("input").FocusOutAsync();
+        _ = cut.Find("input").InputAsync("retry after");
+
+        // Act
+        isMade.SetResult(false);
+        await left;
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be("retry after");
+    }
+
+    private static async Task TypeAndLeaveAsync(IRenderedComponent<FilterInput> cut)
+    {
+        var typing = cut.Find("input").InputAsync("retry");
+        await cut.Find("input").FocusOutAsync();
+        await typing;
+    }
+
     private IRenderedComponent<FilterInput> RenderField(string? value = null) =>
         Render<FilterInput>(parameters => parameters
             .Add(x => x.Value, value)

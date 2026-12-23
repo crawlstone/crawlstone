@@ -114,6 +114,41 @@ public class FilterAddressTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Refusal_Where_Nothing_Else_Came_First_It_Is_Asked_Again()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/settings/fetching") { Refusals = 2 };
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        var change = address.SetAsync("q", "retry");
+
+        // Act
+        await AfterAsync(browser, change);
+
+        // Assert
+        browser.Shown.Should().Be("/settings/fetching?q=retry");
+        (await change).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("/settings/proxies", 0)]
+    [InlineData("/settings/fetching", 100)]
+    public async Task Given_No_Way_To_Make_A_Change_It_Says_That_It_Gave_Up(string shown, int refusals)
+    {
+        // Arrange
+        var browser = new SlowNavigation("/settings/fetching") { Refusals = refusals };
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        browser.PressLink(shown);
+        var change = address.SetAsync("q", "retry");
+
+        // Act
+        await AfterAsync(browser, change);
+
+        // Assert
+        browser.Shown.Should().Be(shown);
+        (await change).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_A_Link_The_Page_Heard_Of_The_Next_Filter_Builds_On_It()
     {
         // Arrange

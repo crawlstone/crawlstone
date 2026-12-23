@@ -169,7 +169,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         Toasts.Show(copied ? "Request ID copied" : "The request ID couldn't be copied");
     }
 
-    private Task ShowAsync(string name, string? value) =>
+    private Task<bool> ShowAsync(string name, string? value) =>
         _address.SetAsync(name, name == "range" && value == DefaultRange ? null : value);
 
     private Task ClearAsync() => _address.ClearAsync("kind", "outcome", "host", "nohost", "key", "error", "q");

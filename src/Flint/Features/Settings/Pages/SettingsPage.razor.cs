@@ -160,7 +160,7 @@ public sealed partial class SettingsPage : IAsyncDisposable
         return texts.Any(text => text.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
     }
 
-    private Task SearchAsync(string? search) => _address.SetAsync("q", search);
+    private Task<bool> SearchAsync(string? search) => _address.SetAsync("q", search);
 
     private static string LinkOf(SettingsSection section) => $"/settings/{section.Name.ToLowerInvariant()}";
 

@@ -34,6 +34,13 @@ public partial class FilterInput
     [Parameter]
     public EventCallback<string?> ValueChanged { get; set; }
 
+    /// <summary>
+    /// Filters by the text in place of <see cref="ValueChanged"/>, and says false when that was given up: the field
+    /// then shows its value again.
+    /// </summary>
+    [Parameter]
+    public Func<string?, Task<bool>>? Filter { get; set; }
+
     [Parameter]
     public string? Placeholder { get; set; }
 
@@ -90,7 +97,17 @@ public partial class FilterInput
         if (value == Held) return;
 
         _unanswered.Enqueue(value);
-        await ValueChanged.InvokeAsync(value);
+        if (Filter is null) await ValueChanged.InvokeAsync(value);
+        else if (!await Filter(value)) GiveUp(value);
+    }
+
+    // Else the same text typed again would count as on its way still. Newer typing stays
+    private void GiveUp(string? value)
+    {
+        if (!TryAnswer(value) || _typing || _unanswered.Count > 0) return;
+
+        _text = _seen;
+        StateHasChanged();
     }
 
     // False once something newer, a key or a value from outside, took the text's place

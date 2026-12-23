@@ -15,6 +15,8 @@ internal sealed class FilterAddress : IAsyncDisposable
 {
     public const string ModulePath = "./js/filter-address.js";
 
+    private const int MostTries = 5;
+
     private readonly NavigationManager _navigation;
 
     private readonly JsModule _browser;
@@ -36,36 +38,40 @@ internal sealed class FilterAddress : IAsyncDisposable
             ? last
             : _navigation.Uri;
 
-    /// <summary>Filters by this value; an empty one takes the filter away.</summary>
-    public Task SetAsync(string name, string? value) =>
+    /// <summary>
+    /// Filters by this value; an empty one takes the filter away. False when it was given up, as when somebody has
+    /// gone on.
+    /// </summary>
+    public Task<bool> SetAsync(string name, string? value) =>
         ChangeAsync(new Dictionary<string, object?>
         {
             [name] = string.IsNullOrEmpty(value) ? null : value
         });
 
-    public Task ClearAsync(params IEnumerable<string> names) =>
+    public Task<bool> ClearAsync(params IEnumerable<string> names) =>
         ChangeAsync(names.ToDictionary(name => name, object? (_) => null));
 
-    private async Task ChangeAsync(Dictionary<string, object?> filters)
+    private async Task<bool> ChangeAsync(Dictionary<string, object?> filters, int tries = 1)
     {
         var from = Latest;
         var to = _navigation.GetUriWithQueryParameters(from, filters);
-        if (to == from) return;
+        if (to == from) return true;
 
         _asked.Add(to);
         var (_, isMade) = await _browser.InvokeAsync<bool?>("replace", from, to);
-        if (_disposed || isMade is true) return;
+        if (isMade is true) return true;
+        if (_disposed) return false;
 
         // Without its script the page filters all the same
         if (isMade is null)
         {
             _navigation.NavigateTo(to, replace: true);
-            return;
+            return true;
         }
 
-        // A link to the same page came first: the change goes on top of it, as the field still shows it
+        // Something else came first: the change goes on top of it, unless it led to another page
         _asked.Remove(to);
-        if (Latest != from && IsSamePage(from, Latest)) await ChangeAsync(filters);
+        return tries < MostTries && IsSamePage(from, Latest) && await ChangeAsync(filters, tries + 1);
     }
 
     // The answered address goes, and with it the ones before, which it overtook; an unknown one is a link's

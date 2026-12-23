@@ -333,7 +333,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     private void Note(string failure, Exception exception) =>
         Logger.LogWarning("{Failure}: {Error}", failure, exception.GetType().Name);
 
-    private Task ShowAsync(string name, string? value) => _address.SetAsync(name, value);
+    private Task<bool> ShowAsync(string name, string? value) => _address.SetAsync(name, value);
 
     // The focus goes from the button, which leaves, to the search field: after the clear, or that undoes what is typed
     private async Task ClearFiltersAsync()

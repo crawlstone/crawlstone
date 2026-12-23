@@ -119,7 +119,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
 
         // Act
-        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("docs"));
+        await cut.InvokeAsync(() => next.Filter!("docs"));
         await cut.InvokeAsync(browser.DeliverAll);
 
         // Assert

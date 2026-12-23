@@ -41,7 +41,7 @@
     else
     {
         <div class="proxy-filters" role="search" aria-label="Filter proxies" @ref="_filterBox">
-            <FilterInput Value="@Search" ValueChanged='value => ShowAsync("q", value)' Placeholder="Name, address or country"
+            <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Name, address or country"
                          aria-label="Name, address or country" />
             <Select TValue="string" Value="@(Filtered?.ToString() ?? "")" ValueChanged='value => ShowAsync("state", value)'
                     Items="StatusValues" ItemText="StatusLabel" Label="State" />

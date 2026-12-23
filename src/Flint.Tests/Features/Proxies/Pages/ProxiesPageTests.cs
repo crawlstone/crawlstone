@@ -181,7 +181,7 @@ public class ProxiesPageTests : ProxyPageTestBase
         await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
 
         // Act
-        await cut.InvokeAsync(() => next.ValueChanged.InvokeAsync("vienna"));
+        await cut.InvokeAsync(() => next.Filter!("vienna"));
         await cut.InvokeAsync(browser.DeliverAll);
 
         // Assert

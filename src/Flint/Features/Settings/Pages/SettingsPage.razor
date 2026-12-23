@@ -35,7 +35,7 @@
                 </ul>
             </nav>
             <div class="settings-content">
-                <FilterInput Value="@Search" ValueChanged="SearchAsync" Placeholder="Search all settings"
+                <FilterInput Value="@Search" Filter="SearchAsync" Placeholder="Search all settings"
                              aria-label="Search all settings" />
                 @if (Shown.Count == 0)
                 {

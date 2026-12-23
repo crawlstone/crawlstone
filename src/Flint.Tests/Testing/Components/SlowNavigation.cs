@@ -26,6 +26,9 @@ public sealed class SlowNavigation : NavigationManager
 
     public IJSRuntime Scripts => new Script(this);
 
+    /// <summary>How often the script says no, wherever the browser is.</summary>
+    public int Refusals { get; set; }
+
     public bool IsQuiet => _toBrowser.Count == 0 && _toServer.Count == 0;
 
     /// <summary>A link, or the way back, pressed now.</summary>
@@ -64,7 +67,7 @@ public sealed class SlowNavigation : NavigationManager
         var answer = new TaskCompletionSource<TValue>();
         _toBrowser.Enqueue(() =>
         {
-            var isThere = Host + Shown == from;
+            var isThere = Refusals-- <= 0 && Host + Shown == from;
             if (isThere) PressLink(new Uri(to).PathAndQuery);
             _toServer.Enqueue(() => answer.SetResult((TValue)(object)isThere));
         });
