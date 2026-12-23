@@ -89,7 +89,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S29B | Second live look: all that came after S29A, the built stack from a clean checkout, and Outreach's way of using it. Finds, doesn't fix | 00 §13 | `src/Flint.Tests/Live/`, `docs/qa/live/`; no product code | S20, S25, S27A | feature | landed, no product code (`reports/S29B.md`) |
 | S29 | Live smoke: public sites, SearXNG, both facades, every page; fixes what it finds | 00 §13 | any path; runs alone | S28 | feature | |
 | S30A | Handover, written against main as it is: `docs/plan/HANDOVER.md`, README, order in `docs/` and `CLAUDE.md`, D85, RF11-4 | 00 §13; 80 §8; brief | `docs/` without `docs/qa/` and `docs/operations.md`, `README.md`, `CLAUDE.md` | S27A, S27B | feature | landed by its lead, reviewed (`reports/S30A.md`) |
-| S30 | The handover brought up to the last state, with the evidence of 00 §13 | 00 §13; brief | `docs/`, `README.md`, `CLAUDE.md`; runs alone | S29, S30A | mechanical | |
+| S30 | The handover brought up to the last state, with the evidence of 00 §13 | 00 §13; brief | `docs/`, `README.md`, `CLAUDE.md` | S30A | mechanical | landed 07fbcd57..273b9456, docs only; the pending rows of HANDOVER §13 are filled by the orchestrator after the gate |
 
 ## Waves (a proposal; the rule above decides)
 
