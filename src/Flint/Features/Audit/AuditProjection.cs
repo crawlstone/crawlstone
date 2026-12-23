@@ -1,3 +1,4 @@
+using Flint.Infrastructure.Persistence;
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
@@ -30,7 +31,7 @@ public sealed partial class AuditProjection : EventProjection
         var note = await source.DescribeAsync(e, operations, cancellation);
         var entry = new AuditEntry(
             Id: e.Id,
-            At: InMicroseconds(e.Timestamp),
+            At: e.Timestamp.InMicroseconds(),
             Actor: e.UserName,
             Area: source.Area,
             Action: note.Action,
@@ -38,8 +39,4 @@ public sealed partial class AuditProjection : EventProjection
 
         operations.Store(entry);
     }
-
-    // As exact as Postgres compares, or paging by time would skip or repeat an entry
-    private static DateTimeOffset InMicroseconds(DateTimeOffset time) =>
-        time.AddTicks(-(time.Ticks % TimeSpan.TicksPerMicrosecond));
 }
