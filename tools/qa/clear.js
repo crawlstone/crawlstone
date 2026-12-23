@@ -65,18 +65,63 @@ async function twoFields(browser) {
 }
 
 // A link of the sidebar, and what is behind the way back once somebody went on
-async function typedAndLeft(browser, path, label, link, expected) {
+// Filtered once before, since the first change waits for the script
+async function typedAndLeft(browser, path, label, link, [first, more], expected) {
     const page = await openPage(browser, line, path, page => page.getByLabel(label, { exact: true }));
-    await page.getByLabel(label, { exact: true }).pressSequentially("shop");
+    const field = page.getByLabel(label, { exact: true });
+    if (first) {
+        await field.pressSequentially(first);
+        await settle(page, line);
+        await settle(page, line);
+    }
+    await field.pressSequentially(more);
     await page.locator(`a[href$='${link}']`).first().click();
     await settle(page, line);
     await settle(page, line);
-    const title = `${line.delay} ms, ${path}, ${link} pressed right after typing`;
+    const title = `${line.delay} ms, ${path}, ${link} pressed right after typing "${first}${more}"`;
     const { pathname, search: query } = new URL(page.url());
     all.check(title, expected.test(pathname + query), page.url());
     await page.goBack();
     await settle(page, line);
     all.check(`${title}, then back`, new URL(page.url()).pathname === path, page.url());
+    await expectHealthy(page, all, title);
+    await page.close();
+}
+
+const settings = page => page.getByLabel("Search all settings", { exact: true });
+
+// The section opens unfiltered, so the field is empty and takes the same words again
+async function otherSection(browser) {
+    const page = await openPage(browser, line, "/settings/fetching", settings);
+    await settings(page).pressSequentially("retry");
+    await page.locator(".settings-nav a[href$='/settings/proxies']").click();
+    await settle(page, line);
+    await settle(page, line);
+    const title = `${line.delay} ms, another section right after typing`;
+    const { pathname, search: query } = new URL(page.url());
+    const field = await settings(page).inputValue();
+    all.check(title, pathname + query === "/settings/proxies" && field === "", `${pathname}${query}, field "${field}"`);
+    await settings(page).pressSequentially("retry");
+    await settle(page, line);
+    await settle(page, line);
+    all.check(`${title}, then the same words`, new URL(page.url()).search === "?q=retry", page.url());
+    await expectHealthy(page, all, title);
+    await page.close();
+}
+
+// The second while the first is still on its way
+async function twoSearches(browser, pause) {
+    const page = await openPage(browser, line, "/settings/webhooks", settings);
+    await settings(page).fill("e");
+    await settle(page, line);
+    await settings(page).fill("se");
+    await page.waitForTimeout(pause);
+    await settings(page).fill("sec");
+    await settle(page, line);
+    await settle(page, line);
+    const title = `${line.delay} ms, two searches ${pause} ms apart`;
+    const { search: query } = new URL(page.url());
+    all.check(title, query === "?q=sec" && await settings(page).inputValue() === "sec", `query "${query}"`);
     await expectHealthy(page, all, title);
     await page.close();
 }
@@ -114,12 +159,16 @@ async function run() {
         work.push(...pages.map(page => () => clearedForNext(browser, page)));
         work.push(() => twoFields(browser));
         const leaving = [
-            ["/request-log", "URL or host starts with", "jobs", /^\/jobs$/],
-            ["/proxies", "Name, address or country", "jobs", /^\/jobs$/],
-            ["/settings/fetching", "Search all settings", "jobs", /^\/jobs$/],
-            ["/settings/fetching", "Search all settings", "proxies", /^\/proxies$/]
+            ["/request-log", "URL or host starts with"],
+            ["/proxies", "Name, address or country"],
+            ["/settings/fetching", "Search all settings"]
         ];
-        work.push(...leaving.map(way => () => typedAndLeft(browser, ...way)));
+        // "e" shows the row of the signing secret too, which may hold a link back
+        work.push(...leaving.flatMap(([path, label]) => [["", "shop"], ["e", "c"]].flatMap(typed =>
+            [["jobs", /^\/jobs$/], ["audit-log", /^\/audit-log$/]].map(([link, expected]) =>
+                () => typedAndLeft(browser, path, label, link, typed, expected)))));
+        work.push(() => otherSection(browser));
+        work.push(...[320, 450].map(pause => () => twoSearches(browser, pause)));
         const next = async () => {
             while (work.length) await work.shift()().catch(error => all.check("a step", false, error.message.split("\n")[0]));
         };
