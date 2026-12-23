@@ -36,7 +36,7 @@ internal sealed class PageRefresh(
     // It brought a file or nothing, or was given up
     private bool IsOver => way.IsEndless || (activity.HasGone && way.Departure is null);
 
-    // Those behind the first one count only when nobody could read the page between them
+    // Behind it only those at once are waited for
     private bool IsFirst => !_hasFollowed && way.FirstRefresh is null;
 
     /// <summary>Whether the page has made room for the next one.</summary>

@@ -30,7 +30,7 @@ internal sealed class PageVisit
         "The page was on its way to another address, which did not answer in time. This is the page before it.";
 
     private static readonly string KeepsRefreshing =
-        $"The page kept refreshing at once, {RefreshesAtOnce.Most} times and more, so its content may be missing.";
+        $"The page kept refreshing at once, so Flint stopped it after {RefreshesAtOnce.Most} times.";
 
     // Chrome shows it in a viewer, unlike Playwright's headless shell, which downloads it
     private const string Pdf = "application/pdf";

@@ -53,7 +53,7 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         // Assert
         page.IsUnfinished.Should().BeTrue();
         TextOf(page).Should().Contain(Pages.Title);
-        page.Warnings.Should().Equal("The page kept refreshing at once, 5 times and more, so its content may be missing.");
+        page.Warnings.Should().Equal("The page kept refreshing at once, so Flint stopped it after 5 times.");
         host.Paths.Should().Equal("/robots.txt", "/", "/", "/", "/", "/", "/");
     }
 
