@@ -44,7 +44,7 @@ public static class RenderingRegistration
     {
         public WebApplication MapCrawlstoneRendering()
         {
-            // Styles and scripts only, which the documents without a session need too
+            // Styles, scripts and the logo only, which the documents without a session need too
             app
                 .MapStaticAssets()
                 .AllowAnonymous();

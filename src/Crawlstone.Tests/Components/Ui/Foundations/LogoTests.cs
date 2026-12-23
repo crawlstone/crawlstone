@@ -1,78 +1,80 @@
 using Crawlstone.Components.Ui.Foundations;
 using Crawlstone.Tests.Components.Ui.Foundations.Support;
+using Crawlstone.Tests.Testing.Conventions;
 
 namespace Crawlstone.Tests.Components.Ui.Foundations;
 
 public class LogoTests : FoundationsTestBase
 {
     [Fact]
-    public void Renders_The_Wordmark_As_An_Image_Named_Weboost()
+    public void Renders_The_Stacked_Logo_As_An_Image_Named_Crawlstone()
     {
         // Act
         var cut = Render<Logo>();
 
         // Assert
         cut.Find("svg").GetAttribute("role").Should().Be("img");
-        cut.Find("svg").GetAttribute("aria-label").Should().Be("weboost");
-        cut.Find("svg").GetAttribute("data-kind").Should().Be("wordmark");
+        cut.Find("svg").GetAttribute("aria-label").Should().Be("Crawlstone");
+        cut.Find("svg").GetAttribute("data-kind").Should().Be("stacked");
         cut.Find("svg").GetAttribute("data-size").Should().Be("default");
-        cut.Find("svg").GetAttribute("viewBox").Should().Be("0 0 460 100");
-        cut.Find("text").TextContent.Should().Be("weboost");
-    }
-
-    [Theory]
-    [InlineData(LogoKind.Wordmark, "0 0 460 100")]
-    [InlineData(LogoKind.Icon, "0 0 64 64")]
-    [InlineData(LogoKind.Stacked, "0 0 360 356")]
-    public void Given_A_Kind_It_Draws_That_Mark(LogoKind kind, string viewBox)
-    {
-        // Act
-        var cut = Render<Logo>(parameters => parameters.Add(logo => logo.Kind, kind));
-
-        // Assert
-        cut.Find("svg").GetAttribute("viewBox").Should().Be(viewBox);
+        cut.Find("svg").GetAttribute("viewBox").Should().Be("0 0 176 93");
+        cut.FindAll("image").Should().ContainSingle();
+        cut.Find(".logo-text").GetAttribute("d").Should().MatchRegex(@"^(M\d+ \d+h\d+v\d+h-\d+z)+$");
     }
 
     [Fact]
-    public void Given_The_Icon_No_Wordmark_Stands_Beside_It()
+    public void Given_The_Icon_It_Shows_Ember_Alone_Named_Crawlstone()
     {
         // Act
         var cut = Render<Logo>(parameters => parameters.Add(logo => logo.Kind, LogoKind.Icon));
 
         // Assert
-        cut.FindAll("text").Should().BeEmpty();
-        cut.FindAll(".logo-stroke").Should().ContainSingle();
+        cut.Find("img").GetAttribute("alt").Should().Be("Crawlstone");
+        cut.Find("img").GetAttribute("data-kind").Should().Be("icon");
+        cut.FindAll("svg").Should().BeEmpty();
     }
 
     [Theory]
-    [InlineData(LogoSize.Small, "small")]
-    [InlineData(LogoSize.Default, "default")]
-    [InlineData(LogoSize.Large, "large")]
-    public void Given_A_Size_It_Sets_The_Size_Attribute(LogoSize size, string expected)
+    [InlineData(LogoSize.Small, "small", "/brand/ember-16.svg")]
+    [InlineData(LogoSize.Default, "default", "/brand/ember-32.svg")]
+    [InlineData(LogoSize.Large, "large", "/brand/ember-64.svg")]
+    public void Given_A_Size_The_Icon_Takes_The_Drawing_Made_For_It(LogoSize size, string name, string source)
     {
         // Act
-        var cut = Render<Logo>(parameters => parameters.Add(logo => logo.Size, size));
+        var cut = Render<Logo>(parameters => parameters
+            .Add(logo => logo.Kind, LogoKind.Icon)
+            .Add(logo => logo.Size, size));
 
         // Assert
-        cut.Find("svg").GetAttribute("data-size").Should().Be(expected);
-    }
-
-    [Theory]
-    [InlineData(LogoKind.Wordmark)]
-    [InlineData(LogoKind.Icon)]
-    [InlineData(LogoKind.Stacked)]
-    public void Given_Any_Kind_It_Paints_With_Tokens_Only(LogoKind kind)
-    {
-        // Act
-        var cut = Render<Logo>(parameters => parameters.Add(logo => logo.Kind, kind));
-
-        // Assert
-        cut.Markup.Should().NotContain("#");
-        cut.FindAll(".logo-signal").Should().ContainSingle();
+        cut.Find("img").GetAttribute("data-size").Should().Be(name);
+        cut.Find("img").GetAttribute("src").Should().Be(source);
+        File.Exists(Path.Combine(TestSources.RepositoryDirectory, $"src/Crawlstone/wwwroot{source}")).Should().BeTrue();
     }
 
     [Fact]
-    public void Given_Decorative_It_Is_Hidden()
+    public void Given_The_Stacked_Logo_It_Paints_With_Tokens_Only()
+    {
+        // Act
+        var cut = Render<Logo>();
+
+        // Assert
+        cut.Markup.Should().NotContain("#");
+    }
+
+    [Fact]
+    public void Given_A_Decorative_Icon_Its_Name_Is_Empty()
+    {
+        // Act
+        var cut = Render<Logo>(parameters => parameters
+            .Add(logo => logo.Kind, LogoKind.Icon)
+            .Add(logo => logo.Decorative, true));
+
+        // Assert
+        cut.Find("img").GetAttribute("alt").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_A_Decorative_Stacked_Logo_It_Is_Hidden()
     {
         // Act
         var cut = Render<Logo>(parameters => parameters.Add(logo => logo.Decorative, true));

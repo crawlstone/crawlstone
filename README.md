@@ -1,7 +1,15 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg">
+    <img src="docs/brand/logo-on-light.svg" alt="Crawlstone" width="352">
+  </picture>
+</p>
+
 # Crawlstone
 
-Crawlstone turns web pages into content a language model can read, and it searches the web. It is weboost's own, internal
-replacement for Firecrawl: one ASP.NET Core application on .NET 11 with Postgres, Chrome and SearXNG beside it.
+Crawlstone turns web pages into content a language model can read, and it searches the web. It is a
+self-hosted replacement for Firecrawl: one ASP.NET Core application on .NET 11 with Postgres, Chrome and SearXNG
+beside it.
 
 It can:
 
@@ -17,10 +25,10 @@ It can:
 You need the .NET 11 SDK of `global.json` and Docker.
 
 ```bash
-scripts/dev-services.sh                      # Postgres and SearXNG, on 127.0.0.1
-export CHROME_PATH=/path/to/chrome           # without it Crawlstone fetches over HTTP alone
+scripts/dev-services.sh                # Postgres and SearXNG, on 127.0.0.1
+export CHROME_PATH=/path/to/chrome     # without it Crawlstone fetches over HTTP alone
 export Crawlstone__Search__SearXng__BaseUrl=http://127.0.0.1:8888
-dotnet run --project src/Crawlstone               # http://localhost:5080, signed in as a made-up administrator
+dotnet run --project src/Crawlstone    # http://localhost:5080, signed in as a made-up administrator
 ```
 
 Make a key on the page API keys, then:
@@ -70,7 +78,7 @@ Playwright brings Node.js along (MIT, with the notices of its parts in `.playwri
 use FluentAssertions 7, which must stay on 7: from 8 on it is no longer free.
 
 The image also holds .NET's and Ubuntu's own packages and Chrome for Testing, under Google's terms. Postgres and
-SearXNG (AGPL 3.0, unchanged) run as containers of their own. Crawlstone is used inside weboost only. Whoever gives the
-image to others has to pass on the license texts of all of these with it.
+SearXNG (AGPL 3.0, unchanged) run as containers of their own. Whoever gives the image to others has to pass on
+the license texts of all of these with it.
 
 Crawlstone has none of Firecrawl's code. Its behavior was learned from Firecrawl's public documentation.

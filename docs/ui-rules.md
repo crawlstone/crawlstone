@@ -12,16 +12,17 @@ These rules apply to every page and component you build. A separate reviewer wit
 
 ## 2. Brand
 
-Source: `weboost-at/brand` (read at commit 5721ded).
-
 | Token | Hex | Use |
 |---|---|---|
-| Ink | `#0F172A` | Text, primary actions, dark surfaces |
-| Signal Red | `#EF3340` | Small accents only: state dots, focus accents. Never body text or large fills. |
-| Paper | `#FFFFFF` | Light surfaces |
-| Slate | `#64748B` | Secondary text |
+| Amber | `#FFB224` | The main button, with dark text on it, and small accents such as a live dot. Never navigation, charts, large areas or text on a light surface. |
+| Stone 950 | `#14121A` | Text on light surfaces and on amber |
+| Stone 900 | `#1E1C24` | Dark pages |
+| Stone 800 | `#2A2730` | Dark cards |
+| Stone 100 | `#ECEAEB` | Text on dark surfaces |
 
-- Neutral scale: slate.
+- Neutral scale: stone, the greys of Ember's shell. `tokens.css` has all steps.
+- Green, blue and red stand for states alone. Links are neutral.
+- **Logo:** Ember, the stone spider, alone or above the lettering (`Logo`, files in `src/Crawlstone/wwwroot/brand/`). It is pixel art: show it at whole multiples of its grid only, icons at 16, 32 or 64 px.
 - Typeface: Space Grotesk (400 to 700), self-hosted woff2. Numbers in tables use tabular figures. Code uses JetBrains Mono.
 - Destructive actions use a neutral button plus a confirmation dialog that names the effect. Red goes only on the small icon or the confirm button's border. Never use a filled red button.
 - Light and dark themes are built from the same semantic tokens.
@@ -29,7 +30,7 @@ Source: `weboost-at/brand` (read at commit 5721ded).
 ## 3. Tokens
 
 There are two layers of CSS custom properties:
-1. Brand tokens from the brand source.
+1. Brand tokens (§2).
 2. Semantic tokens with shadcn names: `--background`, `--foreground`, `--card`, `--popover`, `--primary`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`, `--radius`, plus `--success`, `--warning`, `--info`.
 
 Components use semantic tokens only. Spacing sits on a 4 px grid. Base UI text is 14 px, secondary text 13 px. Motion lasts 150–200 ms and respects `prefers-reduced-motion`. Icons are Lucide, inline SVG.

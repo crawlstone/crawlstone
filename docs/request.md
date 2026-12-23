@@ -4,7 +4,7 @@ The owner wrote this brief together with Claude before the build. It is the sour
 
 ## 1. Goal
 
-Crawlstone is a self-hosted replacement for Firecrawl, written in .NET. It turns web pages into LLM-ready content and searches the web. It is internal and single-tenant, run by weboost. Its first consumer is Outreach, which today calls Firecrawl through the `firecrawl-sdk` NuGet package. Outreach must be able to switch to Crawlstone by changing only the base URL and key.
+Crawlstone is a self-hosted replacement for Firecrawl, written in .NET. It turns web pages into LLM-ready content and searches the web. It is single-tenant. Its first consumer is Outreach, which today calls Firecrawl through the `firecrawl-sdk` NuGet package. Outreach must be able to switch to Crawlstone by changing only the base URL and key.
 
 ## 2. Scope
 
@@ -29,7 +29,7 @@ Deferred, not in v1: change monitors, Agent/Interact/browser sandbox, multi-tena
 ## 4. Auth
 
 - **API callers:** API keys issued in the dashboard. Show a key once and store only a hash. Keys can be rotated and revoked, and show when they were last used. Rate limits apply per key.
-- **Dashboard:** OIDC against our Authentik (auth.weboost.at). Access needs membership in an Authentik group whose name is configurable.
+- **Dashboard:** OIDC against our Authentik. Access needs membership in an Authentik group whose name is configurable.
 
 ## 5. Engine
 
@@ -78,7 +78,7 @@ Minimum pages: recent activity, API keys, a playground to try scrape and search,
 - **CI.** No GitHub Actions workflows.
 - **References:**
   - Maxi10022/outreach: backbone, Critter Stack config, Authentik/OIDC security, own Blazor components, house idioms. It got messy lately. Copy the patterns that are consistent across it, not one-off code.
-  - weboost-at/brand: brand tokens.
+  - `docs/ui-rules.md` §2: the Crawlstone brand.
   - weboost-at/Typeshift: AI helper library.
 - **Known owner calls:** proxy-cheap credentials, search API keys, inference endpoint and key, creating the Authentik application and provider, production deploy.
 
@@ -86,7 +86,7 @@ Minimum pages: recent activity, API keys, a playground to try scrape and search,
 
 | Path | Owner | Content |
 |---|---|---|
-| `docs/request.md` | bootstrap | this brief, verbatim |
+| `docs/request.md` | bootstrap | this brief, with the name and brand of today |
 | `docs/ui-rules.md` | bootstrap | appendix A with placeholders filled |
 | `docs/bootstrap.md` | bootstrap | what exists, how to run, test, start services |
 | `ledger/BOOTSTRAP` | bootstrap | `done <sha> <iso-time>` once the skeleton is green and pushed |
@@ -101,7 +101,7 @@ Placeholders to fill when writing `docs/ui-rules.md`:
 
 - **`<Old app / existing UI>`:** Firecrawl's own web dashboard.
 - **`<stack>`:** Blazor (interactive server) + scoped CSS, own components as in Maxi10022/outreach.
-- **Brand source:** weboost-at/brand. If it can't be read, use the tokens in Maxi10022/outreach. Fill the hex values, neutral scale and fonts from there.
+- **Brand source:** the Crawlstone brand, as `docs/ui-rules.md` §2 has it.
 - **Phone-width pages:** sign-in, API keys and job detail.
 
 The owner's rules follow verbatim.

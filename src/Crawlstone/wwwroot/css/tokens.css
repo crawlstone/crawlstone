@@ -2,8 +2,8 @@
  * The one file with raw colors, lengths and durations (ui-rules §3 and §8.7); a convention test keeps them out
  * of every other stylesheet and style attribute.
  *
- * Layer 1: the brand tokens of weboost-at/brand tokens/colors.css (commit 5721ded, CC BY 4.0), then Tailwind's
- * slate scale, which shadcn/ui's slate theme is built on, and the state hues the semantic layer picks from.
+ * Layer 1: Crawlstone's brand tokens (ui-rules §2): the amber of Ember's eyes, the greys of its stone, and the hues
+ * of states, each for light and dark surfaces.
  * Layer 2: semantic tokens with shadcn/ui's names. Each holds both themes through light-dark(); color-scheme picks
  * one: the system preference by default, data-theme="light" or "dark" on <html> or any element for a fixed theme.
  * Components read layer 2 only.
@@ -12,75 +12,76 @@
 :root {
     color-scheme: light dark;
 
-    --wb-ink: #0F172A;
-    --wb-red: #EF3340;
-    --wb-paper: #FFFFFF;
-    --wb-slate: #64748B;
+    --amber-300: #FFC955;
+    --amber-400: #FFB224;
+    --amber-600: #B87405;
+    --amber-700: #8A5500;
 
-    --slate-50: #F8FAFC;
-    --slate-100: #F1F5F9;
-    --slate-200: #E2E8F0;
-    --slate-300: #CBD5E1;
-    --slate-400: #94A3B8;
-    --slate-500: var(--wb-slate);
-    --slate-600: #475569;
-    --slate-700: #334155;
-    --slate-800: #1E293B;
-    --slate-900: var(--wb-ink);
-    --slate-950: #020617;
+    --stone-0: #FFFFFF;
+    --stone-50: #F7F5F6;
+    --stone-100: #ECEAEB;
+    --stone-200: #DAD6D8;
+    --stone-300: #B9B2B7;
+    --stone-400: #948C95;
+    --stone-500: #6F6873;
+    --stone-600: #524D58;
+    --stone-700: #3A3641;
+    --stone-800: #2A2730;
+    --stone-900: #1E1C24;
+    --stone-950: #14121A;
 
-    /* Each light step keeps 4.5:1 on white and each dark step on slate-950, so state colors also work as text */
-    --red-600: #DC2626;
-    --red-400: #F87171;
-    --emerald-700: #047857;
-    --emerald-400: #34D399;
-    --amber-700: #B45309;
-    --amber-400: #FBBF24;
-    --blue-600: #2563EB;
-    --blue-400: #60A5FA;
-    --white-10: rgb(255 255 255 / 10%);
-    --ink-shadow: rgb(15 23 42 / 8%);
+    /* Each hue keeps 4.5:1 on its theme's surfaces, so state colors also work as text */
+    --red-600: #BF2444;
+    --red-400: #FF7D92;
+    --green-700: #1A7448;
+    --green-400: #5FCF97;
+    --blue-600: #2B5FC4;
+    --blue-400: #8FB8FF;
+    --ink-shadow: rgb(20 18 26 / 8%);
     --black-shadow: rgb(0 0 0 / 40%);
 
-    /* Surfaces and text. Foreground is the brand's ink rather than shadcn's slate-950 */
-    --background: light-dark(var(--wb-paper), var(--slate-950));
-    --foreground: light-dark(var(--wb-ink), var(--slate-50));
-    --card: light-dark(var(--wb-paper), var(--slate-900));
+    /* Surfaces and text */
+    --background: light-dark(var(--stone-0), var(--stone-900));
+    --foreground: light-dark(var(--stone-950), var(--stone-100));
+    --card: light-dark(var(--stone-0), var(--stone-800));
     --card-foreground: var(--foreground);
-    --popover: light-dark(var(--wb-paper), var(--slate-900));
+    --popover: light-dark(var(--stone-0), var(--stone-800));
     --popover-foreground: var(--foreground);
-    --primary: light-dark(var(--wb-ink), var(--slate-200));
-    --primary-foreground: light-dark(var(--slate-50), var(--slate-900));
-    --primary-hover: color-mix(in oklab, var(--primary) 90%, var(--background));
-    --secondary: light-dark(var(--slate-100), var(--slate-800));
+    /* Marks what is chosen or under way: a box, a switch, a bar. Neutral, since amber is the main button's alone */
+    --primary: light-dark(var(--stone-950), var(--stone-100));
+    --primary-foreground: light-dark(var(--stone-50), var(--stone-950));
+    /* The main button, the one place where the brand's amber fills an area, with dark text in both themes */
+    --action: var(--amber-400);
+    --action-foreground: var(--stone-950);
+    --action-hover: var(--amber-300);
+    --secondary: light-dark(var(--stone-100), var(--stone-700));
     --secondary-foreground: var(--foreground);
     --secondary-hover: color-mix(in oklab, var(--secondary) 80%, var(--background));
-    --accent: light-dark(var(--slate-100), var(--slate-800));
+    --accent: light-dark(var(--stone-100), var(--stone-700));
     --accent-foreground: var(--foreground);
-    /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included: the brand's slate
-       alone reaches only 4.34:1 on slate-100, so it takes a fifth of slate-600 (4.75:1 there, 5.2:1 on white) */
-    --muted: light-dark(var(--slate-100), var(--slate-800));
-    --muted-foreground: light-dark(color-mix(in srgb, var(--wb-slate) 80%, var(--slate-600)), var(--slate-400));
+    /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included */
+    --muted: light-dark(var(--stone-100), var(--stone-700));
+    --muted-foreground: light-dark(var(--stone-600), var(--stone-300));
 
     /* States. Destructive is the small icon and the confirm border, never a fill (ui-rules §2) */
     --destructive: light-dark(var(--red-600), var(--red-400));
-    --success: light-dark(var(--emerald-700), var(--emerald-400));
-    --warning: light-dark(var(--amber-700), var(--amber-400));
+    --success: light-dark(var(--green-700), var(--green-400));
+    --warning: light-dark(var(--amber-700), var(--amber-300));
     --info: light-dark(var(--blue-600), var(--blue-400));
-    /* The brand's red for small accents only: the logo square and signal dots */
-    --signal: var(--wb-red);
-    /* The logo's ink: the plain mark on light surfaces, the -white mark on dark ones */
-    --mark: light-dark(var(--wb-ink), var(--wb-paper));
+    /* The brand's amber for small accents only: signal dots and icons */
+    --signal: light-dark(var(--amber-600), var(--amber-400));
+    /* The logo's lettering */
+    --mark: light-dark(var(--stone-950), var(--stone-100));
 
     /* Lines. Input borders keep 3:1 against their surface (WCAG 1.4.11), so they are darker than shadcn's */
-    --border: light-dark(var(--slate-200), var(--white-10));
-    --input: var(--slate-500);
-    --ring: light-dark(var(--wb-slate), var(--slate-400));
-    --overlay: light-dark(rgb(15 23 42 / 40%), rgb(0 0 0 / 60%));
+    --border: light-dark(var(--stone-200), color-mix(in oklab, var(--stone-600), var(--stone-700)));
+    --input: light-dark(var(--stone-500), var(--stone-400));
+    --ring: light-dark(var(--stone-500), var(--stone-300));
+    --overlay: light-dark(rgb(20 18 26 / 40%), rgb(0 0 0 / 60%));
 
-    --sidebar: light-dark(var(--slate-50), var(--slate-900));
+    --sidebar: light-dark(var(--stone-50), var(--stone-950));
     --sidebar-foreground: var(--foreground);
-    --sidebar-accent: light-dark(var(--slate-100), var(--slate-800));
+    --sidebar-accent: light-dark(var(--stone-100), var(--stone-800));
     --sidebar-accent-foreground: var(--foreground);
     --sidebar-border: var(--border);
 
@@ -161,16 +162,13 @@
     --progress-height: 8px;
     --skeleton-line: var(--leading-base);
 
-    /* Logo heights, each at or above the brand's minimum: icon 16 px, wordmark 12 px, stacked 48 px */
+    /* Logo heights, whole multiples of the pixel grids: icons of 16, 32 and 64 px, the stacked logo of 93 px */
     --logo-icon-sm: 16px;
-    --logo-icon-md: 24px;
-    --logo-icon-lg: 32px;
-    --logo-wordmark-sm: 16px;
-    --logo-wordmark-md: 20px;
-    --logo-wordmark-lg: 28px;
-    --logo-stacked-sm: 48px;
-    --logo-stacked-md: 64px;
-    --logo-stacked-lg: 96px;
+    --logo-icon-md: 32px;
+    --logo-icon-lg: 64px;
+    --logo-stacked-sm: 93px;
+    --logo-stacked-md: 186px;
+    --logo-stacked-lg: 279px;
 
     /* Layout sizes the later component groups use */
     --sidebar-width: 256px;

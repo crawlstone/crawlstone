@@ -29,10 +29,10 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 - **Differences to handle:** a circuit instead of WebAssembly. No service holds an `IDocumentSession` across events; a
   page opens one per load. Pointer-move handlers become CSS or JS, since each event is a round trip. JS calls tolerate
   `JSDisconnectedException`.
-- **Tokens:** Outreach's two layers unchanged: brand (`--wb-ink #0F172A`, `--wb-red #EF3340`, `--wb-paper #FFFFFF`,
-  `--wb-slate #64748B`) and semantic. Slate is the neutral scale. Space Grotesk and JetBrains Mono, self-hosted.
-- **Name and logo:** the product is called Crawlstone. The sidebar shows the weboost icon and the word "Crawlstone" in the UI
-  face. The weboost wordmark is not altered.
+- **Tokens:** Outreach's two layers: brand (`--amber-*` and `--stone-*`, `docs/ui-rules.md` §2) and semantic. Stone is
+  the neutral scale. Space Grotesk and JetBrains Mono, self-hosted.
+- **Name and logo:** the product is called Crawlstone. The sidebar shows Ember, its icon, and the word
+  "Crawlstone" in the UI face. Documents without the shell show the stacked logo.
 - **Shell:** sidebar with Activity, Playground, Jobs, Request log; below a divider API keys, Proxies (new entry),
   Settings, Audit log. Top bar: breadcrumbs, command button, theme, account menu. At phone width the sidebar becomes a
   sheet. Ctrl+K opens the command palette (pages, "Issue API key", "New scrape"), `?` the shortcut sheet, `g` then a

@@ -9,6 +9,6 @@ public enum Tone
     Warning,
     Danger,
 
-    /// <summary>The brand's red, for small accents such as an unread or live dot (ui-rules §2).</summary>
+    /// <summary>The brand's amber, for small accents such as an unread or live dot (ui-rules §2).</summary>
     Signal
 }

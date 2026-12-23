@@ -1,26 +1,23 @@
-/* Clear space is the red square's share of the mark's height: 28 of 100 (wordmark), 11 of 64 (icon), 41.25 of 356 */
 .logo {
-    --logo-height: var(--logo-wordmark-md);
-    --logo-clear: 0.28;
+    --logo-height: var(--logo-stacked-md);
     display: block;
     flex-shrink: 0;
-    box-sizing: content-box;
     width: auto;
+    /* A narrow place would squeeze a pixel column out of the drawing */
+    max-width: none;
     height: var(--logo-height);
-    padding: calc(var(--logo-height) * var(--logo-clear));
 }
 
 .logo[data-size="small"] {
-    --logo-height: var(--logo-wordmark-sm);
+    --logo-height: var(--logo-stacked-sm);
 }
 
 .logo[data-size="large"] {
-    --logo-height: var(--logo-wordmark-lg);
+    --logo-height: var(--logo-stacked-lg);
 }
 
 .logo[data-kind="icon"] {
     --logo-height: var(--logo-icon-md);
-    --logo-clear: 0.172;
 }
 
 .logo[data-kind="icon"][data-size="small"] {
@@ -31,29 +28,6 @@
     --logo-height: var(--logo-icon-lg);
 }
 
-.logo[data-kind="stacked"] {
-    --logo-height: var(--logo-stacked-md);
-    --logo-clear: 0.116;
-}
-
-.logo[data-kind="stacked"][data-size="small"] {
-    --logo-height: var(--logo-stacked-sm);
-}
-
-.logo[data-kind="stacked"][data-size="large"] {
-    --logo-height: var(--logo-stacked-lg);
-}
-
 .logo-text {
     fill: var(--mark);
-    font-family: var(--font-sans);
-    font-weight: var(--font-bold);
-}
-
-.logo-stroke {
-    stroke: var(--mark);
-}
-
-.logo-signal {
-    fill: var(--signal);
 }

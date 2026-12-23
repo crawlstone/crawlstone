@@ -56,12 +56,12 @@
 }
 
 .button[data-variant="default"] {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--action);
+    color: var(--action-foreground);
 }
 
 .button[data-variant="default"]:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--primary-hover);
+    background: var(--action-hover);
 }
 
 .button[data-variant="secondary"] {

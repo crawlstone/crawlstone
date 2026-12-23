@@ -126,10 +126,11 @@ Files in `OS/Infrastructure/Authentication/`: `AuthenticationRegistration`, `Aut
 - Server-side ticket store: `SessionTicket` document, id = SHA-256 of the key, ticket protected with
   `IDataProtector`, expired rows removed with `DeleteWhere`.
 - Options bound from `IdentityProvider` with `ValidateDataAnnotations().ValidateOnStart()`.
-- Group claims (Authentik): `OS/Infrastructure/Authorization/{AuthorizationRegistration,PermissionGrants,
-  PermissionGrantOptions,PermissionPolicyProvider,PermissionCatalog,AnonymousRoutes}.cs`. An
-  `IClaimsTransformation` maps `groups` values with a prefix (`outreach:`) to permissions, wildcards `*` and
-  `module:*`; `FallbackPolicy` = signed in. Crawlstone: prefix `crawlstone:`, probably just `crawlstone:admin` and `crawlstone:user`.
+- Group claims (Authentik):
+  `OS/Infrastructure/Authorization/{AuthorizationRegistration,PermissionGrants, PermissionGrantOptions,PermissionPolicyProvider,PermissionCatalog,AnonymousRoutes}.cs`.
+  An `IClaimsTransformation` maps `groups` values with a prefix (`outreach:`) to permissions, wildcards `*` and
+  `module:*`; `FallbackPolicy` = signed in. Crawlstone: prefix `crawlstone:`, probably just `crawlstone:admin` and
+  `crawlstone:user`.
 - Antiforgery header `X-XSRF-TOKEN` for cookie-signed mutations only.
 - **Dev sign-in**: no in-app dev login. A `navikt/mock-oauth2-server` 7.0.2 container with users in
   `O/tools/compose/mock-oidc.json`; tests use Alba's authentication stub. Authentik setup: `O/docs/deploy/authentik.md`.
@@ -192,7 +193,8 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 - Client bUnit base `O/tests/Outreach.Client.Tests/Testing/Bases/ClientTestBase.cs`: derives `BunitContext`,
   initializes services once before the first render, `JSInterop.Mode = Loose`, `SetRendererInfo`,
   `FakeTimeProvider`. Crawlstone uses `SetRendererInfo(new RendererInfo("Server", isInteractive: true))`.
-- E2E with axe: `O/tests/Outreach.E2E/`. Crawlstone has one `src/Crawlstone.Tests`; keep slice folders and `Testing/` inside it.
+- E2E with axe: `O/tests/Outreach.E2E/`. Crawlstone has one `src/Crawlstone.Tests`; keep slice folders and `Testing/`
+  inside it.
 - Convention tests worth porting early: endpoint policy, write aggregate, module boundaries, source conventions.
 
 ## 2. UI: what to port from `O/src/Outreach.Ui`
@@ -220,7 +222,7 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 ### 2.2 Tokens, CSS, fonts, icons
 
 - `wwwroot/css/outreach-ui.css` imports `tokens.css`, `fonts.css`, `base.css`, `utilities.css`.
-- `tokens.css` is the only file with raw values. Layer 1: brand `--wb-*` plus slate and state hues. Layer 2:
+- `tokens.css` is the only file with raw values. Layer 1: the brand and state hues. Layer 2:
   shadcn-style semantic names using `light-dark()`. `--font-sans: "Space Grotesk"`, `--font-mono: "JetBrains Mono"`,
   4 px spacing grid, control sizes, `--radius: 10px`.
 - `fonts.css`: self-hosted variable woff2 (latin, latin-ext) for both fonts, OFL.
@@ -232,19 +234,9 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
   in Crawlstone the paths lose `_content/...` if the files live in the host.
 - Design notes: `O/docs/wp/f3-design.md` (design system), `f4-design.md` (shell).
 
-### 2.3 Brand (`/home/user/brand`)
+### 2.3 Brand
 
-| Token | Hex | Use |
-|---|---|---|
-| ink | `#0F172A` | text, dark surfaces |
-| red | `#EF3340` | small accents only |
-| paper | `#FFFFFF` | background |
-| slate | `#64748B` | secondary |
-
-- Files: `brand/tokens/colors.{css,json,scss}`. Font Space Grotesk 400 to 700; wordmark bold 700 lowercase,
-  letter-spacing -0.01em. `logo/` (icon, wordmark, stacked, -white, -on-ink), `favicon/`, guidelines PDF. Docs and
-  tokens CC BY 4.0, marks trademarked.
-- Muted text needs contrast: Outreach uses `color-mix()` of slate 80% and slate-600, not raw slate.
+The Crawlstone brand stands in `docs/ui-rules.md` §2, its tokens in `wwwroot/css/tokens.css`.
 
 ### 2.4 Theme switching
 
