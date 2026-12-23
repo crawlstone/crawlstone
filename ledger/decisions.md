@@ -1194,6 +1194,7 @@ All that is still open for it, so that nobody collects it again; every older "�
    `ScrapeSecrecyTests...Type_A_Secret...`, `LiveTableTests.Given_A_Scroll_During_A_Read_The_Rows_Now_Shown_Are_Read_Too`, the six real seconds in
    `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
 5. `AuditProjection.InMicroseconds` has a twin in `PostgresTime`.
+7. RF30-1 to RF30-3 ("Review of F30").
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
 
 ## F29 landed (2026-12-23, 06:35 UTC)
@@ -1223,3 +1224,13 @@ Read, not run. All accepted, for F30 (escalated, before S28). Each red first.
   - **F30-B, medium.** `CompatSearchMapper.cs:180` and `:195`: an unknown field is named whole in the stored `Warnings`.
   - **F30-C, low.** `Searching/LoggedSearch.cs`: `includeDomains: ["anna:x@host"]` keeps `x`.
 - **→ S30.** 20 §7: the shares of `reports/F30.md`, which replace those of `reports/F29.md` where they differ.
+
+## Review of F30 (2026-12-23)
+
+Read, not run. No high or medium finding. All three accepted, for S28 (item 7 of "What S28 takes").
+
+- **RF30-1, low.** `Browsing/PageVisit.cs:189`, `:215`: once a page went to another site no action runs any more, so the callers' waits stop counting there. Test: another site's
+  page, a long `wait`, a slow third page arrives.
+- **RF30-2, low.** `Browsing/ActionRunner.cs:121`: no test sees that an action already done stops counting. Test through the runner: timeout 16 s, `wait` 9 s, `scrape`, the page
+  leaves at 10 s for one that answers 1.5 s later.
+- **RF30-3, low.** `Gateway/GatewayConnection.cs:61`: a chunked body isn't read before the 407. Read it until the client ends, within the same limit; the 10 MB test sent chunked.
