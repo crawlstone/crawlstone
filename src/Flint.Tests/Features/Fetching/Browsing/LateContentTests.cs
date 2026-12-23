@@ -1,10 +1,10 @@
 using System.Text;
-using System.Text.Json;
 using Flint.Features.Fetching;
 using Flint.Features.Fetching.Browsing;
 using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
-using Microsoft.Playwright;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -133,11 +133,9 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var url = Late($"{start}{Links}{end}", 60_000);
 
         // Act
-        var page = await LoadAsync(PageAt(url));
-        var readiness = await ReadReadinessAsync(url);
+        var page = await LoadAtOnceAsync(PageAt(url));
 
         // Assert
-        readiness.IsWaiting.Should().BeFalse();
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
     }
@@ -188,11 +186,9 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var url = Late(body, 60_000);
 
         // Act
-        var page = await LoadAsync(PageAt(url));
-        var readiness = await ReadReadinessAsync(url);
+        var page = await LoadAtOnceAsync(PageAt(url));
 
         // Assert
-        readiness.IsWaiting.Should().BeFalse();
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
     }
@@ -233,20 +229,21 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         page.IsUnfinished.Should().BeFalse();
     }
 
+    // Most of the time is over at once, so what is left of it is as short on a busy machine
     [Fact]
     public async Task Given_A_Short_Timeout_The_Page_Is_Read_Before_It_Is_Over()
     {
         // Arrange
-        var request = PageAt(Late("<div id=\"root\"></div>", 60_000)) with
+        var clock = new SkippingClock();
+        var request = PageAt(EmptyAndHurried(clock, Timeouts.Fetch * 3)) with
         {
-            Timeout = TimeSpan.FromSeconds(4)
+            Timeout = Timeouts.Fetch * 4
         };
 
         // Act
-        var page = await LoadAsync(request);
+        var page = await LoadPatientlyAsync(request, clock).WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
 
         // Assert
-        TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeTrue();
     }
 
@@ -336,24 +333,37 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var url = Late("<div id=\"root\"></div><i class=\"ready\">!</i>", 60_000);
 
         // Act
-        var page = await LoadAsync(PageAt(url, needs => needs with { WaitSelector = ".ready" }));
+        var page = await LoadAtOnceAsync(PageAt(url, needs => needs with { WaitSelector = ".ready" }));
 
         // Assert
         TextOf(page).Should().NotContain(Pages.Article);
         page.IsUnfinished.Should().BeFalse();
     }
 
-    // Asked of the page itself: Flint also waits for one that works for long, as every page does on a busy machine
-    private async Task<PageReadiness> ReadReadinessAsync(Uri url)
+    // A page Flint waits for takes twice as long at the least, one it doesn't is there much sooner on a busy machine too
+    private async Task<FetchedPage> LoadAtOnceAsync(FetchRequest request)
     {
-        const int enough = 200;
-        using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var generous = request with
+        {
+            Timeout = Timeouts.Tracked * 2
+        };
 
-        var page = await lease.Context.NewPageAsync();
-        await page.GotoAsync(url.AbsoluteUri);
-        var readiness = await page.EvaluateAsync<JsonElement>(PageReadiness.Script, enough);
+        return await LoadPatientlyAsync(generous, TimeProvider.System)
+            .WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+    }
 
-        return readiness.Deserialize<PageReadiness>(JsonSerializerOptions.Web)!;
+    // So that no page is taken as it is for want of Flint's own patience
+    private Task<FetchedPage> LoadPatientlyAsync(FetchRequest request, TimeProvider time)
+    {
+        var settings = new BrowserSettings
+        {
+            MaxSettleMs = (int)(Timeouts.Tracked * 10).TotalMilliseconds
+        };
+
+        var rung = ActivatorUtilities.CreateInstance<BrowserRung>(
+            Host.Services, new FixedOptions<BrowserSettings>(settings), new NetworkClock(time));
+
+        return rung.FetchAsync(request, Egress.Direct, Ct);
     }
 
     private Uri Late(string body, int milliseconds) =>
@@ -364,6 +374,17 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
               setTimeout(write, {{milliseconds}});
             </script>
             """);
+
+    // An app that never shows anything, and so much time is over a second after it came
+    private Uri EmptyAndHurried(SkippingClock clock, TimeSpan skipped) =>
+        Site.NewHost()
+            .Answer("/skip", context =>
+            {
+                clock.Skip(skipped);
+                return SiteAnswers.Status(204)(context);
+            })
+            .Answer("/", SiteAnswers.Html(Scripted("setTimeout(() => fetch('/skip'), 1000)")))
+            .Url("/");
 
     // So that the page's source doesn't hold what the page shows
     private static string Written(string html) => $"atob('{Convert.ToBase64String(Encoding.UTF8.GetBytes(html))}')";
