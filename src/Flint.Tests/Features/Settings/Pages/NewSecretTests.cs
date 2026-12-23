@@ -97,10 +97,11 @@ public class NewSecretTests : ComponentTestBase
 
         // Act
         await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
-        await cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+        var confirming = cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
 
         // Assert
         _editor.Rotations.Should().BeEmpty();
+        confirming.IsCompleted.Should().BeTrue();
         cut.FindAll("dialog[data-state=open]").Should().BeEmpty();
     }
 
@@ -134,10 +135,11 @@ public class NewSecretTests : ComponentTestBase
         await cut.InvokeAsync(() => held.OnLeaving.InvokeAsync("/?q=other"));
 
         // Act
-        await cut.Find(".setting-confirm").ClickAsync(new MouseEventArgs { Detail = 1 });
+        var confirming = cut.Find(".setting-confirm").ClickAsync(new MouseEventArgs { Detail = 1 });
 
         // Assert
         _editor.Rotations.Should().BeEmpty();
+        confirming.IsCompleted.Should().BeTrue();
         cut.FindAll("dialog[data-state=open]").Should().BeEmpty();
     }
 
