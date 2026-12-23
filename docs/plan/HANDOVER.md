@@ -1,22 +1,12 @@
 # Handover
 
-For Maxi. Written on 2026-12-22 against `main` at `4c3822f`, while the last fixes were still being built. It is
-brought up to date once more at the very end.
+For Maxi. What stands here was run on a rehearsal of production: the image and `docker-compose.yml` of this repository,
+behind a Traefik 3.6 with https, with a real Authentik 2026.8.7. What could not be run says **not run**. A row that
+says **pending** waits for the last pieces of the build; `ledger/reports/` tells how each piece ended.
 
-Everything here was run on a rehearsal of production: the image and `docker-compose.yml` of this repository, behind a
-Traefik 3.6 with https, with a real Authentik 2026.8.7. What could not be run says **not run**.
-
-**Open** means: not finished when this was written. Codes such as F21 or S28E beside it are pieces of the build.
-`ledger/master-sequence.md` lists them, and `ledger/reports/` tells how each one ended.
-
-**The three things to know first**
-
-1. **Some homepages lose their text without a warning** (**open**, F21 and F22). Flint can take a menu, teasers or
-   "Loading..." for the content. Until that is fixed, ask for the whole page: `"content":{"mainOnly":false}` on
-   `/api/v1`, `"onlyMainContent":false` on `/v2`, or **Main content only** switched off in the playground.
-2. **Take a version from `4c3822f` on.** In images built from an older one every page of the dashboard is blank.
-3. **The new Outreach repository doesn't call Firecrawl.** Only the old application does, so only that one can be
-   [pointed at Flint](#outreach).
+**Before you go live, decide or provide** (details [below](#what-is-yours-to-decide)): the Authentik application, the
+deployment with its Data Protection certificate, a model endpoint, proxies, search keys, and for Outreach its
+`firecrawl-sdk` version and whether robots.txt counts for it.
 
 - [What Flint can do](#what-flint-can-do)
 - [The way to production](#the-way-to-production)
@@ -61,15 +51,19 @@ says in Audit log who changed what.
   can differ at the edge.
 - **`zeroDataRetention`, an option of `/v2`, is not zero.** The page stays out of the cache, but the request log keeps
   its address or the query, and a job keeps its pages until they expire.
-- **A consent page can come back as the page.** Flint leaves out many cookie banners. But some sites answer with
-  nothing except their consent page, and Flint clicks nothing.
+- **A consent page can come back as the page,** with a warning. Flint leaves out many cookie banners, but some sites
+  answer with nothing except their consent page, and Flint clicks nothing.
+- **A slow page may come back unfinished.** Still loading after half of the time, 30 s of 60, it is returned as it is,
+  with a warning. A longer `timeoutMs` gives it more.
+- **Main content leaves some things out:** readers' comments, newsletter boxes, consent texts, cards of a homepage that
+  are mostly links. Ask for the whole page with `"content":{"mainOnly":false}`, on `/v2` `"onlyMainContent":false`.
 
 ### Actions that send something
 
 - **They run once.** After the first one has begun, Flint never tries the page again.
 - **Chrome may still send a form twice.** It repeats a request by itself when a connection breaks without an answer.
   Flint prevents that for a form it sends, with two gaps: a page that has other traffic at the same moment, and a
-  script of the caller that sends data over https with `fetch`. Don't let an action trigger what must never happen
+  script of the caller that sends data with `fetch`. Don't let an action trigger what must never happen
   twice.
 - **They belong to the site you name.** When the address leads to another site, no action runs and a warning says so.
   `www.` in front makes no difference. For a login, name the address of the login page itself.
@@ -77,6 +71,12 @@ says in Audit log who changed what.
   typed or clicked, and the answer says so. But if your click, key or script leads straight to another site, Flint
   types there, a password too. So name only links and buttons whose target you know.
 - **In a crawl they run on the named site alone.** Pages elsewhere are read without them, and the job warns of it.
+- **After another site took over, nothing runs.** When a page goes to another site by its own code, such as a sign-in
+  SDK or an identity provider that forwards by script, the next actions don't run, and the answer says why. Ask for the
+  login's own address, or go there with a `script` action. Typing into a frame of another site, such as a payment or
+  login frame, is refused; request the frame's address itself.
+- **A `script` action may `return` a value.** One that throws is told by the kind of error and its line, never by its
+  words, which can hold a password. Return the words if you need them.
 - **No secrets in selectors.** Up to 100 characters of a selector stand in error messages and in the request log.
 
 ## The way to production
@@ -276,6 +276,17 @@ A real model was **not run**, only a stand-in that speaks the same protocol.
 4. Keep the certificate and its password apart from the database: without them the stored secrets are lost. It needs no
    change; to replace it all the same, follow [New certificate](../operations.md#new-certificate), and nothing is lost.
 
+### After the start, and at every update
+
+- **Memory:** at least 4 GB for Flint (`FLINT_MEMORY`), 8 GB for the server. Pending: the memory of Chrome, one process
+  per origin, measured in the built image.
+- **Stop the old Flint first.** A start builds new indexes and tables without a time limit. Compose does this.
+- **Stop times:** Docker's limit (`FLINT_STOP_SECONDS`, 45) has to be 15 seconds above `Flint__Shutdown__GracePeriod`.
+  [operations.md](../operations.md) has the other limits.
+- **Webhooks** need a server that reaches the receivers. The signing secret is made at the first start.
+- **With a Serper key,** run one `/v2` search with a made-up `location` and see that it answers.
+- **After an update of .NET,** run `tools/qa/table-end.js` against a running app.
+
 ## Outreach
 
 **The new Outreach** (Maxi10022/outreach) has no call to Firecrawl. Its decision D-05 still leaves open how it will
@@ -316,8 +327,8 @@ and Flint keeps nothing that Outreach needs. Keep the Firecrawl account until yo
 
 ### What will differ
 
-- **Searches for Austria find German sites.** With SearXNG the SDK's country has no effect, and the SDK hides the
-  warning. **Open** (S28E). Brave or Serper take the country themselves.
+- **A search with a country is searched in that country's language,** Austria in German. A country with several
+  (CH, BE, CA) gets the one most sites use, with a warning the SDK hides.
 - **Pages closed by robots.txt fail** with 403, LinkedIn among them.
 - **Budgets last longer.** Flint counts 1 credit where Firecrawl counts 2 for a search or one per page of a PDF. Look
   at `ChatRun:WebCreditsPerRun` (300).
@@ -334,13 +345,13 @@ for one that is not in that list.
 
 | # | Question | Now | Another decision |
 |---|---|---|---|
-| 5 | Deploying | agents never do | the steps above |
-| 4 | The Authentik application | not made | step 1 |
+| 4 | The Authentik application and provider | not made; development uses a fake admin | step 1 |
+| 5 | Deploying, and the Data Protection certificate | agents never deploy; you make the certificate | steps 2 to 6 |
+| 3 | A model endpoint, key and name | none. `json` and `summary` don't work | step 9 |
 | 1 | Proxies of proxy-cheap.com | none. Sites that refuse Flint stay closed | step 8 |
-| 3 | A language model | none. `json` and `summary` don't work | step 9 |
 | 2 | A key of Brave or Serper | none, SearXNG alone | step 7 |
-| 6 | Which `firecrawl-sdk` does Outreach use? | unknown, but all releases work | nothing to change |
-| 7 | Does robots.txt count for single pages? | yes, as your brief says | Settings, Fetching, **Respect robots.txt** off. It counts for all callers |
+| 6 | Which `firecrawl-sdk` does Outreach use? | unknown; all releases work | nothing to change |
+| 7 | Does robots.txt count for single pages, for Outreach too? | yes, as your brief says | Settings, Fetching, **Respect robots.txt** off, for all callers; or a second instance for Outreach |
 | 29 | Must Chrome have its sandbox? | no: where the server refuses one, it runs without and warns | `Flint__Browser__Sandbox=on`: such pages fail instead. Advised |
 | — | How old may a page be? | 48 hours when the request doesn't say, kept for 7 days, shared by all keys | Settings, Cache |
 | — | Who loses access when? | someone taken out of `flint-admins` keeps it until the session ends, 12 hours at most | code: a shorter session, or asking Authentik in between |
@@ -352,9 +363,8 @@ for one that is not in that list.
 |---|---|---|---|
 | 18 | The SDK repeats a timeout (408) four times | 408, as Firecrawl | code: another status for `/v2` |
 | — | Typeshift, which your brief names | not used. Its answers have a shape fixed in code, while a caller of `json` brings its own. Flint asks the model through Microsoft.Extensions.AI | an Agent would bring it in |
-| — | Credits count lower than Firecrawl's | 1 for a search and for each page | code, if a budget depends on it |
-| 23 | Consent pages come back as the page | nothing is clicked. The warning is **open** (F15) | code: Flint declines or accepts by itself |
-| 24 | A model that fails on every page of a job | the job still ends as completed, with warnings; each call can hold a worker for 90 seconds | code; the wait is Settings, LLM, **Timeout** |
+| 23 | Consent pages come back as the page | nothing is clicked; the page comes with a warning and is cached with it | code: Flint declines or accepts by itself |
+| 24 | A model that fails on every page of a job | the job still ends as completed, with warnings | code; the wait for a call is Settings, LLM, **Timeout** |
 | 8 | Proxies are tested against `api.ipify.org`, which sees their addresses | yes | Settings, Proxies, **Test page** |
 | 9 | A plain-http proxy that forwards every header hands its password to plain-http sites | accepted | buy proxies that speak SOCKS5 or https |
 | 10 | Does a crawl treat `?id=1` and `?id=2` as one page? | yes on `/api/v1`, no on `/v2/crawl`. A map does on both | each caller can send `"ignoreQueryParameters":false`; another default is code |
@@ -365,6 +375,16 @@ for one that is not in that list.
 | — | How long the rest is kept | request log 30 days, files 24 hours, audit log forever | Settings, Retention |
 | — | May webhooks go to plain http? | yes | Settings, Webhooks, **Allow http** |
 | 14 | Old `slice/…` branches on GitHub | about 20 are left, agents may not delete them | delete them once the build has ended |
+| 36 | Credits count lower than Firecrawl's (search 1 instead of 2 per 10 hits, a PDF 1 instead of 1 per page), so Outreach's budget of 300 lets more through | left so | lower `WebCreditsPerRun`, or code |
+| 37 | Signing out of Flint signs you in again at once with Authentik's default flow | step 1 names the flow that ends the session | choose the flow in Authentik |
+| 40 | Some firewalls (ris.bka.gv.at, destatis.de) refuse Flint its robots.txt but would let Chrome read it | Chrome doesn't ask, that could count as going around a block; the page is refused and says so | code: Chrome may ask |
+| 48 | Webhook events while no signing secret is set | wait twelve hours, then are given up | set the secret |
+| 49 | What the main content leaves out | comments, newsletter boxes, consent texts, cards that are mostly links | `mainOnly` false per request, or code |
+| 51 | Calls to the model: 16 pages at once, half for jobs | as built; the wait counts into a page's duration, and a call cut off by a stop loses a page whose actions ran | `Llm:ConcurrentPages` |
+| 53 | Actions after a page went to another site by its own code (a sign-in SDK, an identity provider) | not run, with the reason | request the login's address, or a `script` action |
+| 54 | Typing into a frame of another site (payment, login) | refused | request the frame's address |
+| 56 | What an error thrown by a `script` action said | told by kind and line, not by its words | return the words from the script |
+| 59 | A page still loading after half of the time, four fifths where an element or an action is awaited | comes back unfinished, with a warning | a longer `timeoutMs` |
 
 ### Small ones
 
@@ -385,6 +405,22 @@ for one that is not in that list.
 | 32 | Revoking a key that somebody has just rotated | takes a second click | code |
 | 33 | A page of one sentence with a script takes 5 seconds | it waits for more text | Settings, Browser, **Longest wait for quiet** |
 | 34 | Look-alike domains in search hits are shown in readable letters | yes | code: show the raw name |
+| 38 | A proxy whose test can't tell, because the test page is down | is owed no further test | code |
+| 39 | A proxy changed by someone else while you type its new password | the password stays with the address it was typed for | code |
+| 41 | An SDK search with a country of several languages (CH, BE, CA) | the language most sites use, with a warning the SDK hides | code |
+| 42 | The Data Protection certificate is missing at a start | Flint doesn't start and names it | `Flint__DataProtection__LostCertificates` gives it up |
+| 43 | A playground run when Flint stops | ends with its tab, also when its actions may have sent a form | code |
+| 44 | A dashboard tab after a restart | reloads itself; unsaved fields outside a dialog are lost | code |
+| 45 | Pages of a `/v2` batch or crawl | in the order completed, not that of the addresses sent | match them by `metadata.sourceURL` |
+| 46 | A page with a heading or a link beside "Loading..." | reads as finished | code |
+| 47 | A finished page with a menu and one sentence | waits 5 s, has a warning, is not cached | lower `MaxSettleMs` |
+| 50 | The test suite takes 10 to 17 minutes, the plan asks for 5 | accepted | a machine with more cores |
+| 52 | A finished page that ships ten times its text as data goes to Chrome each time | accepted, some 3 s each | code |
+| 55 | Callers' logins sent through an `https` proxy before 2026-12-23 were readable at that proxy; fixed | nothing, no Flint was deployed | if one ran so: change those logins, delete the cached pages and robots entries |
+| 57 | A page that floods Chrome (5,000 requests, 10 million characters) | ended with a 422 | code: a warning |
+| 58 | A page whose answer breaks off halfway | an error (502), as over HTTP | code |
+| 60 | A dashboard tab whose line was away for minutes | is loaded anew; with typed text in a dialog it waits for a reload | code |
+| 61 | With two instances, a key changed on one shows on the other's open page only at its next request | left so, one instance is planned | code |
 | — | Proxy lines whose login could be an address | refused at the import | write them as `http://user:password@host:port` |
 | — | Callers without a key | have no limit, each wrong key costs a query | Traefik's rate limit |
 | — | Wikipedia in SearXNG | left out, since it wants a contact address | `deploy/searxng/settings.yml` |
@@ -401,6 +437,7 @@ for one that is not in that list.
 | Brave and Serper with a key | recorded answers; Brave refused a made-up key as it should. Serper was never asked at all | step 7 |
 | Outreach itself | 30 SDK releases with a program that calls as it might | the switch above |
 | A webhook to a receiver on the internet with a trusted certificate | receivers of our own | the first job with one |
+| Chrome's memory in the built image, one process per origin | pending: the measurement | S29 |
 | Weeks of running, and more load | 300 scrapes at once: 216 answered, 84 were told to wait (429). No test over many hours | watch the memory in the first weeks |
 | Browsers other than Chrome, screen readers | keyboard and an automatic check (axe) | you, now and then |
 
@@ -410,12 +447,12 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 
 | # | Point | State | Evidence |
 |---|---|---|---|
-| 1 | Everything of the brief's §2 works through both APIs | **open** | it is all built, and scrape, search, crawl, map, screenshot and summary ran in the rehearsal. Open are pages that lose their text (F21, F22), pictures and walls (F15), typing into another site (F18) |
+| 1 | Everything of the brief's §2 works through both APIs | done, pending: the last live smoke | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`. Pending: S29 |
 | 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Flint.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
-| 3 | Build and format clean, three green suites in a row | **open** | build and format are clean. The whole suite once on `a824342`: 6,266 tests, 18 skipped, 2 red under load and green alone. Three in a row come at the end (S28) |
-| 4 | Every page passed the UX check | **open** | screenshots and verdicts in `docs/qa/S09`, `S21` to `S26`. S28D still changes components that all pages use |
+| 3 | Build and format clean, three green suites in a row | pending: three green suites on the last commit (S28) | the whole suite once: 7,371 tests, 0 failed, `ledger/reports/S28F.md` |
+| 4 | Every page passed the UX check | done, pending: F34 | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/S28G/README.md` |
 | 5 | The security tests pass | done | `src/Flint.Tests/Security/`, `ledger/reports/S28A.md` |
-| 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`; the dashboard: `S30A-2.md` there |
-| 7 | The live test ran against real sites | done, a last one follows | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md`. The last one is S29 |
-| 8 | Every finding is fixed or ruled on, every owner call is listed | **open** | `ledger/decisions.md`; F15, F18, F20 to F23, S28C, S28D and S28E are at work. The owner calls are listed above |
+| 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done, pending: image memory | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md` |
+| 7 | The live test ran against real sites | done, pending: the live smoke of S29 | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md` |
+| 8 | Every finding is fixed or ruled on, every owner call is listed | pending: F33, F34 | `ledger/decisions.md`; owner calls above and in `ledger/owner-calls.md` |
 | 9 | This handover with the steps to production and to Outreach | done | this file |
