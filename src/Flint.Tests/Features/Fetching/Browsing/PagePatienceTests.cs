@@ -70,6 +70,31 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
         hasEnded.Should().Be(expected);
     }
 
+    // Of 60 s: 32 s for the way to the other site, 40 of the 50 s left for the next one, 4 of the 25 s left for the way home
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    public void Given_A_Way_Over_Other_Sites_Only_The_Hops_At_Home_Leave_Room_For_The_Waits_Of_The_Actions(
+        int seconds, bool expected)
+    {
+        // Arrange
+        var isElsewhere = false;
+        _patience.IsElsewhere = () => isElsewhere;
+        _patience.PendingActions = new CallerWaits(HasSelector: true, TimeSpan.FromSeconds(20));
+
+        // Act
+        var hasEndedAtHome = HasEndedAfter(10);
+        isElsewhere = true;
+        var hasEndedElsewhere = HasEndedAfter(25);
+        isElsewhere = false;
+        var hasEndedOnTheWayHome = HasEndedAfter(seconds);
+
+        // Assert
+        hasEndedAtHome.Should().BeFalse();
+        hasEndedElsewhere.Should().BeFalse();
+        hasEndedOnTheWayHome.Should().Be(expected);
+    }
+
     // Of 60 s: half, but no more than four fifths of what the wait leaves
     [Theory]
     [InlineData(true, 20, 31, false)]
