@@ -55,6 +55,25 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         host.Paths.Should().Equal("/robots.txt", "/", "/", "/", "/", "/", "/");
     }
 
+    // Each of its pages sends the next form by itself, as a login over several sites does
+    [Fact]
+    public async Task Given_A_Refresh_To_A_Place_In_The_Page_Its_Forms_Are_No_Refreshes()
+    {
+        // Arrange
+        var form = "<form method=post></form><script>onload = () => setTimeout(() => document.forms[0].submit(), 100)</script>";
+        var step = SiteAnswers.Html($"<meta http-equiv=refresh content='0;url=#top'>{form}");
+        var steps = Enumerable.Repeat(step, 7);
+        var host = Site.NewHost().Answer("/", SiteAnswers.InTurn([.. steps, SiteAnswers.Html(Pages.Page)]));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        host.Forms.Should().Be(7);
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain(Pages.Title);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

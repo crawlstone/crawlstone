@@ -33,6 +33,8 @@ internal sealed class RequestHook
 
     private readonly PageWay _way;
 
+    private bool _isAtOnce;
+
     private RequestHook(
         ICDPSession session, GatewaySession gateway, string frame, VisitPlan plan, PageWay way)
     {
@@ -107,7 +109,7 @@ internal sealed class RequestHook
                 return;
             }
 
-            if (IsPageItself(paused) && !_way.MayAskFor(url))
+            if (IsPageItself(paused) && !IsForm(paused) && !_way.MayAskFor(url))
             {
                 await RefuseAsync(id, StaysWhereItIs);
                 return;
@@ -161,22 +163,24 @@ internal sealed class RequestHook
             _way.Arrive(frame.GetProperty("loaderId").GetString()!, url);
     }
 
-    // Chrome knows why it leaves, which the request itself doesn't say
-    private void OnAsked(JsonElement asked)
-    {
-        var isRefresh = asked.GetProperty("reason").GetString() is "metaTagRefresh";
-        if (isRefresh && asked.GetProperty("frameId").GetString() == _frame) _way.Refresh();
-    }
-
-    // Only here Chrome says how long the page wants to wait; one that asks its site every few seconds may go on
+    // Chrome says how long the page waits only as it begins to; one that asks its site every second may go on
     private void OnScheduled(JsonElement scheduled)
     {
-        var isAtOnce = scheduled.GetProperty("reason").GetString() is "metaTagRefresh"
-            && scheduled.GetProperty("delay").GetDouble() < 1;
-
-        if (isAtOnce && scheduled.GetProperty("frameId").GetString() == _frame)
-            _way.RefreshAtOnce(scheduled.GetProperty("url").GetString()!);
+        if (IsRefresh(scheduled)) _isAtOnce = scheduled.GetProperty("delay").GetDouble() < 1;
     }
+
+    // Chrome knows why it leaves, which the request itself doesn't say, and never tells of a place within the page
+    private void OnAsked(JsonElement asked)
+    {
+        if (!IsRefresh(asked)) return;
+
+        _way.Refresh();
+        if (_isAtOnce) _way.RefreshAtOnce(asked.GetProperty("url").GetString()!);
+    }
+
+    private bool IsRefresh(JsonElement navigation) =>
+        navigation.GetProperty("reason").GetString() is "metaTagRefresh"
+        && navigation.GetProperty("frameId").GetString() == _frame;
 
     // The same for every redirect, and what Chrome names the page by that comes of it
     private static string TripOf(JsonElement paused) => paused.GetProperty("networkId").GetString()!;

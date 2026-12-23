@@ -78,7 +78,7 @@ internal sealed class PageRefresh(
         bool IsDone() => arrivals != way.Arrivals || (HasBegun && IsOver);
     }
 
-    /// <summary>Looks whether the page that is about to be read makes room at once, which it then has not done yet.</summary>
+    /// <summary>Notes whether the page that is about to be read has yet to make room at once.</summary>
     public async Task LookAsync(IResponse response)
     {
         var arrivals = way.Arrivals;

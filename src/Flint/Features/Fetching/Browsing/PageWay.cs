@@ -242,7 +242,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         lock (_changing) _firstRefresh ??= _arrivals;
     }
 
-    /// <summary>Such a refresh goes to the address at once, before anybody can read the page.</summary>
+    /// <summary>It does so before anybody can read the page, and asks for the address next.</summary>
     public void RefreshAtOnce(string address)
     {
         lock (_changing) Uri.TryCreate(address, UriKind.Absolute, out _refresh);
@@ -292,6 +292,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
             var trip = Find(id);
             _trips.RemoveRange(0, trip is null ? 0 : _trips.IndexOf(trip) + 1);
             _shown = url;
+            _refresh = null;
             _arrivals++;
             if (trip is { IsLed: true }) _refreshes.Restart();
 
