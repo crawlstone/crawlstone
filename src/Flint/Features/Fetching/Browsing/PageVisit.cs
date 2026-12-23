@@ -84,6 +84,8 @@ internal sealed class PageVisit
         _request = plan.Request;
         Patience = plan.Patience;
         Patience.Pending = CallerWaits.Of(_request.Needs);
+        Patience.PendingActions = CallerWaits.Of(_request.Needs.Actions);
+        Patience.IsElsewhere = () => way.IsElsewhere;
         _work = new PageWork(session);
         _scripts = new PageScripts(session, Patience);
         _time = new PageTime(_activity, Patience, _limits.LongestSettle, clock);
@@ -499,7 +501,7 @@ internal sealed class PageVisit
     private async Task WaitAsAskedAsync(CancellationToken cancellationToken)
     {
         if (_request.Needs.WaitSelector is { } selector) await WaitForAsync(selector);
-        Patience.Pending = CallerWaits.Of(_request.Needs.Actions);
+        Patience.Pending = CallerWaits.None;
         if (_request.Needs.Wait > TimeSpan.Zero)
             await Task.Delay(_request.Needs.Wait, _clock.Provider, cancellationToken);
     }

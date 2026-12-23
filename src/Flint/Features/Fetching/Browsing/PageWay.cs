@@ -69,6 +69,15 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
+    /// <summary>Whether the page stands where no action may run and doesn't leave for where one may.</summary>
+    public bool IsElsewhere
+    {
+        get
+        {
+            lock (_changing) return _shown is not null && !MayRunAt(_shown) && !_trips.Exists(IsWanted);
+        }
+    }
+
     /// <summary>Whether a page of the same site, or one an action leads to, is on its way.</summary>
     public bool IsLeaving
     {

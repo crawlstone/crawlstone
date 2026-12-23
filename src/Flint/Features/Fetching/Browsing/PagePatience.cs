@@ -17,12 +17,24 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
 
     private volatile CallerWaits _pending = CallerWaits.None;
 
-    /// <summary>What the caller has yet to wait for. Whoever begins a part of it says what is left.</summary>
+    private volatile CallerWaits _pendingActions = CallerWaits.None;
+
+    /// <summary>What the caller has yet to wait for before the actions. Whoever begins a part says the rest.</summary>
     public CallerWaits Pending
     {
         get => _pending;
         set => _pending = value;
     }
+
+    /// <summary>What the actions have yet to wait for, as far as they run where the page stands.</summary>
+    public CallerWaits PendingActions
+    {
+        get => IsElsewhere() ? CallerWaits.None : _pendingActions;
+        set => _pendingActions = value;
+    }
+
+    /// <summary>Whether the page stands on a site where none of the actions to come will run.</summary>
+    public Func<bool> IsElsewhere { get; set; } = () => false;
 
     /// <summary>Whether an action is under way, whose own limit counts too.</summary>
     public bool IsWithinAction => _action is not null;
@@ -58,7 +70,7 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
     public bool HasEnded(TimeSpan waited)
     {
         var ofRequest = waited + OfRequest;
-        var most = _pending.HasSelector
+        var most = Pending.HasSelector || PendingActions.HasSelector
             ? WithoutWaits(ofRequest) * MostForCaller
             : ByItself(ofRequest);
 
@@ -71,10 +83,14 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
     // What a page may take of so much time that nobody has asked it to
     private TimeSpan ByItself(TimeSpan time) => Shorter(time * MostByItself, WithoutWaits(time) * MostForCaller);
 
-    private TimeSpan WithoutWaits(TimeSpan time) =>
-        time > _pending.Time
-            ? time - _pending.Time
+    private TimeSpan WithoutWaits(TimeSpan time)
+    {
+        var waits = Pending.Time + PendingActions.Time;
+
+        return time > waits
+            ? time - waits
             : TimeSpan.Zero;
+    }
 
     private static TimeSpan Shorter(TimeSpan one, TimeSpan other) => one < other ? one : other;
 }

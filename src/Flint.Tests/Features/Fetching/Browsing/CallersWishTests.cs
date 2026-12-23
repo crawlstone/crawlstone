@@ -93,6 +93,40 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Went_To_Another_Site_The_Waits_Of_The_Actions_Take_None_Of_Its_Time()
+    {
+        // Arrange
+        var other = LeavingAfter(0, SlowMs / 2);
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"{Pages.Article}<script>location.href = '{other.Url("/")}'</script>"));
+        PageAction[] actions = [new WaitAction { Milliseconds = 12_000 }];
+
+        // Act
+        var page = await LoadAsync(Limited(host, needs => needs with { Actions = actions }))
+            .WaitAsync(Limit, TimeProvider.System, Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        page.FinalUrl.Should().Be(other.Url("/slow"));
+    }
+
+    [Fact]
+    public async Task Given_A_Wait_That_Is_Over_It_Takes_None_Of_The_Time_Of_The_Next_Page()
+    {
+        // Arrange
+        var host = LeavingAfter(SlowMs, 1_500);
+        PageAction[] actions = [new WaitAction { Milliseconds = 9_000 }, new WaitAction { Selector = "#there" }];
+
+        // Act
+        var page = await LoadAsync(Limited(host, needs => needs with { Actions = actions }))
+            .WaitAsync(Limit, TimeProvider.System, Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        page.FinalUrl.Should().Be(host.Url("/slow"));
+    }
+
+    [Fact]
     public async Task Given_A_Wait_For_A_Place_It_Takes_Of_The_Time_The_Page_Has()
     {
         // Arrange
@@ -116,7 +150,10 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Article);
     }
 
-    private SiteHost LeavingSlowly()
+    private SiteHost LeavingSlowly() => LeavingAfter(0, SlowMs);
+
+    // The next page answers so long after this one left for it
+    private SiteHost LeavingAfter(int stayMs, int slowMs)
     {
         var gate = new TaskCompletionSource();
 
@@ -124,7 +161,15 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
             .Answer("/open", SiteAnswers.Opens(gate))
             .Answer("/slow", SiteAnswers.Held(gate.Task, SiteAnswers.Html($"<h1 id=there>{Pages.Title}</h1>")))
             .Answer("/", SiteAnswers.Html(
-                $"{Pages.Article}<script>location.href = '/slow'; setTimeout(() => fetch('/open'), {SlowMs})</script>"));
+                $$"""
+                {{Pages.Article}}<script>
+                  const leave = () => {
+                    location.href = '/slow';
+                    setTimeout(() => fetch('/open'), {{slowMs}});
+                  };
+                  setTimeout(leave, {{stayMs}});
+                </script>
+                """));
     }
 
     private SiteHost LeavingForNothing() =>

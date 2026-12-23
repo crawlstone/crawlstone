@@ -13,13 +13,16 @@ public class CallerWaitsTests : UnitTestBase
         new ScrapeAction()
     ];
 
-    [Fact]
-    public void Given_A_Request_All_Its_Waits_Count()
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("#more", true)]
+    public void Given_A_Request_Its_Own_Wait_And_Element_Count(string? selector, bool hasSelector)
     {
         // Arrange
         var needs = FetchNeeds.Plain with
         {
             Actions = Actions,
+            WaitSelector = selector,
             Wait = TimeSpan.FromSeconds(4)
         };
 
@@ -27,7 +30,17 @@ public class CallerWaitsTests : UnitTestBase
         var waits = CallerWaits.Of(needs);
 
         // Assert
-        waits.Should().Be(new CallerWaits(HasSelector: true, TimeSpan.FromSeconds(7)));
+        waits.Should().Be(new CallerWaits(hasSelector, TimeSpan.FromSeconds(4)));
+    }
+
+    [Fact]
+    public void Given_Actions_All_Their_Waits_Count()
+    {
+        // Act
+        var waits = CallerWaits.Of(Actions);
+
+        // Assert
+        waits.Should().Be(new CallerWaits(HasSelector: true, TimeSpan.FromSeconds(3)));
     }
 
     [Theory]

@@ -47,6 +47,27 @@ public sealed class PagePatienceTests : UnitTestBase, IDisposable
         hasEnded.Should().Be(expected);
     }
 
+    // Of 60 s: half where nothing is left to wait for, four fifths of what both waits leave otherwise
+    [Theory]
+    [InlineData(false, 15, false)]
+    [InlineData(false, 16, true)]
+    [InlineData(true, 29, false)]
+    [InlineData(true, 30, true)]
+    public void Given_Actions_To_Come_Their_Waits_Count_Only_Where_They_Will_Run(
+        bool isElsewhere, int seconds, bool expected)
+    {
+        // Arrange
+        _patience.IsElsewhere = () => isElsewhere;
+        _patience.Pending = new CallerWaits(HasSelector: false, TimeSpan.FromSeconds(10));
+        _patience.PendingActions = new CallerWaits(HasSelector: true, TimeSpan.FromSeconds(30));
+
+        // Act
+        var hasEnded = HasEndedAfter(seconds);
+
+        // Assert
+        hasEnded.Should().Be(expected);
+    }
+
     // Of 60 s: half, but no more than four fifths of what the wait leaves
     [Theory]
     [InlineData(true, 20, 31, false)]

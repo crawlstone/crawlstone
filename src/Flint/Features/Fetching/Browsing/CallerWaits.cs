@@ -8,15 +8,11 @@ internal sealed record CallerWaits(bool HasSelector, TimeSpan Time)
 {
     public static CallerWaits None { get; } = new(false, TimeSpan.Zero);
 
-    /// <summary>All that a request asks for, before anything of it has begun.</summary>
-    public static CallerWaits Of(FetchNeeds needs)
-    {
-        var actions = Of(needs.Actions);
-
-        return new CallerWaits(
-            HasSelector: needs.WaitSelector is not null || actions.HasSelector,
-            Time: needs.Wait + actions.Time);
-    }
+    /// <summary>What a request asks for before its actions.</summary>
+    public static CallerWaits Of(FetchNeeds needs) =>
+        new(
+            HasSelector: needs.WaitSelector is not null,
+            Time: needs.Wait);
 
     /// <summary>All that the actions ask for, before the first one has begun.</summary>
     public static CallerWaits Of(IEnumerable<PageAction> actions) =>
