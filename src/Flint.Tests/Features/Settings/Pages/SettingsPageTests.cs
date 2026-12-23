@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Flint.Components.Shell;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Settings;
@@ -72,6 +73,22 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         cut.WaitForElement(".settings-nav a[aria-current=page]");
         var link = cut.Find(".settings-nav a[aria-current=page]").GetAttribute("href");
         new Uri(navigation.Uri).AbsolutePath.Should().Be(link);
+    }
+
+    [Fact]
+    public void Given_Somebody_Who_Has_Gone_On_The_First_Section_Does_Not_Lead_Back()
+    {
+        // Arrange
+        _bunit.JSInterop.SetupModule(FilterAddress.ModulePath).Setup<bool?>("go", _ => true).SetResult(false);
+        var navigation = _bunit.Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/settings");
+
+        // Act
+        var cut = _bunit.Render<SettingsPage>();
+
+        // Assert
+        cut.WaitForElement(".setting-row");
+        navigation.Uri.Should().EndWith("/settings");
     }
 
     [Fact]

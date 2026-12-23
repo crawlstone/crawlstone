@@ -86,7 +86,6 @@ public sealed partial class SettingsPage : IAsyncDisposable
     // A row that isn't shown any more has lost what was typed in it
     protected override void OnParametersSet()
     {
-        NameShownSection();
         if (_states is null) return;
 
         var shown = Shown
@@ -97,10 +96,10 @@ public sealed partial class SettingsPage : IAsyncDisposable
     }
 
     // The trail names a section only when the address does; a search shows several and keeps its own
-    private void NameShownSection()
+    protected override async Task OnParametersSetAsync()
     {
         if (Section is null && !Searching && Current is { } first)
-            Navigation.NavigateTo(LinkOf(first), replace: true);
+            await _address.GoToAsync(LinkOf(first), replaces: true);
     }
 
     private async Task LoadAsync()
