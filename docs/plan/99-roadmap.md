@@ -22,8 +22,24 @@ orchestrator may add it and records that in `ledger/decisions.md`.
 | Roles in the dashboard | one kind of user | policies sit in one place | a second group and a policy per page |
 | Webhook for monitors, digest mails | follows from monitors | delivery with retries | |
 
-## Limits to know in v1
+## Known limits
 
-- One instance: rate limits and host limits reset at a restart.
+- One instance: rate limits and host limits count in the process and reset at a restart.
 - Search quality follows SearXNG's engines and what they allow from the server's address until a paid key is set.
 - Protected sites stay out of reach without good proxies. Flint reports the block and does not fight it.
+- **Content:** sliders whose headlines stand in `li > a > figure` can be lost; a shop's menu can stay on a page with
+  little text; numbers of paragraphs can appear twice (seen on ris.bka.gv.at); PDF tables without rules stay text.
+- **Loading:** a half-written Next.js page whose data are strings within strings would pass as whole. A `defer` script
+  that never comes holds a page for half of the time. A page that leaves in the moment it is read can carry the status
+  of the one before. A page that comes home late from another site can have too little time for a long `wait` (408).
+- **Actions:** Chrome can send a form or a script's `fetch` POST again when a connection breaks. A timeout names no
+  attempts.
+- **Map and search:** titles of a map are the first link's text, cached pages give none. A hit's `9/1/2025` reads as
+  September 1st.
+- **Jobs:** the job's page counts the pages read without actions but does not list them; each page's sheet says it.
+  Scrolling back in a crawl of over 2,000 pages reads small parts. After Flint was frozen for 100 s, pages can be
+  fetched a second time; the job ends right.
+- **Dashboard:** warnings of the playground name settings without a link; options of a request cut at 4,096 characters
+  stay on one line; "Next try" is empty beside an event that waits for a secret, and words about a secret can be up to
+  a minute old; a toast on Jobs is 54 Tabs away; enabling, disabling or removing a proxy asks for no version.
+- **API:** a chunked body refused with a 407 is read for 10 s at most when the client never ends it.
