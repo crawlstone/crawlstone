@@ -1255,3 +1255,10 @@ Read, not run. No high or medium finding. All three accepted, for S28 (item 7 of
   - **F31-B, low.** `Scraping/Requests/LoggedOptions.cs`: `country` and `languages` that are none are stored as sent, natively.
   - **F31-C, low.** `Infrastructure/Http/BodyMistakes.cs`, `Join`: whole names in native answers, not stored.
 - **F31-D.** `VisitsTests.Given_A_Start_That_May_Have_Ended_Flint_Only_Its_First_Sitemap_File_Goes_Alone` is red under load; for S28F.
+
+## Review of F31, and the second review of S28D's two commits (2026-12-23)
+
+Read, not run. F31: no finding. `4a5d0529` and `99c768af`: no high or medium finding; two low ones, accepted, for S28G, told to it while it runs.
+
+- **RF31-1.** `SettingsPageTests.cs:63`: no test sees that the step from `/settings` replaces the history entry. **RF31-2.** `SettingsPage.razor.cs:99-102`: a search typed right after
+  the field was cleared is lost when the browser answers late. Test with `SlowNavigation`.
