@@ -216,6 +216,43 @@ public class FilterAddressTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Clear_The_Line_Lost_The_Next_Press_Clears()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log?outcome=failed");
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
+        _ = address.ClearAsync("outcome");
+        browser.LoseEverything();
+        var again = address.ClearAsync("outcome");
+
+        // Act
+        await AfterAsync(browser, again);
+
+        // Assert
+        browser.Shown.Should().Be("/request-log");
+        (await again).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Lost_Clear_The_Same_Change_Is_Not_Told_As_Made_Before_It_Is()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log?outcome=failed");
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
+        _ = address.ClearAsync("outcome");
+        var again = address.ClearAsync("outcome");
+        browser.LoseEverything();
+        var isDone = again.IsCompleted;
+
+        // Act
+        _time.Advance(TimeSpan.FromSeconds(12));
+
+        // Assert
+        isDone.Should().BeFalse();
+        (await again.WaitAsync(Timeouts.Render, TimeProvider.System, Ct)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Goes_To_Another_Page()
     {
         // Arrange

@@ -26,6 +26,7 @@ const full = address => new URL(address, location.href).href;
 async function change(from, to, replaces) {
     await until(() => left !== location.href);
     left = null;
+    if (location.href === full(to)) return true;
     if (location.href !== full(from)) return false;
 
     Blazor.navigateTo(to, { replaceHistoryEntry: replaces });

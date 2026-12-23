@@ -69,7 +69,7 @@ internal sealed class FilterAddress : IAsyncDisposable
     {
         var from = Latest;
         var to = _navigation.ToAbsoluteUri(address).AbsoluteUri;
-        if (to == from) return true;
+        if (to == from && _asked.Count == 0) return true;
 
         return await AskAsync(from, to, replaces) is true;
     }
@@ -78,7 +78,7 @@ internal sealed class FilterAddress : IAsyncDisposable
     {
         var from = Latest;
         var to = _navigation.GetUriWithQueryParameters(from, filters);
-        if (to == from) return true;
+        if (to == from && _asked.Count == 0) return true;
 
         if (await AskAsync(from, to, replaces: true) is not { } isMade) return false;
         if (isMade) return true;
@@ -90,7 +90,8 @@ internal sealed class FilterAddress : IAsyncDisposable
     // Null for what the line has lost or a page that is gone, where trying again is no use
     private async Task<bool?> AskAsync(string from, string to, bool replaces)
     {
-        _asked.Add(to);
+        // Asked for already, it is asked again, in case the line lost the call
+        if (to != from) _asked.Add(to);
         bool? isMade;
         try
         {

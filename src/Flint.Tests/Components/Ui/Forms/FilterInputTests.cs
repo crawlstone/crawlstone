@@ -179,7 +179,7 @@ public class FilterInputTests : FormsTestBase
         cut.Render(parameters => parameters.Add(x => x.Value, null));
 
         // Assert
-        cut.Find("input").GetAttribute("value").Should().Be("");
+        cut.FindComponent<Input>().Instance.Value.Should().Be("");
     }
 
     [Fact]

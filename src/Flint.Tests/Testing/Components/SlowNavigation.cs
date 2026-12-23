@@ -29,6 +29,9 @@ public sealed class SlowNavigation : NavigationManager
     /// <summary>How often the script says no, wherever the browser is.</summary>
     public int Refusals { get; set; }
 
+    /// <summary>Whether the script itself takes a round trip too.</summary>
+    public bool IsScriptSlow { get; set; }
+
     public bool IsQuiet => _toBrowser.Count == 0 && _toServer.Count == 0;
 
     /// <summary>A link, or the way back, pressed now.</summary>
@@ -69,13 +72,23 @@ public sealed class SlowNavigation : NavigationManager
         for (var left = messages.Count; left > 0; left--) messages.Dequeue()();
     }
 
+    private ValueTask<TValue> Import<TValue>(object script)
+    {
+        if (!IsScriptSlow) return ValueTask.FromResult((TValue)script);
+
+        var import = new TaskCompletionSource<TValue>();
+        _toBrowser.Enqueue(() => _toServer.Enqueue(() => import.SetResult((TValue)script)));
+
+        return new ValueTask<TValue>(import.Task);
+    }
+
     private ValueTask<TValue> Replace<TValue>(string from, string to)
     {
         var answer = new TaskCompletionSource<TValue>();
         _toBrowser.Enqueue(() =>
         {
-            var isThere = Refusals-- <= 0 && Host + Shown == from;
-            if (isThere) PressLink(new Uri(to).PathAndQuery);
+            var isThere = Refusals-- <= 0 && (Host + Shown == from || Host + Shown == to);
+            if (isThere && Host + Shown != to) PressLink(new Uri(to).PathAndQuery);
             _toServer.Enqueue(() => answer.SetResult((TValue)(object)isThere));
         });
 
@@ -86,7 +99,7 @@ public sealed class SlowNavigation : NavigationManager
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
             identifier == "import"
-                ? ValueTask.FromResult((TValue)(object)this)
+                ? browser.Import<TValue>(this)
                 : browser.Replace<TValue>((string)args![0]!, (string)args[1]!);
 
         public ValueTask<TValue> InvokeAsync<TValue>(

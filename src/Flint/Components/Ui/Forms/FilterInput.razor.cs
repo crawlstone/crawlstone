@@ -62,9 +62,7 @@ public partial class FilterInput
 
         StopPause();
         _unanswered.Clear();
-
-        // Already emptied by the press on a clear (js/filters.js), it isn't written: a letter may be on its way
-        if (NullIfEmpty(_text) != value) _text = value;
+        _text = value;
     }
 
     // The answered value goes, and with it the ones before, which it overtook
