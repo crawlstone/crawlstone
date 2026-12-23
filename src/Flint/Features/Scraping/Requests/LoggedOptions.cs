@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Flint.Features.Extraction;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Json;
 
@@ -7,7 +8,8 @@ namespace Flint.Features.Scraping.Requests;
 
 /// <summary>
 /// The options of a request as the request log keeps them: to try it again, but without its secrets. They are written
-/// before anybody has checked them, so a whole header line may stand in the place of its name.
+/// before anybody has checked them, so a whole header line may stand in the place of its name, of a country or of a
+/// name in a schema.
 /// </summary>
 internal static partial class LoggedOptions
 {
@@ -23,7 +25,9 @@ internal static partial class LoggedOptions
 
         var transport = request.Request with
         {
-            Headers = headers
+            Headers = headers,
+            Country = LocaleRules.IsCountry(request.Request.Country) ? request.Request.Country : Redacted,
+            Languages = [.. request.Request.Languages.Select(KeptLanguage)]
         };
 
         var browser = request.Browser with
@@ -35,11 +39,26 @@ internal static partial class LoggedOptions
         ScrapeOptions options = request with
         {
             Browser = browser,
-            Request = transport
+            Request = transport,
+            Formats = [.. request.Formats.Select(WithoutRefusedSchema)]
         };
 
         return JsonSerializer.Serialize(options, FlintJson.Options);
     }
+
+    private static string KeptLanguage(string language) => LocaleRules.IsLanguage(language) ? language : Redacted;
+
+    // One that is taken is kept whole, as the page is read by it
+    private static FormatRequest WithoutRefusedSchema(FormatRequest format) =>
+        format is JsonFormat { Schema: { } schema } json && IsRefused(schema)
+            ? json with
+            {
+                Schema = JsonSerializer.SerializeToElement(Redacted)
+            }
+            : format;
+
+    private static bool IsRefused(JsonElement schema) =>
+        JsonQueryRules.ProblemOf(new JsonQuery(schema, Prompt: null)) is not null;
 
     // What is typed into a page, key by key too, or run in it can be a password
     private static PageAction WithoutSecrets(PageAction action) =>

@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Flint.Features.Fetching;
+using Flint.Features.Scraping;
 using Flint.Features.Scraping.Requests;
 using Flint.Tests.Features.Scraping.Support;
 
@@ -64,6 +66,57 @@ public class LoggedOptionsTests : UnitTestBase
 
         // Assert
         kept.Select(header => header.Key).Should().Equal("Authorization", "X-Caller");
+    }
+
+    [Theory]
+    [InlineData("at", "at")]
+    [InlineData("AT", "AT")]
+    [InlineData("Bearer x", "redacted")]
+    [InlineData("anna:x@a.test", "redacted")]
+    public void Given_A_Country_Or_A_Language_Only_One_A_Request_Can_Have_Is_Kept(string code, string kept)
+    {
+        // Arrange
+        var request = ScrapeRequests.Plain with
+        {
+            Request = new RequestOptions
+            {
+                Country = code,
+                Languages = ["de-AT", code]
+            }
+        };
+
+        // Act
+        var options = JsonNode.Parse(LoggedOptions.Of(request))!["request"]!;
+
+        // Assert
+        options["country"]!.GetValue<string>().Should().Be(kept);
+        options["languages"]!.AsArray().Select(language => language!.GetValue<string>()).Should().Equal("de-AT", kept);
+    }
+
+    [Theory]
+    [InlineData("""{"properties":{"title":{"type":"string"}}}""", true)]
+    [InlineData("""{"properties":{"title":{"type":"text"}}}""", false)]
+    public void Given_A_Schema_Only_One_A_Request_Can_Have_Is_Kept(string schema, bool isKept)
+    {
+        // Arrange
+        var format = new JsonFormat
+        {
+            Prompt = "Titel",
+            Schema = JsonElement.Parse(schema)
+        };
+
+        var request = ScrapeRequests.Plain with
+        {
+            Formats = [new MarkdownFormat(), format]
+        };
+
+        // Act
+        var options = JsonNode.Parse(LoggedOptions.Of(request))!;
+        var logged = options["formats"]![1]!;
+
+        // Assert
+        logged["prompt"]!.GetValue<string>().Should().Be("Titel");
+        logged["schema"]!.ToJsonString().Should().Be(isKept ? schema : "\"redacted\"");
     }
 
     [Theory]
