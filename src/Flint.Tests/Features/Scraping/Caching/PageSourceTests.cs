@@ -114,7 +114,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         var site = Fixture.Site.NewHost().Answer("/", new HeldVisit().AnswerAsync);
         var pages = Host.Services.GetRequiredService<PageSource>();
         var headers = isAlone
-            ? new Dictionary<string, string> { ["X-Caller"] = Scraping.Title }
+            ? new Dictionary<string, string> { ["X-Caller"] = "caller" }
             : [];
         var request = PageOf(site) with
         {
@@ -186,7 +186,7 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
         var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
         var pages = Host.Services.GetRequiredService<PageSource>();
         var headers = isAlone
-            ? new Dictionary<string, string> { ["X-Caller"] = Scraping.Title }
+            ? new Dictionary<string, string> { ["X-Caller"] = "caller" }
             : [];
         var request = PageOf(site) with
         {
