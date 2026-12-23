@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Components.Web;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Fetching;
@@ -81,6 +82,16 @@ public class JobDetailPageTests : ComponentTestBase
 
     private static string Text(IRenderedComponent<JobDetailPage> cut, string selector) =>
         string.Join(' ', cut.Find(selector).TextContent.Split(default(char[]), StringSplitOptions.RemoveEmptyEntries));
+
+    // As a click that was on its way when the dialog closed
+    private static EventCallback<MouseEventArgs> PressOf(IRenderedComponent<JobDetailPage> cut, ButtonVariant variant) =>
+        cut
+            .FindComponents<Dialog>()
+            .Single(dialog => dialog.Instance.Open)
+            .FindComponents<Button>()
+            .Single(button => button.Instance.Variant == variant)
+            .Instance
+            .OnClick;
 
     private static AngleSharp.Dom.IElement ButtonNamed(IRenderedComponent<JobDetailPage> cut, string text) =>
         cut.FindAll("button").Single(button => button.TextContent.Trim() == text);
@@ -770,6 +781,40 @@ public class JobDetailPageTests : ComponentTestBase
         // Assert
         cut.Find(".dialog-body").TextContent.Should().Contain("The addresses of this batch were deleted.");
         cut.FindAll(".dialog-footer button").Select(button => button.TextContent.Trim()).Should().Equal("Close");
+    }
+
+    [Fact]
+    public async Task Given_Keep_Running_Then_Cancel_Before_The_Answer_Nothing_Is_Cancelled()
+    {
+        // Arrange
+        var cut = Show(Running);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        await ButtonNamed(cut, "Cancel job").ClickAsync();
+        var cancel = PressOf(cut, ButtonVariant.Destructive);
+        await ButtonNamed(cut, "Keep running").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => cancel.InvokeAsync());
+
+        // Assert
+        _jobs.Cancelled.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Not_Now_Then_Run_Again_Before_The_Answer_Nothing_Starts()
+    {
+        // Arrange
+        var cut = Show(Ended);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        await ButtonNamed(cut, "Run again").ClickAsync();
+        var start = PressOf(cut, ButtonVariant.Default);
+        await ButtonNamed(cut, "Not now").ClickAsync();
+
+        // Act
+        await cut.InvokeAsync(() => start.InvokeAsync());
+
+        // Assert
+        _jobs.Started.Should().BeEmpty();
     }
 
     [Fact]

@@ -80,6 +80,9 @@ public sealed partial class RunAgainDialog : IDisposable
 
     private async Task StartAsync()
     {
+        // "Not now" was pressed before, and this before the browser heard of it
+        if (!Open) return;
+
         _pending = true;
         _problem = null;
         try
