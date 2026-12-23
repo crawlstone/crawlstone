@@ -1,7 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using Npgsql;
 
 namespace Flint.Infrastructure.Messaging;
 
@@ -18,16 +15,6 @@ internal class NodeFiles(string folder, TimeProvider time)
     private const string Unfinished = ".new";
 
     private static readonly TimeSpan LongestStart = TimeSpan.FromMinutes(1);
-
-    /// <summary>Beside those of other Flints on this machine that work on another database.</summary>
-    public static NodeFiles For(NpgsqlDataSource database, TimeProvider time)
-    {
-        var target = new NpgsqlConnectionStringBuilder(database.ConnectionString);
-        var name = Encoding.UTF8.GetBytes($"{target.Host}:{target.Port}/{target.Database}");
-        var hash = Convert.ToHexStringLower(SHA256.HashData(name));
-
-        return new NodeFiles(Path.Combine(Path.GetTempPath(), "flint-nodes", hash[..16]), time);
-    }
 
     /// <summary>
     /// Locks the file of this process, whose holder must not let go of it before the process ends. Null where a lock

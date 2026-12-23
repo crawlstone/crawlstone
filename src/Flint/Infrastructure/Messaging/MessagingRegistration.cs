@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using JasperFx;
 using Npgsql;
 using Wolverine;
@@ -21,10 +23,15 @@ public static class MessagingRegistration
         }
     }
 
+    // A folder per database, since other Flints on this machine may work on another one
     private static NodeFiles CreateNodeFiles(IServiceProvider services)
     {
         var database = services.GetRequiredService<NpgsqlDataSource>();
-        return NodeFiles.For(database, TimeProvider.System);
+        var target = new NpgsqlConnectionStringBuilder(database.ConnectionString);
+        var name = Encoding.UTF8.GetBytes($"{target.Host}:{target.Port}/{target.Database}");
+        var hash = Convert.ToHexStringLower(SHA256.HashData(name));
+
+        return new NodeFiles(Path.Combine(Path.GetTempPath(), "flint-nodes", hash[..16]), TimeProvider.System);
     }
 
     private static void Configure(WolverineOptions options, TimeSpan drainTimeout)
