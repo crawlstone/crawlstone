@@ -110,10 +110,14 @@ async function expectHealthy(page, all, name) {
 function appLog() {
     const file = process.env.APP_LOG;
     const from = file ? fs.statSync(file).size : 0;
-    const bad = /invalid element|JSException|Unhandled exception|^\s*(fail|crit):/i;
+    const bad = /invalid element|JSException|Unhandled exception|^(fail|crit):/i;
+    // Marten logs a query as failed that ended because somebody left the page
+    const left = /^fail: Marten[^]*OperationCanceledException: Query was cancelled/;
+    const isBad = entry => bad.test(entry) && !left.test(entry);
+    const entries = text => text.split(/^(?=[a-z]{4}: )/m);
     return {
         isRead: !!file,
-        problems: () => file ? fs.readFileSync(file).subarray(from).toString().split("\n").filter(line => bad.test(line)) : []
+        problems: () => file ? entries(fs.readFileSync(file).subarray(from).toString()).filter(isBad) : []
     };
 }
 
