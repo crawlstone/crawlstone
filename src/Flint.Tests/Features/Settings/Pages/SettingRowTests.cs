@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Searching;
@@ -9,6 +10,7 @@ using Flint.Infrastructure.Settings;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
+using Flint.Tests.Components.Ui.Overlays.Support;
 using Flint.Tests.Features.Settings.Support;
 using Flint.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -200,6 +202,48 @@ public class SettingRowTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_A_Refused_Save_Focus_Goes_Back_Once_The_Field_Takes_It()
+    {
+        // Arrange
+        _editor.Results.Enqueue(ResultOf(SettingOutcome.Refused));
+        var reread = new TaskCompletionSource();
+        var cut = RenderSecretRow(() => reread.Task);
+        await ClickAsync(cut, "Replace");
+        cut.Find("input").Input("fake-secret");
+        var field = cut.FindComponent<Input>().ReferenceId;
+        var before = JSInterop.FocusCalls.Count;
+        var saving = cut.Find("form").SubmitAsync();
+
+        // Act
+        cut.Render(parameters => parameters.Add(row => row.SectionVersion, 1));
+        var meanwhile = JSInterop.FocusCalls.Count - before;
+        reread.SetResult();
+        await saving;
+
+        // Assert
+        meanwhile.Should().Be(0);
+        JSInterop.Assert.LastFocusOn(field);
+    }
+
+    [Fact]
+    public async Task Given_A_Save_That_Threw_Focus_Goes_Back_To_The_Field()
+    {
+        // Arrange
+        var cut = RenderSecretRow();
+        await ClickAsync(cut, "Replace");
+        cut.Find("input").Input("fake-secret");
+        var field = cut.FindComponent<Input>().ReferenceId;
+        var before = JSInterop.FocusCalls.Count;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        JSInterop.FocusCalls.Should().HaveCount(before + 1);
+        JSInterop.Assert.LastFocusOn(field);
+    }
+
+    [Fact]
     public async Task Given_Two_Saves_Of_A_Secret_It_Saves_Once()
     {
         // Arrange
@@ -381,9 +425,10 @@ public class SettingRowTests : ComponentTestBase
     private static SettingResult ResultOf(SettingOutcome outcome) =>
         new(outcome, new SettingState(Secret, 2), []);
 
-    private IRenderedComponent<SettingRow> RenderSecretRow() => RenderStoredSecretRow(hasDefault: true);
+    private IRenderedComponent<SettingRow> RenderSecretRow(Func<Task>? changed = null) =>
+        RenderStoredSecretRow(hasDefault: true, changed);
 
-    private IRenderedComponent<SettingRow> RenderStoredSecretRow(bool hasDefault)
+    private IRenderedComponent<SettingRow> RenderStoredSecretRow(bool hasDefault, Func<Task>? changed = null)
     {
         var state = new SettingState(Secret, 1)
         {
@@ -394,7 +439,8 @@ public class SettingRowTests : ComponentTestBase
 
         return Render<SettingRow>(parameters => parameters
             .Add(row => row.State, state)
-            .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber")));
+            .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber"))
+            .Add(row => row.Changed, changed ?? (() => Task.CompletedTask)));
     }
 
     private static IElement Button(IRenderedComponent<SettingRow> cut, string text) =>

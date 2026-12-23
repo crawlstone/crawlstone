@@ -176,7 +176,8 @@ public sealed partial class SettingRow : IDisposable
             await UnsavedChanged.InvokeAsync(_toldUnsaved);
         }
 
-        if (_focus is { } focus)
+        // A field takes no focus while it saves and is disabled
+        if (!_pending && _focus is { } focus)
         {
             _focus = null;
             await focus();
@@ -297,6 +298,7 @@ public sealed partial class SettingRow : IDisposable
             // The exception's type alone: a message could quote the value, which may be a secret
             Logger.LogWarning("Saving {Setting} failed with {Exception}", Path, exception.GetType().Name);
             _error = "Couldn't save. Try again.";
+            _focus = FocusControl;
         }
         finally
         {
