@@ -31,6 +31,9 @@ internal sealed class FilterAddress : IAsyncDisposable
     // Asked for and not answered by the browser yet, oldest first
     private readonly List<string> _asked = [];
 
+    // Where the browser was last heard to be, from which what is asked for goes on
+    private string? _standing;
+
     private bool _disposed;
 
     public FilterAddress(NavigationManager navigation, IJSRuntime js, TimeProvider time)
@@ -44,9 +47,12 @@ internal sealed class FilterAddress : IAsyncDisposable
 
     /// <summary>Where the page is once the browser has heard of everything asked for.</summary>
     public string Latest =>
-        _asked is [.., var last]
+        _asked is [.., var last] && !HasLeft
             ? last
             : _navigation.Uri;
+
+    // A link's page is rendered before this hears of the link, and what was asked before it counts no more
+    private bool HasLeft => _navigation.Uri != _standing && !_asked.Contains(_navigation.Uri);
 
     /// <summary>
     /// Filters by this value; an empty one takes the filter away. False when it was given up, as when somebody has
@@ -91,7 +97,13 @@ internal sealed class FilterAddress : IAsyncDisposable
     private async Task<bool?> AskAsync(string from, string to, bool replaces)
     {
         // Asked for already, it is asked again, in case the line lost the call
-        if (to != from) _asked.Add(to);
+        if (to != from)
+        {
+            if (HasLeft) _asked.Clear();
+            if (_asked.Count == 0) _standing = _navigation.Uri;
+            _asked.Add(to);
+        }
+
         var browser = _browser;
         bool? isMade;
         try
@@ -121,7 +133,9 @@ internal sealed class FilterAddress : IAsyncDisposable
     private void Follow(object? sender, LocationChangedEventArgs args)
     {
         if (_asked.Contains(args.Location)) Forget(args.Location);
-        else _asked.Clear();
+        else if (args.Location != _standing) _asked.Clear();
+
+        _standing = args.Location;
     }
 
     // The browser takes them in order: with one the ones before are settled too, or their call got lost on the way

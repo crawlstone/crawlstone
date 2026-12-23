@@ -120,6 +120,32 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         browser.Shown.Should().Be("/settings?q=search");
     }
 
+    // The router hands the page the parameters of a link before FilterAddress hears of it
+    [Fact]
+    public async Task Given_A_Search_Under_Way_As_Settings_Are_Asked_For_The_First_Section_Is_Named()
+    {
+        // Arrange
+        var first = Host.Services.GetRequiredService<ISettingsEditor>().Sections[0].Name.ToLowerInvariant();
+        var browser = new SlowNavigation($"/settings/{first}");
+        _bunit.Services.AddSingleton<NavigationManager>(browser);
+        IRenderedComponent<SettingsPage>? cut = null;
+        browser.LocationChanged += (_, args) =>
+        {
+            if (args.Location.EndsWith("/settings", StringComparison.Ordinal))
+                cut!.Render(parameters => parameters.Add(page => page.Section, null));
+        };
+        cut = _bunit.Render<SettingsPage>(parameters => parameters.Add(page => page.Section, first));
+        cut.WaitForElement(".setting-row");
+        await cut.InvokeAsync(() => cut.FindComponent<FilterInput>().Instance.Filter!("delay"));
+
+        // Act
+        browser.PressLink("/settings");
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be($"/settings/{first}");
+    }
+
     [Fact]
     public void Given_Somebody_Who_Has_Gone_On_The_First_Section_Does_Not_Lead_Back()
     {
