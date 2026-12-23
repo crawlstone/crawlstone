@@ -8,3 +8,5 @@
   job's webhook hears `failed`, and nothing of a cancel (`JobProgress.TellsOfCancel`).
 - An id in a `/v2` route is `{id:guid}`, or `UnknownRoutes` takes every word in its place for that route and answers 405 instead of 404.
 - The SDK follows `next` until there is none, and to its own scheme, host and port alone. Build links under `/v2` with `PublicAddress`.
+- A name or a word of a request goes into a message, a warning or a path only through `SentNames`: a caller may send a whole header line, secret and
+  all, in its place. The path of a `JsonException` holds such names too.

@@ -30,6 +30,24 @@ public class CompatSecrecyTests(ScrapingFixture fixture) : ScrapingTestBase(fixt
         from value in Values
         select new TheoryDataRow<string, string>(header.Route, BodyOf(header.Body, value));
 
+    public static TheoryData<string, string> Words =>
+        new()
+        {
+            { PostCompatScrapeEndpoint.Route, """{ "url": "https://a.test", "formats": ["LINE"] }""" },
+            { PostCompatScrapeEndpoint.Route, """{ "url": "https://a.test", "parsers": ["LINE"] }""" },
+            { PostCompatScrapeEndpoint.Route, """{ "url": "https://a.test", "actions": [{ "type": "LINE" }] }""" },
+            {
+                PostCompatCrawlEndpoint.Route,
+                """{ "url": "https://a.test", "scrapeOptions": { "formats": ["LINE"] } }"""
+            },
+            { PostCompatCrawlEndpoint.Route, """{ "url": "https://a.test", "webhook": "LINE" }""" },
+            { PostCompatBatchEndpoint.Route, """{ "urls": ["https://a.test"], "formats": [{ "type": "LINE" }] }""" },
+            { PostCompatBatchEndpoint.Route, """{ "urls": ["https://a.test"], "appendToId": "LINE" }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "sources": ["LINE"] }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "categories": [{ "type": "LINE" }] }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "tbs": "LINE" }""" }
+        };
+
     [Theory]
     [MemberData(nameof(Lines))]
     public async Task Given_A_Header_Line_As_A_Name_Neither_The_Answer_Nor_The_Log_Has_Its_Secret(
@@ -41,6 +59,21 @@ public class CompatSecrecyTests(ScrapingFixture fixture) : ScrapingTestBase(fixt
 
         // Assert
         refused.ReadAsText().Should().Contain("Authorization");
+        refused.ReadAsText().Should().NotContain(Scraping.Secret);
+        JsonSerializer.Serialize(record).Should().NotContain(Scraping.Secret);
+    }
+
+    [Theory]
+    [MemberData(nameof(Words))]
+    public async Task Given_A_Header_Line_As_A_Value_Neither_The_Answer_Nor_The_Log_Has_Its_Secret(
+        string route, string body)
+    {
+        // Act
+        var refused = await PostAsync(route, body);
+        var record = await Host.WaitForRecordAsync(refused.RequestId, Ct);
+
+        // Assert
+        record.ErrorMessage.Should().NotBeNullOrEmpty();
         refused.ReadAsText().Should().NotContain(Scraping.Secret);
         JsonSerializer.Serialize(record).Should().NotContain(Scraping.Secret);
     }

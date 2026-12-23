@@ -5,8 +5,6 @@ namespace Flint.Features.Compat.Requests;
 /// <summary>Refusals of a `/v2` request, which name a field as the caller sent it.</summary>
 internal static class CompatRefusals
 {
-    private const int MaxQuoted = 60;
-
     // The scraper's names of the fields that can break one of its rules
     private static readonly Dictionary<string, string> Names =
         new(StringComparer.Ordinal)
@@ -98,11 +96,8 @@ internal static class CompatRefusals
         }
     }
 
-    /// <summary>A name the caller sent, short enough to send back.</summary>
-    public static string Quote(string name) =>
-        name.Length > MaxQuoted
-            ? $"`{name[..MaxQuoted]}…`"
-            : $"`{name}`";
+    /// <summary>A name the caller sent, short enough to send back and without a secret behind it.</summary>
+    public static string Quote(string name) => $"`{SentNames.Of(name)}`";
 
     private static string Translate(string message) =>
         message.Replace("`waitForMs`", "`waitFor`", StringComparison.Ordinal);

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Flint.Features.Activity;
 using Flint.Features.ApiKeys;
@@ -76,6 +77,40 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         warning.Should().Contain("`scrapeOptions.teleport`");
         warning.Should().NotContain("integration");
         warning.Should().NotContain("origin");
+    }
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("5")]
+    [InlineData("{}")]
+    public async Task Given_Header_Lines_As_Fields_They_Are_Named_Without_Their_Secrets(string value)
+    {
+        // Arrange
+        var bearer = $"\"Authorization: Bearer {Searching.Key}\": {value}";
+        var basic = $"\"Authorization=Basic {Searching.Key}\": {value}";
+        var request = JsonNode.Parse(
+            $$"""
+            {
+                "query": "{{Searching.Query}}",
+                "sources": [{ "type": "web", {{bearer}} }],
+                "categories": [{ "type": "pdf", {{bearer}} }],
+                "scrapeOptions": { "formats": ["links"], {{bearer}} },
+                {{bearer}}, {{basic}}
+            }
+            """)!;
+
+        // Act
+        var result = await SearchAsync(request, 200);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Warnings.Should().Equal(
+            "Flint does not support `scrapeOptions.Authorization…` and ignored it.",
+            "Flint does not support `categories[0].Authorization…` and ignored it.",
+            "Flint does not support `sources[0].Authorization…` and ignored it.",
+            "Flint does not support `Authorization…` and ignored it.");
+        result.ReadAsText().Should().NotContain(Searching.Key);
+        JsonSerializer.Serialize(record).Should().NotContain(Searching.Key);
     }
 
     [Fact]

@@ -179,7 +179,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
 
         warnings.AddRange(options.Others.Keys
             .Where(name => !Silent.Contains(name) && !UnsupportedOptions.IsKnown(name))
-            .Select(name => Unsupported($"{ScrapeOptionsField}.{name}")));
+            .Select(name => Unsupported($"{ScrapeOptionsField}.{SentNames.Of(name)}")));
         var asked = options with
         {
             ZeroDataRetention = isPrivate || options.ZeroDataRetention is true
@@ -197,19 +197,18 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             ? sent.Json
                 .EnumerateObject()
                 .Where(member => !known.Contains(member.Name) && member.Value.ValueKind is not JsonValueKind.Null)
-                .Select(member => Unsupported($"{sent.Path}.{member.Name}"))
+                .Select(member => Unsupported($"{sent.Path}.{SentNames.Of(member.Name)}"))
             : [];
 
     private static IEnumerable<string> UnknownOf(CompatSearchRequest sent) =>
         sent.Others
             .Where(option => !Silent.Contains(option.Key) && !IsAsUsual(option.Key, option.Value))
-            .Select(option => Unsupported(option.Key));
+            .Select(option => Unsupported(SentNames.Of(option.Key)));
 
     // `highlights: false` asks for what Flint does anyway
     private static bool IsAsUsual(string name, JsonElement value) =>
         value.ValueKind is JsonValueKind.Null
         || (name == "highlights" && value.ValueKind is JsonValueKind.False);
 
-    private static string Unsupported(string name) =>
-        $"Flint does not support {CompatRefusals.Quote(name)} and ignored it.";
+    private static string Unsupported(string field) => $"Flint does not support `{field}` and ignored it.";
 }

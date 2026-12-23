@@ -35,12 +35,12 @@ internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IRea
         var named = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var part in parts)
         {
-            if (part is not [var name, var value] || !named.TryAdd(name, value)) throw Unreadable(tbs);
+            if (part is not [var name, var value] || !named.TryAdd(name, value)) throw Unreadable();
         }
 
         var hasUnknown = named.Keys.Any(name => name is not ("qdr" or "sbd" or "cdr" or "cd_min" or "cd_max"));
         var isCustom = named.ContainsKey("cdr") || named.ContainsKey("cd_min") || named.ContainsKey("cd_max");
-        if (hasUnknown || (isCustom && named.ContainsKey("qdr"))) throw Unreadable(tbs);
+        if (hasUnknown || (isCustom && named.ContainsKey("qdr"))) throw Unreadable();
 
         var sorts = named.GetValueOrDefault("sbd") is "1";
         if (isCustom)
@@ -58,7 +58,7 @@ internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IRea
             "w" => TimeRangePreset.Week,
             "m" => TimeRangePreset.Month,
             "y" => TimeRangePreset.Year,
-            _ => throw Unreadable(tbs)
+            _ => throw Unreadable()
         };
         string[] warnings = age is "h"
             ? ["Flint searches no span shorter than a day, so `qdr:h` was treated as `qdr:d`."]
@@ -86,9 +86,9 @@ internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IRea
             : throw CompatRefusals.Of(field, $"`{field}` holds a day Flint cannot read.");
     }
 
-    private static FlintException Unreadable(string tbs) =>
+    private static FlintException Unreadable() =>
         CompatRefusals.Of(
             Tbs,
-            $"Flint does not support {CompatRefusals.Quote(tbs)} as `tbs`. It takes `qdr:h|d|w|m|y`, " +
-            "`cdr:1,cd_min:M/D/YYYY,cd_max:M/D/YYYY` and `sbd:1`.");
+            "Flint does not support this `tbs`. It takes `qdr:h|d|w|m|y`, `cdr:1,cd_min:M/D/YYYY,cd_max:M/D/YYYY` " +
+            "and `sbd:1`.");
 }
