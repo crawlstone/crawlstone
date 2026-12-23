@@ -32,6 +32,71 @@ public class PageWayTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Way_Of_The_Page_Itself_It_Can_Be_Given_Up()
+    {
+        // Arrange
+        Leave("1", Third);
+        var trip = _way.Departure!;
+
+        // Act
+        var isGivenUp = _way.TryGiveUp(trip);
+
+        // Assert
+        isGivenUp.Should().BeTrue();
+        _way.Departure.Should().BeNull();
+        _way.IsAtHome.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_A_Way_Of_The_Caller_It_Is_Not_Given_Up()
+    {
+        // Arrange
+        _way.Listen();
+        _way.Lead(Third.AbsoluteUri);
+        Leave("1", Third);
+        var trip = _way.Departure!;
+
+        // Act
+        var isGivenUp = _way.TryGiveUp(trip);
+
+        // Assert
+        isGivenUp.Should().BeFalse();
+        _way.Departure.Should().Be(trip);
+    }
+
+    [Fact]
+    public void Given_A_Way_That_Is_Over_Another_One_Is_Not_Given_Up_For_It()
+    {
+        // Arrange
+        Leave("1", Third);
+        var trip = _way.Departure!;
+        _way.Arrive("1", Third);
+        Leave("2", Home);
+
+        // Act
+        var isGivenUp = _way.TryGiveUp(trip);
+
+        // Assert
+        isGivenUp.Should().BeFalse();
+        _way.Departure!.Address.Should().Be(Home);
+    }
+
+    [Fact]
+    public void Given_Several_Refreshes_The_First_Is_Remembered()
+    {
+        // Arrange
+        _way.Refresh();
+        Go("next", Home);
+
+        // Act
+        _way.Refresh();
+
+        // Assert
+        _way.FirstRefresh.Should().Be(1);
+        _way.Arrivals.Should().Be(2);
+    }
+
+    [Fact]
     public void Given_A_Way_That_Brought_Nothing_The_Page_Is_At_Home()
     {
         // Arrange

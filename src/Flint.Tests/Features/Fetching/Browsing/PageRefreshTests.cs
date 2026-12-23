@@ -1,12 +1,13 @@
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Errors;
+using Flint.Tests.Features.Fetching.Browsing.Support;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
-public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
+public class PageRefreshTests(BrowserFixture fixture) : LimitedTestBase(fixture)
 {
     [Theory]
     [InlineData("0;url=/next")]
@@ -63,50 +64,131 @@ public class PageRefreshTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     }
 
     [Theory]
-    [InlineData("application/zip", 200)]
-    [InlineData("text/html", 204)]
-    public async Task Given_A_Refresh_That_Brings_No_Page_The_First_One_Is_Read(string contentType, int status)
+    [InlineData(2, "application/zip", 200)]
+    [InlineData(2, "text/html", 204)]
+    [InlineData(0, "application/zip", 200)]
+    [InlineData(0, "text/html", 204)]
+    public async Task Given_A_Refresh_That_Brings_No_Page_The_First_One_Is_Read(int seconds, string type, int status)
     {
         // Arrange
         var never = new TaskCompletionSource();
         var host = Site.NewHost()
             .Answer("/poll", SiteAnswers.HeadersOf("text/plain", never.Task))
-            .Answer("/file", status is 204 ? SiteAnswers.Status(204) : SiteAnswers.Bytes([80, 75, 3, 4], contentType))
+            .Answer("/file", status is 204 ? SiteAnswers.Status(204) : SiteAnswers.Bytes([80, 75, 3, 4], type))
             .Answer("/", SiteAnswers.Html(
-                $"<meta http-equiv=refresh content='2;url=/file'>{Pages.Page}<script>fetch('/poll')</script>"));
+                $"<meta http-equiv=refresh content='{seconds};url=/file'>{Pages.Page}<script>fetch('/poll')</script>"));
 
         // Act
-        var loading = LoadAsync(PageAt(host.Url("/")));
-        var page = await loading.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+        var page = await LoadInTimeAsync(PageAt(host.Url("/")));
 
         // Assert
+        page.IsUnfinished.Should().BeFalse();
         TextOf(page).Should().Contain(Pages.Title);
         host.Paths.Should().Contain("/file");
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Given_A_Next_Page_That_Never_Comes_The_First_One_Is_Read_As_Unfinished(bool hasActions)
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(0, true)]
+    public async Task Given_A_Next_Page_That_Never_Comes_The_First_Is_Read_As_Unfinished(int seconds, bool hasActions)
     {
         // Arrange
-        var never = new TaskCompletionSource();
         var host = Site.NewHost()
-            .Answer("/next", SiteAnswers.Held(never.Task, SiteAnswers.Html(Pages.Page)))
-            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='1;url=/next'>{Pages.Article}"));
+            .Answer("/next", SiteAnswers.Silent())
+            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='{seconds};url=/next'>{Pages.Article}"));
 
         PageAction[] actions = hasActions ? [new WaitAction { Milliseconds = 1 }] : [];
-        var request = PageAt(host.Url("/"), needs => needs with { Actions = actions }) with
-        {
-            Timeout = Timeouts.Render
-        };
 
         // Act
-        var page = await LoadAsync(request);
+        var page = await LoadInTimeAsync(PageAt(host.Url("/"), needs => needs with { Actions = actions }));
 
         // Assert
         page.FinalUrl.Should().Be(host.Url("/"));
         page.IsUnfinished.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Refresh_At_Once_The_One_Of_The_Next_Page_Is_Not_Followed()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/third", SiteAnswers.Html(Pages.Page))
+            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='0;url=/next'>{Pages.Article}"))
+            .Answer("/next", SiteAnswers.Html($"<meta http-equiv=refresh content='4;url=/third'>{Pages.Article}"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        page.FinalUrl.Should().Be(host.Url("/next"));
+    }
+
+    [Fact]
+    public async Task Given_A_Refresh_To_An_App_That_Answers_Late_Its_Text_Has_The_Time_Of_Any_Page()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var loaded = new TaskCompletionSource();
+        var first =
+            $"""
+            <meta http-equiv=refresh content='0;url=/app'>{Pages.Article}<script async src=/last.js></script>
+            <script>setTimeout(() => fetch('/load'), 700); setTimeout(() => fetch('/open'), 4500)</script>
+            """;
+
+        var app = Scripted($"setTimeout(() => document.querySelector('#app').innerHTML = '<p>{Pages.Notice}</p>', 1500);");
+        var host = Site.NewHost()
+            .Answer("/open", SiteAnswers.Opens(gate))
+            .Answer("/load", SiteAnswers.Opens(loaded))
+            .Answer("/last.js", SiteAnswers.Held(loaded.Task, SiteAnswers.Text("", "text/javascript")))
+            .Answer("/app", SiteAnswers.Held(gate.Task, SiteAnswers.Html(app)))
+            .Answer("/", SiteAnswers.Html(first));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        TextOf(page).Should().Contain($"<p>{Pages.Notice}</p>");
+        page.IsUnfinished.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Load_That_Never_Ends_The_Page_That_Only_Leads_On_Is_Unfinished()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/silent.js", SiteAnswers.Silent())
+            .Answer("/", SiteAnswers.Html(
+                $"<meta http-equiv=refresh content='1;url=/next'>{Pages.Article}<script async src=/silent.js></script>"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        host.Paths.Should().NotContain("/next");
+    }
+
+    [Fact]
+    public async Task Given_A_Next_Page_That_Never_Rests_It_Is_Read_Before_The_Time_Is_Over()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", SiteAnswers.Html($"<meta http-equiv=refresh content='2;url=/app'>{Pages.Article}"))
+            .Answer("/app", SiteAnswers.Html(Scripted("setInterval(() => fetch('/poll'), 50)")));
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = TimeSpan.FromSeconds(6)
+        };
+
+        // Act
+        var page = await LoadAsync(request).WaitAsync(request.Timeout, TimeProvider.System, Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        page.FinalUrl.Should().Be(host.Url("/app"));
     }
 
     [Fact]

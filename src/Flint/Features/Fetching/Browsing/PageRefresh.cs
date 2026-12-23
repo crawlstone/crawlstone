@@ -5,10 +5,10 @@ namespace Flint.Features.Fetching.Browsing;
 
 /// <summary>
 /// Waits for the page that another one declares in a `meta http-equiv=refresh`. As over plain HTTP, that is one that
-/// comes within seconds, and only the first. Chrome goes there by itself.
+/// comes within seconds, and only the first. Chrome goes there by itself, one of 0 s before anybody looks.
 /// </summary>
 internal sealed class PageRefresh(
-    PageActivity activity, PageScripts scripts, ICDPSession session, NetworkClock clock)
+    PageActivity activity, PageWay way, PageScripts scripts, PagePatience patience, NetworkClock clock)
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
 
@@ -22,17 +22,25 @@ internal sealed class PageRefresh(
         }
         """;
 
-    /// <summary>Whether the next page was still to come when the time was up.</summary>
-    public bool IsCutShort { get; private set; }
+    // How many pages had come when a refresh was not waited for any longer
+    private int? _arrivals;
+
+    /// <summary>Whether the page that is there now still means to make room for the next one.</summary>
+    public bool IsPending => _arrivals == way.Arrivals;
+
+    private bool HasBegun => way.FirstRefresh is not null;
+
+    // It brought the next page, a file or nothing, or was given up
+    private bool IsOver => way.FirstRefresh != way.Arrivals || (activity.HasGone && way.Departure is null);
 
     /// <summary>Whether the page has made room for the next one.</summary>
-    public async Task<bool> FollowAsync(
-        IResponse response, TimeSpan longest, CancellationToken cancellationToken)
+    public async Task<bool> FollowAsync(IResponse response, CancellationToken cancellationToken)
     {
-        if (!response.Ok || !await IsRefreshingAsync()) return false;
+        if (HasBegun ? IsOver : !response.Ok || !await IsRefreshingAsync()) return false;
 
         var start = clock.Now;
-        var request = activity.Request;
+        var ofCaller = patience.Longest;
+        var longest = MetaRefresh.LongestWait < ofCaller ? MetaRefresh.LongestWait : ofCaller;
 
         while (activity.Response == response && IsAwaited())
         {
@@ -41,25 +49,16 @@ internal sealed class PageRefresh(
 
         if (activity.Response == response)
         {
-            IsCutShort = clock.Since(start) >= longest;
-
-            // While a page is on its way to the next one, Chrome lets no script read it
-            if (IsCutShort) await session.SendAsync("Page.stopLoading");
+            // Chrome counts the seconds only once all of the page has loaded, its frames too
+            if (!HasBegun) _arrivals = way.Arrivals;
             return false;
         }
 
         await scripts.WaitForElementsAsync();
         return true;
 
-        // Once it is asked for, it may take longer, unless it turned out to be a file or nothing
-        bool IsAwaited() =>
-            clock.Since(start) < longest
-            && (activity.Request == request
-                ? clock.Since(start) < MetaRefresh.LongestWait
-                : activity.IsLoading && !HasStayed());
-
-        bool HasStayed() =>
-            Uri.TryCreate(activity.Request?.Url, UriKind.Absolute, out var url) && activity.HasStayedFrom(url);
+        // Once it is asked for, it may take longer, which `PageRecall` ends
+        bool IsAwaited() => way.Departure is not null || (clock.Since(start) < longest && !(HasBegun && IsOver));
     }
 
     private async Task<bool> IsRefreshingAsync()

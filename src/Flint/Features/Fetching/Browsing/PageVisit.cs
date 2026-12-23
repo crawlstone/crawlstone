@@ -20,8 +20,13 @@ internal sealed class PageVisit
 
     private const string LedElsewhere = $"The address led to another site, so no action ran. {ActionBounds.Advice}";
 
+    private const string LeftForNothing =
+        "The page was on its way to another address, which did not answer in time. This is the page before it.";
+
     // Chrome shows it in a viewer, unlike Playwright's headless shell, which downloads it
     private const string Pdf = "application/pdf";
+
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
 
     // With less a page that stands still may just wait for its data
     private const int EnoughText = 200;
@@ -29,8 +34,6 @@ internal sealed class PageVisit
     private readonly TaskCompletionSource _crash = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private readonly IPage _page;
-
-    private readonly long _created;
 
     private readonly PageLimits _limits;
 
@@ -48,7 +51,11 @@ internal sealed class PageVisit
 
     private readonly PageWork _work;
 
+    private readonly PageTime _time;
+
     private readonly PageRefresh _refresh;
+
+    private readonly PageRecall _recall;
 
     private readonly LedNavigations _navigations;
 
@@ -69,13 +76,14 @@ internal sealed class PageVisit
         _gateway = gateway;
         _activity = activity;
         _request = plan.Request;
-        _created = clock.Now;
-        _work = new PageWork(session);
         Patience = new PagePatience(_request.Timeout, clock);
+        _work = new PageWork(session);
         _scripts = new PageScripts(session, Patience);
-        _refresh = new PageRefresh(_activity, _scripts, session, clock);
+        _time = new PageTime(_activity, Patience, _limits.LongestSettle, clock);
+        _refresh = new PageRefresh(_activity, way, _scripts, Patience, clock);
         _navigations = new LedNavigations(session, _scripts, way);
         Bounds = new ActionBounds(way);
+        _recall = new PageRecall(page, way, Bounds, Patience, session, clock);
         page.Crash += (_, _) => _crash.TrySetResult();
     }
 
@@ -123,34 +131,50 @@ internal sealed class PageVisit
 
     public async Task<FetchedPage> LoadAsync(CancellationToken cancellationToken)
     {
+        using var reading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _ = _recall.WatchAsync(reading.Token);
+
+        try
+        {
+            var page = await ReadAsync(cancellationToken);
+            if (!_recall.HasStopped) return page;
+
+            return page with
+            {
+                IsUnfinished = true,
+                Warnings = [.. page.Warnings, LeftForNothing]
+            };
+        }
+        finally
+        {
+            await reading.CancelAsync();
+        }
+    }
+
+    private async Task<FetchedPage> ReadAsync(CancellationToken cancellationToken)
+    {
         await NavigateAsync();
         if (!IsHtml(Arrived())) return await ReadFileAsync(Arrived());
 
         await _scripts.WaitForElementsAsync();
         await EnsureNoViewerAsync(Arrived());
-        var start = _clock.Now;
         var hasSettled = await SettleAsync(cancellationToken);
-        if (await _refresh.FollowAsync(Arrived(), TimeOfRequest(), cancellationToken))
-        {
-            start = _clock.Now;
-            hasSettled = await SettleAsync(cancellationToken);
-        }
-
+        if (await _refresh.FollowAsync(Arrived(), cancellationToken)) hasSettled = await SettleAsync(cancellationToken);
         await WaitAsAskedAsync(cancellationToken);
-        var isUnfinished = !await FillAsync(start, hasSettled, cancellationToken) || _refresh.IsCutShort;
+        var isFilled = await FillAsync(hasSettled, cancellationToken);
 
         // With a text of its own the page is more than the way to a file
         if (_activity.Download.IsCompleted && await ReadTextLengthAsync() < EnoughText) throw await FileAsync();
 
         // The page's own script may have moved on since
-        var response = Arrived();
+        var response = await ReachedAsync(cancellationToken);
         if (!IsHtml(response)) return await ReadFileAsync(response);
         if (_request.Needs.Actions is [])
         {
             var plain = await ReadPageAsync(response, cancellationToken);
             return plain with
             {
-                IsUnfinished = isUnfinished || !_scripts.HadElements
+                IsUnfinished = !isFilled || IsCutShort
             };
         }
 
@@ -159,7 +183,7 @@ internal sealed class PageVisit
             var elsewhere = await ReadWithoutActionsAsync(response, cancellationToken);
             return elsewhere with
             {
-                IsUnfinished = isUnfinished || !_scripts.HadElements
+                IsUnfinished = !isFilled || IsCutShort
             };
         }
 
@@ -167,14 +191,11 @@ internal sealed class PageVisit
         var runner = new ActionRunner(
             this, _way, _navigations, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
-
-        // Unless they led on from the page that was to make room for another
-        var isStillCutShort = _refresh.IsCutShort && Arrived() == response;
         var page = await ReadReachedAsync(hadDownload, cancellationToken);
 
         return page with
         {
-            IsUnfinished = isStillCutShort || !_scripts.HadElements || await IsUnwrittenAsync(),
+            IsUnfinished = IsCutShort || await IsUnwrittenAsync(),
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
@@ -195,7 +216,7 @@ internal sealed class PageVisit
     // The actions may have led to another page, or to a file, which only a second request could bring
     private async Task<FetchedPage> ReadReachedAsync(bool hadDownload, CancellationToken cancellationToken)
     {
-        var response = Arrived();
+        var response = await ReachedAsync(cancellationToken);
 
         try
         {
@@ -247,6 +268,20 @@ internal sealed class PageVisit
 
     /// <summary>The address the page stands on, as a caller can use it.</summary>
     public Uri CurrentUrl => FinalUrl(Arrived());
+
+    // Of the page that is there now, whatever became of those before it
+    private bool IsCutShort => _refresh.IsPending || !_scripts.HadElements;
+
+    // Not the one that is just leaving, unless the next one doesn't come
+    private async Task<IResponse> ReachedAsync(CancellationToken cancellationToken)
+    {
+        while (_way.Departure is not null)
+        {
+            await Task.Delay(Pause, _clock.Provider, cancellationToken);
+        }
+
+        return Arrived();
+    }
 
     private async Task NavigateAsync()
     {
@@ -335,10 +370,10 @@ internal sealed class PageVisit
     /// <summary>Waits until the page rests, false when it never did in the time it has.</summary>
     public async Task<bool> SettleAsync(CancellationToken cancellationToken)
     {
-        var start = _clock.Now;
         var length = -1;
+        _time.Begin();
 
-        while (_clock.Since(start) < _limits.LongestSettle)
+        while (_time.Left > TimeSpan.Zero)
         {
             var started = _activity.Started;
             await _work.ReadAsync();
@@ -347,6 +382,7 @@ internal sealed class PageVisit
 
             var before = length;
             length = await ReadTextLengthAsync();
+            if (_time.TryRestart()) continue;
             if (length == before && length >= EnoughText) return true;
         }
 
@@ -370,17 +406,18 @@ internal sealed class PageVisit
     }
 
     // A script that waits for a timer or a socket asks the network nothing; false when it never wrote
-    private async Task<bool> FillAsync(long start, bool hasSettled, CancellationToken cancellationToken)
+    private async Task<bool> FillAsync(bool hasSettled, CancellationToken cancellationToken)
     {
         if (!CanFill()) return true;
 
         var seen = await ReadReadinessAsync();
+        _time.TryRestart();
         var isAtWork = seen.IsThin && await _work.ReadAsync();
         if (!seen.IsWaiting && !isAtWork) return true;
 
         var isQuiet = hasSettled;
 
-        while (TimeToFill(start) is var left && left > TimeSpan.Zero)
+        while (_time.Left is var left && left > TimeSpan.Zero)
         {
             var started = _activity.Started;
             await Task.Delay(left < _limits.Quiet ? left : _limits.Quiet, _clock.Provider, cancellationToken);
@@ -388,6 +425,7 @@ internal sealed class PageVisit
 
             var before = seen;
             seen = await ReadReadinessAsync();
+            _time.TryRestart();
             isQuiet = _activity.Started == started && !_activity.IsLoading;
             isAtWork = seen.IsThin && await _work.ReadAsync();
             if (isQuiet && !isAtWork && !seen.IsWaiting && seen.Text == before.Text) return true;
@@ -396,19 +434,6 @@ internal sealed class PageVisit
         // A mere sentence is the page only once nothing goes on behind it
         return !seen.IsUnwritten && (!seen.MayBeUnwritten || (isQuiet && !isAtWork));
     }
-
-    private TimeSpan TimeToFill(long start)
-    {
-        var ofSettle = _limits.LongestSettle - _clock.Since(start);
-        var ofRequest = TimeOfRequest();
-
-        return ofSettle < ofRequest
-            ? ofSettle
-            : ofRequest;
-    }
-
-    // Half of the caller's time is for the rungs before this one and for reading the page
-    private TimeSpan TimeOfRequest() => _request.Timeout / 2 - _clock.Since(_created);
 
     private async Task<bool> IsUnwrittenAsync()
     {

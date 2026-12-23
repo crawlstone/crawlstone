@@ -91,6 +91,7 @@ internal sealed class ActionRunner(
             progress.Finish(index + 1, actions.Count);
         }
 
+        visit.Bounds.End();
         visit.Patience.KeepWithin(null);
 
         var results = new ActionResults
@@ -302,6 +303,8 @@ internal sealed class ActionRunner(
     private string TimedOut(PageAction action)
     {
         var seconds = $"{limits.LongestAction.TotalSeconds:0.#} seconds";
+        if (way.Departure is not null)
+            return $"did not finish within {seconds}: the page was on its way to another address, which did not answer";
 
         return SelectorOf(action) is null
             ? $"did not finish within {seconds}"

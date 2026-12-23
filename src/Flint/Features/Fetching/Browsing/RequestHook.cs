@@ -57,6 +57,7 @@ internal sealed class RequestHook
         var hook = new RequestHook(session, gateway, frame, plan, way);
         session.Event("Fetch.requestPaused").OnEvent += (_, paused) => _ = hook.HandleAsync(paused!.Value);
         session.Event("Page.frameNavigated").OnEvent += (_, arrived) => hook.OnArrived(arrived!.Value);
+        session.Event("Page.frameRequestedNavigation").OnEvent += (_, asked) => hook.OnAsked(asked!.Value);
 
         await session.SendAsync("Page.enable");
 
@@ -146,6 +147,13 @@ internal sealed class RequestHook
 
         if (Uri.TryCreate(frame.GetProperty("url").GetString(), UriKind.Absolute, out var url))
             _way.Arrive(frame.GetProperty("loaderId").GetString()!, url);
+    }
+
+    // Chrome knows why it leaves, which the request itself doesn't say
+    private void OnAsked(JsonElement asked)
+    {
+        var isRefresh = asked.GetProperty("reason").GetString() is "metaTagRefresh";
+        if (isRefresh && asked.GetProperty("frameId").GetString() == _frame) _way.Refresh();
     }
 
     // The same for every redirect, and what Chrome names the page by that comes of it

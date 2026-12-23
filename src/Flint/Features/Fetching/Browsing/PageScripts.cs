@@ -32,7 +32,7 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
         }
         """;
 
-    /// <summary>Whether the page a script ran on last had all its elements, or was taken without the rest.</summary>
+    /// <summary>Whether the page a script ran on last had all its elements and was not taken as it was.</summary>
     public bool HadElements { get; private set; } = true;
 
     /// <summary>Waits until the elements of the page are there, or have taken too long.</summary>

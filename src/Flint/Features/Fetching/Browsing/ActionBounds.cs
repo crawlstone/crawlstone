@@ -15,10 +15,18 @@ internal sealed class ActionBounds(PageWay way)
 
     private volatile bool _isDone;
 
+    private volatile bool _mayHaveLed;
+
     public bool HasStrayed => !way.IsAtHome;
 
     /// <summary>Whether the action may have reached the page, so nobody can say that it didn't run.</summary>
     public bool HasActed => _hasActed;
+
+    /// <summary>
+    /// Whether an action has reached the page and another one can follow. Where the page goes then may be the way of
+    /// the caller, also when it leaves a while later.
+    /// </summary>
+    public bool MayHaveLed => _mayHaveLed;
 
     /// <summary>Whether nothing of the action is left but to wait for what the page makes of it.</summary>
     public bool IsDone => _isDone;
@@ -33,6 +41,9 @@ internal sealed class ActionBounds(PageWay way)
 
     public void Finish() => _isDone = true;
 
+    /// <summary>No action is left, so whatever the page still does is its own affair.</summary>
+    public void End() => _mayHaveLed = false;
+
     /// <summary>
     /// Asked right before an action reaches the page, behind every wait: its element may have come with another page,
     /// or after the action was given up.
@@ -43,5 +54,6 @@ internal sealed class ActionBounds(PageWay way)
         if (HasStrayed) throw new PageStrayedException();
 
         _hasActed = true;
+        _mayHaveLed = true;
     }
 }

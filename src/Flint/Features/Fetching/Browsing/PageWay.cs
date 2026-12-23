@@ -28,6 +28,8 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 
     private int _arrivals;
 
+    private int? _firstRefresh;
+
     // The last one, whatever keeps the page where it is
     private PageHold? _hold;
 
@@ -49,6 +51,15 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
+    /// <summary>How many pages had come when Chrome followed the first refresh that one declares, or null.</summary>
+    public int? FirstRefresh
+    {
+        get
+        {
+            lock (_changing) return _firstRefresh;
+        }
+    }
+
     /// <summary>Whether the page stands where actions may run and is not on its way to anywhere else.</summary>
     public bool IsAtHome
     {
@@ -64,6 +75,20 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         get
         {
             lock (_changing) return _trips is [.., var last] && IsWanted(last) && !hasStayedFrom(last.Address);
+        }
+    }
+
+    /// <summary>The way on which the page that is there leaves, or null; it answers nothing until then.</summary>
+    public PageTrip? Departure
+    {
+        get
+        {
+            lock (_changing)
+            {
+                return _shown is not null && _trips is [.., var last] && !hasStayedFrom(last.Address)
+                    ? last
+                    : null;
+            }
         }
     }
 
@@ -179,10 +204,31 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
+    /// <summary>Chrome goes where the page's `meta http-equiv=refresh` says.</summary>
+    public void Refresh()
+    {
+        lock (_changing) _firstRefresh ??= _arrivals;
+    }
+
     /// <summary>The address was refused, so the page shows an error of Chrome's own.</summary>
     public void Refuse(string id)
     {
         lock (_changing) _trips.RemoveAll(trip => trip.Id == id);
+    }
+
+    /// <summary>
+    /// Forgets the way, for whoever stops the page then; false when it is over already or the caller's own.
+    /// </summary>
+    public bool TryGiveUp(PageTrip trip)
+    {
+        lock (_changing)
+        {
+            if (_trips is not [.., var last] || last != trip) return false;
+            if (trip.IsLed || hasStayedFrom(trip.Address)) return false;
+
+            _trips.Clear();
+            return true;
+        }
     }
 
     /// <summary>Another page is there, and every trip before it has ended.</summary>
