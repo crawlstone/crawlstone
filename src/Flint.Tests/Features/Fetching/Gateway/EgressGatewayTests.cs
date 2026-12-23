@@ -63,6 +63,22 @@ public class EgressGatewayTests : GatewayTestBase
     }
 
     [Fact]
+    public async Task Given_A_Large_Body_Before_The_Password_The_Client_Still_Hears_That_One_Is_Needed()
+    {
+        // Arrange
+        var body = new byte[10_000_000];
+        var host = Site.NewHost();
+
+        // Act
+        var stream = await SendRawAsync($"POST {host.Url("/")} HTTP/1.1\r\nContent-Length: {body.Length}\r\n\r\n");
+        await stream.WriteAsync(body, Ct);
+        var answer = await ReadToEndAsync(stream);
+
+        // Assert
+        answer.Should().StartWith("HTTP/1.1 407");
+    }
+
+    [Fact]
     public async Task Given_A_Web_Socket_It_Runs_Through_A_Tunnel()
     {
         // Arrange

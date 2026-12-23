@@ -56,10 +56,25 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
 
             // The body of a refused request would be read as the next one
             await ChallengeAsync(isLast: request.BodyLength != 0, limit.Token);
-            if (request.BodyLength != 0) return null;
+            if (request.BodyLength == 0) continue;
+
+            await SkipBodyAsync(request.BodyLength ?? 0, limit.Token);
+            return null;
         }
 
         return null;
+    }
+
+    // Closed with a part of it unread the connection is reset, and the client may lose the answer with it
+    private async Task SkipBodyAsync(long length, CancellationToken cancellationToken)
+    {
+        var left = length - _fromClient.Rest.Length;
+        var buffer = new byte[BufferSize];
+
+        while (left > 0 && await client.ReadAsync(buffer, cancellationToken) is > 0 and var count)
+        {
+            left -= count;
+        }
     }
 
     private async Task ConnectAsync(GatewayRequest request, GatewaySession session, IdleWatch watch)
