@@ -1,6 +1,8 @@
 using Flint.Features.ApiKeys.Pages;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.ApiKeys.Pages;
 
@@ -52,6 +54,48 @@ public class LeavingApiKeysTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         // Assert
         var stored = await StoredAsync(issued.Id);
         stored.Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("/jobs", false)]
+    [InlineData("/api-keys?other=1", true)]
+    public async Task Given_A_Navigation_From_The_Question_Only_One_To_Another_Page_Ends_It(string address, bool makes)
+    {
+        // Arrange
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/api-keys");
+        var cut = await RenderEmptyAsync();
+        await cut.ClickAsync("Issue key");
+        await cut.TypeAsync(0, Key.Name);
+        var submit = cut.LateSubmit();
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo(address));
+        await cut.InvokeAsync(submit);
+        var keys = await Keys.ListAsync(Ct);
+
+        // Assert
+        keys.Should().HaveCount(makes ? 1 : 0);
+        cut.FindAll("dialog[data-state=open]").Should().HaveCount(makes ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Leaves_The_Rotation_A_Late_Submit_Changes_Nothing()
+    {
+        // Arrange
+        var issued = await IssueAsync();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var cut = await RenderListAsync();
+        await cut.ChooseAsync("Rotate key");
+        var submit = cut.LateSubmit();
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
+        await cut.InvokeAsync(submit);
+
+        // Assert
+        var stored = await StoredAsync(issued.Id);
+        stored.Hash.Should().Be(issued.Secret.Hash);
     }
 
     private static bool HoldsLinks(IRenderedComponent<ApiKeysPage> cut) =>

@@ -35,6 +35,38 @@ public class SecretLockTests : SecretTestBase
     }
 
     [Fact]
+    public async Task Given_An_Open_Question_Leaving_Is_Free_And_Told_With_The_Address()
+    {
+        // Arrange
+        var left = new List<string>();
+        var cut = Render<SecretLock>(parameters => parameters
+            .Add(held => held.Keeper, Keeper)
+            .Add(held => held.Asking, true)
+            .Add(held => held.OnLeaving, left.Add));
+
+        // Act
+        await LeaveAsync(cut);
+
+        // Assert
+        left.Should().Equal("/jobs");
+        Navigation.Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public async Task Given_A_Lock_That_Is_Gone_With_Its_Page_No_Secret_Is_Made()
+    {
+        // Arrange
+        RenderLock(Keeper);
+
+        // Act
+        await DisposeComponentsAsync();
+        await Keeper.MakeAsync(() => Task.FromResult<string?>(Secret));
+
+        // Assert
+        Keeper.IsShowing.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_A_Secret_On_Its_Way_Leaving_Is_Held()
     {
         // Arrange

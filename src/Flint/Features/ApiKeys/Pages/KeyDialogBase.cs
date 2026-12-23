@@ -83,6 +83,13 @@ public abstract class KeyDialogBase : ComponentBase
         if (!IsBusy) Close();
     }
 
+    /// <summary>Takes the question back for somebody who leaves the page.</summary>
+    public void Leave()
+    {
+        Cancel();
+        StateHasChanged();
+    }
+
     // A browser may close a dialog the page holds open, as on a second Escape: it opens again and is not done
     protected Task OnDialogClosedAsync() =>
         IsOpen

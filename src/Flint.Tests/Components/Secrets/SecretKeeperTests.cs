@@ -176,6 +176,26 @@ public class SecretKeeperTests : SecretTestBase
         Keeper.MustBeStored.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_A_Page_That_Is_Gone_Nothing_Is_Made(bool isAsked)
+    {
+        // Arrange
+        var made = 0;
+        var answer = JSInterop.SetupVoid("Date.now");
+        if (!isAsked) Keeper.Leave();
+        var making = Keeper.MakeAsync(() => Made(ref made));
+
+        // Act
+        Keeper.Leave();
+        answer.SetVoidResult();
+        await making;
+
+        // Assert
+        made.Should().Be(0);
+    }
+
     private Task<bool> MakeAsync() => Keeper.MakeAsync(() => Task.FromResult<string?>(Secret));
 
     private static Task<string?> Made(ref int count)

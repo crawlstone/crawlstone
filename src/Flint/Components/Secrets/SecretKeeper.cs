@@ -14,6 +14,8 @@ public sealed class SecretKeeper(IJSRuntime js)
 
     private bool _isPutAway;
 
+    private bool _isGone;
+
     // The browser has shown for certain that the secret on screen is dead
     private bool _isReplacementSeen;
 
@@ -47,7 +49,7 @@ public sealed class SecretKeeper(IJSRuntime js)
     /// <summary>Runs one change at a time and none beside a secret on screen, which it could replace.</summary>
     public async Task RunAsync(Func<Task> change)
     {
-        if (IsUnderWay || IsShowing) return;
+        if (_isGone || IsUnderWay || IsShowing) return;
 
         IsUnderWay = true;
         Tell();
@@ -74,7 +76,7 @@ public sealed class SecretKeeper(IJSRuntime js)
         await RunAsync(async () =>
         {
             isAnswered = await _browser.AnswersAsync();
-            if (!isAnswered) return;
+            if (!isAnswered || _isGone) return;
 
             var secret = await make();
             Show(secret);
@@ -90,6 +92,9 @@ public sealed class SecretKeeper(IJSRuntime js)
         IsHeldBack = false;
         Tell();
     }
+
+    /// <summary>The page is gone: a click that was still on its way makes nothing any more.</summary>
+    public void Leave() => _isGone = true;
 
     /// <summary>Tells whoever tries to leave what to do with the secret first.</summary>
     public void HoldBack()

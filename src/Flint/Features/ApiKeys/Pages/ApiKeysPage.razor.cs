@@ -208,6 +208,15 @@ public sealed partial class ApiKeysPage : IDisposable
         _dialog = new PageDialog(action, keyId, ++_opened, new SecretKeeper(JS));
     }
 
+    // Not for another query of this page, which takes its own out of the address while the dialog stays
+    private void LeaveQuestion(string address)
+    {
+        var target = Navigation.ToAbsoluteUri(address);
+        var current = new Uri(Navigation.Uri);
+
+        if (target.AbsolutePath != current.AbsolutePath) _current?.Leave();
+    }
+
     private ApiKeyOverview? TargetOf(PageDialog dialog) =>
         _keys?.FirstOrDefault(overview => overview.Key.Id == dialog.KeyId);
 

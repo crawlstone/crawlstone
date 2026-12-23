@@ -114,7 +114,7 @@
     <CallFlint />
 </div>
 
-<SecretLock Keeper="_dialog?.Keeper" Asking="MakesKey" />
+<SecretLock Keeper="_dialog?.Keeper" Asking="MakesKey" OnLeaving="LeaveQuestion" />
 
 <div class="key-dialogs">
 @if (_dialog is { } dialog && _by is { } by)

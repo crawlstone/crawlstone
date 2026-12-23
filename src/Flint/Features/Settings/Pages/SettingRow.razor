@@ -133,7 +133,7 @@
 
 @if (Editor.CanRotate(Path))
 {
-    <SecretLock Keeper="Keeper" Asking="_confirmingRotate" />
+    <SecretLock Keeper="Keeper" Asking="_confirmingRotate" OnLeaving="CancelRotate" />
 
     <SecretDialog Keeper="Keeper" Asking="_confirmingRotate" OnCancel="CancelRotate" OnClosed="FocusRotateAsync"
                   QuestionTitle="Rotate the signing secret?" Question="LastChange"

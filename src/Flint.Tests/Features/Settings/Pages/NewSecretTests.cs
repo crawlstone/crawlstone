@@ -7,6 +7,7 @@ using Flint.Features.Settings.Pages;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Settings;
 using Flint.Tests.Features.Settings.Support;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,6 +82,26 @@ public class NewSecretTests : ComponentTestBase
 
         // Assert
         _editor.Versions.Should().Equal(Old + 1);
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Leaves_The_Question_A_Late_Confirmation_Rotates_Nothing()
+    {
+        // Arrange
+        var cut = RenderRow();
+        await ClickAsync(cut, "Rotate secret");
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var confirm = cut.FindComponents<Button>()
+            .Single(button => button.Instance.Class == "setting-confirm")
+            .Instance.OnClick;
+
+        // Act
+        await cut.InvokeAsync(() => navigation.NavigateTo("/jobs"));
+        await cut.InvokeAsync(() => confirm.InvokeAsync(new MouseEventArgs()));
+
+        // Assert
+        _editor.Rotations.Should().BeEmpty();
+        cut.FindAll("dialog[data-state=open]").Should().BeEmpty();
     }
 
     private static SettingState StateOf(int version) =>
