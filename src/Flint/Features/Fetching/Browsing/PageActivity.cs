@@ -58,6 +58,9 @@ internal sealed class PageActivity
     /// <summary>The last answer for the page itself that was no redirect.</summary>
     public IResponse? Response { get; private set; }
 
+    /// <summary>The answer of the page Chrome shows, also while the next one's is there already.</summary>
+    public IResponse? Shown => _shown;
+
     /// <summary>Whether the page has asked for another one since it came, whatever became of that.</summary>
     public bool HasGone => Request != Response?.Request;
 

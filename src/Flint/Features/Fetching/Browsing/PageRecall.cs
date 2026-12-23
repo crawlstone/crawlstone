@@ -12,11 +12,22 @@ internal sealed class PageRecall(
 {
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
 
-    // How many pages had come by the time it stopped the last one
-    private volatile int _arrivals = -1;
+    // How many pages had come when it stopped the last one
+    private volatile int _stopped = -1;
+
+    // How many had come when the stop met the next page instead
+    private volatile int _cutShort = -1;
+
+    private volatile Task _rest = Task.CompletedTask;
 
     /// <summary>Whether the page that is there now was called back.</summary>
-    public bool HasStopped => _arrivals == way.Arrivals;
+    public bool HasStopped => _stopped == way.Arrivals;
+
+    /// <summary>Whether the page that is there now came just as the one before it was called back.</summary>
+    public bool HasCutShort => _cutShort == way.Arrivals;
+
+    /// <summary>Completes when no page is being called back, and so it is clear which one is there.</summary>
+    public Task Rest => _rest;
 
     /// <summary>Looks after the page until it is read.</summary>
     public async Task WatchAsync(CancellationToken cancellationToken)
@@ -36,13 +47,18 @@ internal sealed class PageRecall(
             // In all, since a script can send the page off again and again
             away += clock.Since(start);
             if (bounds.MayHaveLed || !patience.HasEnded(away)) continue;
-            if (way.TryGiveUp(trip)) await StopAsync();
+
+            // Before the way is over, since whoever waits for that asks for the rest next
+            var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _rest = stopping.Task;
+            if (way.TryGiveUp(trip)) await StopAsync(arrivals);
+            stopping.SetResult();
         }
     }
 
-    private async Task StopAsync()
+    private async Task StopAsync(int arrivals)
     {
-        _arrivals = way.Arrivals;
+        _stopped = arrivals;
 
         try
         {
@@ -53,7 +69,6 @@ internal sealed class PageRecall(
             // It is closed meanwhile
         }
 
-        // Once more, since the stop may have met the next page in the moment it came
-        _arrivals = way.Arrivals;
+        if (way.Arrivals != arrivals) _cutShort = way.Arrivals;
     }
 }

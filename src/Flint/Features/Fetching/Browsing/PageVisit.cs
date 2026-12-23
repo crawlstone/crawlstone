@@ -18,6 +18,9 @@ internal sealed class PageVisit
 
     private const int LongestFrame = 1024 * 1024;
 
+    // A page that keeps on going to the next one is taken where it is
+    private const int MostMoves = 3;
+
     private const string LedElsewhere = $"The address led to another site, so no action ran. {ActionBounds.Advice}";
 
     private const string LeftForNothing =
@@ -144,6 +147,7 @@ internal sealed class PageVisit
         try
         {
             var page = await ReadAsync(cancellationToken);
+            if (_recall.HasCutShort) return page with { IsUnfinished = true };
             if (!_recall.HasStopped) return page;
 
             return page with
@@ -178,7 +182,7 @@ internal sealed class PageVisit
         if (!IsHtml(response)) return await ReadFileAsync(response);
         if (_request.Needs.Actions is [])
         {
-            var plain = await ReadPageAsync(response, cancellationToken);
+            var plain = await ReadPageAsync(cancellationToken);
             return plain with
             {
                 IsUnfinished = !isFilled || IsCutShort
@@ -187,7 +191,7 @@ internal sealed class PageVisit
 
         if (!_way.IsAtHome)
         {
-            var elsewhere = await ReadWithoutActionsAsync(response, cancellationToken);
+            var elsewhere = await ReadWithoutActionsAsync(cancellationToken);
             return elsewhere with
             {
                 IsUnfinished = !isFilled || IsCutShort
@@ -211,9 +215,9 @@ internal sealed class PageVisit
     }
 
     // What they type was meant for the site the caller named
-    private async Task<FetchedPage> ReadWithoutActionsAsync(IResponse response, CancellationToken cancellationToken)
+    private async Task<FetchedPage> ReadWithoutActionsAsync(CancellationToken cancellationToken)
     {
-        var page = await ReadPageAsync(response, cancellationToken);
+        var page = await ReadPageAsync(cancellationToken);
 
         return page with
         {
@@ -225,13 +229,9 @@ internal sealed class PageVisit
     // The actions may have led to another page, or to a file, which only a second request could bring
     private async Task<FetchedPage> ReadReachedAsync(bool hadDownload, CancellationToken cancellationToken)
     {
-        var response = await ReachedAsync(cancellationToken);
-
         try
         {
-            var page = IsHtml(response)
-                ? await ReadPageAsync(response, cancellationToken)
-                : await ReadFileAsync(response);
+            var page = await ReadPageAsync(cancellationToken);
 
             return HasStartedDownload && !hadDownload
                 ? throw FileAfterActions(null)
@@ -248,10 +248,11 @@ internal sealed class PageVisit
             new FlintError(ErrorCode.Unprocessable, "The actions led to a file, which Flint does not download."),
             cause);
 
-    private async Task<FetchedPage> ReadPageAsync(IResponse response, CancellationToken cancellationToken)
+    private async Task<FetchedPage> ReadPageAsync(CancellationToken cancellationToken)
     {
-        await EnsureNoViewerAsync(response);
-        var html = await ReadHtmlAsync();
+        var (response, html) = await ReadTogetherAsync(cancellationToken);
+        if (html is null) return await ReadFileAsync(response);
+
         var (screenshot, warnings) = _request.Needs.Screenshot is { } spec
             ? await ShootAsync(spec, cancellationToken)
             : (null, []);
@@ -263,6 +264,21 @@ internal sealed class PageVisit
             Screenshot = screenshot,
             Warnings = warnings
         };
+    }
+
+    // The page may leave in between, and a text belongs to the status and the headers it came with; null for a file
+    private async Task<(IResponse Response, byte[]? Html)> ReadTogetherAsync(CancellationToken cancellationToken)
+    {
+        for (var moves = 0; ; moves++)
+        {
+            var arrivals = _way.Arrivals;
+            var response = await ReachedAsync(cancellationToken);
+            if (!IsHtml(response)) return (response, null);
+
+            await EnsureNoViewerAsync(response);
+            var html = await ReadHtmlAsync();
+            if (_way.Arrivals == arrivals || moves == MostMoves) return (response, html);
+        }
     }
 
     /// <summary>Whether the page has started a download, which the browser refuses.</summary>
@@ -288,6 +304,8 @@ internal sealed class PageVisit
         {
             await Task.Delay(Pause, _clock.Provider, cancellationToken);
         }
+
+        await _recall.Rest.WaitAsync(cancellationToken);
 
         return Arrived();
     }
@@ -345,7 +363,8 @@ internal sealed class PageVisit
         if (_page.Url.StartsWith("chrome-error:", StringComparison.Ordinal))
             throw FailureOf(_activity.Request?.Failure ?? "", null);
 
-        if (_activity.Response is not { } response) throw FailureOf("", null);
+        var answer = _recall.HasStopped ? _activity.Shown : _activity.Response;
+        if (answer is not { } response) throw FailureOf("", null);
         if (IsOfGateway(response)) throw FailureOf("ERR_TUNNEL_CONNECTION_FAILED", null);
 
         return response;
