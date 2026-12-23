@@ -19,9 +19,12 @@ internal sealed class BrowserRung(
     public async Task<FetchedPage> FetchAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)
     {
+        // Waiting for the host and for a place takes of the same time
+        var patience = new PagePatience(request.Timeout, clock);
+
         // For all hops: one that waited for a place while it holds a page could wait for itself
         using var slot = await EnterHostAsync(request, egress, cancellationToken);
-        var page = await LoadAsync(request, egress, cancellationToken);
+        var page = await LoadAsync(request, egress, patience, cancellationToken);
         if (retryAfter.Read(page.Headers) is { } wait && page.StatusCode is 429 or 503)
             gate.Close(page.FinalUrl.IdnHost, wait);
 
@@ -41,11 +44,11 @@ internal sealed class BrowserRung(
 
     // Most pages a crash takes along are not the one that caused it
     private async Task<FetchedPage> LoadAsync(
-        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+        FetchRequest request, Egress egress, PagePatience patience, CancellationToken cancellationToken)
     {
         try
         {
-            return await LoadOnceAsync(request, egress, cancellationToken);
+            return await LoadOnceAsync(request, egress, patience, cancellationToken);
         }
         catch (BrowserLostException exception) when (request.Progress.HasBegun)
         {
@@ -53,16 +56,16 @@ internal sealed class BrowserRung(
         }
         catch (BrowserLostException)
         {
-            return await LoadAgainAsync(request, egress, cancellationToken);
+            return await LoadAgainAsync(request, egress, patience, cancellationToken);
         }
     }
 
     private async Task<FetchedPage> LoadAgainAsync(
-        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+        FetchRequest request, Egress egress, PagePatience patience, CancellationToken cancellationToken)
     {
         try
         {
-            return await LoadOnceAsync(request, egress, cancellationToken);
+            return await LoadOnceAsync(request, egress, patience, cancellationToken);
         }
         catch (BrowserLostException exception)
         {
@@ -74,10 +77,10 @@ internal sealed class BrowserRung(
         new(new FlintError(ErrorCode.Internal, message), exception);
 
     private async Task<FetchedPage> LoadOnceAsync(
-        FetchRequest request, Egress egress, CancellationToken cancellationToken)
+        FetchRequest request, Egress egress, PagePatience patience, CancellationToken cancellationToken)
     {
         using var lease = await pool.LeaseAsync(egress, profile.Create(request), cancellationToken);
-        var loading = VisitAsync(lease, request, egress, cancellationToken);
+        var loading = VisitAsync(lease, request, egress, patience, cancellationToken);
 
         try
         {
@@ -96,7 +99,8 @@ internal sealed class BrowserRung(
     }
 
     private async Task<FetchedPage> VisitAsync(
-        BrowserLease lease, FetchRequest request, Egress egress, CancellationToken cancellationToken)
+        BrowserLease lease, FetchRequest request, Egress egress, PagePatience patience,
+        CancellationToken cancellationToken)
     {
         var current = settings.CurrentValue;
         await CallerCookies.AddAsync(lease.Context, request);
@@ -108,7 +112,7 @@ internal sealed class BrowserRung(
             LongestSettle: TimeSpan.FromMilliseconds(current.MaxSettleMs),
             LongestAction: TimeSpan.FromSeconds(current.ActionTimeoutSeconds));
 
-        var plan = new VisitPlan(request, profile.LanguagesOf(request), CreateAdmission(), limits);
+        var plan = new VisitPlan(request, profile.LanguagesOf(request), CreateAdmission(), limits, patience);
         var flood = PageFlood.Watch(lease.Context);
         var visit = await PageVisit.CreateAsync(lease, plan, clock);
         var loading = visit.LoadAsync(cancellationToken);

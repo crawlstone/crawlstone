@@ -76,7 +76,7 @@ internal sealed class PageVisit
         _gateway = gateway;
         _activity = activity;
         _request = plan.Request;
-        Patience = new PagePatience(_request.Timeout, clock);
+        Patience = plan.Patience;
         Patience.AwaitsSelector = IsForSelector(_request.Needs);
         _work = new PageWork(session);
         _scripts = new PageScripts(session, Patience);

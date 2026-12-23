@@ -1,7 +1,11 @@
 using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
 using Flint.Tests.Features.Fetching.Browsing.Support;
 using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Options;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -54,6 +58,30 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         page.FinalUrl.Should().Be(host.Url("/"));
     }
 
+    [Fact]
+    public async Task Given_A_Wait_For_A_Place_It_Takes_Of_The_Time_The_Page_Has()
+    {
+        // Arrange
+        var clock = new SkippingClock();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Unfinished(Pages.Article, new TaskCompletionSource().Task));
+        using var pool = ActivatorUtilities.CreateInstance<BrowserPool>(
+            Host.Services, new FixedOptions<BrowserSettings>(OnePlace()));
+
+        var rung = ActivatorUtilities.CreateInstance<BrowserRung>(Host.Services, pool, new NetworkClock(clock));
+        var place = await pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+
+        // Act
+        var loading = rung.FetchAsync(PageAt(host.Url("/")), Egress.Direct, Ct);
+        clock.Skip(Timeouts.Fetch * 2 / 3);
+        place.Dispose();
+        var page = await loading.WaitAsync(Timeouts.Fetch / 3, TimeProvider.System, Ct);
+        await pool.StopAsync(Ct);
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        TextOf(page).Should().Contain(Pages.Article);
+    }
+
     private static FetchRequest WaitingFor(string selector, SiteHost host, bool isAction)
     {
         PageAction[] actions = isAction ? [new WaitAction { Selector = selector }] : [];
@@ -67,4 +95,10 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
             Timeout = Limit
         };
     }
+
+    private static BrowserSettings OnePlace() =>
+        new()
+        {
+            MaxPages = 1
+        };
 }
