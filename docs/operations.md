@@ -190,7 +190,9 @@ For more at once raise the memory first, then `Pages at once` (Settings, Browser
 itself Flint reads one document at a time with 4 GB and two with 6 GB (`Flint__Content__ParallelDocuments`).
 
 When the memory runs out, the kernel ends a process, mostly a page of Chrome: that page is tried again. If it ends
-Flint, Docker starts it anew and jobs go on. `docker inspect <flint container> -f '{{.State.OOMKilled}}'` tells.
+Flint, Docker starts the same container anew and jobs go on after some 10 seconds. In a container that was created
+anew, as at a new deployment after such an end, they wait some 80 seconds. Nothing is lost either way.
+`docker inspect <flint container> -f '{{.State.OOMKilled}}'` tells.
 
 ## Health, logs, telemetry
 
