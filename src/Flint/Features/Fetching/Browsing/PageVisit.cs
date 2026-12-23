@@ -187,15 +187,17 @@ internal sealed class PageVisit
             };
         }
 
+        var arrivals = _way.Arrivals;
         var hadDownload = HasStartedDownload;
         var runner = new ActionRunner(
             this, _way, _navigations, _page, _scripts, _session, _clock, _limits, _request.Progress);
         var performed = await runner.RunAsync(_request.Needs.Actions, cancellationToken);
         var page = await ReadReachedAsync(hadDownload, cancellationToken);
+        var wasUnfilled = !isFilled && arrivals == _way.Arrivals;
 
         return page with
         {
-            IsUnfinished = IsCutShort || await IsUnwrittenAsync(),
+            IsUnfinished = IsCutShort || await IsUnwrittenAsync(wasUnfilled),
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
@@ -435,14 +437,15 @@ internal sealed class PageVisit
         return !seen.IsUnwritten && (!seen.MayBeUnwritten || (isQuiet && !isAtWork));
     }
 
-    private async Task<bool> IsUnwrittenAsync()
+    // Behind the actions, which may have done something about a page that was still at work before
+    private async Task<bool> IsUnwrittenAsync(bool wasUnfilled)
     {
         try
         {
             if (!CanFill()) return false;
 
             var readiness = await ReadReadinessAsync();
-            return readiness.IsUnwritten;
+            return readiness.IsUnwritten || (wasUnfilled && readiness.MayBeUnwritten);
         }
         catch (Exception exception) when (exception is PlaywrightException or FlintException)
         {

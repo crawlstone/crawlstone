@@ -251,10 +251,13 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         page.IsUnfinished.Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Given_A_Sentence_Whose_Page_Is_Still_At_Work_It_Is_Taken_Unfinished()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Sentence_Whose_Page_Is_Still_At_Work_It_Is_Taken_Unfinished(bool hasActions)
     {
         // Arrange
+        PageAction[] actions = hasActions ? [new WaitAction { Milliseconds = 1 }] : [];
         var url = PageWith(
             """
             <p>Loading...</p>
@@ -269,7 +272,7 @@ public class LateContentTests(BrowserFixture fixture) : BrowserTestBase(fixture)
             """);
 
         // Act
-        var page = await LoadAsync(PageAt(url));
+        var page = await LoadAsync(PageAt(url, needs => needs with { Actions = actions }));
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
