@@ -1124,3 +1124,11 @@ open and nobody owned:
   on the old page and the read hangs to the caller's timeout (`reports/F15.md`, Reviews). Likely one cause; both need a test.
 - **→ S28, a read** of the joint of `PageRefresh` and `PageWork`, solved in a rebase and seen by no reviewer.
 - **→ S30.** 20 §7: the refresh and the limits of a flood; for users: `return` in a script, what an error tells, and that Chrome can send a script's POST again.
+
+## S28E landed (2026-12-23, 01:05 UTC)
+
+- D60, D111, D124, D130, L12, L18, RS20-6 and the flakes of its row are closed. The first live look is closed as a whole.
+- **D134.** A job goes on about 10 s after a hard kill in the same container, about 80 s in a new one: confirmed, nothing is lost either way
+  (`docs/operations.md` says it). S29 tries it in the built image, with an out-of-memory kill.
+- Not done, confirmed: the progress contract in place of `FetchWatch`.
+- **→ S30.** 50 §2 and §6 are out of date (D111), 40 has the ten seconds after a kill to add.

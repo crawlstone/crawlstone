@@ -55,3 +55,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F22, F27, F15-2:** nothing to do.
 - **F18, S28E-4:** nothing to do. A Flint that ran before 2026-12-23 with an `https` proxy: owner call 55, and delete `RobotsEntry` and the cached pages once.
 - **F15:** nothing to do.
+- **S28E:** files in `<temp>/flint-nodes`. With a Serper key: one search with an unknown `location`, whether Serper refuses it or ignores it.
