@@ -1134,3 +1134,18 @@ open and nobody owned:
 - **→ S30.** 50 §2 and §6 are out of date (D111), 40 has the ten seconds after a kill to add.
 - **D135, F28.** The hanging page leaves S28 and is built at once, in slot 1: no path of S28D's. A reviewer reads the joint of `PageRefresh` and
   `PageWork` beside it.
+
+## Review of the joint of F15 and F22 (2026-12-23)
+
+Read, not run. All accepted, for F28, which has the paths (`src/Flint/Features/Fetching/Browsing/`). RJ-1 to 4 have one cause: `PageVisit.cs:124` settles first and then
+hands `PageRefresh` whatever page is current by then. Each gets its test; what can't be made red is told so in the report.
+
+- **RJ-1, high.** A refresh of 0 s to a silent address: the first settle's read blocks on the navigation, `stopLoading` is never reached, the fetch times out.
+  Test: `0;url=/next` that never comes.
+- **RJ-2, medium.** A refresh of 0 s whose next page answers late: the clock isn't reset, an app there comes back empty. Test: `/app` after 4.5 s, its text 1.5 s later.
+- **RJ-3, medium.** A refresh of 0 s to a 204 or a file is over before it is looked for: up to 8 s of waiting, or a whole page marked unfinished.
+- **RJ-4, low.** After a 0 s refresh the second page's refresh is followed too; only the first counts, as over HTTP.
+- **RJ-5, low.** The second settle ignores what is left of the caller's time.
+- **RJ-6, low.** A load that hangs past the wait leaves a refresh armed, and the page that only redirects is read as finished and cached.
+- **RJ-7, low, from F22.** `PageVisit.cs:170`: with actions a page cut short loses its mark.
+- Checked and right: scripts run once at most, a stopped refresh stays unfinished, robots on a new origin, nothing unfinished is cached.
