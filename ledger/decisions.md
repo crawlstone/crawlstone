@@ -1195,6 +1195,7 @@ All that is still open for it, so that nobody collects it again; every older "�
    `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
 5. `AuditProjection.InMicroseconds` has a twin in `PostgresTime`.
 7. RF30-1 to RF30-3 ("Review of F30").
+8. F31-A to F31-C ("F31 landed").
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
 
 ## F29 landed (2026-12-23, 06:35 UTC)
@@ -1244,3 +1245,13 @@ Read, not run. No high or medium finding. All three accepted, for S28 (item 7 of
   limiter that guards the API isn't swapped, nor its metrics given up, for the tests' sake. If the tests can't cure it, SM-2 and SM-3 alone must do, and the rest is written down.
 - **SM-2.** The failed starts of `WrongSettingTests` are disposed. **SM-3.** The hostile documents are written in blocks, not built as strings.
 - S28 in parts: **S28F** takes items 1, 4, 5 and 7 of "What S28 takes", beside F31; **S28G** items 2 and 3 (UI), after it; **S28** itself what then is open, and the gate, alone.
+
+## F31 landed (2026-12-23)
+
+- F30-A to F30-C are closed, and wider: webhook headers, sent words as format, action, parser, source or category, `tbs`, country and language of a search on `/v2`.
+- Confirmed: told names end after 50 characters; a name with dots is told without quotes; the texts kept by design stay (query, location, map search, path patterns, selectors, D102).
+- Holes it saw elsewhere, accepted, for S28 (item 8 of "What S28 takes"), each red first on the stored record, cut with `HeaderRules.Quoted`:
+  - **F31-A, medium.** `Extraction/Schemas/SchemaRules.cs:151`: property names of a refused schema stand in the stored `ErrorMessage`.
+  - **F31-B, low.** `Scraping/Requests/LoggedOptions.cs`: `country` and `languages` that are none are stored as sent, natively.
+  - **F31-C, low.** `Infrastructure/Http/BodyMistakes.cs`, `Join`: whole names in native answers, not stored.
+- **F31-D.** `VisitsTests.Given_A_Start_That_May_Have_Ended_Flint_Only_Its_First_Sitemap_File_Goes_Alone` is red under load; for S28F.
