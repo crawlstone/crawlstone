@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Flint.Features.Fetching;
 using Flint.Infrastructure.Json;
 
@@ -8,7 +9,7 @@ namespace Flint.Features.Scraping.Requests;
 /// The options of a request as the request log keeps them: to try it again, but without its secrets. They are written
 /// before anybody has checked them, so each field may hold what was meant for another one.
 /// </summary>
-internal static class LoggedOptions
+internal static partial class LoggedOptions
 {
     private const string Redacted = "redacted";
 
@@ -40,7 +41,7 @@ internal static class LoggedOptions
         return JsonSerializer.Serialize(options, FlintJson.Options);
     }
 
-    // What is typed into a page or run in it can be a password
+    // What is typed into a page, key by key too, or run in it can be a password
     private static PageAction WithoutSecrets(PageAction action) =>
         action switch
         {
@@ -52,6 +53,18 @@ internal static class LoggedOptions
             {
                 Source = Redacted
             },
+            PressAction { Key: { } key } press when !KeyName().IsMatch(key) => press with
+            {
+                Key = Redacted
+            },
             _ => action
         };
+
+    // A key that writes nothing, or one held together with Control, Alt or Meta
+    [GeneratedRegex(
+        @"^((Shift|Control|Alt|Meta|ControlOrMeta)\+)*"
+        + @"(Enter|NumpadEnter|Tab|Escape|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Space"
+        + @"|Arrow(Up|Down|Left|Right)|F\d{1,2}|(?<=(Control|Alt|Meta)\+(Shift\+)?)\w)\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex KeyName();
 }

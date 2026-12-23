@@ -65,6 +65,33 @@ public class LoggedOptionsTests : UnitTestBase
         options["request"]!["headers"]!.AsObject().Select(header => header.Key).Should().Equal("Authorization", "X-Caller");
     }
 
+    [Theory]
+    [InlineData("Enter", true)]
+    [InlineData("ArrowDown", true)]
+    [InlineData("Control+A", true)]
+    [InlineData("Control+Shift+F5", true)]
+    [InlineData("4", false)]
+    [InlineData("Shift+G", false)]
+    [InlineData("Geheim-123", false)]
+    [InlineData("Enter Geheim", false)]
+    public void Given_A_Pressed_Key_Only_The_Name_Of_One_Is_Kept(string key, bool isKept)
+    {
+        // Arrange
+        var request = ScrapeRequests.Plain with
+        {
+            Browser = new BrowserOptions
+            {
+                Actions = [new PressAction { Key = key }]
+            }
+        };
+
+        // Act
+        var options = JsonNode.Parse(LoggedOptions.Of(request))!;
+
+        // Assert
+        options["browser"]!["actions"]![0]!["key"]!.GetValue<string>().Should().Be(isKept ? key : "redacted");
+    }
+
     [Fact]
     public void Holds_The_Options_Without_The_Url()
     {
