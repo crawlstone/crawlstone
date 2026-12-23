@@ -14,7 +14,7 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
     // A page that keeps on navigating is taken where it is, or not at all
     private const int Attempts = 5;
 
-    // No event tells of a page that stops itself or is written anew. What the actions took early has its time after them
+    // No event tells of a page that stops itself or is written anew. What actions took early is waited for behind them
     private const string Elements =
         """
         async (longest, isWithinAction, isForGood) => {
