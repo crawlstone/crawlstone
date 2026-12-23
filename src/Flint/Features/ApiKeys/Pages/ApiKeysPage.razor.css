@@ -21,9 +21,11 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Stuck to the edge of what scrolls, over the padding the shell gives its content */
 .key-table thead th {
     position: sticky;
-    top: 0;
+    top: calc(var(--space-8) * -1);
+    z-index: var(--z-sticky);
     background: var(--background);
     color: var(--muted-foreground);
     font-size: var(--text-sm);
