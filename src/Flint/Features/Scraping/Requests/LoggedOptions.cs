@@ -60,7 +60,7 @@ internal static partial class LoggedOptions
             _ => action
         };
 
-    // A key that writes nothing, or one held together with Control, Alt or Meta
+    // One that has a name, or a letter or digit held together with Control, Alt or Meta
     [GeneratedRegex(
         @"^((Shift|Control|Alt|Meta|ControlOrMeta)\+)*"
         + @"(Enter|NumpadEnter|Tab|Escape|Backspace|Delete|Insert|Home|End|PageUp|PageDown|Space"
