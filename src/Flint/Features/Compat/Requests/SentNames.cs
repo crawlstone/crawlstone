@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Flint.Features.Scraping.Requests;
+using Flint.Infrastructure.Http;
 
 namespace Flint.Features.Compat.Requests;
 
@@ -11,14 +11,7 @@ internal static partial class SentNames
 {
     private const string Cut = "…";
 
-    public static string Of(string name)
-    {
-        var quoted = HeaderRules.Quoted(name);
-
-        return quoted.Length == name.Length
-            ? name
-            : quoted + Cut;
-    }
+    public static string Of(string name) => CallerNames.Told(name);
 
     /// <summary>The same for each name in a path of the JSON reader: `headers['X.Y: z']` is `headers.X.Y…`.</summary>
     public static string InPath(string path)
