@@ -1185,7 +1185,8 @@ No high finding. All accepted, for F29, local, beside S28D, whose paths it doesn
 
 All that is still open for it, so that nobody collects it again; every older "→ S28" is closed or stands here.
 
-1. What F29 or its review leaves.
+1. **The memory of the suite, first:** the test host grows to 9.8 GB and is killed. Find what the hosts of ended classes keep. If the product keeps it (a singleton, a timer, a static
+   list, Chrome's processes), it is a leak in production too and counts as high; if the tests do, cure it there. Then what the review of F29 leaves.
 2. From S28D: the fix for `/settings` and `/api-keys?action=issue` (`4a5d0529`, `99c768af`) had no second review; a rename, limit or revoke of a key that fails after Back isn't told.
 3. From F25's look, where S28D has not changed it: without a secret the rotate dialog says "The old secret stops at once."; "Next try: Shortly" and "Not tried yet"
    beside an event that waits for a secret; "changed it after you" beside "Changed just now by"; a refused save by Enter that loses the focus.
@@ -1194,3 +1195,9 @@ All that is still open for it, so that nobody collects it again; every older "�
    `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
 5. `AuditProjection.InMicroseconds` has a twin in `PostgresTime`.
 6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.
+
+## F29 landed (2026-12-23, 06:35 UTC)
+
+- RF28-1 to RF28-6 are fixed, RF28-7 can't be reproduced and has two tests. Tests draw the same data in every folder. A refused header is named.
+- Confirmed: four fifths of the time instead of half where the caller waits for an element or an action runs (owner call 59).
+- **→ S30.** 20 §7: the shares of `reports/F29.md`.

@@ -130,14 +130,15 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-23, 05:25 UTC)
+## Latest state (2026-12-23, 06:35 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F28. All features of the brief are on main. No review is open.
-- F29 runs locally in slot 1, `/home/user/flint-F29`.
+- F29 has landed, its review runs. Nothing else runs locally, no slot is taken, no worktree is left.
 - **Next: S28,** alone, as soon as F29 has landed and its review is ruled on. What it takes stands in `decisions.md`, "What S28 takes". Then S29, then S30.
 - All lead reports on main up to S28E, F1 to F28, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
-- main has no known red test. Some turn red only when the machine is overloaded (D108): run the suite in at most two parts at once.
+- main has no known red test. Some turn red only when the machine is overloaded (D108). **The whole suite in one process runs this VM out of memory** (9.8 GB, killed
+  twice, `reports/F29.md`): run it in two halves, one after the other, with the test executable's `-namespace 'Flint.Tests.Features*'` and `-namespace- 'Flint.Tests.Features*'`.
 - Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
   open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.

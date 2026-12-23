@@ -62,6 +62,6 @@ What only Maxi can do or decide. Nothing here stops the build: the default holds
 | 56 | What an error thrown by a `script` action said | told by kind and line, not by its words, since they can hold a password | return the words from the script |
 | 57 | A page that floods Chrome with messages or requests (5,000 requests, 10 million characters) | ended with a 422, though its text may have been there | say so if a warning should do |
 | 58 | A page whose answer breaks off halfway | an error (502), as over plain HTTP: a second try often brings all of it | say so if half a page with a warning is better |
-| 59 | A page still loading after half of the time that is left, 30 s of 60 | comes back as it is, unfinished, with a warning | give such pages a longer `timeoutMs` |
+| 59 | A page still loading after half of the time that is left, 30 s of 60 | comes back as it is, unfinished, with a warning; after four fifths where the caller waits for an element or an action runs | give such pages a longer `timeoutMs` |
 | 60 | A dashboard tab whose line was away for minutes | is loaded anew; with typed text in an open dialog it waits for a reload by hand | say so if it should do something else |
 | 61 | With two instances of Flint, a key changed on one shows on an open page of the other only at its next request | left so, one instance is planned; a conflict is refused all the same | say so if you run two |
