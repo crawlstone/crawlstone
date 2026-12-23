@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Features.ApiKeys;
 using Flint.Infrastructure.Live;
 using Flint.Tests.Components.Ui.Overlays.Support;
@@ -145,6 +146,22 @@ public class ApiKeysPageTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
         // Assert
         await cut.WaitForStateAsync(() => cut.FindAll("#issue-key").Count == 1, Timeouts.Render);
         navigation.Uri.Should().EndWith("/api-keys");
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Has_Gone_On_Dropping_The_Question_Does_Not_Lead_Back()
+    {
+        // Arrange
+        JSInterop.SetupModule(FilterAddress.ModulePath).Setup<bool?>("go", _ => true).SetResult(false);
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/api-keys?action=issue");
+
+        // Act
+        var cut = await RenderEmptyAsync();
+
+        // Assert
+        await cut.WaitForStateAsync(() => cut.FindAll("#issue-key").Count == 1, Timeouts.Render);
+        navigation.Uri.Should().EndWith("/api-keys?action=issue");
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Flint.Components.Secrets;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Infrastructure.Authentication;
@@ -15,7 +16,7 @@ namespace Flint.Features.ApiKeys.Pages;
 /// The keys and what can be done with them. A change, whoever makes it on this instance, shows without a reload, and
 /// requests bring the last use up to date, without touching what an open dialog holds.
 /// </summary>
-public sealed partial class ApiKeysPage : IDisposable
+public sealed partial class ApiKeysPage : IAsyncDisposable
 {
     private static readonly TimeSpan ChangeInterval = TimeSpan.FromMilliseconds(200);
 
@@ -25,6 +26,8 @@ public sealed partial class ApiKeysPage : IDisposable
     private readonly CancellationTokenSource _left = new();
 
     private readonly List<LiveRefresh> _live = [];
+
+    private FilterAddress _address = null!;
 
     private Button? _issueButton;
 
@@ -87,6 +90,7 @@ public sealed partial class ApiKeysPage : IDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS, Time);
         _live.Add(Follow(ApiKeyAdministration.LiveTopic, ChangeInterval));
         _live.Add(Follow(LiveTopics.Requests, UseInterval));
 
@@ -104,18 +108,23 @@ public sealed partial class ApiKeysPage : IDisposable
         OpenDialog(KeyAction.Issue);
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await FocusAfterRetryAsync();
+        await DropActionAsync();
+    }
+
     // Taken out of the address once used, so the palette can ask again. Not before: the first render comes earlier
-    protected override void OnAfterRender(bool firstRender)
+    private async Task DropActionAsync()
     {
         if (!_isAsked) return;
 
         _isAsked = false;
-        var without = Navigation.GetUriWithQueryParameter("action", (string?)null);
-        Navigation.NavigateTo(without, replace: true);
+        await _address.ClearAsync("action");
     }
 
     // The button that was pressed is gone, so focus goes to its successor, or to the page's action once the keys show
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    private async Task FocusAfterRetryAsync()
     {
         if (!_isRetried) return;
 
@@ -238,11 +247,12 @@ public sealed partial class ApiKeysPage : IDisposable
             _ => false
         };
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         _live.ForEach(live => live.Dispose());
-        _left.Cancel();
+        await _left.CancelAsync();
         _left.Dispose();
+        if (_address is not null) await _address.DisposeAsync();
     }
 
     // Its number makes a dialog opened again a new one

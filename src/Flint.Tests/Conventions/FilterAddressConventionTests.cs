@@ -6,7 +6,7 @@ namespace Flint.Tests.Conventions;
 public class FilterAddressConventionTests : UnitTestBase
 {
     [Fact]
-    public void No_Page_Writes_Its_Query_Itself()
+    public void No_Page_Changes_The_Address_Itself()
     {
         // Act
         var violations = FilterAddresses.WrittenElsewhere().ToList();
@@ -18,8 +18,9 @@ public class FilterAddressConventionTests : UnitTestBase
 
     [Theory]
     [InlineData("Navigation.GetUriWithQueryParameter(name, value)", 1)]
+    [InlineData("Navigation.NavigateTo(LinkOf(first), replace: true);", 1)]
     [InlineData("var bare =\n    Navigation.GetUriWithQueryParameters(filters);", 2)]
-    public void Given_A_Query_Written_By_Hand_It_Is_Found(string code, int line)
+    public void Given_An_Address_Changed_By_Hand_It_Is_Found(string code, int line)
     {
         // Act
         var lines = FilterAddresses.LinesIn(code);

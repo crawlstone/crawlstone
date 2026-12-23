@@ -8,18 +8,18 @@ public static partial class FilterAddresses
 {
     private const string Helper = "src/Flint/Components/Ui/Forms/FilterAddress.cs";
 
-    // Takes a word out of the address that asks for a dialog, once and before anybody can press anything
-    private const string Exempt = "src/Flint/Features/ApiKeys/Pages/ApiKeysPage.razor.cs";
+    // It goes where somebody just chose to go, and nowhere by itself
+    private const string Commands = "src/Flint/Components/Shell/Commands/CommandCenter.razor.cs";
 
     public static IEnumerable<string> WrittenElsewhere() =>
         StyleSources
             .MarkupFiles
             .Concat(StyleSources.CodeFiles)
-            .Where(file => file is not (Helper or Exempt))
+            .Where(file => file is not (Helper or Commands))
             .SelectMany(file => LinesIn(Read(file))
-                .Select(line => $"{file}:{line}: keep the filters with FilterAddress"));
+                .Select(line => $"{file}:{line}: go there with FilterAddress, which leads nobody back"));
 
-    public static bool IsExemptionUsed => LinesIn(Read(Exempt)).Any();
+    public static bool IsExemptionUsed => LinesIn(Read(Commands)).Any();
 
     public static IEnumerable<int> LinesIn(string code)
     {
@@ -32,6 +32,6 @@ public static partial class FilterAddresses
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(TestSources.RepositoryDirectory, file));
 
-    [GeneratedRegex(@"\bGetUriWithQueryParameters?\b")]
+    [GeneratedRegex(@"\b(GetUriWithQueryParameters?|NavigateTo)\b")]
     private static partial Regex QueryCall();
 }
