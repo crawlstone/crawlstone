@@ -1175,3 +1175,22 @@ No high finding. All accepted, for F29, local, beside S28D, whose paths it doesn
   before it", and an old text never gets the next page's status. **RF28-6.** `PageVisit.cs:280`: `ReachedAsync` ends with the page or the patience. **RF28-7.**
   `PageRefresh.cs:39`: a refresh of 0 s to `#x` or `tel:` ends the wait at once.
 - A last click that redirects after a `fetch` can be stopped after half of the time: within owner call 59, left so.
+
+## S28D landed (2026-12-23, 05:25 UTC)
+
+- D116, D125, D126, D129, U3 and RS26-6 are closed. All findings of S29B are closed. Its deviations are confirmed, its low points under "Left open" stay as they are but for
+  those below. "Flint is restarting" had its look.
+
+## What S28 takes (D136)
+
+All that is still open for it, so that nobody collects it again; every older "→ S28" is closed or stands here.
+
+1. What F29 or its review leaves.
+2. From S28D: the fix for `/settings` and `/api-keys?action=issue` (`4a5d0529`, `99c768af`) had no second review; a rename, limit or revoke of a key that fails after Back isn't told.
+3. From F25's look, where S28D has not changed it: without a secret the rotate dialog says "The old secret stops at once."; "Next try: Shortly" and "Not tried yet"
+   beside an event that waits for a secret; "changed it after you" beside "Changed just now by"; a refused save by Enter that loses the focus.
+4. Flakes: `PageRefreshTests.Given_A_Refresh_Of_Megabytes_It_Is_Left_In_The_Page` (red twice), `LateContentTests.Given_A_Menu_Beside_A_Short_Finished_Part_It_Is_Not_Waited_For`,
+   `ScrapeSecrecyTests...Type_A_Secret...`, `LiveTableTests.Given_A_Scroll_During_A_Read_The_Rows_Now_Shown_Are_Read_Too`, the six real seconds in
+   `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
+5. `AuditProjection.InMicroseconds` has a twin in `PostgresTime`.
+6. The gate: three whole suites in a row, green, on the last commit; every row of 70 §6 and §7 has its test; every finding of this file has a fix or a reason.

@@ -57,3 +57,4 @@ Connection string, Authentik authority, client id and secret, Data Protection ce
 - **F15:** nothing to do.
 - **S28E:** files in `<temp>/flint-nodes`. With a Serper key: one search with an unknown `location`, whether Serper refuses it or ignores it.
 - **F28:** nothing to do.
+- **S28D:** nothing to do. After an update of .NET run `tools/qa/table-end.js`.
