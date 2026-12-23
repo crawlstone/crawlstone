@@ -216,7 +216,8 @@ internal sealed partial class PageFetcher(
 
         try
         {
-            var page = await rungs.Of(rung).FetchAsync(request, climb.EgressOf(rung), limit.Token);
+            var timed = request with { Timeout = time };
+            var page = await rungs.Of(rung).FetchAsync(timed, climb.EgressOf(rung), limit.Token);
             return Finish(Judged(request, page));
         }
         catch (DownloadStartedException exception)

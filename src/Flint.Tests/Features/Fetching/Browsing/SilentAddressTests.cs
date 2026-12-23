@@ -2,6 +2,7 @@ using Flint.Features.Fetching;
 using Flint.Tests.Features.Fetching.Browsing.Support;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -89,6 +90,29 @@ public class SilentAddressTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         page.FinalUrl.Should().Be(host.Url("/slow"));
         page.IsUnfinished.Should().BeFalse();
         page.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Time_That_Plain_Http_Took_The_Page_Before_Is_Read_Within_The_Rest()
+    {
+        // Arrange
+        var restless = $"{Pages.Notice}<script>setInterval(() => fetch('/poll'), 100); {LeaveLater}</script>";
+        var fetcher = Host.Services.GetRequiredService<IPageFetcher>();
+        var host = Site.NewHost()
+            .Answer("/silent", SiteAnswers.Silent())
+            .Answer("/", SiteAnswers.InTurn(SiteAnswers.Silent(), SiteAnswers.Html(restless)));
+
+        var request = PageAt(host.Url("/")) with
+        {
+            Timeout = Timeouts.Render
+        };
+
+        // Act
+        var outcome = await fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        outcome.Page.IsUnfinished.Should().BeTrue();
+        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http, FetchRung.Browser);
     }
 
     // Longer than the page stays
