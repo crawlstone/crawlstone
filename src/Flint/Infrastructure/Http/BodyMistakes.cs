@@ -7,13 +7,12 @@ namespace Flint.Infrastructure.Http;
 
 /// <summary>
 /// Compares a JSON body with the record it stands for and tells of each field that doesn't fit: where it is and what
-/// belongs there. What was sent is never repeated, only the names of its fields.
+/// belongs there. What was sent is never repeated, only the names of its fields, as far as
+/// `CallerNames` tells them.
 /// </summary>
 internal sealed class BodyMistakes
 {
     private const int MaxMistakes = 10;
-
-    private const int MaxNameLength = 60;
 
     private readonly JsonSerializerOptions _options;
 
@@ -238,21 +237,8 @@ internal sealed class BodyMistakes
 
     private static string Join(string path, string name) =>
         path.Length == 0
-            ? Shorten(name)
-            : $"{path}.{Shorten(name)}";
-
-    // The caller made the name up, so it may be anything
-    private static string Shorten(string name)
-    {
-        var characters = name
-            .Take(MaxNameLength)
-            .Select(character => char.IsControl(character) || char.IsSurrogate(character) ? '?' : character);
-        var shown = string.Concat(characters);
-
-        return name.Length > MaxNameLength
-            ? $"{shown}…"
-            : shown;
-    }
+            ? CallerNames.Told(name)
+            : $"{path}.{CallerNames.Told(name)}";
 
     private static string ListOf(IEnumerable<string> names) => ExpectedValue.ListOf(names);
 }

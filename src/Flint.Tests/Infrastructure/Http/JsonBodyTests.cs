@@ -177,6 +177,22 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
         problem.ToJsonString().Should().NotContain("System.");
     }
 
+    [Theory]
+    [InlineData("""{"url":"https://a.test","LINE":""}""", "Authorization…")]
+    [InlineData("""{"url":"https://a.test","cache":{"LINE":""}}""", "cache.Authorization…")]
+    [InlineData("""{"url":"https://a.test","request":{"headers":{"LINE":5}}}""", "request.headers.Authorization…")]
+    [InlineData("""{"url":"https://a.test","formats":[{"type":"json","LINE":1,"LINE":1}]}""",
+        "formats[0].Authorization…")]
+    public async Task Given_A_Header_Line_As_A_Name_It_Is_Told_Without_Its_Value(string body, string field)
+    {
+        // Act
+        var problem = await RefusedAsync(Scrape, body.Replace("LINE", "Authorization: Bearer s3cret"));
+
+        // Assert
+        problem.ToJsonString().Should().NotContain("s3cret");
+        problem["errors"]!.AsObject().Select(error => error.Key).Should().Equal(field);
+    }
+
     [Fact]
     public async Task Given_A_Name_Without_End_It_Is_Cut()
     {
@@ -187,7 +203,7 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
         var problem = await RefusedAsync(Scrape, $$"""{"{{name}}\n":1}""");
 
         // Assert
-        problem["detail"]!.GetValue<string>().Should().StartWith($"`{name[..60]}…` is no field here.");
+        problem["detail"]!.GetValue<string>().Should().StartWith($"`{name[..50]}…` is no field here.");
         problem.ToJsonString().Length.Should().BeLessThan(1_000);
     }
 
