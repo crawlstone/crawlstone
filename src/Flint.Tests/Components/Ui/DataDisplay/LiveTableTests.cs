@@ -25,6 +25,9 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
     private int _made;
 
+    // Set once the rows asked their page to render again
+    private readonly TaskCompletionSource _asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private LiveRows<LiveJob> Rows => _rows!;
 
     [Fact]
@@ -72,10 +75,13 @@ public sealed class LiveTableTests : DataDisplayTestBase
         var source = new LiveJobSource(LiveJobSource.RunningJobs(PageSize));
         Show(source);
         await PublishAsync();
+        await ReadAsync(source);
+        await _clock.WaitingAsync(Timeouts.Render, Ct);
         source.Finish(PageSize - 1);
 
         // Act
         await ScrollToEndAsync();
+        (await _clock.WaitingAsync(Timeouts.Render, Ct)).Should().BeTrue();
         await AdvanceAsync();
 
         // Assert
@@ -136,6 +142,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
 
         // Act
         await PublishAsync();
+        await _asked.Task.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
         _cut.Render(parameters => parameters.Add(table => table.ItemsProvider, Rows.Provider));
 
         // Assert
@@ -401,7 +408,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
     private void Show(LiveJobSource source, bool grows = false)
     {
         _rows = new LiveRows<LiveJob>(
-            Feed, _clock, LiveTopics.Jobs, work => _cut.InvokeAsync(work), () => { }, source.Refresh);
+            Feed, _clock, LiveTopics.Jobs, work => _cut.InvokeAsync(work), () => _asked.TrySetResult(), source.Refresh);
         if (grows) _rows.ShowGrowing(source.ProvideAsync, source.CountAsync);
         else _rows.Show(source.ProvideAsync, (_, _, _) => Task.FromResult(source.Newer));
 
