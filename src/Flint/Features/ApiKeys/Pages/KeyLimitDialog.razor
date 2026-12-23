@@ -36,9 +36,6 @@
     [Inject]
     private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
 
-    [Inject]
-    private ToastService Toasts { get; set; } = null!;
-
     private int Default => Limits.CurrentValue.RequestsPerMinute;
 
     private string? ChangedNote =>
@@ -51,6 +48,8 @@
         base.OnInitialized();
         _limit = Key.RequestsPerMinute?.ToString(CultureInfo.CurrentCulture);
     }
+
+    protected override string? FailureTitle => "Couldn't change the limit";
 
     protected override Input? RefusedInput =>
         ProblemOf("requestsPerMinute") is null

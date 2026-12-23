@@ -36,6 +36,8 @@ public abstract class ExistingKeyDialogBase : KeyDialogBase
             ? null
             : "Someone rotated this key in the meantime.";
 
+    protected override string? FailureSubject => Opened.Name;
+
     protected bool IsRevokedMeanwhile => !IsOwnChangeUnderWay && Key.RevokedAt is not null && Opened.RevokedAt is null;
 
     // The list may show this dialog's own change before the change has answered: that is no news of somebody else

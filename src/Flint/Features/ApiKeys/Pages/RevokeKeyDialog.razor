@@ -49,8 +49,7 @@
     [Inject]
     private TimeProvider Time { get; set; } = null!;
 
-    [Inject]
-    private ToastService Toasts { get; set; } = null!;
+    protected override string? FailureTitle => "Couldn't revoke the key";
 
     private Task RevokeAsync() =>
         RunAsync(async () =>

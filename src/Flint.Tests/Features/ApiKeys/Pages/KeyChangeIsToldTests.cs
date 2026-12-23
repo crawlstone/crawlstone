@@ -1,6 +1,7 @@
 using Flint.Components.Ui.Overlays;
 using Flint.Features.ApiKeys.Pages;
 using Flint.Tests.Features.ApiKeys.Pages.Support;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Flint.Tests.Features.ApiKeys.Pages;
 
@@ -27,6 +28,7 @@ public class KeyChangeIsToldTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         cut.Dialog().Should().Contain(Told);
         cut.FindComponent<Dialog>().Instance.Open.Should().BeTrue();
+        Services.GetRequiredService<ToastService>().Toasts.Should().BeEmpty();
     }
 
     [Theory]
@@ -48,6 +50,29 @@ public class KeyChangeIsToldTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         cut.Dialog().Should().Contain(Told);
         cut.FindComponent<Dialog>().Instance.Open.Should().BeTrue();
+        Services.GetRequiredService<ToastService>().Toasts.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Rename", "Couldn't rename the key")]
+    [InlineData("Change limit", "Couldn't change the limit")]
+    [InlineData("Revoke key", "Couldn't revoke the key")]
+    public async Task Given_Somebody_Who_Left_While_The_Change_Runs_A_Failure_Is_Told_Once(string action, string title)
+    {
+        // Arrange
+        var cut = await OpenAsync(action);
+        await using var held = await KeyTableLock.TakeAsync(Store, Ct);
+        var change = ConfirmAsync(cut, action);
+        var toasts = Services.GetRequiredService<ToastService>();
+
+        // Act
+        await DisposeComponentsAsync();
+        await held.FailAsync(change, Ct);
+
+        // Assert
+        toasts.Toasts.Should().ContainSingle();
+        toasts.Toasts[0].Title.Should().Be(title);
+        toasts.Toasts[0].Description.Should().Contain($"{Key.Name.Default}: {Told}");
     }
 
     private async Task<IRenderedComponent<ApiKeysPage>> OpenAsync(string action)

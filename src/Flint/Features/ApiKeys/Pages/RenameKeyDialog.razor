@@ -30,9 +30,6 @@
 
     private Input? _nameInput;
 
-    [Inject]
-    private ToastService Toasts { get; set; } = null!;
-
     private string? ChangedNote =>
         IsOwnChangeUnderWay || Key.Name == Opened.Name
             ? null
@@ -43,6 +40,8 @@
         base.OnInitialized();
         _name = Key.Name;
     }
+
+    protected override string? FailureTitle => "Couldn't rename the key";
 
     protected override Input? RefusedInput =>
         ProblemOf("name") is null

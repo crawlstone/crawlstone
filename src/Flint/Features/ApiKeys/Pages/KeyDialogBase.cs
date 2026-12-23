@@ -1,5 +1,7 @@
 using Flint.Components.Secrets;
 using Flint.Components.Ui.Forms;
+using Flint.Components.Ui.Overlays;
+using Flint.Components.Ui.Primitives;
 using Flint.Infrastructure.Callers;
 using Flint.Infrastructure.Errors;
 using Microsoft.AspNetCore.Components;
@@ -13,7 +15,7 @@ namespace Flint.Features.ApiKeys.Pages;
 /// while its change runs or before its new key was stored, and nothing changes a second time: see
 /// <see cref="SecretKeeper"/>.
 /// </summary>
-public abstract class KeyDialogBase : ComponentBase
+public abstract class KeyDialogBase : ComponentBase, IDisposable
 {
     protected const string NewKeyTitle = "Copy your new key";
 
@@ -25,8 +27,14 @@ public abstract class KeyDialogBase : ComponentBase
 
     private bool _isRefused;
 
+    // Somebody left the page under a running change, whose failure has no dialog to show in
+    private bool _isGone;
+
     [Inject]
     protected ApiKeyAdministration Keys { get; set; } = null!;
+
+    [Inject]
+    protected ToastService Toasts { get; set; } = null!;
 
     /// <summary>What the page's lock and this dialog know of its change and of the key it makes.</summary>
     [Parameter, EditorRequired]
@@ -62,6 +70,12 @@ public abstract class KeyDialogBase : ComponentBase
 
     /// <summary>The first field the refusal names, to be put right.</summary>
     protected virtual Input? RefusedInput => null;
+
+    /// <summary>What says that the change failed once the dialog is gone; none where nobody can leave it.</summary>
+    protected virtual string? FailureTitle => null;
+
+    /// <summary>The name of the key the change is about, for a failure told without the dialog.</summary>
+    protected virtual string? FailureSubject => null;
 
     protected string? ProblemOf(string field) =>
         _problems.TryGetValue(field, out var messages)
@@ -146,12 +160,23 @@ public abstract class KeyDialogBase : ComponentBase
         catch (FlintException refusal)
         {
             Show(refusal.Error);
+            TellWhenGone();
             await RefusedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Failure = "Flint couldn't save this. Check the list, then try again.";
+            TellWhenGone();
         }
+    }
+
+    // It stays until dismissed: the person is busy with another page
+    private void TellWhenGone()
+    {
+        if (!_isGone || FailureTitle is not { } title) return;
+
+        var reason = Failure ?? _problems.Values.First()[0];
+        Toasts.ShowPersistent(title, $"{FailureSubject}: {reason}", Tone.Danger);
     }
 
     private void ClearProblems()
@@ -176,4 +201,6 @@ public abstract class KeyDialogBase : ComponentBase
         _problems = problems;
         _isRefused = true;
     }
+
+    public void Dispose() => _isGone = true;
 }
