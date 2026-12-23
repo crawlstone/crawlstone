@@ -93,26 +93,19 @@ public class SilentAddressTests(BrowserFixture fixture) : LimitedTestBase(fixtur
     }
 
     [Fact]
-    public async Task Given_Time_That_Plain_Http_Took_The_Page_Before_Is_Read_Within_The_Rest()
+    public async Task Given_Time_That_Is_Gone_Already_The_Page_Before_Is_Read_Within_The_Rest()
     {
         // Arrange
-        var restless = $"{Pages.Notice}<script>setInterval(() => fetch('/poll'), 100); {LeaveLater}</script>";
-        var fetcher = Host.Services.GetRequiredService<IPageFetcher>();
-        var host = Site.NewHost()
-            .Answer("/silent", SiteAnswers.Silent())
-            .Answer("/", SiteAnswers.InTurn(SiteAnswers.Silent(), SiteAnswers.Html(restless)));
-
-        var request = PageAt(host.Url("/")) with
-        {
-            Timeout = Timeouts.Render
-        };
+        var clock = new NetworkClock(new HurriedClock(TimeSpan.FromSeconds(5)));
+        var fetcher = ActivatorUtilities.CreateInstance<PageFetcher>(Host.Services, clock);
+        var request = PageAt(SiteWith(LeaveLater).Url("/"), needs => needs with { Wait = Pause });
 
         // Act
         var outcome = await fetcher.FetchAsync(request, Ct);
 
         // Assert
         outcome.Page.IsUnfinished.Should().BeTrue();
-        outcome.Attempts.Select(attempt => attempt.Rung).Should().Equal(FetchRung.Http, FetchRung.Browser);
+        outcome.Attempts.Should().ContainSingle();
     }
 
     // Longer than the page stays

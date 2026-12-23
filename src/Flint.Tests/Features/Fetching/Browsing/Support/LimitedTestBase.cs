@@ -1,19 +1,23 @@
 using Flint.Features.Fetching;
 using Flint.Tests.Features.Fetching.Support;
+using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing.Support;
 
 // For pages that keep Flint waiting for something that never comes
 public abstract class LimitedTestBase(BrowserFixture fixture) : BrowserTestBase(fixture)
 {
-    // Fails where the page is there only once the caller's time is over
-    protected Task<FetchedPage> LoadInTimeAsync(FetchRequest request)
+    // Fails where the page is there only once the caller's time is over, which Chrome's first start is no part of
+    protected async Task<FetchedPage> LoadInTimeAsync(FetchRequest request)
     {
         var limited = request with
         {
             Timeout = Timeouts.Render
         };
 
-        return LoadAsync(limited).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+        var started = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        started.Dispose();
+
+        return await LoadAsync(limited).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
     }
 }
