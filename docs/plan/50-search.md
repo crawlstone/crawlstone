@@ -17,8 +17,8 @@ public interface ISearchProvider
 }
 ```
 
-`ProviderQuery` is one source per call: `Text, Source, Count, Page, TimeRange, Country, Language, Location, SafeSearch`. A
-provider maps it to its own parameters and reads its own response; nothing provider-specific leaves the adapter.
+`ProviderQuery` is one source per call: `Text, Source, Count, Page, TimeRange, Country, Language, Location, SafeSearch`.
+A provider maps it to its own parameters and reads its own response; nothing provider-specific leaves the adapter.
 `SearchProviderException(Kind, Reason: RateLimited | Unauthorized | Unavailable | Timeout | BadResponse)` is its only
 failure.
 

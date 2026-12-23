@@ -10,7 +10,7 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
    `docs/qa/<slice>/references.md`: product, what was borrowed, what was left out. Two or three products per pattern.
 2. Build with tokens only. bUnit test per state.
 3. Self-check in the running app with the demo data of §3 at 1440 and 1024 px, light and dark.
-4. A fresh `flint-ux-reviewer` runs the checklist. A blocked page goes back once with the findings; a second block
+4. A fresh `crawlstone-ux-reviewer` runs the checklist. A blocked page goes back once with the findings; a second block
    goes to the orchestrator for a ruling.
 
 ## 2. Design system and shell (slice of its own)
@@ -20,8 +20,8 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 - **Exists from bootstrap** (`docs/bootstrap.md`, Components): tokens, fonts, Button, IconButton, Icon, Spinner,
   Skeleton, StatusDot, Logo, Input, FormField, Dialog, Sheet, Toast, Tooltip, DataTable, EmptyState, Sidebar, the
   shell with theme and sign-out, access documents, placeholders per page. This slice completes and hardens it.
-- **Location:** `src/Flint/Components/Ui/<Group>`, namespace equals folder, assets in
-  `src/Flint/wwwroot/{css,fonts,js}`. A feature's pages live in `Features/<Feature>/Pages/`.
+- **Location:** `src/Crawlstone/Components/Ui/<Group>`, namespace equals folder, assets in
+  `src/Crawlstone/wwwroot/{css,fonts,js}`. A feature's pages live in `Features/<Feature>/Pages/`.
 - **Port from Outreach** (`/home/user/outreach/src/Outreach.Ui`, the owner's own code), in the order of
   `research/stack.md` §2.1. Still needed: Textarea, Select, Checkbox, Switch, RadioGroup, Popover, DropdownMenu,
   CommandPalette, Combobox, Tabs, Breadcrumbs, CodeBlock, RelativeTime, Kbd, Progress. Not ported: FileTree,
@@ -31,7 +31,7 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
   `JSDisconnectedException`.
 - **Tokens:** Outreach's two layers unchanged: brand (`--wb-ink #0F172A`, `--wb-red #EF3340`, `--wb-paper #FFFFFF`,
   `--wb-slate #64748B`) and semantic. Slate is the neutral scale. Space Grotesk and JetBrains Mono, self-hosted.
-- **Name and logo:** the product is called Flint. The sidebar shows the weboost icon and the word "Flint" in the UI
+- **Name and logo:** the product is called Crawlstone. The sidebar shows the weboost icon and the word "Crawlstone" in the UI
   face. The weboost wordmark is not altered.
 - **Shell:** sidebar with Activity, Playground, Jobs, Request log; below a divider API keys, Proxies (new entry),
   Settings, Audit log. Top bar: breadcrumbs, command button, theme, account menu. At phone width the sidebar becomes a
@@ -40,7 +40,7 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 - **Connection state:** own reconnect banner ("Connection lost. Reconnecting."), a reload button when the circuit is
   gone.
 - **Error boundary** around the page body, so one failed page never takes the shell down.
-- **Sign-in:** a page request without a session goes straight to Authentik, so there is no sign-in page of Flint's
+- **Sign-in:** a page request without a session goes straight to Authentik, so there is no sign-in page of Crawlstone's
   own. The documents for no access (naming the group, with sign-out), a failed sign-in and errors exist from bootstrap
   and get their UX QA here, at phone width too, since `docs/ui-rules.md` §6 lists sign-in.
 - **Gallery** `/dev/ui`, Development only: every component with its states, so the UX review of the system has a page.
@@ -107,7 +107,7 @@ logs.
 Table (cards at phone width): name, last four characters, created, last used, limit, state. Actions: issue (dialog
 with name and limit, then the key once with copy and "I have stored it"), rename, change limit, rotate (names the
 grace period and when the old key stops), revoke (type nothing, but name the effect and the last use). Below the list:
-how to call Flint with `firecrawl-sdk` and with cURL. References: Stripe, OpenAI.
+how to call Crawlstone with `firecrawl-sdk` and with cURL. References: Stripe, OpenAI.
 
 ### 4.6 Proxies, `/proxies`
 

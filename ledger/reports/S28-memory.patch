@@ -1,33 +1,33 @@
-diff --git a/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs b/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
+diff --git a/src/Crawlstone.Tests/Features/Content/Documents/DocumentReadingTests.cs b/src/Crawlstone.Tests/Features/Content/Documents/DocumentReadingTests.cs
 index b0c50d10..c599c310 100644
---- a/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
-+++ b/src/Flint.Tests/Features/Content/Documents/DocumentReadingTests.cs
+--- a/src/Crawlstone.Tests/Features/Content/Documents/DocumentReadingTests.cs
++++ b/src/Crawlstone.Tests/Features/Content/Documents/DocumentReadingTests.cs
 @@ -255,7 +255,7 @@ public class DocumentReadingTests : UnitTestBase
          var word = new WordPackage
          {
              Name = "word/document.bin",
 -            Document = HostileDocuments.Word($"<w:p>{new string(' ', 70 * 1024 * 1024)}</w:p>"),
-+            Document = HostileDocuments.Word($"<w:p>{(Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? "\u000170\u0001" : new string(' ', 70 * 1024 * 1024))}</w:p>"),
++            Document = HostileDocuments.Word($"<w:p>{(Crawlstone.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? "\u000170\u0001" : new string(' ', 70 * 1024 * 1024))}</w:p>"),
              Declaration = $"<Default Extension=\"bin\" ContentType=\"{WordPackage.MainType}\"/>"
          };
  
-diff --git a/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs b/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
+diff --git a/src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs b/src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs
 index 586dc2bb..c81dfcef 100644
---- a/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
-+++ b/src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs
+--- a/src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs
++++ b/src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs
 @@ -63,7 +63,7 @@ public static class HostileDocuments
  
      /// <summary>A Word document whose text is so many megabytes long once it is unpacked.</summary>
      public static byte[] PackedWord(int megabytes) =>
 -        WordOf(Word($"<w:p>{new string(' ', megabytes * 1024 * 1024)}</w:p>"));
-+        WordOf(Word($"<w:p>{(Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? $"\u0001{megabytes}\u0001" : new string(' ', megabytes * 1024 * 1024))}</w:p>"));
++        WordOf(Word($"<w:p>{(Crawlstone.Tests.Testing.Fixtures.MemoryProbe.Fix("pack") ? $"\u0001{megabytes}\u0001" : new string(' ', megabytes * 1024 * 1024))}</w:p>"));
  
      public static byte[] NestedWord(int depth) => WordOf(NestedText(depth));
  
-diff --git a/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs b/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
+diff --git a/src/Crawlstone.Tests/Features/Content/Documents/Support/WordPackage.cs b/src/Crawlstone.Tests/Features/Content/Documents/Support/WordPackage.cs
 index d8749ac3..c151e9cf 100644
---- a/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
-+++ b/src/Flint.Tests/Features/Content/Documents/Support/WordPackage.cs
+--- a/src/Crawlstone.Tests/Features/Content/Documents/Support/WordPackage.cs
++++ b/src/Crawlstone.Tests/Features/Content/Documents/Support/WordPackage.cs
 @@ -71,6 +71,11 @@ public sealed class WordPackage
      private static void Add(ZipArchive zip, string name, string content)
      {
@@ -41,16 +41,16 @@ index d8749ac3..c151e9cf 100644
 +        entry.Write(Encoding.UTF8.GetBytes(parts[2]));
      }
  }
-diff --git a/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs b/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs
+diff --git a/src/Crawlstone.Tests/Infrastructure/Hosting/EndedHostTests.cs b/src/Crawlstone.Tests/Infrastructure/Hosting/EndedHostTests.cs
 new file mode 100644
 index 00000000..79092eef
 --- /dev/null
-+++ b/src/Flint.Tests/Infrastructure/Hosting/EndedHostTests.cs
++++ b/src/Crawlstone.Tests/Infrastructure/Hosting/EndedHostTests.cs
 @@ -0,0 +1,43 @@
 +using System.Runtime.CompilerServices;
-+using Flint.Tests.Infrastructure.DataProtection.Support;
++using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 +
-+namespace Flint.Tests.Infrastructure.Hosting;
++namespace Crawlstone.Tests.Infrastructure.Hosting;
 +
 +/// <summary>What a host held goes with it, or a run of many hosts fills the machine.</summary>
 +public class EndedHostTests(PostgresServer server) : UnitTestBase
@@ -90,16 +90,16 @@ index 00000000..79092eef
 +        }
 +    }
 +}
-diff --git a/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs b/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
+diff --git a/src/Crawlstone.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs b/src/Crawlstone.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
 new file mode 100644
 index 00000000..818420c2
 --- /dev/null
-+++ b/src/Flint.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
++++ b/src/Crawlstone.Tests/Infrastructure/Hosting/Support/FailingStartFactory.cs
 @@ -0,0 +1,24 @@
 +using Microsoft.AspNetCore.Mvc.Testing;
 +using Microsoft.Extensions.Hosting;
 +
-+namespace Flint.Tests.Infrastructure.Hosting.Support;
++namespace Crawlstone.Tests.Infrastructure.Hosting.Support;
 +
 +/// <summary>Ends a host that did not start: the framework's own factory leaves it, its exporters included.</summary>
 +public sealed class FailingStartFactory : WebApplicationFactory<Program>
@@ -120,10 +120,10 @@ index 00000000..818420c2
 +        }
 +    }
 +}
-diff --git a/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs b/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
+diff --git a/src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs b/src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs
 index 2d35c522..f0ba921f 100644
---- a/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
-+++ b/src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs
+--- a/src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs
++++ b/src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs
 @@ -49,11 +49,12 @@ public class WrongSettingTests : UnitTestBase
      public async Task Given_A_Wrong_Setting_The_Start_Stops_And_Names_It(string setting, string value, string advice)
      {
@@ -134,14 +134,14 @@ index 2d35c522..f0ba921f 100644
  
          // Act
          var failure = Record.Exception(() => factory.Server);
-+        if (Flint.Tests.Testing.Fixtures.MemoryProbe.Fix("start")) Flint.Tests.Testing.Fixtures.MemoryProbe.DisposeUndisposed(nameof(WrongSettingTests));
++        if (Crawlstone.Tests.Testing.Fixtures.MemoryProbe.Fix("start")) Crawlstone.Tests.Testing.Fixtures.MemoryProbe.DisposeUndisposed(nameof(WrongSettingTests));
          var reason = failure is null ? "" : StartFailure.ReasonOf(failure);
  
          // Assert
-diff --git a/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs b/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
+diff --git a/src/Crawlstone.Tests/Testing/Fixtures/FixtureBase.cs b/src/Crawlstone.Tests/Testing/Fixtures/FixtureBase.cs
 index cbd0b703..73a389be 100644
---- a/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
-+++ b/src/Flint.Tests/Testing/Fixtures/FixtureBase.cs
+--- a/src/Crawlstone.Tests/Testing/Fixtures/FixtureBase.cs
++++ b/src/Crawlstone.Tests/Testing/Fixtures/FixtureBase.cs
 @@ -29,6 +29,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
  
      public virtual async ValueTask InitializeAsync()
@@ -150,11 +150,11 @@ index cbd0b703..73a389be 100644
          await Site.StartAsync();
          var connectionString = await server.CreateDatabaseAsync(GetType().Name);
  
-diff --git a/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs b/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs
+diff --git a/src/Crawlstone.Tests/Testing/Fixtures/MemoryProbe.cs b/src/Crawlstone.Tests/Testing/Fixtures/MemoryProbe.cs
 new file mode 100644
 index 00000000..07e22d61
 --- /dev/null
-+++ b/src/Flint.Tests/Testing/Fixtures/MemoryProbe.cs
++++ b/src/Crawlstone.Tests/Testing/Fixtures/MemoryProbe.cs
 @@ -0,0 +1,121 @@
 +#pragma warning disable
 +using System.Diagnostics;
@@ -163,7 +163,7 @@ index 00000000..07e22d61
 +using Microsoft.Extensions.DependencyInjection;
 +using Microsoft.Extensions.Hosting;
 +
-+namespace Flint.Tests.Testing.Fixtures;
++namespace Crawlstone.Tests.Testing.Fixtures;
 +
 +// S28 measurement only: samples to $S28_PROBE every $S28_EVERY seconds, with a forced full GC when $S28_GC=1
 +public static class MemoryProbe
@@ -277,10 +277,10 @@ index 00000000..07e22d61
 +        }
 +    }
 +}
-diff --git a/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs b/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
+diff --git a/src/Crawlstone.Tests/Testing/Fixtures/PostgresServer.cs b/src/Crawlstone.Tests/Testing/Fixtures/PostgresServer.cs
 index bbe926fd..fd5dab57 100644
---- a/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
-+++ b/src/Flint.Tests/Testing/Fixtures/PostgresServer.cs
+--- a/src/Crawlstone.Tests/Testing/Fixtures/PostgresServer.cs
++++ b/src/Crawlstone.Tests/Testing/Fixtures/PostgresServer.cs
 @@ -68,5 +68,6 @@ public sealed class PostgresServer : IAsyncLifetime
      {
          _creating.Dispose();
@@ -288,10 +288,10 @@ index bbe926fd..fd5dab57 100644
 +        await MemoryProbe.EndAsync();
      }
  }
-diff --git a/src/Flint/Infrastructure/Http/HttpRegistration.cs b/src/Flint/Infrastructure/Http/HttpRegistration.cs
+diff --git a/src/Crawlstone/Infrastructure/Http/HttpRegistration.cs b/src/Crawlstone/Infrastructure/Http/HttpRegistration.cs
 index 624e13e0..2ff933b9 100644
---- a/src/Flint/Infrastructure/Http/HttpRegistration.cs
-+++ b/src/Flint/Infrastructure/Http/HttpRegistration.cs
+--- a/src/Crawlstone/Infrastructure/Http/HttpRegistration.cs
++++ b/src/Crawlstone/Infrastructure/Http/HttpRegistration.cs
 @@ -40,7 +40,18 @@ public static class HttpRegistration
              app.UseAuthorization();
  

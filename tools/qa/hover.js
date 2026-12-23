@@ -1,4 +1,5 @@
-// Counts the messages a pointer and the wheel send over the circuit on the gallery's lists, against a running Flint.
+// Counts the messages a pointer and the wheel send over the circuit on the gallery's lists, against a running
+// Crawlstone.
 //   NODE_PATH=$(npm root -g) node tools/qa/hover.js [baseUrl]
 // Only calls into .NET count (events and script calls), not the acknowledgements of renders.
 const { chromium } = require("playwright");

@@ -1,0 +1,381 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Crawlstone.Features.Activity;
+using Crawlstone.Features.Compat;
+using Crawlstone.Tests.Features.Activity.Support;
+using Crawlstone.Tests.Features.Compat.Support;
+using Crawlstone.Tests.Features.Scraping.Support;
+using Crawlstone.Tests.Infrastructure.Errors.Support;
+using Crawlstone.Tests.Testing.Site;
+using Microsoft.AspNetCore.TestHost;
+
+namespace Crawlstone.Tests.Features.Compat;
+
+public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTestBase(fixture)
+{
+    private const string Unvisited = "https://example.org";
+
+    private static readonly string[] PlainMembers = ["markdown", "metadata"];
+
+    private CompatTestData Compat => Data.Of<CompatTestData>();
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(""", "formats": []""")]
+    public async Task Given_No_Format_The_Page_Is_Markdown(string formats)
+    {
+        // Arrange
+        var site = Site();
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}"{{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data.Select(member => member.Key).Should().Equal(PlainMembers);
+        data["markdown"]!.GetValue<string>().Should().Contain(Scraping.Text);
+    }
+
+    [Fact]
+    public async Task Given_Every_Format_That_Needs_No_Browser_Each_Has_Firecrawls_Shape()
+    {
+        // Arrange
+        var site = Site();
+        var formats = """["markdown", { "type": "html" }, "rawHtml", "links", "images"]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["rawHtml"]!.GetValue<string>().Should().Be(Scraping.Page);
+        data["html"]!.GetValue<string>().Should().Contain(Scraping.Text);
+        data["links"].Deserialize<string[]>().Should().Equal(site.Url("/next").AbsoluteUri);
+        data["images"].Deserialize<string[]>().Should().Equal(site.Url("/a.png").AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData(""" "formats": ["branding"] """)]
+    [InlineData(""" "actions": [{ "type": "hover" }] """)]
+    [InlineData(""" "timeout": 1 """)]
+    public async Task Given_Options_That_Are_Refused_The_Record_Names_The_Page(string options)
+    {
+        // Arrange
+        var url = $"{Unvisited}/refused";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{url}}", {{options}} }""", 400);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Target.Should().Be(url);
+        record.Host.Should().Be("example.org");
+        record.Outcome.Should().Be(RequestOutcome.Failed);
+        record.ErrorCode.Should().Be("invalid_request");
+    }
+
+    [Fact]
+    public async Task Describes_The_Scrape_In_Flat_Metadata()
+    {
+        // Arrange
+        var site = Site();
+        var url = site.Url("/").AbsoluteUri.TrimEnd('/');
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{url}}" }""", 200);
+
+        // Assert
+        var metadata = MetadataOf(result);
+        metadata["sourceURL"]!.GetValue<string>().Should().Be(url);
+        metadata["url"]!.GetValue<string>().Should().Be($"{url}/");
+        metadata["statusCode"]!.GetValue<int>().Should().Be(200);
+        metadata["contentType"]!.GetValue<string>().Should().StartWith("text/html");
+        metadata["scrapeId"]!.GetValue<string>().Should().Be(result.RequestId.ToString());
+        metadata["proxyUsed"]!.GetValue<string>().Should().Be("basic");
+        metadata["cacheState"]!.GetValue<string>().Should().Be("miss");
+        metadata["creditsUsed"]!.GetValue<int>().Should().Be(1);
+        metadata.Should().NotContainKey("error");
+        metadata.Should().NotContainKey("cachedAt");
+    }
+
+    [Fact]
+    public async Task Given_Meta_Tags_They_Join_The_Metadata_And_None_Replaces_A_Known_Name()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Compat.PageWithMetadata));
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}" }""", 200);
+
+        // Assert
+        var metadata = MetadataOf(result);
+        metadata["title"]!.GetValue<string>().Should().Be("Zirbenholz");
+        metadata["description"]!.GetValue<string>().Should().Be("Möbel aus Zirbe");
+        metadata["language"]!.GetValue<string>().Should().Be("de");
+        metadata["keywords"]!.GetValue<string>().Should().Be("zirbe, holz");
+        metadata["robots"]!.GetValue<string>().Should().Be("index");
+        metadata["ogTitle"]!.GetValue<string>().Should().Be("Zirbe");
+        metadata["ogDescription"]!.GetValue<string>().Should().Be("Aus den Alpen");
+        metadata["ogImage"]!.GetValue<string>().Should().Contain("zirbe.png");
+        metadata["ogSiteName"]!.GetValue<string>().Should().Be("Tischlerei");
+        metadata["twitter:card"]!.GetValue<string>().Should().Be("summary");
+        metadata["theme-color"]!.GetValue<string>().Should().Be("#fff");
+        metadata["rating"].Deserialize<string[]>().Should().Equal("a", "b");
+        metadata["statusCode"]!.GetValue<int>().Should().Be(200);
+        metadata.Should().NotContainKey("error");
+    }
+
+    [Fact]
+    public async Task Given_The_Page_In_The_Cache_The_Metadata_Say_Since_When()
+    {
+        // Arrange
+        var site = Site();
+        var body = $$"""{ "url": "{{site.Url("/")}}" }""";
+        await PostAsync(body, 200);
+
+        // Act
+        var result = await PostAsync(body, 200);
+
+        // Assert
+        var metadata = MetadataOf(result);
+        metadata["cacheState"]!.GetValue<string>().Should().Be("hit");
+        metadata["cachedAt"]!.GetValue<string>().Should().EndWith("Z");
+        site.Paths.Count(path => path == "/").Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_An_Error_Page_Of_The_Site_The_Scrape_Succeeded()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(Scraping.Page, 404));
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}" }""", 200);
+
+        // Assert
+        var metadata = MetadataOf(result);
+        metadata["statusCode"]!.GetValue<int>().Should().Be(404);
+        metadata["error"]!.GetValue<string>().Should().Be("Not Found");
+    }
+
+    [Fact]
+    public async Task Given_Options_Crawlstone_Does_Not_Have_One_Warning_Names_Them_All()
+    {
+        // Arrange
+        var site = Site();
+        var body = $$"""{ "url": "{{site.Url("/")}}", "redactPII": true, "formats": ["markdown", "summary"] }""";
+
+        // Act
+        var result = await PostAsync(body, 200);
+
+        // Assert
+        var warning = DataOf(result)["warning"]!.GetValue<string>();
+        warning.Should().Contain("`redactPII`");
+        warning.Should().Contain("`summary`");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ ")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("\"https://example.org\"")]
+    [InlineData("{}")]
+    [InlineData("""{ "url": null }""")]
+    [InlineData("""{ "url": " " }""")]
+    [InlineData("""{ "url": 5 }""")]
+    [InlineData("""{ "url": "/docs" }""")]
+    [InlineData("""{ "url": "https://example.org", "url": "https://example.com" }""")]
+    [InlineData("""{ "url": "https://example.org", "headers": { "X-A": null } }""")]
+    [InlineData("""{ "url": "https://example.org", "includeTags": [null] }""")]
+    [InlineData("""{ "url": "https://example.org", "formats": ["branding"] }""")]
+    public async Task Given_A_Broken_Request_It_Is_Refused_And_Recorded(string body)
+    {
+        // Act
+        var result = await PostAsync(body, 400);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        result.Assert.CompatError("INVALID_REQUEST");
+        record.ErrorCode.Should().Be("invalid_request");
+    }
+
+    [Theory]
+    [InlineData(""" "timeout": 1 """, "timeout")]
+    [InlineData(""" "timeout": 300001 """, "timeout")]
+    [InlineData(""" "waitFor": 60001 """, "actions")]
+    [InlineData(""" "waitFor": -1 """, "waitFor")]
+    [InlineData(""" "waitFor": "" """, "waitFor")]
+    [InlineData(""" "includeTags": ["a["] """, "includeTags")]
+    [InlineData(""" "excludeTags": ["a["] """, "excludeTags")]
+    [InlineData(""" "headers": { "Host": "example.com" } """, "headers")]
+    [InlineData(""" "location": { "country": "Austria" } """, "location.country")]
+    [InlineData(""" "location": { "languages": ["?"] } """, "location.languages")]
+    [InlineData(""" "maxAge": -1 """, "maxAge")]
+    [InlineData(""" "minAge": -1 """, "minAge")]
+    [InlineData(""" "parsers": [{ "type": "pdf", "maxPages": 0 }] """, "parsers")]
+    [InlineData(""" "formats": ["json"] """, "formats")]
+    public async Task Given_A_Value_Out_Of_Range_The_Refusal_Has_Firecrawls_Name_For_It(string option, string field)
+    {
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{Unvisited}}", {{option}} }""", 400);
+
+        // Assert
+        result.Assert.CompatRefusal(field);
+        result.ReadAsText().Should().NotContain("waitForMs");
+    }
+
+    [Theory]
+    [InlineData(""" "waitFor": "a\ud800" """)]
+    [InlineData(""" "formats": ["\ud800"] """)]
+    [InlineData(""" "formats": [{ "type": "\udc00" }] """)]
+    [InlineData(""" "proxy": "\ud800" """)]
+    [InlineData(""" "headers": { "X-\ud800": "1" } """)]
+    [InlineData(""" "origin": "\ud800" """)]
+    public async Task Given_Half_A_Surrogate_Pair_The_Request_Is_Refused(string option)
+    {
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{Unvisited}}", {{option}} }""", 400);
+
+        // Assert
+        result.Assert.CompatError("INVALID_REQUEST");
+    }
+
+    [Theory]
+    [InlineData("http://127.0.0.1/")]
+    [InlineData("http://169.254.169.254/latest/meta-data/")]
+    [InlineData("file:///etc/passwd")]
+    public async Task Given_An_Address_Crawlstone_Never_Visits_It_Is_Refused(string url)
+    {
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{url}}" }""", 400);
+
+        // Assert
+        result.Assert.CompatError("BLOCKED_ADDRESS");
+    }
+
+    [Fact]
+    public async Task Given_A_Model_Format_Alone_The_Answer_Is_400_Which_No_Client_Repeats()
+    {
+        // Arrange
+        var formats = """[{ "type": "json", "schema": { "type": "object" } }]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{Unvisited}}", "formats": {{formats}} }""", 400);
+
+        // Assert
+        result.Assert.CompatError("LLM_UNAVAILABLE");
+    }
+
+    [Fact]
+    public async Task Given_Only_The_Cache_And_No_Entry_The_Answer_Is_404()
+    {
+        // Arrange
+        var site = Site();
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "minAge": 1 }""", 404);
+
+        // Assert
+        result.Assert.CompatError("SCRAPE_NO_CACHED_DATA");
+        site.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_File_Crawlstone_Cannot_Read_The_Answer_Names_Its_Type()
+    {
+        // Arrange
+        var archive = SiteAnswers.Bytes([80, 75, 5, 6, 0, 0], "application/x-rar-compressed");
+        var site = Fixture.Site.NewHost().Answer("/a.rar", archive);
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/a.rar")}}" }""", 422);
+
+        // Assert
+        var sentence = result.Assert.CompatError("UNPROCESSABLE");
+        sentence.Should().Contain("application/x-rar-compressed");
+    }
+
+    [Theory]
+    [InlineData("text/plain")]
+    [InlineData("application/x-www-form-urlencoded")]
+    [InlineData("application/json; charset=utf-8")]
+    public async Task Given_Any_Content_Type_The_Json_Is_Read(string contentType)
+    {
+        // Arrange
+        var site = Site();
+
+        // Act & Assert
+        await PostAsync($$"""{ "url": "{{site.Url("/")}}" }""", 200, contentType);
+    }
+
+    [Fact]
+    public async Task Given_No_Key_The_Site_Is_Not_Visited()
+    {
+        // Arrange
+        var site = Site();
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Post.Json(new { url = site.Url("/") }).ToUrl(PostCompatScrapeEndpoint.Route);
+            scenario.StatusCodeShouldBe(401);
+        });
+
+        // Assert
+        result.Assert.CompatError("UNAUTHORIZED");
+        site.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Records_The_Scrape_Like_One_Of_The_Native_Api()
+    {
+        // Arrange
+        var site = Site();
+        var body = $$"""{ "url": "{{site.Url("/")}}", "headers": { "Cookie": "{{Scraping.Secret}}" } }""";
+
+        // Act
+        var result = await PostAsync(body, 200);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.Kind.Should().Be(RequestKind.Scrape);
+        record.Outcome.Should().Be(RequestOutcome.Succeeded);
+        record.Host.Should().Be(site.Name);
+        record.Options.Should().Contain("Cookie");
+        record.Options.Should().NotContain(Scraping.Secret);
+    }
+
+    [Fact]
+    public async Task Given_A_Caller_That_Leaves_The_Fetch_Stops_And_The_Record_Says_Cancelled()
+    {
+        // Arrange
+        var key = await IssueKeyAsync();
+        var visit = new HeldVisit();
+        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var client = Host.GetTestClient();
+        client.DefaultRequestHeaders.Add("Authorization", $"Bearer {key.Secret.Reveal()}");
+
+        // Act
+        var call = client.PostAsJsonAsync(PostCompatScrapeEndpoint.Route, new { url = site.Url("/") }, leaving.Token);
+        await visit.Arrived.WaitAsync(Ct);
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => call);
+
+        // Assert
+        await visit.Left.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
+        var record = await Host.WaitForRecordOfHostAsync(site.Name, Ct);
+        record.Outcome.Should().Be(RequestOutcome.Cancelled);
+    }
+
+    private static JsonObject DataOf(IScenarioResult result)
+    {
+        var body = Body(result);
+        body["success"]!.GetValue<bool>().Should().BeTrue();
+
+        return body["data"]!.AsObject();
+    }
+
+    private static JsonObject MetadataOf(IScenarioResult result) => DataOf(result)["metadata"]!.AsObject();
+}

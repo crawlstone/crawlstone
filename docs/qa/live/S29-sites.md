@@ -1,4 +1,4 @@
-# Public sites through Flint, third look, 2026-12-23
+# Public sites through Crawlstone, third look, 2026-12-23
 
 From slice S29: `main` at `115e9ed4`, Chrome 159, native scrape (`markdown`, `links`, `cache.maxAgeMs` 0), three at once, from a cloud VM behind a proxy. `Text` is characters of Markdown.
 

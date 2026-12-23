@@ -1,7 +1,0 @@
-namespace Flint.Infrastructure.Authentication;
-
-public enum SignInMode
-{
-    Authentik,
-    Development
-}

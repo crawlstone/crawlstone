@@ -1,7 +1,8 @@
 // A site with the pages the playground has to stand: huge, slow, hostile, refused, right to left.
 //   node tools/qa/s24-site.js [port]
-// It stands in for a language model too: `Flint__Llm__BaseUrl=http://127.0.0.1:<port>/v1 Flint__Llm__Model=stand-in`.
-// Flint visits it once its address is among `Flint__Fetching__AllowedPrivateHosts__0=127.0.0.1:<port>`.
+// It stands in for a language model too: `Crawlstone__Llm__BaseUrl=http://127.0.0.1:<port>/v1
+// Crawlstone__Llm__Model=stand-in`.
+// Crawlstone visits it once its address is among `Crawlstone__Fetching__AllowedPrivateHosts__0=127.0.0.1:<port>`.
 const http = require("http");
 
 const page = (title, body) => `<!doctype html><html><head><title>${title}</title></head><body><main>${body}</main></body></html>`;

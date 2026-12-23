@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Worktrees and landing for slices. Run from the main checkout on branch main. Output is a few lines on purpose.
 #
-#   ledger/tools/slice.sh open <slice> <slot>       create ../flint-<slice> on slice/<slice>, and the slot's database
+#   ledger/tools/slice.sh open <slice> <slot>       create ../crawlstone-<slice> on slice/<slice>, and the slot's database
 #   ledger/tools/slice.sh check <slice> <prefix>... files changed outside the prefixes, commits, dirty files
 #   ledger/tools/slice.sh land <slice>              fast-forward main; rebases first when main moved
 #   ledger/tools/slice.sh close <slice> <slot>      remove the landed worktree and branch, drop the slot's database
@@ -9,15 +9,15 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 command=${1:-}; slice=${2:-}
 [[ $command && $slice ]] || { sed -n '2,8p' "$0"; exit 64; }
-readonly tree="../flint-$slice" branch="slice/$slice"
+readonly tree="../crawlstone-$slice" branch="slice/$slice"
 
-sql() { docker compose -p flint exec -T postgres psql -q -U flint -d postgres -c "$1"; }
+sql() { docker compose -p crawlstone exec -T postgres psql -q -U crawlstone -d postgres -c "$1"; }
 
 case $command in
   open)
     git worktree add -q -b "$branch" "$tree" main
-    sql "drop database if exists flint_s$3 with (force)" && sql "create database flint_s$3"
-    echo "$tree on $branch, database flint_s$3, ports 51${3}0-51${3}9" ;;
+    sql "drop database if exists crawlstone_s$3 with (force)" && sql "create database crawlstone_s$3"
+    echo "$tree on $branch, database crawlstone_s$3, ports 51${3}0-51${3}9" ;;
   check)
     shift 2
     pattern="^($(IFS='|'; echo "$*")|ledger/(reports|progress)/$slice\.md)"
@@ -34,7 +34,7 @@ case $command in
     git log --oneline -1 ;;
   close)
     git worktree remove "$tree" && git branch -d -q "$branch"
-    sql "drop database if exists flint_s$3 with (force)"
+    sql "drop database if exists crawlstone_s$3 with (force)"
     echo "closed $slice" ;;
   *) sed -n '2,8p' "$0"; exit 64 ;;
 esac

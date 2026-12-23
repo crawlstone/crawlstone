@@ -76,5 +76,5 @@ dotnet_naming_style.underscore_camel_case.capitalization = camel_case
 dotnet_naming_style.underscore_camel_case.required_prefix = _
 
 # The tests write fragments at places of their own on purpose: a place is what they check
-[src/Flint.Tests/**.cs]
+[src/Crawlstone.Tests/**.cs]
 dotnet_diagnostic.ASP0006.severity = none

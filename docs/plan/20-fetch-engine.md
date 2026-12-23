@@ -28,7 +28,7 @@ internal interface IFetchRung { FetchRung Rung { get; } Task<FetchedPage> FetchA
 
 `FetchRung`: `Http`, `Browser`, `ProxyHttp`, `ProxyBrowser`. `AttemptOutcome`: `Ok`, `Blocked`, `Empty`, `Failed`.
 `Egress`: `Direct` or `Through(ProxyEndpoint)`. For a rendered page `Body` is the serialized DOM in UTF-8. Failures
-are `FlintException`s with the network codes of `10-api-and-compat.md` §1.1.
+are `CrawlstoneException`s with the network codes of `10-api-and-compat.md` §1.1.
 
 ## 2. Ladder
 
@@ -110,12 +110,12 @@ direct (the environment's proxy applies otherwise), version 2.0 with `RequestVer
 connect timeout from the settings, `PooledConnectionLifetime` 2 minutes. HTTP and SOCKS5 proxies through `WebProxy`
 with credentials.
 
-**System proxy.** With `Flint:Egress:SystemProxy` set, "direct" means through that proxy, by CONNECT for both schemes,
-and pool proxies are reached through it as well where they are public. The dev VM needs this.
+**System proxy.** With `Crawlstone:Egress:SystemProxy` set, "direct" means through that proxy, by CONNECT for both
+schemes, and pool proxies are reached through it as well where they are public. The dev VM needs this.
 
 ### 4.3 The egress gateway
 
-A small HTTP proxy inside Flint, on a loopback port chosen by the system, used only by Chrome.
+A small HTTP proxy inside Crawlstone, on a loopback port chosen by the system, used only by Chrome.
 
 - Built on `TcpListener` as a hosted service. Handles `CONNECT host:port` (tunnel) and absolute-form plain HTTP
   (forwarded, one request per connection, hop-by-hop headers removed). WebSockets run through CONNECT.
@@ -147,7 +147,7 @@ A small HTTP proxy inside Flint, on a loopback port chosen by the system, used o
 - Own parser for RFC 9309: groups by product token (case-insensitive, all groups of the token merged), `*` fallback,
   longest rule wins, allow wins ties, `*` and `$`, percent-encoding normalized, 500 KiB read, unknown lines skipped,
   `Crawl-delay` and `Sitemap` read.
-- Token `Fetching:RobotsAgent` ("FlintBot").
+- Token `Fetching:RobotsAgent` ("CrawlstoneBot").
 - Fetched through the HTTP rung with a 5 s limit, kept 24 h in `RobotsEntry`. 4xx except 429 means everything is
   allowed. 429, 5xx or unreachable means disallowed, as the RFC says, with the reason in the error ("robots.txt
   answered 503"); asked again after 10 minutes.
@@ -159,14 +159,14 @@ A small HTTP proxy inside Flint, on a loopback port chosen by the system, used o
 - **`BrowserPool`:** one Chrome process, `Browser:MaxPages` leases. Starts on first use, restarts after
   `RecycleAfterPages`, after 30 minutes, on disconnect, or when a lease cannot be closed within 5 s. A recycle drains:
   new leases go to the new process, the old one is killed when its last lease ends or after 60 s. On start, processes
-  left from an earlier run under Flint's profile folder are killed by the recorded process id.
+  left from an earlier run under Crawlstone's profile folder are killed by the recorded process id.
 - **Launch:** Playwright 1.66 with `ExecutablePath = CHROME_PATH`; one `IPlaywright` per process, relaunch on
   `!IsConnected` works on it. Memory: about 330 MB idle, plan 100 to 300 MB per page.
 - **Context per request:** gateway proxy with the session's token, user agent (that of the shipped Chrome without
   "Headless"), matching client hints, locale and `Accept-Language`, viewport 1366 × 768 or a phone profile, `skipTls`,
   service workers blocked, downloads refused, permissions denied, no storage kept.
 - **Routing:** aborts media and fonts (`Browser:BlockMedia`, images too when no screenshot is asked for) and hosts on
-  a built-in list of ad, tracking and consent services (`BlockAds`). The list is written for Flint from public
+  a built-in list of ad, tracking and consent services (`BlockAds`). The list is written for Crawlstone from public
   knowledge, about 150 hosts. Lists under GPL are not copied.
 - **Navigation:** `GotoAsync` until `DOMContentLoaded`, then settle: no new network request for `Browser:SettleMs`, or
   the DOM's text length stable over two samples, at most `MaxSettleMs`. A page that never goes idle ends there. Then

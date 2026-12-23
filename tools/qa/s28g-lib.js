@@ -45,11 +45,11 @@ const axe = async (page, name) => {
         .map(v => `${v.impact} ${v.id} x${v.nodes.length} ${v.nodes[0].target.join(" ")}`));
     console.log("axe", name, found.length ? found.join("; ") : "clean");
 };
-const sql = text => execFileSync("psql", ["-h", "127.0.0.1", "-U", "flint", "-d", "flint_s1", "-Atc", text],
-    { env: { ...process.env, PGPASSWORD: "flint" } }).toString().trim();
-const lock = (table, seconds) => spawn("psql", ["-h", "127.0.0.1", "-U", "flint", "-d", "flint_s1", "-c",
+const sql = text => execFileSync("psql", ["-h", "127.0.0.1", "-U", "crawlstone", "-d", "crawlstone_s1", "-Atc", text],
+    { env: { ...process.env, PGPASSWORD: "crawlstone" } }).toString().trim();
+const lock = (table, seconds) => spawn("psql", ["-h", "127.0.0.1", "-U", "crawlstone", "-d", "crawlstone_s1", "-c",
     `begin; lock table ${table} in exclusive mode; select pg_sleep(${seconds}); commit;`],
-    { env: { ...process.env, PGPASSWORD: "flint" }, stdio: "ignore" });
+    { env: { ...process.env, PGPASSWORD: "crawlstone" }, stdio: "ignore" });
 const focused = page => page.evaluate(() => {
     const e = document.activeElement;
     return `${e.tagName} "${(e.getAttribute("aria-label") || e.innerText || e.value || "").slice(0, 60)}"`;

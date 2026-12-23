@@ -1,0 +1,117 @@
+@page "/jobs/{id}"
+@using Crawlstone.Components.Words
+
+@if (_state is LoadState.Forbidden)
+{
+    <PageHeader Title="Job" />
+    <EmptyState Icon="IconName.Lock" Text="You don't have access to jobs.">
+        <Action><a href="/">Go to the start page</a></Action>
+    </EmptyState>
+}
+else if (_state is LoadState.Loading)
+{
+    <PageHeader Title="Job" />
+    <div class="job-loading" role="status" aria-label="Loading the job">
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+    </div>
+}
+else if (_state is LoadState.Failed)
+{
+    <PageHeader Title="Job" />
+    <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The job couldn't be read." role="alert">
+        <Action>
+            <Button Variant="ButtonVariant.Outline" OnClick="RetryAsync">Try again</Button>
+        </Action>
+    </EmptyState>
+}
+else if (_state is LoadState.Missing || _job is null)
+{
+    <PageHeader Title="Job" />
+    <EmptyState Text="@(_hadJob ? "This job no longer exists." : "There is no such job.")">
+        <Action><a href="/jobs">Show all jobs</a></Action>
+    </EmptyState>
+}
+else
+{
+    var job = _job;
+    <PageHeader Title="@TitleOf(job)">
+        <Actions>
+            @* One element whose words change, so a dialog can give focus back to it *@
+            <Button Variant="ButtonVariant.Outline" OnClick="() => Act(job)">
+                @(job.IsRunning ? "Cancel job" : "Run again")
+            </Button>
+            <DropdownMenu Items="Overflow">
+                <Trigger>
+                    <IconButton Icon="IconName.Ellipsis" Label="More actions" Variant="ButtonVariant.Outline"
+                                @attributes="context" />
+                </Trigger>
+            </DropdownMenu>
+        </Actions>
+    </PageHeader>
+
+    <div class="job">
+        <section class="job-head" aria-label="About this job">
+            <p class="job-started">
+                <StatusDot Tone="JobWords.ToneOf(job.Status)">@job.Status.Label</StatusDot>
+                <span>@StartedBy(job) <RelativeTime At="job.StartedAt" /></span>
+            </p>
+            @if (AskedWords.Of(job.Kind, job.Request) is { Count: > 0 } asked)
+            {
+                <p class="job-asked">@string.Join(' ', asked)</p>
+            }
+            <details class="job-request">
+                <summary>Request as JSON</summary>
+                <CodeBlock Language="json" Code="@JsonLines.Of(job.Request)" LineNumbers="false" />
+            </details>
+        </section>
+
+        <section class="job-progress" aria-label="Progress">
+            @if (job.IsRunning || job.Total > 0)
+            {
+                <Progress Label="Pages done" Max="job.Total" Value="job.Completed + job.Failed"
+                          ValueText="@($"{job.Completed + job.Failed:N0} of {job.Total:N0} pages")" />
+            }
+            <p class="job-progress-words">@ProgressWords.Of(job)</p>
+            <JobWarningList Warnings="job.Warnings" />
+            @if (!job.IsRunning && job.ExpiresAt is { } expires && !job.IsExpired)
+            {
+                <p class="text-secondary">Results are deleted <RelativeTime At="expires" />.</p>
+            }
+            <p class="sr-only" role="status" aria-live="polite">@_announcement</p>
+        </section>
+
+        @if (job.IsExpired)
+        {
+            <section class="job-expired" aria-label="Pages">
+                <p>
+                    The pages of this job were deleted <RelativeTime At="job.ExpiresAt!.Value" />.
+                    The counts stay.
+                </p>
+            </section>
+        }
+        else
+        {
+            <JobPagesTable @key="job.Id" JobId="job.Id" State="ChosenState" IsRunning="job.IsRunning"
+                           StateChosen="ChooseStateAsync" OnOpen="Open" Host="@job.Host" />
+        }
+
+        @if (job.HasWebhook && !job.IsExpired)
+        {
+            @if (_deliveries is { } deliveries)
+            {
+                <JobDeliveries List="deliveries" />
+            }
+            else if (_deliveriesFailed)
+            {
+                <p role="alert">The webhook deliveries couldn't be read.</p>
+            }
+        }
+    </div>
+
+    <JobPageSheet @key="(job.Id, 1)" JobId="job.Id" Row="_opened" Revision="_revision" IsExpired="job.IsExpired"
+                  Closed="() => _opened = null" />
+    <CancelJobDialog @key="(job.Id, 2)" Job="job" @bind-Open="_cancelling" Confirmed="CancelAsync" />
+    <RunAgainDialog @key="(job.Id, 3)" JobId="job.Id" Caller="_caller!" @bind-Open="_running" Started="ShowStartedAsync" />
+}

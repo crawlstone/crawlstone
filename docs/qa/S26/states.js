@@ -1,5 +1,5 @@
 // Empty, long content, loading and error states of the proxies page, with axe on each.
-//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js PGPASSWORD=flint node docs/qa/S26/states.js <db> [baseUrl]
+//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js PGPASSWORD=crawlstone node docs/qa/S26/states.js <db> [baseUrl]
 // The database holds no proxy at the start. A table lock brings up the loading and error states.
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
@@ -29,7 +29,8 @@ async function shoot(context, name, ready) {
 
 // Holds every read of the proxies until it is ended
 function lock() {
-    const psql = spawn("psql", ["-h", "127.0.0.1", "-U", "flint", "-d", database, "-q"], { stdio: ["pipe", "ignore", "inherit"] });
+    const psql = spawn("psql", ["-h", "127.0.0.1", "-U", "crawlstone", "-d", database, "-q"], {
+        stdio: ["pipe", "ignore", "inherit"] });
     psql.stdin.write("begin; lock table mt_doc_proxyendpoint in access exclusive mode;\n");
     return () => psql.stdin.end("rollback;\n");
 }

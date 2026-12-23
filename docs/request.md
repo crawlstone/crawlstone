@@ -1,10 +1,10 @@
-# Flint project brief
+# Crawlstone project brief
 
 The owner wrote this brief together with Claude before the build. It is the source of truth for scope. The owner (Maxi) is away until the project is finished. Don't ask him questions. Take the safe default, record it in `ledger/decisions.md` and keep going.
 
 ## 1. Goal
 
-Flint is a self-hosted replacement for Firecrawl, written in .NET. It turns web pages into LLM-ready content and searches the web. It is internal and single-tenant, run by weboost. Its first consumer is Outreach, which today calls Firecrawl through the `firecrawl-sdk` NuGet package. Outreach must be able to switch to Flint by changing only the base URL and key.
+Crawlstone is a self-hosted replacement for Firecrawl, written in .NET. It turns web pages into LLM-ready content and searches the web. It is internal and single-tenant, run by weboost. Its first consumer is Outreach, which today calls Firecrawl through the `firecrawl-sdk` NuGet package. Outreach must be able to switch to Crawlstone by changing only the base URL and key.
 
 ## 2. Scope
 
@@ -21,9 +21,9 @@ Deferred, not in v1: change monitors, Agent/Interact/browser sandbox, multi-tena
 
 ## 3. API
 
-- **Native API.** Flint's own clean, versioned design under `/api/v1`.
+- **Native API.** Crawlstone's own clean, versioned design under `/api/v1`.
 - **Firecrawl compatibility layer.** A thin facade that maps Firecrawl's v2 endpoints and shapes onto the native handlers. Check which API version the .NET `firecrawl-sdk` actually calls, and cover that version too if it differs.
-- **Contract test.** An Alba test drives Flint's compat endpoints with the real `firecrawl-sdk` package, at the version Outreach uses and at the latest version.
+- **Contract test.** An Alba test drives Crawlstone's compat endpoints with the real `firecrawl-sdk` package, at the version Outreach uses and at the latest version.
 - **License.** Firecrawl is AGPL. Learn its behavior from its public docs and API reference. Never copy its code.
 
 ## 4. Auth
@@ -64,12 +64,12 @@ Minimum pages: recent activity, API keys, a playground to try scrape and search,
 
 ## 10. Architecture and stack
 
-- **Architecture.** Vertical slice architecture. One web host `src/Flint` with `Features/<Feature>/` folders. Tests in `src/Flint.Tests`.
+- **Architecture.** Vertical slice architecture. One web host `src/Crawlstone` with `Features/<Feature>/` folders. Tests in `src/Crawlstone.Tests`.
 - **Platform.** .NET 11, C# 14, central package management.
 - **Critter Stack.** Marten 9 for documents and events and Wolverine 6 with Wolverine.HTTP. Event-source where history matters: jobs, API keys, settings. Use durable Wolverine messaging for crawl and batch work.
 - **Tests.** xUnit v3, Alba 8, Testcontainers (Postgres), FluentAssertions 7, bUnit for pages, Bogus for data.
 - **Observability.** OpenTelemetry traces, metrics and logs over OTLP, plus health endpoints.
-- **Delivery.** A Dockerfile and a docker compose file (flint, postgres, searxng), ready for Dokploy behind Traefik. Agents never deploy.
+- **Delivery.** A Dockerfile and a docker compose file (crawlstone, postgres, searxng), ready for Dokploy behind Traefik. Agents never deploy.
 
 ## 11. How work is done
 

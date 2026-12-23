@@ -8,7 +8,7 @@ which is said so.
 - **shadcn/ui** (ui.shadcn.com/docs/components, Command page read; the others from knowledge). Borrowed: parts and
   states of every control, the focus ring outside the control, muted popover surfaces, `CommandDialog` with an input
   on top, grouped results, shortcut hints at the end of a row and a visible "No results." line. Left out: Radix
-  portals, Tailwind classes and the `cmdk` library; the components are Flint's own with scoped CSS.
+  portals, Tailwind classes and the `cmdk` library; the components are Crawlstone's own with scoped CSS.
 - **WAI-ARIA Authoring Practices** (combobox, listbox, menu button, tabs, radio group; from knowledge). Borrowed: the
   keys of each pattern and roving `tabindex`.
 
@@ -16,7 +16,7 @@ which is said so.
 
 - **WAI-ARIA Authoring Practices**, select-only combobox (from knowledge). Borrowed: the trigger keeps focus and points
   at the active option, its keys, type-ahead, Escape keeping the value. The arrows wrap, unlike the APG example, as
-  they do in Flint's menu and combobox. Left out: Page Up and Page Down.
+  they do in Crawlstone's menu and combobox. Left out: Page Up and Page Down.
 - **shadcn/ui** Select (from knowledge). Borrowed: the popup as wide as the trigger and a check on the chosen item.
 
 ## Shell
@@ -26,13 +26,13 @@ which is said so.
   actions on the right, `g` then a letter to jump. Left out: favourites, nested teams, the sidebar's own search field.
 - **Vercel dashboard** (from knowledge; the command menu docs URL answered 404). Borrowed: breadcrumbs as the top
   bar's title, one account menu at the right end that holds the signed-in name and sign-out, a "search or run a
-  command" button with its key shown beside it. Left out: the team and project switchers, since Flint has one tenant.
+  command" button with its key shown beside it. Left out: the team and project switchers, since Crawlstone has one tenant.
 
 ## Command palette
 
 - **Linear, Raycast, Vercel** (from knowledge). Borrowed: Ctrl+K anywhere, groups "Go to" and "Actions", the current
   entry marked by a filled row, Enter runs it, Escape closes and returns focus. Left out: nested pages inside the
-  palette and recent items, which need history Flint does not keep.
+  palette and recent items, which need history Crawlstone does not keep.
 
 ## Shortcut sheet
 
@@ -42,7 +42,7 @@ which is said so.
 
 ## Connection banner and error state
 
-- **Linear and GitHub** (from knowledge). Borrowed: a small banner that says the connection is lost and that Flint is
+- **Linear and GitHub** (from knowledge). Borrowed: a small banner that says the connection is lost and that Crawlstone is
   trying again, with a reload button only once trying has stopped; a failed page shows its error inside the frame.
   Left out: a countdown to the next attempt and a full-screen overlay.
 

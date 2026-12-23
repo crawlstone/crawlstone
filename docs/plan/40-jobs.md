@@ -57,7 +57,7 @@ Rules that make this correct:
   handler: the page's scrape timeout plus 60 s.
 - **The model** is called outside a job's worker: a page that waits for it holds no worker of other jobs.
   `Llm:ConcurrentPages` (16) pages are read at once, half of them for jobs.
-- **Handler failures** never dead-letter a page: the handler catches a `FlintException` and records the page as
+- **Handler failures** never dead-letter a page: the handler catches a `CrawlstoneException` and records the page as
   failed. An unexpected exception retries twice with a cool-down (1 s, 10 s), then a last-resort policy records it as
   failed with code `internal`.
 - **Retries of a page:** the ladder has already tried its rungs. `connection_failed` and `timeout` get one more
@@ -162,7 +162,7 @@ other formats or filters hits it too.
 - **Body, native job:** `{ id, type: "job.page", jobId, kind, page | job, metadata, createdAt }`. **Compat job:** `{
   success, type: "crawl.page" | "batch_scrape.completed" | …, id, webhookId, data, metadata, error? }`, where
   `success` is a boolean and `data` is always an array. A job remembers which facade started it.
-- **Headers:** the caller's own, `Content-Type`, and `X-Flint-Signature: sha256=<hex>`; a compat job also gets
+- **Headers:** the caller's own, `Content-Type`, and `X-Crawlstone-Signature: sha256=<hex>`; a compat job also gets
   `X-Firecrawl-Signature` with the same value. HMAC-SHA256 of the raw body with `Webhooks:SigningSecret`, which is
   generated on first start and shown as set in the settings; rotating it there reveals the new value once.
 - **Delivery:** 10 s timeout, no redirects, `AddressGuard` applies, http allowed only with `Webhooks:AllowHttp`

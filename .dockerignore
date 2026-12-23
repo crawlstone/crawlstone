@@ -8,5 +8,5 @@ artifacts/
 docs/
 ledger/
 scripts/
-src/Flint.Tests/
+src/Crawlstone.Tests/
 TestResults/

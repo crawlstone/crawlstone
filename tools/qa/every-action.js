@@ -3,7 +3,8 @@
 // counted from outside: rows and events in the database, requests at a site and a proxy the script serves, copies in
 // the browser. Fails when an action ran twice or not at all, when something else on the page took the second press,
 // when somebody who left is led back, when a new secret didn't show, and when an error was logged or a circuit ended.
-//   Flint__Fetching__AllowedPrivateHosts__0=127.0.0.1:<appPort+2> Flint__Proxies__AllowedPrivateHosts__0=127.0.0.1:<appPort+2>
+//   Crawlstone__Fetching__AllowedPrivateHosts__0=127.0.0.1:<appPort+2>
+//   Crawlstone__Proxies__AllowedPrivateHosts__0=127.0.0.1:<appPort+2>
 //     [HTTPS_PROXY= https_proxy= in the cloud VM] tools/qa/serve.sh <appPort> <database>
 //   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node tools/qa/every-action.js [appPort] [database] [oneWayDelayMs] [words]
 // Without a delay it runs 0 and 300 ms, through a TCP proxy on appPort + 1. With words it runs only the actions whose
@@ -18,7 +19,7 @@ const {
 } = require("./presses.js");
 
 const port = Number(process.argv[2] || 5080);
-const database = process.argv[3] || "flint";
+const database = process.argv[3] || "crawlstone";
 const delays = process.argv[4] ? [Number(process.argv[4])] : [0, 300];
 const words = process.argv[5] || "";
 const base = `http://127.0.0.1:${port}`;
@@ -34,8 +35,8 @@ const setting = (page, path) => page.locator(`[data-path='${path}']`);
 
 async function sql(query) {
     const { stdout } = await promisify(execFile)(
-        "psql", ["-h", "127.0.0.1", "-U", "flint", "-d", database, "-Atc", query],
-        { env: { ...process.env, PGPASSWORD: "flint" } });
+        "psql", ["-h", "127.0.0.1", "-U", "crawlstone", "-d", database, "-Atc", query],
+        { env: { ...process.env, PGPASSWORD: "crawlstone" } });
     return stdout.trim();
 }
 const rows = async (table, where) => Number(await sql(`select count(*) from ${table} where ${where}`));

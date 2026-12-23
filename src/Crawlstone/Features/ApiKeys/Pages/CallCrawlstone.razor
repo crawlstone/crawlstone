@@ -1,0 +1,34 @@
+<section class="call-crawlstone" aria-labelledby="call-crawlstone-title">
+    <h2 id="call-crawlstone-title">Call Crawlstone</h2>
+    <p>Send the key as a bearer token. Both examples read it from the environment variable CRAWLSTONE_KEY.</p>
+    <CodeBlock Language="cURL" Code="@Curl" LineNumbers="false" Wrap="true" />
+    <CodeBlock Language="C# with firecrawl-sdk" Code="@Sdk" LineNumbers="false" Wrap="true" />
+</section>
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    private string Curl =>
+        $$"""
+        curl -X POST {{Navigation.BaseUri}}api/v1/scrape \
+          -H "Authorization: Bearer $CRAWLSTONE_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"url": "https://example.com/"}'
+        """;
+
+    private string Sdk =>
+        $$"""
+        using Firecrawl;
+
+        var key = Environment
+            .GetEnvironmentVariable("CRAWLSTONE_KEY");
+
+        var client = new FirecrawlClient(
+            apiKey: key,
+            apiUrl: "{{Navigation.BaseUri.TrimEnd('/')}}");
+
+        var document = await client
+            .ScrapeAsync("https://example.com/");
+        """;
+}

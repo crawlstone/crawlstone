@@ -1,0 +1,170 @@
+@using Crawlstone.Infrastructure.Settings
+
+@{
+    _focus.RenderBegins();
+    Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead && !_pending);
+}
+<div @ref="_row" class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
+    <Form OnSubmit="SaveAsync" novalidate>
+    <div class="setting-form">
+        <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"
+                   Description="@Definition.Help" Error="@_error">
+            @if (Definition.IsSecret)
+            {
+                @if (_replacing)
+                {
+                    <Input @ref="_input" Type="InputType.Password" Value="@_draft" ValueChanged="Type"
+                           autocomplete="new-password" spellcheck="false" Disabled="_pending" />
+                }
+                else
+                {
+                    <div class="setting-secret">
+                        <StatusDot Tone="@(State.IsSet ? Tone.Success : Tone.Neutral)">
+                            @(State.IsSet ? "Set" : "Not set")
+                        </StatusDot>
+                        <Button @ref="_replace" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
+                                OnClick="Replace" Disabled="_pending">
+                            @(State.IsSet ? "Replace" : "Set value")
+                            <span class="sr-only">@Definition.Label</span>
+                        </Button>
+                        @if (Editor.CanRotate(Path))
+                        {
+                            <Button @ref="_rotate" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
+                                    Disabled="_pending" OnClick="AskRotate">
+                                Rotate secret
+                            </Button>
+                        }
+                    </div>
+                }
+            }
+            else if (Definition.Kind is SettingKind.Switch)
+            {
+                <Switch Checked="@(State.Value == "true")" CheckedChanged="ToggleAsync" />
+            }
+            else if (Definition.Kind is SettingKind.Choice)
+            {
+                <Select @ref="_select" TValue="string" Value="@State.Value" ValueChanged="ChooseAsync" Items="Definition.Choices"
+                        ItemText="SettingWords.ValueOf" />
+            }
+            else if (Definition.Kind is SettingKind.List)
+            {
+                <Textarea @ref="_textarea" Value="@ShownValue" ValueChanged="Type" Rows="4" spellcheck="false"
+                          Disabled="_pending" />
+            }
+            else
+            {
+                <Input @ref="_input" Value="@ShownValue" ValueChanged="Type" spellcheck="false" Disabled="_pending"
+                       inputmode="@InputModeOf(Definition.Kind)" />
+            }
+        </FormField>
+
+        @if (_elsewhere)
+        {
+            <p class="setting-elsewhere" role="alert">
+                @(State.ChangedBy ?? "Someone") changed this just now.
+                @if (_draft is not null)
+                {
+                    <text>Your input is kept.</text>
+                }
+                @if (!Definition.IsSecret)
+                {
+                    <span class="setting-theirs">It is now: @SettingWords.DefaultOf(Definition, State.Value ?? "")</span>
+                }
+            </p>
+        }
+        @if (State.Problem is { } problem)
+        {
+            <p class="setting-problem">
+                <StatusDot Tone="Tone.Warning">@SettingWords.ProblemOf(problem)</StatusDot>
+            </p>
+        }
+
+        @if (_draft is not null || _replacing)
+        {
+            <div class="setting-actions">
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending || (_elsewhere && IsAhead)"
+                        OnClick="args => _repeatedSave = args.Detail > 1">
+                    @(_elsewhere ? "Save over it" : "Save")
+                </Button>
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CancelAsync"
+                        Disabled="_pending">
+                    @(_elsewhere && !Definition.IsSecret ? "Use theirs" : "Cancel")
+                </Button>
+            </div>
+        }
+    </div>
+    </Form>
+
+    @if (Editor.FindTest(Path) is { } test)
+    {
+        <SettingTest Test="test" Revision="SectionVersion" HasUnsaved="SectionHasUnsaved || IsUnsaved" />
+    }
+
+    <div class="setting-meta">
+        @if (!Definition.IsSecret)
+        {
+            <span class="setting-default">
+                Default: @SettingWords.DefaultOf(Definition, State.Default ?? "")
+            </span>
+        }
+        @if (State.IsOverridden)
+        {
+            @if (CanReset)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="_pending"
+                        OnClick="AskResetAsync">
+                    @ResetVerb
+                    <span class="sr-only">@Definition.Label</span>
+                </Button>
+            }
+            @if (State.ChangedAt is { } at && !IsOvertaken)
+            {
+                <span>Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</span>
+            }
+        }
+        <span role="status">@Outcome</span>
+    </div>
+</div>
+
+<Dialog Title="@(IsRemoval ? $"Remove {Definition.Label}?" : $"Reset {Definition.Label} to default?")"
+        Open="_confirmingReset"
+        OpenChanged="open => _confirmingReset = open"
+        Description="@($"Crawlstone forgets the stored value and can't show it again. {ResetEffect}")">
+    <ChildContent>@LastChange</ChildContent>
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _confirmingReset = false">Cancel</Button>
+        <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="ConfirmResetAsync">
+            @ResetVerb
+        </Button>
+    </Footer>
+</Dialog>
+
+@if (Editor.CanRotate(Path))
+{
+    <SecretLock Keeper="Keeper" Asking="_confirmingRotate" OnLeaving="LeaveQuestion" />
+
+    <SecretDialog Keeper="Keeper" Asking="_confirmingRotate" OnCancel="CancelRotate" OnClosed="FocusRotateAsync"
+                  QuestionTitle="Rotate the signing secret?" Question="LastChange"
+                  QuestionDescription="@RotateEffect"
+                  Title="New signing secret" Description="Copy it into your receivers now. It isn't shown again."
+                  Label="The new signing secret" Hooks="new-secret setting" Replaced="@ReplacedNote">
+        <QuestionActions>
+            <Button Variant="ButtonVariant.Outline" OnClick="CancelRotate" Disabled="_pending">Cancel</Button>
+            <Button Class="setting-confirm" Variant="ButtonVariant.Destructive" OnClick="RotateAsync"
+                    Loading="_pending">
+                Rotate secret
+            </Button>
+        </QuestionActions>
+    </SecretDialog>
+}
+
+@code {
+    // Under a question about a secret: a change by somebody else a moment ago is a reason to ask them first
+    private RenderFragment LastChange =>
+        @<text>
+            @if (State.ChangedAt is { } at)
+            {
+                <p class="setting-last">Last changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone").</p>
+            }
+        </text>;
+}

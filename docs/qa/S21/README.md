@@ -2,7 +2,7 @@
 
 ## Second review, at `f4dc364`: BLOCK (one finding)
 
-Slot 2 (port 5120, database `flint_s2`, demo data), Chrome, 75 ms added each way for typing and menus.
+Slot 2 (port 5120, database `crawlstone_s2`, demo data), Chrome, 75 ms added each way for typing and menus.
 
 ### The first review's findings
 

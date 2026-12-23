@@ -6,9 +6,9 @@ it, or rejected with the reason.
 
 ## Setup (2026-12-21)
 
-- **D1. Agent names carry the prefix `flint-`** (files `builder.md`, `reviewer.md`, `ux-reviewer.md`, `sweeper.md`).
-  Sessions hold several repositories side by side, and Typeshift and Outreach define a `builder`, `reviewer` and
-  `ux-reviewer` of their own.
+- **D1. Agent names carry the prefix `crawlstone-`** (files `builder.md`, `reviewer.md`, `ux-reviewer.md`,
+  `sweeper.md`). Sessions hold several repositories side by side, and Typeshift and Outreach define a `builder`,
+  `reviewer` and `ux-reviewer` of their own.
 - **D2. The ledger is committed** and visible on GitHub, as the owner asked. Builders commit their report with their
   slice.
 - **D3. SDK releases in the contract tests: 1.0.0 and the latest.** The release Outreach uses stands only in its old
@@ -20,13 +20,13 @@ it, or rejected with the reason.
   out.
 - **D7. The map feature gets a folder of its own,** `Features/Mapping`, so it can be built beside jobs. The plan's §3
   lists it under Jobs. `UrlNormalizer` sits in Infrastructure, which both use.
-- **D8. The required group stays `flint-admins`,** bootstrap's default.
+- **D8. The required group stays `crawlstone-admins`,** bootstrap's default.
 - **D9. The dashboard has no own sign-in page.** A page request goes straight to Authentik; the access documents get
   the UX QA.
 
 ## S01 hand-back (2026-12-21)
 
-- **D10. The contracts S01 chose stand,** where they differ from the plan: `FlintError.RetryAfter` and
+- **D10. The contracts S01 chose stand,** where they differ from the plan: `CrawlstoneError.RetryAfter` and
   `.NotConfigured`; browser, request and action records in Fetching, content options in Content; `/v2`, `/files` and
   `/openapi` are API paths. `ledger/reports/S01.md` lists them.
 - **D11. S06 maps OpenAPI** (`AddOpenApi`, `MapOpenApi`), S28 writes the layering convention test of 00 §3.
@@ -44,8 +44,8 @@ All six accepted. The fix slice F1 takes R1-3 to R1-6.
 
 - **R1-1 → S06.** `ScrapeRequest` bound to `{"url": ...}` leaves the options null, and a misspelled member is ignored. Give it
   the defaults of `ScrapeOptions` and refuse unknown members. Tests: only `url`; `"fromats"` answers 400.
-- **R1-2 → S08.** `/v2` errors that no endpoint wrote (401, 404, 405, 413, `FlintException`) must have the compat shape. S08
-  adds a path-aware error writer and owns `src/Flint/Infrastructure/{Errors,Http}/` for it. Test: one per status.
+- **R1-2 → S08.** `/v2` errors that no endpoint wrote (401, 404, 405, 413, `CrawlstoneException`) must have the compat shape. S08
+  adds a path-aware error writer and owns `src/Crawlstone/Infrastructure/{Errors,Http}/` for it. Test: one per status.
 - **R1-3.** `ILiveFeed.Subscribe` takes `Func<LiveUpdate, Task>`; the feed observes the task and logs a failure. An async lambda
   is `async void` today, and a throw on a dead circuit can end the process. Tests: a handler that throws after an await.
 - **R1-4.** `SamePageKey` keeps user info and trims one slash only: `https://alice@h/x`, `https://h/x` and `/a//`, `/a`
@@ -59,8 +59,8 @@ All six accepted. The fix slice F1 takes R1-3 to R1-6.
   `[Setting]` on the property, no registration, read through `IOptionsMonitor<T>`. The overlay is applied where options are
   built, not as an `IConfiguration` source, whose debug view prints secrets. Changes go through the `RuntimeSettings`
   service, never a Wolverine message, which would store a secret in clear. `ledger/reports/S02.md` says how to use it.
-- **D17. Every feature that owns a section of 80 §3.3 marks its options class so,** in its own slice: Fetching S07 (S03's
-  class), Proxies S10, Content S05, ApiKeys S04, Scraping S06, Search S14, LLM S13, Jobs S16, Webhooks S19.
+- **D17. Every feature that owns a section of 80 §3.3 marks its options class so,** in its own slice: Fetching S07
+  (S03's class), Proxies S10, Content S05, ApiKeys S04, Scraping S06, Search S14, LLM S13, Jobs S16, Webhooks S19.
 - **D18. S04, S10, S16 register an `IAuditSource`** for their events. A test fails otherwise.
 - **D19 → F1.** `BlobStore` queues `select 1`, whose row Marten can read as another operation's result: use a command
   without rows. Test: a blob saved with a document that has a `Version` member, in one session.
@@ -100,7 +100,8 @@ All accepted, for F1.
   scrapes plus the new limit run and newcomers overtake the queue. Test: lower and raise both settings with a full queue.
 - **R4-2.** `ApiKeysAuditSource.cs:29`: the note names the key as it was at the event's version. Test: rotate, then rename.
 - **R4-3.** `SchemeSeparationTests.cs:105`: use `/api-keys`, a real page.
-- **R4-4.** Assert that `ApiKey.CreatedAt` and `.RevokedAt` are filled by the inline projection; fix them if they are not.
+- **R4-4.** Assert that `ApiKey.CreatedAt` and `.RevokedAt` are filled by the inline projection; fix them if they are
+  not.
 
 ## S03 hand-back (2026-12-21)
 
@@ -108,8 +109,8 @@ All accepted, for F1.
   `robots_denied`: the caller should learn that the site is down. An answer of 5xx or 429 stays `robots_denied` (D6).
 - **D26 → S07.** On a redirect to another origin every header the caller set is dropped, except `Accept`, `Accept-Language` and
   `User-Agent`. A key in `X-Api-Key` would otherwise reach a stranger.
-- **D27.** 6to4 refused whole, robots.txt outside the host gate, no trace header to sites, own scanner in the page judge:
-  confirmed. `NO_PROXY` is ignored: S27 documents it.
+- **D27.** 6to4 refused whole, robots.txt outside the host gate, no trace header to sites, own scanner in the page
+  judge: confirmed. `NO_PROXY` is ignored: S27 documents it.
 - **D28 → S27.** The retention sweep deletes expired `RobotsEntry` and host profiles.
 
 ## Review of S03 (2026-12-21)
@@ -177,7 +178,8 @@ No defect in the product code; three tests that pass without what they protect. 
 
 ## S06 hand-back (2026-12-21)
 
-- **D35.** The request log redacts query values named like a secret, against 00 §7, which keeps the whole URL: confirmed.
+- **D35.** The request log redacts query values named like a secret, against 00 §7, which keeps the whole URL:
+  confirmed.
 - **D36.** `/openapi/v1.json` needs an API key: confirmed.
 - **D37 → F2.** `AddActivity()` moves up behind `AddFetching()` in `FeatureRegistration.cs`, since Scraping uses `RequestLog`.
 - **D38 → S10.** A fetch that throws carries its attempts in the exception, and the request log stores them. `proxy: always` without a
@@ -210,8 +212,9 @@ All accepted, for S08 before its own work; it owns F:Scraping and F:Activity for
 - **D42 → S10.** The judge also sees `NeedsScript` in a page with a little static text whose content comes from inline script
   (`quotes.toscrape.com/js` lost its quotes): for example under 1,000 visible characters and more inline script data than text. No
   climb for a short, complete static page such as example.com.
-- **D43 → S10.** Profile folders that a killed Chrome left are removed at start, only those of Flint's own prefix with no live process.
-- **D44.** No disguise: `navigator.webdriver` stays true. Extra ladder steps and the settle rule of the report: confirmed.
+- **D43 → S10.** Profile folders that a killed Chrome left are removed at start, only those of Crawlstone's own prefix with no live process.
+- **D44.** No disguise: `navigator.webdriver` stays true. Extra ladder steps and the settle rule of the report:
+  confirmed.
 - **D45 → S11.** Scraping reads `FetchOutcome.Warnings` and caches them with the page.
 
 ## Review of S07 (2026-12-22)
@@ -224,7 +227,7 @@ All accepted, for S10 before its own work. Paths under `Features/Fetching/`.
   a download with little time left; `proxy: always` with one dead proxy.
 - **R7-3.** `Browsing/PageVisit.cs:302`: a full-page shot always sets `Clip`: viewport width, `HighestShot` high. Test: a page a million
   pixels wide, and one that grows after it was measured. Must land before S11.
-- **R7-4.** `Browsing/PageVisit.cs:163`: the `Flint-Gateway` mark counts on http answers only.
+- **R7-4.** `Browsing/PageVisit.cs:163`: the `Crawlstone-Gateway` mark counts on http answers only.
 - **R7-5.** `Browsing/BrowserPool.cs:178`: a Chrome that died but still reads connected ends in `BrowserLostException` and a relaunch.
 - **R7-6.** `Robots/RobotsPolicy.cs:109,126,178`: robots.txt of a proxied fetch is reached through the same egress, never directly, and a
   failure on the proxy's side is not cached for others.
@@ -237,16 +240,17 @@ All accepted, for S10 before its own work. Paths under `Features/Fetching/`.
 - **D46 → S15.** `zeroDataRetention: true` acts as `storeInCache: false` and adds a warning that the request log keeps the URL. Ignoring a
   privacy wish in silence would be wrong.
 - **D47 → S15.** An unknown POST on the native API answers 404 problem+json, not the dashboard catch-all's 405. S15 may change
-  `src/Flint/Infrastructure/Http/` for it.
+  `src/Crawlstone/Infrastructure/Http/` for it.
 - **D48.** The contract tests that pin today's refusals (list in `ledger/reports/S08.md`) are changed by S11, S13, S15 and S20 as each
   feature arrives; that is no weakening.
 
 ## Review of S08 (2026-12-22)
 
-All accepted, for the next slice that owns F:Compat (S11 or S15, whichever starts first), before its own work. Paths under
-`Features/Compat/`.
+All accepted, for the next slice that owns F:Compat (S11 or S15, whichever starts first), before its own work. Paths
+under `Features/Compat/`.
 
-- **R8-1.** `Requests/CompatActions.cs:34`: an action given as a bare string is a 400, not a 500 the SDK repeats. Test it.
+- **R8-1.** `Requests/CompatActions.cs:34`: an action given as a bare string is a 400, not a 500 the SDK repeats. Test
+  it.
 - **R8-2.** `Requests/NamedOption.cs:20`, `CompatWaits.cs:25,36`, `UnsupportedOptions.cs:71`: strings with an unpaired surrogate are a 400,
   checked once after parsing. The native API gets the same test.
 - **R8-3.** `UnsupportedRoutes.cs:27`: 405 only when a matching template exists and none of the matching ones takes the method.
@@ -274,7 +278,8 @@ from the library's IL. Paths under `Features/Content/`.
 - **RF2-2, high.** `Dom/HtmlDom.cs:35`: formatting elements the parser opens again are not counted while it parses; 1 MB of
   `<b id=...>` followed by thousands of `<p>` makes tens of millions. Charge them before or during parsing, for example by a scan of
   the tokens that multiplies open formatting tags by blocks; the count after it stays as a backstop.
-- **RF2-3.** `Markdown/CellFlattening.cs:22`: blank text is not scanned again per empty block; the loop checks the token.
+- **RF2-3.** `Markdown/CellFlattening.cs:22`: blank text is not scanned again per empty block; the loop checks the
+  token.
 - **RF2-4.** `Markdown/MarkdownWriter.cs:16`: lines times quote depth are bounded before `Render`, the length again before `Tidy`.
 - **RF2-5.** Tests through `ContentReader` past `MaxWritten`, for HTML and Markdown (null and the warning), and for joined code lines.
 - **RF2-6, RF2-7.** An own warning for joined code lines; a warning when links or images are cut at 100,000.
@@ -323,7 +328,7 @@ All accepted, for fix slice F3 (strong, high; owns F:Proxies, F:Fetching), befor
 
 ## Code review of S09 (2026-12-22)
 
-All accepted, for fix slice F4 (feature; owns `src/Flint/Components/`, `src/Flint/wwwroot/`, their tests, `tools/qa/`), before S21. Paths under
+All accepted, for fix slice F4 (feature; owns `src/Crawlstone/Components/`, `src/Crawlstone/wwwroot/`, their tests, `tools/qa/`), before S21. Paths under
 `Components/`.
 
 - **R9-1, high.** `Ui/Forms/Select.razor:46`, `Ui/Overlays/Combobox.razor:57`, `CommandPalette.razor:97`, `DropdownMenu.razor:62,89`: hovering
@@ -384,7 +389,7 @@ All accepted, for S15 before its own work; it owns F:Searching for them.
 
 ## F3 hand-back (2026-12-22)
 
-- **D70 → S27.** The VM's own Chrome moved to 159, Flint's stays 158 (`Dockerfile`, `ChromeIdentity`), so one `BrowserRequestTests` test is
+- **D70 → S27.** The VM's own Chrome moved to 159, Crawlstone's stays 158 (`Dockerfile`, `ChromeIdentity`), so one `BrowserRequestTests` test is
   red on any commit with the VM's Chrome; seen on main at 40029a3. Suites run with `CHROME_PATH` at the Dockerfile's version (`RESUME.md`,
   Machine facts). The test stays as it is. S27 moves both versions together.
 - **D71.** A proxy that breaks off is suspected and tested at once instead of counted as failed, since a site can cause the same: confirmed,
@@ -415,7 +420,7 @@ RF3-1, 2, 3, 5 and 6 go to fix slice F5 (strong, xhigh) in the next free slot; R
 ## F4 hand-back (2026-12-22)
 
 - **D73.** Enter runs the palette's highlighted first command when the one moved to is gone, and menu items and commands are matched by
-  their text: confirmed. The new `src/Flint.Tests/Testing/Extensions/PointerExtensions.cs` lay outside F4's paths and undeclared: accepted.
+  their text: confirmed. The new `src/Crawlstone.Tests/Testing/Extensions/PointerExtensions.cs` lay outside F4's paths and undeclared: accepted.
 - **D74 → S28.** `LargePageTests` (the five-megabyte manual) met its 30 s limit once in a suite at load 7.7 and passed alone. Find what is
   slow or make the test independent of the load; never just raise the limit.
 
@@ -430,7 +435,8 @@ All accepted, for S21 before its own work; it owns the paths for them. Paths und
 - **RF4-3.** `Primitives/JsModule.cs:21,39`: nothing is imported after the dispose.
 - **RF4-4.** `wwwroot/js/pointer.js:35`: an option that didn't become active may be told again.
 - **RF4-5.** `CommandPaletteTests.cs:640`: the expected command is not the first available one.
-- **RF4-6.** `CLAUDE.md` (Traps): a change of `pointer.js` runs `tools/qa/hover.js`, since no suite test runs the script.
+- **RF4-6.** `CLAUDE.md` (Traps): a change of `pointer.js` runs `tools/qa/hover.js`, since no suite test runs the
+  script.
 - **RF4-7 → S21, first.** `JsModuleTests.Given_Calls_While_The_Import_Is_Pending_They_Share_It` failed once in 14 runs, under load: two calls
   that wait for one import came in the other order. Decide whether callers on a circuit need the order: then `JsModule` keeps it; if not, the
   test asserts only what its name says.
@@ -693,7 +699,8 @@ All accepted, for S26 before its own work. Paths under `Features/`.
 
 ## Review of F11 (2026-12-22)
 
-RF11-1 to RF11-3 go to escalation F12 (strong, xhigh), a small run beside S19. Paths under `Features/Fetching/Browsing/`.
+RF11-1 to RF11-3 go to escalation F12 (strong, xhigh), a small run beside S19. Paths under
+`Features/Fetching/Browsing/`.
 
 - **RF11-1, high.** `CallerScript.cs:77,103`: after a click to another site a script can be answered as done although it never ran. The runner belongs to
   one document, not to a context's number, and `undefined` is answered only when the script has started. Test: script, click to another site, script.
@@ -722,7 +729,7 @@ For escalation F13 (strong, xhigh), the first launch of the next session, after 
   checked before the first action, in the browser rung; a page off the named site is read without them. Later navigations by the actions
   themselves are the caller's own. Tests: an external link, a redirect to another site, http on the same host, each with a page that records
   what was typed.
-- **RS19-2.** `Webhooks/WebhookClient.cs:55,66,110`: Flint's own failures (secret unreadable, `AllowHttp` off) aren't the receiver's silence.
+- **RS19-2.** `Webhooks/WebhookClient.cs:55,66,110`: Crawlstone's own failures (secret unreadable, `AllowHttp` off) aren't the receiver's silence.
 - **RS19-3.** `JobStarter.cs:88`: `job.started` tells the real `total`.
 - **RS19-4.** `Webhooks/WebhookLaneChange.cs:90`: every event given up is counted, and the number is logged.
 - **RS19-5.** `Webhooks/WebhookSender.cs:179`: the settle of an answered batch is tried again after a failed commit; the report's claim is corrected.
@@ -788,10 +795,11 @@ BLOCK, two findings. A fresh builder in the same worktree fixes UX23-1 to 7 (D55
 
 - **UX23-1, blocks.** A setting never changed before (version 0) shows the conflict with a change from elsewhere at once, not only on Save. bUnit test.
 - **UX23-2, blocks.** People read "SearXNG", never `SearXng`: value, default, help and messages. What is stored and configured keeps working.
-  Granted for it: `src/Flint/Features/Searching/SearchOptions.cs`, `src/Flint/Components/Words/EnumLabels.cs` and their tests.
+  Granted for it: `src/Crawlstone/Features/Searching/SearchOptions.cs`, `src/Crawlstone/Components/Words/EnumLabels.cs` and their tests.
 - **UX23-3.** No row shows above the audit log's sticky heading.
 - **UX23-4.** After "Try again" the focus stays on the page's content, whether it helped or not.
-- **UX23-5.** At 390 px the copy button doesn't cover the new signing secret. If the cause is the shared `CodeBlock`: S25.
+- **UX23-5.** At 390 px the copy button doesn't cover the new signing secret. If the cause is the shared `CodeBlock`:
+  S25.
 - **UX23-6.** Button and dialog for a secret use one verb. Other resets stay without a question: the audit log keeps the old value.
 - **UX23-7.** An audit entry of something new shows its value alone, no "Before empty".
 - **UX23-8.** `references.md` rests on real pages, or says which could not be opened.
@@ -916,7 +924,7 @@ three builders run here. Paths under `Features/ApiKeys/Pages/`.
 
 ## F13 hand-back (2026-12-22)
 
-- D107 is closed: the job's own end overwrote the test's patch, and Flint can't lose a write to a job. The sweep's deleted deliveries that came back are
+- D107 is closed: the job's own end overwrote the test's patch, and Crawlstone can't lose a write to a job. The sweep's deleted deliveries that came back are
   fixed. RS19-1 to 8, RF12-2 and RF12-3 are done. RF12-1: the binding can't be reached from a child frame, seen in Chrome 158 and 159; tests stay.
 - **D123.** Confirmed: `www.` counts as the same site for actions. Owner calls 20 and 21 for the other two defaults.
 - **D124 → S28.** A crawl says in a warning how many off-site pages were read without their actions. After a click or a script a page that leaves by
@@ -987,7 +995,7 @@ RS23-1, 2 and 5 go to escalation F19 (strong, high), the others to F20 with RS26
   arrives under the question, the confirmation is a conflict. `StubSettingsEditor` records the version it is given.
 - **RS23-2.** `SettingRow.razor.cs:88`: whoever has a new secret on screen is told there when somebody replaced it meanwhile.
 - **RS23-5.** `SettingRow.razor.cs:186`: after a refused or failed "Save over it" the conflict stays on screen, and the button keeps its name.
-- **RS23-3 → F20.** `Audit/AuditLog.cs`: "Who: Flint" also finds the entries without an actor.
+- **RS23-3 → F20.** `Audit/AuditLog.cs`: "Who: Crawlstone" also finds the entries without an actor.
 - **RS23-4 → F20.** `Audit/Pages/AuditLogPage.razor.cs:122`: a failing list of names neither holds back nor marks the entries as failed.
 
 ## Left open by F19 (2026-12-22)
@@ -1013,14 +1021,14 @@ open and nobody owned:
   `IssueKeyDialogTests.Given_The_First_Key_Was_Stored_Focus_Goes_To_The_Header_Button` (a third of the runs of its class).
 - **D130 → S28E.** `POST /api/v1/crawls` gets a `RequestSizeLimit` as the batch has one (F16). `?limit=ten` on a native list tells what is wrong, if cheap.
 - **D131 → F15.** `NavigationFailures.cs`: no browser code (`ERR_...`) in the message (S25). Walls that answer 200 with "checking your browser" count as L5 (S28B).
-- **D132 → S30A.** Plan 30 §4 without SmartReader, §5 with Unicode `sup` and `sub` (S28B). `Flint__PublicUrl` is a step of the handover: without it
+- **D132 → S30A.** Plan 30 §4 without SmartReader, §5 with Unicode `sup` and `sub` (S28B). `Crawlstone__PublicUrl` is a step of the handover: without it
   webhooks carry paths instead of links to screenshots.
 - **Left, with the reason in the reports:** titles of a map are the first link's text; cached pages give no titles; `9/1/2025` in a hit reads as September 1st; scrolling back in a
   crawl of over 2,000 pages reads small parts; PDF tables without rules stay text; warnings of the playground name settings without a link.
 - **Closed since:** the guide on index builds (S28C-2), `unavailable` in 10 §1.1 (S27B), `extract.llm` (S27B), RS20-6 and L18 are S28E's by its row.
 - Owner call 20 stood twice: the consent pages are 23 now.
 
-## Outreach's SDK against Flint (2026-12-22)
+## Outreach's SDK against Crawlstone (2026-12-22)
 
 - `reports/S29B-2.md`: **O1 and O4 → S28E, first** (told already). O5 is owner call 18. O2 (credits count lower than Firecrawl's) and O3 (the SDK hides the
   warnings of search and map) stay as they are; O2 is an owner call.
@@ -1028,8 +1036,9 @@ open and nobody owned:
 ## S30A landed (2026-12-22, 21:55 UTC)
 
 - Confirmed: its deviations and the rehearsal with a real Authentik; HO-1 is fixed. Its list "For S30" stands in `reports/S30A.md`.
-- **HO-2 → F23.** `--seed-demo=true` as the last switch ends Flint with code 1 and no word.
-- **Flakes → S28C,** red once beside a second stack: `LiveTableTests.Given_An_Update_During_A_Read_The_Rows_Get_Another`,
+- **HO-2 → F23.** `--seed-demo=true` as the last switch ends Crawlstone with code 1 and no word.
+- **Flakes → S28C,** red once beside a second stack:
+  `LiveTableTests.Given_An_Update_During_A_Read_The_Rows_Get_Another`,
   `ProxyLoginsTests.Given_A_Yes_While_The_Tunnel_Is_Tried_The_Password_Is_Sent_And_The_Page_Comes`.
 - S28C-4 and S28C-5: D20, D72 and the tests that measured the clock are closed. Owner calls 36 to 38 are new.
 
@@ -1045,16 +1054,16 @@ open and nobody owned:
 - `reports/S29B.md`, all accepted and all with a lead: M4 to M6 → F22, U1, U5, U6 → F25, U2, U12, U14 → F24, U3 → S28D (D129), U4, U7 to U11 and U13 → F26,
   OP-1 to OP-11 → F23, O3 stays. **Owner call:** may Chrome fetch a robots.txt that a firewall refuses to HTTP? Default: no, the answer says who refused.
 - O1 and O4 are closed (`reports/S28E-1.md`). The owner call on robots.txt is 40.
-- **D133, how, for the leads above.** U1: a secret Flint makes itself has no "Reset to default", only "Rotate"; a missing one doesn't use up the tries of a
+- **D133, how, for the leads above.** U1: a secret Crawlstone makes itself has no "Reset to default", only "Rotate"; a missing one doesn't use up the tries of a
   delivery, and is told as missing. U2: circuits close when the stop begins; a running request still gets its grace. U3: one End is enough, and Home
   doesn't bring the log back. U4: a click anywhere on a row, except on its buttons, links and selected text.
-- **S29** runs `Flint.Tests.Live.*` with `FLINT_LIVE=1`: the two cases of homepages are red until F21 lands.
+- **S29** runs `Crawlstone.Tests.Live.*` with `CRAWLSTONE_LIVE=1`: the two cases of homepages are red until F21 lands.
 
 ## F23 landed, F15's first part (2026-12-22, 22:40 UTC)
 
 - OP-1 to OP-11 are closed; the handover's word on the certificate is right. L4, L5, L9, SA-1 and D131 are closed, L21 is no defect. L9 is not proven on a live
   site: S29 looks at golem.de. F15 goes on with L15, L16, L19 and D102, after F18.
-- **HO-2 → F24.** Still there after F23, tried on `f4de54d8`: `dotnet Flint.dll --seed-demo=true` ends with code 1 and no word. `FlintStart.RunAsync` hands any
+- **HO-2 → F24.** Still there after F23, tried on `f4de54d8`: `dotnet Crawlstone.dll --seed-demo=true` ends with code 1 and no word. `CrawlstoneStart.RunAsync` hands any
   argument to JasperFx; a switch alone (`--...`) should start the host. Test: a start with only a switch.
 
 ## F26 landed (2026-12-22, 22:50 UTC)
@@ -1065,9 +1074,10 @@ open and nobody owned:
 
 ## F24 landed, S28E's second part (2026-12-22, 22:58 UTC)
 
-- U2, U12 and U14 are closed; RS20-6, D124 and the size of a crawl's body (D130) too. S28E goes on, `?limit=ten` among it.
-- Confirmed: pages completed before `JobPage.Place` have none, since no Flint is deployed yet.
-- **→ S28, a UX look** at "Flint is restarting" (F24), which had none.
+- U2, U12 and U14 are closed; RS20-6, D124 and the size of a crawl's body (D130) too. S28E goes on, `?limit=ten` among
+  it.
+- Confirmed: pages completed before `JobPage.Place` have none, since no Crawlstone is deployed yet.
+- **→ S28, a UX look** at "Crawlstone is restarting" (F24), which had none.
 - **→ S30.** 10 §2.2 and §5.2 say "in order of discovery" of all lists and lack `warnings`; the handover's "no warning says so yet" about actions
   is out of date (S28E-2). Owner calls 43 to 45.
 - Seen by three slices now: "Printing failed" of the PDF test, with F15, and `ProxyLoginsTests...Password_Is_Sent...`, with S28C.
@@ -1081,7 +1091,7 @@ open and nobody owned:
 
 ## F21 landed (2026-12-22, 23:22 UTC)
 
-- M1 to M3 are closed. `LivePageTests.Given_A_Homepage_Its_Own_Text_Is_Not_Left_Out` with `FLINT_LIVE=1` on `72eff21b`: 2 of 2 green on wienerberger.at and
+- M1 to M3 are closed. `LivePageTests.Given_A_Homepage_Its_Own_Text_Is_Not_Left_Out` with `CRAWLSTONE_LIVE=1` on `72eff21b`: 2 of 2 green on wienerberger.at and
   meta.discourse.org, so S29 finds no known red live test any more.
 - Left so: sliders whose headlines stand in `li > a > figure`, doubled numbers of paragraphs on ris.bka.gv.at, a shop's menu on a page with little text.
 - **→ S30.** 30 §4 describes the old rule for the main content; the new one stands in `reports/F21.md`, "The class".
@@ -1090,7 +1100,8 @@ open and nobody owned:
 
 - D20, D72, D77, D90, D95 and D108 are closed, `PathPatternsTests` without a known cause: whoever sees it red keeps the message. The suite's 5 minutes
   (70 §9) are given up: owner call 50.
-- The model stands outside a job's worker; `NJsonSchema` is gone. S28E goes on with D60, D111, L12, L18 and `?limit=ten`.
+- The model stands outside a job's worker; `NJsonSchema` is gone. S28E goes on with D60, D111, L12, L18 and
+  `?limit=ten`.
 - **The PDF test, F15:** S28C's reading is that the wait for fonts ends because the page leaves, and Chrome prints in that moment; `PagePrinter` could ask once more.
 - **→ S28, small:** `AuditProjection.InMicroseconds` has a twin in `PostgresTime`; the six real seconds in
   `ActionsRunOnceTests.Given_No_Time_Left_After_The_Form...` and its twin in `ErrorContractTests`.
@@ -1127,7 +1138,8 @@ open and nobody owned:
 
 ## S28E landed (2026-12-23, 01:05 UTC)
 
-- D60, D111, D124, D130, L12, L18, RS20-6 and the flakes of its row are closed. The first live look is closed as a whole.
+- D60, D111, D124, D130, L12, L18, RS20-6 and the flakes of its row are closed. The first live look is closed as a
+  whole.
 - **D134.** A job goes on about 10 s after a hard kill in the same container, about 80 s in a new one: confirmed, nothing is lost either way
   (`docs/operations.md` says it). S29 tries it in the built image, with an out-of-memory kill.
 - Not done, confirmed: the progress contract in place of `FetchWatch`.
@@ -1137,7 +1149,7 @@ open and nobody owned:
 
 ## Review of the joint of F15 and F22 (2026-12-23)
 
-Read, not run. All accepted, for F28, which has the paths (`src/Flint/Features/Fetching/Browsing/`). RJ-1 to 4 have one cause: `PageVisit.cs:124` settles first and then
+Read, not run. All accepted, for F28, which has the paths (`src/Crawlstone/Features/Fetching/Browsing/`). RJ-1 to 4 have one cause: `PageVisit.cs:124` settles first and then
 hands `PageRefresh` whatever page is current by then. Each gets its test; what can't be made red is told so in the report.
 
 - **RJ-1, high.** A refresh of 0 s to a silent address: the first settle's read blocks on the navigation, `stopLoading` is never reached, the fetch times out.
@@ -1179,7 +1191,7 @@ No high finding. All accepted, for F29, local, beside S28D, whose paths it doesn
 ## S28D landed (2026-12-23, 05:25 UTC)
 
 - D116, D125, D126, D129, U3 and RS26-6 are closed. All findings of S29B are closed. Its deviations are confirmed, its low points under "Left open" stay as they are but for
-  those below. "Flint is restarting" had its look.
+  those below. "Crawlstone is restarting" had its look.
 
 ## What S28 takes (D136)
 
@@ -1257,7 +1269,7 @@ Read, not run. No high or medium finding. All three accepted, for S28 (item 7 of
   - **F31-A, medium.** `Extraction/Schemas/SchemaRules.cs:151`: property names of a refused schema stand in the stored `ErrorMessage`.
   - **F31-B, low.** `Scraping/Requests/LoggedOptions.cs`: `country` and `languages` that are none are stored as sent, natively.
   - **F31-C, low.** `Infrastructure/Http/BodyMistakes.cs`, `Join`: whole names in native answers, not stored.
-- **F31-D.** `VisitsTests.Given_A_Start_That_May_Have_Ended_Flint_Only_Its_First_Sitemap_File_Goes_Alone` is red under load; for S28F.
+- **F31-D.** `VisitsTests.Given_A_Start_That_May_Have_Ended_Crawlstone_Only_Its_First_Sitemap_File_Goes_Alone` is red under load; for S28F.
 
 ## Review of F31, and the second review of S28D's two commits (2026-12-23)
 
@@ -1276,9 +1288,10 @@ Read, not run. F31: no finding. `4a5d0529` and `99c768af`: no high or medium fin
 
 ## UX review of S28G: BLOCK (2026-12-23)
 
-`docs/qa/S28G/README.md`. A fresh builder takes these in the slice's worktree, then a second look at them, then it lands.
+`docs/qa/S28G/README.md`. A fresh builder takes these in the slice's worktree, then a second look at them, then it
+lands.
 
-- **UX28G-1, blocks.** The rotate dialog says "There is no secret yet" where one exists that Flint can't read. It says which of the two it is.
+- **UX28G-1, blocks.** The rotate dialog says "There is no secret yet" where one exists that Crawlstone can't read. It says which of the two it is.
 - **UX28G-2, blocks,** older than the slice. Sidebar "Settings", then typing at once: the step to the first section takes the focus to the heading and most letters are lost. That step moves
   no focus and loses no letter; tested with a slow browser.
 - **UX28G-3, medium, accepted.** A secret saved with 75 ms or more on the line leaves the focus on the page's `div` instead of "Replace".
@@ -1321,7 +1334,7 @@ Read, not run. No high or medium finding. Three low ones, for S28 (item 11 of "W
 ## S28 landed, without its gate (2026-12-23)
 
 - Items 10 and 11 are closed. Every row of 70 §6 and §7 has a test that fails without its rule; five were narrow or hollow. 461 marks of this file were looked up: no high or medium finding is
-  open. The 21 skipped tests are the live ones behind `FLINT_LIVE=1`, for S29.
+  open. The 21 skipped tests are the live ones behind `CRAWLSTONE_LIVE=1`, for S29.
 - Two defects found and fixed: a page that reloads itself at 0 s failed in the browser, it is followed once and then read; a map out of time blamed its sitemaps.
 - **D24 is closed:** no limit per address for requests without a valid key. A mistyped key fails by its checksum, a forged one costs one indexed read; a flood is Traefik's matter.
 - Confirmed as left: a refresh of 0 s to `about:blank` or `ws://` in the browser; a page that reloads until an element is there is read after its second visit; `…` for a name that can't be told
@@ -1397,3 +1410,11 @@ their cause. A red test: find the cause, fix it, run both again. It replaces "th
 - Passed, by D138: two whole suites on 8d198d68, the head of F34 before its last rebase. Plain (16:30 UTC): 7605 tests, 0 failed, 21 skipped, 1006 s. With the network cut (16:47 UTC):
   7605, 0 failed, 21 skipped, 1012 s; S29's "Process exited" didn't come back. Build and format clean. What landed after that commit is texts and pictures, no code.
 - With it S28 is closed, and 00 §13 holds: the evidence stands in `docs/plan/HANDOVER.md`. `STATE` is `done`.
+
+## Rebrand (2026-12-23)
+
+- **D139. The product is Crawlstone,** until now it was called Flint and belonged to weboost. The repository moved to `crawlstone/crawlstone`. The new name holds everywhere, in
+  these records too; only the pictures in `docs/qa/` and the messages of old commits still show the old one.
+- **D140. No name kept an alias,** since nothing was deployed: settings are `Crawlstone__*` and `CRAWLSTONE_*`, API keys begin with `crawlstone_`, webhooks carry
+  `X-Crawlstone-*`, robots.txt is read as `CrawlstoneBot`, the database, its user and the containers are `crawlstone`. A development database of before starts empty.
+- **D141. The dashboard takes the brand's colors** (`docs/ui-rules.md` §2): stone greys, and amber on the main button alone.

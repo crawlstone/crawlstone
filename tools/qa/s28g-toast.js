@@ -1,6 +1,6 @@
 // A rename, limit change or revoke that fails after Back: the toast, its axe result and whether keys dismiss it.
 // The keys' table is locked so the change waits, and its backend is ended once the page was left.
-//   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-toast.js   (app on 5110, database flint_s1)
+//   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-toast.js   (app on 5110, database crawlstone_s1)
 const q = require("./s28g-lib.js");
 const out = "docs/qa/S28G";
 const key = "QA 15927";
@@ -33,7 +33,7 @@ const key = "QA 15927";
         await page.goBack();
         await page.waitForTimeout(2000);
         const ended = q.sql("select count(pg_terminate_backend(pid)) from pg_stat_activity " +
-            "where datname='flint_s1' and wait_event_type='Lock'");
+            "where datname='crawlstone_s1' and wait_event_type='Lock'");
         await page.waitForTimeout(3000);
         const toast = page.locator(".toast-list li");
         console.log(name, width, theme, "ended", ended, page.url().slice(21), "dialogs", await dialog.count(),

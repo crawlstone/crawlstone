@@ -1,0 +1,88 @@
+using Crawlstone.Features.Fetching;
+using Crawlstone.Features.Scraping;
+using Microsoft.AspNetCore.WebUtilities;
+
+namespace Crawlstone.Features.Compat.Responses;
+
+/// <summary>What Firecrawl tells about a page, in one flat object with the page's own meta tags.</summary>
+internal static class CompatMetadata
+{
+    // Crawlstone has no credits, but clients add these up
+    private const int Credits = 1;
+
+    public static IReadOnlyDictionary<string, object> Of(ScrapeResult result, string sourceUrl)
+    {
+        var known = KnownOf(result, sourceUrl);
+        var metadata = known
+            .Where(entry => entry.Value is not null)
+            .ToDictionary(entry => entry.Key, entry => entry.Value!);
+
+        foreach (var (name, value) in TagsOf(result))
+        {
+            // Also a name without a value is taken, or a page could claim an `error` of its own
+            if (!known.ContainsKey(name)) metadata[name] = value;
+        }
+
+        return metadata;
+    }
+
+    private static Dictionary<string, object?> KnownOf(ScrapeResult result, string sourceUrl)
+    {
+        var (page, openGraph) = (result.Metadata, result.Metadata.OpenGraph);
+        var alternate = openGraph.GetValueOrDefault("og:locale:alternate");
+
+        return new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["title"] = page.Title,
+            ["description"] = page.Description,
+            ["language"] = page.Language,
+            ["keywords"] = page.Keywords,
+            ["robots"] = page.Robots,
+            ["author"] = page.Author,
+            ["ogTitle"] = openGraph.GetValueOrDefault("og:title"),
+            ["ogDescription"] = openGraph.GetValueOrDefault("og:description"),
+            ["ogUrl"] = openGraph.GetValueOrDefault("og:url"),
+            ["ogImage"] = openGraph.GetValueOrDefault("og:image"),
+            ["ogSiteName"] = openGraph.GetValueOrDefault("og:site_name"),
+            ["ogLocaleAlternate"] = alternate is null ? null : new[] { alternate },
+            ["canonicalUrl"] = page.CanonicalUrl,
+            ["sourceURL"] = sourceUrl,
+            ["url"] = result.FinalUrl.AbsoluteUri,
+            ["statusCode"] = result.StatusCode,
+            ["contentType"] = result.ContentType,
+            ["error"] = ErrorOf(result.StatusCode),
+            ["numPages"] = page.PageCount,
+            ["scrapeId"] = result.Id,
+            ["proxyUsed"] = IsProxied(result.Fetch.Rung) ? "enhanced" : "basic",
+            ["cacheState"] = result.Fetch.Cache is CacheStatus.Hit ? "hit" : "miss",
+            ["cachedAt"] = result.Fetch.CachedAt?.UtcDateTime,
+            ["creditsUsed"] = Credits
+        };
+    }
+
+    private static IEnumerable<KeyValuePair<string, object>> TagsOf(ScrapeResult result)
+    {
+        var page = result.Metadata;
+        var social = page.OpenGraph
+            .Concat(page.Twitter)
+            .Select(tag => KeyValuePair.Create(tag.Key, (object)tag.Value));
+
+        var others = page.Meta
+            .Select(tag => KeyValuePair.Create(tag.Key, tag.Value is [var only] ? only : (object)tag.Value));
+
+        return social.Concat(others);
+    }
+
+    // The page was fetched all the same, so a client reads here that it is an error page
+    private static string? ErrorOf(int status)
+    {
+        if (status < StatusCodes.Status400BadRequest) return null;
+
+        var reason = ReasonPhrases.GetReasonPhrase(status);
+        return reason.Length > 0
+            ? reason
+            : $"HTTP {status}";
+    }
+
+    private static bool IsProxied(FetchRung rung) => rung is FetchRung.ProxyHttp or FetchRung.ProxyBrowser;
+}

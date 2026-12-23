@@ -1,11 +1,11 @@
 // Skeletons while a navigation inside the circuit waits, and Retry after an outage. The script locks and closes the
 // database it is given, which must be a throwaway one that the app behind baseUrl uses.
-//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js PGPASSWORD=flint node tools/qa/s21-recover.js <db> <baseUrl>
+//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js PGPASSWORD=crawlstone node tools/qa/s21-recover.js <db> <baseUrl>
 const { spawn, execFileSync } = require("child_process");
 const { chromium } = require("playwright");
 
 const [db, base] = process.argv.slice(2);
-const psql = (name, sql) => ["-h", "127.0.0.1", "-U", "flint", "-d", name, "-qc", sql];
+const psql = (name, sql) => ["-h", "127.0.0.1", "-U", "crawlstone", "-d", name, "-qc", sql];
 const lock = "begin; lock table mt_doc_requestrecord in access exclusive mode; select pg_sleep(6); commit;";
 
 async function run() {

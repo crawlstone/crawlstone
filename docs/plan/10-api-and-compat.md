@@ -10,8 +10,8 @@ SDK and Firecrawl's v2 come from `research/firecrawl.md` (R-fc); read its §1 (S
 - JSON is camelCase, nulls are omitted, enums are strings. Dictionaries (headers, schema, webhook metadata) keep their
   keys as sent.
 - Every response carries `X-Request-Id`, which is the id of the `RequestRecord`.
-- A failure is one `FlintError` value: `Code`, `Message`, `Details`. `ErrorCatalog` maps each code to a native status
-  and title and to a compat status. No endpoint picks a status itself.
+- A failure is one `CrawlstoneError` value: `Code`, `Message`, `Details`. `ErrorCatalog` maps each code to a native
+  status and title and to a compat status. No endpoint picks a status itself.
 
 ### 1.1 Error catalog
 
@@ -32,13 +32,13 @@ SDK and Firecrawl's v2 come from `research/firecrawl.md` (R-fc); read its §1 (S
 | `rate_limited` | key limit or full queue | 429 + `Retry-After` | 429 + `Retry-After` |
 | `dns_failed`, `connection_failed`, `tls_failed` | the site cannot be reached | 502 | 422, since a retry by the SDK repeats the whole ladder |
 | `llm_unavailable`, `search_unavailable` | not configured, or the provider failed | 503 | 503 with a configured provider, 400 without one |
-| `unavailable` | Flint is stopping and takes no new work; `Retry-After` says when to try again | 503 | 503 |
+| `unavailable` | Crawlstone is stopping and takes no new work; `Retry-After` says when to try again | 503 | 503 |
 | `internal` | a bug | 500 | 500 |
 
 ## 2. Native API, `/api/v1`
 
 Auth: `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Errors: `application/problem+json` with `type`
-(`https://flint/errors/<code>` as an identifier), `title`, `status`, `detail`, `code`, `requestId`, and `errors`
+(`https://crawlstone/errors/<code>` as an identifier), `title`, `status`, `detail`, `code`, `requestId`, and `errors`
 (field to messages) for validation.
 
 | Method and path | Does | Success |
@@ -94,7 +94,7 @@ Lists: `limit` 1 to 200, default 50; answer `{ "items": [], "next": "<cursor>|nu
 {
   "id": "…", "url": "https://example.org/docs", "finalUrl": "https://example.org/docs/", "statusCode": 200,
   "contentType": "text/html", "markdown": "# Docs", "links": [{ "url": "…", "text": "…" }], "images": [{ "url": "…", "alt": "…" }],
-  "screenshot": { "url": "https://flint.local/files/…", "expiresAt": "…" },
+  "screenshot": { "url": "https://crawlstone.local/files/…", "expiresAt": "…" },
   "json": {}, "summary": "…",
   "actions": { "screenshots": [], "scrapes": [], "scripts": [], "pdfs": [] },
   "metadata": { "title": "Docs", "description": "…", "language": "en", "canonicalUrl": "…", "openGraph": {}, "meta": {} },
@@ -146,7 +146,7 @@ public interface IScraper { Task<ScrapeResult> ScrapeAsync(ScrapeRequest request
 
 // Infrastructure
 public sealed record Caller(CallerKind Kind, Guid? KeyId, string Name);   // ApiKey, User, Job
-public sealed class FlintException(FlintError error) : Exception;         // the one exception services throw on purpose
+public sealed class CrawlstoneException(CrawlstoneError error) : Exception;         // the one exception services throw on purpose
 ```
 
 `FormatRequest` is an abstract record with one sealed record per type. A `FormatRequestConverter` reads strings and
@@ -190,10 +190,10 @@ first); queued time counts against the request's timeout.
 | POST `/v2/crawl`; GET, DELETE `/v2/crawl/{id}`; GET `/v2/crawl/{id}/errors`; GET `/v2/crawl/active` | jobs | |
 | POST `/v2/batch/scrape`; GET, DELETE `/v2/batch/scrape/{id}`; GET `/v2/batch/scrape/{id}/errors` | jobs | scrape options are flattened at the top level |
 | GET `/v2/concurrency-check` | browser and scrape slots | `{ success, current, max, concurrency, maxConcurrency }` |
-| GET `/v2/team/credit-usage` | constants | top-level `remaining_credits`, `total_credits_used` and `data.remainingCredits`, `data.planCredits`: 1,000,000,000 as Flint has no credits |
+| GET `/v2/team/credit-usage` | constants | top-level `remaining_credits`, `total_credits_used` and `data.remainingCredits`, `data.planCredits`: 1,000,000,000 as Crawlstone has no credits |
 | GET `/v2/team/queue-status` | job counters | |
 | POST `/v2/parse` | documents | multipart; `30-content.md` §7. In v1 only when the document slice has room, else roadmap. |
-| any other `/v2/*` | | 404 `{ success: false, error: "Flint does not support this endpoint" }` |
+| any other `/v2/*` | | 404 `{ success: false, error: "Crawlstone does not support this endpoint" }` |
 
 ### 5.2 Shapes and defaults
 
@@ -204,10 +204,10 @@ first); queued time counts against the request's timeout.
   `origin`), `formats`, `parsers`, `sources` and `categories` mix strings and objects, `webhook` is a string or an
   object, `waitFor` a number or a selector, `delay` may have a fraction, `enterprise` is anything.
 - **Ignored silently:** `integration`, `origin`, `zeroDataRetention`, `auditMetadata`, `enterprise`, `lockdown`,
-  `threatProtection`, `deduplicateSimilarURLs`. **Answered with a `warning`:** known options Flint does not implement
-  and that change the result (`profile`, `redactPII`, `onlyCleanContent`, crawl `prompt`). **400:** a format Flint
-  does not build (`changeTracking`, `branding`, `audio`, `video`, `product`, `menu`, `question`, `highlights`,
-  `attributes`, `network`, `parse`), named in the message.
+  `threatProtection`, `deduplicateSimilarURLs`. **Answered with a `warning`:** known options Crawlstone does not
+  implement and that change the result (`profile`, `redactPII`, `onlyCleanContent`, crawl `prompt`). **400:** a format
+  Crawlstone does not build (`changeTracking`, `branding`, `audio`, `video`, `product`, `menu`, `question`,
+  `highlights`, `attributes`, `network`, `parse`), named in the message.
 - **Defaults** that differ from the native API: none for scrape. Crawl: `limit` 10,000, `ignoreQueryParameters` false.
   Map: `ignoreQueryParameters` true, `includeSubdomains` true, `limit` 5,000.
 - **`proxy`:** `basic` is `never`, `auto` is `auto`, `enhanced` and `stealth` are `always` when a healthy proxy exists
@@ -225,8 +225,8 @@ first); queued time counts against the request's timeout.
   completedAt, expiresAt, error, warning, next, data[]`. Status words exactly `scraping`, `completed`, `failed`, `cancelled`. `total`
   leaves failed pages out, so `completed == total` at the end. All counts are JSON integers. `data` holds fetched
   pages in the order they were completed, target errors included; pages that could not be fetched appear under `/errors`.
-- **`next`.** Absolute. Built from `Flint:PublicUrl` only when that has the same host as the request, otherwise from
-  the request's own scheme and host after forwarded headers, because the SDK refuses another origin. `?skip=<n>`. A
+- **`next`.** Absolute. Built from `Crawlstone:PublicUrl` only when that has the same host as the request, otherwise
+  from the request's own scheme and host after forwarded headers, because the SDK refuses another origin. `?skip=<n>`. A
   page of data holds at most 100 documents and 10 MB, at least one. `next` is present **only when a further document
   exists now**; the SDK follows it only once the job is done.
 - **Errors.** `{ "success": false, "error": "<sentence>", "code": "<CODE>", "details": [] }` on every path:

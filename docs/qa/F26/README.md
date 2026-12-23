@@ -56,4 +56,4 @@ Filters: the first one moves the table at none of 1440, 1366, 1280 and 1024.
 - `jobs-hover-1440-light`, `job-pages-1024-dark`, `-390-light`
 - `proxies-hover-1440-light`, `proxies-menu-1440-light`
 
-The review added a SOCKS5 proxy and four keys named "QA F26" to the database `flint_f26`.
+The review added a SOCKS5 proxy and four keys named "QA F26" to the database `crawlstone_f26`.

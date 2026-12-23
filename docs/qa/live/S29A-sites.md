@@ -1,4 +1,4 @@
-# Public sites through Flint, 2026-12-22
+# Public sites through Crawlstone, 2026-12-22
 
 From slice S29A: `main` at `1c0610c`, Chrome 158, native scrape with `markdown` and `links`, no cache read, six at once, from a cloud VM
 behind a proxy. `Text` is characters of markdown. What a site answers changes by the hour; the findings are in `ledger/reports/S29A.md`.
@@ -9,7 +9,7 @@ behind a proxy. `Text` is characters of markdown. What a site answers changes by
 | https://www.gnu.org/licenses/gpl-3.0.html | | | 5.1 | | 403 `robots_denied`: robots.txt did not answer within 5 seconds, so the page may not be fetched |
 | https://motherfuckingwebsite.com/ | 200 | http | 0.6 | 3347 | http ok 200 |
 | https://danluu.com/ | 200 | http | 0.6 | 17568 | http ok 200 |
-| https://lite.cnn.com/ | | | 0.8 | | 403 `robots_denied`: The robots.txt of lite.cnn.com asks FlintBot not to fetch this page |
+| https://lite.cnn.com/ | | | 0.8 | | 403 `robots_denied`: The robots.txt of lite.cnn.com asks CrawlstoneBot not to fetch this page |
 | https://news.ycombinator.com/ | 200 | http | 0.7 | 12953 | http ok 200 |
 | https://www.bbc.com/news | 200 | http | 0.5 | 15877 | http ok 200 |
 | https://orf.at/ | 200 | http | 1.5 | 37861 | http ok 200 |
@@ -42,20 +42,20 @@ behind a proxy. `Text` is characters of markdown. What a site answers changes by
 | https://github.com/JasperFx/marten/releases/latest | 200 | http | 0.7 | 8184 | http ok 200 |
 | https://httpbin.org/redirect/3 | 200 | http | 1.5 | 829 | http ok 200 |
 | https://google.com/ | 200 | browser | 2.6 | 630 | http empty 200(Most of the page's text is in its script) browser ok 200 |
-| https://t.co/ | | | 0.2 | | 403 `robots_denied`: The robots.txt of t.co asks FlintBot not to fetch this page |
+| https://t.co/ | | | 0.2 | | 403 `robots_denied`: The robots.txt of t.co asks CrawlstoneBot not to fetch this page |
 | https://httpbin.org/delay/8 | 200 | http | 8.4 | 892 | http ok 200 |
 | https://httpbin.org/drip?duration=6&numbytes=100&delay=1 | 200 | http | 7.6 | 101 | http ok 200 |
-| https://www.zeit.de/index | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.zeit.de asks FlintBot not to fetch this page |
+| https://www.zeit.de/index | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.zeit.de asks CrawlstoneBot not to fetch this page |
 | https://www.bild.de/ | 200 | http | 1.2 | 72528 | http ok 200 |
 | https://www.ikea.com/at/de/ | 200 | http | 4.0 | 38691 | http ok 200 |
 | https://www.amazon.de/ | 200 | http | 1.2 | 372 | http ok 200 |
 | https://geizhals.at/ | 200 | browser | 3.8 | 25909 | http blocked 403(Challenge by Cloudflare) browser ok 200 |
-| https://www.reddit.com/r/dotnet/ | | | 0.2 | | 403 `robots_denied`: The robots.txt of www.reddit.com asks FlintBot not to fetch this page |
+| https://www.reddit.com/r/dotnet/ | | | 0.2 | | 403 `robots_denied`: The robots.txt of www.reddit.com asks CrawlstoneBot not to fetch this page |
 | https://www.indeed.com/ | 403 | browser | 2.2 | 345 | http blocked 401(Refused by Cloudflare) browser blocked 403(Challenge by Cloudflare) |
 | https://www.g2.com/ | 403 | browser | 4.0 | 0 | http blocked 403(Refused by Cloudflare) browser blocked 403(Refused by Cloudflare) |
 | https://stackoverflow.com/questions/11227809 | 403 | browser | 1.9 | 0 | http blocked 403(Challenge by Cloudflare) browser blocked 403(Challenge by Cloudflare) |
 | https://nowsecure.nl/ | 200 | http | 1.5 | 61 | http ok 200 |
-| https://www.linkedin.com/company/microsoft | | | 0.4 | | 403 `robots_denied`: The robots.txt of www.linkedin.com asks FlintBot not to fetch this page |
+| https://www.linkedin.com/company/microsoft | | | 0.4 | | 403 `robots_denied`: The robots.txt of www.linkedin.com asks CrawlstoneBot not to fetch this page |
 | https://weboost.at/ | | | 0.9 | | 502 `tls_failed`: No secure connection to weboost.at: its certificate or TLS setup was refused |
 | https://www.wko.at/ | 200 | http | 1.0 | 9244 | http ok 200 |
 | https://www.herold.at/ | 200 | http | 1.2 | 1933 | http ok 200 |
@@ -107,8 +107,8 @@ behind a proxy. `Text` is characters of markdown. What a site answers changes by
 | https://medium.com/ | 403 | browser | 2.7 | 526 | http blocked 403(Refused by Cloudflare) browser blocked 403(Refused by Cloudflare) |
 | https://www.tripadvisor.com/ | 403 | browser | 5.0 | 0 | http blocked 403(Refused by DataDome) browser blocked 403(Refused by DataDome) |
 | https://www.youtube.com/watch?v=jNQXAC9IVRw | 200 | browser | 6.5 | 4516 | http empty 200(The page is filled by its script) browser ok 200 |
-| https://x.com/jack/status/20 | | | 0.4 | | 403 `robots_denied`: The robots.txt of x.com asks FlintBot not to fetch this page |
-| https://www.instagram.com/instagram/ | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.instagram.com asks FlintBot not to fetch this page |
+| https://x.com/jack/status/20 | | | 0.4 | | 403 `robots_denied`: The robots.txt of x.com asks CrawlstoneBot not to fetch this page |
+| https://www.instagram.com/instagram/ | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.instagram.com asks CrawlstoneBot not to fetch this page |
 | https://nextjs.org/docs | 200 | http | 0.6 | 3888 | http ok 200 |
 | https://vercel.com/ | 200 | http | 0.5 | 2504 | http ok 200 |
 | https://www.shopify.com/ | 200 | http | 0.6 | 8395 | http ok 200 |
@@ -120,7 +120,7 @@ behind a proxy. `Text` is characters of markdown. What a site answers changes by
 | https://www.walmart.com/ | 200 | http | 0.9 | 4744 | http ok 200 |
 | https://www.doctolib.de/ | 403 | browser | 3.0 | 220 | http blocked 403(Challenge by Cloudflare) browser blocked 403(Challenge by Cloudflare) |
 | https://www.immobilienscout24.at/ | 200 | http | 0.9 | 18248 | http ok 200 |
-| https://www.trustpilot.com/review/www.amazon.de | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.trustpilot.com asks FlintBot not to fetch this page |
+| https://www.trustpilot.com/review/www.amazon.de | | | 0.3 | | 403 `robots_denied`: The robots.txt of www.trustpilot.com asks CrawlstoneBot not to fetch this page |
 | https://www.producthunt.com/ | 403 | browser | 2.3 | 275 | http blocked 403(Challenge by Cloudflare) browser blocked 403(Challenge by Cloudflare) |
 | https://www.kleinanzeigen.de/ | 200 | http | 1.0 | 13879 | http ok 200 |
 | https://chocolatey.org/ | 200 | http | 0.4 | 11146 | http ok 200 |

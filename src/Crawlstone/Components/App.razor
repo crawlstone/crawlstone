@@ -1,0 +1,30 @@
+@* The host page, rendered once on the server; Routes and the head's outlet run in the circuit alone, not prerendered *@
+@using Crawlstone.Components.Shell.Connection
+<!DOCTYPE html>
+<html lang="en" data-theme="@Theme.DataTheme">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="preload" href="fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="@Assets["css/crawlstone.css"]" />
+    <link rel="stylesheet" href="@Assets["Crawlstone.styles.css"]" />
+    <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="Interactive" />
+    @* Named until the circuit does: the first title of the document counts, so it stands after the outlet *@
+    <title>Crawlstone</title>
+</head>
+
+<body>
+    <Routes @rendermode="Interactive" Theme="Theme" />
+    <ReconnectBanner />
+    @* Before the circuit, so no press goes twice while it starts either *@
+    <script type="module" src="@Assets["js/presses.js"]"></script>
+    <script type="module" src="@Assets["js/filters.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

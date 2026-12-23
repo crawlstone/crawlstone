@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The test suite with the way out to the internet cut, while Postgres and Docker stay reachable (70 §10.1).
 #   tools/qa/offline-suite.sh                             builds, then runs both test projects
-#   tools/qa/offline-suite.sh -class 'Flint.Tests.X.*'    builds, then Flint.Tests with xUnit's own arguments
+#   tools/qa/offline-suite.sh -class 'Crawlstone.Tests.X.*'    builds, then Crawlstone.Tests with xUnit's own arguments
 # Needs Linux, root, iptables and setpriv, and the packages restored or a network to restore them: the build runs
 # before the cut. The tests run under a group of their own, and the firewall refuses that group everything but
 # loopback: DNS and the loopback ports that lead out (the proxy, SearXNG) are refused too. Nothing else on the
-# machine is touched, and the rules go when the script ends. A killed run leaves a chain FLINT_OFFLINE_<pid>.
-# For the gate: flock -o /tmp/flint-suite.lock tools/qa/offline-suite.sh
+# machine is touched, and the rules go when the script ends. A killed run leaves a chain CRAWLSTONE_OFFLINE_<pid>.
+# For the gate: flock -o /tmp/crawlstone-suite.lock tools/qa/offline-suite.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
@@ -20,10 +20,10 @@ for proxy in "${HTTPS_PROXY:-}" "${https_proxy:-}" "${HTTP_PROXY:-}" "${http_pro
   fi
 done
 
-dotnet build Flint.slnx -v q -clp:ErrorsOnly
+dotnet build Crawlstone.slnx -v q -clp:ErrorsOnly
 
 group=$((61000 + $$ % 1000))
-chain=FLINT_OFFLINE_$$
+chain=CRAWLSTONE_OFFLINE_$$
 
 remove() {
   for tables in iptables ip6tables; do
@@ -49,7 +49,7 @@ for tables in iptables ip6tables; do
 done
 
 cut() {
-  env -u HTTPS_PROXY -u https_proxy -u HTTP_PROXY -u http_proxy -u ALL_PROXY -u all_proxy -u FLINT_LIVE \
+  env -u HTTPS_PROXY -u https_proxy -u HTTP_PROXY -u http_proxy -u ALL_PROXY -u all_proxy -u CRAWLSTONE_LIVE \
     setpriv --regid="$group" --clear-groups -- "$@"
 }
 
@@ -66,9 +66,9 @@ cut docker version --format 'offline-suite: the way out is cut, Docker {{.Server
 
 status=0
 if (($#)); then
-  cut src/Flint.Tests/bin/Debug/net11.0/Flint.Tests "$@" || status=$?
+  cut src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests "$@" || status=$?
 else
-  for project in Flint.Tests Flint.Tests.SdkFloor; do
+  for project in Crawlstone.Tests Crawlstone.Tests.SdkFloor; do
     cut "src/$project/bin/Debug/net11.0/$project" || status=$?
   done
 fi

@@ -1,6 +1,6 @@
-# Working on Flint
+# Working on Crawlstone
 
-Flint is weboost's self-hosted replacement for Firecrawl: one ASP.NET Core host on Marten, Wolverine and Blazor
+Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on Marten, Wolverine and Blazor
 (interactive server). This file is the map. Find your task, read what it points at, follow the rules. If you had to
 dig for something, add it here.
 
@@ -16,7 +16,7 @@ dig for something, add it here.
 | Write production C# | skill `csharp-code-structure` |
 | Write or change tests | skills `event-sourced-dotnet-integration-tests`, `csharp-test-formatting`, `test-data-catalog` |
 | Test a page or component | skill `blazor-bunit-page-tests` |
-| Build anything a person sees | `docs/ui-rules.md`, then `src/Flint/Components/Ui/` |
+| Build anything a person sees | `docs/ui-rules.md`, then `src/Crawlstone/Components/Ui/` |
 | Commit | skill `git-commit` |
 
 The skills come from the `maxi10022` marketplace in `.claude/settings.json`. Where a session didn't install them, read
@@ -35,13 +35,13 @@ they apply. This file wins on conflict; name the conflict in your report.
 
 ```bash
 dotnet build -v q -clp:ErrorsOnly
-dotnet test --solution Flint.slnx
-dotnet format Flint.slnx --verify-no-changes
+dotnet test --solution Crawlstone.slnx
+dotnet format Crawlstone.slnx --verify-no-changes
 ```
 
 - Warnings are errors. All three pass before a commit.
-- One class: `src/Flint.Tests/bin/Debug/net11.0/Flint.Tests -class 'Flint.Tests.Features.Status.*'` after a build
-  (xUnit's own filters, `-method` for a method).
+- One class: `src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests -class 'Crawlstone.Tests.Features.Status.*'` after
+  a build (xUnit's own filters, `-method` for a method).
 - Host tests need the Docker daemon. `scripts/dev-services.sh` starts it, with Postgres and SearXNG for the app. A
   session started in this folder runs it in the background (log: `.context/dev-services.log`); in any other session
   run it yourself.
@@ -49,18 +49,19 @@ dotnet format Flint.slnx --verify-no-changes
 ## Where things go
 
 ```
-src/Flint/Program.cs          calls AddFeatures() (Features/FeatureRegistration.cs), at most 15 lines
-src/Flint/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
-src/Flint/Infrastructure/     what all features share, a folder per concern
-src/Flint/Components/Ui/      the design system, no app logic
-src/Flint/Components/Shell/   the dashboard's frame: layout, navigation, theme
-src/Flint/wwwroot/css/        tokens.css holds the only raw colors and sizes
-src/Flint.Tests/              mirrors src/Flint; Testing/ and Support/ folders hold what tests share
-deploy/, scripts/             container settings, scripts
+src/Crawlstone/Program.cs          calls AddFeatures() (Features/FeatureRegistration.cs), at most 15 lines
+src/Crawlstone/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
+src/Crawlstone/Infrastructure/     what all features share, a folder per concern
+src/Crawlstone/Components/Ui/      the design system, no app logic
+src/Crawlstone/Components/Shell/   the dashboard's frame: layout, navigation, theme
+src/Crawlstone/wwwroot/css/        tokens.css holds the only raw colors and sizes
+src/Crawlstone.Tests/              mirrors src/Crawlstone; Testing/ and Support/ folders hold what tests share
+deploy/, scripts/                  container settings, scripts
 ```
 
 The component gallery is `/dev/ui` (Development only); `tools/qa/shots.js` and `tools/qa/keys.js` shoot and
-keyboard-check it and the shell against a running app (`tools/qa/serve.sh <port> <database>`; each file's head says how).
+keyboard-check it and the shell against a running app (`tools/qa/serve.sh <port> <database>`; each file's head says
+how).
 
 **A new feature** adds `Features/<Feature>/<Feature>Registration.cs` with `Add<Feature>()` in an `extension` block and
 one line in `Features/FeatureRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
@@ -83,7 +84,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
   the build otherwise.
 - **C#.** File-scoped namespaces that equal the folder, one top-level type per file, records for values, guards first,
   `extension` blocks instead of `this` parameters, `is null`, 120 columns. A comment is one line that says why.
-- **Telemetry.** A feature's `ActivitySource` and `Meter` are named `Flint.<Feature>`; the exporter picks them up.
+- **Telemetry.** A feature's `ActivitySource` and `Meter` are named `Crawlstone.<Feature>`; the exporter picks them up.
   Never log a secret, a key or a connection string.
 - **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant, validated
   on start. A new one also gets its line in `.env.example`.
@@ -109,15 +110,15 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 
 | You change | Read |
 |---|---|
-| a page or a component, wherever it is | `src/Flint/Components/CLAUDE.md` |
-| the host, Marten documents and indexes, audit entries | `src/Flint/Infrastructure/CLAUDE.md` |
-| fetching, Chrome, actions | `src/Flint/Features/Fetching/CLAUDE.md` |
-| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Flint/Features/Proxies/CLAUDE.md` |
-| HTML to markdown, PDF, Word | `src/Flint/Features/Content/CLAUDE.md` |
-| jobs, crawls, webhooks | `src/Flint/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
-| `/v2` and its contract tests | `src/Flint/Features/Compat/CLAUDE.md` |
+| a page or a component, wherever it is | `src/Crawlstone/Components/CLAUDE.md` |
+| the host, Marten documents and indexes, audit entries | `src/Crawlstone/Infrastructure/CLAUDE.md` |
+| fetching, Chrome, actions | `src/Crawlstone/Features/Fetching/CLAUDE.md` |
+| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone/Features/Proxies/CLAUDE.md` |
+| HTML to markdown, PDF, Word | `src/Crawlstone/Features/Content/CLAUDE.md` |
+| jobs, crawls, webhooks | `src/Crawlstone/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
+| `/v2` and its contract tests | `src/Crawlstone/Features/Compat/CLAUDE.md` |
 | search, the language model, settings, the playground | `CLAUDE.md` in `Searching`, `Extraction`, `Settings`, `Playground` |
-| tests | `src/Flint.Tests/CLAUDE.md` |
+| tests | `src/Crawlstone.Tests/CLAUDE.md` |
 
 **A new trap** goes into the file of its feature, here only when every session needs it. These hold everywhere:
 
@@ -132,7 +133,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 - Nothing sends a request to a user's URL with an `HttpClient` of its own: pages go through `IPageFetcher`, which checks
   every address it dials. In a test the host resolves only the names of its test site: take `Site.NewHost()`.
 - A changed `/api/v1` contract fails `OpenApiTests`: run it with `ACCEPT_SNAPSHOTS=1`, read the diff of
-  `src/Flint.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
+  `src/Crawlstone.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
 - Browser tests need a Chrome: `CHROME_PATH`, or the VM's `/opt/pw-browsers/chromium`. A page there that fetches a
   refused address with `no-cors` sees an opaque answer, the gateway's own 403, not an error.
 - PostgreSQL refuses U+0000 in jsonb. The text of a page and its metadata lose it in `ContentReader` and `MetadataText`;
@@ -143,6 +144,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
   drops a "second" message for the same thing loses the next one: `RunningPages` lets it wait instead.
 - Wolverine binds a query to a `[FromQuery]` record only through its constructor: `init` properties don't compile.
 - Whatever has an end of its own (`ExpiresAt`) is deleted by the sweep: index the moment and register
-  `services.AddRetention<T>(...)` beside it, or `RetentionTests` fails. Never delete it with a `DeleteWhere` of your own.
+  `services.AddRetention<T>(...)` beside it, or `RetentionTests` fails. Never delete it with a `DeleteWhere` of your
+  own.
 - No span, metric or log names a site. `SpanRedaction` and `MetricTags` see to it for every library: a new meter that
   tags hosts needs its row in `MetricTags`, and a log message takes an id, never a URL or a host.

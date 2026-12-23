@@ -1,6 +1,7 @@
 // The webhook signing secret: none that can be read (spoil the stored value, then start the app), its rotate dialog, events that wait for it, and "changed it after you".
 // It rotates the secret of the database.
-//   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-secret.js <id of a job with a webhook>   (app on 5110, database flint_s1)
+//   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-secret.js <id of a job with a webhook>
+//   (app on 5110, database crawlstone_s1)
 const q = require("./s28g-lib.js");
 const out = "docs/qa/S28G";
 const job = process.argv[2];

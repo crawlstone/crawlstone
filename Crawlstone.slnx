@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Crawlstone/Crawlstone.csproj" />
+  <Project Path="src/Crawlstone.Tests/Crawlstone.Tests.csproj" />
+  <Project Path="src/Crawlstone.Tests.SdkFloor/Crawlstone.Tests.SdkFloor.csproj" />
+</Solution>

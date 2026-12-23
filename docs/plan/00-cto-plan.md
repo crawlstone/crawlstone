@@ -1,9 +1,9 @@
 # 00 CTO plan
 
-The plan of record for Flint v1. `docs/request.md` (the owner's brief) wins over it; `ledger/decisions.md` records every
-deviation and wins over the plan where newer. Lead-dev plans 10 to 80 hold the contracts builders follow. Research with
-sources sits in `docs/plan/research/` (`firecrawl.md`, `stack.md`, `engine.md`); a plan cites it as R-fc, R-stack and
-R-engine. Decisions of this plan carry an id, P1 to P20 (§10).
+The plan of record for Crawlstone v1. `docs/request.md` (the owner's brief) wins over it; `ledger/decisions.md` records
+every deviation and wins over the plan where newer. Lead-dev plans 10 to 80 hold the contracts builders follow. Research
+with sources sits in `docs/plan/research/` (`firecrawl.md`, `stack.md`, `engine.md`); a plan cites it as R-fc, R-stack
+and R-engine. Decisions of this plan carry an id, P1 to P20 (§10).
 
 ## 1. Goals
 
@@ -25,9 +25,10 @@ R-engine. Decisions of this plan carry an id, P1 to P20 (§10).
 > **The code differs:** The host is built; `docs/bootstrap.md` no longer describes a skeleton. The map has a feature
 > of its own, `Features/Mapping`.
 
-One web host, `src/Flint` (.NET 11, C# 14), with vertical slices in `Features/<Feature>/`, each registered by its own
-`Add<Feature>()`. Tests in `src/Flint.Tests`. The skeleton exists: `docs/bootstrap.md` says what, and the repository's
-`CLAUDE.md` holds the house rules. Where a name in this plan differs from the skeleton's, the skeleton wins.
+One web host, `src/Crawlstone` (.NET 11, C# 14), with vertical slices in `Features/<Feature>/`, each registered by its
+own `Add<Feature>()`. Tests in `src/Crawlstone.Tests`. The skeleton exists: `docs/bootstrap.md` says what, and the
+repository's `CLAUDE.md` holds the house rules. Where a name in this plan differs from the skeleton's, the skeleton
+wins.
 
 ```
  API caller ──► /v2/* compat facade ─┐                          ┌─► Http rung ─────────────► direct or proxy
@@ -80,7 +81,7 @@ Marten 9 with Guid streams (v7 ids from `TimeProvider`), quick append, event met
 | `RequestRecord` (request log) | document, retention 30 days | high volume, no history worth keeping |
 | `CachedPage`, `RobotsEntry`, `SitemapEntry`, `HostProfile`, `ProxyHealth`, `ApiKeyUsage` | documents | disposable state |
 | `WebhookDelivery` | document | delivery log of a job |
-| Page bodies, job results, screenshots, PDFs | table `flint_blobs` (bytea, brotli where textual, `expires_at`) | binary content in jsonb bloats by a third and rewrites on every update (P5) |
+| Page bodies, job results, screenshots, PDFs | table `crawlstone_blobs` (bytea, brotli where textual, `expires_at`) | binary content in jsonb bloats by a third and rewrites on every update (P5) |
 | Data Protection keys | documents through an `IXmlRepository` | one backup holds the keys and what they protect |
 
 Secrets never enter an event in clear. `SettingChanged` and proxy events hold Data Protection ciphertext and the audit
@@ -118,14 +119,14 @@ which rung a host needed, so the next request starts there. Every attempt is rec
 - **Server-side requests are the main risk.** Every outgoing connection of the engine, webhooks included, passes the
   `AddressGuard`: DNS is resolved once, private, loopback, link-local, multicast, unique-local, CGNAT, metadata and
   mapped addresses are refused, and the connection goes to the address that was checked. Redirects are followed by hand
-  and checked again. Chrome has no direct network path: it talks only to Flint's in-process **egress gateway**, which
-  applies the same guard to every subresource, redirect and WebSocket (P7).
-- **API keys.** `flint_` + 43 base62 characters (32 random bytes) + 6 characters checksum. Stored: SHA-256, the last
-  four characters, name. Shown once. Rotation keeps the old key valid for 24 h by default. The compat facade takes the
-  same key as `Authorization: Bearer`; the native API also takes `X-Api-Key`.
+  and checked again. Chrome has no direct network path: it talks only to Crawlstone's in-process **egress gateway**,
+  which applies the same guard to every subresource, redirect and WebSocket (P7).
+- **API keys.** `crawlstone_` + 43 base62 characters (32 random bytes) + 6 characters checksum. Stored: SHA-256, the
+  last four characters, name. Shown once. Rotation keeps the old key valid for 24 h by default. The compat facade takes
+  the same key as `Authorization: Bearer`; the native API also takes `X-Api-Key`.
 - **Dashboard.** OIDC code flow with PKCE against Authentik, HttpOnly cookie. Access needs the group named in
-  `Flint:Authentik:RequiredGroup` (default `flint-admins`); a user without it sees the no-permission page. The circuit
-  re-checks the session's end every 5 minutes. One role in v1: whoever has access may do everything (P8).
+  `Crawlstone:Authentik:RequiredGroup` (default `crawlstone-admins`); a user without it sees the no-permission page. The
+  circuit re-checks the session's end every 5 minutes. One role in v1: whoever has access may do everything (P8).
 - **Scheme separation.** API policies name the key scheme, dashboard policies the cookie scheme. Neither accepts the
   other. Cookie-signed mutations need antiforgery.
 - **Secrets** (proxy passwords, search and LLM keys, webhook secret) are encrypted with Data Protection, keys in
@@ -155,7 +156,7 @@ appsettings.json  <  environment (__) and .env  <  dashboard overrides (Marten)
 ## 9. Observability
 
 OpenTelemetry traces, metrics and logs over OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. A feature's
-`ActivitySource` and `Meter` are named `Flint.<Feature>`. Spans per scrape, rung, extraction, search and job page.
+`ActivitySource` and `Meter` are named `Crawlstone.<Feature>`. Spans per scrape, rung, extraction, search and job page.
 Metrics: requests by outcome and rung, ladder escalations by reason, browser pages in use, queue depth, cache hits,
 proxy health. `/health/live` and `/health/ready` (Postgres). Details: `80-ops.md` §5.
 
@@ -228,4 +229,4 @@ All of these hold, each with evidence in `docs/plan/HANDOVER.md`:
 6. `docker compose up` in a clean checkout serves the dashboard, scrapes a JS page and searches through SearXNG.
 7. The live smoke ran against real public sites and its report names what failed and why.
 8. Every review finding is fixed or has a ruling. Every owner call is listed with its default.
-9. `docs/plan/HANDOVER.md` holds the release checklist and the steps to point Outreach at Flint.
+9. `docs/plan/HANDOVER.md` holds the release checklist and the steps to point Outreach at Crawlstone.

@@ -4,7 +4,7 @@
 #   ledger/tools/remote.sh status <slice>...      per slice: no branch|building|handed back|landed, last push
 #   ledger/tools/remote.sh wait <slice>...        returns when one is handed back or landed, or after 110 minutes; run it in the
 #                                                 background, it wakes you
-#   ledger/tools/remote.sh open <slice> <slot>    ../flint-<slice> on the pushed branch, and the slot's database; from
+#   ledger/tools/remote.sh open <slice> <slot>  ../crawlstone-<slice> on the pushed branch, and the slot's database; from
 #                                                 here on slice.sh check, land and close work as for a local slice
 #
 # The git proxy refuses to delete a branch of origin (403): leave it, owner-calls.md lists them.
@@ -44,9 +44,9 @@ case $command in
   open)
     slice=$1 slot=$2
     git fetch -q origin "+refs/heads/slice/$slice:refs/remotes/origin/slice/$slice"
-    git worktree add -q --no-track -b "slice/$slice" "../flint-$slice" "origin/slice/$slice"
-    docker compose -p flint exec -T postgres psql -q -U flint -d postgres \
-      -c "drop database if exists flint_s$slot with (force)" -c "create database flint_s$slot"
-    echo "../flint-$slice on slice/$slice, database flint_s$slot, ports 51${slot}0-51${slot}9" ;;
+    git worktree add -q --no-track -b "slice/$slice" "../crawlstone-$slice" "origin/slice/$slice"
+    docker compose -p crawlstone exec -T postgres psql -q -U crawlstone -d postgres \
+      -c "drop database if exists crawlstone_s$slot with (force)" -c "create database crawlstone_s$slot"
+    echo "../crawlstone-$slice on slice/$slice, database crawlstone_s$slot, ports 51${slot}0-51${slot}9" ;;
   *) sed -n '2,12p' "$0"; exit 64 ;;
 esac

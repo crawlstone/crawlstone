@@ -1,6 +1,6 @@
 # F34, UX look: PASS
 
-Chromium 1440 px, app on 5120 (`flint_s2`), delay each way through a proxy. Only the three flows the slice changed,
+Chromium 1440 px, app on 5120 (`crawlstone_s2`), delay each way through a proxy. Only the three flows the slice changed,
 a keyboard pass and axe on `/settings` and `/api-keys`. The rest of `docs/ui-rules.md`'s checklist is not checked.
 
 ## Flows (`tools/qa/f34.js` and probes of my own)
@@ -33,7 +33,7 @@ No high or medium.
 - **L2, low, the builder's owner call.** A save still takes the focus back from a button of its own row. Read in
   `ledger/reports/F34.md`, not tried.
 
-The probes left a fake Brave key in `flint_s2`.
+The probes left a fake Brave key in `crawlstone_s2`.
 
 ## Shots
 

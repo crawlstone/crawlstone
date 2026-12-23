@@ -1,7 +1,7 @@
 # 70 Testing
 
 How every slice proves itself. The skills `csharp-test-formatting`, `event-sourced-dotnet-integration-tests`,
-`blazor-bunit-page-tests` and `test-data-catalog` hold in full; this plan adds what is special about Flint.
+`blazor-bunit-page-tests` and `test-data-catalog` hold in full; this plan adds what is special about Crawlstone.
 
 ## 1. Layers
 
@@ -13,7 +13,7 @@ How every slice proves itself. The skills `csharp-test-formatting`, `event-sourc
 | Page (bUnit) | every dashboard page and state | always |
 | Contract | compat endpoints driven by the real `firecrawl-sdk` | always |
 | Proxy | rungs through a real proxy container, `gogost/gost:3.3.3` (HTTP and SOCKS5 with a password, one log line per connection) | always; Docker is there anyway |
-| `Live` | public sites, SearXNG container | only when named: trait `Category=Live`, skipped unless `FLINT_LIVE=1` |
+| `Live` | public sites, SearXNG container | only when named: trait `Category=Live`, skipped unless `CRAWLSTONE_LIVE=1` |
 
 No test of the plain run reaches the internet. A guard in the fixture enforces it: the test host's resolver knows only
 the test site's names and fails every other lookup.
@@ -52,7 +52,7 @@ far apart. All fixture pages are written for this project. No copied third-party
 
 ## 4. Naming and shape
 
-Folders mirror production: `src/Flint.Tests/Features/<Feature>/`. Shared parts in
+Folders mirror production: `src/Crawlstone.Tests/Features/<Feature>/`. Shared parts in
 `Testing/{Bases,Fixtures,Data,Assertions,Site}`. Names `Given_<state>_<outcome>`. Theories for tables such as the
 error catalog, the ladder and private address ranges.
 
@@ -61,10 +61,10 @@ writes `actual.md` beside it on a difference (ignored by Git). Expected files ch
 
 ## 5. Contract tests with the real SDK
 
-- `Flint.Tests` references the latest `firecrawl-sdk`. A sibling project `src/Flint.Tests.SdkFloor` references release
-  1.0.0 and compiles the **same linked test files** (`src/Flint.Tests/Contract/*.cs`), since one project cannot hold
-  two versions of a package. Both pin exact versions. The release Outreach uses is not visible from here (its old
-  repository is off limits), so floor and latest bracket it; the owner can add it with one line
+- `Crawlstone.Tests` references the latest `firecrawl-sdk`. A sibling project `src/Crawlstone.Tests.SdkFloor` references
+  release 1.0.0 and compiles the **same linked test files** (`src/Crawlstone.Tests/Contract/*.cs`), since one project
+  cannot hold two versions of a package. Both pin exact versions. The release Outreach uses is not visible from here
+  (its old repository is off limits), so floor and latest bracket it; the owner can add it with one line
   (`ledger/owner-calls.md`).
 - The client gets the Alba host's `HttpClient` and `apiUrl` `http://localhost`.
 - Covered: scrape with every supported format, options that change the request, search with and without scraping, map
@@ -98,7 +98,7 @@ slice of each milestone runs the suite twice, once with the network cut (§10.1)
 ## 9. Speed
 
 The plain run takes 10 to 17 minutes on 4 cores (owner call 50) and 4.5 GB at its peak. Browser tests share one Chrome and run in one collection. Two builders
-never run the full suite at once (`flock -o /tmp/flint-suite.lock`).
+never run the full suite at once (`flock -o /tmp/crawlstone-suite.lock`).
 
 ## 10. Acceptance checks
 

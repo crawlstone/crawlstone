@@ -1,0 +1,13 @@
+@using Crawlstone.Infrastructure.Authentication
+@using Microsoft.Extensions.Options
+@inject IOptions<AuthentikOptions> Authentik
+
+<Document Title="No access"
+          Text="@($"Your account isn't in the Authentik group {Authentik.Value.RequiredGroup}. Ask an administrator to add you.")">
+    <Action>
+        <form method="post" action="@AnonymousRoutes.SignOut">
+            <AntiforgeryToken />
+            <Button Type="ButtonType.Submit" Variant="ButtonVariant.Outline">Sign out</Button>
+        </form>
+    </Action>
+</Document>

@@ -1,6 +1,6 @@
 # S28, first part: the memory of the suite
 
-Measured on `97f0e2cf` in `/home/user/flint-S28mem`, slot 2, 2026-12-23. Nothing is fixed or committed. The probe, the trial fixes and two
+Measured on `97f0e2cf` in `/home/user/crawlstone-S28mem`, slot 2, 2026-12-23. Nothing is fixed or committed. The probe, the trial fixes and two
 prototypes are in `S28-memory.patch` beside this file (also uncommitted in that worktree).
 
 ## Verdict: (b), the tests keep it. No leak found in production
@@ -20,7 +20,7 @@ the cause, since what stays survives a forced, compacting full GC.
 
 ### Hosts alive after their end
 
-Each row is one process, `-namespace 'Flint.Tests.<ns>*'`, `DOTNET_GCHeapHardLimit` 3 GB. Heap in MB after three forced compacting GCs at the
+Each row is one process, `-namespace 'Crawlstone.Tests.<ns>*'`, `DOTNET_GCHeapHardLimit` 3 GB. Heap in MB after three forced compacting GCs at the
 end of the run, once every fixture is disposed. "Limiter" replaces `app.UseRateLimiter()` by a small middleware of our own. "Hosts" counts
 every `IHost` built, the test sites included (a weak reference per `HostBuilt` event).
 
@@ -80,7 +80,7 @@ a host, plus the 3 GB peak. That sum is an inference; I did not run the whole su
 
 ## The root chains (`dotnet-dump`, `gcroot`)
 
-**Cause 1.** `UseRateLimiter()` at `src/Flint/Infrastructure/Http/HttpRegistration.cs:43`. The constructor of ASP.NET's
+**Cause 1.** `UseRateLimiter()` at `src/Crawlstone/Infrastructure/Http/HttpRegistration.cs:43`. The constructor of ASP.NET's
 `RateLimitingMiddleware` always creates an endpoint limiter, whether or not there is a policy, and never disposes it (decompiled from the 11.0
 shared framework). Its heartbeat ticks every 100 ms for good:
 
@@ -93,19 +93,19 @@ TimerQueue > TimerQueueTimer > RateLimiting.TimerAwaitable > state machine of De
 11 such timers at the end of Settings, 37 at the end of Infrastructure. Cutting the `AsyncLocal` should not be enough: the limiter's partitioner is a method of the
 middleware, which holds the pipeline.
 
-**Cause 2.** `src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs:52`, with `OTEL_EXPORTER_OTLP_ENDPOINT` set at `:79`.
+**Cause 2.** `src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs:52`, with `OTEL_EXPORTER_OTLP_ENDPOINT` set at `:79`.
 `WebApplicationFactory.CreateHost` builds the host, then starts it; when the start throws, nobody has the host and nobody disposes it. Its
 exporter threads and its `MeterProvider` live on, and a `MeterProvider` listens to every meter of the process whose name fits. Two more failed
 starts leak a host without an exporter, some 8 MB each: `Infrastructure/DataProtection/KeyRotationTests.cs`
 (`Given_A_New_Certificate_Without_The_Old_One...`, through `CertifiedHosts.cs:15`) and `Features/Settings/StoredSettingsTests.cs:223`
 (through `SettingsFixture.cs:37`).
 
-**Cause 3.** `src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs:65-66`; also `DocumentReadingTests.cs:258`. The dump at the
+**Cause 3.** `src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs:65-66`; also `DocumentReadingTests.cs:258`. The dump at the
 peak holds two strings of 440 MB and a `char[]` of 537 MB.
 
 ## Is there a leak in production?
 
-None found. One Flint (Development, server GC, slot 2) under six equal rounds, each 400 scrapes over 8 hosts, 16 screenshots in Chrome, a crawl of 150
+None found. One Crawlstone (Development, server GC, slot 2) under six equal rounds, each 400 scrapes over 8 hosts, 16 screenshots in Chrome, a crawl of 150
 pages and 40 dashboard circuits (8 pages, 5 times). Live heap by `dotnet-gcdump`, which collects first:
 
 | | start | round 1 | 2 | 3 | 4 | 5 | 6 |
@@ -114,10 +114,10 @@ pages and 40 dashboard circuits (8 pages, 5 times). Live heap by `dotnet-gcdump`
 | objects, thousands | 247 | 302 | 302 | 302 | 302 | 302 | 302 |
 | RSS, MB | 450 | 580 | 566 | 562 | 569 | 571 | 561 |
 
-Every request answered 200 and the crawl was complete. Between round 1 and 6 no type of Flint's grew; the largest growth was 138 strings.
+Every request answered 200 and the crawl was complete. Between round 1 and 6 no type of Crawlstone's grew; the largest growth was 138 strings.
 
 - Cause 1 exists in production once per process: one timer of 100 ms, for the life of the process. Not a leak.
-- Cause 2 does not exist there: `FlintStart.RunHostAsync` disposes an app that did not start.
+- Cause 2 does not exist there: `CrawlstoneStart.RunHostAsync` disposes an app that did not start.
 - With an OTLP endpoint one host holds 95 metrics, some 17 MB, and stayed at 59 MB live over two rounds.
 
 ## Recommended fix, smallest first
@@ -138,11 +138,11 @@ the whole heap; I ran it only by itself. For cause 2 the same assertion on a hos
 
 ## Paths a fix would touch
 
-- `src/Flint/Infrastructure/Http/HttpRegistration.cs`, `src/Flint/Features/ApiKeys/` (`ApiKeysRegistration.cs:36`, `RequestLimiting.cs`, a middleware)
-- `src/Flint.Tests/Infrastructure/Hosting/WrongSettingTests.cs`, a `FailingStartFactory` and `EndedHostTests` beside it
-- `src/Flint.Tests/Infrastructure/DataProtection/Support/CertifiedHosts.cs`, `src/Flint.Tests/Features/Settings/Support/SettingsFixture.cs`
-- `src/Flint.Tests/Features/Content/Documents/Support/HostileDocuments.cs`, `WordPackage.cs`, `Documents/DocumentReadingTests.cs`
-- a trap line in `src/Flint.Tests/CLAUDE.md`
+- `src/Crawlstone/Infrastructure/Http/HttpRegistration.cs`, `src/Crawlstone/Features/ApiKeys/` (`ApiKeysRegistration.cs:36`, `RequestLimiting.cs`, a middleware)
+- `src/Crawlstone.Tests/Infrastructure/Hosting/WrongSettingTests.cs`, a `FailingStartFactory` and `EndedHostTests` beside it
+- `src/Crawlstone.Tests/Infrastructure/DataProtection/Support/CertifiedHosts.cs`, `src/Crawlstone.Tests/Features/Settings/Support/SettingsFixture.cs`
+- `src/Crawlstone.Tests/Features/Content/Documents/Support/HostileDocuments.cs`, `WordPackage.cs`, `Documents/DocumentReadingTests.cs`
+- a trap line in `src/Crawlstone.Tests/CLAUDE.md`
 
 ## Still uncertain
 
@@ -159,10 +159,10 @@ the whole heap; I ran it only by itself. For cause 2 the same assertion on a hos
 ## How to repeat
 
 ```bash
-cd /home/user/flint-S28mem && git apply ledger/reports/S28-memory.patch   # on a clean checkout
-dotnet build src/Flint.Tests -v q -clp:ErrorsOnly
+cd /home/user/crawlstone-S28mem && git apply ledger/reports/S28-memory.patch   # on a clean checkout
+dotnet build src/Crawlstone.Tests -v q -clp:ErrorsOnly
 S28_PROBE=/tmp/x.probe S28_GC=1 S28_EVERY=10 S28_FIX=rl,start,enddispose,pack DOTNET_GCHeapHardLimit=0xC0000000 \
-  CHROME_PATH=/opt/pw-browsers/chromium src/Flint.Tests/bin/Debug/net11.0/Flint.Tests -namespace 'Flint.Tests.Infrastructure*'
+  CHROME_PATH=/opt/pw-browsers/chromium src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests -namespace 'Crawlstone.Tests.Infrastructure*'
 ```
 
 `/tmp/x.probe` gets the samples and `/tmp/x.probe.hosts` each host with the test that started it. `S28_FIX` takes `rl` (limiter), `start` (failed starts of

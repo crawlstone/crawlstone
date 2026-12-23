@@ -1,0 +1,37 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using Crawlstone.Components.Ui.Primitives;
+
+namespace Crawlstone.Components.Ui.Forms;
+
+/// <summary>A text field for several lines that grows with its content, like an Input in every other respect.</summary>
+public partial class Textarea
+{
+    private ElementReference _control;
+
+    /// <summary>An example of the expected text, never a replacement for a label.</summary>
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>The lines the field shows at least, before it grows with its content.</summary>
+    [Parameter]
+    public int? Rows { get; set; }
+
+    // Growing with the content ignores rows, so the stylesheet turns them into the minimum height instead
+    private string? RowsStyle =>
+        Rows is { } rows
+            ? $"--textarea-rows: {rows.ToString(CultureInfo.InvariantCulture)}"
+            : null;
+
+    /// <summary>
+    /// Moves focus to the field, as a form does to its first error on submit; before the field's first render it does
+    /// nothing, so a page calls it once the render that shows the field is done.
+    /// </summary>
+    public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
+
+    // For a focus that a script moves
+    internal ElementReference Element => _control;
+}

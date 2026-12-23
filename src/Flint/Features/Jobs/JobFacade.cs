@@ -1,8 +1,0 @@
-namespace Flint.Features.Jobs;
-
-/// <summary>The API a job was started through, whose shapes its webhook gets.</summary>
-public enum JobFacade
-{
-    Native,
-    Compat
-}

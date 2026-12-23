@@ -1,26 +1,26 @@
-# For builders: running Flint on your machine
+# For builders: running Crawlstone on your machine
 
-The commands, the ports and the decisions that hold for the whole code. What Flint can do stands in
+The commands, the ports and the decisions that hold for the whole code. What Crawlstone can do stands in
 [plan/HANDOVER.md](plan/HANDOVER.md), how it runs on a server in [operations.md](operations.md), how code is written
 in the root `CLAUDE.md`.
 
 ## Commands
 
 ```bash
-scripts/dev-services.sh                      # Docker daemon if needed, then Postgres and SearXNG
-scripts/dev-services.sh down                 # stop them, keep the database
-dotnet run --project src/Flint               # the app in Development
-dotnet run --project src/Flint -- --seed-demo=true --urls http://localhost:5080    # the same, with demo data
+scripts/dev-services.sh                     # Docker daemon if needed, then Postgres and SearXNG
+scripts/dev-services.sh down                # stop them, keep the database
+dotnet run --project src/Crawlstone         # the app in Development
+dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:5080    # the same, with demo data
 dotnet build -v q -clp:ErrorsOnly
-dotnet test --solution Flint.slnx            # starts its own Postgres container, not the one above
-dotnet format Flint.slnx --verify-no-changes
-python3 scripts/generate_icons.py --help     # after a change of Components/Ui/Foundations/icons.txt
-docker compose up -d --build                 # all three containers, needs a .env (see .env.example)
+dotnet test --solution Crawlstone.slnx      # starts its own Postgres container, not the one above
+dotnet format Crawlstone.slnx --verify-no-changes
+python3 scripts/generate_icons.py --help    # after a change of Components/Ui/Foundations/icons.txt
+docker compose up -d --build                # all three containers, needs a .env (see .env.example)
 ```
 
 A search by hand: `curl 'http://127.0.0.1:8888/search?q=postgres&format=json'`.
 
-Tests that ask real sites are off; `FLINT_LIVE=1` switches them on.
+Tests that ask real sites are off; `CRAWLSTONE_LIVE=1` switches them on.
 
 ## Chrome
 
@@ -34,32 +34,32 @@ All of them bind to the loopback interface.
 
 | Port | What |
 |---|---|
-| 5080 | Flint from `dotnet run` |
-| 8080 | Flint from docker compose (`FLINT_PORT`) |
-| 5432 | Postgres (`POSTGRES_PORT`), database, user and development password `flint` |
+| 5080 | Crawlstone from `dotnet run` |
+| 8080 | Crawlstone from docker compose (`CRAWLSTONE_PORT`) |
+| 5432 | Postgres (`POSTGRES_PORT`), database, user and development password `crawlstone` |
 | 8888 | SearXNG (`SEARXNG_PORT`) |
 
 Inside the compose network the addresses are `postgres:5432` and `http://searxng:8080`. The second is the default of
-`Flint__Search__SearXng__BaseUrl`, so under `dotnet run` set it to `http://127.0.0.1:8888`.
+`Crawlstone__Search__SearXng__BaseUrl`, so under `dotnet run` set it to `http://127.0.0.1:8888`.
 
 ## Settings
 
-Defaults stand in `src/Flint/appsettings.json` and in the options classes; `.env.example` lists every variable. docker
-compose reads `.env`, `dotnet run` reads environment variables only.
+Defaults stand in `src/Crawlstone/appsettings.json` and in the options classes; `.env.example` lists every variable.
+docker compose reads `.env`, `dotnet run` reads environment variables only.
 
-Outside Development Flint starts only with a connection string, the Authentik authority, client id and secret, and a
-**certificate for Data Protection**. The commands that make one stand in
+Outside Development Crawlstone starts only with a connection string, the Authentik authority, client id and secret, and
+a **certificate for Data Protection**. The commands that make one stand in
 [operations.md](operations.md#before-you-start).
 
 ## Demo data
 
 Each feature writes its own (`Features/*/Demo`), in Development only and only when asked with `--seed-demo=true`.
-Another switch has to follow it: as the last one Flint ends at once with code 1. What is there already is not added
-twice. `tools/qa/serve.sh <port> <database>` runs a second Flint on a database of its own.
+Another switch has to follow it: as the last one Crawlstone ends at once with code 1. What is there already is not added
+twice. `tools/qa/serve.sh <port> <database>` runs a second Crawlstone on a database of its own.
 
 ## Components
 
-`src/Flint/Components/Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests;
+`src/Crawlstone/Components/Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests;
 `/dev/ui` shows them in Development. Not ported, since no page needs them: Stepper, TaskList, SplitPane, Timeline,
 DiffView, FileTree, Avatar. Their sources stand in Outreach's `src/Outreach.Ui/`. A port drops Outreach's `.resx`
 strings for literals.
@@ -76,11 +76,12 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 5. **Closed by default.** Every endpoint needs a key or the required group unless it is opened by name.
 6. **A session lasts 12 hours and doesn't slide.** The groups are read at sign-in alone, so someone removed from the
    group keeps access until then.
-7. **The fake admin** signs in only in Development, with `Flint:DevelopmentSignIn` on and no Authentik setting filled
-   in. With the switch on anywhere else, Flint refuses to start. `appsettings.Development.json` switches it on.
+7. **The fake admin** signs in only in Development, with `Crawlstone:DevelopmentSignIn` on and no Authentik setting
+   filled in. With the switch on anywhere else, Crawlstone refuses to start. `appsettings.Development.json` switches it
+   on.
 8. **An API request without a key answers 401** as problem+json, a page request without a session goes to Authentik.
 9. **Chrome for Testing is pinned** by version and checksum. It has no arm64 build, so the image is linux/amd64 only.
-10. **SearXNG is pinned** to a dated tag. Its limiter is off, since only Flint calls it.
+10. **SearXNG is pinned** to a dated tag. Its limiter is off, since only Crawlstone calls it.
 11. **Left out on purpose:** Outreach's server-side session store and its permission catalog.
 
 ## Agents in the cloud
@@ -93,6 +94,6 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 
 ## The public suffix list
 
-`src/Flint/Infrastructure/Urls/Suffixes/public_suffix_list.dat` is a copy of
+`src/Crawlstone/Infrastructure/Urls/Suffixes/public_suffix_list.dat` is a copy of
 <https://publicsuffix.org/list/public_suffix_list.dat> (MPL 2.0), kept unchanged. To refresh it, download the list over
 that file, run the tests and commit it.

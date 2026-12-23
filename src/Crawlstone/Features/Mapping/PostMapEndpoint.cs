@@ -1,0 +1,29 @@
+using System.Security.Claims;
+using Crawlstone.Features.Activity;
+using Crawlstone.Infrastructure.Authentication;
+using Crawlstone.Infrastructure.Authorization;
+using Crawlstone.Infrastructure.Errors;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Wolverine.Http;
+
+namespace Crawlstone.Features.Mapping;
+
+/// <summary>The addresses of a site, synchronous. A caller that disconnects cancels it.</summary>
+public static class PostMapEndpoint
+{
+    public const string Route = "/api/v1/map";
+
+    private const int MaxBodyBytes = 100_000;
+
+    [RecordedRequest(RequestKind.Map)]
+    [RequestSizeLimit(MaxBodyBytes)]
+    [Authorize(Policies.Api)]
+    [WolverinePost(Route, OperationId = "map")]
+    public static Task<MapResult> Post(
+        MapRequest? request, ClaimsPrincipal user, ISiteMapper mapper, CancellationToken cancellationToken) =>
+        request is null
+            // The JSON `null` is a body too
+            ? throw new CrawlstoneException(new CrawlstoneError(ErrorCode.InvalidRequest, "The body is empty."))
+            : mapper.MapAsync(request, user.Caller, cancellationToken);
+}

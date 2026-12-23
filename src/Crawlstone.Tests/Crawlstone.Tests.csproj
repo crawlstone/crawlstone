@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Alba" />
+    <Using Include="Bunit" />
+    <Using Include="FluentAssertions" />
+    <Using Include="Xunit" />
+    <Using Include="Xunit.TestContext" Alias="TestContext" />
+    <Using Include="Crawlstone.Tests.Testing" />
+    <Using Include="Crawlstone.Tests.Testing.Bases" />
+    <Using Include="Crawlstone.Tests.Testing.Data" />
+    <Using Include="Crawlstone.Tests.Testing.Extensions" />
+    <Using Include="Crawlstone.Tests.Testing.Fixtures" />
+    <!-- The convention tests read the sources from the repository root -->
+    <AssemblyMetadata
+      Include="RepositoryDirectory"
+      Value="$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Crawlstone.slnx))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Crawlstone/Crawlstone.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Alba" />
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="firecrawl-sdk" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

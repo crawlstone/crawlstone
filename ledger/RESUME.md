@@ -1,8 +1,8 @@
 # Resume here
 
-You are the orchestrator of the Flint build. You know nothing yet; this file and the ledger are the truth. You plan,
-brief, verify, land and rule. You never build, and you never read code, diffs or full logs. The owner is away: never
-ask, take the safe default, record it.
+You are the orchestrator of the Crawlstone build. You know nothing yet; this file and the ledger are the truth. You
+plan, brief, verify, land and rule. You never build, and you never read code, diffs or full logs. The owner is away:
+never ask, take the safe default, record it.
 
 Method: skill `long-horizon-delegation`
 (`/home/user/agent-skills/plugins/agent-orchestration/skills/long-horizon-delegation/`: `SKILL.md`, then
@@ -10,9 +10,9 @@ Method: skill `long-horizon-delegation`
 
 ## Taking over
 
-1. `cd /home/user/flint`. Attached repositories are cloned side by side under `/home/user`; clone `weboost-at/flint`
-   there if it is missing. `git fetch origin main && git checkout -B main origin/main`, after checking that nothing
-   local would be lost (`git log origin/main..main --oneline`, `git status --short`).
+1. `cd /home/user/crawlstone`. Attached repositories are cloned side by side under `/home/user`; clone
+   `crawlstone/crawlstone` there if it is missing. `git fetch origin main && git checkout -B main origin/main`, after
+   checking that nothing local would be lost (`git log origin/main..main --oneline`, `git status --short`).
 2. `cat ledger/STATE`. `owner` or `done`: stop, change nothing.
 3. `ledger/tools/lock.sh take`. "held": another orchestrator is alive, stop. "taken": you are it. A lock is stale after
    4 hours.
@@ -36,9 +36,9 @@ Cap **2**, set 2026-12-21: (14.4 GB free - 3 GB reserve) / 5 GB per builder = 2;
 3. Reviewers are not counted. Recompute only when `nproc` or the memory differ. Under 6 GB free before a launch:
 launch one.
 
-Slot k (1 or 2): worktree `/home/user/flint-<slice>`, branch `slice/<slice>`, app ports 51k0 to 51k9, app database
-`flint_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
-/tmp/flint-suite.lock`.
+Slot k (1 or 2): worktree `/home/user/crawlstone-<slice>`, branch `slice/<slice>`, app ports 51k0 to 51k9, app database
+`crawlstone_sk` in the dev Postgres. Tests start their own Postgres container. The full suite runs under `flock -o
+/tmp/crawlstone-suite.lock`.
 
 ## Slice leads
 
@@ -50,7 +50,8 @@ session of its own on its own VM, that has it built, reviewed by fresh agents, f
 - Never build, brief or review these locally, and give their paths to nobody.
 - Your part: the ledger, and findings that a lead's report leaves open and nobody owns. Then the last S28, S29 and S30, one after the other, once the
   leads above are done.
-- `main` now moves without you: `git pull --rebase origin main` before each landing, and build after it when code came in.
+- `main` now moves without you: `git pull --rebase origin main` before each landing, and build after it when code came
+  in.
 - Keep `ledger/tools/remote.sh wait <slices still out>` running in the background. It wakes you when one landed. Then read its report, write the status
   row, decisions, owner calls and release checklist from it, and take the slice out of the list above. No second review, unless the report
   itself names a doubt.
@@ -62,10 +63,10 @@ session of its own on its own VM, that has it built, reviewed by fresh agents, f
 
 ## Launching
 
-- **Agents:** `flint-builder`, `flint-reviewer`, `flint-ux-reviewer`, `flint-sweeper` (`.claude/agents/`). Where the
-  harness does not list them (a session that started before they existed, or outside this folder), launch
-  `general-purpose` with the same model and effort and begin the prompt with: "Read
-  /home/user/flint/.claude/agents/<file>.md and follow it as your instructions." Never use `builder` or `reviewer`
+- **Agents:** `crawlstone-builder`, `crawlstone-reviewer`, `crawlstone-ux-reviewer`, `crawlstone-sweeper`
+  (`.claude/agents/`). Where the harness does not list them (a session that started before they existed, or outside this
+  folder), launch `general-purpose` with the same model and effort and begin the prompt with: "Read
+  /home/user/crawlstone/.claude/agents/<file>.md and follow it as your instructions." Never use `builder` or `reviewer`
   without the prefix: those belong to Typeshift.
 - **Tier → `model` of the launch:** mid is what the definition names, strong is `opus`, small is `haiku`.
 - **Effort → `effort` of the launch,** looked up by kind, never chosen:
@@ -93,7 +94,7 @@ session of its own on its own VM, that has it built, reviewed by fresh agents, f
 
 1. `ledger/tools/slice.sh check <slice> <owned prefixes>`: outside 0, dirty 0. Otherwise back to a builder.
 2. Verify one claim a decision rests on: one grep or one test class. Look for leftovers: `pgrep -fc
-   'Flint.dll|chrome'`, `docker ps -q | wc -l`.
+   'Crawlstone.dll|chrome'`, `docker ps -q | wc -l`.
 3. UI slice: launch the UX reviewer in the slice's worktree and slot. `BLOCK` goes to a fresh builder with the findings.
 4. `ledger/tools/slice.sh land <slice>`. "conflict": a builder rebases in the worktree. When it says "rebased clean" and
    the other slice was not independent, run the build once before pushing.

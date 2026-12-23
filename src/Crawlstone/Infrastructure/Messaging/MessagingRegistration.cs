@@ -1,0 +1,55 @@
+using System.Security.Cryptography;
+using System.Text;
+using JasperFx;
+using Npgsql;
+using Wolverine;
+
+namespace Crawlstone.Infrastructure.Messaging;
+
+public static class MessagingRegistration
+{
+    extension(WebApplicationBuilder builder)
+    {
+        // Wolverine on Marten's database: transactions, durable local queues and the outbox
+        public WebApplicationBuilder AddCrawlstoneMessaging(TimeSpan drainTimeout)
+        {
+            builder.Services.AddSingleton(CreateNodeFiles);
+
+            // There an open file can't be renamed, and nobody runs Crawlstone for long
+            if (!OperatingSystem.IsWindows()) builder.Services.AddHostedService<DeadNodes>();
+
+            builder.Host.UseWolverine(options => Configure(options, drainTimeout));
+            return builder;
+        }
+    }
+
+    // A folder per database, since other Crawlstones on this machine may work on another one
+    private static NodeFiles CreateNodeFiles(IServiceProvider services)
+    {
+        var database = services.GetRequiredService<NpgsqlDataSource>();
+        var target = new NpgsqlConnectionStringBuilder(database.ConnectionString);
+        var name = Encoding.UTF8.GetBytes($"{target.Host}:{target.Port}/{target.Database}");
+        var hash = Convert.ToHexStringLower(SHA256.HashData(name));
+
+        return new NodeFiles(Path.Combine(Path.GetTempPath(), "crawlstone-nodes", hash[..16]), TimeProvider.System);
+    }
+
+    private static void Configure(WolverineOptions options, TimeSpan drainTimeout)
+    {
+        // The entry assembly of a test run is the test project, so name the one with the handlers
+        options.ApplicationAssembly = typeof(MessagingRegistration).Assembly;
+        options.Durability.DrainTimeout = drainTimeout;
+        options.AutoBuildMessageStorageOnStartup = AutoCreate.CreateOrUpdate;
+
+        options.Policies.AutoApplyTransactions();
+        options.Policies.UseDurableLocalQueues();
+        options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+        options.EnableRelayOfUserName = true;
+
+        // Its message can name the page a handler worked on, and the log has it anyway
+        options.Tracking.RecordExceptionsOnSpans = false;
+
+        // A Fault<T> goes out only where something routes it, so this costs nothing until a handler wants one
+        options.PublishFaultEvents();
+    }
+}

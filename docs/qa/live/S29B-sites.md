@@ -1,4 +1,4 @@
-# Public sites through Flint, second look, 2026-12-22
+# Public sites through Crawlstone, second look, 2026-12-22
 
 From slice S29B: `main` at `3b5cf81`, Chrome 159, native scrape with defaults (`markdown`, `links`, `html`), no cache read, six at once, from a cloud VM behind a proxy.
 `Text` is characters of Markdown, `Chrome` those a plain Chrome shows (menus and consent dialogs included). None of these sites was in S29A. The findings are in `ledger/reports/S29B-1.md` and `S29B.md`.

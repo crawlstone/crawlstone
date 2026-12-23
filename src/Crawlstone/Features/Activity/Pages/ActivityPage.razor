@@ -1,0 +1,79 @@
+@page "/"
+@using System.Globalization
+@using Crawlstone.Components.Words
+
+<PageHeader Title="Activity" />
+
+@if (_failed)
+{
+    <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The activity couldn't be read. Try again in a moment.">
+        <Action><Button Variant="ButtonVariant.Outline" OnClick="LoadAsync">Try again</Button></Action>
+    </EmptyState>
+}
+else if (_summary is null)
+{
+    <div class="activity" aria-busy="true">
+        <div class="activity-skeleton-sentence"><Skeleton /></div>
+        <div class="activity-skeleton-chart"><Skeleton Shape="SkeletonShape.Block" /></div>
+        <Skeleton Lines="6" />
+    </div>
+}
+else
+{
+    <div class="activity">
+        @foreach (var notice in _notices)
+        {
+            <p class="activity-notice" role="alert">
+                <StatusDot Tone="Tone.Danger">@notice.Text</StatusDot>
+                <a href="@notice.Link">@notice.LinkText</a>
+            </p>
+        }
+
+        @if (_summary.Total == 0)
+        {
+            <EmptyState Icon="IconName.Activity" Text="No requests in the last 24 hours.">
+                <Action><a href="/playground">Try the playground</a></Action>
+            </EmptyState>
+        }
+        else
+        {
+            <p class="activity-sentence">@Sentence</p>
+            <RequestsChart Hours="_summary.Hours" />
+        }
+
+        @if (_jobs.Count > 0)
+        {
+            <section aria-labelledby="activity-jobs">
+                <h2 id="activity-jobs">Running jobs</h2>
+                <ul class="activity-list">
+                    @foreach (var job in _jobs)
+                    {
+                        <li @key="job.Id">
+                            <a href="@($"/jobs/{job.Id}")">@(job.Host ?? job.Kind.Label)</a>
+                            <Progress Label="@(job.Host ?? job.Kind.Label)" Value="job.Done"
+                                      Max="Math.Max(job.Total, 1)" ValueText="@ProgressOf(job)" />
+                            <span class="text-secondary">@ProgressOf(job)</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (_summary.Failures.Count > 0)
+        {
+            <section aria-labelledby="activity-failures">
+                <h2 id="activity-failures">Failures in the last 24 hours</h2>
+                <ul class="activity-list">
+                    @foreach (var group in _summary.Failures)
+                    {
+                        <li>
+                            <a href="@LinkOf(group)">@RequestWords.ReasonOf(group.ErrorCode)</a>
+                            <span>@(group.Host ?? "No host")</span>
+                            <span class="text-secondary">@TimesOf(group.Count)</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}

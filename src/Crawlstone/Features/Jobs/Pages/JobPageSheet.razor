@@ -1,0 +1,31 @@
+@using Crawlstone.Components.Words
+
+<Sheet Title="@(_row?.Url.AbsoluteUri ?? "Page")" Size="SheetSize.Large" FocusClose="true" Open="Row is not null"
+       OpenChanged="ChangeAsync">
+    <ChildContent>
+        @if (_failed)
+        {
+            <EmptyState Text="This page couldn't be read." role="alert">
+                <Action>
+                    <Button Variant="ButtonVariant.Outline" OnClick="LoadAsync">Try again</Button>
+                </Action>
+            </EmptyState>
+        }
+        else if (_gone)
+        {
+            <EmptyState Text="@GoneText" />
+        }
+        else if (_content is null)
+        {
+            <div class="job-sheet-loading" aria-label="Loading the page" role="status">
+                <Skeleton />
+                <Skeleton />
+                <Skeleton />
+            </div>
+        }
+        else
+        {
+            @Facts(_content)
+        }
+    </ChildContent>
+</Sheet>

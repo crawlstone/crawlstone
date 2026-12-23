@@ -1,6 +1,6 @@
 # S25 UX review: jobs list and job detail
 
-Branch `slice/S25` at 8737157, app on 127.0.0.1:5120 (`flint_s25b`, demo data; `flint_s25c` for the empty list), Chrome,
+Branch `slice/S25` at 8737157, app on 127.0.0.1:5120 (`crawlstone_s25b`, demo data; `crawlstone_s25c` for the empty list), Chrome,
 2026-12-22. Verdict: **BLOCK**.
 
 ## Blocking

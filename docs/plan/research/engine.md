@@ -39,7 +39,7 @@ SearXNG is AGPL-3.0: run it unmodified as a separate container, call it over HTT
 | Orphans | none seen | Chrome survived `Environment.Exit` without dispose [run] | yours |
 
 Choose Playwright: actions and waiting for free, contexts, clean crash signals. Its one gap (redirects) is closed by
-routing **all** browser traffic through Flint's own egress proxy, which is needed anyway.
+routing **all** browser traffic through Crawlstone's own egress proxy, which is needed anyway.
 
 ### Launch
 
@@ -154,7 +154,7 @@ semaphore, recycle the browser after N pages.
 | SOCKS5 | **proxy** | GET target URL |
 
 So pinning works **only for direct fetches**. Through a proxy the proxy resolves DNS: do a pre-flight resolve-and-check
-in Flint (best effort) and accept that the proxy is the network boundary. Do not install the public-IP callback on
+in Crawlstone (best effort) and accept that the proxy is the network boundary. Do not install the public-IP callback on
 proxied handlers, it would block a proxy on a private address.
 
 ### Pooling: one handler per (proxy URI + credentials)
@@ -205,7 +205,7 @@ Also [know]: cap the **decompressed** body with a counting stream (compression b
 ## 3. HTML → markdown
 
 Recommended pipeline: AngleSharp parse → absolutize URLs → SmartReader (`KeepClasses = true`) for `onlyMainContent`
-→ Flint preprocessing → ReverseMarkdown. Fall back to the cleaned full body when extraction is poor.
+→ Crawlstone preprocessing → ReverseMarkdown. Fall back to the cleaned full body when extraction is poor.
 
 ### SmartReader 0.13.0 [run]
 
@@ -223,7 +223,7 @@ Article a = await r.GetArticleAsync(ct);
 | Single-cell layout table | turned into `<p>` |
 | Short or hub page | `IsReadable == false`, `Content` still returned and may include `<nav>`; Microsoft Learn hub page gave **90 chars** of markdown |
 | Defaults | `CharThreshold` 500 (ja 175, zh 125, ko 300), `ContinueIfNotReadable` true, `MaxElemsToParse` 100000, `MaxInputChars` 20 MB |
-| Own fetching | has static `ParseArticle(url)`, `GetImagesAsync`: never use, they bypass Flint's SSRF rules |
+| Own fetching | has static `ParseArticle(url)`, `GetImagesAsync`: never use, they bypass Crawlstone's SSRF rules |
 
 Fallback rule: not readable, or extracted text < ~25 % of body text → convert the cleaned full body.
 
@@ -249,7 +249,7 @@ sealed class KbdReader : IMdReader                                 // ReverseMar
 `InTableCell`. Also `Parse()` → `MarkdownDocument` (DOM, `IMdVisitor`) → `Render()`; `Config.Html.ExcludeSelectors`,
 `ElementFilters`, `Tags.Aliases`, `Tags.Replacer`, `Formatting.DefaultCodeBlockLanguage`.
 
-| Input | Output | Fix in Flint |
+| Input | Output | Fix in Crawlstone |
 |---|---|---|
 | **`<dl><dd>` with paragraphs, table, code** (Sphinx API docs) | whole `dd` on **one line**, table rows and ``` fences inline: unusable | register a pass-through reader for `dl`, `dt`, `dd` (below); fixed it |
 | `colspan=2` header | header text repeated: `Name \| Name` | acceptable |
@@ -291,7 +291,7 @@ Weak spots seen:
 - Python docs: `dl` collapse above; SmartReader output (without `KeepClasses`) had 0 fence languages; `[¶](#…)`
   permalinks on headings (strip `a.headerlink`); signatures become list items.
 
-Flint preprocessing checklist: absolutize, expand rowspan, normalize code language, remove `a.headerlink`,
+Crawlstone preprocessing checklist: absolutize, expand rowspan, normalize code language, remove `a.headerlink`,
 `.mw-editsection`, `sup.reference` (option), `javascript:` hrefs, register the `dl` reader. Build a golden-file corpus.
 
 **ReverseMarkdown.Readability** (`converter.ExtractMainContent(html, options)` → `Markdown, Title, Author, Published,
@@ -407,7 +407,7 @@ Response: `query, results[], answers[], corrections[], infoboxes[], suggestions[
 
 Result: `url, title, content, engine, engines[], positions[], score, category, template, publishedDate (often null),
 thumbnail, img_src, parsed_url`. Images also: `thumbnail_src, resolution ("1500×1000"), img_format, source`.
-`score` orders results; there is no rank across pages, so assign `position` in Flint.
+`score` orders results; there is no rank across pages, so assign `position` in Crawlstone.
 
 **Failure is HTTP 200 with zero results and a filled `unresponsive_engines`.** Treat that as provider failure and
 trigger fallback (Brave, Serper).
@@ -427,8 +427,8 @@ Working `settings.yml` (current `deploy/searxng/settings.yml` is compatible; dif
 ```yaml
 use_default_settings: true
 general:
-  instance_name: flint-search
-  contact_url: "https://example.org/flint"   # else: "wikipedia engine requires general.contact_url"
+  instance_name: crawlstone-search
+  contact_url: "https://example.org/crawlstone"   # else: "wikipedia engine requires general.contact_url"
 server:
   limiter: false
   public_instance: false
@@ -462,7 +462,7 @@ Compose that reached `healthy` and answered JSON 200:
 - `secret_key`: `SEARXNG_SECRET` overrides it; without either the container exits 1 ("secret_key is not changed").
 - Limiter: with `limiter: true` and no Valkey it logs "The limiter requires Valkey" and does nothing. Keep it off and
   keep SearXNG on an internal network. Non-browser clients were served.
-- `docker-compose.yml` has a default secret `flint-development-only`: fine for dev, require it in production.
+- `docker-compose.yml` has a default secret `crawlstone-development-only`: fine for dev, require it in production.
 - Behind a TLS-inspecting proxy (only this sandbox): engines use curl_cffi; `outgoing.verify` was not enough, the CA had
   to replace `/etc/ssl/certs/ca-certificates.crt`, plus `outgoing.proxies`.
 
@@ -528,7 +528,7 @@ One line per forwarded connection:
 Assert a line with `user == puser` and `dst == target`. Wrong password logs `"authentication failed"` and HTTP gets
 `407 Proxy-Authenticate: Basic realm="gost"`. The log is written when the connection ends: poll with a deadline and
 close the handler first. Targets must be reachable from the proxy container (`host.testcontainers.internal` or a shared
-network), and Flint's SSRF check needs the test allow-list.
+network), and Crawlstone's SSRF check needs the test allow-list.
 
 Alternative `ubuntu/squid:7.2-26.04_stable` (300 MB) [run]: needs `squid.conf` + apr1 passwd file
 (`auth_param basic program /usr/lib/squid/basic_ncsa_auth /etc/squid/passwd`); `logformat t %un %>Hs %rm %ru` gives

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Flint's production image: the published host beside a pinned Chrome, run without root. linux/amd64 only, since
+# Crawlstone's production image: the published host beside a pinned Chrome, run without root. linux/amd64 only, since
 # Chrome for Testing has no arm64 build.
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
@@ -8,16 +8,16 @@ WORKDIR /source
 
 # The restore is a layer of its own, so a change of the code alone reuses it
 COPY global.json Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
-COPY src/Flint/Flint.csproj src/Flint/
-RUN dotnet restore src/Flint -r linux-x64
+COPY src/Crawlstone/Crawlstone.csproj src/Crawlstone/
+RUN dotnet restore src/Crawlstone -r linux-x64
 
-COPY src/Flint/ src/Flint/
+COPY src/Crawlstone/ src/Crawlstone/
 # For one platform, so Playwright brings the Node of that one alone. It comes with mode 744, and the app is not its owner.
-RUN dotnet publish src/Flint -c Release -r linux-x64 --self-contained false --no-restore -o /app \
+RUN dotnet publish src/Crawlstone -c Release -r linux-x64 --self-contained false --no-restore -o /app \
     && chmod a+x /app/.playwright/node/linux-x64/node
 # Without this script every page of the dashboard stays blank, and nothing else would say so
 RUN test -s /app/wwwroot/_framework/blazor.web.js \
-    || { echo "blazor.web.js is missing: see RequiresAspNetWebAssets in Flint.csproj" >&2; exit 1; }
+    || { echo "blazor.web.js is missing: see RequiresAspNetWebAssets in Crawlstone.csproj" >&2; exit 1; }
 
 
 # Chrome for Testing, whose versions stay available. Change the version and the checksum together.
@@ -80,4 +80,4 @@ EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
     CMD ["curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health/live"]
 
-ENTRYPOINT ["dotnet", "Flint.dll"]
+ENTRYPOINT ["dotnet", "Crawlstone.dll"]

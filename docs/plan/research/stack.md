@@ -1,13 +1,13 @@
-# Flint stack research
+# Crawlstone stack research
 
-Researched 2026-12-21 for the plan of Flint. Nothing here was built or run. Versions come from the NuGet API, APIs
+Researched 2026-12-21 for the plan of Crawlstone. Nothing here was built or run. Versions come from the NuGet API, APIs
 from the package XML docs, the vendor docs and the local clones.
 
 Tags: **[verified]** checked in a package, doc or source file; **[knowledge]** general knowledge, check before
 relying on it; **[verify]** open, settle with a spike or a test.
 
 Paths: `O/` = `/home/user/outreach/`, `OS/` = `O/src/Outreach.Server/`, `OT/` =
-`O/tests/Outreach.Server.Tests/Testing/`, `TS/` = `/home/user/Typeshift/`. Outreach modules map to Flint features.
+`O/tests/Outreach.Server.Tests/Testing/`, `TS/` = `/home/user/Typeshift/`. Outreach modules map to Crawlstone features.
 
 ## 0. Versions and decisions
 
@@ -42,7 +42,7 @@ Paths: `O/` = `/home/user/outreach/`, `OS/` = `O/src/Outreach.Server/`, `OT/` =
   (`Microsoft.CodeAnalysis.BannedApiAnalyzers` 5.6.0). It bans `DateTime.Now/UtcNow`, `Stopwatch`,
   `Guid.NewGuid()`, `Guid.CreateVersion7()` without a time and `Task.Delay` without a `TimeProvider`.
 - Ids: `Guid.CreateVersion7(time.GetUtcNow())`, see `OS/**/Ids.cs`.
-- Run heavy builds under `flock -o /tmp/flint-build.lock` when agents work in parallel (without `-o` the compiler
+- Run heavy builds under `flock -o /tmp/crawlstone-build.lock` when agents work in parallel (without `-o` the compiler
   server keeps the lock).
 
 ### 1.2 Feature registration
@@ -55,11 +55,11 @@ Paths: `O/` = `/home/user/outreach/`, `OS/` = `O/src/Outreach.Server/`, `OT/` =
   namespace with `options.Events.AddEventTypes`.
 - Layout `Features/<Feature>/{<Feature>Module.cs, Events/, Messages/, ...}`. Features talk only through `Events` and
   `Messages`; convention tests `ModuleConventionTests`, `ModuleRegistrationConventionTests` enforce it.
-- Program.cs shape: `builder.AddFlintInfrastructure(); AddModule lines; app.MapFlintInfrastructure();`
+- Program.cs shape: `builder.AddCrawlstoneInfrastructure(); AddModule lines; app.MapCrawlstoneInfrastructure();`
   `return await app.RunJasperFxCommands(args);` (keeps `db-apply`, `codegen`, ... CLI verbs).
 - Infrastructure registration uses C# 14 `extension(WebApplicationBuilder builder)` blocks
   (`OS/Infrastructure/Hosting/InfrastructureRegistration.cs`).
-- Flint's slice folders match this; Flint has one host, so no Server/Client/Contracts split.
+- Crawlstone's slice folders match this; Crawlstone has one host, so no Server/Client/Contracts split.
 
 ### 1.3 Marten configuration
 
@@ -83,7 +83,7 @@ File `OS/Infrastructure/Messaging/MessagingRegistration.cs`, inside `builder.Hos
 - `Policies.AutoApplyTransactions()`, then `Policies.Add<HttpMetadataPolicy>()` (order matters),
   `Policies.UseDurableLocalQueues()`, `Policies.UseDurableOutboxOnAllSendingEndpoints()`.
 - `EnableRelayOfUserName = true`; an envelope rule copies request origin headers. Wolverine reserves the header
-  names `source` and `conversation-id`, so prefix your own (`flint-source`).
+  names `source` and `conversation-id`, so prefix your own (`crawlstone-source`).
 - `Policies.AddMiddleware(typeof(MessageMetadataMiddleware), filter)`, `PublishFaultEvents()`.
 - Codegen: `WolverineFx.RuntimeCompilation` referenced (required for Dynamic mode since 6.0). Static codegen with
   `codegen write` is optional later; Outreach did not do it.
@@ -121,7 +121,7 @@ Files in `OS/Infrastructure/Authentication/`: `AuthenticationRegistration`, `Aut
 - OIDC: `UsePkce`, `MapInboundClaims=false`, `ResponseType=code`, `CallbackPath=/signin-oidc`,
   `SignedOutCallbackPath=/signout-callback-oidc`, `SaveTokens`, `RemoteSignOutPath` empty.
 - `AddPolicyScheme` for the challenge with `ForwardDefaultSelector`: page request goes to OIDC, API request gets
-  401. "Page" = GET/HEAD outside `/api` (`PageRequests.cs`); Flint also excludes `/v1`, `/v2`, `/_blazor`.
+  401. "Page" = GET/HEAD outside `/api` (`PageRequests.cs`); Crawlstone also excludes `/v1`, `/v2`, `/_blazor`.
 - `SessionCookieEvents` turns `RedirectToLogin/AccessDenied` into 401/403.
 - Server-side ticket store: `SessionTicket` document, id = SHA-256 of the key, ticket protected with
   `IDataProtector`, expired rows removed with `DeleteWhere`.
@@ -129,7 +129,7 @@ Files in `OS/Infrastructure/Authentication/`: `AuthenticationRegistration`, `Aut
 - Group claims (Authentik): `OS/Infrastructure/Authorization/{AuthorizationRegistration,PermissionGrants,
   PermissionGrantOptions,PermissionPolicyProvider,PermissionCatalog,AnonymousRoutes}.cs`. An
   `IClaimsTransformation` maps `groups` values with a prefix (`outreach:`) to permissions, wildcards `*` and
-  `module:*`; `FallbackPolicy` = signed in. Flint: prefix `flint:`, probably just `flint:admin` and `flint:user`.
+  `module:*`; `FallbackPolicy` = signed in. Crawlstone: prefix `crawlstone:`, probably just `crawlstone:admin` and `crawlstone:user`.
 - Antiforgery header `X-XSRF-TOKEN` for cookie-signed mutations only.
 - **Dev sign-in**: no in-app dev login. A `navikt/mock-oauth2-server` 7.0.2 container with users in
   `O/tools/compose/mock-oidc.json`; tests use Alba's authentication stub. Authentik setup: `O/docs/deploy/authentik.md`.
@@ -145,7 +145,7 @@ Files in `OS/Infrastructure/Authentication/`: `AuthenticationRegistration`, `Aut
   sync-over-async.
 - Secrets at rest (LLM keys, proxy passwords): Outreach has one pattern, `IDataProtectionProvider
   .CreateProtector("<purpose>")` + `Protect/Unprotect` (`SessionTicketStore.cs`). Reuse with purposes
-  `Flint.ProviderKey`, `Flint.ProxyPassword`. Never put them in events; store them on plain documents.
+  `Crawlstone.ProviderKey`, `Crawlstone.ProxyPassword`. Never put them in events; store them on plain documents.
 - API keys are not secrets to decrypt: store only a SHA-256 hash plus a display prefix.
 
 ### 1.8 Audit log from events
@@ -158,13 +158,13 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 - Composite indexes `(filter, id)` through `AuditEntryIndexesAttribute` (a `MartenAttribute` using
   `DuplicateField` + `AddIndex`).
 - Actor model: `OS/Infrastructure/Metadata/Actor.cs` (user, API key, system).
-- Flint: audit only configuration and key events (who changed settings, created a key). Request logs are not audit.
+- Crawlstone: audit only configuration and key events (who changed settings, created a key). Request logs are not audit.
 
 ### 1.9 Live updates
 
 - Outreach: SSE `GET /api/live?topics=` (`OS/Infrastructure/Live/{LiveEndpoint,LiveHub,LiveReplayBuffer,LiveTopic,
   ILivePublisher}.cs`, client `Shell/Live/LiveChannel.cs`) because it is WebAssembly.
-- Flint (interactive server): keep `ILivePublisher` + an in-process singleton hub; components subscribe, call
+- Crawlstone (interactive server): keep `ILivePublisher` + an in-process singleton hub; components subscribe, call
   `InvokeAsync(StateHasChanged)` and unsubscribe in `Dispose`. No SSE for the UI. SSE or webhooks only for API
   consumers. More than one instance would need Postgres `LISTEN/NOTIFY`.
 
@@ -176,7 +176,7 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
   ConnectionStringRedaction,QueryStringRedaction}.cs`: OTel traces, metrics, logs; sources `Marten`, `Wolverine`;
   meters `Wolverine:*`, `Marten`, `System.Runtime`, Npgsql, AspNetCore; `UseOtlpExporter` only when
   `OTEL_EXPORTER_OTLP_ENDPOINT` is set; Marten `TrackConnections = Normal`.
-- Redaction matters more in Flint: scraped URLs carry tokens in query strings.
+- Redaction matters more in Crawlstone: scraped URLs carry tokens in query strings.
 
 ### 1.11 Test fixtures and bases
 
@@ -191,8 +191,8 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 - `xunit.runner.json` `longRunningTestSeconds: 60`; csproj `OutputType Exe`, `IsTestProject`, global usings.
 - Client bUnit base `O/tests/Outreach.Client.Tests/Testing/Bases/ClientTestBase.cs`: derives `BunitContext`,
   initializes services once before the first render, `JSInterop.Mode = Loose`, `SetRendererInfo`,
-  `FakeTimeProvider`. Flint uses `SetRendererInfo(new RendererInfo("Server", isInteractive: true))`.
-- E2E with axe: `O/tests/Outreach.E2E/`. Flint has one `src/Flint.Tests`; keep slice folders and `Testing/` inside it.
+  `FakeTimeProvider`. Crawlstone uses `SetRendererInfo(new RendererInfo("Server", isInteractive: true))`.
+- E2E with axe: `O/tests/Outreach.E2E/`. Crawlstone has one `src/Crawlstone.Tests`; keep slice folders and `Testing/` inside it.
 - Convention tests worth porting early: endpoint policy, write aggregate, module boundaries, source conventions.
 
 ## 2. UI: what to port from `O/src/Outreach.Ui`
@@ -212,10 +212,10 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
   trick), `OutreachUiServiceCollectionExtensions.AddOutreachUi()` (`TryAddSingleton(TimeProvider.System)`,
   `TryAddScoped<ToastService>`).
 - csproj references only `Microsoft.AspNetCore.Components.Web`; **remove `SupportedPlatform browser`**.
-- Port order for Flint: Primitives, Icon/Spinner/Button/IconButton, forms, EmptyState/Skeleton/StatusDot,
+- Port order for Crawlstone: Primitives, Icon/Spinner/Button/IconButton, forms, EmptyState/Skeleton/StatusDot,
   DataTable, ModalBase+Dialog+Sheet+Toast, DropdownMenu/Tooltip, Sidebar/Tabs/Breadcrumbs, CodeBlock. Skip until
   needed: FileTree, SplitPane, DiffView, Timeline, Stepper, TaskList, CommandPalette (brief permitting).
-- Flint has one host: place them in `src/Flint/Ui/` (namespace = folder) and take the Outreach wwwroot along.
+- Crawlstone has one host: place them in `src/Crawlstone/Ui/` (namespace = folder) and take the Outreach wwwroot along.
 
 ### 2.2 Tokens, CSS, fonts, icons
 
@@ -229,7 +229,7 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 - Icons: lucide subset generated by `O/tools/icons/generate_icons.py` (lucide-static 1.71.0) from `icons.txt`.
 - JS: `js/{keyboard.js,overlay.js,clipboard.js}`; overlays use CSS anchor positioning, `popover`, `<dialog>`.
 - App.razor preloads `_content/Outreach.Ui/fonts/space-grotesk-latin.woff2` and links CSS via `@Assets[...]`;
-  in Flint the paths lose `_content/...` if the files live in the host.
+  in Crawlstone the paths lose `_content/...` if the files live in the host.
 - Design notes: `O/docs/wp/f3-design.md` (design system), `f4-design.md` (shell).
 
 ### 2.3 Brand (`/home/user/brand`)
@@ -285,7 +285,7 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
 - Archiving: `session.Events.ArchiveStream(id)` or append the `Archived` event; appending to an archived stream
   throws `ArchivedStreamException`. **ArchiveStream plus an append in one session fails**: append `Archived`.
   `opts.Events.UseArchivedStreamPartitioning = true` gives hot and cold partitions.
-- What to event-source in Flint: job lifecycle, settings, API keys, webhooks. Not request logs, pages, caches.
+- What to event-source in Crawlstone: job lifecycle, settings, API keys, webhooks. Not request logs, pages, caches.
 
 ### 3.2 Request logs: partitioning and retention
 
@@ -294,7 +294,7 @@ Design `O/docs/wp/f5-design.md`; code `OS/Infrastructure/Audit/` and `OS/Feature
   `ByExternallyManagedRangePartitions`. [verified in 9.64.2 XML; exact argument meaning: verify]
 - `store.Advanced.ApplyRollingPartitionsAsync(ct)` creates partitions ahead and drops aged ones (runs on startup
   when changes are applied on startup; a DEFAULT partition catches overflow). Also `RollPartitionsForwardAsync`,
-  `DropAgedRollingPartitionsAsync`. Flint needs a daily timer calling it, and DDL rights on the database user.
+  `DropAgedRollingPartitionsAsync`. Crawlstone needs a daily timer calling it, and DDL rights on the database user.
 - Dropping a partition is far cheaper than deleting rows. Partition from day one; converting later is painful.
 - `DeleteWhere<T>(predicate)`, `HardDeleteWhere`, `UndoDeleteWhere`; soft delete via `Schema.For<T>().SoftDeleted()`.
   `DeleteWhere` has no limit: for batches use `session.QueueSqlCommand("delete ... where id in (select id ...
@@ -336,7 +336,7 @@ Recommendation: **metadata as a Marten document, bodies in a plain table**.
 
 - Outreach: `AutoCreate.None` + deploy step `dotnet run -- db-apply`; `db-patch patch.sql -d marten://store/` and
   `-d wolverine://messages/main`; `db-assert`.
-- Flint is a self-hosted single container: **recommend apply on startup by default**
+- Crawlstone is a self-hosted single container: **recommend apply on startup by default**
   (`ApplyAllDatabaseChangesOnStartup`, `AutoCreate.CreateOrUpdate`, also `AutoBuildMessageStorageOnStartup`),
   with a config switch to `None` for operators who migrate themselves. Custom tables follow the same setting.
 
@@ -348,7 +348,7 @@ Verified in 6.68.4 XML: `DurabilityMode.{Solo, Balanced, MediatorOnly, Serverles
 `InboxStaleTime`, `ScheduledJobPollingTime`, `DefaultExecutionTimeout`, `RunWolverineInSoloMode`,
 `IDeadLetters.{QueryAsync, ReplayAsync, DiscardAsync}`.
 
-- **Solo vs Balanced**: Flint is single node, use `DurabilityMode.Solo` (faster startup, no leader election,
+- **Solo vs Balanced**: Crawlstone is single node, use `DurabilityMode.Solo` (faster startup, no leader election,
   recovers the inbox immediately). `Balanced` only for several instances.
 - **Restart**: durable inbox and outbox messages and scheduled messages survive and are recovered. Handlers must be
   idempotent (at least once). Inbox de-duplicates by envelope id within `KeepAfterMessageHandling`.
@@ -520,7 +520,7 @@ Spike the last row first; it decides whether compat routes are Wolverine.HTTP or
   Validate the returned JSON yourself (a schema validator or at least parse plus required keys). Not every
   OpenAI-compatible server supports `json_schema`, and OpenAI strict mode restricts schemas: fall back to
   `ChatResponseFormat.Json` plus the schema in the prompt.
-- Use Typeshift only where Flint needs an agent loop with tools. If the plan has none, leave it out of milestone 1.
+- Use Typeshift only where Crawlstone needs an agent loop with tools. If the plan has none, leave it out of milestone 1.
 - Runtime provider from DB settings with Typeshift: your own record deriving `ChatProvider { required string Kind;
   string? Name; Uri? Endpoint; string? ApiKey; string? Model }`, an `IChatProviderConnector.ConnectAsync`
   registered with `AddTypeshift().WithProviderConnector<T>()`, then `host.WithProvider(document)` or an
@@ -541,7 +541,7 @@ Spike the last row first; it decides whether compat routes are Wolverine.HTTP or
 
 ## 7. Skill rules that shape the plan
 
-Source `/home/user/agent-skills/plugins/*/skills/`. Flint's own AGENTS.md wins on conflict.
+Source `/home/user/agent-skills/plugins/*/skills/`. Crawlstone's own AGENTS.md wins on conflict.
 
 1. One test class per subject, one business rule per test, named `Given_<state>_<outcome>` or `<outcome>`; no
    `When_`.
@@ -574,14 +574,14 @@ Source `/home/user/agent-skills/plugins/*/skills/`. Flint's own AGENTS.md wins o
 
 - **Alba 9.0.1** over 8.x: targets net10/net11 with Mvc.Testing 11 (8.5.3 tops out at net10 with Mvc.Testing 10).
   `AuthenticationStub` replaces every scheme by default; pass the scheme name to the constructor to stub only one,
-  which Flint needs so API key tests run the real handler. Outreach noted limits on stubbing the default scheme
+  which Crawlstone needs so API key tests run the real handler. Outreach noted limits on stubbing the default scheme
   alone. [verify] A query string inside `Post.ByteArray(...).ToUrl(url)` is lost: use `.QueryString(name, value)`.
   The `AlbaHost.For<Program>` + `UseSetting` pattern of `FixtureBase.cs` carries over.
 - **xunit.v3 4.0.4**: compatible; MTP runner via `global.json`; filters on the executable are `-class`, `-method`.
 - **bUnit 2.15.2**: supports net11; `BunitContext`, `AddAuthorization()` for auth state. `InputFile.UploadFiles`
   blocks until the handler ends: start it off the renderer thread when holding the upload.
 - **Testcontainers 4.17.0** needs a Docker daemon in the build environment.
-- **Playwright 1.65.1** + `Deque.AxeCore.Playwright` 4.14.0 for E2E; Flint also uses Playwright at run time for
+- **Playwright 1.65.1** + `Deque.AxeCore.Playwright` 4.14.0 for E2E; Crawlstone also uses Playwright at run time for
   rendering, so pin one version for both and install browsers in the image.
 
 ## 9. Open items to settle by spike (before detailed planning)

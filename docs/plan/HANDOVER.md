@@ -8,14 +8,14 @@ behind a Traefik 3.6 with https, with a real Authentik 2026.8.7. What could not 
 deployment with its Data Protection certificate, a model endpoint, proxies, search keys, and for Outreach its
 `firecrawl-sdk` version and whether robots.txt counts for it.
 
-- [What Flint can do](#what-flint-can-do)
+- [What Crawlstone can do](#what-crawlstone-can-do)
 - [The way to production](#the-way-to-production)
 - [Outreach](#outreach)
 - [What is yours to decide](#what-is-yours-to-decide)
 - [What nobody could test without you](#what-nobody-could-test-without-you)
 - [The definition of done](#the-definition-of-done)
 
-## What Flint can do
+## What Crawlstone can do
 
 | | Through `/api/v1` | Through `/v2`, as Firecrawl | In the dashboard |
 |---|---|---|---|
@@ -42,7 +42,7 @@ says in Audit log who changed what.
 
 ### What will surprise you
 
-- **robots.txt counts for single pages too.** Firecrawl may fetch pages that Flint refuses.
+- **robots.txt counts for single pages too.** Firecrawl may fetch pages that Crawlstone refuses.
 - **A page can be two days old.** Answers are cached for 48 hours unless the request says otherwise
   (`"cache":{"maxAgeMs":0}` on `/api/v1`, `"maxAge":0` on `/v2`). All keys share the cache.
 - **A site's own error is a success.** A 404 of the site comes back as a page with `statusCode` 404.
@@ -51,8 +51,8 @@ says in Audit log who changed what.
   can differ at the edge.
 - **`zeroDataRetention`, an option of `/v2`, is not zero.** The page stays out of the cache, but the request log keeps
   its address or the query, and a job keeps its pages until they expire.
-- **A consent page can come back as the page,** with a warning. Flint leaves out many cookie banners, but some sites
-  answer with nothing except their consent page, and Flint clicks nothing.
+- **A consent page can come back as the page,** with a warning. Crawlstone leaves out many cookie banners, but some
+  sites answer with nothing except their consent page, and Crawlstone clicks nothing.
 - **A slow page may come back unfinished.** Still loading after half of the time, 30 s of 60, it is returned as it is,
   with a warning. A longer `timeoutMs` gives it more.
 - **Main content leaves some things out:** readers' comments, newsletter boxes, consent texts, cards of a homepage that
@@ -60,15 +60,15 @@ says in Audit log who changed what.
 
 ### Actions that send something
 
-- **They run once.** After the first one has begun, Flint never tries the page again.
+- **They run once.** After the first one has begun, Crawlstone never tries the page again.
 - **Chrome may still send a form twice.** It repeats a request by itself when a connection breaks without an answer.
-  Flint prevents that for a form it sends, with two gaps: a page that has other traffic at the same moment, and a
+  Crawlstone prevents that for a form it sends, with two gaps: a page that has other traffic at the same moment, and a
   script of the caller that sends data with `fetch`. Don't let an action trigger what must never happen
   twice.
 - **They belong to the site you name.** When the address leads to another site, no action runs and a warning says so.
   `www.` in front makes no difference. For a login, name the address of the login page itself.
 - **Where your own click leads, the next actions follow.** If a page leaves for another site by itself, nothing more is
-  typed or clicked, and the answer says so. But if your click, key or script leads straight to another site, Flint
+  typed or clicked, and the answer says so. But if your click, key or script leads straight to another site, Crawlstone
   types there, a password too. So name only links and buttons whose target you know.
 - **In a crawl they run on the named site alone.** Pages elsewhere are read without them, and the job warns of it.
 - **After another site took over, nothing runs.** When a page goes to another site by its own code, such as a sign-in
@@ -88,13 +88,13 @@ Agents never deployed anything. Dokploy itself was **not run**; steps 4 to 6 wer
 labels that Dokploy would write.
 
 You need: a server with linux/amd64 and 8 GB of memory, with Dokploy and its Traefik; a domain that points to it; and
-the rights of an administrator in Authentik. Below, `flint.example.com` stands for the domain.
+the rights of an administrator in Authentik. Below, `crawlstone.example.com` stands for the domain.
 
 ### 1. Authentik: the group and the application
 
-1. **Directory, Groups, New Group:** create `flint-admins` and add yourself. Add people directly: Authentik names only
-   a person's own groups, not the groups above them.
-2. **Applications, Applications, New Application.** Name `Flint`, slug `flint`.
+1. **Directory, Groups, New Group:** create `crawlstone-admins` and add yourself. Add people directly: Authentik names
+   only a person's own groups, not the groups above them.
+2. **Applications, Applications, New Application.** Name `Crawlstone`, slug `crawlstone`.
 3. **Choose a Provider:** OAuth2/OpenID.
 4. **Configure Provider:**
    - Authorization Flow: `default-provider-authorization-implicit-consent`
@@ -104,20 +104,21 @@ the rights of an administrator in Authentik. Below, `flint.example.com` stands f
 
      | Mode | Type | Address |
      |---|---|---|
-     | Strict | Authorization | `https://flint.example.com/signin-oidc` |
-     | Strict | Post Logout | `https://flint.example.com/signout-callback-oidc` |
+     | Strict | Authorization | `https://crawlstone.example.com/signin-oidc` |
+     | Strict | Post Logout | `https://crawlstone.example.com/signout-callback-oidc` |
 
-   - Advanced flow settings, Invalidation Flow: `default-invalidation-flow`, if "Sign out" in Flint should also end
-     the session at Authentik. With the default a person who signs out of Flint is signed in again at the next click.
+   - Advanced flow settings, Invalidation Flow: `default-invalidation-flow`, if "Sign out" in Crawlstone should also end
+     the session at Authentik. With the default a person who signs out of Crawlstone is signed in again at the next
+     click.
 5. Leave the rest, then **Create Application**.
 
 **Check:**
 
 ```bash
-curl -s https://auth.weboost.at/application/o/flint/.well-known/openid-configuration | head -c 100
+curl -s https://<your Authentik host>/application/o/crawlstone/.well-known/openid-configuration | head -c 100
 ```
 
-It shows `"issuer": "https://auth.weboost.at/application/o/flint/"`. That text, https and the slash at the end
+It shows `"issuer": "https://<your Authentik host>/application/o/crawlstone/"`. That text, https and the slash at the end
 included, is the authority of step 3.
 
 ### 2. The certificate
@@ -125,13 +126,13 @@ included, is the authority of step 3.
 It encrypts the keys that protect sessions and secrets in the database. Make it on your own machine:
 
 ```bash
-openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=flint-data-protection" -keyout key.pem -out cert.pem
-openssl pkcs12 -export -inkey key.pem -in cert.pem -out flint.p12 -passout pass:<password>
-base64 -w0 flint.p12
+openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout pass:<password>
+base64 -w0 crawlstone.p12
 shred -u key.pem cert.pem
 ```
 
-**Check:** the third command printed one long line of about 4,500 characters. Put `flint.p12` and its password into
+**Check:** the third command printed one long line of about 4,500 characters. Put `crawlstone.p12` and its password into
 your password manager. Whoever loses them must enter every secret in the dashboard again.
 
 ### 3. The environment
@@ -143,53 +144,55 @@ on GitHub for that. The environment of the service, each `<…>` replaced:
 ```bash
 POSTGRES_PASSWORD=<what `openssl rand -hex 32` prints>
 SEARXNG_SECRET=<what it prints the second time>
-Flint__Authentik__Authority=https://auth.weboost.at/application/o/flint/
-Flint__Authentik__ClientId=<from step 1>
-Flint__Authentik__ClientSecret=<from step 1>
-Flint__DataProtection__Certificate__Pkcs12=<the long line of step 2>
-Flint__DataProtection__Certificate__Password=<from step 2>
-Flint__PublicUrl=https://flint.example.com
+Crawlstone__Authentik__Authority=https://<your Authentik host>/application/o/crawlstone/
+Crawlstone__Authentik__ClientId=<from step 1>
+Crawlstone__Authentik__ClientSecret=<from step 1>
+Crawlstone__DataProtection__Certificate__Pkcs12=<the long line of step 2>
+Crawlstone__DataProtection__Certificate__Password=<from step 2>
+Crawlstone__PublicUrl=https://crawlstone.example.com
 ```
 
 - Take such hex texts for all passwords, that of the certificate too. `$`, ` #`, `;` and quotes have a meaning on the
   way.
 - The Postgres password counts from the first start on. Later it has to change in Postgres as well.
-- Without `Flint__PublicUrl` the webhooks of `/v2` jobs carry paths to screenshots instead of links.
-- If the server stands behind a NAT, also set `Flint__Fetching__RefusedAddresses__0=<its public address>`. Otherwise
-  whoever has a key can have pages fetched from services that trust that address.
+- Without `Crawlstone__PublicUrl` the webhooks of `/v2` jobs carry paths to screenshots instead of links.
+- If the server stands behind a NAT, also set `Crawlstone__Fetching__RefusedAddresses__0=<its public address>`.
+  Otherwise whoever has a key can have pages fetched from services that trust that address.
 
 **Check:** no value is in `<` and `>` any more.
 
 ### 4. The domain and the first start
 
-In the tab Domains add `flint.example.com`: service `flint`, port `8080`, https with a certificate. Deploy.
+In the tab Domains add `crawlstone.example.com`: service `crawlstone`, port `8080`, https with a certificate. Deploy.
 
 **Check:**
 
 ```bash
-curl https://flint.example.com/health/ready    # Healthy
+curl https://crawlstone.example.com/health/ready    # Healthy
 ```
 
-If not, look for `ERROR:` in the log of the container `flint`. A missing or wrong setting is told there. If the
-deployment itself failed because a port is taken, set `FLINT_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT` to a free one.
+If not, look for `ERROR:` in the log of the container `crawlstone`. A missing or wrong setting is told there. If the
+deployment itself failed because a port is taken, set `CRAWLSTONE_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT` to a free
+one.
 
 ### 5. Traefik's network
 
-Flint has to know from whom to believe that a request came over https. Look on the server. `docker ps` has the
+Crawlstone has to know from whom to believe that a request came over https. Look on the server. `docker ps` has the
 container's name, and usually it is in one network only:
 
 ```bash
-docker inspect <flint container> -f '{{range $name, $n := .NetworkSettings.Networks}}{{$name}} {{end}}'
+docker inspect <crawlstone container> -f '{{range $name, $n := .NetworkSettings.Networks}}{{$name}} {{end}}'
 docker network inspect <the one that Traefik is in too> -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
 ```
 
-Add the range to the environment, such as `Flint__ForwardedHeaders__KnownNetworks__0=172.20.0.0/16`, and deploy again.
+Add the range to the environment, such as `Crawlstone__ForwardedHeaders__KnownNetworks__0=172.20.0.0/16`, and deploy
+again.
 
 **Check:**
 
 ```bash
-curl -s -o /dev/null -w '%{redirect_url}\n' https://flint.example.com/ | grep -o 'redirect_uri=[^&]*'
-curl -s -o /dev/null -w '%{http_code}\n' https://flint.example.com/_framework/blazor.web.js
+curl -s -o /dev/null -w '%{redirect_url}\n' https://crawlstone.example.com/ | grep -o 'redirect_uri=[^&]*'
+curl -s -o /dev/null -w '%{http_code}\n' https://crawlstone.example.com/_framework/blazor.web.js
 ```
 
 The first says `redirect_uri=https%3A%2F%2F…`. With `http%3A` the range is wrong. The second says `200`. With `404`
@@ -197,27 +200,27 @@ the version is too old, and every page stays blank.
 
 ### 6. Sign in, and the first key
 
-1. Open `https://flint.example.com` and sign in. **Check:** the page Activity with its menu. "No access" means that
-   you are not in `flint-admins`: add yourself, sign out, sign in.
+1. Open `https://crawlstone.example.com` and sign in. **Check:** the page Activity with its menu. "No access" means that
+   you are not in `crawlstone-admins`: add yourself, sign out, sign in.
 2. **API keys, Issue key.** Give a name and press **Issue key**, then **Copy**, then **I have stored it**, which wakes
    up after the copy. The key is shown this once.
 3. **Check** the three ways to fetch, with the key:
 
    ```bash
-   key=flint_…
-   api() { curl -sS "https://flint.example.com/api/v1/$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d "$2"; }
+   key=crawlstone_…
+   api() { curl -sS "https://crawlstone.example.com/api/v1/$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d "$2"; }
    api scrape '{"url":"https://example.com"}'
    api scrape '{"url":"https://example.com","formats":["markdown",{"type":"screenshot"}]}'
    api search '{"query":"postgres documentation","limit":3}'
-   curl https://flint.example.com/health/ready
+   curl https://crawlstone.example.com/health/ready
    ```
 
    The first has `markdown` in it. The second says `"rung":"browser"`, and its screenshot link opens. The third has
    three hits. The last says `Healthy` again: `Degraded` means that Chrome runs without its
    [sandbox](../operations.md#chromes-sandbox).
 
-Once it says `Healthy` after a screenshot, set `Flint__Browser__Sandbox=on` in the environment. Then an update of the
-server can't take the sandbox away unnoticed.
+Once it says `Healthy` after a screenshot, set `Crawlstone__Browser__Sandbox=on` in the environment. Then an update of
+the server can't take the sandbox away unnoticed.
 
 ### 7. SearXNG
 
@@ -231,7 +234,7 @@ Brave** or **Test Serper** appears. Both were **not run** with a real key.
 
 1. **Proxies, Import.** Paste one per line, `http://user:password@host:port`. Lines like `host:port:user:password`
    work too. Choose **Type** and **Country**, press **Preview**, then **Import**.
-2. **Check:** each line of the table goes to **Available** by itself. Flint tests a new proxy against
+2. **Check:** each line of the table goes to **Available** by itself. Crawlstone tests a new proxy against
    `https://api.ipify.org/`.
 3. **Check** a page through one, with `key` and `api` of step 6:
 
@@ -241,8 +244,8 @@ Brave** or **Test Serper** appears. Both were **not run** with a real key.
 
    It says `"rung":"proxyHttp"`, or `proxyBrowser` for a page that needs Chrome.
 
-From then on Flint takes a proxy only where a site refuses it (Settings, Proxies, **Use proxies**). The rehearsal had
-a proxy of its own; one that was bought was **not run**.
+From then on Crawlstone takes a proxy only where a site refuses it (Settings, Proxies, **Use proxies**). The rehearsal
+had a proxy of its own; one that was bought was **not run**.
 
 ### 9. The language model, when you have one
 
@@ -260,29 +263,29 @@ A real model was **not run**, only a stand-in that speaks the same protocol.
    certificate:
 
    ```bash
-   docker exec <postgres container> pg_dump -U flint -Fc flint > flint.dump
+   docker exec <postgres container> pg_dump -U crawlstone -Fc crawlstone > crawlstone.dump
    ```
 
    **Check:** this prints a number above 30. Then [restore](../operations.md#backup-and-restore) one while nothing
    depends on it.
 
    ```bash
-   docker exec -i <postgres container> pg_restore -l < flint.dump | grep -c 'TABLE DATA'
+   docker exec -i <postgres container> pg_restore -l < crawlstone.dump | grep -c 'TABLE DATA'
    ```
 
 2. Point your monitoring at `/health/ready`, by the status code.
-3. If you have a collector, set `OTEL_EXPORTER_OTLP_ENDPOINT`. While nothing arrives there, Flint's log warns
+3. If you have a collector, set `OTEL_EXPORTER_OTLP_ENDPOINT`. While nothing arrives there, Crawlstone's log warns
    once an hour.
 4. Keep the certificate and its password apart from the database: without them the stored secrets are lost. It needs no
    change; to replace it all the same, follow [New certificate](../operations.md#new-certificate), and nothing is lost.
 
 ### After the start, and at every update
 
-- **Memory:** at least 4 GB for Flint (`FLINT_MEMORY`), 8 GB for the server. Pending: the memory of Chrome, one process
-  per origin, measured in the built image.
-- **Stop the old Flint first.** A start builds new indexes and tables without a time limit. Compose does this.
-- **Stop times:** Docker's limit (`FLINT_STOP_SECONDS`, 45) has to be 15 seconds above `Flint__Shutdown__GracePeriod`.
-  [operations.md](../operations.md) has the other limits.
+- **Memory:** at least 4 GB for Crawlstone (`CRAWLSTONE_MEMORY`), 8 GB for the server. Pending: the memory of Chrome,
+  one process per origin, measured in the built image.
+- **Stop the old Crawlstone first.** A start builds new indexes and tables without a time limit. Compose does this.
+- **Stop times:** Docker's limit (`CRAWLSTONE_STOP_SECONDS`, 45) has to be 15 seconds above
+  `Crawlstone__Shutdown__GracePeriod`. [operations.md](../operations.md) has the other limits.
 - **Webhooks** need a server that reaches the receivers. The signing secret is made at the first start.
 - **With a Serper key,** run one `/v2` search with a made-up `location` and see that it answers.
 - **After an update of .NET,** run `tools/qa/table-end.js` against a running app.
@@ -290,7 +293,7 @@ A real model was **not run**, only a stand-in that speaks the same protocol.
 ## Outreach
 
 **The new Outreach** (Maxi10022/outreach) has no call to Firecrawl. Its decision D-05 still leaves open how it will
-search the web. Flint is one answer, and has to be built in there.
+search the web. Crawlstone is one answer, and has to be built in there.
 
 **The old application** calls Firecrawl with a key from `WebResearch:ApiKey`. Nobody here could read its code. Look
 there first:
@@ -301,40 +304,40 @@ git grep -n -i -E 'firecrawl|WebResearch|WebCredits|creditsUsed|api\.firecrawl'
 
 | You find | It means |
 |---|---|
-| `PackageReference … firecrawl-sdk` | it can switch. All 30 releases, 1.0.0 to 1.17.0, were run against Flint and work |
-| `api.firecrawl.dev/v1`, or an `HttpClient` of its own | it can't switch by settings. Flint has no `/v1` and answers 401 there, even with a good key |
+| `PackageReference … firecrawl-sdk` | it can switch. All 30 releases, 1.0.0 to 1.17.0, were run against Crawlstone and work |
+| `api.firecrawl.dev/v1`, or an `HttpClient` of its own | it can't switch by settings. Crawlstone has no `/v1` and answers 401 there, even with a good key |
 
 ### Switch
 
-1. In Flint issue a key named `Outreach`.
+1. In Crawlstone issue a key named `Outreach`.
 2. Give Outreach two settings. No code changes:
 
    ```bash
-   FIRECRAWL_API_URL=https://flint.example.com    # without /v2 at the end
-   WebResearch__ApiKey=flint_…
+   FIRECRAWL_API_URL=https://crawlstone.example.com    # without /v2 at the end
+   WebResearch__ApiKey=crawlstone_…
    ```
 
    The SDK reads the first by itself, unless the code passes an `apiUrl`. Then change it there.
 3. Restart Outreach.
 
-**Check:** let it search and read a page. In Flint both stand in Request log with `Outreach` as the caller. The same
-was run here with a small program on `firecrawl-sdk` 1.17.0.
+**Check:** let it search and read a page. In Crawlstone both stand in Request log with `Outreach` as the caller. The
+same was run here with a small program on `firecrawl-sdk` 1.17.0.
 
 ### Go back
 
 Remove `FIRECRAWL_API_URL`, put the Firecrawl key back into `WebResearch__ApiKey`, restart. Nothing else was changed,
-and Flint keeps nothing that Outreach needs. Keep the Firecrawl account until you no longer want to go back.
+and Crawlstone keeps nothing that Outreach needs. Keep the Firecrawl account until you no longer want to go back.
 
 ### What will differ
 
 - **A search with a country is searched in that country's language,** Austria in German. A country with several
   (CH, BE, CA) gets the one most sites use, with a warning the SDK hides.
 - **Pages closed by robots.txt fail** with 403, LinkedIn among them.
-- **Budgets last longer.** Flint counts 1 credit where Firecrawl counts 2 for a search or one per page of a PDF. Look
-  at `ChatRun:WebCreditsPerRun` (300).
+- **Budgets last longer.** Crawlstone counts 1 credit where Firecrawl counts 2 for a search or one per page of a PDF.
+  Look at `ChatRun:WebCreditsPerRun` (300).
 - **A slow page is asked for four times.** The SDK repeats a timeout by itself. With 60 seconds that takes some four
   minutes.
-- **Errors have Flint's own codes**, such as `DNS_FAILED` or `ROBOTS_DENIED`. The type stays `FirecrawlException`.
+- **Errors have Crawlstone's own codes**, such as `DNS_FAILED` or `ROBOTS_DENIED`. The type stays `FirecrawlException`.
 
 ## What is yours to decide
 
@@ -348,13 +351,13 @@ for one that is not in that list.
 | 4 | The Authentik application and provider | not made; development uses a fake admin | step 1 |
 | 5 | Deploying, and the Data Protection certificate | agents never deploy; you make the certificate | steps 2 to 6 |
 | 3 | A model endpoint, key and name | none. `json` and `summary` don't work | step 9 |
-| 1 | Proxies of proxy-cheap.com | none. Sites that refuse Flint stay closed | step 8 |
+| 1 | Proxies of proxy-cheap.com | none. Sites that refuse Crawlstone stay closed | step 8 |
 | 2 | A key of Brave or Serper | none, SearXNG alone | step 7 |
 | 6 | Which `firecrawl-sdk` does Outreach use? | unknown; all releases work | nothing to change |
 | 7 | Does robots.txt count for single pages, for Outreach too? | yes, as your brief says | Settings, Fetching, **Respect robots.txt** off, for all callers; or a second instance for Outreach |
-| 29 | Must Chrome have its sandbox? | no: where the server refuses one, it runs without and warns | `Flint__Browser__Sandbox=on`: such pages fail instead. Advised |
+| 29 | Must Chrome have its sandbox? | no: where the server refuses one, it runs without and warns | `Crawlstone__Browser__Sandbox=on`: such pages fail instead. Advised |
 | — | How old may a page be? | 48 hours when the request doesn't say, kept for 7 days, shared by all keys | Settings, Cache |
-| — | Who loses access when? | someone taken out of `flint-admins` keeps it until the session ends, 12 hours at most | code: a shorter session, or asking Authentik in between |
+| — | Who loses access when? | someone taken out of `crawlstone-admins` keeps it until the session ends, 12 hours at most | code: a shorter session, or asking Authentik in between |
 | 15 | May a search that scrapes send `Authorization` or `Cookie` along? | no, 400. They would go to every site found. Other headers do go out, an `X-Api-Key` too | code |
 
 ### Worth a thought
@@ -362,8 +365,8 @@ for one that is not in that list.
 | # | Question | Now | Another decision |
 |---|---|---|---|
 | 18 | The SDK repeats a timeout (408) four times | 408, as Firecrawl | code: another status for `/v2` |
-| — | Typeshift, which your brief names | not used. Its answers have a shape fixed in code, while a caller of `json` brings its own. Flint asks the model through Microsoft.Extensions.AI | an Agent would bring it in |
-| 23 | Consent pages come back as the page | nothing is clicked; the page comes with a warning and is cached with it | code: Flint declines or accepts by itself |
+| — | Typeshift, which your brief names | not used. Its answers have a shape fixed in code, while a caller of `json` brings its own. Crawlstone asks the model through Microsoft.Extensions.AI | an Agent would bring it in |
+| 23 | Consent pages come back as the page | nothing is clicked; the page comes with a warning and is cached with it | code: Crawlstone declines or accepts by itself |
 | 24 | A model that fails on every page of a job | the job still ends as completed, with warnings | code; the wait for a call is Settings, LLM, **Timeout** |
 | 8 | Proxies are tested against `api.ipify.org`, which sees their addresses | yes | Settings, Proxies, **Test page** |
 | 9 | A plain-http proxy that forwards every header hands its password to plain-http sites | accepted | buy proxies that speak SOCKS5 or https |
@@ -376,8 +379,8 @@ for one that is not in that list.
 | — | May webhooks go to plain http? | yes | Settings, Webhooks, **Allow http** |
 | 14 | Old `slice/…` branches on GitHub | about 20 are left, agents may not delete them | delete them once the build has ended |
 | 36 | Credits count lower than Firecrawl's (search 1 instead of 2 per 10 hits, a PDF 1 instead of 1 per page), so Outreach's budget of 300 lets more through | left so | lower `WebCreditsPerRun`, or code |
-| 37 | Signing out of Flint signs you in again at once with Authentik's default flow | step 1 names the flow that ends the session | choose the flow in Authentik |
-| 40 | Some firewalls (ris.bka.gv.at, destatis.de) refuse Flint its robots.txt but would let Chrome read it | Chrome doesn't ask, that could count as going around a block; the page is refused and says so | code: Chrome may ask |
+| 37 | Signing out of Crawlstone signs you in again at once with Authentik's default flow | step 1 names the flow that ends the session | choose the flow in Authentik |
+| 40 | Some firewalls (ris.bka.gv.at, destatis.de) refuse Crawlstone its robots.txt but would let Chrome read it | Chrome doesn't ask, that could count as going around a block; the page is refused and says so | code: Chrome may ask |
 | 48 | Webhook events while no signing secret is set | wait twelve hours, then are given up | set the secret |
 | 49 | What the main content leaves out | comments, newsletter boxes, consent texts, cards that are mostly links | `mainOnly` false per request, or code |
 | 51 | Calls to the model: 16 pages at once, half for jobs | as built; the wait counts into a page's duration, and a call cut off by a stop loses a page whose actions ran | `Llm:ConcurrentPages` |
@@ -401,22 +404,22 @@ for one that is not in that list.
 | 27 | The same job started twice on `/v2` within 10 seconds | is the first one, even when it has ended | code |
 | 28 | "Run again" uses the stored headers, actions and webhook | yes, the dialog says so | code |
 | 30 | Traces, metrics and logs name no site | the request log does | code, if traces should |
-| 31 | An update of the tables waits for an old Flint that still runs | without a limit | code; compose stops the old one first |
+| 31 | An update of the tables waits for an old Crawlstone that still runs | without a limit | code; compose stops the old one first |
 | 32 | Revoking a key that somebody has just rotated | takes a second click | code |
 | 33 | A page of one sentence with a script takes 5 seconds | it waits for more text | Settings, Browser, **Longest wait for quiet** |
 | 34 | Look-alike domains in search hits are shown in readable letters | yes | code: show the raw name |
 | 38 | A proxy whose test can't tell, because the test page is down | is owed no further test | code |
 | 39 | A proxy changed by someone else while you type its new password | the password stays with the address it was typed for | code |
 | 41 | An SDK search with a country of several languages (CH, BE, CA) | the language most sites use, with a warning the SDK hides | code |
-| 42 | The Data Protection certificate is missing at a start | Flint doesn't start and names it | `Flint__DataProtection__LostCertificates` gives it up |
-| 43 | A playground run when Flint stops | ends with its tab, also when its actions may have sent a form | code |
+| 42 | The Data Protection certificate is missing at a start | Crawlstone doesn't start and names it | `Crawlstone__DataProtection__LostCertificates` gives it up |
+| 43 | A playground run when Crawlstone stops | ends with its tab, also when its actions may have sent a form | code |
 | 44 | A dashboard tab after a restart | reloads itself; unsaved fields outside a dialog are lost | code |
 | 45 | Pages of a `/v2` batch or crawl | in the order completed, not that of the addresses sent | match them by `metadata.sourceURL` |
 | 46 | A page with a heading or a link beside "Loading..." | reads as finished | code |
 | 47 | A finished page with a menu and one sentence | waits 5 s, has a warning, is not cached | lower `MaxSettleMs` |
 | 50 | The test suite takes 10 to 17 minutes, the plan asks for 5 | accepted | a machine with more cores |
 | 52 | A finished page that ships ten times its text as data goes to Chrome each time | accepted, some 3 s each | code |
-| 55 | Callers' logins sent through an `https` proxy before 2026-12-23 were readable at that proxy; fixed | nothing, no Flint was deployed | if one ran so: change those logins, delete the cached pages and robots entries |
+| 55 | Callers' logins sent through an `https` proxy before 2026-12-23 were readable at that proxy; fixed | nothing, no Crawlstone was deployed | if one ran so: change those logins, delete the cached pages and robots entries |
 | 57 | A page that floods Chrome (5,000 requests, 10 million characters) | ended with a 422 | code: a warning |
 | 58 | A page whose answer breaks off halfway | an error (502), as over HTTP | code |
 | 60 | A dashboard tab whose line was away for minutes | is loaded anew; with typed text in a dialog it waits for a reload | code |
@@ -433,7 +436,7 @@ for one that is not in that list.
 | Your Authentik | the whole sign-in, "No access" and the sign-out with an Authentik 2026.8.7 of our own | step 6 |
 | Dokploy | the same compose file behind a Traefik 3.6 | steps 3 to 5 |
 | Ubuntu's AppArmor, which can refuse Chrome its sandbox | the sandbox works in the rehearsal's container | step 6, `Healthy` or `Degraded` |
-| A bought proxy, and a site that refuses Flint, opened through it | proxies in containers of our own, over http and SOCKS5. Those over https have no test yet | step 8 |
+| A bought proxy, and a site that refuses Crawlstone, opened through it | proxies in containers of our own, over http and SOCKS5. Those over https have no test yet | step 8 |
 | A real language model | stand-ins | step 9 |
 | Brave and Serper with a key | recorded answers; Brave refused a made-up key as it should. Serper was never asked at all | step 7 |
 | Outreach itself | 30 SDK releases with a program that calls as it might | the switch above |
@@ -449,10 +452,10 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 | # | Point | State | Evidence |
 |---|---|---|---|
 | 1 | Everything of the brief's §2 works through both APIs | done | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`; once more in `ledger/reports/S29.md` |
-| 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Flint.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
+| 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Crawlstone.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
 | 3 | Build and format clean, two green suites on one commit, one of them with the network cut | done | 2026-12-23, on the code of the last commit: twice 7,605 tests, 0 failed, 21 skipped (the live tests, green in `ledger/reports/S29.md`); `ledger/decisions.md`, "The gate of S28" |
 | 4 | Every page passed the UX check | done | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/F34/review.md` |
-| 5 | The security tests pass | done | `src/Flint.Tests/Security/`, `ledger/reports/S28A.md` |
+| 5 | The security tests pass | done | `src/Crawlstone.Tests/Security/`, `ledger/reports/S28A.md` |
 | 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md`; memory in `ledger/reports/S29.md` |
 | 7 | The live test ran against real sites | done | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md`; 20 more: `docs/qa/live/S29-sites.md` |
 | 8 | Every finding is fixed or ruled on, every owner call is listed | done | `ledger/decisions.md`; low ones left as they are in `docs/plan/99-roadmap.md`, "Known limits"; owner calls above and in `ledger/owner-calls.md` |

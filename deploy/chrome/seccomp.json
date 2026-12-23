@@ -1259,7 +1259,7 @@
           "op": "SCMP_CMP_MASKED_EQ"
         }
       ],
-      "comment": "Flint: Chrome's sandbox makes user, pid and network namespaces. Every other kind stays refused.",
+      "comment": "Crawlstone: Chrome's sandbox makes user, pid and network namespaces. Every other kind stays refused.",
       "includes": {
         "arches": [
           "amd64"
@@ -1278,7 +1278,7 @@
           "op": "SCMP_CMP_MASKED_EQ"
         }
       ],
-      "comment": "Flint: Chrome's sandbox makes user, pid and network namespaces. Every other kind stays refused.",
+      "comment": "Crawlstone: Chrome's sandbox makes user, pid and network namespaces. Every other kind stays refused.",
       "includes": {
         "arches": [
           "amd64"

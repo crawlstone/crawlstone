@@ -1,0 +1,109 @@
+using Crawlstone.Components.Shell.Commands;
+using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Components.Ui;
+using Crawlstone.Tests.Components.Shell.Support;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Crawlstone.Tests.Components.Shell;
+
+public class CommandCenterTests : ComponentTestBase
+{
+    protected override void InitializeComponentServices() => Services.AddUi();
+
+    [Fact]
+    public async Task Given_The_Palette_Opened_It_Lists_Every_Page_And_The_Actions()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+
+        // Act
+        await cut.InvokeAsync(cut.Instance.OpenPalette);
+        var commands = cut.FindAll(".command-item-text").Select(item => item.TextContent);
+
+        // Assert
+        commands.Should().Equal(
+            [.. NavEntries.All.Select(entry => entry.Title),
+                "Issue API key", "New scrape", "Show keyboard shortcuts"]);
+    }
+
+    [Fact]
+    public async Task Given_A_Command_Run_It_Opens_Its_Page()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+        await cut.InvokeAsync(cut.Instance.OpenPalette);
+
+        // Act
+        await cut.FindAll(".command-item").Single(item => item.TextContent.Contains("New scrape")).ClickAsync();
+
+        // Assert
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/playground");
+    }
+
+    [Fact]
+    public async Task Given_A_Letter_After_G_Its_Page_Opens()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+
+        // Act
+        await cut.InvokeAsync(() => cut.Instance.GoToAsync("j"));
+
+        // Assert
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/jobs");
+    }
+
+    [Fact]
+    public void Given_Every_Page_Its_Letter_Is_Its_Own()
+    {
+        // Act
+        var letters = NavEntries.All.Select(entry => entry.Shortcut);
+
+        // Assert
+        letters.Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Given_The_Shortcuts_Asked_For_The_Sheet_Lists_Them()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+
+        // Act
+        await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
+
+        // Assert
+        cut.FindAll(".shortcut").Should().HaveCount(NavEntries.All.Count + 3);
+    }
+
+    [Fact]
+    public async Task Given_The_Shortcuts_Asked_For_The_Sheet_Opens_On_Its_Close_Button()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+
+        // Act
+        await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
+
+        // Assert
+        cut.Find(".dialog-close").HasAttribute("autofocus").Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_The_Single_Key_Switch_Turned_Off_The_Browser_Is_Told()
+    {
+        // Arrange
+        var module = JSInterop.SetupModule(CommandCenter.ModulePath);
+        module.Mode = JSRuntimeMode.Loose;
+        module.Setup<bool>("singleKeysEnabled").SetResult(true);
+        var cut = Render<CommandCenter>();
+        await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
+
+        // Act
+        await cut.Find(".shortcuts [role=switch]").ClickAsync();
+
+        // Assert
+        module.VerifyInvoke("setSingleKeys").Arguments[0].Should().Be(false);
+    }
+}

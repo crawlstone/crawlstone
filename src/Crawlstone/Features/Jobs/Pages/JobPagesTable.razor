@@ -1,0 +1,69 @@
+@using Crawlstone.Components.Ui.Forms
+@using Crawlstone.Components.Words
+
+<section class="job-pages" aria-labelledby="job-pages-title">
+    <div class="job-section-head">
+        <h2 id="job-pages-title">Pages</h2>
+        <div class="job-section-actions">
+            <NewRowsButton Count="_rows.NewCount" One="page" Many="pages" OnShow="_rows.ShowNew" />
+            <Select TValue="string" Value="@StateValue" ValueChanged="ChooseAsync" Items="States"
+                    ItemText="StateLabel" Label="Page state" />
+        </div>
+    </div>
+
+    <div class="job-pages-table" @ref="_tableBox">
+        <DataTable @key="_rows" TItem="JobPageRow" ItemsProvider="_rows.Provider" Live="_rows"
+                   Label="Page list" Density="DataTableDensity.Compact">
+            <Columns>
+                <DataTableColumn TItem="JobPageRow" Title="Address">
+                    <Template Context="row">
+                        <RowButton Class="job-page-open" title="@row.Url.AbsoluteUri" OnClick="() => OnOpen.InvokeAsync(row)">
+                            @AddressOf(row.Url)
+                        </RowButton>
+                    </Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="JobPageRow" Title="State" Class="job-page-state">
+                    <Template Context="row">
+                        <StatusDot Tone="PageLooks.ToneOf(row)">@row.State.Label</StatusDot>
+                    </Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="JobPageRow" Title="Fetched" Class="job-page-wide job-page-fetched"
+                                 CellClass="job-page-wide">
+                    <Template Context="row">@row.Rung?.Label</Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="JobPageRow" Title="Duration" Class="job-page-wide job-page-duration"
+                                 CellClass="job-page-wide" Align="DataTableAlign.End">
+                    <Template Context="row">
+                        @if (row.DurationMs is { } duration)
+                        {
+                            @DurationWords.Of(duration)
+                        }
+                    </Template>
+                </DataTableColumn>
+                <DataTableColumn TItem="JobPageRow" Title="Problem" Class="job-page-wide job-page-problem"
+                                 CellClass="job-page-wide job-page-reason">
+                    <Template Context="row">
+                        <span title="@PageProblems.Of(row)">@PageProblems.Of(row)</span>
+                    </Template>
+                </DataTableColumn>
+            </Columns>
+            <EmptyContent>
+                @if (State is { } state)
+                {
+                    <EmptyState Text="@EmptyFor(state)">
+                        <Action>
+                            <Button Variant="ButtonVariant.Outline" OnClick='() => ChooseAsync("")'>
+                                Show all pages
+                            </Button>
+                        </Action>
+                    </EmptyState>
+                }
+                else
+                {
+                    <EmptyState Icon="IconName.FileText"
+                                Text='@(IsRunning ? "No pages yet." : "This job has no pages.")' />
+                }
+            </EmptyContent>
+        </DataTable>
+    </div>
+</section>

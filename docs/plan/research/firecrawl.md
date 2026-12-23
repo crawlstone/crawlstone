@@ -1,4 +1,4 @@
-# Firecrawl compatibility research (input for Flint's plan)
+# Firecrawl compatibility research (input for Crawlstone's plan)
 
 Researched 2026-12-21. Sources: docs.firecrawl.dev (pages, `api-reference/v2-openapi.json`, `webhooks-openapi.json`,
 `v1/api-reference/v1-openapi.json`) and the NuGet package `firecrawl-sdk` (nuspec license: **MIT**; 30 versions,
@@ -18,14 +18,15 @@ public package, not run. **[D]** from public docs. **[?]** unknown.
   optional and no `Authorization` header is sent. No key format check (no `fc-` prefix needed).
 - URL: argument, else env `FIRECRAWL_API_URL`, else `https://api.firecrawl.dev`. Trailing `/` trimmed; a path prefix
   works (`http://host/fire/` posts to `/fire/v2/scrape`) [R].
-- A supplied `HttpClient` has its `BaseAddress` ignored [R]; then `timeout` is ignored and `HttpClient.Timeout` rules [C].
+- A supplied `HttpClient` has its `BaseAddress` ignored [R]; then `timeout` is ignored and `HttpClient.Timeout` rules
+  [C].
 - Timeout default 5 min. Up to 1.14.3 it is `HttpClient.Timeout`; from 1.15.0 a per-attempt CTS that surfaces as
   `TaskCanceledException`. Timeouts are not retried [C].
 - Headers: `Authorization: Bearer <key>`, `Accept: application/json`, POST `Content-Type: application/json; charset=utf-8`.
   Batch start adds `x-idempotency-key` when `IdempotencyKey` is set. No SDK User-Agent [R].
-- Serialization: camelCase, nulls omitted, case-insensitive reads. Dictionary keys (schema, headers) are sent as written.
-  From 1.7.1 every body built from options also carries `"origin":"dotnet-sdk@<v>"` [R]. **Unknown request fields must be
-  accepted.**
+- Serialization: camelCase, nulls omitted, case-insensitive reads. Dictionary keys (schema, headers) are sent as
+  written. From 1.7.1 every body built from options also carries `"origin":"dotnet-sdk@<v>"` [R]. **Unknown request
+  fields must be accepted.**
 
 ### 1.2 Methods, wire, response types
 
@@ -50,8 +51,8 @@ In every version from 1.0.0:
 | `GetConcurrencyAsync()` | GET `/v2/concurrency-check` | `{current:int,max:int}` (missing gives 0) | none |
 | `GetCreditUsageAsync()` | GET `/v2/team/credit-usage` | top level `remaining_credits,total_credits_used,billing_period_start,billing_period_end` | none |
 
-The credit-usage shape does not match the documented cloud response (`data.remainingCredits`), so the SDK reads all nulls
-from the cloud [R]. Flint can emit both.
+The credit-usage shape does not match the documented cloud response (`data.remainingCredits`), so the SDK reads all
+nulls from the cloud [R]. Crawlstone can emit both.
 
 Added later (verbs/paths [C]):
 
@@ -243,18 +244,18 @@ outcomes[{index,type,status:applied|failed|skipped,durationMs,error?}]}`. Action
 
 `data`: the format fields above plus `actions`, `metadata`, `warning`.
 
-`metadata`: `title`, `description`, `language`, `keywords` (each string **or** array), `ogLocaleAlternate[]`, `sourceURL`
-(requested), `url` (final), `statusCode` (target's), `contentType`, `etag`, `error`, `canonicalUrl`, `author`,
-`alternates[{href,hreflang,type,title}]`, `headings[{level,text}]` (max 500), `jsonLd[]`, `markdownSource`, `numPages`,
-`totalPages`, `partial`, `timedOutFormats`, `concurrencyLimited`, `concurrencyQueueDurationMs`, `provider`, plus any
-other meta tag by name. Seen in examples: `robots, ogTitle, ogDescription, ogUrl, ogImage, ogSiteName, scrapeId,
-proxyUsed (basic|enhanced), cacheState (hit|miss), cachedAt, creditsUsed`.
+`metadata`: `title`, `description`, `language`, `keywords` (each string **or** array), `ogLocaleAlternate[]`,
+`sourceURL` (requested), `url` (final), `statusCode` (target's), `contentType`, `etag`, `error`, `canonicalUrl`,
+`author`, `alternates[{href,hreflang,type,title}]`, `headings[{level,text}]` (max 500), `jsonLd[]`, `markdownSource`,
+`numPages`, `totalPages`, `partial`, `timedOutFormats`, `concurrencyLimited`, `concurrencyQueueDurationMs`, `provider`,
+plus any other meta tag by name. Seen in examples:
+`robots, ogTitle, ogDescription, ogUrl, ogImage, ogSiteName, scrapeId, proxyUsed (basic|enhanced), cacheState (hit|miss), cachedAt, creditsUsed`.
 
 A target 404/500 is still API 200 `success:true` with `metadata.statusCode` set.
 
 ```json
 POST /v2/scrape  {"url":"https://example.org/a","formats":["markdown",{"type":"screenshot","fullPage":true}]}
-200 {"success":true,"data":{"markdown":"# A","screenshot":"https://flint.local/files/x.png",
+200 {"success":true,"data":{"markdown":"# A","screenshot":"https://crawlstone.local/files/x.png",
      "metadata":{"title":"A","sourceURL":"https://example.org/a","url":"https://example.org/a","statusCode":200,
                  "contentType":"text/html","cacheState":"miss","creditsUsed":1}}}
 408 {"success":false,"code":"SCRAPE_TIMEOUT","error":"Request timed out"}
@@ -284,9 +285,9 @@ Response `{success, data:{web[],news[],images[]}, warning?, id, creditsUsed}`. w
 `title,imageUrl,imageWidth,imageHeight,url,position`. Errors 400, 408, 429, 500.
 
 ```json
-POST /v2/search {"query":"flint stone","limit":2,"sources":["web","news"]}
+POST /v2/search {"query":"crawlstone stone","limit":2,"sources":["web","news"]}
 200 {"success":true,"id":"<uuid>","creditsUsed":2,"data":{
-  "web":[{"url":"https://example.org","title":"Flint","description":"A rock","position":1}],
+  "web":[{"url":"https://example.org","title":"Crawlstone","description":"A rock","position":1}],
   "news":[{"title":"Find","snippet":"...","url":"https://example.org/n","date":"2 days ago","position":1}]}}
 ```
 
@@ -327,7 +328,7 @@ Start: `{success,id,url}` (`url` = status URL). Status: `status` scraping|comple
 
 ```json
 POST /v2/crawl {"url":"https://example.org/docs","limit":20,"excludePaths":["^/docs/old"],"scrapeOptions":{"formats":["markdown"]}}
-200 {"success":true,"id":"<uuid>","url":"https://flint.local/v2/crawl/<uuid>"}
+200 {"success":true,"id":"<uuid>","url":"https://crawlstone.local/v2/crawl/<uuid>"}
 GET  -> {"success":true,"status":"completed","total":2,"completed":2,"creditsUsed":2,"expiresAt":"2026-12-22T10:00:00Z",
          "data":[{"markdown":"# One","metadata":{"sourceURL":"https://example.org/docs","statusCode":200}}]}
 GET /errors -> {"errors":[],"robotsBlocked":["https://example.org/docs/private"]}
@@ -343,7 +344,7 @@ Start `{success,id,url,invalidURLs}`; status/errors/cancel as crawl. 402, 429, 5
 
 ```json
 POST /v2/batch/scrape {"urls":["https://example.org/1","nope"],"ignoreInvalidURLs":true,"formats":["markdown"]}
-200 {"success":true,"id":"<uuid>","url":"https://flint.local/v2/batch/scrape/<uuid>","invalidURLs":["nope"]}
+200 {"success":true,"id":"<uuid>","url":"https://crawlstone.local/v2/batch/scrape/<uuid>","invalidURLs":["nope"]}
 DELETE -> {"status":"cancelled"}
 ```
 
@@ -418,7 +419,7 @@ Receiver must answer 2xx within 10 s; retries after 1, 5, 15 min, then failed.
 
 - Only `Retry-After` (seconds) is documented. `X-RateLimit-*` headers: [?] (none documented).
 - Per-minute limits are per team (free: scrape/map/search 10, crawl 2, status 500). Excess concurrency queues; time
-  queued counts against `timeout`. Self-hosted Flint needs no credits: report `creditsUsed` (1 per page) as an int.
+  queued counts against `timeout`. Self-hosted Crawlstone needs no credits: report `creditsUsed` (1 per page) as an int.
 
 ### 2.13 v1 (not used by this SDK; older clients do) [D]
 
@@ -439,8 +440,9 @@ Receiver must answer 2xx within 10 s; retries after 1, 5, 15 min, then failed.
 3. Emit `next` only when more documents really exist, and never for an empty page. Copying the cloud's "next while not
    completed" risks an endless loop on failed/cancelled jobs [C].
 4. Status strings exactly `scraping`, `completed`, `failed`, `cancelled`. A `queued` job reports `scraping` [R].
-5. 408, 409 and 5xx are retried 3 times, POSTs included. A slow scrape returning 408 is fetched up to 4 times; a 500 after
-   job creation duplicates jobs. Return 4xx (not 409) for permanent failures, and dedupe or create jobs atomically [R/C].
+5. 408, 409 and 5xx are retried 3 times, POSTs included. A slow scrape returning 408 is fetched up to 4 times; a 500
+   after job creation duplicates jobs. Return 4xx (not 409) for permanent failures, and dedupe or create jobs atomically
+   [R/C].
 6. 429 is never retried by the SDK: queue internally rather than rejecting bursts [R].
 7. A server redirect (http to https) is a trap: .NET drops `Authorization` on redirect, giving 401 [?, not run here].
 8. `links`/`images` are string arrays; counts are JSON integers, not strings or floats; `date` is a string; `code` is a
@@ -452,13 +454,13 @@ Receiver must answer 2xx within 10 s; retries after 1, 5, 15 min, then failed.
    clients. Request dictionaries (`headers`, `schema`, webhook `metadata`) keep their key casing.
 10. Batch scrape options arrive flattened at the top level, not under `options`/`scrapeOptions` [R].
 11. Search `data` is an object keyed by source, even for web only [R].
-12. Scrape of a target 404 is API 200 with `metadata.statusCode=404`; API 4xx/5xx mean Flint failed. Keep `success:true`
-    with `data` on success, since new SDKs throw on `success:false` + `error` even at 200 [R].
+12. Scrape of a target 404 is API 200 with `metadata.statusCode=404`; API 4xx/5xx mean Crawlstone failed. Keep
+    `success:true` with `data` on success, since new SDKs throw on `success:false` + `error` even at 200 [R].
 13. Job status and cancel/errors bodies must be JSON objects (not 204 or arrays) [R].
 14. `concurrency-check` and `credit-usage`: emit `{success,current,max,concurrency,maxConcurrency}` and both
     `remaining_credits` and `data.remainingCredits` (cloud concurrency shape [?]).
-15. `screenshot`, `actions.screenshots`, `pdfs` are URLs (24 h), not base64: Flint needs a fetchable file route. Its auth
-    model is a Flint choice (cloud URLs are fetchable without the API key, inferred [?]).
+15. `screenshot`, `actions.screenshots`, `pdfs` are URLs (24 h), not base64: Crawlstone needs a fetchable file route.
+    Its auth model is a Crawlstone choice (cloud URLs are fetchable without the API key, inferred [?]).
 16. Defaults that change behaviour: `maxAge` 2 days (v2) vs 0 (v1), `onlyMainContent` true, `removeBase64Images` true,
     `blockAds` true, map `ignoreQueryParameters` true but crawl false, crawl is child-paths-only.
 17. Retry backoff is ~3.5 s total and the client timeout is 5 min per attempt; server `timeout` max is 300 s.

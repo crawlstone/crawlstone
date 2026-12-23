@@ -1,0 +1,70 @@
+using Crawlstone.Tests.Conventions.Support;
+using Crawlstone.Tests.Testing.Conventions;
+
+namespace Crawlstone.Tests.Conventions;
+
+public class FeatureLayerTests : UnitTestBase
+{
+    [Fact]
+    public void A_Feature_Names_Lower_Ones_Only()
+    {
+        // Act
+        var violations = SourceFiles.ProductionAndMarkup
+            .SelectMany(file => FeatureLayers.Violations(file, SourceFiles.Lines(file)))
+            .ToList();
+
+        // Assert
+        violations.Should().BeEmpty(Listings.Of(violations));
+    }
+
+    [Fact]
+    public void Every_Feature_Has_A_Layer()
+    {
+        // Act
+        var features = FeatureLayers.Folders;
+
+        // Assert
+        FeatureLayers.Known.Should().Equal(features);
+    }
+
+    [Theory]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "using Crawlstone.Features.Scraping;")]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "using static Crawlstone.Features.Jobs.PageKey;")]
+    [InlineData(
+        "src/Crawlstone/Features/Content/Sample.cs", "    private Crawlstone.Features.Extraction.Sample _sample;")]
+    [InlineData("src/Crawlstone/Features/Jobs/Pages/Sample.razor", "@using Crawlstone.Features.Compat.Requests")]
+    [InlineData("src/Crawlstone/Features/Extraction/Sample.cs", "using Crawlstone.Features.Scraping;")]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
+    [InlineData(
+        "src/Crawlstone/Features/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Features.Compat.Sample.Text\" />")]
+    [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Features.Jobs")]
+    [InlineData("src/Crawlstone/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Features.Settings;")]
+    public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
+    {
+        // Act
+        var violations = FeatureLayers.Violations(file, [line]);
+
+        // Assert
+        violations.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("src/Crawlstone/Features/Scraping/Sample.cs", "using Crawlstone.Features.Fetching;")]
+    [InlineData("src/Crawlstone/Features/Scraping/Sample.cs", "using Crawlstone.Features.Scraping.Requests;")]
+    [InlineData("src/Crawlstone/Features/Extraction/Sample.cs", "using Crawlstone.Features.Content;")]
+    [InlineData("src/Crawlstone/Infrastructure/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "var span = Activity.Current;")]
+    [InlineData("src/Crawlstone/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Infrastructure.Settings;")]
+    [InlineData("src/Crawlstone/Features/Fetching/Sample.cs", "// As Crawlstone.Features.Scraping does")]
+    [InlineData("src/Crawlstone/Features/FeatureRegistration.cs", "using Crawlstone.Features.Compat;")]
+    [InlineData("src/Crawlstone/Components/Words/Sample.cs", "using Crawlstone.Features.Jobs;")]
+    public void Given_A_Lower_Feature_Named_Nothing_Is_Reported(string file, string line)
+    {
+        // Act
+        var violations = FeatureLayers.Violations(file, [line]);
+
+        // Assert
+        violations.Should().BeEmpty();
+    }
+}

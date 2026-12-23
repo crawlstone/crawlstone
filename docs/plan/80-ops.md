@@ -18,9 +18,9 @@ root, health check. Still to do:
 
 ## 2. Compose
 
-Exists from bootstrap: `docker-compose.yml` with `flint`, `postgres` (18) and `searxng` (pinned), ports on loopback
-only, health checks, `.env.example`, `scripts/dev-services.sh`. Dokploy adds its network and domain. The ops slice
-adds a memory limit for `flint` (4 GB, tunable) and verifies the whole stack from a clean checkout. A cloud VM's build
+Exists from bootstrap: `docker-compose.yml` with `crawlstone`, `postgres` (18) and `searxng` (pinned), ports on loopback
+only, health checks, `.env.example`, `scripts/dev-services.sh`. Dokploy adds its network and domain. The ops slice adds
+a memory limit for `crawlstone` (4 GB, tunable) and verifies the whole stack from a clean checkout. A cloud VM's build
 needs its own certificate and mirror: `docs/bootstrap.md`, Open points.
 
 ## 3. Settings
@@ -42,7 +42,7 @@ public sealed class FetchingOptions
 }
 ```
 
-- `AddRuntimeSettings()` finds the marked classes, binds each to `Flint:<Section>` with data annotation validation,
+- `AddRuntimeSettings()` finds the marked classes, binds each to `Crawlstone:<Section>` with data annotation validation,
   and adds `StoredSettingsProvider` as the last configuration source. `SettingsCatalog` holds the metadata for the
   page and the tests.
 - **Load:** a hosted service reads `SettingOverrides` before the server starts to listen. The host does not start
@@ -50,9 +50,9 @@ public sealed class FetchingOptions
 - **Change:** `ChangeSetting(Path, Value, ExpectedVersion)` checks path and type against the catalog, validates the
   whole options object with the new value, appends `SettingChanged(Path, OldValue, NewValue, IsSecret)` and after the
   commit reloads the provider, which triggers `IOptionsMonitor` changes. `ResetSetting(Path)` removes the override.
-- **Secrets** are strings marked `[Setting(..., Secret = true)]`: protected with purpose `Flint.Settings`, unprotected
-  only inside the provider. A value that cannot be unprotected (lost keys) is treated as not set, logged once and
-  shown as "Must be entered again".
+- **Secrets** are strings marked `[Setting(..., Secret = true)]`: protected with purpose `Crawlstone.Settings`,
+  unprotected only inside the provider. A value that cannot be unprotected (lost keys) is treated as not set, logged
+  once and shown as "Must be entered again".
 - **Lists** are string arrays, stored whole as one value.
 - **Restart-only** runtime settings do not exist. A consumer that caches (browser pool size) reacts to the change event.
 
@@ -60,15 +60,15 @@ public sealed class FetchingOptions
 
 | Key | Default |
 |---|---|
-| `ConnectionStrings:Flint` | required |
-| `Flint:PublicUrl` | empty: taken from the request |
-| `Flint:Authentik:Authority`, `ClientId`, `ClientSecret` | required outside Development |
-| `Flint:Authentik:RequiredGroup`, `Scope` | `flint-admins`, `openid profile email` |
-| `Flint:DataProtection:Certificate:Pkcs12`, `:Password` | required outside Development |
-| `Flint:ForwardedHeaders:KnownNetworks`, `KnownProxies` | empty: forwarded headers are ignored |
-| `Flint:Shutdown:GracePeriod` | 30 s |
-| `Flint:Egress:SystemProxy` | empty; else `HTTPS_PROXY` of the environment when set. For hosts whose only way out is a forward proxy. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | empty (off), `flint` |
+| `ConnectionStrings:Crawlstone` | required |
+| `Crawlstone:PublicUrl` | empty: taken from the request |
+| `Crawlstone:Authentik:Authority`, `ClientId`, `ClientSecret` | required outside Development |
+| `Crawlstone:Authentik:RequiredGroup`, `Scope` | `crawlstone-admins`, `openid profile email` |
+| `Crawlstone:DataProtection:Certificate:Pkcs12`, `:Password` | required outside Development |
+| `Crawlstone:ForwardedHeaders:KnownNetworks`, `KnownProxies` | empty: forwarded headers are ignored |
+| `Crawlstone:Shutdown:GracePeriod` | 30 s |
+| `Crawlstone:Egress:SystemProxy` | empty; else `HTTPS_PROXY` of the environment when set. For hosts whose only way out is a forward proxy. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME` | empty (off), `crawlstone` |
 
 A new bootstrap setting also gets its line in `.env.example`.
 
@@ -78,7 +78,7 @@ A new bootstrap setting also gets its line in `.env.example`.
 
 | Section | Settings (default) |
 |---|---|
-| Fetching | `RespectRobots` (true), `RobotsAgent` ("FlintBot"), `UserAgent` (empty: that of the shipped Chrome), `AcceptLanguage` ("en-US,en;q=0.9"), `HostConcurrency` (4), `HostDelayMs` (250), `ConnectTimeoutSeconds` (10), `MaxBodyMegabytes` (50), `AllowedPrivateHosts` ([]), `RememberRungHours` (24) |
+| Fetching | `RespectRobots` (true), `RobotsAgent` ("CrawlstoneBot"), `UserAgent` (empty: that of the shipped Chrome), `AcceptLanguage` ("en-US,en;q=0.9"), `HostConcurrency` (4), `HostDelayMs` (250), `ConnectTimeoutSeconds` (10), `MaxBodyMegabytes` (50), `AllowedPrivateHosts` ([]), `RememberRungHours` (24) |
 | Browser | `Enabled` (true), `MaxPages` (4), `RecycleAfterPages` (100), `SettleMs` (500), `MaxSettleMs` (5,000), `BlockMedia` (true), `BlockAds` (true) |
 | Proxies | `Use` (blocked, always, never = blocked), `StickyMinutes` (30), `FailuresToRest` (3), `RestMinutes` (10), `TestUrl` |
 | Content | `MaxDocumentPages` (500), `MaxMarkdownMegabytes` (10) |
@@ -95,7 +95,7 @@ A new bootstrap setting also gets its line in `.env.example`.
 ## 4. Retention and blobs
 
 - `IBlobStore`: `SaveAsync(session, content, contentType, expiresAt)` joins the session's transaction,
-  `OpenAsync(token)`, `DeleteAsync`. Table `flint_blobs(id uuid, token text unique, content bytea, content_type,
+  `OpenAsync(token)`, `DeleteAsync`. Table `crawlstone_blobs(id uuid, token text unique, content bytea, content_type,
   encoding, size, created_at, expires_at)`, index on `expires_at`. Token: 32 random bytes, base64url.
 - `/files/{token}`: right content type, `nosniff`, `Content-Disposition` inline for images and attachment for the rest,
   `Cache-Control: private`, 404 when expired.
@@ -108,10 +108,10 @@ A new bootstrap setting also gets its line in `.env.example`.
 
 - Spans: `scrape` (host, rung, outcome, cache), `fetch.http`, `fetch.browser`, `extract.content`, `extract.llm`
   (model, tokens), `search` (provider), `job.page`. Never a full URL: host and path without the query.
-- Metrics: `flint.scrapes` (outcome, rung, cache), `flint.scrape.duration`, `flint.ladder.escalations` (from, reason),
-  `flint.browser.pages` (in use), `flint.browser.restarts`, `flint.gateway.refused` (reason), `flint.search.requests`
-  (provider, outcome), `flint.jobs.active`, `flint.jobs.pages` (state), `flint.proxies.healthy`, `flint.llm.tokens`
-  (direction). Tags have few values: never a host or a URL.
+- Metrics: `crawlstone.scrapes` (outcome, rung, cache), `crawlstone.scrape.duration`, `crawlstone.ladder.escalations`
+  (from, reason), `crawlstone.browser.pages` (in use), `crawlstone.browser.restarts`, `crawlstone.gateway.refused`
+  (reason), `crawlstone.search.requests` (provider, outcome), `crawlstone.jobs.active`, `crawlstone.jobs.pages` (state),
+  `crawlstone.proxies.healthy`, `crawlstone.llm.tokens` (direction). Tags have few values: never a host or a URL.
 - Sources of Marten, Wolverine, Npgsql, ASP.NET Core and HttpClient join. Logs go over OTLP and as JSON to the console
   in Production.
 - Health: `/health/live` always answers; `/health/ready` checks Postgres and that settings are loaded. Browser,

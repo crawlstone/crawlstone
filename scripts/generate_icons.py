@@ -1,6 +1,6 @@
-"""Generates the Lucide subset of Flint from an unpacked lucide-static package.
+"""Generates the Lucide subset of Crawlstone from an unpacked lucide-static package.
 
-The subset is the list in src/Flint/Components/Ui/Foundations/icons.txt, one Lucide name per line. The script writes
+The subset is the list in src/Crawlstone/Components/Ui/Foundations/icons.txt, one Lucide name a line. The script writes
 IconName.cs (the enum components take) and IconGlyphs.cs (the SVG children of each icon) beside that list.
 
 Usage, from the repository root:
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-FOUNDATIONS = REPOSITORY / "src" / "Flint" / "Components" / "Ui" / "Foundations"
-NAMESPACE = "Flint.Components.Ui.Foundations"
+FOUNDATIONS = REPOSITORY / "src" / "Crawlstone" / "Components" / "Ui" / "Foundations"
+NAMESPACE = "Crawlstone.Components.Ui.Foundations"
 
 # The longest piece of markup on one line: with its quotes escaped and the arm's indent it stays within 120 columns
 PIECE = 80
@@ -86,7 +86,7 @@ def enum_source(names, version):
     members = ",\n".join(f"    {pascal(name)}" for name in names)
     return (
         header(version)
-        + "/// <summary>An icon of the Lucide subset Flint ships, named as on lucide.dev.</summary>\n"
+        + "/// <summary>An icon of the Lucide subset Crawlstone ships, named as on lucide.dev.</summary>\n"
         + "public enum IconName\n{\n"
         + members
         + "\n}\n"

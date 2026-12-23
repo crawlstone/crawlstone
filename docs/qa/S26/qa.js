@@ -1,6 +1,7 @@
 // UX pass over the proxies page: import, test, switch off, remove, keyboard, screenshots and axe.
 //   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js node docs/qa/S26/qa.js [baseUrl]
-// Needs a running Flint with demo data, whose test page a proxy on 127.0.0.1:5117 (HTTP) and :5118 (SOCKS5) reaches.
+// Needs a running Crawlstone with demo data, whose test page a proxy on 127.0.0.1:5117 (HTTP) and
+// :5118 (SOCKS5) reaches.
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5110";

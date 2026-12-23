@@ -1,7 +1,7 @@
-// Whether a stop is quick with tabs open, and the tabs come back by themselves. Starts and stops Flint itself:
+// Whether a stop is quick with tabs open, and the tabs come back by themselves. Starts and stops Crawlstone itself:
 //
-//   dotnet publish src/Flint -c Release -o <folder>
-//   NODE_PATH=$(npm root -g) ConnectionStrings__Flint=... node tools/qa/restart.js <folder>/Flint.dll [port]
+//   dotnet publish src/Crawlstone -c Release -o <folder>
+//   NODE_PATH=$(npm root -g) ConnectionStrings__Crawlstone=... node tools/qa/restart.js <folder>/Crawlstone.dll [port]
 //
 // Stops it twice, once with nothing to do and once in the middle of a scrape, when the port stays open and the tabs try
 // to connect again. Leaves an API key in the database. Fails when a stop takes longer than its work, when a tab isn't
@@ -27,26 +27,28 @@ async function start() {
     const env = {
         ASPNETCORE_ENVIRONMENT: "Development",
         ...process.env,
-        Flint__Fetching__AllowedPrivateHosts__0: "127.0.0.1",
+        Crawlstone__Fetching__AllowedPrivateHosts__0: "127.0.0.1",
         HTTPS_PROXY: "",
         https_proxy: ""
     };
-    const flint = spawn("dotnet", [path.resolve(dll), "--urls", root], { env, cwd: path.dirname(dll), stdio: "ignore" });
+    const crawlstone = spawn("dotnet", [path.resolve(dll), "--urls", root], {
+        env, cwd: path.dirname(dll), stdio: "ignore"
+    });
 
     for (let tries = 0; tries < 60; tries++) {
         const answer = await fetch(`${root}/health/ready`).catch(() => null);
-        if (answer?.ok) return flint;
+        if (answer?.ok) return crawlstone;
         await sleep(500);
     }
 
-    flint.kill("SIGKILL");
-    throw new Error("Flint did not start");
+    crawlstone.kill("SIGKILL");
+    throw new Error("Crawlstone did not start");
 }
 
-async function stop(flint) {
+async function stop(crawlstone) {
     const begun = Date.now();
-    const ended = new Promise(resolve => flint.once("exit", resolve));
-    flint.kill("SIGTERM");
+    const ended = new Promise(resolve => crawlstone.once("exit", resolve));
+    crawlstone.kill("SIGTERM");
     await ended;
 
     return (Date.now() - begun) / 1000;
@@ -90,20 +92,20 @@ async function issueKey(page) {
 (async () => {
     const browser = await chromium.launch();
     const { site, asked } = await serveSlowPage();
-    let flint = await start();
+    let crawlstone = await start();
 
     try {
         const tab = await open(browser, "/jobs");
         const holder = await open(browser, "/api-keys");
         const key = await issueKey(holder);
 
-        const idle = await stop(flint);
+        const idle = await stop(crawlstone);
         check(idle < 5, `stopped after ${idle.toFixed(1)} s with two tabs open`);
         await tab.getByText("Connection lost. Reconnecting.").waitFor({ timeout: 5_000 });
-        check(true, "the tab says that Flint is away");
+        check(true, "the tab says that Crawlstone is away");
 
         await sleep(5_000);
-        flint = await start();
+        crawlstone = await start();
         await sleep(30_000);
         check(tab.loads === 2 && await tab.locator("h1").count() === 1, "the tab is back by itself");
         check(holder.loads === 1 && await holder.locator(".key-secret-value").count() === 1, "the new key is still there");
@@ -117,7 +119,7 @@ async function issueKey(page) {
         const early = await Promise.race([asked, scrape]);
         if (early) throw new Error(`The scrape was answered ${early.status}: ${await early.text()}`);
 
-        const stopping = stop(flint);
+        const stopping = stop(crawlstone);
         await sleep(1_000);
         const late = await open(browser, "/jobs");
         check((await late.locator("h1").textContent()).includes("restarting"), "a page asked for meanwhile says so");
@@ -127,12 +129,12 @@ async function issueKey(page) {
         check(status === 200, "the scrape under way was answered");
         check(busy < work / 1_000 + 3, `stopped after ${busy.toFixed(1)} s, the scrape took ${work / 1_000} s`);
 
-        flint = await start();
+        crawlstone = await start();
         await sleep(30_000);
         check(tab.loads === 3, "the tab is back again");
         check(await late.locator("h1").textContent() === "Jobs", "the late page has opened");
     } finally {
-        if (flint.exitCode === null) await stop(flint);
+        if (crawlstone.exitCode === null) await stop(crawlstone);
         site.close();
         await browser.close();
     }

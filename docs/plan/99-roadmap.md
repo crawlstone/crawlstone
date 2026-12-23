@@ -26,7 +26,7 @@ orchestrator may add it and records that in `ledger/decisions.md`.
 
 - One instance: rate limits and host limits count in the process and reset at a restart.
 - Search quality follows SearXNG's engines and what they allow from the server's address until a paid key is set.
-- Protected sites stay out of reach without good proxies. Flint reports the block and does not fight it.
+- Protected sites stay out of reach without good proxies. Crawlstone reports the block and does not fight it.
 - **Content:** sliders whose headlines stand in `li > a > figure` can be lost; a shop's menu can stay on a page with
   little text; numbers of paragraphs can appear twice (seen on ris.bka.gv.at); PDF tables without rules stay text.
 - **Loading:** a half-written Next.js page whose data are strings within strings would pass as whole. A `defer` script
@@ -43,7 +43,7 @@ orchestrator may add it and records that in `ledger/decisions.md`.
 - **Map and search:** titles of a map are the first link's text, cached pages give none. A hit's `9/1/2025` reads as
   September 1st.
 - **Jobs:** the job's page counts the pages read without actions but does not list them; each page's sheet says it.
-  Scrolling back in a crawl of over 2,000 pages reads small parts. After Flint was frozen for 100 s, pages can be
+  Scrolling back in a crawl of over 2,000 pages reads small parts. After Crawlstone was frozen for 100 s, pages can be
   fetched a second time; the job ends right.
 - **Dashboard:** warnings of the playground name settings without a link; options of a request cut at 4,096 characters
   stay on one line; "Next try" is empty beside an event that waits for a secret, and words about a secret can be up to

@@ -1,6 +1,6 @@
 ---
-name: flint-sweeper
-description: Applies one exact mechanical recipe to Flint files named as path:line (a rename, a formatting fix, a moved
+name: crawlstone-sweeper
+description: Applies one exact mechanical recipe to Crawlstone files named as path:line (a rename, a formatting fix, a moved
   usage) and nothing else. Use only when the brief holds the recipe and the locations.
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 model: haiku
@@ -17,7 +17,8 @@ trailers of the brief. Never push, amend or touch `main`.
 
 Every call re-reads your whole context, so what you read and print is paid for on every later call.
 
-- Find, then read a range: search for the line first, then 40-80 lines around it. Never print a whole file over 150 lines.
+- Find, then read a range: search for the line first, then 40-80 lines around it. Never print a whole file over 150
+  lines.
 - Diffs: `git diff --stat` first, then one file at a time.
 - Build and test output: keep errors, failing test names and the summary (`| tail -30`, `| grep -E ...`). Write a full
   log to a file and search it instead of rerunning.

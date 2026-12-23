@@ -1,11 +1,11 @@
 // The request log under steady traffic: the first page arrives, an empty filter stays still, the button counts right
 // and stays away after the click, and a page closed meanwhile leaves no trace in the app's log.
-//   NODE_PATH=$(npm root -g) CHROME_PATH=... FLINT_KEY=flint_... node tools/qa/live.js [appPort]
-// The key is one of the app's; its calls ask for a loopback address, which Flint refuses and records.
+//   NODE_PATH=$(npm root -g) CHROME_PATH=... CRAWLSTONE_KEY=crawlstone_... node tools/qa/live.js [appPort]
+// The key is one of the app's; its calls ask for a loopback address, which Crawlstone refuses and records.
 const { chromium } = require("playwright");
 
 const base = `http://127.0.0.1:${process.argv[2] || 5120}`;
-const headers = { authorization: `Bearer ${process.env.FLINT_KEY}`, "content-type": "application/json" };
+const headers = { authorization: `Bearer ${process.env.CRAWLSTONE_KEY}`, "content-type": "application/json" };
 const body = JSON.stringify({ url: "http://127.0.0.1/none" });
 const call = () => fetch(`${base}/api/v1/scrape`, { method: "POST", headers, body }).then(answer => answer.status);
 const pause = ms => new Promise(done => setTimeout(done, ms));
