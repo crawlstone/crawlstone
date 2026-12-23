@@ -45,6 +45,20 @@ public class SchemaRulesTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{"properties":{"Authorization: Bearer x":5}}""", "`#/properties/Authorization…` must")]
+    [InlineData("""{"properties":{"Authorization/x":5}}""", "`#/properties/Authorization…` must")]
+    [InlineData("""{"properties":{"a~b":5}}""", "`#/properties/a~0b` must")]
+    [InlineData("""{"$defs":{"Basic x":{"items":{"type":5}}}}""", "`#/$defs/Basic…/items` has a `type`")]
+    public void Given_A_Name_That_May_Be_A_Header_Line_The_Place_Is_Told_Without_Its_Value(string schema, string told)
+    {
+        // Act
+        var problem = SchemaRules.ProblemOf(ExtractorBench.Schema(schema));
+
+        // Assert
+        problem.Should().Contain(told);
+    }
+
+    [Theory]
     [InlineData("{}")]
     [InlineData("""{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://a.test/b","format":"x"}""")]
     [InlineData("""{"properties":{"$ref":{"type":"string"},"type":{"enum":[1]}}}""")]

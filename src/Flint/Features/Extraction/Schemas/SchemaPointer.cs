@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Flint.Infrastructure.Http;
 
 namespace Flint.Features.Extraction.Schemas;
 
@@ -16,7 +17,7 @@ internal static class SchemaPointer
 
         foreach (var part in reference[2..].Split('/'))
         {
-            var name = Uri.UnescapeDataString(part).Replace("~1", "/").Replace("~0", "~");
+            var name = Unescape(Uri.UnescapeDataString(part));
             if (!TryStep(target, name, out target)) return false;
 
             path = $"{path}/{Escape(name)}";
@@ -26,6 +27,18 @@ internal static class SchemaPointer
     }
 
     public static string Escape(string name) => name.Replace("~", "~0").Replace("/", "~1");
+
+    private static string Unescape(string name) => name.Replace("~1", "/").Replace("~0", "~");
+
+    /// <summary>The path as a message may name it: the caller made up the names in it.</summary>
+    public static string Told(string path)
+    {
+        var names = path
+            .Split('/')
+            .Select(name => Escape(CallerNames.Told(Unescape(name))));
+
+        return string.Join('/', names);
+    }
 
     private static bool TryStep(JsonElement parent, string name, out JsonElement child)
     {

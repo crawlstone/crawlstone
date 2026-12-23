@@ -144,9 +144,10 @@ internal sealed class SchemaRules
 
     private static string Invalid(SubSchema place, string problem)
     {
-        var path = place.Path.Length > MaxNamedPath
-            ? $"{place.Path[..MaxNamedPath]}…"
-            : place.Path;
+        var told = SchemaPointer.Told(place.Path);
+        var path = told.Length > MaxNamedPath
+            ? $"{told[..MaxNamedPath]}…"
+            : told;
 
         return $"The schema of `json` is not valid: `{path}` {problem}.";
     }
