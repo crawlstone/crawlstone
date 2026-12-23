@@ -282,7 +282,7 @@ public sealed partial class ProxyEditor : IDisposable
         {
             Tell(sheet, seen, exception.Message);
         }
-        catch (Exception exception) when (!_left.IsCancellationRequested)
+        catch (Exception exception)
         {
             // The type alone: a message could quote what was entered, a password included
             Logger.LogWarning("The proxy wasn't saved: {Error}", exception.GetType().Name);

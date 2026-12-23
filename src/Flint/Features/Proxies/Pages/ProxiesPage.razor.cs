@@ -155,7 +155,11 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             await LoadAsync(_left.Token);
         }
-        catch (Exception exception) when (!_left.IsCancellationRequested)
+        catch (Exception) when (_left.IsCancellationRequested)
+        {
+            // Nobody looks at the list any more
+        }
+        catch (Exception exception)
         {
             Note("The proxies weren't loaded", exception);
             _failed = true;
@@ -255,7 +259,11 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             Toasts.Show("The proxy wasn't tested", exception.Message, Tone.Warning);
         }
-        catch (Exception exception) when (!_left.IsCancellationRequested)
+        catch (Exception) when (_left.IsCancellationRequested)
+        {
+            // Nobody waits for the test any more
+        }
+        catch (Exception exception)
         {
             Tell("The proxy wasn't tested", exception);
         }
@@ -315,8 +323,9 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         {
             Toasts.Show(failure, exception.Message, Tone.Warning);
         }
-        catch (Exception exception) when (!_left.IsCancellationRequested)
+        catch (Exception exception)
         {
+            // Also to whoever has left, which ends a change under way
             Tell(failure, exception);
         }
 

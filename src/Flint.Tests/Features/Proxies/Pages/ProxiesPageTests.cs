@@ -439,6 +439,45 @@ public class ProxiesPageTests : ProxyPageTestBase
         Proxies.Saved.Should().ContainSingle();
     }
 
+    [Fact]
+    public async Task Given_A_Removal_That_Ends_With_The_Page_The_Next_One_Says_So()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        Proxies.HeldAnswer = answer.Task;
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        await ChooseAsync(cut, "Remove");
+        var removing = ConfirmRemovalAsync(cut);
+        await DisposeComponentsAsync();
+
+        // Act
+        answer.SetException(new InvalidOperationException("The operation was canceled."));
+        await removing.WaitAsync(Ct);
+
+        // Assert
+        Toasts.Toasts.Select(toast => toast.Title).Should().Equal("The proxy wasn't removed");
+    }
+
+    [Fact]
+    public async Task Given_A_Test_That_Ends_With_The_Page_Nobody_Hears_Of_It()
+    {
+        // Arrange
+        var answer = new TaskCompletionSource();
+        Proxies.HeldAnswer = answer.Task;
+        Proxies.States.Add(Proxy(1));
+        var cut = Render<ProxiesPage>();
+        var testing = ChooseAsync(cut, "Test");
+        await DisposeComponentsAsync();
+
+        // Act
+        answer.SetException(new InvalidOperationException("The operation was canceled."));
+        await testing.WaitAsync(Ct);
+
+        // Assert
+        Toasts.Toasts.Should().BeEmpty();
+    }
+
     private static Task ConfirmRemovalAsync(IRenderedComponent<ProxiesPage> cut) =>
         cut
             .FindAll("dialog[data-state=open] button")
