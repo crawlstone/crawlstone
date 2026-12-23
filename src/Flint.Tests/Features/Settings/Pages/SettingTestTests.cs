@@ -122,4 +122,25 @@ public class SettingTestTests : ComponentTestBase
         cut.Find("[role=status]").TextContent.Trim().Should().BeEmpty();
         cut.Find("button").HasAttribute("aria-busy").Should().BeFalse();
     }
+
+    [Fact]
+    public async Task Given_An_Abandoned_Test_That_Ignores_Its_Token_Another_One_Starts()
+    {
+        // Arrange
+        _test.IgnoresItsToken = true;
+        var cut = RenderTest();
+        var abandoned = cut.Find("button").ClickAsync();
+        await cut.WaitForStateAsync(() => _test.Runs == 1, Timeouts.Render);
+        cut.Render(parameters => parameters.Add(part => part.Revision, 2));
+        await abandoned.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Act
+        var next = cut.Find("button").ClickAsync();
+        _test.Finds(true, Found);
+        await next;
+
+        // Assert
+        _test.Runs.Should().Be(2);
+        cut.Find("[role=status]").TextContent.Trim().Should().Be(Found);
+    }
 }

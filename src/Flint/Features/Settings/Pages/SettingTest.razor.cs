@@ -48,7 +48,11 @@ public sealed partial class SettingTest : IDisposable
         try
         {
             // Off the circuit, which goes on answering while a service takes its time
-            var result = await Task.Run(() => Test.RunAsync(left), left);
+            var work = Task.Run(() => Test.RunAsync(left), left);
+            Observe(work);
+
+            // Given up at once, also by a test that doesn't: the button starts no other one before this ends
+            var result = await work.WaitAsync(left);
             if (left.IsCancellationRequested) return;
 
             _result = result;
@@ -59,6 +63,14 @@ public sealed partial class SettingTest : IDisposable
             // The page is gone, or another test took this one's place
         }
     }
+
+    // Nobody awaits the failure of a test that was given up
+    private static void Observe(Task work) =>
+        work.ContinueWith(
+            failed => failed.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
 
     private void GiveUp()
     {
