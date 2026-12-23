@@ -60,6 +60,12 @@ internal static partial class SearchRequestRules
         };
     }
 
+    /// <summary>Whether a search takes this country. It needs none.</summary>
+    public static bool IsCountry(string? country) => country is null || Country().IsMatch(country);
+
+    /// <summary>Whether a search takes this language. It needs none.</summary>
+    public static bool IsLanguage(string? language) => language is null || Language().IsMatch(language);
+
     // Once before the search, or every hit would fail for the same reason
     private static void Check(ScrapeOptions options)
     {
@@ -127,14 +133,14 @@ internal static partial class SearchRequestRules
             : null;
 
     private static string? ProblemOfCountry(string? country) =>
-        country is not null && !Country().IsMatch(country)
-            ? "The country must be a two-letter code, such as `at`."
-            : null;
+        IsCountry(country)
+            ? null
+            : "The country must be a two-letter code, such as `at`.";
 
     private static string? ProblemOfLanguage(string? language) =>
-        language is not null && !Language().IsMatch(language)
-            ? "The language must be a code such as `de` or `de-AT`."
-            : null;
+        IsLanguage(language)
+            ? null
+            : "The language must be a code such as `de` or `de-AT`.";
 
     private static string? LocationOf(string? sent)
     {

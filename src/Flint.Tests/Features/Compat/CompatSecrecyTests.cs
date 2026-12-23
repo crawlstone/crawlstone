@@ -45,7 +45,10 @@ public class CompatSecrecyTests(ScrapingFixture fixture) : ScrapingTestBase(fixt
             { PostCompatBatchEndpoint.Route, """{ "urls": ["https://a.test"], "appendToId": "LINE" }""" },
             { PostCompatSearchEndpoint.Route, """{ "query": "a", "sources": ["LINE"] }""" },
             { PostCompatSearchEndpoint.Route, """{ "query": "a", "categories": [{ "type": "LINE" }] }""" },
-            { PostCompatSearchEndpoint.Route, """{ "query": "a", "tbs": "LINE" }""" }
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "tbs": "LINE" }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "country": "LINE" }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "includeDomains": ["LINE"] }""" },
+            { PostCompatSearchEndpoint.Route, """{ "query": "a", "excludeDomains": ["LINE"] }""" }
         };
 
     [Theory]

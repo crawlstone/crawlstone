@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Flint.Features.Activity;
 using Flint.Features.Searching;
 using Flint.Tests.Features.Activity.Support;
@@ -185,6 +186,32 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
         record.Target.Should().Be(Searching.Query);
         record.Options.Should().Contain(Searching.Query);
         record.Options.Should().NotContain(Searching.Text);
+    }
+
+    [Theory]
+    [InlineData("includeDomains")]
+    [InlineData("excludeDomains")]
+    [InlineData("country")]
+    [InlineData("language")]
+    public async Task Given_A_Login_In_The_Place_Of_A_Domain_Or_A_Code_The_Log_Keeps_No_Secret(string field)
+    {
+        // Arrange
+        var login = $"anna:{Searching.Key}@shop.example";
+        var request = new Dictionary<string, object>
+        {
+            ["query"] = Searching.Query,
+            [field] = field.EndsWith("Domains", StringComparison.Ordinal) ? new[] { login } : login
+        };
+
+        // Act
+        var result = await PostAsync(request, 400);
+        var record = await Host.WaitForRecordAsync(result.RequestId, Ct);
+
+        // Assert
+        record.ErrorMessage.Should().StartWith(field);
+        record.Options.Should().Contain("redacted");
+        result.ReadAsText().Should().NotContain(Searching.Key);
+        JsonSerializer.Serialize(record).Should().NotContain(Searching.Key);
     }
 
     [Fact]
