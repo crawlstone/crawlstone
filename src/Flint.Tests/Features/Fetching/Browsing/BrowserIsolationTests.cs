@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
 using Flint.Features.Fetching;
-using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
@@ -25,10 +24,11 @@ public class BrowserIsolationTests : BrowserPoolTestBase
 
         // Act
         await RunAsync(lease.Context, host.Url("/"));
+        var missed = targets.Where(target => !lease.HasRefused(HostilePages.AddressOf(target)));
 
         // Assert
+        missed.Should().BeEmpty();
         Site.Requests.Select(request => request.Host).Distinct().Should().Equal(host.Name);
-        lease.Session.FailureAt(HostilePages.AddressOf(targets[0]))!.Error.Code.Should().Be(ErrorCode.BlockedAddress);
     }
 
     [Fact]

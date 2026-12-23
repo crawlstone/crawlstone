@@ -1,5 +1,4 @@
 using Flint.Features.Fetching.Browsing;
-using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Security.Egress.Support;
 using Flint.Tests.Testing.Site;
@@ -24,7 +23,7 @@ public class BrowserPartsTests : BrowserPoolTestBase
 
         // Act
         await RunAsync(lease, host.Url("/"));
-        var missed = inside.Where(url => !IsRefused(lease, url)).ToList();
+        var missed = inside.Where(url => !lease.HasRefused(url)).ToList();
 
         // Assert
         Site.Reached("parts").Should().BeEmpty();
@@ -48,7 +47,7 @@ public class BrowserPartsTests : BrowserPoolTestBase
 
         // Assert
         Site.Reached("parts").Should().BeEmpty();
-        IsRefused(lease, inside).Should().BeTrue();
+        lease.HasRefused(inside).Should().BeTrue();
     }
 
     [Theory]
@@ -77,18 +76,7 @@ public class BrowserPartsTests : BrowserPoolTestBase
         Site.Reached("parts").Should().BeEmpty();
         proxy.Requests.Should().ContainSingle();
         Site.Host(name).Paths.Should().Contain("/");
-        IsRefused(lease, inside).Should().BeTrue();
-    }
-
-    // By the guard at the gateway, which has the address from Chrome and so without a dot at its end
-    private static bool IsRefused(BrowserLease lease, Uri url)
-    {
-        var asked = new UriBuilder(url)
-        {
-            Host = url.Host.TrimEnd('.')
-        };
-
-        return lease.Session.FailureAt(asked.Uri)?.Error.Code is ErrorCode.BlockedAddress;
+        lease.HasRefused(inside).Should().BeTrue();
     }
 
     private static async Task RunAsync(BrowserLease lease, Uri url)

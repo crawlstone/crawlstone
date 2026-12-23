@@ -3,6 +3,7 @@ using Flint.Infrastructure.Errors;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Security.Egress.Support;
 using Flint.Tests.Testing.Assertions;
+using Flint.Tests.Testing.Security;
 using Flint.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,28 @@ namespace Flint.Tests.Security.Egress;
 // Where the page itself goes, in Chrome
 public class BrowserNavigationTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 {
+    [Theory]
+    [InlineData("navigation")]
+    [InlineData("redirect")]
+    public async Task Given_Every_Address_Inside_The_Network_The_Page_Itself_Gets_To_None(string way)
+    {
+        // Arrange
+        var inside = Site.AllInside(way);
+        var starts = way is "redirect" ? Site.NewHost().RedirectingTo(inside) : inside;
+        foreach (var start in starts)
+        {
+            await Fixture.KnowRobotsOfAsync(start, Ct);
+        }
+
+        // Act
+        var codes = await Task.WhenAll(starts.Select(CodeOfAsync));
+
+        // Assert
+        Site.Reached(way).Should().BeEmpty();
+        codes.Should().HaveCount(RefusedHosts.All.Count);
+        codes.Should().OnlyContain(code => code == ErrorCode.BlockedAddress);
+    }
+
     [Fact]
     public async Task Given_A_Name_That_Turned_Private_Since_Its_Robots_Txt_The_Page_Is_Not_Loaded()
     {
@@ -88,5 +111,19 @@ public class BrowserNavigationTests(BrowserFixture fixture) : BrowserTestBase(fi
 
         // Act & Assert
         await fetch.Assert.FailsWithAsync(ErrorCode.BlockedAddress);
+    }
+
+    // Why the page didn't come, or null for one that did
+    private async Task<ErrorCode?> CodeOfAsync(Uri url)
+    {
+        try
+        {
+            await LoadAsync(PageAt(url));
+            return null;
+        }
+        catch (FlintException exception)
+        {
+            return exception.Error.Code;
+        }
     }
 }
