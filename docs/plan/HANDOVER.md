@@ -1,8 +1,8 @@
 # Handover
 
 For Maxi. What stands here was run on a rehearsal of production: the image and `docker-compose.yml` of this repository,
-behind a Traefik 3.6 with https, with a real Authentik 2026.8.7. What could not be run says **not run**. A row that
-says **pending** waits for the last pieces of the build; `ledger/reports/` tells how each piece ended.
+behind a Traefik 3.6 with https, with a real Authentik 2026.8.7. What could not be run says **not run**.
+`ledger/reports/` tells how each piece of the build ended.
 
 **Before you go live, decide or provide** (details [below](#what-is-yours-to-decide)): the Authentik application, the
 deployment with its Data Protection certificate, a model endpoint, proxies, search keys, and for Outreach its
@@ -450,10 +450,10 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 |---|---|---|---|
 | 1 | Everything of the brief's §2 works through both APIs | done | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`; once more in `ledger/reports/S29.md` |
 | 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Flint.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
-| 3 | Build and format clean, two green suites on one commit, one of them with the network cut | pending: the two suites on the last commit (S28) | the whole suite once: 7,371 tests, 0 failed, `ledger/reports/S28F.md` |
-| 4 | Every page passed the UX check | done, pending: F34 | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/S28G/README.md` |
+| 3 | Build and format clean, two green suites on one commit, one of them with the network cut | done | 2026-12-23, on the code of the last commit: twice 7,605 tests, 0 failed, 21 skipped (the live tests, green in `ledger/reports/S29.md`); `ledger/decisions.md`, "The gate of S28" |
+| 4 | Every page passed the UX check | done | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/F34/review.md` |
 | 5 | The security tests pass | done | `src/Flint.Tests/Security/`, `ledger/reports/S28A.md` |
 | 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md`; memory in `ledger/reports/S29.md` |
 | 7 | The live test ran against real sites | done | 126 addresses: `docs/qa/live/S29A-sites.md`; 68 more: `docs/qa/live/S29B-sites.md`; 20 more: `docs/qa/live/S29-sites.md` |
-| 8 | Every finding is fixed or ruled on, every owner call is listed | pending: F33, F34 | `ledger/decisions.md`; owner calls above and in `ledger/owner-calls.md` |
+| 8 | Every finding is fixed or ruled on, every owner call is listed | done | `ledger/decisions.md`; low ones left as they are in `docs/plan/99-roadmap.md`, "Known limits"; owner calls above and in `ledger/owner-calls.md` |
 | 9 | This handover with the steps to production and to Outreach | done | this file |

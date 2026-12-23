@@ -47,5 +47,7 @@ orchestrator may add it and records that in `ledger/decisions.md`.
   fetched a second time; the job ends right.
 - **Dashboard:** warnings of the playground name settings without a link; options of a request cut at 4,096 characters
   stay on one line; "Next try" is empty beside an event that waits for a secret, and words about a secret can be up to
-  a minute old; a toast on Jobs is 54 Tabs away; enabling, disabling or removing a proxy asks for no version.
+  a minute old; a toast on Jobs is 54 Tabs away; enabling, disabling or removing a proxy asks for no version. On a
+  slow line a saved setting takes the focus back from a button of its own row, and on API keys the "Issue key" dialog
+  opened by Ctrl+K needs Escape twice (from 400 ms).
 - **API:** a chunked body refused with a 407 is read for 10 s at most when the client never ends it.

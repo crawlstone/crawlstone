@@ -130,18 +130,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-23, 14:56 UTC)
+## Latest state (2026-12-23, 17:15 UTC)
 
-- Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, S28, S28F, S28G, F1 to F32. No review is open. All features of the brief are on main.
-- **D137 (`decisions.md`, last section) cuts the process; it wins over this file.**
-- Running: F34 in slot 2. F33 (reviewed), S29 and S30 have landed; `grep -n pending: docs/plan/HANDOVER.md` lists what to fill at the end. Maxi got the overview; `HANDOFF.md` is used up and deleted. The weekly usage limit may stop workers until 2026-12-29, 21:00 UTC: then update the ledger, free the lock, end.
-- **Side by side, launched again:** **F33** (opus, xhigh, slot 1), section "Review of S28" in `decisions.md`; **F34** (mid, medium, UI, slot 2),
-  section "Code review of S28G". Then a reviewer for each, and a UX look at F34 before it lands.
-- **Then the gate of S28,** run by the orchestrator itself on main: two whole suites on one commit, green: a plain one and `tools/qa/offline-suite.sh` (D138). Then the pending rows of the handover.
-- All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
-  `decisions.md`). What they left open has an owner there; the running leads were told.
+- **The build is done, `STATE` is `done`.** Every slice of `master-sequence.md` has landed and is reviewed, the gate passed (`decisions.md`, last section), `docs/plan/HANDOVER.md` holds the
+  evidence and the way to production. Nothing runs, no slot is taken.
+- What is left is Maxi's: the 62 owner calls (`owner-calls.md`), going live, and the review Maxi does now. Maxi's points become new slices: `STATE` back to `continue`, a row in
+  `master-sequence.md`, then as above under D137 and D138 (few reviews, whole suites only at the gate, two of them).
+- The hourly watchdog is switched off.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.
-- main has no known red test. Some turn red only when the machine is overloaded (D108). The whole suite runs in one process again (16 minutes, 4.5 GB, `reports/S28F.md`): leave
-  5 GB free for it, and no second one beside it.
-- Before a brief, `grep -n '→ .*<slice>\|for <slice>' ledger/decisions.md`: fixes and rulings that wait for the slice. For S11 and S15 the
-  open ones of the S08 review (R8) go to whichever comes first; S11 also D39, D45; S13 also D48 and R12; S15 also D46, D47, R14.
+- The whole suite takes 17 minutes and 4.5 GB in one process and needs the machine for itself (load up to 10 on 4 cores, D108).

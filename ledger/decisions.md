@@ -1386,3 +1386,14 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
 
 Decided by Maxi: the gate of S28 is two whole suites on one commit, green, a plain one and one with the network cut. A third equal run finds little more, and the known flakes were cured at
 their cause. A red test: find the cause, fix it, run both again. It replaces "three in a row" wherever this file or the plan says so.
+
+## F34 landed (2026-12-23)
+
+- RS28G-1 to RS28G-5 are closed; the code review found nothing high or medium, the UX look passed. Two low points are known limits: a save takes the focus back from a button of its own
+  row (as RS28G-2 was ruled), and the "Issue key" dialog opened by Ctrl+K needs Escape twice on a line of 400 ms (older than F34).
+
+## The gate of S28 (2026-12-23)
+
+- Passed, by D138: two whole suites on 8d198d68, the head of F34 before its last rebase. Plain (16:30 UTC): 7605 tests, 0 failed, 21 skipped, 1006 s. With the network cut (16:47 UTC):
+  7605, 0 failed, 21 skipped, 1012 s; S29's "Process exited" didn't come back. Build and format clean. What landed after that commit is texts and pictures, no code.
+- With it S28 is closed, and 00 §13 holds: the evidence stands in `docs/plan/HANDOVER.md`. `STATE` is `done`.
