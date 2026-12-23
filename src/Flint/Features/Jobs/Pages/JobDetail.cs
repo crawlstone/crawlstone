@@ -183,18 +183,36 @@ internal sealed class JobDetail(
         var pages = await session.LoadManyAsync<JobPage>(cancellationToken, pageIds);
         var addressOf = pages.ToDictionary(page => page.Id, page => page.Url);
 
+        var lane = await session.LoadAsync<WebhookLane>(jobId, cancellationToken);
+        var isUnsigned = lane is { IsUnsigned: true };
+
         var rows = latest
-            .Select(delivery => new DeliveryRow(
-                delivery.Number,
-                delivery.Event,
-                delivery.PageId is { } id ? addressOf.GetValueOrDefault(id) : null,
-                delivery.State,
-                delivery.Tries,
-                DeliveryWords.AnswerOf(delivery),
-                delivery.State is WebhookDeliveryState.Pending ? delivery.DueAt : null))
+            .Select(delivery => RowOf(delivery, isUnsigned, addressOf))
             .ToList();
 
         return new DeliveryList(rows, total, givenUp);
+    }
+
+    // Without a secret every pending event waits for one, also one that was not looked at yet, and none has a time
+    private static DeliveryRow RowOf(WebhookDelivery delivery, bool isUnsigned, Dictionary<Guid, Uri> addressOf)
+    {
+        var isPending = delivery.State is WebhookDeliveryState.Pending;
+        var waits = isPending && (isUnsigned || delivery.Error == WebhookClient.NoSecret);
+        var told = waits
+            ? delivery with
+            {
+                Error = WebhookClient.NoSecret
+            }
+            : delivery;
+
+        return new DeliveryRow(
+            delivery.Number,
+            delivery.Event,
+            delivery.PageId is { } id ? addressOf.GetValueOrDefault(id) : null,
+            delivery.State,
+            delivery.Tries,
+            DeliveryWords.AnswerOf(told),
+            isPending && !waits ? delivery.DueAt : null);
     }
 
     public async Task<JobStatus?> CancelAsync(Guid jobId, Caller caller, CancellationToken cancellationToken)

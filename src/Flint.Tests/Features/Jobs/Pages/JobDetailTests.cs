@@ -5,6 +5,8 @@ using Flint.Features.Jobs;
 using Flint.Features.Jobs.Pages;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Infrastructure.Callers;
+using Flint.Infrastructure.Persistence;
+using Marten;
 using Flint.Tests.Features.Jobs.Support;
 
 namespace Flint.Tests.Features.Jobs.Pages;
@@ -255,6 +257,41 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         content.Should().BeNull();
     }
+
+    [Fact]
+    public async Task Given_Events_That_Wait_For_A_Secret_All_Say_So_And_Name_No_Next_Try()
+    {
+        // Arrange
+        var jobId = Service<Ids>().New();
+        await using var session = Service<IDocumentStore>().LightweightSession();
+        session.Store(new WebhookLane { Id = jobId, IsUnsigned = true });
+        session.Store(
+            Waiting(jobId, number: 1, WebhookClient.NoSecret),
+            Waiting(jobId, number: 2, error: null));
+
+        await session.SaveChangesAsync(Ct);
+
+        // Act
+        var list = await Detail.ListDeliveriesAsync(jobId, Ct);
+
+        // Assert
+        list.Latest
+            .Select(row => (row.Answer, row.NextTryAt))
+            .Should()
+            .Equal(("Needs a signing secret", null), ("Needs a signing secret", null));
+    }
+
+    private WebhookDelivery Waiting(Guid jobId, int number, string? error) =>
+        new()
+        {
+            Id = Service<Ids>().New(),
+            JobId = jobId,
+            Number = number,
+            Event = WebhookEvent.Page,
+            CreatedAt = DateTimeOffset.UnixEpoch,
+            DueAt = DateTimeOffset.UnixEpoch,
+            Error = error
+        };
 
     [Fact]
     public async Task Given_Deliveries_They_Say_Nothing_Of_The_Receiver()
