@@ -130,11 +130,11 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-23, 14:55 UTC)
+## Latest state (2026-12-23, 14:56 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, S28, S28F, S28G, F1 to F32. No review is open. All features of the brief are on main.
-- Nothing runs, no slot is taken, no worktree is left. **Read `ledger/HANDOFF.md` first:** Maxi stopped the session of 2026-12-23 and wants an overview from the next one.
-- **Next, side by side, both not begun** (they were launched and wrote nothing): **F33** (opus, xhigh, slot 1), section "Review of S28" in `decisions.md`; **F34** (mid, medium, UI, slot 2),
+- Running since 14:55 UTC: F33 in slot 1, F34 in slot 2. Maxi got the overview; `HANDOFF.md` is used up and deleted. The weekly usage limit may stop workers until 2026-12-29, 21:00 UTC: then update the ledger, free the lock, end.
+- **Side by side, launched again:** **F33** (opus, xhigh, slot 1), section "Review of S28" in `decisions.md`; **F34** (mid, medium, UI, slot 2),
   section "Code review of S28G". Then a reviewer for each, and a UX look at F34 before it lands.
 - **Then the gate of S28,** run by the orchestrator itself on main: three whole suites in a row, green. Then S29 (also "→ S29" under "S28 landed, without its gate"), then S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
