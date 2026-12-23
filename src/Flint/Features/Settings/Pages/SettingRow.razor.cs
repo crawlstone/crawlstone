@@ -62,8 +62,8 @@ public sealed partial class SettingRow : IDisposable
     // The version that holds the new secret: a higher one has replaced it
     private int? _rotatedVersion;
 
-    // What a save was refused for: sent again, it can only be refused again
-    private int? _refusedVersion;
+    // The Save button's click was the second or later of a double click
+    private bool _repeatedSave;
 
     private string? _error;
 
@@ -225,21 +225,14 @@ public sealed partial class SettingRow : IDisposable
 
     private async Task SaveAsync()
     {
-        if (_draft is not { } draft || _pending) return;
+        // A second click would save over a conflict nobody has seen
+        if (_draft is not { } draft || _pending || _repeatedSave) return;
 
-        // Nobody has seen yet what this would go over, so the page reads it first
-        if (_baseVersion == _refusedVersion) await Changed.InvokeAsync();
-        else await SaveAsync(draft, _baseVersion);
+        await SaveAsync(draft, _baseVersion);
     }
 
     private Task SaveAsync(string value, int version) =>
-        ApplyAsync(async () =>
-        {
-            var result = await Editor.ChangeAsync(Path, value, version, By, CancellationToken.None);
-            if (result.Outcome is SettingOutcome.Conflict) _refusedVersion = version;
-
-            return result;
-        });
+        ApplyAsync(() => Editor.ChangeAsync(Path, value, version, By, CancellationToken.None));
 
     private void AskRotate()
     {
@@ -279,9 +272,14 @@ public sealed partial class SettingRow : IDisposable
         try
         {
             var result = await change();
-            Took(result);
+            var isConflict = result.Outcome is SettingOutcome.Conflict;
+            if (!isConflict) Took(result);
+
             _focus = FocusControl;
             await Changed.InvokeAsync();
+
+            // Told together with what it is now, and only once it can be saved over
+            if (isConflict) Took(result);
         }
         catch (Exception exception)
         {

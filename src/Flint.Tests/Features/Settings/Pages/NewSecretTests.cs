@@ -82,31 +82,11 @@ public class NewSecretTests : ComponentTestBase
         _editor.Versions.Should().Equal(Old + 1);
     }
 
-    [Fact]
-    public async Task Given_A_Refused_Save_The_Page_Has_Not_Read_The_Next_Click_Lets_It_Read_Again()
-    {
-        // Arrange
-        var reads = 0;
-        var cut = RenderRow(() => reads++);
-        _editor.Results.Enqueue(new SettingResult(SettingOutcome.Conflict, StateOf(Old), []));
-        await ClickAsync(cut, "Replace");
-        cut.Find("input").Input("fake-secret");
-        await cut.Find("form").SubmitAsync();
-
-        // Act
-        await cut.Find("form").SubmitAsync();
-
-        // Assert
-        reads.Should().Be(2);
-        _editor.Versions.Should().Equal(Old);
-    }
-
     private static SettingState StateOf(int version) =>
         new(Secret, version) { IsSet = true, IsOverridden = true };
 
-    private IRenderedComponent<SettingRow> RenderRow(Action? onChanged = null) =>
+    private IRenderedComponent<SettingRow> RenderRow() =>
         Render<SettingRow>(parameters => parameters
-            .Add(row => row.Changed, () => onChanged?.Invoke())
             .Add(row => row.State, StateOf(Old))
             .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber")));
 

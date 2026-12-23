@@ -80,7 +80,8 @@
         @if (_draft is not null || _replacing)
         {
             <div class="setting-actions">
-                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending">
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending"
+                        OnClick="args => _repeatedSave = args.Detail > 1">
                     @(_elsewhere ? "Save over it" : "Save")
                 </Button>
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CancelAsync"
