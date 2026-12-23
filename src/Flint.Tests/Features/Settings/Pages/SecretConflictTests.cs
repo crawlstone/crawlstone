@@ -436,6 +436,23 @@ public class SecretConflictTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_A_Secret_That_Cannot_Be_Read_The_Question_To_Rotate_It_Says_So()
+    {
+        // Arrange
+        var cut = RenderRow();
+        var unread = StateOf(Old) with { IsSet = false, Problem = SettingProblem.MustBeEnteredAgain };
+        cut.Render(parameters => parameters.Add(row => row.State, unread));
+
+        // Act
+        await ClickAsync(cut, "Rotate secret");
+
+        // Assert
+        var question = cut.Find("dialog[data-state=open]").TextContent;
+        question.Should().Contain("Flint can't read the stored secret.");
+        question.Should().NotContain("There is no secret yet.");
+    }
+
+    [Fact]
     public async Task Given_A_Saved_Secret_An_Own_Rotation_Is_Not_Told_As_Somebody_Else_s()
     {
         // Arrange
