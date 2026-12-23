@@ -113,5 +113,5 @@ else
     <JobPageSheet @key="(job.Id, 1)" JobId="job.Id" Row="_opened" Revision="_revision" IsExpired="job.IsExpired"
                   Closed="() => _opened = null" />
     <CancelJobDialog @key="(job.Id, 2)" Job="job" @bind-Open="_cancelling" Confirmed="CancelAsync" />
-    <RunAgainDialog @key="(job.Id, 3)" JobId="job.Id" Caller="_caller!" @bind-Open="_running" Started="ShowStarted" />
+    <RunAgainDialog @key="(job.Id, 3)" JobId="job.Id" Caller="_caller!" @bind-Open="_running" Started="ShowStartedAsync" />
 }

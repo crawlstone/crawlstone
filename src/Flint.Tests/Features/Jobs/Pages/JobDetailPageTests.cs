@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Web;
+using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Foundations;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Fetching;
@@ -781,6 +782,24 @@ public class JobDetailPageTests : ComponentTestBase
         // Assert
         cut.Find(".dialog-body").TextContent.Should().Contain("The addresses of this batch were deleted.");
         cut.FindAll(".dialog-footer button").Select(button => button.TextContent.Trim()).Should().Equal("Close");
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Has_Gone_On_The_Started_Job_Does_Not_Lead_There()
+    {
+        // Arrange
+        JSInterop.SetupModule(FilterAddress.ModulePath).Setup<bool?>("go", _ => true).SetResult(false);
+        var cut = Show(Ended);
+        cut.WaitForElement(".job-progress-words", Timeouts.Render);
+        var before = Services.GetRequiredService<NavigationManager>().Uri;
+        await ButtonNamed(cut, "Run again").ClickAsync();
+
+        // Act
+        await cut.Find(".dialog-footer button[data-variant=default]").ClickAsync();
+
+        // Assert
+        _jobs.Started.Should().ContainSingle();
+        Services.GetRequiredService<NavigationManager>().Uri.Should().Be(before);
     }
 
     [Fact]

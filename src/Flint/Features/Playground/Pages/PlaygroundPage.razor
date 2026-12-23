@@ -11,13 +11,13 @@
 
 @if (_caller is { } caller)
 {
-    <Tabs Label="What to try" Variant="TabsVariant.Line" Value="@_tab.ToString()" ValueChanged="ShowTab">
+    <Tabs Label="What to try" Variant="TabsVariant.Line" Value="@_tab.ToString()" ValueChanged="ShowTabAsync">
         <TabItem Value="@nameof(PlaygroundTab.Scrape)" Title="Scrape">
             <ScrapePane @key="_scrape" Draft="_scrape" Run="_scrapeRun" Caller="caller" OnChanged="ChangedAsync" />
         </TabItem>
         <TabItem Value="@nameof(PlaygroundTab.Search)" Title="Search">
             <SearchPane @key="_search" Draft="_search" Run="_searchRun" Caller="caller" OnChanged="ChangedAsync"
-                        OnScrape="ScrapeHit" />
+                        OnScrape="ScrapeHitAsync" />
         </TabItem>
     </Tabs>
 }

@@ -1,3 +1,4 @@
+using Flint.Components.Ui.Forms;
 using Flint.Features.Playground.Addresses;
 using Flint.Features.Playground.Drafts;
 using Flint.Features.Playground.Results;
@@ -21,7 +22,9 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
     private static readonly TimeSpan WritingPause = TimeSpan.FromMilliseconds(400);
 
     // Addresses this page wrote and has not heard back of; a newer draft must not give way to them
-    private readonly Queue<string> _written = [];
+    private readonly List<string> _written = [];
+
+    private FilterAddress _address = null!;
 
     private PlaygroundRun<ScrapeResult> _scrapeRun = null!;
 
@@ -62,6 +65,7 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
+        _address = new FilterAddress(Navigation, JS);
         _scrapeRun = new PlaygroundRun<ScrapeResult>(InvokeAsync, StateHasChanged, Time, Logger);
         _searchRun = new PlaygroundRun<AnsweredSearch>(InvokeAsync, StateHasChanged, Time, Logger);
         Load(new Uri(Navigation.Uri));
@@ -119,23 +123,21 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
     // The answered address goes, and with it the ones before, which it overtook
     private bool IsOwn(string address)
     {
-        if (!_written.Contains(address)) return false;
+        var answered = _written.IndexOf(address);
+        if (answered < 0) return false;
 
-        while (_written.Dequeue() != address)
-        {
-        }
-
+        _written.RemoveRange(0, answered + 1);
         return true;
     }
 
-    private void ShowTab(string name)
+    private Task ShowTabAsync(string name)
     {
         _tab = Enum.Parse<PlaygroundTab>(name);
-        WriteAddress();
+        return WriteAddressAsync();
     }
 
     // A step of its own in the history, so the way back leads to the hits
-    private void ScrapeHit(string address)
+    private Task ScrapeHitAsync(string address)
     {
         _tab = PlaygroundTab.Scrape;
         _scrape = new ScrapeDraft
@@ -145,7 +147,7 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
 
         _scrapeRun.Clear();
         Focus.Request(PageFocus.MainField);
-        WriteAddress(isStep: true);
+        return WriteAddressAsync(isStep: true);
     }
 
     // Once the typing pauses: each write is a navigation
@@ -153,12 +155,12 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
     {
         StopWriting();
         _writing = Time.CreateTimer(
-            _ => _ = InvokeAsync(() => WriteAddress()), state: null, WritingPause, Timeout.InfiniteTimeSpan);
+            _ => _ = InvokeAsync(() => WriteAddressAsync()), state: null, WritingPause, Timeout.InfiniteTimeSpan);
 
         return Task.CompletedTask;
     }
 
-    private void WriteAddress(bool isStep = false)
+    private async Task WriteAddressAsync(bool isStep = false)
     {
         StopWriting();
 
@@ -169,13 +171,12 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
         var address = Navigation.ToAbsoluteUri(written).AbsoluteUri;
 
         _isTooLong = !isComplete;
-        if (address != Navigation.Uri)
-        {
-            _written.Enqueue(address);
-            Navigation.NavigateTo(address, replace: !isStep);
-        }
-
         StateHasChanged();
+        if (address == _address.Latest) return;
+
+        // Refused, somebody has gone on and no answer comes
+        _written.Add(address);
+        if (!await _address.GoToAsync(address, replaces: !isStep)) _written.Remove(address);
     }
 
     private void StopWriting()
@@ -184,14 +185,14 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
         _writing = null;
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _isLeft = true;
         Navigation.LocationChanged -= FollowAddress;
         StopWriting();
         _scrapeRun?.Dispose();
         _searchRun?.Dispose();
-
-        return Focus.DisposeAsync();
+        if (_address is not null) await _address.DisposeAsync();
+        await Focus.DisposeAsync();
     }
 }

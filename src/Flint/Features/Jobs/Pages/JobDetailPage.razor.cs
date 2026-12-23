@@ -300,11 +300,12 @@ public sealed partial class JobDetailPage : IAsyncDisposable
         else _running = true;
     }
 
-    private void ShowStarted(Guid id)
+    // Not for somebody who has left meanwhile
+    private async Task ShowStartedAsync(Guid id)
     {
         _running = false;
         Toasts.Show("Job started");
-        Navigation.NavigateTo($"/jobs/{id}");
+        await _address.GoToAsync($"/jobs/{id}");
     }
 
     private void Open(JobPageRow row) => _opened = row;

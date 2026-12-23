@@ -178,6 +178,37 @@ public class FilterAddressTests : UnitTestBase
         browser.IsQuiet.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Goes_To_Another_Page()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs/1");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+
+        // Act
+        await AfterAsync(browser, address.GoToAsync("/jobs/2"));
+
+        // Assert
+        browser.Shown.Should().Be("/jobs/2");
+    }
+
+    [Fact]
+    public async Task Given_Somebody_Who_Has_Gone_On_It_Leads_Nowhere()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/jobs/1");
+        await using var address = new FilterAddress(browser, browser.Scripts);
+        browser.PressLink("/proxies");
+        var going = address.GoToAsync("/jobs/2");
+
+        // Act
+        await AfterAsync(browser, going);
+
+        // Assert
+        browser.Shown.Should().Be("/proxies");
+        (await going).Should().BeFalse();
+    }
+
     private static async Task AfterAsync(SlowNavigation browser, params Task[] changes)
     {
         browser.DeliverAll();

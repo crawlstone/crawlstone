@@ -33,7 +33,8 @@ internal sealed class FilterAddress : IAsyncDisposable
         _navigation.LocationChanged += Follow;
     }
 
-    private string Latest =>
+    /// <summary>Where the page is once the browser has heard of everything asked for.</summary>
+    public string Latest =>
         _asked is [.., var last]
             ? last
             : _navigation.Uri;
@@ -51,27 +52,46 @@ internal sealed class FilterAddress : IAsyncDisposable
     public Task<bool> ClearAsync(params IEnumerable<string> names) =>
         ChangeAsync(names.ToDictionary(name => name, object? (_) => null));
 
+    /// <summary>
+    /// Goes to an address the page made itself, another page's too, as a step of its own unless it replaces this one.
+    /// False when somebody has gone on.
+    /// </summary>
+    public async Task<bool> GoToAsync(string address, bool replaces = false)
+    {
+        var from = Latest;
+        var to = _navigation.ToAbsoluteUri(address).AbsoluteUri;
+        if (to == from) return true;
+
+        var isMade = await AskAsync(from, to, replaces);
+        if (!isMade) _asked.Remove(to);
+
+        return isMade;
+    }
+
     private async Task<bool> ChangeAsync(Dictionary<string, object?> filters, int tries = 1)
     {
         var from = Latest;
         var to = _navigation.GetUriWithQueryParameters(from, filters);
         if (to == from) return true;
 
-        _asked.Add(to);
-        var (_, isMade) = await _browser.InvokeAsync<bool?>("replace", from, to);
-        if (isMade is true) return true;
+        if (await AskAsync(from, to, replaces: true)) return true;
         if (_disposed) return false;
-
-        // Without its script the page filters all the same
-        if (isMade is null)
-        {
-            _navigation.NavigateTo(to, replace: true);
-            return true;
-        }
 
         // Something else came first: the change goes on top of it, unless it led to another page
         _asked.Remove(to);
         return tries < MostTries && IsSamePage(from, Latest) && await ChangeAsync(filters, tries + 1);
+    }
+
+    private async Task<bool> AskAsync(string from, string to, bool replaces)
+    {
+        _asked.Add(to);
+        var (_, isMade) = await _browser.InvokeAsync<bool?>("go", from, to, replaces);
+        if (isMade is { } known) return known;
+        if (_disposed) return false;
+
+        // Without its script the page goes there all the same
+        _navigation.NavigateTo(to, replaces);
+        return true;
     }
 
     // The answered address goes, and with it the ones before, which it overtook; an unknown one is a link's
