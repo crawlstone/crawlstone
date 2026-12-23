@@ -66,6 +66,9 @@ internal sealed class PageVisit
 
     private readonly ICDPSession _session;
 
+    // Whether the page went on at each look, so its text may stand under the status of the one before
+    private bool _hasNeverStood;
+
     private PageVisit(
         IPage page, ICDPSession session, PageActivity activity, PageWay way, RequestHook hook, GatewaySession gateway,
         VisitPlan plan, NetworkClock clock)
@@ -271,7 +274,8 @@ internal sealed class PageVisit
 
             await EnsureNoViewerAsync(response);
             var html = await ReadHtmlAsync();
-            if (_way.Arrivals == arrivals || moves == MostMoves) return (response, html);
+            _hasNeverStood = _way.Arrivals != arrivals;
+            if (!_hasNeverStood || moves == MostMoves) return (response, html);
         }
     }
 
@@ -289,7 +293,7 @@ internal sealed class PageVisit
     public Uri CurrentUrl => FinalUrl(Arrived());
 
     // Of the page that is there now, whatever became of those before it
-    private bool IsCutShort => _refresh.IsPending || !_scripts.HadElements;
+    private bool IsCutShort => _refresh.IsPending || !_scripts.HadElements || _hasNeverStood;
 
     // Not the one that is just leaving, unless the next one doesn't come
     private async Task<IResponse> ReachedAsync(CancellationToken cancellationToken)

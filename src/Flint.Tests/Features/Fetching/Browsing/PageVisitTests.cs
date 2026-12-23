@@ -63,6 +63,25 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Title);
     }
 
+    [Fact]
+    public async Task Given_A_Page_That_Goes_On_At_Each_Look_It_Is_Unfinished()
+    {
+        // Arrange
+        var calls = 0;
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        var page = await VisitAsync(
+            host, PageSnapshot.Html, page => IsFirstOfLook() ? GoOnAsync(page, host) : Task.CompletedTask);
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        TextOf(page).Should().Contain(Pages.Title);
+
+        // The next page interrupts the first one, so there it runs again
+        bool IsFirstOfLook() => calls++ % 2 == 0;
+    }
+
     private static Task GoOnAsync(IPage page, SiteHost host) =>
         page.GotoAsync(host.Url("/").AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
 
