@@ -1283,3 +1283,15 @@ Read, not run. F31: no finding. `4a5d0529` and `99c768af`: no high or medium fin
 - **UX28G-4, low, accepted.** A secret another tab rotated is told as "changed it after you" like a replaced one.
 - Left: 54 Tabs to a toast on Jobs, since it is told to a screen reader at once and stays until dismissed; the empty "Next try" beside an event that waits for a secret, and up to a
   minute of old words after a secret came or went, since both follow the stored event.
+
+## Review of S28F (2026-12-23)
+
+Read, not run. No high finding. All accepted, for **F32** (risky), beside S28G, together with items 8 and 9 of "What S28 takes".
+
+- **RS28F-1, medium.** `LateContentTests.cs:240`: the late write went from 3 s to 60 s, so the test no longer sees a wait past the caller's timeout. **RS28F-2, medium.** The same file
+  `:133`, `:188`, `:347`: 26 cases can't fail when `PageVisit` waits for a finished page. Both get a limit on the load itself; red with `patience.Longest` dropped, and with `EnoughText` 2,000.
+- **RS28F-3, low.** `PageVisit.cs:191`, `:217`: once no action will run, the actions' waits are cleared, or they count again when the page comes home during the read.
+- **RS28F-4, low.** `PageWay.cs:77`: a trip home that brought nothing (204, a download) ends; tests for a trip under way and one that stayed.
+- **RS28F-5, taken as a defect,** no owner call: `PagePatience.cs:30`. A sign-in of several hops keeps the caller's element, with its four fifths, while the way home is still open; only the
+  actions' own waits stop counting. Before S28F it was waited for.
+- **RS28F-6, low.** `ConventionViolations.cs:32` also sees `WebApplicationFactory<` and `new AlbaHost`.
