@@ -56,6 +56,12 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   https page into it as it is. A tunnel through a proxy that is reached over TLS is handed over as a `TunnelStream`.
 - Playwright's process is shared by all pages of a Chrome and has no bound of its own. A listener on a context makes it send
   and keep every message: what a page can repeat without an end belongs into `PageFlood`.
-- Chrome runs no script on a page whose next one was asked for and doesn't answer: a read then hangs until the caller's
-  timeout. Wait with a limit and send `Page.stopLoading` when it is over, as `PageRefresh` does.
+- While a page is on its way to the next one, Chrome answers no call to it: no script, picture, PDF or click. `PageRecall`
+  alone ends that, beside whatever waits: once the page has been away as long as there is time left (`PagePatience`), and
+  never where an action of the caller may have led (`ActionBounds.MayHaveLed`). The page's own scripts run on meanwhile.
+- `DOMContentLoaded` never comes when the answer breaks off, the page calls `stop()`, or `document.open` begins it anew.
+  Wait for elements with `PageScripts`, which knows them; an answer that breaks off ends the visit (`BreakOff`).
+- Chrome follows a refresh of 0 s before anybody looks; `PageWay.FirstRefresh` tells. It counts the seconds of a later one
+  only once the whole page has loaded, so a script that never comes keeps the page waiting for good.
+- A rung's `request.Timeout` is the time of that attempt, not the caller's.
 - An error of a caller's script is told by its kind and line. Its words stand in the request log and can hold a password.
