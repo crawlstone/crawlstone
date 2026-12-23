@@ -1,0 +1,97 @@
+using Flint.Features.Fetching;
+using Flint.Features.Fetching.Browsing;
+using Flint.Tests.Features.Fetching.Browsing.Support;
+using Flint.Tests.Features.Fetching.Support;
+using Flint.Tests.Testing.Site;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace Flint.Tests.Features.Fetching.Browsing;
+
+// A page that goes on in the very moment Flint calls it back or reads it
+public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
+{
+    private const string Stop = "Page.stopLoading";
+
+    // Of which a page that leaves by itself has half
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(4);
+
+    [Fact]
+    public async Task Given_A_Next_Page_That_Comes_Just_Before_The_Stop_It_Is_Unfinished_And_Not_Told_As_The_One_Before()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var host = Site.NewHost()
+            .Answer("/next", SiteAnswers.Held(gate.Task, SiteAnswers.Html(Pages.Page, 404)))
+            .Answer("/", SiteAnswers.Html($"{Pages.Article}<script>location.href = '/next'</script>"));
+
+        // Act
+        var page = await VisitAsync(host, Stop, async page =>
+        {
+            gate.SetResult();
+            await page.WaitForURLAsync(host.Url("/next").AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
+        });
+
+        // Assert
+        page.StatusCode.Should().Be(404);
+        page.Warnings.Should().BeEmpty();
+        page.IsUnfinished.Should().BeTrue();
+        TextOf(page).Should().Contain(Pages.Title);
+        page.FinalUrl.Should().Be(host.Url("/next"));
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Goes_On_As_It_Is_Read_Status_And_Text_Are_Those_Of_The_Next_One()
+    {
+        // Arrange
+        var hasLeft = false;
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Article));
+
+        // Act
+        var page = await VisitAsync(host, PageSnapshot.Html, async page =>
+        {
+            if (hasLeft) return;
+
+            hasLeft = true;
+            host.Answer("/", SiteAnswers.Html(Pages.Page, 404));
+            await GoOnAsync(page, host);
+        });
+
+        // Assert
+        page.StatusCode.Should().Be(404);
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain(Pages.Title);
+    }
+
+    private static Task GoOnAsync(IPage page, SiteHost host) =>
+        page.GotoAsync(host.Url("/").AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
+
+    private async Task<FetchedPage> VisitAsync(SiteHost host, string call, Func<IPage, Task> before)
+    {
+        using var own = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+        var context = SessionContext.Around(own.Context, (page, session) =>
+            new InterruptedSession(session, call, () => before(page), after: () => { })
+            {
+                Times = int.MaxValue
+            });
+
+        using var lease = new BrowserLease(context, own.Session, own.Chrome, _ => { });
+        var clock = Host.Services.GetRequiredService<NetworkClock>();
+        var limits = new PageLimits(
+            Bytes: 1024 * 1024,
+            Quiet: TimeSpan.FromMilliseconds(100),
+            LongestSettle: TimeSpan.FromSeconds(1),
+            LongestAction: Limit);
+
+        var plan = new VisitPlan(
+            Request: PageAt(host.Url("/")),
+            Languages: "de",
+            Admit: _ => Task.CompletedTask,
+            Limits: limits,
+            Patience: new PagePatience(Limit, clock));
+
+        var visit = await PageVisit.CreateAsync(lease, plan, clock);
+
+        return await visit.LoadAsync(Ct).WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+    }
+}
