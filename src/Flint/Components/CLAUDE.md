@@ -62,3 +62,7 @@
   watched by `RenderWatch` calls `RenderBegins` first in its markup, or an older render counts as seen.
 - `Virtualize` can leave a `DataTable` blank: it keeps its box at the bottom after End, and takes what a spacer tells
   after its own anchor restore for its own scrolling. `data-table.js` sees to both; `tools/qa/table-end.js` checks.
+- `OnAfterRender` may answer an older render than the state it reads: over a slow line, and Blazor holds renders back
+  after a burst of typing. Focus that follows a change takes `DeferredFocus`; bUnit can't see it.
+- A page that changes its own route (`/settings` to its first section) tells `HeadingFocus.StaysFor` first, or the
+  heading takes the focus from whoever is busy there.
