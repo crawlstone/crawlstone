@@ -34,6 +34,7 @@ orchestrator may add it and records that in `ledger/decisions.md`.
   of the one before. A page that comes home late from another site can have too little time for a long `wait` (408).
 - **Refresh:** a page whose own code always reloads it at once is visited seven times a scrape, carries a warning and is
   never cached. A `Refresh` header of 1 s or more isn't waited for.
+  Behind a click whose script fetches before it navigates, the five visits aren't counted anew.
 - **Memory:** a page whose tab the kernel ends for memory fails and is not tried again, in a job neither.
 - **Live sites:** excalidraw.com came back empty with a warning in 2 of 3 tries in the image; golem.de and
   derstandard.at give their consent page with a warning.

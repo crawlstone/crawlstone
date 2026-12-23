@@ -1380,3 +1380,4 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
   was cached; it is unfinished now and goes to the browser.
 - Left, low: a `Refresh` header of 1 s or more isn't waited for; a page whose template always reloads it costs seven visits a scrape and is never cached.
 - F33 is reviewed at once, without waiting for F34 (against D137's one reviewer): that saves the wait.
+- **Reviewed:** no high or medium finding. Low, a known limit: a click whose script navigates after a `fetch` doesn't restart the count.
