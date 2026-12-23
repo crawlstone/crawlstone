@@ -2,7 +2,8 @@
 // slow one. Fails when the old text stays in the field or comes back as a filter, and when a text typed after the
 // press gets lost. On every page with filters it clears them and sets another one at once, which must not bring the
 // cleared ones back, fills two fields within a round trip, which must both filter, and presses a link right after
-// typing, which must neither lead back nor take the page it leads to out of the history.
+// typing, which must neither lead back nor take the page it leads to out of the history. The same for a link pressed
+// just as a page opens that writes its address by itself.
 //   NODE_PATH=$(npm root -g) node tools/qa/clear.js [appPort] [oneWayDelayMs]
 // Without a delay it runs 0, 50, 150 and 300 ms. It delays each way through a TCP proxy on appPort + 1.
 const { chromium } = require("playwright");
@@ -105,6 +106,44 @@ async function typedInPlayground(browser, wait) {
     await page.close();
 }
 
+// Settings names its first section, and the API keys take the word away that opened the dialog
+async function leftWhileOpening(browser, path, wait) {
+    const page = await openPage(browser, line, "/audit-log", page => page.locator("h1"));
+    await page.evaluate(path => Blazor.navigateTo(path), path);
+    await page.waitForTimeout(wait);
+    // By a script, since a dialog that opens meanwhile covers the link
+    await page.evaluate(() => document.querySelector("a[href$='/jobs']").click());
+    await settle(page, line);
+    await settle(page, line);
+    const title = `${line.delay} ms, a link ${wait} ms after ${path}`;
+    all.check(title, new URL(page.url()).pathname === "/jobs", page.url());
+    await page.goBack();
+    await settle(page, line);
+    all.check(`${title}, then back`, new URL(page.url()).pathname.startsWith(path.split("?")[0]), page.url());
+    await expectHealthy(page, all, title);
+    await page.close();
+}
+
+// What the command palette asks for; closed and left, it is no more in the way back
+async function issueOnce(browser) {
+    const page = await openPage(browser, line, "/audit-log", page => page.locator("h1"));
+    const dialogs = page.locator("dialog[open]");
+    await page.evaluate(() => Blazor.navigateTo("/api-keys?action=issue"));
+    await dialogs.waitFor({ timeout: 10000 }).catch(() => {});
+    await settle(page, line);
+    const opened = await dialogs.count();
+    await page.keyboard.press("Escape");
+    await settle(page, line);
+    await page.locator("a[href$='/jobs']").first().click();
+    await settle(page, line);
+    await page.goBack();
+    await settle(page, line);
+    const title = `${line.delay} ms, the dialog an address asks for opens once and not on the way back`;
+    all.check(title, opened === 1 && await dialogs.count() === 0 && page.url().endsWith("/api-keys"), page.url());
+    await expectHealthy(page, all, title);
+    await page.close();
+}
+
 const settings = page => page.getByLabel("Search all settings", { exact: true });
 
 // The section opens unfiltered, so the field is empty and takes the same words again
@@ -186,6 +225,9 @@ async function run() {
                 () => typedAndLeft(browser, path, label, link, typed, expected)))));
         // The playground writes what is typed into its address 400 ms after the last key
         work.push(...[0, 200, 380, 420, 700].map(wait => () => typedInPlayground(browser, wait)));
+        work.push(...["/settings", "/api-keys?action=issue"].flatMap(path =>
+            [0, 100, 200, 400].map(wait => () => leftWhileOpening(browser, path, wait))));
+        work.push(() => issueOnce(browser));
         work.push(() => otherSection(browser));
         work.push(...[320, 450].map(pause => () => twoSearches(browser, pause)));
         const next = async () => {
