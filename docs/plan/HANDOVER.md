@@ -73,11 +73,10 @@ says in Audit log who changed what.
   twice.
 - **They belong to the site you name.** When the address leads to another site, no action runs and a warning says so.
   `www.` in front makes no difference. For a login, name the address of the login page itself.
-- **After a click or a script Flint can't tell who changed the page.** If the page then goes to another site by
-  itself, what is typed later lands there, a password too. F18 narrows this (**open**). Until then, type a password
-  only on a page that you know.
-- **In a crawl they run on the named site alone.** Pages elsewhere are read without them, and no warning says so yet
-  (**open**, S28E).
+- **Where your own click leads, the next actions follow.** If a page leaves for another site by itself, nothing more is
+  typed or clicked, and the answer says so. But if your click, key or script leads straight to another site, Flint
+  types there, a password too. So name only links and buttons whose target you know.
+- **In a crawl they run on the named site alone.** Pages elsewhere are read without them, and the job warns of it.
 - **No secrets in selectors.** Up to 100 characters of a selector stand in error messages and in the request log.
 
 ## The way to production
