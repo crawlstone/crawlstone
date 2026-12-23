@@ -133,7 +133,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 ## Latest state (2026-12-23, 08:55 UTC)
 
 - Landed and reviewed: bootstrap, plan, S01 to S27B, S28A, S28B, S28C to S28E, S29A, S29B, S30A, F1 to F31. S28F has landed, its review is open. All features of the brief are on main.
-- Running: the review of S28F; S28G (slot 1) is built and has its UX review, then it lands and gets its code review.
+- Running: the review of S28F; S28G (slot 1) was blocked by its UX review, a builder takes UX28G-1 to 4; then a second look, landing, code review.
 - **Next:** a reviewer for each that lands, then **S28** alone (what is still open, and the gate), S29, S30.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.

@@ -1271,3 +1271,15 @@ Read, not run. F31: no finding. `4a5d0529` and `99c768af`: no high or medium fin
   Every test host starts through `TestHost`, held by a convention. The product is untouched, as ruled.
 - **→ S28,** item 9: the six real seconds in `Contract/ErrorContractTests`, whose twin in `ActionsRunOnceTests` now ends on a clock of the test.
 - Left: 10 s for a client that never ends a refused chunked body, the limit the connection's head has too.
+
+## UX review of S28G: BLOCK (2026-12-23)
+
+`docs/qa/S28G/README.md`. A fresh builder takes these in the slice's worktree, then a second look at them, then it lands.
+
+- **UX28G-1, blocks.** The rotate dialog says "There is no secret yet" where one exists that Flint can't read. It says which of the two it is.
+- **UX28G-2, blocks,** older than the slice. Sidebar "Settings", then typing at once: the step to the first section takes the focus to the heading and most letters are lost. That step moves
+  no focus and loses no letter; tested with a slow browser.
+- **UX28G-3, medium, accepted.** A secret saved with 75 ms or more on the line leaves the focus on the page's `div` instead of "Replace".
+- **UX28G-4, low, accepted.** A secret another tab rotated is told as "changed it after you" like a replaced one.
+- Left: 54 Tabs to a toast on Jobs, since it is told to a screen reader at once and stays until dismissed; the empty "Next try" beside an event that waits for a secret, and up to a
+  minute of old words after a secret came or went, since both follow the stored event.
