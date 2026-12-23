@@ -81,6 +81,12 @@ internal sealed class PageVisit
     /// <summary>Completes when the page takes its tab down; what still runs then may never return.</summary>
     public Task Crash => _crash.Task;
 
+    /// <summary>Completes when the page's answer ends before it is complete.</summary>
+    public Task BreakOff => _activity.BreakOff;
+
+    /// <summary>What to say then; over plain HTTP such an answer is no page either.</summary>
+    public FlintException BrokenOff() => FailureOf(_activity.Request?.Failure ?? "", null);
+
     public static async Task<PageVisit> CreateAsync(BrowserLease lease, VisitPlan plan, NetworkClock clock)
     {
         var page = await lease.Context.NewPageAsync();
@@ -309,6 +315,8 @@ internal sealed class PageVisit
         if (_gateway.HasUsedUp) return BodyReader.TooLarge(new BodyLimit(GatewaySession.MostBytes));
 
         var url = PageAddress();
+        if (_activity.HasBrokenOff(message)) return NavigationFailures.BrokenOff(message, url);
+
         var known = NavigationFailures.IsOfGateway(message, url) ? _gateway.FailureAt(url) : null;
 
         return known ?? NavigationFailures.Translate(message, url, cause);

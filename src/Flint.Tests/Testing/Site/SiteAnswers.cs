@@ -55,6 +55,9 @@ public static class SiteAnswers
             await answer(context);
         };
 
+    // Takes the request and never answers it
+    public static RequestDelegate Silent() => Held(new TaskCompletionSource().Task, Status(200));
+
     // Opens the gate another answer waits for
     public static RequestDelegate Opens(TaskCompletionSource gate) =>
         context =>
@@ -98,6 +101,14 @@ public static class SiteAnswers
             await context.Response.WriteAsync(html, context.RequestAborted);
             await context.Response.Body.FlushAsync(context.RequestAborted);
             await gate.WaitAsync(context.RequestAborted);
+        };
+
+    // Sends the whole page but no end of it, and breaks the connection off once the gate opens
+    public static RequestDelegate BrokenOff(string html, Task gate) =>
+        async context =>
+        {
+            await Unfinished(html, gate)(context);
+            context.Abort();
         };
 
     // Never ends; the task completes once the reader has left

@@ -15,6 +15,8 @@ internal sealed class PageActivity
 
     private readonly TaskCompletionSource _download = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly TaskCompletionSource _breakOff = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     // What answered with the page Chrome shows now
     private IResponse? _shown;
 
@@ -41,11 +43,20 @@ internal sealed class PageActivity
     /// <summary>Completes when an address the page went to turned out to be a file.</summary>
     public Task Download => _download.Task;
 
+    /// <summary>
+    /// Completes when the answer for the page ended before it was complete. Chrome shows what came, and never says that
+    /// its elements are there.
+    /// </summary>
+    public Task BreakOff => _breakOff.Task;
+
     /// <summary>The last request for the page itself, also one that brought no answer.</summary>
     public IRequest? Request { get; private set; }
 
     /// <summary>The last answer for the page itself that was no redirect.</summary>
     public IResponse? Response { get; private set; }
+
+    /// <summary>Whether the page has asked for another one since it came, whatever became of that.</summary>
+    public bool HasGone => Request != Response?.Request;
 
     /// <summary>Whether the page stayed where it was when it last went there.</summary>
     public bool HasStayedFrom(Uri address) => _idle.ContainsKey(KeyOf(address));
@@ -87,8 +98,17 @@ internal sealed class PageActivity
     private void OnFailed(IRequest request)
     {
         OnEnded(request);
-        if (IsPageItself(request)) OnStayed(request);
+        if (!IsPageItself(request)) return;
+
+        OnStayed(request);
+        if (HasBrokenOff(request.Failure)) _breakOff.TrySetResult();
     }
+
+    /// <summary>Whether the error met the answer for the page and not the way to it.</summary>
+    public bool HasBrokenOff(string? error) =>
+        !HasGone
+        && error is not null
+        && NavigationFailures.IsBrokenOff(error);
 
     private void OnStayed(IRequest request)
     {

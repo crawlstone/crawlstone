@@ -13,6 +13,24 @@ internal static partial class NavigationFailures
 
     public static bool IsAborted(string message) => ErrorIn(message) is "ERR_ABORTED";
 
+    /// <summary>
+    /// Whether an answer that had begun ended too soon. With the others Chrome stays where it was, or shows a page of
+    /// its own.
+    /// </summary>
+    public static bool IsBrokenOff(string message)
+    {
+        var error = ErrorIn(message);
+
+        return error is not ("ERR_ABORTED" or "ERR_HTTP_RESPONSE_CODE_FAILURE")
+            && !error.StartsWith("ERR_BLOCKED_BY_", StringComparison.Ordinal);
+    }
+
+    /// <summary>As the HTTP rung says it.</summary>
+    public static FlintException BrokenOff(string error, Uri url) =>
+        Failure(
+            ErrorCode.ConnectionFailed, $"The connection to {url.IdnHost} ended before the page was complete",
+            new PlaywrightException(error));
+
     /// <summary>Whether the gateway may have made no connection, which then knows better than Chrome why.</summary>
     public static bool IsOfGateway(string message, Uri url) =>
         ErrorIn(message) switch
