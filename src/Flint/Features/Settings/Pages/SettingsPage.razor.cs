@@ -98,7 +98,8 @@ public sealed partial class SettingsPage : IAsyncDisposable
     // The trail names a section only when the address does; a search shows several and keeps its own
     protected override async Task OnParametersSetAsync()
     {
-        if (Section is null && !Searching && Current is { } first)
+        // Not while an address is on its way, which the step would undo
+        if (Section is null && !Searching && _address.Latest == Navigation.Uri && Current is { } first)
             await _address.GoToAsync(LinkOf(first), replaces: true);
     }
 

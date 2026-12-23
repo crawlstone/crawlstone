@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Flint.Components.Shell;
 using Flint.Components.Ui.Forms;
 using Flint.Components.Ui.Overlays;
+using Flint.Tests.Testing.Components;
 using Flint.Features.Jobs.Webhooks;
 using Flint.Features.Settings;
 using Flint.Features.Settings.Pages;
@@ -73,6 +74,27 @@ public class SettingsPageTests(SettingsFixture fixture) : SettingsTestBase(fixtu
         cut.WaitForElement(".settings-nav a[aria-current=page]");
         var link = cut.Find(".settings-nav a[aria-current=page]").GetAttribute("href");
         new Uri(navigation.Uri).AbsolutePath.Should().Be(link);
+        var step = ((Bunit.TestDoubles.BunitNavigationManager)navigation).History.First();
+        step.Options.ReplaceHistoryEntry.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Search_Typed_Again_Before_A_Cleared_One_Arrived_The_First_Section_Does_Not_Take_It()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/settings?q=delay");
+        _bunit.Services.AddSingleton<NavigationManager>(browser);
+        var cut = _bunit.Render<SettingsPage>();
+        cut.WaitForElement(".setting-row");
+        var search = cut.FindComponent<FilterInput>().Instance.Filter;
+
+        // Act
+        await cut.InvokeAsync(() => search!(""));
+        await cut.InvokeAsync(() => search!("search"));
+        await cut.InvokeAsync(browser.DeliverAll);
+
+        // Assert
+        browser.Shown.Should().Be("/settings?q=search");
     }
 
     [Fact]
