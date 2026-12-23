@@ -1,6 +1,5 @@
 using Flint.Components.Secrets;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace Flint.Features.ApiKeys.Pages;
 
@@ -10,13 +9,10 @@ namespace Flint.Features.ApiKeys.Pages;
 /// </summary>
 public abstract class ExistingKeyDialogBase : KeyDialogBase
 {
-    // What the browser was last asked about
-    private ApiKey _asked = null!;
-
     [Inject]
-    private IJSRuntime JS { get; set; } = null!;
+    private IServiceProvider Services { get; set; } = null!;
 
-    private BrowserEcho Browser => field ??= new(JS);
+    private RenderWatch<ApiKey> Shown => field ??= new(Services, key => Seen = key);
 
     /// <summary>The key as the list holds it now.</summary>
     [Parameter, EditorRequired]
@@ -45,20 +41,12 @@ public abstract class ExistingKeyDialogBase : KeyDialogBase
     // The list may show this dialog's own change before the change has answered: that is no news of somebody else
     protected bool IsOwnChangeUnderWay => !IsOpen || (IsBusy && Issued is null);
 
-    protected override void OnInitialized() => Opened = Seen = _asked = Key;
+    protected override void OnInitialized() => Opened = Seen = Key;
+
+    /// <summary>First in the markup of every dialog: what this render shows.</summary>
+    protected void RenderBegins() => Shown.RenderBegins(Key, isNews: Seen != Key);
 
     protected override Task RefusedAsync() => OnRefused.InvokeAsync();
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-        if (_asked == Key) return;
-
-        // Both sides keep their order, so every click sent before the browser showed this key is here with its answer
-        var shown = _asked = Key;
-        if (await Browser.AnswersAsync())
-            Seen = shown;
-        else if (_asked == shown)
-            _asked = Seen;
-    }
+    protected override void OnAfterRender(bool firstRender) => Shown.RenderShown();
 }

@@ -95,7 +95,7 @@ public class SecretLockTests : SecretTestBase
         var cut = RenderLock(Keeper);
         await MakeAsync(cut);
         await cut.InvokeAsync(() => Keeper.Replaced(true));
-        await cut.InvokeAsync(Keeper.ConfirmReplacedAsync);
+        await cut.InvokeAsync(Keeper.ReplacementShown);
 
         // Act
         await LeaveAsync(cut);

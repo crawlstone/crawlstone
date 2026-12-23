@@ -1,5 +1,6 @@
 using Flint.Components;
 using Flint.Components.Documents;
+using Flint.Components.Secrets;
 using Flint.Components.Ui;
 using Flint.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Components;
@@ -27,6 +28,7 @@ public static class RenderingRegistration
 
             services.AddCascadingAuthenticationState();
             services.AddUi();
+            services.AddSecrets();
 
             return services;
         }

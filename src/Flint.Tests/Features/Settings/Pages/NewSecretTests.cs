@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using Flint.Components.Secrets;
 using Flint.Components.Ui.Overlays;
 using Flint.Features.Searching;
 using Flint.Features.Settings;
@@ -62,9 +63,51 @@ public class NewSecretTests : ComponentTestBase
         cut.Find(".new-secret-held[role=alert]").TextContent.Should().Contain("Copy the secret, then choose");
     }
 
-    private IRenderedComponent<SettingRow> RenderRow() =>
+    [Fact]
+    public async Task Given_A_Browser_That_Acknowledged_The_Warning_Saving_Over_It_Counts_At_Once()
+    {
+        // Arrange
+        Services.AddSecrets();
+        await Services.GetRequiredService<BrowserLine>().OnCircuitOpenedAsync(null!, Ct);
+        JSInterop.SetupVoid("Date.now");
+        var cut = RenderRow();
+        await ClickAsync(cut, "Replace");
+        cut.Find("input").Input("fake-secret");
+        cut.Render(parameters => parameters.Add(row => row.State, StateOf(Old + 1)));
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        _editor.Versions.Should().Equal(Old + 1);
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Save_The_Page_Has_Not_Read_The_Next_Click_Lets_It_Read_Again()
+    {
+        // Arrange
+        var reads = 0;
+        var cut = RenderRow(() => reads++);
+        _editor.Results.Enqueue(new SettingResult(SettingOutcome.Conflict, StateOf(Old), []));
+        await ClickAsync(cut, "Replace");
+        cut.Find("input").Input("fake-secret");
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        reads.Should().Be(2);
+        _editor.Versions.Should().Equal(Old);
+    }
+
+    private static SettingState StateOf(int version) =>
+        new(Secret, version) { IsSet = true, IsOverridden = true };
+
+    private IRenderedComponent<SettingRow> RenderRow(Action? onChanged = null) =>
         Render<SettingRow>(parameters => parameters
-            .Add(row => row.State, new SettingState(Secret, Old) { IsSet = true, IsOverridden = true })
+            .Add(row => row.Changed, () => onChanged?.Invoke())
+            .Add(row => row.State, StateOf(Old))
             .Add(row => row.By, new Caller(CallerKind.User, null, "Anna Gruber")));
 
     private static bool AsksBeforeAReload(IRenderedComponent<SettingRow> cut) =>

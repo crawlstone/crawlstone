@@ -1,5 +1,8 @@
 @inherits ExistingKeyDialogBase
 
+@{
+    RenderBegins();
+}
 <Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync"
         Dismissible="!IsBusy">
     <ChildContent>

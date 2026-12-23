@@ -2,6 +2,9 @@
 @using Microsoft.Extensions.Options
 @inherits ExistingKeyDialogBase
 
+@{
+    RenderBegins();
+}
 <Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()"
         OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>

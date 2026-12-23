@@ -17,8 +17,6 @@ public sealed class SecretKeeper(IJSRuntime js)
     // The browser has shown for certain that the secret on screen is dead
     private bool _isReplacementSeen;
 
-    private bool _asksBrowser;
-
     /// <summary>Raised after each change of what the keeper tells.</summary>
     public event Action? Changed;
 
@@ -111,17 +109,11 @@ public sealed class SecretKeeper(IJSRuntime js)
     }
 
     /// <summary>
-    /// After the render that says so: asks the browser until it has shown that the secret is dead, since a click from
-    /// before would put it away unnoticed.
+    /// The browser has shown for certain that the secret is dead: a click from before would put it away unnoticed.
     /// </summary>
-    public async Task ConfirmReplacedAsync()
+    public void ReplacementShown()
     {
-        if (!IsShowing || !IsReplaced || _isReplacementSeen || _asksBrowser) return;
-
-        _asksBrowser = true;
-        var isAnswered = await _browser.AnswersAsync();
-        _asksBrowser = false;
-        if (!isAnswered || !IsReplaced) return;
+        if (!IsShowing || !IsReplaced || _isReplacementSeen) return;
 
         _isReplacementSeen = true;
         Tell();

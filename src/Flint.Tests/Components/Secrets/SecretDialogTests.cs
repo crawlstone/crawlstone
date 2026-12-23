@@ -268,6 +268,23 @@ public class SecretDialogTests : SecretTestBase
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Still_Tells_Of_The_Last_One_A_New_Secret_Is_Not_Called_Replaced()
+    {
+        // Arrange
+        var cut = await RenderSecretAsync();
+        await ReplaceAsync(cut);
+        await ClickAsync(cut, "Close");
+        await CloseAsync(cut);
+
+        // Act
+        await cut.InvokeAsync(() => Keeper.MakeAsync(() => Task.FromResult<string?>(Secret)));
+
+        // Assert
+        cut.FindAll(".other-replaced").Should().BeEmpty();
+        Button(cut, Stored).HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_An_Answer_That_Got_Lost_The_Next_Click_Asks_The_Browser_Again()
     {
         // Arrange

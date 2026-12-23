@@ -1,5 +1,8 @@
 @using Flint.Infrastructure.Settings
 
+@{
+    Shown.RenderBegins(new ShownRow(State.Version, _elsewhere), isNews: IsAhead);
+}
 <div class="setting-row" data-path="@Path" @onkeydown="OnKeyDownAsync">
     <form class="setting-form" @onsubmit="SaveAsync" novalidate>
         <FormField Id="@SettingWords.IdOf(Definition)" Label="@SettingWords.LabelOf(Definition)"
@@ -43,12 +46,12 @@
             }
             else if (Definition.Kind is SettingKind.List)
             {
-                <Textarea @ref="_textarea" Value="@Shown" ValueChanged="Type" Rows="4" spellcheck="false"
+                <Textarea @ref="_textarea" Value="@ShownValue" ValueChanged="Type" Rows="4" spellcheck="false"
                           Disabled="_pending" />
             }
             else
             {
-                <Input @ref="_input" Value="@Shown" ValueChanged="Type" spellcheck="false" Disabled="_pending"
+                <Input @ref="_input" Value="@ShownValue" ValueChanged="Type" spellcheck="false" Disabled="_pending"
                        inputmode="@InputModeOf(Definition.Kind)" />
             }
         </FormField>
@@ -77,8 +80,7 @@
         @if (_draft is not null || _replacing)
         {
             <div class="setting-actions">
-                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending"
-                        OnClick="args => _repeatedSave = args.Detail > 1">
+                <Button Type="ButtonType.Submit" Size="ButtonSize.Small" Loading="_pending">
                     @(_elsewhere ? "Save over it" : "Save")
                 </Button>
                 <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="CancelAsync"

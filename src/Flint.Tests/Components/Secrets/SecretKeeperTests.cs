@@ -148,15 +148,12 @@ public class SecretKeeperTests : SecretTestBase
         // Arrange
         await MakeAsync();
         Keeper.CopyTried();
-        var answer = JSInterop.SetupVoid("Date.now");
 
         // Act
         Keeper.Replaced(true);
-        var confirming = Keeper.ConfirmReplacedAsync();
         Keeper.PutAway();
         var before = (Keeper.IsShowing, Keeper.MustStay);
-        answer.SetVoidResult();
-        await confirming;
+        Keeper.ReplacementShown();
         var held = Keeper.MustStay;
         Keeper.PutAway();
 
@@ -167,22 +164,16 @@ public class SecretKeeperTests : SecretTestBase
     }
 
     [Fact]
-    public async Task Given_An_Answer_That_Got_Lost_The_Browser_Is_Asked_Again()
+    public async Task Given_A_Late_Word_About_An_Earlier_Secret_The_New_One_Must_Be_Stored()
     {
         // Arrange
         await MakeAsync();
-        Keeper.Replaced(true);
-        JSInterop.SetupVoid("Date.now").SetException(new TaskCanceledException());
-        await Keeper.ConfirmReplacedAsync();
-        var before = Keeper.MustStay;
-        JSInterop.SetupVoid("Date.now").SetVoidResult();
 
         // Act
-        await Keeper.ConfirmReplacedAsync();
+        Keeper.ReplacementShown();
 
         // Assert
-        before.Should().BeTrue();
-        Keeper.MustStay.Should().BeFalse();
+        Keeper.MustBeStored.Should().BeTrue();
     }
 
     private Task<bool> MakeAsync() => Keeper.MakeAsync(() => Task.FromResult<string?>(Secret));

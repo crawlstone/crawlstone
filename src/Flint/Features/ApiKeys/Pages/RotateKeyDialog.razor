@@ -1,5 +1,8 @@
 @inherits ExistingKeyDialogBase
 
+@{
+    RenderBegins();
+}
 <SecretDialog Keeper="Keeper" Asking="IsAsking" OnCancel="Cancel" OnClosed="OnDialogClosedAsync"
               QuestionTitle="@($"Rotate {Opened.Name}")"
               QuestionDescription="The key gets a new value. Whatever uses it needs the new one."

@@ -17,7 +17,7 @@ namespace Flint.Features.Settings.Pages;
 public sealed partial class SettingRow : IDisposable
 {
     /// <summary>How long news stands on screen before a click counts as given on it.</summary>
-    public static readonly TimeSpan ReadingTime = TimeSpan.FromSeconds(1);
+    public static readonly TimeSpan ReadingTime = SecretDialog.ReadingTime;
 
     private Input? _input;
 
@@ -39,10 +39,6 @@ public sealed partial class SettingRow : IDisposable
 
     // The newest version the browser has shown for certain
     private int _shownVersion;
-
-    private bool _asksBrowser;
-
-    private bool _isGone;
 
     private bool _toldUnsaved;
 
@@ -66,8 +62,8 @@ public sealed partial class SettingRow : IDisposable
     // The version that holds the new secret: a higher one has replaced it
     private int? _rotatedVersion;
 
-    // The Save button's click was the second or later of a double click
-    private bool _repeatedSave;
+    // What a save was refused for: sent again, it can only be refused again
+    private int? _refusedVersion;
 
     private string? _error;
 
@@ -81,7 +77,7 @@ public sealed partial class SettingRow : IDisposable
     private IJSRuntime JS { get; set; } = null!;
 
     [Inject]
-    private TimeProvider Time { get; set; } = null!;
+    private IServiceProvider Services { get; set; } = null!;
 
     [Inject]
     private ILogger<SettingRow> Logger { get; set; } = null!;
@@ -112,7 +108,7 @@ public sealed partial class SettingRow : IDisposable
 
     private string Path => Definition.Path;
 
-    private BrowserEcho Browser => field ??= new(JS);
+    private RenderWatch<ShownRow> Shown => field ??= new(Services, HasShown, ReadingTime);
 
     private SecretKeeper Keeper => field ??= new(JS);
 
@@ -144,7 +140,7 @@ public sealed partial class SettingRow : IDisposable
                 ? ""
                 : "Saved";
 
-    private string Shown => _draft ?? State.Value ?? "";
+    private string ShownValue => _draft ?? State.Value ?? "";
 
     // Nothing can be clicked before the first render
     protected override void OnInitialized() => _shownVersion = State.Version;
@@ -160,6 +156,8 @@ public sealed partial class SettingRow : IDisposable
         _elsewhere = true;
     }
 
+    protected override void OnAfterRender(bool firstRender) => Shown.RenderShown();
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_toldUnsaved != IsUnsaved)
@@ -173,39 +171,13 @@ public sealed partial class SettingRow : IDisposable
             _focus = null;
             await focus();
         }
-
-        await CatchUpAsync();
     }
 
-    // Moves the versions on to what the browser shows, once it is certain that it does and could be read
-    private async Task CatchUpAsync()
+    private void HasShown(ShownRow row)
     {
-        if (_asksBrowser) return;
-
-        _asksBrowser = true;
-
-        try
-        {
-            while (IsAhead && !_pending && !_isGone)
-            {
-                // What was on its way when it was asked: a warning that came later has not been seen by the answer
-                var version = State.Version;
-                var isWarned = _elsewhere;
-                var isAnswered = await Browser.AnswersAsync();
-
-                // Shown is not seen: a finger on its way to "Save" would meet "Save over it"
-                await Task.Delay(ReadingTime, Time);
-                if (!isAnswered) continue;
-
-                _shownVersion = Math.Max(_shownVersion, version);
-                if (isWarned) _baseVersion = Math.Max(_baseVersion, version);
-                if (!_isGone) StateHasChanged();
-            }
-        }
-        finally
-        {
-            _asksBrowser = false;
-        }
+        _shownVersion = Math.Max(_shownVersion, row.Version);
+        if (row.IsWarned) _baseVersion = Math.Max(_baseVersion, row.Version);
+        StateHasChanged();
     }
 
     // Beside news too fresh to have been read it starts with a warning
@@ -253,14 +225,21 @@ public sealed partial class SettingRow : IDisposable
 
     private async Task SaveAsync()
     {
-        // A second click would save over a conflict nobody has seen
-        if (_draft is not { } draft || _pending || _repeatedSave) return;
+        if (_draft is not { } draft || _pending) return;
 
-        await SaveAsync(draft, _baseVersion);
+        // Nobody has seen yet what this would go over, so the page reads it first
+        if (_baseVersion == _refusedVersion) await Changed.InvokeAsync();
+        else await SaveAsync(draft, _baseVersion);
     }
 
     private Task SaveAsync(string value, int version) =>
-        ApplyAsync(() => Editor.ChangeAsync(Path, value, version, By, CancellationToken.None));
+        ApplyAsync(async () =>
+        {
+            var result = await Editor.ChangeAsync(Path, value, version, By, CancellationToken.None);
+            if (result.Outcome is SettingOutcome.Conflict) _refusedVersion = version;
+
+            return result;
+        });
 
     private void AskRotate()
     {
@@ -405,7 +384,7 @@ public sealed partial class SettingRow : IDisposable
             _ => _input?.FocusAsync() ?? ValueTask.CompletedTask
         };
 
-    public void Dispose() => _isGone = true;
+    public void Dispose() => Shown.Dispose();
 
     private static string? InputModeOf(SettingKind kind) =>
         kind switch
@@ -414,4 +393,7 @@ public sealed partial class SettingRow : IDisposable
             SettingKind.Number => "decimal",
             _ => null
         };
+
+    // What one render of the row holds: a warning that comes later is not part of it
+    private sealed record ShownRow(int Version, bool IsWarned);
 }

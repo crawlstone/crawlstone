@@ -11,6 +11,10 @@ public sealed partial class SecretDialog : IDisposable
 {
     private OneTimeSecret? _secret;
 
+    // BrowserLine is only there with a circuit, so it is looked up instead of injected
+    [Inject]
+    private IServiceProvider Services { get; set; } = null!;
+
     [Parameter, EditorRequired]
     public SecretKeeper Keeper { get; set; } = null!;
 
@@ -66,6 +70,9 @@ public sealed partial class SecretDialog : IDisposable
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
+    // What the browser has shown of a secret that somebody replaced
+    private RenderWatch<string?> Note => field ??= new(Services, _ => Keeper.ReplacementShown());
+
     private bool IsOpen => Asking || Keeper.IsShowing;
 
     // Kept until the browser has closed the dialog, or the question would flash up again
@@ -75,7 +82,7 @@ public sealed partial class SecretDialog : IDisposable
 
     protected override void OnParametersSet() => Keeper.Replaced(Replaced is not null);
 
-    protected override Task OnAfterRenderAsync(bool firstRender) => Keeper.ConfirmReplacedAsync();
+    protected override void OnAfterRender(bool firstRender) => Note.RenderShown();
 
     // A browser closes any dialog on a second Escape: what neither goes away nor is cancelled by it opens again
     private Task ClosedByBrowserAsync()

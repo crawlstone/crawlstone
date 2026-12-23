@@ -1,5 +1,8 @@
 @inherits ExistingKeyDialogBase
 
+@{
+    RenderBegins();
+}
 <Dialog Title="@($"Revoke {Opened.Name}?")"
         Description="Requests with this key are refused from then on. This can't be undone."
         Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">

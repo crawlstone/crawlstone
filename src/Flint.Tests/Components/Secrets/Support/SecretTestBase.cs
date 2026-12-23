@@ -44,9 +44,12 @@ public abstract class SecretTestBase : ComponentTestBase
         return cut;
     }
 
-    protected static Task ReplaceAsync(IRenderedComponent<SecretDialog> cut) =>
-        cut.InvokeAsync(() => cut.Render(parameters => parameters
-            .Add(dialog => dialog.Replaced, "Ben Moser changed it meanwhile.")));
+    // Until the browser was asked about the note, right behind the render that shows it
+    protected static async Task ReplaceAsync(IRenderedComponent<SecretDialog> cut)
+    {
+        cut.Render(parameters => parameters.Add(dialog => dialog.Replaced, "Ben Moser changed it meanwhile."));
+        await cut.InvokeAsync(() => { });
+    }
 
     protected static bool IsOpen(IRenderedComponent<SecretDialog> cut) =>
         cut.Find("dialog").GetAttribute("data-state") == "open";
