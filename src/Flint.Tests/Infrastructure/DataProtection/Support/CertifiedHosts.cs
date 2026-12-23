@@ -12,7 +12,7 @@ public static class CertifiedHosts
     public static async Task<IAlbaHost> StartAsync(
         string connectionString, string certificate, string? previous = null, string? lost = null)
     {
-        return await AlbaHost.For<Program>(builder =>
+        return await TestHost.StartAsync(builder =>
         {
             builder.UseSetting("ConnectionStrings:Flint", connectionString);
             builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");

@@ -52,7 +52,7 @@ public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
             .GetRequiredService<IConfiguration>()
             .GetConnectionString(PersistenceRegistration.ConnectionStringName);
 
-        return await AlbaHost.For<Program>(builder =>
+        return await TestHost.StartAsync(builder =>
         {
             builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", connectionString);
             builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");

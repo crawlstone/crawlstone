@@ -28,6 +28,11 @@ public static partial class ConventionViolations
                 Hint: "use Ct from the test base",
                 WrappedInTesting: true
             ),
+            ["raw host"] = new(
+                Pattern: new(@"\bAlbaHost\.For\b|\bnew\s+WebApplicationFactory\b"),
+                Hint: "start it with TestHost, or it stays in memory for the rest of the run",
+                WrappedInTesting: true
+            ),
             ["raw tracked invoke"] = new(
                 Pattern: new(@"\bHost\.InvokeMessageAndWaitAsync\("),
                 Hint: "use the base's tracked helper",

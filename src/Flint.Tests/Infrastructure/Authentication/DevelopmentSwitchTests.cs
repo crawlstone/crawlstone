@@ -1,6 +1,6 @@
 using Flint.Infrastructure.Authentication;
+using Flint.Tests.Infrastructure.Hosting.Support;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 
 namespace Flint.Tests.Infrastructure.Authentication;
@@ -11,7 +11,7 @@ public class DevelopmentSwitchTests : UnitTestBase
     public async Task Given_The_Switch_On_In_Production_The_Host_Does_Not_Start()
     {
         // Arrange
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        await using var factory = new FailingStartFactory().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Production);
             builder.UseSetting("ConnectionStrings:Flint", "Host=database.invalid");

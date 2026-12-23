@@ -1,7 +1,7 @@
 using Flint.Infrastructure.Hosting;
 using Flint.Tests.Infrastructure.DataProtection.Support;
+using Flint.Tests.Infrastructure.Hosting.Support;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Hosting;
 
 namespace Flint.Tests.Infrastructure.Hosting;
@@ -49,7 +49,7 @@ public class WrongSettingTests : UnitTestBase
     public async Task Given_A_Wrong_Setting_The_Start_Stops_And_Names_It(string setting, string value, string advice)
     {
         // Arrange
-        await using var factory = new WebApplicationFactory<Program>()
+        await using var factory = new FailingStartFactory()
             .WithWebHostBuilder(builder => Configure(builder, setting, value));
 
         // Act

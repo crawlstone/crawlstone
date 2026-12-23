@@ -34,7 +34,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
-        Other = await AlbaHost.For<Program>(ConfigureOther);
+        Other = await TestHost.StartAsync(ConfigureOther);
     }
 
     // What an exporter would get of the first instance

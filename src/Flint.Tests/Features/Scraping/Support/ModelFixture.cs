@@ -56,7 +56,7 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
 
     // As after a restart: another host on the same database, with the same site and models
     public Task<IAlbaHost> StartAgainAsync() =>
-        AlbaHost.For<Program>(builder =>
+        TestHost.StartAsync(builder =>
         {
             builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", _connectionString);
             builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");

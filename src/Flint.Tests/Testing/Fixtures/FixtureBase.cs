@@ -32,7 +32,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         await Site.StartAsync();
         var connectionString = await server.CreateDatabaseAsync(GetType().Name);
 
-        Host = await AlbaHost.For<Program>(builder => ConfigureHost(builder, connectionString));
+        Host = await TestHost.StartAsync(builder => ConfigureHost(builder, connectionString));
     }
 
     // Runs last, so a derived fixture's settings win over the defaults; without one the fake admin is signed in

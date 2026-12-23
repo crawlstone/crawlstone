@@ -12,6 +12,8 @@ A test of one feature also meets the traps of that feature, in the `CLAUDE.md` b
   as `ActionFixture` does; better, let the time run out on a clock the test holds (`StalledReader`).
 - The tests have the namespace `Flint.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity` there.
 - Pages are not prerendered, so a host test sees no page content: test a page's content with bUnit.
+- Start a host with `TestHost`, never with `AlbaHost.For`. The timer of ASP.NET's rate limiting holds an ended host for
+  good, and nobody ends one whose start failed: hundreds of them filled the machine. `EndedHostTests` tells of one.
 - A second host of a test needs the resolver, the allowed hosts and the empty proxy of `FixtureBase` too, or it asks the
   VM's proxy for the test site and gets a 502, which counts as a page.
 - bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
