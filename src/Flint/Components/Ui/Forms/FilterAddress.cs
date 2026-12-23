@@ -17,18 +17,27 @@ internal sealed class FilterAddress : IAsyncDisposable
 
     private const int MostTries = 5;
 
+    // The script answers within its two waits of 5 seconds each, so after this the line has lost the call
+    private static readonly TimeSpan Lost = TimeSpan.FromSeconds(12);
+
     private readonly NavigationManager _navigation;
 
-    private readonly JsModule _browser;
+    private readonly IJSRuntime _js;
+
+    private readonly TimeProvider _time;
+
+    private JsModule _browser;
 
     // Asked for and not answered by the browser yet, oldest first
     private readonly List<string> _asked = [];
 
     private bool _disposed;
 
-    public FilterAddress(NavigationManager navigation, IJSRuntime js)
+    public FilterAddress(NavigationManager navigation, IJSRuntime js, TimeProvider time)
     {
         _navigation = navigation;
+        _js = js;
+        _time = time;
         _browser = new JsModule(js, ModulePath);
         _navigation.LocationChanged += Follow;
     }
@@ -62,10 +71,7 @@ internal sealed class FilterAddress : IAsyncDisposable
         var to = _navigation.ToAbsoluteUri(address).AbsoluteUri;
         if (to == from) return true;
 
-        var isMade = await AskAsync(from, to, replaces);
-        if (!isMade) _asked.Remove(to);
-
-        return isMade;
+        return await AskAsync(from, to, replaces) is true;
     }
 
     private async Task<bool> ChangeAsync(Dictionary<string, object?> filters, int tries = 1)
@@ -74,35 +80,59 @@ internal sealed class FilterAddress : IAsyncDisposable
         var to = _navigation.GetUriWithQueryParameters(from, filters);
         if (to == from) return true;
 
-        if (await AskAsync(from, to, replaces: true)) return true;
-        if (_disposed) return false;
+        if (await AskAsync(from, to, replaces: true) is not { } isMade) return false;
+        if (isMade) return true;
 
         // Something else came first: the change goes on top of it, unless it led to another page
-        _asked.Remove(to);
         return tries < MostTries && IsSamePage(from, Latest) && await ChangeAsync(filters, tries + 1);
     }
 
-    private async Task<bool> AskAsync(string from, string to, bool replaces)
+    // Null for what the line has lost or a page that is gone, where trying again is no use
+    private async Task<bool?> AskAsync(string from, string to, bool replaces)
     {
         _asked.Add(to);
-        var (_, isMade) = await _browser.InvokeAsync<bool?>("go", from, to, replaces);
-        if (isMade is { } known) return known;
-        if (_disposed) return false;
+        bool? isMade;
+        try
+        {
+            (_, isMade) = await _browser.InvokeAsync<bool?>("go", from, to, replaces).WaitAsync(Lost, _time);
+        }
+        catch (TimeoutException)
+        {
+            GiveUpLost(to);
+            return null;
+        }
+
+        if (isMade is true) return true;
+        if (_disposed) return null;
+        if (isMade is false)
+        {
+            Forget(to);
+            return false;
+        }
 
         // Without its script the page goes there all the same
         _navigation.NavigateTo(to, replaces);
         return true;
     }
 
-    // The answered address goes, and with it the ones before, which it overtook; an unknown one is a link's
+    // An unknown address is a link's
     private void Follow(object? sender, LocationChangedEventArgs args)
     {
-        var answered = _asked.IndexOf(args.Location);
-        var overtaken = answered < 0
-            ? _asked.Count
-            : answered + 1;
+        if (_asked.Contains(args.Location)) Forget(args.Location);
+        else _asked.Clear();
+    }
 
-        _asked.RemoveRange(0, overtaken);
+    // The browser takes them in order: with one the ones before are settled too, or their call got lost on the way
+    private void Forget(string address) => _asked.RemoveRange(0, _asked.IndexOf(address) + 1);
+
+    // The script may be what got lost, and a call to it would wait for it in vain
+    private void GiveUpLost(string address)
+    {
+        Forget(address);
+        if (_disposed) return;
+
+        _ = _browser.DisposeAsync();
+        _browser = new JsModule(_js, ModulePath);
     }
 
     private static bool IsSamePage(string one, string other) =>

@@ -49,6 +49,13 @@ public sealed class SlowNavigation : NavigationManager
         Run(_toServer);
     }
 
+    /// <summary>The line breaks: what is on its way never comes, and nobody hears of it.</summary>
+    public void LoseEverything()
+    {
+        _toBrowser.Clear();
+        _toServer.Clear();
+    }
+
     public void DeliverAll()
     {
         while (!IsQuiet) Deliver();

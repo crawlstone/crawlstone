@@ -65,7 +65,7 @@ public sealed partial class PlaygroundPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _address = new FilterAddress(Navigation, JS);
+        _address = new FilterAddress(Navigation, JS, Time);
         _scrapeRun = new PlaygroundRun<ScrapeResult>(InvokeAsync, StateHasChanged, Time, Logger);
         _searchRun = new PlaygroundRun<AnsweredSearch>(InvokeAsync, StateHasChanged, Time, Logger);
         Load(new Uri(Navigation.Uri));

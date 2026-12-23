@@ -104,7 +104,7 @@ public sealed partial class JobDetailPage : IAsyncDisposable
         new DropdownMenuItem("Copy job ID", IconName.Copy, OnSelect: EventCallback.Factory.Create(this, CopyIdAsync))
     ];
 
-    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS);
+    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS, Time);
 
     protected override async Task OnParametersSetAsync()
     {

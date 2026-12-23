@@ -98,7 +98,7 @@ public sealed partial class RequestLogPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _address = new FilterAddress(Navigation, JS);
+        _address = new FilterAddress(Navigation, JS, Time);
         _rows = new LiveRows<RequestRecord>(Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged);
         ShowFiltered();
 

@@ -1,16 +1,19 @@
 using Flint.Components.Ui.Forms;
 using Flint.Tests.Testing.Components;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Flint.Tests.Components.Ui.Forms;
 
 public class FilterAddressTests : UnitTestBase
 {
+    private readonly FakeTimeProvider _time = new();
+
     [Fact]
     public async Task Sets_One_Filter_And_Keeps_The_Others()
     {
         // Arrange
         var browser = new SlowNavigation("/jobs?status=failed");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
 
         // Act
         await AfterAsync(browser, address.SetAsync("kind", "Crawl"));
@@ -26,7 +29,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs?status=failed&kind=Crawl");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
 
         // Act
         await AfterAsync(browser, address.SetAsync("kind", value));
@@ -40,7 +43,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs?status=failed&kind=Crawl&range=all");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         var cleared = address.ClearAsync("status", "kind");
 
         // Act
@@ -55,7 +58,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/request-log");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         var host = address.SetAsync("host", "aa");
         browser.Deliver();
 
@@ -71,7 +74,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         var first = address.SetAsync("status", "failed");
         browser.Deliver();
         var second = address.SetAsync("status", null);
@@ -88,7 +91,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/request-log");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         browser.PressLink("/jobs");
 
         // Act
@@ -103,7 +106,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/request-log?outcome=failed");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         browser.PressLink("/request-log?kind=search");
 
         // Act
@@ -118,7 +121,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/settings/fetching") { Refusals = 2 };
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         var change = address.SetAsync("q", "retry");
 
         // Act
@@ -136,7 +139,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/settings/fetching") { Refusals = refusals };
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         browser.PressLink(shown);
         var change = address.SetAsync("q", "retry");
 
@@ -153,7 +156,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs?status=failed");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         browser.PressLink("/jobs?key=1");
         browser.DeliverAll();
 
@@ -169,7 +172,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs?kind=Crawl");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
 
         // Act
         await address.SetAsync("kind", "Crawl");
@@ -179,11 +182,45 @@ public class FilterAddressTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Change_The_Line_Lost_The_Next_One_Filters()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log");
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
+        _ = address.SetAsync("q", "shop");
+        browser.LoseEverything();
+
+        // Act
+        await AfterAsync(browser, address.SetAsync("host", "docs"));
+
+        // Assert
+        browser.Shown.Should().Be("/request-log?host=docs");
+    }
+
+    [Fact]
+    public async Task Given_A_Change_The_Line_Lost_It_Is_Given_Up_And_Never_Made_Later()
+    {
+        // Arrange
+        var browser = new SlowNavigation("/request-log");
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
+        var lost = address.SetAsync("q", "shop");
+        browser.LoseEverything();
+
+        // Act
+        _time.Advance(TimeSpan.FromSeconds(12));
+
+        // Assert
+        (await lost.WaitAsync(Timeouts.Render, TimeProvider.System, Ct)).Should().BeFalse();
+        address.Latest.Should().EndWith("/request-log");
+        browser.IsQuiet.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Goes_To_Another_Page()
     {
         // Arrange
         var browser = new SlowNavigation("/jobs/1");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
 
         // Act
         await AfterAsync(browser, address.GoToAsync("/jobs/2"));
@@ -197,7 +234,7 @@ public class FilterAddressTests : UnitTestBase
     {
         // Arrange
         var browser = new SlowNavigation("/jobs/1");
-        await using var address = new FilterAddress(browser, browser.Scripts);
+        await using var address = new FilterAddress(browser, browser.Scripts, _time);
         browser.PressLink("/proxies");
         var going = address.GoToAsync("/jobs/2");
 
@@ -212,6 +249,6 @@ public class FilterAddressTests : UnitTestBase
     private static async Task AfterAsync(SlowNavigation browser, params Task[] changes)
     {
         browser.DeliverAll();
-        await Task.WhenAll(changes).WaitAsync(Ct);
+        await Task.WhenAll(changes).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
     }
 }

@@ -124,7 +124,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     protected override async Task OnInitializedAsync()
     {
-        _address = new FilterAddress(Navigation, JS);
+        _address = new FilterAddress(Navigation, JS, Time);
         _live = new LiveRefresh(
             Feed, Time, RefreshInterval, ct => InvokeAsync(() => LoadAsync(ct)), ProxyTopics.Proxies);
 

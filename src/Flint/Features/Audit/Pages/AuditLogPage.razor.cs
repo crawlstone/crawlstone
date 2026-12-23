@@ -96,7 +96,7 @@ public sealed partial class AuditLogPage : IAsyncDisposable
 
     private IEnumerable<IGrouping<DateOnly, AuditEntry>> Days => _entries!.GroupBy(entry => DayOf(entry.At));
 
-    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS);
+    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS, Time);
 
     protected override Task OnParametersSetAsync()
     {
