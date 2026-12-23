@@ -55,6 +55,21 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         host.Paths.Should().Equal("/robots.txt", "/", "/", "/", "/", "/", "/");
     }
 
+    [Fact]
+    public async Task Given_A_Header_That_Refreshes_At_Once_For_Ever_The_Page_Is_Read_As_Unfinished()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page).With("Refresh", "0"));
+
+        // Act
+        var page = await LoadAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        TextOf(page).Should().Contain(Pages.Title);
+        host.Paths.Should().Equal("/robots.txt", "/", "/", "/", "/", "/", "/");
+    }
+
     // Each of its pages sends the next form by itself, as a login over several sites does
     [Fact]
     public async Task Given_A_Refresh_To_A_Place_In_The_Page_Its_Forms_Are_No_Refreshes()
@@ -139,14 +154,18 @@ public class RefreshAtOnceTests(BrowserFixture fixture) : LimitedTestBase(fixtur
         host.Paths.Count(path => path == "/next").Should().Be(1);
     }
 
-    [Fact]
-    public async Task Given_An_Action_That_Leads_To_A_Page_Still_Loading_It_Is_Read_As_Unfinished()
+    [Theory]
+    [InlineData("0", "3")]
+    [InlineData("3", "0")]
+    public async Task Given_An_Action_That_Leads_To_A_Page_Still_Loading_It_Is_Read_As_Unfinished(
+        string content, string header)
     {
         // Arrange
+        var html = $"<meta http-equiv=refresh content='{content}'>{Pages.Page}<script async src=/silent.js></script>";
         var host = Site.NewHost()
             .Answer("/silent.js", SiteAnswers.Silent())
-            .Answer("/", SiteAnswers.Html($"<a id=go href=/next>Weiter</a>{Pages.Page}"))
-            .Answer("/next", SiteAnswers.Html($"{Waiting}<script async src=/silent.js></script>{Pages.Page}"));
+            .Answer("/next", SiteAnswers.Html(html).With("Refresh", header))
+            .Answer("/", SiteAnswers.Html($"<a id=go href=/next>Weiter</a>{Pages.Page}"));
 
         // Act
         var page = await LoadAsync(PageAt(host.Url("/"), needs => needs with { Actions = [Go] }));

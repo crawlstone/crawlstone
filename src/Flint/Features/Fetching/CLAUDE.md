@@ -74,9 +74,10 @@ What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands
   Wait for elements with `PageScripts`, which knows them; an answer that breaks off ends the visit (`BreakOff`).
 - Chrome follows a refresh of 0 s before anybody looks; `PageWay.FirstRefresh` tells. It counts the seconds of a later one
   only once the whole page has loaded, so a script that never comes keeps the page waiting for good.
-- Refreshes at once, under 1 s, are counted since the last page an action led to, whatever their addresses: a page waits for
-  its site that way, and two can lead to each other for ever. Chrome follows five (`RefreshesAtOnce`). A page that asks for
-  one more stays (`PageWay.IsEndless`), and one that is read before it got to its own is `PageRefresh.IsPending`: both are
-  unfinished, with a warning and never cached. With a second or more a page goes on as long as somebody waits.
+- Refreshes at once, under 1 s and by element or header, are counted since the last page an action led to, whatever their
+  addresses: a page waits for its site that way, and two can lead to each other for ever. Chrome follows five
+  (`RefreshesAtOnce`). A page that asks for one more stays (`PageWay.IsEndless`), and one that is read before it got to its
+  own is `PageRefresh.IsPending`: both are unfinished, with a warning and never cached. With a second or more a page goes on
+  as long as somebody waits.
 - A rung's `request.Timeout` is the time of that attempt, not the caller's.
 - An error of a caller's script is told by its kind and line. Its words stand in the request log and can hold a password.

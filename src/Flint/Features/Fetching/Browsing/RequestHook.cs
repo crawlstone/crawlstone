@@ -179,7 +179,7 @@ internal sealed class RequestHook
     }
 
     private bool IsRefresh(JsonElement navigation) =>
-        navigation.GetProperty("reason").GetString() is "metaTagRefresh"
+        navigation.GetProperty("reason").GetString() is "metaTagRefresh" or "httpHeaderRefresh"
         && navigation.GetProperty("frameId").GetString() == _frame;
 
     // The same for every redirect, and what Chrome names the page by that comes of it

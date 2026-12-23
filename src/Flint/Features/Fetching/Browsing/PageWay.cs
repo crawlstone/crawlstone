@@ -236,7 +236,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Chrome goes where the page's `meta http-equiv=refresh` says.</summary>
+    /// <summary>Chrome goes where the page's `meta http-equiv=refresh` or its header says.</summary>
     public void Refresh()
     {
         lock (_changing) _firstRefresh ??= _arrivals;

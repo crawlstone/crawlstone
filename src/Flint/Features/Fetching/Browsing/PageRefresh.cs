@@ -102,6 +102,13 @@ internal sealed class PageRefresh(
     private async Task<(string Content, Uri Start, Uri Page)?> ReadAsync(IResponse response)
     {
         if (!response.Ok) return null;
+
+        // Of the header and the element Chrome takes the one that comes first
+        var url = new Uri(response.Url);
+        var isByHeader = response.Headers.TryGetValue("refresh", out var header)
+            && MetaRefresh.LeavesAtOnce(header, url, url);
+
+        if (isByHeader) return (header!, url, url);
         if (await scripts.RunAsync<string[]?>(Refresh) is not [var content, var from, var current]) return null;
 
         return Uri.TryCreate(from, UriKind.Absolute, out var start)
