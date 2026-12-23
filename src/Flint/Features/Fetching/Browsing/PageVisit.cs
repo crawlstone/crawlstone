@@ -216,6 +216,8 @@ internal sealed class PageVisit
     // What they type was meant for the site the caller named
     private async Task<FetchedPage> ReadWithoutActionsAsync(CancellationToken cancellationToken)
     {
+        // None of them comes any more, not even when the page goes home as it is read
+        Patience.PendingActions = CallerWaits.None;
         var page = await ReadPageAsync(cancellationToken);
 
         return page with

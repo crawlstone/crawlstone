@@ -14,6 +14,9 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 {
     private const string Stop = "Page.stopLoading";
 
+    // The next page answers a second after this one left for it
+    private const string ComeHome = "url => { location.href = url; setTimeout(() => fetch('/open'), 1000); }";
+
     // Of which a page that leaves by itself has half
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(4);
 
@@ -100,7 +103,7 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 
             hasLeft = true;
             return GoOnAsync(page, host, "/next");
-        }, spec);
+        }, needs => needs with { Screenshot = spec });
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
@@ -108,12 +111,45 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         TextOf(page).Should().Contain(Pages.Title);
     }
 
+    // It was read where none of its actions may run, so none of their waits comes any more
+    [Fact]
+    public async Task Given_A_Page_That_Comes_Home_As_It_Is_Read_Elsewhere_The_Waits_Of_Its_Actions_Count_No_More()
+    {
+        // Arrange
+        var hasLeft = false;
+        var gate = new TaskCompletionSource();
+        var asked = new TaskCompletionSource();
+        var (host, other) = (Site.NewHost(), Site.NewHost());
+        var home = SiteAnswers.Held(gate.Task, SiteAnswers.Html(Pages.Page));
+        PageAction[] actions = [new WaitAction { Milliseconds = (int)Timeouts.Fetch.TotalMilliseconds }];
+
+        other.Answer("/open", SiteAnswers.Opens(gate)).Answer("/", SiteAnswers.Html(Pages.Article));
+        host.Answer("/in", SiteAnswers.Tells(asked, home)).Answer("/", SiteAnswers.Redirect(other.Url("/")));
+
+        // Act
+        var page = await VisitAsync(host, PageSnapshot.Html, async page =>
+        {
+            if (hasLeft) return;
+
+            hasLeft = true;
+            await page.EvaluateAsync(ComeHome, host.Url("/in").AbsoluteUri);
+            await asked.Task.WaitAsync(Ct);
+        }, needs => needs with { Actions = actions }, Timeouts.Fetch);
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain(Pages.Title);
+        page.FinalUrl.Should().Be(host.Url("/in"));
+    }
+
     private static Task GoOnAsync(IPage page, SiteHost host, string path = "/") =>
         page.GotoAsync(host.Url(path).AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit });
 
     private async Task<FetchedPage> VisitAsync(
-        SiteHost host, string call, Func<IPage, Task> before, ScreenshotSpec? screenshot = null)
+        SiteHost host, string call, Func<IPage, Task> before, Func<FetchNeeds, FetchNeeds>? change = null,
+        TimeSpan? timeout = null)
     {
+        var limit = timeout ?? Limit;
         using var own = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
         var context = SessionContext.Around(own.Context, (page, session) =>
             new InterruptedSession(session, call, () => before(page), after: () => { })
@@ -127,14 +163,14 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
             Bytes: 1024 * 1024,
             Quiet: TimeSpan.FromMilliseconds(100),
             LongestSettle: TimeSpan.FromSeconds(1),
-            LongestAction: Limit);
+            LongestAction: limit);
 
         var plan = new VisitPlan(
-            Request: PageAt(host.Url("/"), needs => needs with { Screenshot = screenshot }),
+            Request: PageAt(host.Url("/"), change ?? (needs => needs)),
             Languages: "de",
             Admit: _ => Task.CompletedTask,
             Limits: limits,
-            Patience: new PagePatience(Limit, clock));
+            Patience: new PagePatience(limit, clock));
 
         var visit = await PageVisit.CreateAsync(lease, plan, clock);
 
