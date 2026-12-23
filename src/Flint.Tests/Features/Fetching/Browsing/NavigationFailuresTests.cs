@@ -37,4 +37,20 @@ public class NavigationFailuresTests : UnitTestBase
         // Assert
         isOfGateway.Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData("ERR_CONTENT_LENGTH_MISMATCH", true)]
+    [InlineData("ERR_CONNECTION_RESET", true)]
+    [InlineData("ERR_ABORTED", false)]
+    [InlineData("ERR_BLOCKED_BY_CLIENT", false)]
+    [InlineData("ERR_TUNNEL_CONNECTION_FAILED", false)]
+    [InlineData("ERR_PROXY_CONNECTION_FAILED", false)]
+    public void Given_An_Error_Of_The_Way_To_The_Site_No_Answer_Has_Broken_Off(string error, bool expected)
+    {
+        // Act
+        var isBrokenOff = NavigationFailures.IsBrokenOff($"net::{error} at {Url}");
+
+        // Assert
+        isBrokenOff.Should().Be(expected);
+    }
 }
