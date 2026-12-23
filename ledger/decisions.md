@@ -1132,3 +1132,5 @@ open and nobody owned:
   (`docs/operations.md` says it). S29 tries it in the built image, with an out-of-memory kill.
 - Not done, confirmed: the progress contract in place of `FetchWatch`.
 - **→ S30.** 50 §2 and §6 are out of date (D111), 40 has the ten seconds after a kill to add.
+- **D135, F28.** The hanging page leaves S28 and is built at once, in slot 1: no path of S28D's. A reviewer reads the joint of `PageRefresh` and
+  `PageWork` beside it.
