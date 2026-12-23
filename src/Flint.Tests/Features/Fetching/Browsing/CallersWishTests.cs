@@ -115,18 +115,27 @@ public class CallersWishTests(BrowserFixture fixture) : LimitedTestBase(fixture)
     public async Task Given_A_Way_Home_Over_Two_Other_Sites_An_Action_Behind_It_Waits_For_A_Slow_One()
     {
         // Arrange
+        var clock = new SkippingClock();
         var gate = new TaskCompletionSource();
         var (host, first, second) = (Site.NewHost(), Site.NewHost(), Site.NewHost());
-        first.Answer("/open", SiteAnswers.Opens(gate)).Answer("/", Leaving(second.Url("/"), SlowMs));
-        second.Answer("/", SiteAnswers.Held(gate.Task, Leaving(host.Url("/in"))));
+        first.Answer("/open", SiteAnswers.Opens(gate)).Answer("/", Leaving(second.Url("/"), slowMs: 1_000));
+        second.Answer("/", context =>
+        {
+            clock.Skip(Timeouts.Tracked * 5 / 8);
+            return SiteAnswers.Held(gate.Task, Leaving(host.Url("/in")))(context);
+        });
         host.Answer("/", Leaving(first.Url("/"))).Answer("/in", SiteAnswers.Html(
             $"<h1>{Pages.Title}</h1><button onclick=\"this.id = 'done'\">Go</button>"));
 
+        var rung = ActivatorUtilities.CreateInstance<BrowserRung>(Host.Services, new NetworkClock(clock));
         PageAction[] actions = [new ClickAction { Selector = "button" }, new WaitAction { Selector = "#done" }];
+        var request = PageAt(host.Url("/"), needs => needs with { Actions = actions }) with
+        {
+            Timeout = Timeouts.Tracked
+        };
 
         // Act
-        var page = await LoadAsync(Limited(host, needs => needs with { Actions = actions }))
-            .WaitAsync(Limit, TimeProvider.System, Ct);
+        var page = await rung.FetchAsync(request, Egress.Direct, Ct);
 
         // Assert
         page.Warnings.Should().BeEmpty();
