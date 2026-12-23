@@ -284,7 +284,7 @@ internal sealed class PageVisit
     // Not the one that is just leaving, unless the next one doesn't come
     private async Task<IResponse> ReachedAsync(CancellationToken cancellationToken)
     {
-        while (_way.Departure is not null)
+        while (_way.Departure is not null && !_activity.IsClosed && Patience.Longest > TimeSpan.Zero)
         {
             await Task.Delay(Pause, _clock.Provider, cancellationToken);
         }
@@ -406,7 +406,7 @@ internal sealed class PageVisit
         await SettleAsync(cancellationToken);
         if (!_way.IsLeaving) return;
 
-        while (_way.IsLeaving)
+        while (_way.IsLeaving && !_activity.IsClosed)
         {
             await Task.Delay(_limits.Quiet, _clock.Provider, cancellationToken);
         }

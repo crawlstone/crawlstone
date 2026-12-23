@@ -54,6 +54,31 @@ public class BrowserFailureTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         page.StatusCode.Should().Be(200);
     }
 
+    // A page that says no isn't asked whether it is filled, so nothing but the wait for the next one is under way
+    [Theory]
+    [InlineData("<script>setTimeout(() => location.href = '/silent', 1200)</script>", 404)]
+    [InlineData("<meta http-equiv=refresh content='2;url=/silent'>", 200)]
+    public async Task Given_A_Chrome_That_Ends_While_Its_Page_Leaves_The_Next_One_Loads_It(string leave, int status)
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/silent", SiteAnswers.Silent())
+            .Answer("/", SiteAnswers.InTurn(SiteAnswers.Html(Pages.Article + leave, status), SiteAnswers.Html(Pages.Page)));
+
+        var calm = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        using var other = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
+
+        // Act
+        var loading = LoadAsync(PageAt(host.Url("/"), needs => needs with { Wait = TimeSpan.FromMilliseconds(1_500) }));
+        await LoadAsync(PageAt(calm.Url("/"), needs => needs with { Wait = TimeSpan.FromSeconds(3) }));
+        other.Chrome.Identity.Kill();
+        var page = await loading.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+
+        // Assert
+        TextOf(page).Should().Contain(Pages.Title);
+        host.Paths.Count(path => path is "/").Should().Be(2);
+    }
+
     [Theory]
     [InlineData("<script>while (true) { }</script>")]
     [InlineData("<script src='/never.js'></script>")]

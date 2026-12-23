@@ -58,7 +58,9 @@ internal sealed class PageRefresh(
         return true;
 
         // Once it is asked for, it may take longer, which `PageRecall` ends
-        bool IsAwaited() => way.Departure is not null || (clock.Since(start) < longest && !(HasBegun && IsOver));
+        bool IsAwaited() =>
+            !activity.IsClosed
+            && (way.Departure is not null || (clock.Since(start) < longest && !(HasBegun && IsOver)));
     }
 
     private async Task<bool> IsRefreshingAsync()

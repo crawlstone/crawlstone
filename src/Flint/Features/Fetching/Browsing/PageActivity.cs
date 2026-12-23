@@ -36,6 +36,9 @@ internal sealed class PageActivity
         page.RequestFinished += (_, request) => OnEnded(request);
     }
 
+    /// <summary>Whether the page is gone, with its Chrome or by itself, so that nothing comes of it any more.</summary>
+    public bool IsClosed => _page.IsClosed;
+
     public int Started => Volatile.Read(ref _started);
 
     public bool IsLoading => !_loading.IsEmpty;
