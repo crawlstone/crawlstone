@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Server;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -16,6 +17,17 @@ public class CircuitTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         options.JSInteropDefaultCallTimeout.Should().BeGreaterThan(options.DisconnectedCircuitRetentionPeriod);
+    }
+
+    [Fact]
+    public void Given_A_Tab_Away_For_Too_Long_No_New_Circuit_Takes_The_Place_Of_Its_Own()
+    {
+        // Act
+        var options = Host.Services.GetRequiredService<IOptions<CircuitOptions>>().Value;
+
+        // Assert
+        options.PersistedCircuitInMemoryMaxRetained.Should().Be(0);
+        Host.Services.GetService<HybridCache>().Should().BeNull("it would keep the state instead");
     }
 
     [Fact]

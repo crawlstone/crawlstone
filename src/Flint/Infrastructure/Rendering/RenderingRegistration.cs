@@ -22,7 +22,13 @@ public static class RenderingRegistration
         {
             services
                 .AddRazorComponents()
-                .AddInteractiveServerComponents(circuits => circuits.JSInteropDefaultCallTimeout = LongestCall);
+                .AddInteractiveServerComponents(circuits =>
+                {
+                    circuits.JSInteropDefaultCallTimeout = LongestCall;
+
+                    // Else a tab away for longer comes back as a new page, without the secret that was on screen
+                    circuits.PersistedCircuitInMemoryMaxRetained = 0;
+                });
 
             services.AddLogging(logs => logs.AddFilter(NavigationLog, LogLevel.None));
 
