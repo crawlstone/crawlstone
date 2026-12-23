@@ -8,7 +8,8 @@ using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
-// A page that goes on in the very moment Flint calls it back or reads it
+// A page that goes on in the very moment Flint calls it back or reads it. A call that the next page interrupts is made
+// there again, so each look at such a page makes two
 public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
 {
     private const string Stop = "Page.stopLoading";
@@ -67,19 +68,19 @@ public class PageVisitTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     public async Task Given_A_Page_That_Goes_On_At_Each_Look_It_Is_Unfinished()
     {
         // Arrange
-        var calls = 0;
+        var goesOn = false;
         var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
 
         // Act
-        var page = await VisitAsync(
-            host, PageSnapshot.Html, page => IsFirstOfLook() ? GoOnAsync(page, host) : Task.CompletedTask);
+        var page = await VisitAsync(host, PageSnapshot.Html, page =>
+        {
+            goesOn = !goesOn;
+            return goesOn ? GoOnAsync(page, host) : Task.CompletedTask;
+        });
 
         // Assert
         page.IsUnfinished.Should().BeTrue();
         TextOf(page).Should().Contain(Pages.Title);
-
-        // The next page interrupts the first one, so there it runs again
-        bool IsFirstOfLook() => calls++ % 2 == 0;
     }
 
     [Fact]

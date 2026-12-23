@@ -60,9 +60,10 @@ public class LoggedOptionsTests : UnitTestBase
 
         // Act
         var options = JsonNode.Parse(LoggedOptions.Of(request))!;
+        var kept = options["request"]!["headers"]!.AsObject();
 
         // Assert
-        options["request"]!["headers"]!.AsObject().Select(header => header.Key).Should().Equal("Authorization", "X-Caller");
+        kept.Select(header => header.Key).Should().Equal("Authorization", "X-Caller");
     }
 
     [Theory]

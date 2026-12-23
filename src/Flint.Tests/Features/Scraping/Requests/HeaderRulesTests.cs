@@ -96,9 +96,8 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
     {
         // Arrange
         var key = await IssueKeyAsync();
-        var lines = body.Replace(
-            "HEADERS",
-            $$"""{ "Authorization: Bearer {{Scraping.Secret}}": "", "Authorization: Basic {{Scraping.Secret}}": "" }""");
+        var line = $"Authorization: Bearer {Scraping.Secret}";
+        var lines = body.Replace("HEADERS", $$"""{ "{{line}}": "", "Authorization: {{Scraping.Secret}}": "" }""");
 
         // Act
         var refused = await PostAsync(route, lines, key.Secret);

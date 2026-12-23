@@ -3,8 +3,8 @@ using Microsoft.Playwright;
 
 namespace Flint.Tests.Features.Fetching.Browsing.Support;
 
-// Does something to the page just before it gets a call that is named like the text or holds it, and again once the call
-// is on its way; only for the first of them, unless told otherwise
+// Does something to the page just before it gets a call that is named like the text or holds it, and again once the
+// call is on its way; only for the first of them, unless told otherwise
 public sealed class InterruptedSession(ICDPSession session, string text, Func<Task> before, Action after)
     : ICDPSession
 {
@@ -29,7 +29,7 @@ public sealed class InterruptedSession(ICDPSession session, string text, Func<Ta
     public async Task<JsonElement?> SendAsync(
         string method, Dictionary<string, object>? args = null, CDPSessionSendOptions? options = null)
     {
-        if (!(method == text || IsMeant(args)) || ++Starts > Times) return await session.SendAsync(method, args, options);
+        if (!IsMeant(method, args) || ++Starts > Times) return await session.SendAsync(method, args, options);
 
         await before();
         var sending = session.SendAsync(method, args, options);
@@ -47,6 +47,7 @@ public sealed class InterruptedSession(ICDPSession session, string text, Func<Ta
 
     public ValueTask DisposeAsync() => session.DisposeAsync();
 
-    private bool IsMeant(Dictionary<string, object>? args) =>
-        args is not null && JsonSerializer.Serialize(args).Contains($"{JsonEncodedText.Encode(text)}");
+    private bool IsMeant(string method, Dictionary<string, object>? args) =>
+        method == text
+        || (args is not null && JsonSerializer.Serialize(args).Contains($"{JsonEncodedText.Encode(text)}"));
 }

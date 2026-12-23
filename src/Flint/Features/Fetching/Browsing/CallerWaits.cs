@@ -24,7 +24,7 @@ internal sealed record CallerWaits(bool HasSelector, TimeSpan Time)
             HasSelector: actions.Any(action => ActionRunner.SelectorOf(action) is not null),
             Time: TimeOf(actions));
 
-    /// <summary>What is left as an action begins: its own element, but not its own time, which runs from now on.</summary>
+    /// <summary>What is left as an action begins: its own element, but not its own time, which runs now.</summary>
     public static CallerWaits From(IReadOnlyList<PageAction> actions, int index) =>
         Of(actions.Skip(index)) with
         {
