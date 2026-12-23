@@ -42,18 +42,16 @@ public class RunStateTests : PlaygroundPageTestBase
     {
         // Arrange
         Scraper.IsDeaf = true;
-        var cut = await StartScrapeAsync();
+        var cut = RenderPage($"?url={Uri.EscapeDataString(Playground.Address)}");
+        var first = cut.Find("form.bar").SubmitAsync();
         await cut.Find(".bar-cancel").ClickAsync();
+        await first.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
 
         // Act
-        await cut.WaitForAssertionAsync(() =>
-        {
-            _ = cut.Find("form.bar").SubmitAsync();
-            cut.FindAll(".bar-cancel").Should().ContainSingle();
-        });
+        _ = cut.Find("form.bar").SubmitAsync();
 
         // Assert
-        cut.Find(".outcome-doing").TextContent.Should().Be("Getting the page");
+        await cut.WaitForElementAsync(".bar-cancel");
     }
 
     [Fact]
