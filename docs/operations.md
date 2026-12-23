@@ -189,10 +189,15 @@ each. The peak was 3.4 GB and nothing failed.
 For more at once raise the memory first, then `Pages at once` (Settings, Browser): some 0.5 GB for each heavy page. By
 itself Flint reads one document at a time with 4 GB and two with 6 GB (`Flint__Content__ParallelDocuments`).
 
-When the memory runs out, the kernel ends a process, mostly a page of Chrome: that page is tried again. If it ends
-Flint, Docker starts the same container anew and jobs go on after some 10 seconds. In a container that was created
-anew, as at a new deployment after such an end, they wait some 80 seconds. Nothing is lost either way.
-`docker inspect <flint container> -f '{{.State.OOMKilled}}'` tells.
+Frames count: every site a page frames has a process of Chrome of its own. In the image with 4 GB, pages with 20 heavy
+frames each (some 40 MB a frame) fitted 4 at once; a page with 100 such frames didn't fit even alone.
+
+When the memory runs out, the kernel ends a process, mostly a page of Chrome. The page it was reading fails as
+`unprocessable`, "crashed the browser's tab", and is not tried again, in a job neither: ask for it again. A small page
+read beside a huge one can be hit too. If the kernel ends Flint itself, Docker starts the same container anew and jobs
+go on after some 10 seconds. In a container that was created anew, as at a new deployment after such an end, they wait
+some 80 seconds. No job is lost either way. `docker inspect <flint container> -f '{{.State.OOMKilled}}'` tells that
+something was ended.
 
 ## Health, logs, telemetry
 
