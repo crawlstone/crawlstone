@@ -143,8 +143,16 @@ public sealed partial class SettingRow : IDisposable
     private string ResetEffect =>
         IsRemoval ? "Nothing takes its place." : "The one Flint was started with applies.";
 
+    private string RotateEffect =>
+        State.IsSet
+            ? "The old secret stops at once. Receivers can't verify deliveries until they have the new one."
+            : "There is no secret yet. Receivers need the new one to verify deliveries.";
+
+    // Somebody changed it after this row's own change, which the outcome says, with who it was
+    private bool IsOvertaken => State.Version > _savedVersion;
+
     private string Outcome =>
-        State.Version > _savedVersion
+        IsOvertaken
             ? $"{State.ChangedBy ?? "Someone"} changed it after you"
             : _savedVersion is null
                 ? ""

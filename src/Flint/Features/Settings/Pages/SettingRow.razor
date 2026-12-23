@@ -116,7 +116,7 @@
                     <span class="sr-only">@Definition.Label</span>
                 </Button>
             }
-            @if (State.ChangedAt is { } at)
+            @if (State.ChangedAt is { } at && !IsOvertaken)
             {
                 <span>Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</span>
             }
@@ -144,7 +144,7 @@
 
     <SecretDialog Keeper="Keeper" Asking="_confirmingRotate" OnCancel="CancelRotate" OnClosed="FocusRotateAsync"
                   QuestionTitle="Rotate the signing secret?" Question="LastChange"
-                  QuestionDescription="The old secret stops at once. Receivers can't verify deliveries until they have the new one."
+                  QuestionDescription="@RotateEffect"
                   Title="New signing secret" Description="Copy it into your receivers now. It isn't shown again."
                   Label="The new signing secret" Hooks="new-secret setting" Replaced="@ReplacedNote">
         <QuestionActions>

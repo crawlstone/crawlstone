@@ -415,6 +415,24 @@ public class SecretConflictTests : ComponentTestBase
         // Assert
         before.Should().Be("Saved");
         cut.Find("[role=status]").TextContent.Should().Be("Ben Moser changed it after you");
+        cut.Find(".setting-meta").TextContent.Should().NotContain("Changed");
+    }
+
+    [Theory]
+    [InlineData(true, "The old secret stops at once.")]
+    [InlineData(false, "There is no secret yet.")]
+    public async Task Given_The_Question_To_Rotate_It_Speaks_Of_An_Old_Secret_Only_If_There_Is_One(
+        bool isSet, string words)
+    {
+        // Arrange
+        var cut = RenderRow();
+        cut.Render(parameters => parameters.Add(row => row.State, StateOf(Old) with { IsSet = isSet }));
+
+        // Act
+        await ClickAsync(cut, "Rotate secret");
+
+        // Assert
+        cut.Find("dialog[data-state=open]").TextContent.Should().Contain(words);
     }
 
     [Fact]
