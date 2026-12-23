@@ -3,7 +3,8 @@
 What concerns an `http` proxy, `Fetching/Http` and `Fetching/Robots` too, stands in `../Proxies/CLAUDE.md`.
 
 - The fetcher's timeouts and gaps run on `NetworkClock`, which is real time in host tests too. Only what is stored, such
-  as when a robots.txt expires, follows the fixture's `Clock`.
+  as when a robots.txt expires, follows the fixture's `Clock`. In the contract collection it is `ContractFixture.FetchTime`,
+  which stands still: no gap, limit or `waitForMs` of the fetcher ends there unless the test advances it.
 - Chrome's only way out is `EgressGateway`, which checks every address. A new launch flag, context option or CDP call
   must not open another: `BrowserIsolationTests` tries WebRTC, QUIC, preconnect and the like. In Chrome 158 the WebRTC
   switch is `--webrtc-ip-handling-policy`; the one with `force-` in front does nothing.
