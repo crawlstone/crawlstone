@@ -7,7 +7,7 @@ namespace Flint.Features.Fetching.Browsing;
 /// <summary>
 /// Prints a page as a PDF and reads it piece by piece: Playwright hands out a PDF as a whole, however large it is.
 /// </summary>
-internal sealed class PagePrinter(ICDPSession session)
+internal sealed class PagePrinter(PageScripts scripts, ICDPSession session)
 {
     private const int PieceBytes = 256 * 1024;
 
@@ -32,8 +32,6 @@ internal sealed class PagePrinter(ICDPSession session)
     // Chrome gives up when the page leaves meanwhile, and printing changes nothing, so the next one is printed
     private async Task<string> StartOnPageAsync(PdfAction pdf)
     {
-        var scripts = new PageScripts(session);
-
         for (var attempt = 1; ; attempt++)
         {
             await PageFonts.WaitAsync(scripts);

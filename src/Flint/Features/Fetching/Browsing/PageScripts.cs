@@ -7,22 +7,41 @@ namespace Flint.Features.Fetching.Browsing;
 /// Runs Flint's own scripts beside those of the page: they see its elements, but nothing of what its scripts
 /// changed in the language, which old libraries and hostile pages do.
 /// </summary>
-internal sealed class PageScripts(ICDPSession session)
+internal sealed class PageScripts(ICDPSession session, PagePatience patience)
 {
     private const string World = "flint";
 
     // A page that keeps on navigating is taken where it is, or not at all
     private const int Attempts = 5;
 
-    // Playwright's own wait never ends for a page whose script leaves for a file or for nothing while it loads
+    // No event tells of a page that stops itself or is written anew, and the latter may stay open for good
     private const string Elements =
         """
-        () => document.readyState !== 'loading'
-            || new Promise(resolve => document.addEventListener('DOMContentLoaded', () => resolve(true)))
+        async longest => {
+          const isOld = () => performance.getEntriesByType('navigation')[0]?.domContentLoadedEventStart > 0;
+          const areThere = () => document.readyState !== 'loading' || isOld();
+          if (areThere() || globalThis.isTaken) return areThere();
+          await new Promise(resolve => {
+            const end = () => { clearInterval(look); clearTimeout(late); resolve(); };
+            const look = setInterval(() => { if (document.readyState === 'complete' || isOld()) end(); }, 100);
+            const late = setTimeout(end, longest);
+            document.addEventListener('DOMContentLoaded', end);
+          });
+          globalThis.isTaken = true;
+          return areThere();
+        }
         """;
 
-    /// <summary>Waits until the elements of the page are there.</summary>
-    public Task WaitForElementsAsync() => RunAsync<bool>(Elements);
+    /// <summary>Whether the page a script ran on last had all its elements, or was taken without the rest.</summary>
+    public bool HadElements { get; private set; } = true;
+
+    /// <summary>Waits until the elements of the page are there, or have taken too long.</summary>
+    public Task WaitForElementsAsync() =>
+        OnPageAsync(async () =>
+        {
+            await TryWaitAsync();
+            return true;
+        });
 
     /// <summary>Gives these scripts a function that tells Flint a text.</summary>
     public Task BindAsync(string function) => IsolatedWorld.BindAsync(session, World, function);
@@ -40,25 +59,34 @@ internal sealed class PageScripts(ICDPSession session)
     /// page.
     /// </summary>
     public Task<T?> RunAsync<T>(string function, params object[] arguments) =>
-        RunAsync<T>(waits: true, function, arguments);
+        OnPageAsync(async () =>
+        {
+            await TryWaitAsync();
+            return await TryRunAsync<T>(function, arguments);
+        });
 
     /// <summary>The same on a page whose elements may still be on their way.</summary>
-    public Task<T?> RunNowAsync<T>(string function) => RunAsync<T>(waits: false, function, []);
+    public Task<T?> RunNowAsync<T>(string function) => OnPageAsync(() => TryRunAsync<T>(function, []));
 
-    private async Task<T?> RunAsync<T>(bool waits, string function, object[] arguments)
+    private static async Task<T> OnPageAsync<T>(Func<Task<T>> work)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                if (waits) await TryRunAsync<bool>(Elements, []);
-                return await TryRunAsync<T>(function, arguments);
+                return await work();
             }
             catch (PlaywrightException exception) when (attempt < Attempts && IsInterruption(exception))
             {
                 // The next page has its own elements to wait for
             }
         }
+    }
+
+    private async Task TryWaitAsync()
+    {
+        var longest = (long)patience.Longest.TotalMilliseconds;
+        HadElements = await TryRunAsync<bool>(Elements, [longest]);
     }
 
     private async Task<T?> TryRunAsync<T>(string function, object[] arguments)

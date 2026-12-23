@@ -4,6 +4,7 @@ using Flint.Tests.Features.Fetching.Browsing.Support;
 using Flint.Tests.Features.Fetching.Support;
 using Flint.Tests.Testing.Assertions;
 using Flint.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 
 namespace Flint.Tests.Features.Fetching.Browsing;
 
@@ -52,6 +53,56 @@ public class StuckPageTests(BrowserFixture fixture) : LimitedTestBase(fixture)
         failures.Select(failure => (failure as FlintException)?.Error.Code).Should().AllBeEquivalentTo(
             ErrorCode.ConnectionFailed);
     }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("<script src=/silent></script>", false)]
+    public async Task Given_A_Page_Whose_Rest_Never_Comes_It_Is_Read_As_Unfinished(string last, bool hasActions)
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/silent", SiteAnswers.Silent())
+            .Answer("/", Unfinished(Pages.Article + last));
+
+        // Act
+        var page = await LoadInTimeAsync(RequestFor(host, "http", hasActions));
+
+        // Assert
+        page.IsUnfinished.Should().BeTrue();
+        TextOf(page).Should().Contain(Pages.Article);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Stops_Its_Own_Loading_It_Is_Read()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", Unfinished($"{Pages.Article}<script>setTimeout(stop, 700)</script>"));
+
+        // Act
+        var page = await LoadInTimeAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain(Pages.Article);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_Written_Anew_And_Never_Closed_It_Is_Read_Without_A_Wait()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(
+            $"<script>onload = () => setTimeout(() => document.write('<h1>{Pages.Title}</h1>' + '{Pages.Notice} '.repeat(9)))</script>"));
+
+        // Act
+        var page = await LoadInTimeAsync(PageAt(host.Url("/")));
+
+        // Assert
+        page.IsUnfinished.Should().BeFalse();
+        TextOf(page).Should().Contain($"<h1>{Pages.Title}</h1>");
+    }
+
+    private static RequestDelegate Unfinished(string html) =>
+        SiteAnswers.Unfinished(html, new TaskCompletionSource().Task);
 
     private static FetchRequest RequestFor(SiteHost host, string way, bool hasActions)
     {

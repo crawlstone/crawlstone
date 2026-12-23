@@ -57,7 +57,7 @@ internal sealed class ActionRunner(
 
     private readonly List<string> _warnings = [];
 
-    private readonly PagePrinter _printer = new(session);
+    private readonly PagePrinter _printer = new(scripts, session);
 
     private readonly CallerScript _callerScript = new(page, session, clock)
     {
@@ -90,6 +90,8 @@ internal sealed class ActionRunner(
 
             progress.Finish(index + 1, actions.Count);
         }
+
+        visit.Patience.KeepWithin(null);
 
         var results = new ActionResults
         {
@@ -139,6 +141,7 @@ internal sealed class ActionRunner(
             : limits.LongestAction;
 
         using var limit = new Deadline(time, clock, cancellationToken);
+        visit.Patience.KeepWithin(limit);
         var performing = PerformAsync(action, limit.Token);
 
         try

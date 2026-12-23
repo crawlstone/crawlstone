@@ -32,7 +32,7 @@ public class PagePrinterTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Arrange
         using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
         var session = await OpenAsync(lease, LargePage);
-        var printer = new PagePrinter(session);
+        var printer = PrinterOf(session);
 
         // Act
         var whole = await printer.PrintAsync(new PdfAction(), 20 * Megabyte);
@@ -54,7 +54,7 @@ public class PagePrinterTests(BrowserFixture fixture) : BrowserTestBase(fixture)
     {
         // Arrange
         using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
-        var printer = new PagePrinter(await OpenAsync(lease, Pages.Page));
+        var printer = PrinterOf(await OpenAsync(lease, Pages.Page));
 
         // Act
         var pdf = await printer.PrintAsync(new PdfAction { Format = format, Landscape = isLandscape }, Megabyte);
@@ -74,7 +74,7 @@ public class PagePrinterTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         var lines = string.Concat(Enumerable.Repeat("<p>A line that takes its time</p>", 3_000));
         var leaving = $"{lines}<script>onload = () => setTimeout(() => location = '{next.Url("/")}', 100)</script>";
         using var lease = await Pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
-        var printer = new PagePrinter(await OpenAsync(lease, leaving));
+        var printer = PrinterOf(await OpenAsync(lease, leaving));
 
         // Act
         var pdf = await printer.PrintAsync(new PdfAction(), Megabyte);
@@ -82,6 +82,13 @@ public class PagePrinterTests(BrowserFixture fixture) : BrowserTestBase(fixture)
         // Assert
         using var document = PdfDocument.Open(pdf!);
         document.NumberOfPages.Should().BeLessThan(10);
+    }
+
+    private static PagePrinter PrinterOf(ICDPSession session)
+    {
+        var patience = new PagePatience(Timeouts.Fetch, new NetworkClock(TimeProvider.System));
+
+        return new PagePrinter(new PageScripts(session, patience), session);
     }
 
     private async Task<MeasuredSession> OpenAsync(BrowserLease lease, string html)

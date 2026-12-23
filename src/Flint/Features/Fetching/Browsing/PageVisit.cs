@@ -71,7 +71,8 @@ internal sealed class PageVisit
         _request = plan.Request;
         _created = clock.Now;
         _work = new PageWork(session);
-        _scripts = new PageScripts(session);
+        Patience = new PagePatience(_request.Timeout, clock);
+        _scripts = new PageScripts(session, Patience);
         _refresh = new PageRefresh(_activity, _scripts, session, clock);
         _navigations = new LedNavigations(session, _scripts, way);
         Bounds = new ActionBounds(way);
@@ -149,7 +150,7 @@ internal sealed class PageVisit
             var plain = await ReadPageAsync(response, cancellationToken);
             return plain with
             {
-                IsUnfinished = isUnfinished
+                IsUnfinished = isUnfinished || !_scripts.HadElements
             };
         }
 
@@ -158,7 +159,7 @@ internal sealed class PageVisit
             var elsewhere = await ReadWithoutActionsAsync(response, cancellationToken);
             return elsewhere with
             {
-                IsUnfinished = isUnfinished
+                IsUnfinished = isUnfinished || !_scripts.HadElements
             };
         }
 
@@ -173,7 +174,7 @@ internal sealed class PageVisit
 
         return page with
         {
-            IsUnfinished = isStillCutShort || await IsUnwrittenAsync(),
+            IsUnfinished = isStillCutShort || !_scripts.HadElements || await IsUnwrittenAsync(),
             Actions = performed.Results,
             Warnings = [.. page.Warnings, .. performed.Warnings]
         };
@@ -238,6 +239,8 @@ internal sealed class PageVisit
     public bool HasStartedDownload => _activity.Download.IsCompleted;
 
     public ActionBounds Bounds { get; }
+
+    public PagePatience Patience { get; }
 
     /// <summary>Fails when the page stands on an address Flint refused or never reached.</summary>
     public void EnsureArrived() => Arrived();
