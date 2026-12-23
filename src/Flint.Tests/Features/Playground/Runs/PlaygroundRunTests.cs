@@ -38,6 +38,21 @@ public class PlaygroundRunTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Work_That_Does_Not_Stop_The_Run_Ends_With_The_Cancel()
+    {
+        // Arrange
+        using var run = NewRun();
+        var started = run.StartAsync((_, _) => _first.Task);
+
+        // Act
+        run.Cancel();
+        await started.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Assert
+        run.IsCancelled.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_An_Old_Answer_While_A_Newer_Run_Is_Under_Way_It_Is_Left_Out()
     {
         // Arrange

@@ -36,7 +36,10 @@ public sealed partial class PlaygroundRun<TResult>(
             ? time.GetElapsedTime(current.Start)
             : Duration;
 
-    /// <summary>Starts the work and returns when it ended; while another run is under way it does nothing.</summary>
+    /// <summary>
+    /// Starts the work and returns when it ended or was cancelled, also when the work doesn't listen; while another run
+    /// is under way it does nothing.
+    /// </summary>
     public async Task StartAsync(Func<Action<RunStep>, CancellationToken, Task<TResult>> work)
     {
         if (IsRunning || _disposed) return;
@@ -46,8 +49,11 @@ public sealed partial class PlaygroundRun<TResult>(
 
         try
         {
-            var result = await work(
-                step => Post(attempt, () => Follow(attempt, step)), attempt.Cancelling.Token);
+            var working = work(step => Post(attempt, () => Follow(attempt, step)), attempt.Cancelling.Token);
+            _ = ObserveAsync(working);
+
+            // The button that started it stays closed until this ends
+            var result = await working.WaitAsync(attempt.Cancelling.Token);
 
             if (End(attempt)) Result = result;
         }
@@ -128,6 +134,10 @@ public sealed partial class PlaygroundRun<TResult>(
         if (_current is { } attempt) Abandon(attempt);
         _current = null;
     }
+
+    // A failure after the cancel is nobody's any more
+    private static async Task ObserveAsync(Task working) =>
+        await working.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     // On the pool: what stops there, a browser page for example, must not hold up the circuit
     private static void Abandon(Attempt attempt) => _ = attempt.Cancelling.CancelAsync();

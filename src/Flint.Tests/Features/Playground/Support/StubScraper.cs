@@ -20,6 +20,9 @@ public sealed class StubScraper : IScraper
 
     public Task Cancelled => _cancelled.Task;
 
+    /// <summary>Goes on after a cancel, as a scrape near its end does.</summary>
+    public bool IsDeaf { get; set; }
+
     public void Answer(ScrapeResult result) => _answer.TrySetResult(result);
 
     public void Fail(Exception exception) => _answer.TrySetException(exception);
@@ -33,7 +36,7 @@ public sealed class StubScraper : IScraper
 
         try
         {
-            return await _answer.Task.WaitAsync(cancellationToken);
+            return await _answer.Task.WaitAsync(IsDeaf ? CancellationToken.None : cancellationToken);
         }
         catch (OperationCanceledException)
         {

@@ -38,6 +38,25 @@ public class RunStateTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Cancelled_Scrape_That_Does_Not_Stop_The_Next_One_Starts()
+    {
+        // Arrange
+        Scraper.IsDeaf = true;
+        var cut = await StartScrapeAsync();
+        await cut.Find(".bar-cancel").ClickAsync();
+
+        // Act
+        await cut.WaitForAssertionAsync(() =>
+        {
+            _ = cut.Find("form.bar").SubmitAsync();
+            cut.FindAll(".bar-cancel").Should().ContainSingle();
+        });
+
+        // Assert
+        cut.Find(".outcome-doing").TextContent.Should().Be("Getting the page");
+    }
+
+    [Fact]
     public async Task Given_Cancel_After_Minutes_It_Says_How_Long_As_A_Person_Does()
     {
         // Arrange
