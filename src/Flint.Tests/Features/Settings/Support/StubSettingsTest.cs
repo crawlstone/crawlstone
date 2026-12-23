@@ -7,6 +7,8 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
 {
     private readonly TaskCompletionSource<SettingsTestResult> _found = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private int _runs;
 
     public string SettingPath => settingPath;
@@ -17,6 +19,9 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
 
     public bool IgnoresItsToken { get; set; }
 
+    // The first run, which begins off the page's thread and renders nothing
+    public Task Started => _started.Task;
+
     public int Runs => Volatile.Read(ref _runs);
 
 
@@ -25,6 +30,7 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
     public Task<SettingsTestResult> RunAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _runs);
+        _started.TrySetResult();
 
         return IgnoresItsToken
             ? _found.Task

@@ -130,7 +130,7 @@ public class SettingTestTests : ComponentTestBase
         _test.IgnoresItsToken = true;
         var cut = RenderTest();
         var abandoned = cut.Find("button").ClickAsync();
-        await cut.WaitForStateAsync(() => _test.Runs == 1, Timeouts.Render);
+        await _test.Started.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
         cut.Render(parameters => parameters.Add(part => part.Revision, 2));
         await abandoned.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
 
