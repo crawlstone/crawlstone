@@ -137,7 +137,7 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Running: F34 in slot 2. F33 (reviewed), S29 and S30 have landed; `grep -n pending: docs/plan/HANDOVER.md` lists what to fill at the end. Maxi got the overview; `HANDOFF.md` is used up and deleted. The weekly usage limit may stop workers until 2026-12-29, 21:00 UTC: then update the ledger, free the lock, end.
 - **Side by side, launched again:** **F33** (opus, xhigh, slot 1), section "Review of S28" in `decisions.md`; **F34** (mid, medium, UI, slot 2),
   section "Code review of S28G". Then a reviewer for each, and a UX look at F34 before it lands.
-- **Then the gate of S28,** run by the orchestrator itself on main: three whole suites in a row, green. Then S29 (also "→ S29" under "S28 landed, without its gate"), then S30.
+- **Then the gate of S28,** run by the orchestrator itself on main: two whole suites on one commit, green: a plain one and `tools/qa/offline-suite.sh` (D138). Then the pending rows of the handover.
 - All lead reports on main up to S28E, F1 to F29, S29B and S30A are read into the ledger (section "Reports of the leads, read together" in
   `decisions.md`). What they left open has an owner there; the running leads were told.
 - The app in this VM: started with the VM's proxy variables it gets 502 for local sites and webhooks; start it without them for such a check.

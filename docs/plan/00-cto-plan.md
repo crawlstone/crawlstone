@@ -220,7 +220,8 @@ All of these hold, each with evidence in `docs/plan/HANDOVER.md`:
 1. Every v1 item of `docs/request.md` §2 works through the native API and, where Firecrawl v2 has it, through the
    facade.
 2. The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest release, `next` paging included.
-3. `dotnet build -warnaserror` is clean, the full suite is green three times in a row,
+3. `dotnet build -warnaserror` is clean, the full suite is green twice on one commit, the second
+   time with the network cut (`tools/qa/offline-suite.sh`),
    `dotnet format --verify-no-changes` passes.
 4. Every dashboard page of `60-dashboard.md` has passed the UX QA, with screenshots under `docs/qa/`.
 5. The security tests of `70-testing.md` §6 pass: no private address is reachable over any rung, redirect or webhook.

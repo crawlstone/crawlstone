@@ -1362,7 +1362,7 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
 
 - **Side by side:** S29 (slot 3) and S30 (slot 4) start now beside F33 and F34, as they need little of the machine. S29 leaves F33's and F34's paths alone until those have landed; S30
   writes what stands and leaves marked gaps for the last figures.
-- **Whole suites only at the gate.** A builder runs the tests its change touches and says so. The gate stays at three in a row (00 §13, item 3); the last of them is the one with the
+- **Whole suites only at the gate.** A builder runs the tests its change touches and says so. The gate stays at three in a row (00 §13, item 3; two since D138); the last of them is the one with the
   network cut (70 §10), so that run isn't extra. S29's product fixes land before the gate.
 - **One reviewer** reads F33 and F34 together. The UX look at F34 covers only the three flows it changed.
 - **No more fix rounds for low findings.** High and medium ones are fixed. Low ones go as known limits into `docs/plan/99-roadmap.md` with their reason.
@@ -1381,3 +1381,8 @@ Maxi, 15:08 UTC: the process is excessive for what is left, orchestrate better a
 - Left, low: a `Refresh` header of 1 s or more isn't waited for; a page whose template always reloads it costs seven visits a scrape and is never cached.
 - F33 is reviewed at once, without waiting for F34 (against D137's one reviewer): that saves the wait.
 - **Reviewed:** no high or medium finding. Low, a known limit: a click whose script navigates after a `fetch` doesn't restart the count.
+
+## Two suites at the gate, not three (D138, 2026-12-23)
+
+Decided by Maxi: the gate of S28 is two whole suites on one commit, green, a plain one and one with the network cut. A third equal run finds little more, and the known flakes were cured at
+their cause. A red test: find the cause, fix it, run both again. It replaces "three in a row" wherever this file or the plan says so.

@@ -450,7 +450,7 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 |---|---|---|---|
 | 1 | Everything of the brief's §2 works through both APIs | done | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`; once more in `ledger/reports/S29.md` |
 | 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Flint.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
-| 3 | Build and format clean, three green suites in a row | pending: three green suites on the last commit (S28) | the whole suite once: 7,371 tests, 0 failed, `ledger/reports/S28F.md` |
+| 3 | Build and format clean, two green suites on one commit, one of them with the network cut | pending: the two suites on the last commit (S28) | the whole suite once: 7,371 tests, 0 failed, `ledger/reports/S28F.md` |
 | 4 | Every page passed the UX check | done, pending: F34 | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/S28G/README.md` |
 | 5 | The security tests pass | done | `src/Flint.Tests/Security/`, `ledger/reports/S28A.md` |
 | 6 | `docker compose up` in a clean checkout serves the dashboard, scrapes a page with a script and searches | done | the rehearsal, and once more by the guide alone: `ledger/reports/S29B-3.md`, `ledger/reports/S30A-2.md`; memory in `ledger/reports/S29.md` |

@@ -93,7 +93,7 @@ raw colors outside `tokens.css`, `BannedSymbols` (clock, `Guid.NewGuid`), test n
 ## 8. Flakes
 
 A flaky test is a defect with a cause. Wait on a condition (row state, DOM, recorded request), never on time. The last
-slice of each milestone runs the suite three times.
+slice of each milestone runs the suite twice, once with the network cut (§10.1).
 
 ## 9. Speed
 
