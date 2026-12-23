@@ -96,7 +96,8 @@ public class KeyChangeIsToldTests(ApiKeysPageFixture fixture) : ApiKeysPageTestB
         // Assert
         toasts.Toasts.Should().ContainSingle();
         toasts.Toasts[0].Title.Should().Be("Couldn't rename the key");
-        toasts.Toasts[0].Description.Should().StartWith($"{Key.Name.Default}: ").And.NotContain(Told);
+        toasts.Toasts[0].Description.Should().StartWith($"{Key.Name.Default}: ");
+        toasts.Toasts[0].Description.Should().NotContain(Told);
     }
 
     private async Task<IRenderedComponent<ApiKeysPage>> OpenAsync(string action)
