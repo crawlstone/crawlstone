@@ -32,15 +32,23 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         await Site.StartAsync();
         var connectionString = await server.CreateDatabaseAsync(GetType().Name);
 
-        Host = await TestHost.StartAsync(builder => ConfigureHost(builder, connectionString));
+        Host = await StartHostAsync(builder => ConfigureSettings(builder, connectionString));
     }
+
+    protected virtual Task<IAlbaHost> StartHostAsync(Action<IWebHostBuilder> configureSettings) =>
+        TestHost.StartAsync(builder =>
+        {
+            configureSettings(builder);
+            builder.ConfigureServices(ConfigureServices);
+            Configure(builder);
+        });
 
     // Runs last, so a derived fixture's settings win over the defaults; without one the fake admin is signed in
     protected virtual void Configure(IWebHostBuilder builder)
     {
     }
 
-    private void ConfigureHost(IWebHostBuilder builder, string connectionString)
+    private static void ConfigureSettings(IWebHostBuilder builder, string connectionString)
     {
         builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", connectionString);
 
@@ -61,12 +69,9 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
         // Only the browser's own tests pay for a Chrome
         builder.UseSetting(ChromeOptions.EnvironmentVariable, "");
-
-        builder.ConfigureServices(ConfigureServices);
-        Configure(builder);
     }
 
-    private void ConfigureServices(IServiceCollection services)
+    protected void ConfigureServices(IServiceCollection services)
     {
         services.RunWolverineInSoloMode();
         services.AddSingleton<TimeProvider>(Clock);
