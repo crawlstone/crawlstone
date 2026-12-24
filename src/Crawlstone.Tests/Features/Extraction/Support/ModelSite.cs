@@ -19,4 +19,17 @@ internal static class ModelSite
             choices = new[] { new { index = 0, finish_reason = "stop", message = new { role = "assistant", content = text } } }
         }),
         "application/json");
+
+    // A model that was not sent the page has nothing to say about it
+    public static RequestDelegate AnswerTo(string page, string text) =>
+        async context =>
+        {
+            using var reader = new StreamReader(context.Request.Body);
+            var prompt = await reader.ReadToEndAsync(context.RequestAborted);
+
+            if (prompt.Contains(page, StringComparison.Ordinal))
+                await Answer(text)(context);
+            else
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        };
 }

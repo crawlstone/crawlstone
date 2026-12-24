@@ -21,7 +21,7 @@ public class RunWithModelTests(PlaygroundModelFixture fixture) : TestBase(fixtur
         var steps = new ConcurrentQueue<RunStep>();
         var page = $"<html><body><main><h1>{Playground.Title}</h1><p>{Playground.Text}</p></main></body></html>";
         var site = Fixture.Site.Host(TestSite.Loopback).Answer("/", SiteAnswers.Html(page));
-        site.Answer(ModelSite.ChatPath, ModelSite.Answer("Kurz gesagt."));
+        site.Answer(ModelSite.ChatPath, ModelSite.AnswerTo(Playground.Text, "Kurz gesagt."));
         var request = new ScrapeRequest
         {
             Url = site.Url("/"),
