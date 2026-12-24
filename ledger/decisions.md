@@ -1430,3 +1430,6 @@ their cause. A red test: find the cause, fix it, run both again. It replaces "th
 - **Review of E2:** no finding at the bar. Known limits: a development database from before the move holds the old type names in queued messages and events (D140, nothing deployed); a page
   opened in `src/Crawlstone/Features/*/Pages` no longer loads the `CLAUDE.md` of its feature by itself, the root table names it. Tests that were red or flaky
   before the split are not its work and stay as they are (decided by Maxi, 2026-12-24).
+- **Review of E3,** accepted for E3F: **RE3-1** `Given_No_Key_The_Fake_Admin_Of_Development_Does_Not_Help` goes back to the product's tests, where there is a fake admin. **RE3-2** the model of
+  `RunWithModelTests` checks again that it gets the page's text. **RE3-3** the product asks again whether each of its routes names a policy (`EndpointPolicyTests`), dashboard included.
+  Known limits: the sweep for secrets in logs runs over the Engine's host only; a key on an unknown API route is asked of the Engine only.

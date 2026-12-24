@@ -92,7 +92,8 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S30 | The handover brought up to the last state, with the evidence of 00 §13 | 00 §13; brief | `docs/`, `README.md`, `CLAUDE.md` | S30A | mechanical | landed 07fbcd57..273b9456, docs only; the last rows of HANDOVER §13 filled after the gate |
 | E1 | Untangle the backend from the dashboard, inside `src/Crawlstone`; `EngineHostTests` | 90 §1, §2; `cards.md` | `src/`; runs alone | S30 | risky | landed 2f0c0c97..4345380e, 7610 tests, 3 red (2 known, `ActionsRunOnceTests` flaky before E1 too), reviewed |
 | E2 | Move the backend to `src/Crawlstone.Engine` | 90 §1, §3; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E1 | mechanical | landed ad000a38..980e0a00, 7610 tests, 4 red (3 known, `ERR_NETWORK_CHANGED` once), reviewed |
-| E3 | Split the tests; `ProjectBoundaryTests`; app and image check | 90 §4; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E2 | feature | landed 882c8006..64eb654a, 7616 tests, 3 red (all known before), review running |
+| E3 | Split the tests; `ProjectBoundaryTests`; app and image check | 90 §4; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E2 | feature | landed 882c8006..64eb654a, 7616 tests, 3 red (all known before), reviewed |
+| E3F | RE3-1 to RE3-3: three tests ask again what they asked before the split | `decisions.md` | `src/Crawlstone.Tests/`, `src/Crawlstone.Engine.Tests/Features/ApiKeys/` | E3 | feature | running |
 
 ## Waves (a proposal; the rule above decides)
 
