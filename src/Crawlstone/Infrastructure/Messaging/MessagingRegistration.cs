@@ -38,6 +38,8 @@ public static class MessagingRegistration
     {
         // The entry assembly of a test run is the test project, so name the one with the handlers
         options.ApplicationAssembly = typeof(MessagingRegistration).Assembly;
+        // Wolverine takes the assembly's name by default, and its meter is named after this
+        options.ServiceName = "Crawlstone";
         options.Durability.DrainTimeout = drainTimeout;
         options.AutoBuildMessageStorageOnStartup = AutoCreate.CreateOrUpdate;
 
