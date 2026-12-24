@@ -33,7 +33,7 @@ public static class CallerEndpoints
     [WolverinePost(ApiWithoutPolicy)]
     public static Caller PostApiWithoutPolicy(ClaimsPrincipal user) => user.Caller;
 
-    [Authorize(Policies.Dashboard)]
+    [Authorize(SignInPolicies.Dashboard)]
     [WolverineGet(ApiForMembers)]
     public static Caller GetApiForMembers(ClaimsPrincipal user) => user.Caller;
 

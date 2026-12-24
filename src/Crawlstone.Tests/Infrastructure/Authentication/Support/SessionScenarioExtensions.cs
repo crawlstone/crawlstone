@@ -16,7 +16,7 @@ public static class SessionScenarioExtensions
         {
             var options = fixture.Host.Services
                 .GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
-                .Get(AuthenticationSchemes.Session);
+                .Get(SignInSchemes.Session);
 
             var ticket = TicketFor(fixture.Clock.GetUtcNow(), groups);
             var cookie = $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
@@ -40,7 +40,7 @@ public static class SessionScenarioExtensions
             ExpiresUtc = now.AddHours(1)
         };
 
-        var identity = new ClaimsIdentity(claims, AuthenticationSchemes.Session, IdentityClaims.Name, roleType: null);
-        return new AuthenticationTicket(new ClaimsPrincipal(identity), properties, AuthenticationSchemes.Session);
+        var identity = new ClaimsIdentity(claims, SignInSchemes.Session, IdentityClaims.Name, roleType: null);
+        return new AuthenticationTicket(new ClaimsPrincipal(identity), properties, SignInSchemes.Session);
     }
 }

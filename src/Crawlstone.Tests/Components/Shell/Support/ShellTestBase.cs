@@ -20,7 +20,7 @@ public abstract class ShellTestBase : ComponentTestBase
         Services.AddUi();
         AddAuthorization()
             .SetAuthorized(UserName)
-            .SetPolicies(Policies.Dashboard);
+            .SetPolicies(SignInPolicies.Dashboard);
 
         // Resolves a service, so it comes after every registration
         Services.GetRequiredService<NavigationManager>().NavigateTo(_path);

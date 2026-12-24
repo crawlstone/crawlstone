@@ -11,7 +11,7 @@ public static class SignOutEndpoint
     {
         if (!await antiforgery.IsRequestValidAsync(context)) return TypedResults.BadRequest();
 
-        var identityProvider = await schemes.GetSchemeAsync(AuthenticationSchemes.IdentityProvider);
+        var identityProvider = await schemes.GetSchemeAsync(SignInSchemes.IdentityProvider);
         if (identityProvider is null) return TypedResults.LocalRedirect(LocalUrls.Home);
 
         var properties = new AuthenticationProperties
@@ -21,7 +21,7 @@ public static class SignOutEndpoint
 
         return TypedResults.SignOut(
             properties,
-            [AuthenticationSchemes.Session, AuthenticationSchemes.IdentityProvider]
+            [SignInSchemes.Session, SignInSchemes.IdentityProvider]
         );
     }
 }

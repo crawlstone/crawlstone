@@ -119,7 +119,7 @@ public sealed partial class JobDetailPage : IAsyncDisposable
 
         var user = Authentication is null ? null : (await Authentication).User;
         var allowed = user is not null
-            && (await Authorization.AuthorizeAsync(user, Policies.Dashboard)).Succeeded;
+            && (await Authorization.AuthorizeAsync(user, SignInPolicies.Dashboard)).Succeeded;
         if (shown != _shown) return;
 
         if (!allowed)

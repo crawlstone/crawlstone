@@ -47,22 +47,22 @@ public static class AuthenticationRegistration
     {
         private void AddDevelopmentSignIn() =>
             services
-                .AddAuthentication(AuthenticationSchemes.Caller)
-                .AddPolicyScheme(AuthenticationSchemes.Caller, displayName: null, ConfigureDevelopmentCaller)
+                .AddAuthentication(SignInSchemes.Caller)
+                .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureDevelopmentCaller)
                 .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(
-                    AuthenticationSchemes.Development, configureOptions: null);
+                    SignInSchemes.Development, configureOptions: null);
 
         private void AddAuthentikSignIn(CookieSecurity cookies)
         {
             services
                 .AddAuthentication(ConfigureDefaults)
-                .AddPolicyScheme(AuthenticationSchemes.Caller, displayName: null, ConfigureCaller)
-                .AddCookie(AuthenticationSchemes.Session, options => ConfigureSession(options, cookies))
-                .AddOpenIdConnect(AuthenticationSchemes.IdentityProvider, ConfigureProtocol)
-                .AddPolicyScheme(AuthenticationSchemes.Challenge, displayName: null, ConfigureChallenge);
+                .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureCaller)
+                .AddCookie(SignInSchemes.Session, options => ConfigureSession(options, cookies))
+                .AddOpenIdConnect(SignInSchemes.IdentityProvider, ConfigureProtocol)
+                .AddPolicyScheme(SignInSchemes.Challenge, displayName: null, ConfigureChallenge);
 
             services
-                .AddOptions<OpenIdConnectOptions>(AuthenticationSchemes.IdentityProvider)
+                .AddOptions<OpenIdConnectOptions>(SignInSchemes.IdentityProvider)
                 .Configure<IOptions<AuthentikOptions>>(ConfigureProvider);
 
             services.AddSingleton<SessionCookieEvents>();
@@ -85,8 +85,8 @@ public static class AuthenticationRegistration
 
     private static void ConfigureDefaults(AuthenticationOptions options)
     {
-        options.DefaultScheme = AuthenticationSchemes.Caller;
-        options.DefaultChallengeScheme = AuthenticationSchemes.Challenge;
+        options.DefaultScheme = SignInSchemes.Caller;
+        options.DefaultChallengeScheme = SignInSchemes.Challenge;
     }
 
     private static void ConfigureSession(CookieAuthenticationOptions options, CookieSecurity cookies)
@@ -103,7 +103,7 @@ public static class AuthenticationRegistration
         options.UsePkce = true;
         options.MapInboundClaims = false;
         options.DisableTelemetry = true;
-        options.SignInScheme = AuthenticationSchemes.Session;
+        options.SignInScheme = SignInSchemes.Session;
         options.ResponseType = OpenIdConnectResponseType.Code;
         options.CallbackPath = AnonymousRoutes.SignInCallback;
         options.SignedOutCallbackPath = AnonymousRoutes.SignOutCallback;
@@ -144,13 +144,13 @@ public static class AuthenticationRegistration
     private static string CallerSchemeOf(HttpContext context) =>
         ApiRoutes.IsApi(context.Request)
             ? AuthenticationSchemes.ApiKey
-            : AuthenticationSchemes.Session;
+            : SignInSchemes.Session;
 
     // The fake admin signs every request in but one that shows a key; Policies.Api still asks for the key
     private static string DevelopmentCallerSchemeOf(HttpContext context) =>
         ApiRoutes.IsApi(context.Request) && HasKey(context.Request)
             ? AuthenticationSchemes.ApiKey
-            : AuthenticationSchemes.Development;
+            : SignInSchemes.Development;
 
     // A browser asking for a page goes to Authentik, a program that shows a key there gets its 401
     private static string ChallengeSchemeOf(HttpContext context)
@@ -158,8 +158,8 @@ public static class AuthenticationRegistration
         if (ApiRoutes.IsApi(context.Request) || HasKey(context.Request)) return AuthenticationSchemes.ApiKey;
 
         return PageRequests.IsPage(context.Request)
-            ? AuthenticationSchemes.IdentityProvider
-            : AuthenticationSchemes.Session;
+            ? SignInSchemes.IdentityProvider
+            : SignInSchemes.Session;
     }
 
     private static bool HasKey(HttpRequest request) => ApiKeyHeaders.ReadFrom(request) is not null;

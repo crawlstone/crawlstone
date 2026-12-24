@@ -38,7 +38,7 @@ public class JobDetailPageTests : ComponentTestBase
         Services.AddSingleton<TimeProvider>(_clock);
         Services.AddSingleton<ToastService>();
         _auth = AddAuthorization();
-        _auth.SetAuthorized("Anna Gruber").SetPolicies(Policies.Dashboard);
+        _auth.SetAuthorized("Anna Gruber").SetPolicies(SignInPolicies.Dashboard);
     }
 
     private static JobDetails Running =>

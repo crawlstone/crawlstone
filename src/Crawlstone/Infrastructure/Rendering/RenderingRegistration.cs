@@ -56,7 +56,7 @@ public static class RenderingRegistration
             app
                 .MapRazorComponents<App>()
                 .AddInteractiveServerRenderMode()
-                .RequireAuthorization(Policies.Dashboard);
+                .RequireAuthorization(SignInPolicies.Dashboard);
 
             return app;
         }

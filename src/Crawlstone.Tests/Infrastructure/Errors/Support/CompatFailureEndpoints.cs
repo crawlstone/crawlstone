@@ -48,7 +48,7 @@ public static class CompatFailureEndpoints
     [WolverineGet(ForKeys)]
     public static string GetForKeys() => "keys";
 
-    [Authorize(Policies.Dashboard)]
+    [Authorize(SignInPolicies.Dashboard)]
     [WolverineGet(ForMembers)]
     public static string GetForMembers() => "members";
 }

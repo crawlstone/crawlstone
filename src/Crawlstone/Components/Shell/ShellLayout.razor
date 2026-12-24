@@ -76,7 +76,7 @@
                     <IconButton Icon="IconName.User" Label="Account" Size="ButtonSize.Small" @attributes="context" />
                 </Trigger>
                 <ChildContent>
-                    <AuthorizeView Policy="@Policies.Dashboard">
+                    <AuthorizeView Policy="@SignInPolicies.Dashboard">
                         <p class="shell-user truncate">@context.User.Identity?.Name</p>
                     </AuthorizeView>
                     <SignOutButton />

@@ -37,7 +37,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
 
         // The provider's metadata, so no test asks an identity provider for it
         builder.ConfigureServices(services =>
-            services.Configure<OpenIdConnectOptions>(AuthenticationSchemes.IdentityProvider, DescribeProvider));
+            services.Configure<OpenIdConnectOptions>(SignInSchemes.IdentityProvider, DescribeProvider));
     }
 
     private static string SettingOf(string name) => $"{AuthentikOptions.Section}:{name}";

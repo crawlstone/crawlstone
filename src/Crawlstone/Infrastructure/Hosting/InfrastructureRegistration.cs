@@ -32,6 +32,7 @@ public static class InfrastructureRegistration
             builder.Services.AddCrawlstoneDataProtection(builder.Configuration);
             builder.AddCrawlstoneAuthentication();
             builder.Services.AddCrawlstoneAuthorization();
+            builder.Services.AddSignInPolicies();
             builder.Services.AddCrawlstoneRendering();
             builder.Services.AddCrawlstoneBlobs();
             builder.Services.AddCrawlstoneRetention();
