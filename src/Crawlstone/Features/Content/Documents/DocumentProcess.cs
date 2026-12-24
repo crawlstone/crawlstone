@@ -98,7 +98,7 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
             environment.Remove(name);
         }
 
-        environment["DOTNET_STARTUP_HOOKS"] = runtime.App;
+        environment["DOTNET_STARTUP_HOOKS"] = typeof(DocumentWorker).Assembly.Location;
         environment["DOTNET_gcServer"] = "0";
         environment["DOTNET_gcConcurrent"] = "0";
         environment["DOTNET_EnableDiagnostics"] = "0";
