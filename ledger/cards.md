@@ -17,7 +17,8 @@ Done when:
    any other path
 2. `ProjectBoundaryTests`: the Engine references neither `Crawlstone` nor `Crawlstone.Ui`, no test project references
    another, and the Engine shows its internals to `Crawlstone.Engine.Tests` alone
-3. All suites are green, with `openapi.v1.json` unchanged and no test lost: every test that ran before runs in one of them
+3. No test is red because of the split, with `openapi.v1.json` unchanged and no test lost: every test that ran before runs
+   in one of the suites. Tests that were red or flaky before stay as they are (Maxi, 2026-12-24)
 4. Seen in the app: sign-in, a scrape in the playground, a job's page updating live, a setting changed
 5. The image builds, starts and reads a PDF
 
