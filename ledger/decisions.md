@@ -1424,3 +1424,6 @@ their cause. A red test: find the cause, fix it, run both again. It replaces "th
 - **D142. The backend becomes a library, `Crawlstone.Engine`;** `Crawlstone` is its one host here, with the dashboard in process. No `Crawlstone.Server`, no HTTP between
   dashboard and Engine: Maxi's SaaS is another repository. Card in `cards.md`, plan in `docs/plan/90-engine.md`, slices E1 to E3.
 - **D143. No test project depends on another.** Each owns its helpers, and the same lines twice are fine: the projects may grow apart.
+- **Review of E1:** no finding at the bar. → E3: `FeatureRegistrationTests` is split with the tests, so that a feature of the Engine registered only by the dashboard fails. Known
+  limits: a host that sets its default or fallback policy with a plain `Configure` or `AddAuthorization` before `AddCrawlstoneEngine()` gets the Engine's (a key gets in, its users don't);
+  `PostConfigure` wins. A host published as a single file or with startup hooks off can't read documents.
