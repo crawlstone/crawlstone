@@ -23,20 +23,6 @@ public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
     }
 
     [Fact]
-    public async Task Given_Nobody_Signed_In_An_Unknown_Api_Route_Answers_401_As_Problem_Json()
-    {
-        // Act
-        var result = await Host.Scenario(scenario =>
-        {
-            scenario.Get.Url("/api/v1/no-such-route");
-            scenario.StatusCodeShouldBe(401);
-        });
-
-        // Assert
-        result.Context.Response.ContentType.Should().StartWith("application/problem+json");
-    }
-
-    [Fact]
     public async Task Given_A_Session_With_The_Required_Group_The_Dashboard_Opens()
     {
         // Act

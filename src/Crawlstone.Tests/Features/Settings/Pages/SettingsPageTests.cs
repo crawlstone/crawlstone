@@ -11,7 +11,7 @@ using Crawlstone.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Ui.Forms.Filters;
 using Crawlstone.Ui.Forms.TextInputs;
 using Crawlstone.Ui.Overlays.Toasts;
-using Crawlstone.Ui.Tests.Testing.Components;
+using Crawlstone.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 

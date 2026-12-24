@@ -28,7 +28,7 @@ public class SourceConventionTests : UnitTestBase
 
         // Assert
         files.Should().Contain("src/Crawlstone/Program.cs");
-        files.Should().NotContain(file => file.StartsWith("src/Crawlstone.Tests/"));
+        files.Should().NotContain(file => file.Contains(".Tests/"));
     }
 
     [Theory]

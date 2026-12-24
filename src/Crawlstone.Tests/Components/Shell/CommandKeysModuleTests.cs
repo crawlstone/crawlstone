@@ -1,5 +1,5 @@
 using Crawlstone.Components.Shell.Commands;
-using Crawlstone.Ui.Tests.Primitives.Support;
+using Crawlstone.Tests.Testing.Design.Primitives;
 using Microsoft.JSInterop;
 
 namespace Crawlstone.Tests.Components.Shell;

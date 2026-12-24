@@ -4,13 +4,13 @@ using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Features.Playground;
 using Crawlstone.Features.Playground.Runs;
 using Crawlstone.Tests.Features.Playground.Support;
-using Crawlstone.Tests.Features.Scraping.Support;
+using Crawlstone.Tests.Features.Extraction.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Features.Playground;
 
-public class RunWithModelTests(ModelFixture fixture) : TestBase(fixture), IClassFixture<ModelFixture>
+public class RunWithModelTests(PlaygroundModelFixture fixture) : TestBase(fixture), IClassFixture<PlaygroundModelFixture>
 {
     private PlaygroundTestData Playground => Data.Of<PlaygroundTestData>();
 
@@ -20,8 +20,8 @@ public class RunWithModelTests(ModelFixture fixture) : TestBase(fixture), IClass
         // Arrange
         var steps = new ConcurrentQueue<RunStep>();
         var page = $"<html><body><main><h1>{Playground.Title}</h1><p>{Playground.Text}</p></main></body></html>";
-        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
-        fixture.ModelFor(Playground.Text).Says("Kurz gesagt.");
+        var site = Fixture.Site.Host(TestSite.Loopback).Answer("/", SiteAnswers.Html(page));
+        site.Answer(ModelSite.ChatPath, ModelSite.Answer("Kurz gesagt."));
         var request = new ScrapeRequest
         {
             Url = site.Url("/"),

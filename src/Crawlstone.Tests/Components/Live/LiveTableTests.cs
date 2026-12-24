@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Tests.Components.Live.Support;
 using Crawlstone.Tests.Infrastructure.Live.Support;
 using Crawlstone.Ui.DataDisplay.Tables;
-using Crawlstone.Ui.Tests.DataDisplay.Support;
+using Crawlstone.Tests.Testing.Design.DataDisplay;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 

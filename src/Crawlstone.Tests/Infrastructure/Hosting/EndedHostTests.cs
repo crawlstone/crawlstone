@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Infrastructure.Hosting;
 
-/// <summary>What a host held goes with it: a run starts hundreds, and each that stays costs megabytes.</summary>
+/// <summary>A start of the real Program that failed leaves nothing behind in the factory.</summary>
 [Collection(nameof(AloneCollection))]
 public class EndedHostTests(PostgresServer server) : UnitTestBase
 {
@@ -14,39 +14,6 @@ public class EndedHostTests(PostgresServer server) : UnitTestBase
     private const string Reason = "No start today.";
 
     private readonly List<WeakReference> _hosts = [];
-
-    [Fact]
-    public async Task Given_Hosts_That_Ended_Nothing_Keeps_Them()
-    {
-        // Arrange
-        var database = await server.CreateDatabaseAsync("EndedHost");
-
-        // Act
-        for (var started = 0; started < Hosts; started++)
-        {
-            await using var host = await TestHost.StartAsync(builder => Configure(builder, database));
-        }
-
-        // Assert
-        AssertGone();
-    }
-
-    [Fact]
-    public async Task Given_Hosts_That_Did_Not_Start_Nothing_Keeps_Them()
-    {
-        // Arrange
-        var database = await server.CreateDatabaseAsync("FailedHost");
-        var start = () => TestHost.StartAsync(builder => Configure(builder, database, Reason));
-
-        // Act
-        for (var failed = 0; failed < Hosts; failed++)
-        {
-            await start.Should().ThrowAsync<InvalidOperationException>().WithMessage(Reason);
-        }
-
-        // Assert
-        AssertGone();
-    }
 
     [Fact]
     public async Task Given_Hosts_That_Did_Not_Start_Their_Factory_Keeps_None()

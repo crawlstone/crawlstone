@@ -5,7 +5,6 @@ using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Messaging;
 using Crawlstone.Engine.Infrastructure.Persistence;
-using Crawlstone.Tests.Infrastructure.Hosting.Support;
 using Crawlstone.Tests.Infrastructure.Messaging.Support;
 using Crawlstone.Tests.Testing.Site;
 using Marten;
@@ -23,7 +22,7 @@ public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsync
     // Far below the minute after which Wolverine gives a node up, and far above the seconds it takes
     private static readonly TimeSpan Soon = TimeSpan.FromSeconds(40);
 
-    private readonly StoppingFixture _fixture = new(server);
+    private readonly AppFixture _fixture = new(server);
 
     // Theirs alone, with what the killed ones leave
     private readonly DirectoryInfo _temporary = Directory.CreateTempSubdirectory("crawlstone-dead-");
@@ -114,13 +113,12 @@ public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsync
     {
         // Arrange
         var node = await StartAsync();
-        var files = new NodeFiles(FolderOfNodes, TimeProvider.System);
 
         // Act
         await node.PauseAsync(Ct);
-        var paused = files.TakeLeftBehind().ToList();
+        var paused = NodeLocks.TakeLeftBehind(FolderOfNodes).ToList();
         await node.KillAsync(Ct);
-        using var dead = files.TakeLeftBehind().Single();
+        using var dead = NodeLocks.TakeLeftBehind(FolderOfNodes).Single();
 
         // Assert
         paused.Should().BeEmpty();

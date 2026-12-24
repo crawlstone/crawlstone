@@ -1,13 +1,13 @@
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Features.ApiKeys.Support;
-using Crawlstone.Tests.Infrastructure.Authentication.Support;
 using Crawlstone.Tests.Security.Routes.Support;
 using Crawlstone.Tests.Testing.Conventions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
+using Crawlstone.Tests.Infrastructure.Authentication.Support;
 namespace Crawlstone.Tests.Security.Routes;
 
 // Asks every route the app maps in Production, so a new endpoint is checked without a test of its own
@@ -91,35 +91,6 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
 
         // Act
         var open = await OpenAsync(Dashboard, Bearer(issued.Secret), IsUnauthorized);
-
-        // Assert
-        open.Should().BeEmpty(Listings.Of(open));
-    }
-
-    [Fact]
-    public async Task Given_A_Revoked_Key_Every_Api_Route_Answers_401()
-    {
-        // Arrange
-        var issued = await Keys.IssueAsync(new IssueApiKey(Key.Name), Member, Ct);
-        await Keys.RevokeAsync(issued.Id, Member, Ct);
-
-        // Act
-        var open = await OpenAsync(Api, Bearer(issued.Secret), IsUnauthorized);
-
-        // Assert
-        open.Should().BeEmpty(Listings.Of(open));
-    }
-
-    [Fact]
-    public async Task Given_An_Expired_Key_Every_Api_Route_Answers_401()
-    {
-        // Arrange
-        var end = Fixture.Clock.GetUtcNow().AddMinutes(1);
-        var issued = await Keys.IssueAsync(new IssueApiKey(Key.Name, ExpiresAt: end), Member, Ct);
-        Fixture.Clock.Advance(TimeSpan.FromMinutes(1));
-
-        // Act
-        var open = await OpenAsync(Api, Bearer(issued.Secret), IsUnauthorized);
 
         // Assert
         open.Should().BeEmpty(Listings.Of(open));

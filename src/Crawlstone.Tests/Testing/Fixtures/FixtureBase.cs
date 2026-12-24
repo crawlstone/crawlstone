@@ -1,6 +1,4 @@
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Fetching.Addresses;
-using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Persistence;
@@ -22,7 +20,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
     public IAlbaHost Host { get; private set; } = null!;
 
-    // The only site the host can reach
+    // The pages the tests' visits go to
     public TestSite Site { get; } = new();
 
     public FakeTimeProvider Clock { get; } = new(Start);
@@ -68,23 +66,22 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         builder.UseSetting(RuntimeSettingsRegistration.KeyOf($"Proxies:{nameof(ProxiesOptions.TestUrl)}"), "");
 
         // Only the browser's own tests pay for a Chrome
-        builder.UseSetting(ChromeOptions.EnvironmentVariable, "");
+        builder.UseSetting("CHROME_PATH", "");
     }
 
     protected void ConfigureServices(IServiceCollection services)
     {
         services.RunWolverineInSoloMode();
         services.AddSingleton<TimeProvider>(Clock);
-        services.AddSingleton<IHostResolver>(Site.Resolver);
         services.Configure<FetchingOptions>(OpenTestSite);
         services.ConfigureWolverine(options => options.Discovery.IncludeAssembly(typeof(FixtureBase).Assembly));
     }
 
-    // The guard stays on for every other name, and no test waits for the gap between two requests
+    // The guard stays on for every other address, and no test waits for the gap between two requests
     private static void OpenTestSite(FetchingOptions options)
     {
         options.HostDelayMs = 0;
-        options.AllowedPrivateHosts = [.. SiteHosts.All];
+        options.AllowedPrivateHosts = [TestSite.Loopback, "localhost"];
     }
 
     // The database goes with the shared server at the end of the run

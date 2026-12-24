@@ -6,7 +6,7 @@ using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
 using Crawlstone.Ui.Forms.Selects;
 using Crawlstone.Ui.Forms.TextInputs;
-using Crawlstone.Ui.Tests.Testing.Extensions;
+using Crawlstone.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;

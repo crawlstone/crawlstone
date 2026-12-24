@@ -26,12 +26,4 @@ public sealed class CompatErrorAssertions(IScenarioResult result)
 
         return body["error"]!.GetValue<string>();
     }
-
-    public void CompatRefusal(string field)
-    {
-        CompatError("INVALID_REQUEST");
-        var details = JsonNode.Parse(result.ReadAsText())!["details"]!.AsArray();
-        var paths = details.Select(detail => detail!["path"]!.GetValue<string>());
-        paths.Should().Contain(field);
-    }
 }

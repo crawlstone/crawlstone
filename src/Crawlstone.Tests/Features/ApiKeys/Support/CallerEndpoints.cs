@@ -1,6 +1,5 @@
-using System.Security.Claims;
-using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Authentication;
+using System.Security.Claims;
 using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Authorization;
@@ -22,8 +21,6 @@ public static class CallerEndpoints
 
     public const string WithoutPolicy = "/test/caller/no-policy";
 
-    public const string Status = "/api/test/caller/status";
-
     [Authorize(Policies.Api)]
     [WolverineGet(Api)]
     public static Caller GetApi(ClaimsPrincipal user) => user.Caller;
@@ -43,9 +40,4 @@ public static class CallerEndpoints
 
     [WolverineGet(WithoutPolicy)]
     public static Caller GetWithoutPolicy(ClaimsPrincipal user) => user.Caller;
-
-    [StatusRequest]
-    [Authorize(Policies.Api)]
-    [WolverineGet(Status)]
-    public static Caller GetStatus(ClaimsPrincipal user) => user.Caller;
 }

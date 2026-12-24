@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Tests.Features.Settings.Support;
 using Crawlstone.Ui.Overlays.Toasts;
-using Crawlstone.Ui.Tests.Testing.Extensions;
+using Crawlstone.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 

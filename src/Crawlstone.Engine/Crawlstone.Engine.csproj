@@ -40,7 +40,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Crawlstone.Tests" />
+    <InternalsVisibleTo Include="Crawlstone.Engine.Tests" />
   </ItemGroup>
 
 </Project>

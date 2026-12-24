@@ -7,7 +7,7 @@
     <PackageVersion Include="Bogus" Version="[35.6.5]" />
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
-    <!-- The contract tests drive the compat facade with it; src/Crawlstone.Tests.SdkFloor overrides it with 1.0.0 -->
+    <!-- The contract tests drive the compat facade with it; src/Crawlstone.Engine.Tests.SdkFloor overrides it with 1.0.0 -->
     <PackageVersion Include="firecrawl-sdk" Version="[1.17.0]" />
     <!-- Pinned: version 8 changed its license -->
     <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />

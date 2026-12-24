@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The contract tests of Crawlstone.Engine.Tests once more, against the first release of the SDK. No sources of its own. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Crawlstone.Engine.Tests</RootNamespace>
+    <!-- It is that assembly built a second time, so the Engine's internals are open to it as to that one -->
+    <AssemblyName>Crawlstone.Engine.Tests</AssemblyName>
+    <!-- Linked folders bring collections whose tests are not built here -->
+    <NoWarn>$(NoWarn);xUnit1073</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Alba" />
+    <Using Include="FluentAssertions" />
+    <Using Include="Xunit" />
+    <Using Include="Xunit.TestContext" Alias="TestContext" />
+    <Using Include="Crawlstone.Engine.Tests.Testing" />
+    <Using Include="Crawlstone.Engine.Tests.Testing.Bases" />
+    <Using Include="Crawlstone.Engine.Tests.Testing.Data" />
+    <Using Include="Crawlstone.Engine.Tests.Testing.Fixtures" />
+    <AssemblyMetadata
+      Include="RepositoryDirectory"
+      Value="$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Crawlstone.slnx))" />
+  </ItemGroup>
+
+  <!-- The tests, and the folders that hold what tests share, which hold no test -->
+  <ItemGroup>
+    <Compile Include="../Crawlstone.Engine.Tests/Contract/**/*.cs" LinkBase="Contract" />
+    <Compile Include="../Crawlstone.Engine.Tests/Testing/**/*.cs" LinkBase="Testing" />
+    <Compile Include="../Crawlstone.Engine.Tests/*/**/Support/**/*.cs" Exclude="../Crawlstone.Engine.Tests/Contract/**" LinkBase="Support" />
+    <Content Include="../Crawlstone.Engine.Tests/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Crawlstone.Engine/Crawlstone.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Older than the release Crawlstone.Engine.Tests asks for, on purpose -->
+    <PackageReference Include="firecrawl-sdk" VersionOverride="[1.0.0]" />
+    <PackageReference Include="Alba" />
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

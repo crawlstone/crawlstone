@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Authentication;
@@ -6,25 +5,14 @@ using Crawlstone.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Security.Claims;
 
 namespace Crawlstone.Tests.Infrastructure.Authorization;
 
-// Whose policy closes the endpoints that name none
+// The dashboard's sign-in closes the endpoints that name none, beside the Engine's key
 public class PolicyRegistrationTests : UnitTestBase
 {
     private const string Group = "admins";
-
-    [Fact]
-    public void Given_No_Sign_In_A_Key_Is_The_Default_And_The_Fallback()
-    {
-        // Act
-        var options = KeyAloneOptions();
-
-        // Assert
-        options.DefaultPolicy.AuthenticationSchemes.Should().Equal(AuthenticationSchemes.ApiKey);
-        options.FallbackPolicy.Should().BeSameAs(options.DefaultPolicy);
-        options.GetPolicy(Policies.Api).Should().BeSameAs(options.DefaultPolicy);
-    }
 
     [Theory]
     [InlineData(true)]
@@ -59,15 +47,6 @@ public class PolicyRegistrationTests : UnitTestBase
         if (!isBefore) services.AddSignInPolicies();
 
         return services.BuildServiceProvider();
-    }
-
-    private static AuthorizationOptions KeyAloneOptions()
-    {
-        var services = new ServiceCollection();
-        services.AddCrawlstoneAuthorization();
-        using var provider = services.BuildServiceProvider();
-
-        return provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value;
     }
 
     private static ClaimsPrincipal PersonOf(string group)

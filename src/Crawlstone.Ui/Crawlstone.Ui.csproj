@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Crawlstone.Ui.Tests" />
-    <InternalsVisibleTo Include="Crawlstone.Tests" />
   </ItemGroup>
 
 </Project>

@@ -27,10 +27,10 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
     {
         // Arrange
         var page = $"<html><body><main><h1>{Playground.Title}</h1><p>{Playground.Text}</p></main></body></html>";
-        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var site = Fixture.Site.Host(TestSite.Loopback).Answer("/", SiteAnswers.Html(page));
 
         // Act
-        var result = await Runner.ScrapeAsync(RequestOf(site), Member, _steps.Enqueue, Ct);
+        var result = await Runner.ScrapeAsync(RequestOf(site.Url("/")), Member, _steps.Enqueue, Ct);
         var record = await Host.WaitForRecordAsync(result.Id, Ct);
 
         // Assert
@@ -47,14 +47,14 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
     {
         // Arrange
         var visit = new HeldVisit();
-        var held = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
-        var other = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<p>Anderswo</p>"));
+        var site = Fixture.Site.Host(TestSite.Loopback).Answer("/held", visit.AnswerAsync);
+        site.Answer("/other", SiteAnswers.Html("<p>Anderswo</p>"));
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var run = Runner.ScrapeAsync(RequestOf(held), Member, _steps.Enqueue, cancelling.Token);
+        var run = Runner.ScrapeAsync(RequestOf(site.Url("/held")), Member, _steps.Enqueue, cancelling.Token);
         await visit.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act
-        await Host.Services.GetRequiredService<IScraper>().ScrapeAsync(RequestOf(other), Member, Ct);
+        await Host.Services.GetRequiredService<IScraper>().ScrapeAsync(RequestOf(site.Url("/other")), Member, Ct);
         var heard = _steps.ToList();
         await cancelling.CancelAsync();
         await run.ContinueWith(_ => { }, Ct, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -68,9 +68,9 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
     {
         // Arrange
         var visit = new HeldVisit();
-        var site = Fixture.Site.NewHost().Answer("/", visit.AnswerAsync);
+        var site = Fixture.Site.Host("localhost").Answer("/", visit.AnswerAsync);
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var run = Runner.ScrapeAsync(RequestOf(site), Member, _steps.Enqueue, cancelling.Token);
+        var run = Runner.ScrapeAsync(RequestOf(site.Url("/")), Member, _steps.Enqueue, cancelling.Token);
         await visit.Arrived.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
         // Act
@@ -84,9 +84,9 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
         record.Outcome.Should().Be(RequestOutcome.Cancelled);
     }
 
-    private static ScrapeRequest RequestOf(SiteHost site) =>
+    private static ScrapeRequest RequestOf(Uri url) =>
         new()
         {
-            Url = site.Url("/")
+            Url = url
         };
 }

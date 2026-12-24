@@ -1,6 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Crawlstone.Tests takes the test bases, the data catalog and the Support folders from here -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsTestProject>true</IsTestProject>
@@ -22,15 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Crawlstone.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="../Crawlstone.Ui/Crawlstone.Ui.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="../Crawlstone.Tests/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
