@@ -1418,3 +1418,9 @@ their cause. A red test: find the cause, fix it, run both again. It replaces "th
 - **D140. No name kept an alias,** since nothing was deployed: settings are `Crawlstone__*` and `CRAWLSTONE_*`, API keys begin with `crawlstone_`, webhooks carry
   `X-Crawlstone-*`, robots.txt is read as `CrawlstoneBot`, the database, its user and the containers are `crawlstone`. A development database of before starts empty.
 - **D141. The dashboard takes the brand's colors** (`docs/ui-rules.md` §2): stone greys, and amber on the main button alone.
+
+## The Engine (2026-12-24)
+
+- **D142. The backend becomes a library, `Crawlstone.Engine`;** `Crawlstone` is its one host here, with the dashboard in process. No `Crawlstone.Server`, no HTTP between
+  dashboard and Engine: Maxi's SaaS is another repository. Card in `cards.md`, plan in `docs/plan/90-engine.md`, slices E1 to E3.
+- **D143. No test project depends on another.** Each owns its helpers, and the same lines twice are fine: the projects may grow apart.
