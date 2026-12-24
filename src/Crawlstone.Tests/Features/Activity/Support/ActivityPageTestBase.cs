@@ -1,6 +1,6 @@
 using Crawlstone.Features.Activity;
 using Crawlstone.Infrastructure.Live;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

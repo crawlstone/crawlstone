@@ -3,7 +3,7 @@ using Crawlstone.Features.Playground;
 using Crawlstone.Features.Playground.Pages;
 using Crawlstone.Features.Scraping;
 using Crawlstone.Features.Searching;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

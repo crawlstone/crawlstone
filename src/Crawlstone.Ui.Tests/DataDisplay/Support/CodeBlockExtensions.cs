@@ -1,4 +1,4 @@
-using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Code;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Crawlstone.Ui.Tests.DataDisplay.Support;

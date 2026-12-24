@@ -1,4 +1,4 @@
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Buttons;
 
 namespace Crawlstone.Features.Playground.Pages;
 

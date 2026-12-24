@@ -1,4 +1,5 @@
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Buttons;
+using Crawlstone.Ui.Foundations.Icons;
 using Crawlstone.Ui.Primitives;
 using Crawlstone.Ui.Tests.Primitives.Support;
 

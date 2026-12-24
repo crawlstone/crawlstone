@@ -6,7 +6,7 @@ using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Settings.Support;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The test suite with the way out to the internet cut, while Postgres and Docker stay reachable (70 §10.1).
-#   tools/qa/offline-suite.sh                             builds, then runs both test projects
+#   tools/qa/offline-suite.sh                             builds, then runs every test project
 #   tools/qa/offline-suite.sh -class 'Crawlstone.Tests.X.*'    builds, then Crawlstone.Tests with xUnit's own arguments
 # Needs Linux, root, iptables and setpriv, and the packages restored or a network to restore them: the build runs
 # before the cut. The tests run under a group of their own, and the firewall refuses that group everything but
@@ -68,7 +68,7 @@ status=0
 if (($#)); then
   cut src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests "$@" || status=$?
 else
-  for project in Crawlstone.Tests Crawlstone.Tests.SdkFloor; do
+  for project in Crawlstone.Ui.Tests Crawlstone.Tests Crawlstone.Tests.SdkFloor; do
     cut "src/$project/bin/Debug/net11.0/$project" || status=$?
   done
 fi

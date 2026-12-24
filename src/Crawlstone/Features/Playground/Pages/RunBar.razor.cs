@@ -1,7 +1,9 @@
 using Crawlstone.Features.Playground.Snippets;
-using Crawlstone.Ui.DataDisplay;
-using Crawlstone.Ui.Foundations;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.DataDisplay.Code;
+using Crawlstone.Ui.Foundations.Buttons;
+using Crawlstone.Ui.Foundations.Icons;
+using Crawlstone.Ui.Overlays.Menus;
+using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

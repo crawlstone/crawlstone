@@ -1,4 +1,4 @@
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

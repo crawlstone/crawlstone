@@ -2,7 +2,7 @@ using Crawlstone.Features.Jobs;
 using Crawlstone.Features.Jobs.Pages;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Features.Jobs.Pages.Support;
-using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Forms.Selects;
 using Crawlstone.Ui.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

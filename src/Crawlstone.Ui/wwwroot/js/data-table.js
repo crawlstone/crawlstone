@@ -1,6 +1,6 @@
 // Keeps the keyboard in a table whose rows move or leave under it: a row that moves takes the focus along, and focus
 // that was on a row that left goes to the table. It also keeps a table without a stated count from going blank.
-// Imported by Components/Ui/DataDisplay/DataTable.razor.cs.
+// Imported by DataDisplay/Tables/DataTable.razor.cs.
 
 const watches = new WeakMap();
 

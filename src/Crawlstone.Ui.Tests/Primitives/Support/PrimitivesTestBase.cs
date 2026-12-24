@@ -1,4 +1,5 @@
-using Crawlstone.Ui.Primitives;
+using Crawlstone.Ui.Primitives.Keyboard;
+using Crawlstone.Ui.Primitives.Pointer;
 using Crawlstone.Ui.Tests.Foundations.Support;
 using Microsoft.AspNetCore.Components;
 

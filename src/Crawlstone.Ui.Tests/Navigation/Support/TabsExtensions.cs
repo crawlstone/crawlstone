@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using Crawlstone.Ui.Navigation;
+using Crawlstone.Ui.Navigation.TabLists;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Crawlstone.Ui.Tests.Navigation.Support;

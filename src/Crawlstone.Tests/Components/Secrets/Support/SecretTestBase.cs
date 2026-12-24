@@ -1,6 +1,6 @@
 using AngleSharp.Dom;
 using Crawlstone.Components.Secrets;
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Buttons;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,6 +1,6 @@
 """Generates the Lucide subset of Crawlstone from an unpacked lucide-static package.
 
-The subset is the list in src/Crawlstone.Ui/Foundations/icons.txt, one Lucide name a line. The script writes
+The subset is the list in src/Crawlstone.Ui/Foundations/Icons/icons.txt, one Lucide name a line. The script writes
 IconName.cs (the enum components take) and IconGlyphs.cs (the SVG children of each icon) beside that list.
 
 Usage, from the repository root:
@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-FOUNDATIONS = REPOSITORY / "src" / "Crawlstone.Ui" / "Foundations"
-NAMESPACE = "Crawlstone.Ui.Foundations"
+ICONS = REPOSITORY / "src" / "Crawlstone.Ui" / "Foundations" / "Icons"
+NAMESPACE = "Crawlstone.Ui.Foundations.Icons"
 
 # The longest piece of markup on one line: with its quotes escaped and the arm's indent it stays within 120 columns
 PIECE = 80
@@ -32,7 +32,7 @@ def main():
     package = Path(arguments.package)
     version = json.loads((package / "package.json").read_text())["version"]
     nodes = json.loads((package / "icon-nodes.json").read_text())
-    names = read_names(FOUNDATIONS / "icons.txt")
+    names = read_names(ICONS / "icons.txt")
 
     missing = [name for name in names if name not in nodes]
     if missing:
@@ -44,8 +44,8 @@ def main():
         sys.exit(f"IconName.DataValue would not give back: {', '.join(unspelled)}")
 
     files = {
-        FOUNDATIONS / "IconName.cs": enum_source(names, version),
-        FOUNDATIONS / "IconGlyphs.cs": glyphs_source(names, nodes, version),
+        ICONS / "IconName.cs": enum_source(names, version),
+        ICONS / "IconGlyphs.cs": glyphs_source(names, nodes, version),
     }
 
     for path, source in files.items():

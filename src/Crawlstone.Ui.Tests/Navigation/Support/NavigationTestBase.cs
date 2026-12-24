@@ -1,4 +1,5 @@
-using Crawlstone.Ui.Navigation;
+using Crawlstone.Ui.Navigation.Sidebars;
+using Crawlstone.Ui.Navigation.TabLists;
 
 namespace Crawlstone.Ui.Tests.Navigation.Support;
 

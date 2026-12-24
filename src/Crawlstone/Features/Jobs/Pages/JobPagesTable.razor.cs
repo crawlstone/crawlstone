@@ -2,7 +2,7 @@ using System.Globalization;
 using Crawlstone.Components.Live;
 using Crawlstone.Components.Words;
 using Crawlstone.Infrastructure.Live;
-using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Tables;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

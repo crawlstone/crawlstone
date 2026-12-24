@@ -1,4 +1,4 @@
-using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Tables;
 using Crawlstone.Ui.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;

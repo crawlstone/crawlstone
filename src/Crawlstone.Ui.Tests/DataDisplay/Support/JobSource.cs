@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Tables;
 
 namespace Crawlstone.Ui.Tests.DataDisplay.Support;
 

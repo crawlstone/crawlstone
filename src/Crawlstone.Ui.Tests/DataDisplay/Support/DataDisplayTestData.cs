@@ -1,5 +1,4 @@
 using Bogus;
-using Crawlstone.Ui.DataDisplay;
 
 namespace Crawlstone.Ui.Tests.DataDisplay.Support;
 

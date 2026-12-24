@@ -1,4 +1,4 @@
-using Crawlstone.Ui.Primitives;
+using Crawlstone.Ui.Primitives.Pointer;
 using Microsoft.JSInterop;
 
 namespace Crawlstone.Ui.Tests.Testing.Extensions;

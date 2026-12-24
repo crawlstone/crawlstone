@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using AngleSharp.Dom;
-using Crawlstone.Ui.Forms;
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Forms.TextInputs;
+using Crawlstone.Ui.Foundations.Buttons;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Ui.Tests.Testing.Extensions;

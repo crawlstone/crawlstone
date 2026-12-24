@@ -4,7 +4,7 @@ using Crawlstone.Features.ApiKeys;
 using Crawlstone.Features.ApiKeys.Pages;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Dialogs;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;
 

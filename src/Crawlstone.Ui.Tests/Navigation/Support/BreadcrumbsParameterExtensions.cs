@@ -1,4 +1,4 @@
-using Crawlstone.Ui.Navigation;
+using Crawlstone.Ui.Navigation.BreadcrumbTrails;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Ui.Tests.Navigation.Support;

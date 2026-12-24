@@ -1,4 +1,5 @@
-using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Code;
+using Crawlstone.Ui.DataDisplay.Tables;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 

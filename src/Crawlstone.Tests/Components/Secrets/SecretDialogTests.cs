@@ -1,6 +1,6 @@
 using Crawlstone.Tests.Components.Secrets.Support;
 using Crawlstone.Tests.Testing.Conventions;
-using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Overlays.Dialogs;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 

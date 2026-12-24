@@ -10,7 +10,7 @@ public static partial class Presses
 {
     private const string Ui = "src/Crawlstone.Ui/";
 
-    private const string FocusExtension = $"{Ui}Primitives/ElementReferenceExtensions.cs";
+    private const string FocusExtension = $"{Ui}Primitives/Focus/ElementReferenceExtensions.cs";
 
     private const string SubmitType = "ButtonType.Submit";
 

@@ -4,7 +4,8 @@ using Crawlstone.Features.Proxies.Health;
 using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
-using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Forms.Selects;
+using Crawlstone.Ui.Forms.TextInputs;
 using Crawlstone.Ui.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 

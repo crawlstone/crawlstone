@@ -74,13 +74,13 @@ public class StyleConventionTests
         var code = StyleSources.CodeFiles;
 
         // Assert
-        stylesheets.Should().Contain("src/Crawlstone.Ui/Foundations/Button.razor.css");
+        stylesheets.Should().Contain("src/Crawlstone.Ui/Foundations/Buttons/Button.razor.css");
         stylesheets.Should().Contain("src/Crawlstone.Ui/wwwroot/css/base.css");
         stylesheets.Should().NotContain(StyleSources.TokensFile);
 
         markup.Should().Contain("src/Crawlstone/Components/Routes.razor");
 
-        code.Should().Contain("src/Crawlstone.Ui/Overlays/ModalBase.cs");
+        code.Should().Contain("src/Crawlstone.Ui/Overlays/Dialogs/ModalBase.cs");
     }
 
     [Theory]

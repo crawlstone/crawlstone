@@ -1,5 +1,5 @@
 using Bogus;
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Icons;
 
 namespace Crawlstone.Ui.Tests.Overlays.Support;
 

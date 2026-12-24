@@ -1,4 +1,5 @@
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Buttons;
+using Crawlstone.Ui.Foundations.Indicators;
 using Crawlstone.Ui.Tests.Primitives.Support;
 
 namespace Crawlstone.Ui.Tests.Primitives;

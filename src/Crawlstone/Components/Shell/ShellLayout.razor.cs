@@ -1,6 +1,6 @@
 using Crawlstone.Components.Shell.Commands;
 using Crawlstone.Components.Shell.Navigation;
-using Crawlstone.Ui.Primitives;
+using Crawlstone.Ui.Primitives.Focus;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;

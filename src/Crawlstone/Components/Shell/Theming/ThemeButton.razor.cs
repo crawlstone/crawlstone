@@ -1,4 +1,4 @@
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Foundations.Icons;
 using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;

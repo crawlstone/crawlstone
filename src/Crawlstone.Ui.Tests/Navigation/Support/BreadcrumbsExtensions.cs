@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using Crawlstone.Ui.Navigation;
+using Crawlstone.Ui.Navigation.BreadcrumbTrails;
 
 namespace Crawlstone.Ui.Tests.Navigation.Support;
 

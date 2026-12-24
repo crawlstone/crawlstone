@@ -1,5 +1,5 @@
-using Crawlstone.Ui.DataDisplay;
-using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.DataDisplay.Code;
+using Crawlstone.Ui.Foundations.Buttons;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
