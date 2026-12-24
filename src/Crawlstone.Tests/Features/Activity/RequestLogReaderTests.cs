@@ -288,7 +288,7 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
     {
         var slice = await Reader.ListAsync(filter, null, count, Ct);
 
-        return ShownRows.Of(new(slice.Records, slice.NextCursor));
+        return ShownRows.Of(slice.Records, olderFollow: slice.NextCursor is not null);
     }
 
     private DateTimeOffset Moment

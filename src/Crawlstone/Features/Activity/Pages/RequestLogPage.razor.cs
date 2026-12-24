@@ -127,7 +127,11 @@ public sealed partial class RequestLogPage : IAsyncDisposable
         _filter = filter;
         _rows.Show(
             (request, ct) => LoadAsync(filter, request, ct),
-            (page, atMost, ct) => Log.CountUnshownAsync(filter, ShownRows.Of(page), atMost, ct));
+            (page, atMost, ct) =>
+            {
+                var shown = ShownRows.Of(page.Items, olderFollow: page.NextCursor is not null);
+                return Log.CountUnshownAsync(filter, shown, atMost, ct);
+            });
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

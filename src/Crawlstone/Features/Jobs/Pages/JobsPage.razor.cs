@@ -97,7 +97,11 @@ public sealed partial class JobsPage : IAsyncDisposable
         _filter = filter;
         _rows.Show(
             (request, ct) => LoadAsync(filter, request, ct),
-            (page, atMost, ct) => Jobs.CountUnshownAsync(filter, ShownJobs.Of(page), atMost, ct));
+            (page, atMost, ct) =>
+            {
+                var shown = ShownJobs.Of(page.Items, olderFollow: page.NextCursor is not null);
+                return Jobs.CountUnshownAsync(filter, shown, atMost, ct);
+            });
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
