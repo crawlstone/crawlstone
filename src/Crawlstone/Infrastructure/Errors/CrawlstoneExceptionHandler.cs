@@ -5,13 +5,14 @@ using Microsoft.AspNetCore.Diagnostics;
 namespace Crawlstone.Infrastructure.Errors;
 
 // Answers a CrawlstoneException or a request Kestrel refused; anything else stays the framework's bare 500
-public sealed class CrawlstoneExceptionHandler : IExceptionHandler
+public sealed class CrawlstoneExceptionHandler(IHostPages? pages = null) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         // A page has its own error document
-        if (PageRequests.IsPage(httpContext.Request) || ErrorOf(exception) is not { } error) return false;
+        if (pages is not null && PageRequests.IsPage(httpContext.Request)) return false;
+        if (ErrorOf(exception) is not { } error) return false;
 
         if (error.RetryAfter is { } retryAfter)
             httpContext.Response.Headers.RetryAfter = SecondsOf(retryAfter);

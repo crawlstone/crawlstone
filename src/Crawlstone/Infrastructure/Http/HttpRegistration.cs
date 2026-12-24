@@ -1,7 +1,5 @@
-using Crawlstone.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Errors;
 using Crawlstone.Infrastructure.Json;
-using Crawlstone.Infrastructure.Rendering;
 using Wolverine.Http;
 
 namespace Crawlstone.Infrastructure.Http;
@@ -25,14 +23,13 @@ public static class HttpRegistration
 
     extension(WebApplication app)
     {
-        public WebApplication UseCrawlstoneHttp()
+        public WebApplication UseCrawlstoneHttp(IHostPages? pages)
         {
             // Before all that reads the scheme or the caller's address: redirect URIs, Secure cookies, antiforgery
             app.UseForwardedHeaders();
             app.UseRequestIds();
 
-            app.UseWhen(context => PageRequests.IsPage(context.Request), UsePageErrors);
-            app.UseWhen(context => !PageRequests.IsPage(context.Request), UseApiErrors);
+            app.UseErrors(pages);
 
             // After the error handling, so the document it re-executes for is routed again
             app.UseRouting();
@@ -42,7 +39,7 @@ public static class HttpRegistration
             // Behind the authorization, so a request without a valid key costs nobody's limit and gets no bucket
             app.UseRateLimiter();
             app.UseMiddleware<JsonBodyMiddleware>();
-            app.UseAntiforgery();
+            pages?.UseAntiforgery(app);
             app.MapWolverineEndpoints(Configure);
             app.MapCrawlstoneOpenApi();
             // Without a policy, so who has no business on the API is told what it says on any route that is not there
@@ -50,13 +47,18 @@ public static class HttpRegistration
 
             return app;
         }
-    }
 
-    // A page that threw answers a document of its own, since the shell may be what failed
-    private static void UsePageErrors(IApplicationBuilder pages)
-    {
-        pages.UseExceptionHandler(AnonymousRoutes.Error, createScopeForErrors: true);
-        pages.UseStatusCodePagesWithReExecute(PageRoutes.NotFound, createScopeForStatusCodePages: true);
+        private void UseErrors(IHostPages? pages)
+        {
+            if (pages is null)
+            {
+                UseApiErrors(app);
+                return;
+            }
+
+            app.UseWhen(context => PageRequests.IsPage(context.Request), pages.UseErrors);
+            app.UseWhen(context => !PageRequests.IsPage(context.Request), UseApiErrors);
+        }
     }
 
     // An error answered without a body, such as the session's 401, still gets its problem+json

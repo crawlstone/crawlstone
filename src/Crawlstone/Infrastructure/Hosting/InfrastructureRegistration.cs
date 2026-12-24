@@ -46,11 +46,12 @@ public static class InfrastructureRegistration
     {
         public WebApplication MapCrawlstoneInfrastructure()
         {
-            app.UseCrawlstoneHttp();
+            var pages = app.Services.GetService<IHostPages>();
+            app.UseCrawlstoneHttp(pages);
 
             // Behind the error handling and the authorization, ahead of every endpoint
             app.UseMiddleware<RequestDrain>();
-            app.UseMiddleware<DashboardDrain>();
+            pages?.UseDrain(app);
 
             app.MapCrawlstoneHealth();
             app.MapCrawlstoneAuthentication();
