@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Infrastructure.Http;
 // What Wolverine tells the API explorer, made fit for a reader
 internal static class OpenApiOperations
 {
-    private const string FeaturesPrefix = "Crawlstone.Features.";
+    private const string FeaturesPrefix = "Crawlstone.Engine.Features.";
 
     private const string ProblemType = "application/problem+json";
 

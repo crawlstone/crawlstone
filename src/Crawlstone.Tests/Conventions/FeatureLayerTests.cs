@@ -28,18 +28,20 @@ public class FeatureLayerTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "using Crawlstone.Features.Scraping;")]
-    [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "using static Crawlstone.Features.Jobs.PageKey;")]
+    [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "using Crawlstone.Engine.Features.Scraping;")]
     [InlineData(
-        "src/Crawlstone.Engine/Features/Content/Sample.cs", "    private Crawlstone.Features.Extraction.Sample _sample;")]
-    [InlineData("src/Crawlstone/Features/Jobs/Pages/Sample.razor", "@using Crawlstone.Features.Compat.Requests")]
-    [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Features.Scraping;")]
+        "src/Crawlstone.Engine/Features/Fetching/Sample.cs", "using static Crawlstone.Engine.Features.Jobs.PageKey;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Features/Content/Sample.cs",
+        "    private Crawlstone.Engine.Features.Extraction.Sample _sample;")]
+    [InlineData("src/Crawlstone/Features/Jobs/Pages/Sample.razor", "@using Crawlstone.Engine.Features.Compat.Requests")]
+    [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Engine.Features.Scraping;")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     [InlineData(
         "src/Crawlstone/Features/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Features.Compat.Sample.Text\" />")]
-    [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Features.Jobs")]
-    [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Features.Settings;")]
+    [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
+    [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act
@@ -50,15 +52,18 @@ public class FeatureLayerTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("src/Crawlstone.Engine/Features/Scraping/Sample.cs", "using Crawlstone.Features.Fetching;")]
-    [InlineData("src/Crawlstone.Engine/Features/Scraping/Sample.cs", "using Crawlstone.Features.Scraping.Requests;")]
-    [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Features.Content;")]
-    [InlineData("src/Crawlstone.Engine/Infrastructure/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
+    [InlineData("src/Crawlstone.Engine/Features/Scraping/Sample.cs", "using Crawlstone.Engine.Features.Fetching;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Features/Scraping/Sample.cs", "using Crawlstone.Engine.Features.Scraping.Requests;")]
+    [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Engine.Features.Content;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Infrastructure/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var span = Activity.Current;")]
-    [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Infrastructure.Settings;")]
-    [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "// As Crawlstone.Features.Scraping does")]
-    [InlineData("src/Crawlstone.Engine/Features/FeatureRegistration.cs", "using Crawlstone.Features.Compat;")]
-    [InlineData("src/Crawlstone/Components/Words/Sample.cs", "using Crawlstone.Features.Jobs;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Infrastructure.Settings;")]
+    [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "// As Crawlstone.Engine.Features.Scraping does")]
+    [InlineData("src/Crawlstone.Engine/Features/FeatureRegistration.cs", "using Crawlstone.Engine.Features.Compat;")]
+    [InlineData("src/Crawlstone/Components/Words/Sample.cs", "using Crawlstone.Engine.Features.Jobs;")]
     public void Given_A_Lower_Feature_Named_Nothing_Is_Reported(string file, string line)
     {
         // Act
