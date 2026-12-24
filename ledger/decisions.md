@@ -1427,3 +1427,6 @@ their cause. A red test: find the cause, fix it, run both again. It replaces "th
 - **Review of E1:** no finding at the bar. → E3: `FeatureRegistrationTests` is split with the tests, so that a feature of the Engine registered only by the dashboard fails. Known
   limits: a host that sets its default or fallback policy with a plain `Configure` or `AddAuthorization` before `AddCrawlstoneEngine()` gets the Engine's (a key gets in, its users don't);
   `PostConfigure` wins. A host published as a single file or with startup hooks off can't read documents.
+- **Review of E2:** no finding at the bar. Known limits: a development database from before the move holds the old type names in queued messages and events (D140, nothing deployed); a page
+  opened in `src/Crawlstone/Features/*/Pages` no longer loads the `CLAUDE.md` of its feature by itself, the root table names it. "All suites green" is still open: the red tests of this
+  machine are ruled on after E3.

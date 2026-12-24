@@ -91,7 +91,7 @@ mid, medium; risky = strong, high, reviewer mid, high.
 | S30A | Handover, written against main as it is: `docs/plan/HANDOVER.md`, README, order in `docs/` and `CLAUDE.md`, D85, RF11-4 | 00 §13; 80 §8; brief | `docs/` without `docs/qa/` and `docs/operations.md`, `README.md`, `CLAUDE.md` | S27A, S27B | feature | landed by its lead, reviewed (`reports/S30A.md`) |
 | S30 | The handover brought up to the last state, with the evidence of 00 §13 | 00 §13; brief | `docs/`, `README.md`, `CLAUDE.md` | S30A | mechanical | landed 07fbcd57..273b9456, docs only; the last rows of HANDOVER §13 filled after the gate |
 | E1 | Untangle the backend from the dashboard, inside `src/Crawlstone`; `EngineHostTests` | 90 §1, §2; `cards.md` | `src/`; runs alone | S30 | risky | landed 2f0c0c97..4345380e, 7610 tests, 3 red (2 known, `ActionsRunOnceTests` flaky before E1 too), reviewed |
-| E2 | Move the backend to `src/Crawlstone.Engine` | 90 §1, §3; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E1 | mechanical | landed ad000a38..980e0a00, 7610 tests, 4 red (3 known, `ERR_NETWORK_CHANGED` once), review running |
+| E2 | Move the backend to `src/Crawlstone.Engine` | 90 §1, §3; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E1 | mechanical | landed ad000a38..980e0a00, 7610 tests, 4 red (3 known, `ERR_NETWORK_CHANGED` once), reviewed |
 | E3 | Split the tests; `ProjectBoundaryTests`; app and image check | 90 §4; `cards.md` | the whole repository without `ledger/` and `docs/plan/`; runs alone | E2 | feature | running |
 
 ## Waves (a proposal; the rule above decides)
