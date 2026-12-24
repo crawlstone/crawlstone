@@ -5,6 +5,8 @@ helpers and references no other test project; what reads alike in another one is
 
 - The hosts here are the Engine alone, in Production, never `Program`: a key is all that opens them. A request without
   one is 401 on every path, a test's own endpoint included.
+- `ConfigureTestServices` does nothing on these hosts, without a word, and a test then waits for a fake nobody asked for:
+  replace services with `ConfigureServices`.
 - `FixtureBase` empties `Crawlstone:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
 - A test of cost measures its own thread's work without the garbage (`ThreadWork`) in the `AloneCollection`, or memory,
   for a page and a larger one, never the clock: a busy machine fails the clock, and others' garbage fails the work.
