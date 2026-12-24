@@ -59,13 +59,17 @@ dotnet format Crawlstone.slnx --verify-no-changes
 ## Where things go
 
 ```
-src/Crawlstone/Program.cs          calls AddFeatures() (Features/FeatureRegistration.cs), at most 15 lines
-src/Crawlstone/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
-src/Crawlstone/Infrastructure/     what all features share, a folder per concern
-src/Crawlstone/Components/Shell/   the dashboard's frame: layout, navigation, theme
+src/Crawlstone.Engine/             the whole backend, a library: EngineRegistration.cs adds and maps it
+  Features/<Feature>/              a vertical slice: endpoints, messages, events, documents, its Add<Feature>()
+  Infrastructure/                  what all features share, a folder per concern
+src/Crawlstone/                    the one host: the Engine and the dashboard in one process
+  Program.cs                       adds and maps the Engine, then the dashboard, at most 15 lines
+  Features/<Feature>/Pages/        a feature's pages; Features/Playground is a feature of the host alone
+  Infrastructure/                  what only the host needs: sign-in, rendering, the drain of circuits
+  Components/Shell/                the dashboard's frame: layout, navigation, theme
 src/Crawlstone.Ui/                 the design system, no app logic: <Group>/<Family>/, scripts, fonts, global styles
 src/Crawlstone.Ui/wwwroot/css/     tokens.css holds the only raw colors and sizes
-src/Crawlstone.Tests/              mirrors src/Crawlstone; Testing/ and Support/ folders hold what tests share
+src/Crawlstone.Tests/              mirrors src/Crawlstone.Engine and src/Crawlstone; Testing/ and Support/ folders hold what tests share
 src/Crawlstone.Ui.Tests/           mirrors src/Crawlstone.Ui; its Testing/ has the test bases and data of both projects
 deploy/, scripts/                  container settings, scripts
 ```
@@ -74,11 +78,12 @@ The component gallery is `/dev/ui` (Development only); `tools/qa/shots.js` and `
 keyboard-check it and the shell against a running app (`tools/qa/serve.sh <port> <database>`; each file's head says
 how).
 
-**A new feature** adds `Features/<Feature>/<Feature>Registration.cs` with `Add<Feature>()` in an `extension` block and
-one line in `Features/FeatureRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
+**A new feature** adds `Features/<Feature>/<Feature>Registration.cs` in the Engine with `Add<Feature>()` in an
+`extension` block and one line in its `Features/FeatureRegistration.cs`; one of the host alone, like the playground, is
+added in `DashboardRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
 (`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
 
-**A new page** is a `@page` component in its feature's `Pages/`. One the sidebar shows has its entry in
+**A new page** is a `@page` component in its feature's `Pages/`, in the host. One the sidebar shows has its entry in
 `Components/Shell/Navigation/NavEntries.cs`.
 
 ## House idioms
@@ -122,13 +127,13 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 | You change | Read |
 |---|---|
 | a page or a component, wherever it is | `src/Crawlstone/Components/CLAUDE.md`, for the design system `src/Crawlstone.Ui/CLAUDE.md` |
-| the host, Marten documents and indexes, audit entries | `src/Crawlstone/Infrastructure/CLAUDE.md` |
-| fetching, Chrome, actions | `src/Crawlstone/Features/Fetching/CLAUDE.md` |
-| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone/Features/Proxies/CLAUDE.md` |
-| HTML to markdown, PDF, Word | `src/Crawlstone/Features/Content/CLAUDE.md` |
-| jobs, crawls, webhooks | `src/Crawlstone/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
-| `/v2` and its contract tests | `src/Crawlstone/Features/Compat/CLAUDE.md` |
-| search, the language model, settings, the playground | `CLAUDE.md` in `Searching`, `Extraction`, `Settings`, `Playground` |
+| the host, Marten documents and indexes, audit entries | `src/Crawlstone.Engine/Infrastructure/CLAUDE.md` |
+| fetching, Chrome, actions | `src/Crawlstone.Engine/Features/Fetching/CLAUDE.md` |
+| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone.Engine/Features/Proxies/CLAUDE.md` |
+| HTML to markdown, PDF, Word | `src/Crawlstone.Engine/Features/Content/CLAUDE.md` |
+| jobs, crawls, webhooks | `src/Crawlstone.Engine/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
+| `/v2` and its contract tests | `src/Crawlstone.Engine/Features/Compat/CLAUDE.md` |
+| search, the language model, settings, the playground | `CLAUDE.md` in the Engine's `Features/Searching`, `Extraction`, `Settings`, the host's `Features/Playground` |
 | tests | `src/Crawlstone.Tests/CLAUDE.md` |
 
 **A new trap** goes into the file of its feature, here only when every session needs it. These hold everywhere:

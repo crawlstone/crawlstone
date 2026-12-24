@@ -17,7 +17,7 @@
   whose text is longer than about 2,700 bytes.
 - The host stops its services one after the other, so what works for a request or a message ends in `GracefulShutdown`,
   before any of them. Work of another kind takes `ShutdownSignal`: `Stopping` begins nothing new, `GraceOver` gives up.
-- The `Dockerfile` restores with `Crawlstone.csproj` alone. What the SDK adds only when it sees a source file, as it
+- The `Dockerfile` restores with the project files alone. What the SDK adds only when it sees a source file, as it
   does `blazor.web.js` for a `.razor` file, is missing in the image and nowhere else: name it in the project file.
 - The binder takes `30` for 30 days. A bootstrap setting is read and checked by hand, throws or fails its validation
   with the setting's name and what to write, and gets its row in `WrongSettingTests`.

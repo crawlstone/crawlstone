@@ -44,7 +44,7 @@ Inside the compose network the addresses are `postgres:5432` and `http://searxng
 
 ## Settings
 
-Defaults stand in `src/Crawlstone/appsettings.json` and in the options classes; `.env.example` lists every variable.
+Defaults stand in `src/Crawlstone/appsettings.json` and in the options classes of the two projects; `.env.example` lists every variable.
 docker compose reads `.env`, `dotnet run` reads environment variables only.
 
 Outside Development Crawlstone starts only with a connection string, the Authentik authority, client id and secret, and
@@ -95,6 +95,6 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 
 ## The public suffix list
 
-`src/Crawlstone/Infrastructure/Urls/Suffixes/public_suffix_list.dat` is a copy of
+`src/Crawlstone.Engine/Infrastructure/Urls/Suffixes/public_suffix_list.dat` is a copy of
 <https://publicsuffix.org/list/public_suffix_list.dat> (MPL 2.0), kept unchanged. To refresh it, download the list over
 that file, run the tests and commit it.
