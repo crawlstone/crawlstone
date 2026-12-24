@@ -1,7 +1,7 @@
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
 
-namespace Crawlstone.Features.Settings.Pages;
+namespace Crawlstone.Features.Settings;
 
 /// <summary>What the settings page reads and changes.</summary>
 public interface ISettingsEditor

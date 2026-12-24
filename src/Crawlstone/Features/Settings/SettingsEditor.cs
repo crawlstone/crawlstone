@@ -1,7 +1,7 @@
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
 
-namespace Crawlstone.Features.Settings.Pages;
+namespace Crawlstone.Features.Settings;
 
 public sealed class SettingsEditor(
     SettingsCatalog catalog, RuntimeSettings settings, StoredSettings stored,
