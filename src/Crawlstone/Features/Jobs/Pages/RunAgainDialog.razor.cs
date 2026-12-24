@@ -1,3 +1,4 @@
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Infrastructure.Callers;
 using Microsoft.AspNetCore.Components;
 

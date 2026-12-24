@@ -1,3 +1,4 @@
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Features.Jobs.Pages;

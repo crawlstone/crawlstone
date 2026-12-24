@@ -1,4 +1,4 @@
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>Which jobs the list shows; what is null doesn't narrow them.</summary>
 public sealed record JobRowFilter(JobStatus? Status = null, JobKind? Kind = null, Guid? KeyId = null)

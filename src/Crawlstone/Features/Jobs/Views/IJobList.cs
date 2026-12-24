@@ -1,4 +1,4 @@
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>Reads the jobs for the dashboard's list, a bounded number at a time. A member sees every job.</summary>
 public interface IJobList

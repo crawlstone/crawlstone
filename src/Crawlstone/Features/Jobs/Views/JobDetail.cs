@@ -8,7 +8,7 @@ using Crawlstone.Infrastructure.Errors;
 using Marten;
 using Microsoft.Extensions.Options;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 internal sealed class JobDetail(
     IDocumentStore store, JobReader reader, JobCanceller canceller, JobStarter starter, JobRequests requests,

@@ -1,4 +1,5 @@
 using Crawlstone.Features.Fetching;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Features.Jobs;
 using Crawlstone.Features.Jobs.Pages;
 using Crawlstone.Infrastructure.Live;

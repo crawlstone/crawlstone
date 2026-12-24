@@ -1,6 +1,6 @@
 using Crawlstone.Features.Jobs.Webhooks;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 // What a delivery came to, from fixed words alone: an error of the sender can name the receiver's host
 internal static class DeliveryWords

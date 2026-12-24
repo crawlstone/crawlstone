@@ -1,4 +1,4 @@
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Infrastructure.Live;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

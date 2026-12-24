@@ -1,6 +1,6 @@
 using Crawlstone.Infrastructure.Callers;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>What the page of one job reads and does. A member of the dashboard sees every job.</summary>
 public interface IJobDetail

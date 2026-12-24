@@ -1,4 +1,4 @@
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>What a page of a job brought. Its texts come from a fetched site and are shown as text alone.</summary>
 public sealed record JobPageContent

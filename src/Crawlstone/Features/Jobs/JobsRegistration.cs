@@ -2,7 +2,7 @@ using Crawlstone.Features.Activity;
 using Crawlstone.Features.Audit;
 using Crawlstone.Features.Jobs.Crawling;
 using Crawlstone.Features.Jobs.Demo;
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Features.Jobs.Requests;
 using Crawlstone.Features.Jobs.Running;
 using Crawlstone.Features.Jobs.Webhooks;

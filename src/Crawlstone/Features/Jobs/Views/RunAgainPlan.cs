@@ -1,4 +1,4 @@
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>What starting a job again would do, or why it can't.</summary>
 public sealed record RunAgainPlan

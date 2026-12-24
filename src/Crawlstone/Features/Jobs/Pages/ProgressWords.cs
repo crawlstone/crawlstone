@@ -1,4 +1,5 @@
 using Crawlstone.Components.Words;
+using Crawlstone.Features.Jobs.Views;
 
 namespace Crawlstone.Features.Jobs.Pages;
 

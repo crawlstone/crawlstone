@@ -1,7 +1,7 @@
 using Crawlstone.Features.ApiKeys;
 using Marten;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 // Keyset over the id, which is in order of the start and never changes
 internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) : IJobList

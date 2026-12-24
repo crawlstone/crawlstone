@@ -2,14 +2,14 @@ using System.Text.Json;
 using Crawlstone.Features.Content;
 using Crawlstone.Features.Fetching;
 using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Features.Jobs.Webhooks;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Persistence;
 using Marten;
 using Crawlstone.Tests.Features.Jobs.Support;
 
-namespace Crawlstone.Tests.Features.Jobs.Pages;
+namespace Crawlstone.Tests.Features.Jobs.Views;
 
 public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
 {

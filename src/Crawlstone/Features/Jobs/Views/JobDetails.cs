@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>A job as its page shows it: what was asked, how far it is and how it ended.</summary>
 public sealed record JobDetails

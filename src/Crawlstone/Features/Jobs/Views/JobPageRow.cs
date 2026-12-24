@@ -1,6 +1,6 @@
 using Crawlstone.Features.Fetching;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>One address of a job in the table.</summary>
 public sealed record JobPageRow(

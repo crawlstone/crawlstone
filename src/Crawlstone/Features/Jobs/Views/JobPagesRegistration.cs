@@ -1,7 +1,7 @@
 using Crawlstone.Features.Jobs.Webhooks;
 using Marten;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>What the dashboard's pages of jobs read through.</summary>
 public static class JobPagesRegistration

@@ -1,4 +1,4 @@
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages.Support;
 

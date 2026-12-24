@@ -1,6 +1,6 @@
 using Crawlstone.Features.Jobs.Webhooks;
 
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>One event of a job's webhook, without anything of the receiver.</summary>
 public sealed record DeliveryRow(

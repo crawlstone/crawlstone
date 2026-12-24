@@ -1,4 +1,5 @@
 using Crawlstone.Components.Words;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Callers;

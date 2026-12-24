@@ -1,8 +1,8 @@
 using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Features.Jobs.Webhooks;
 
-namespace Crawlstone.Tests.Features.Jobs.Pages;
+namespace Crawlstone.Tests.Features.Jobs.Views;
 
 public class DeliveryWordsTests : UnitTestBase
 {

@@ -1,4 +1,4 @@
-namespace Crawlstone.Features.Jobs.Pages;
+namespace Crawlstone.Features.Jobs.Views;
 
 /// <summary>
 /// One job as the list shows it. `Done` counts the pages that came to an end, failed ones included. `Warning` says

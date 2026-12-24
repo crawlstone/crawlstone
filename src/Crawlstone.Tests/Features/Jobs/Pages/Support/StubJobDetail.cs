@@ -1,5 +1,5 @@
 using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Features.Jobs.Views;
 using Crawlstone.Infrastructure.Callers;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages.Support;
