@@ -1,4 +1,3 @@
-using Crawlstone.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Blobs;
 using Crawlstone.Infrastructure.DataProtection;
@@ -7,7 +6,6 @@ using Crawlstone.Infrastructure.Http;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Infrastructure.Messaging;
 using Crawlstone.Infrastructure.Persistence;
-using Crawlstone.Infrastructure.Rendering;
 using Crawlstone.Infrastructure.Retention;
 using Crawlstone.Infrastructure.Telemetry;
 
@@ -17,7 +15,7 @@ public static class InfrastructureRegistration
 {
     extension(WebApplicationBuilder builder)
     {
-        // Everything but the features, which Program.cs adds one line each
+        // Everything but the features
         public WebApplicationBuilder AddCrawlstoneInfrastructure()
         {
             var shutdown = ShutdownOptions.Read(builder.Configuration);
@@ -30,10 +28,7 @@ public static class InfrastructureRegistration
             builder.Services.AddCrawlstoneHealth();
             builder.Services.AddCrawlstoneHttp(builder.Configuration);
             builder.Services.AddCrawlstoneDataProtection(builder.Configuration);
-            builder.AddCrawlstoneAuthentication();
             builder.Services.AddCrawlstoneAuthorization();
-            builder.Services.AddSignInPolicies();
-            builder.Services.AddCrawlstoneRendering();
             builder.Services.AddCrawlstoneBlobs();
             builder.Services.AddCrawlstoneRetention();
             builder.Services.AddCrawlstoneLiveFeed();
@@ -54,8 +49,6 @@ public static class InfrastructureRegistration
             pages?.UseDrain(app);
 
             app.MapCrawlstoneHealth();
-            app.MapCrawlstoneAuthentication();
-            app.MapCrawlstoneRendering();
 
             return app;
         }

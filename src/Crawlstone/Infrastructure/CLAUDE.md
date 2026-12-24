@@ -2,6 +2,8 @@
 
 - `UseRouting()` stays after the error handling in `HttpRegistration`. Before it, a re-executed error page keeps the
   failed request's endpoint and answers 404.
+- The backend knows no sign-in and no page. What the pipeline needs of the dashboard comes through `IHostPages`, and its
+  default and fallback policy stand in a `PostConfigure`: in a `Configure` they win only when registered last.
 - Outside Development the cookies are `Secure`, so a plain-http request that needs an antiforgery token fails. Behind
   Traefik, `Crawlstone:ForwardedHeaders` must name its network. `ProductionFixture` sends https.
 - An event the audit log tells belongs to its feature's `IAuditSource` (`AddAuditSource<T>()`). It is built while Marten

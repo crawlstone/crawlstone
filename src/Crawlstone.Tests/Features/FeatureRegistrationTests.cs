@@ -5,11 +5,13 @@ namespace Crawlstone.Tests.Features;
 public class FeatureRegistrationTests : UnitTestBase
 {
     [Fact]
-    public void Every_Feature_Folder_Is_Registered_In_AddFeatures()
+    public void Every_Feature_Folder_Is_Registered_By_The_Engine_Or_The_Dashboard()
     {
         // Arrange
-        var features = Path.Combine(TestSources.RepositoryDirectory, "src", "Crawlstone", "Features");
-        var registrations = File.ReadAllText(Path.Combine(features, "FeatureRegistration.cs"));
+        var project = Path.Combine(TestSources.RepositoryDirectory, "src", "Crawlstone");
+        var features = Path.Combine(project, "Features");
+        var registrations = File.ReadAllText(Path.Combine(features, "FeatureRegistration.cs"))
+            + File.ReadAllText(Path.Combine(project, "DashboardRegistration.cs"));
 
         // Act
         var missing = Directory
