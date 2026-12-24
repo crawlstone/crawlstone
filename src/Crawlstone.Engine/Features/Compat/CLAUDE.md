@@ -2,7 +2,7 @@
 
 - Under `/v2` only `CompatErrors` writes an error, and its problem writer stays registered before `AddProblemDetails`:
   the framework asks the writers in order, and its own takes every request that accepts JSON.
-- `src/Crawlstone.Tests/Contract` also compiles into `Crawlstone.Tests.SdkFloor` against SDK 1.0.0. An extension block
+- `src/Crawlstone.Engine.Tests/Contract` also compiles into `Crawlstone.Engine.Tests.SdkFloor` against SDK 1.0.0. An extension block
   there is `internal`, or the floor sees it twice.
 - A webhook of a job started through `/v2` hears `completed` of every end, a failed or cancelled one too: Firecrawl has no other event. A native
   job's webhook hears `failed`, and nothing of a cancel (`JobProgress.TellsOfCancel`).

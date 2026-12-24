@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The test suite with the way out to the internet cut, while Postgres and Docker stay reachable (70 §10.1).
 #   tools/qa/offline-suite.sh                             builds, then runs every test project
-#   tools/qa/offline-suite.sh -class 'Crawlstone.Tests.X.*'    builds, then Crawlstone.Tests with xUnit's own arguments
+#   tools/qa/offline-suite.sh -class 'Crawlstone.Engine.Tests.X.*'   builds, then one project's own with xUnit's arguments
 # Needs Linux, root, iptables and setpriv, and the packages restored or a network to restore them: the build runs
 # before the cut. The tests run under a group of their own, and the firewall refuses that group everything but
 # loopback: DNS and the loopback ports that lead out (the proxy, SearXNG) are refused too. Nothing else on the
@@ -66,10 +66,15 @@ cut docker version --format 'offline-suite: the way out is cut, Docker {{.Server
 
 status=0
 if (($#)); then
-  cut src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests "$@" || status=$?
+  # The project is the one the class or method is named from
+  project=$(grep -oE 'Crawlstone(\.Engine|\.Ui)?\.Tests' <<<"$*" | head -1 || true)
+  project=${project:-Crawlstone.Tests}
+  cut "src/$project/bin/Debug/net11.0/$project" "$@" || status=$?
 else
-  for project in Crawlstone.Ui.Tests Crawlstone.Tests Crawlstone.Tests.SdkFloor; do
+  for project in Crawlstone.Ui.Tests Crawlstone.Engine.Tests Crawlstone.Tests; do
     cut "src/$project/bin/Debug/net11.0/$project" || status=$?
   done
+  # The SDK floor builds under the name of the tests it is built from
+  cut src/Crawlstone.Engine.Tests.SdkFloor/bin/Debug/net11.0/Crawlstone.Engine.Tests || status=$?
 fi
 exit $status

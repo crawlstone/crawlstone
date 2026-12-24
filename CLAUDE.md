@@ -50,8 +50,9 @@ dotnet format Crawlstone.slnx --verify-no-changes
 ```
 
 - Warnings are errors. All three pass before a commit.
-- One class: `src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests -class 'Crawlstone.Tests.Features.Status.*'` after
-  a build (xUnit's own filters, `-method` for a method). Components: the same with `Crawlstone.Ui.Tests`.
+- One class, after a build (xUnit's own filters, `-method` for a method):
+  `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Features.Status.*'` with `Crawlstone.Engine.Tests`,
+  `Crawlstone.Tests` or `Crawlstone.Ui.Tests` as `<Project>`.
 - Host tests need the Docker daemon. `scripts/dev-services.sh` starts it, with Postgres and SearXNG for the app. A
   session started in this folder runs it in the background (log: `.context/dev-services.log`); in any other session
   run it yourself.
@@ -69,8 +70,10 @@ src/Crawlstone/                    the one host: the Engine and the dashboard in
   Components/Shell/                the dashboard's frame: layout, navigation, theme
 src/Crawlstone.Ui/                 the design system, no app logic: <Group>/<Family>/, scripts, fonts, global styles
 src/Crawlstone.Ui/wwwroot/css/     tokens.css holds the only raw colors and sizes
-src/Crawlstone.Tests/              mirrors src/Crawlstone.Engine and src/Crawlstone; Testing/ and Support/ folders hold what tests share
-src/Crawlstone.Ui.Tests/           mirrors src/Crawlstone.Ui; its Testing/ has the test bases and data of both projects
+src/Crawlstone.Engine.Tests/      mirrors src/Crawlstone.Engine; its hosts are the Engine alone, a key opens them
+src/Crawlstone.Tests/             mirrors src/Crawlstone; pages, sign-in, the product as a whole, conventions
+src/Crawlstone.Ui.Tests/          mirrors src/Crawlstone.Ui
+                                  no test project references another; each has its own Testing/ and Support/ folders
 deploy/, scripts/                  container settings, scripts
 ```
 
@@ -110,6 +113,11 @@ added in `DashboardRegistration.cs`. It registers its own Marten types, projecti
 - **Tests.** Names read `Given_<state>_<outcome>`. Data comes from the catalog (`Data`), waits from `Timeouts`, the
   token from `Ct`. Every endpoint has an Alba test and every page state a bUnit test. Never skip or weaken a test.
 
+A new test goes where its question belongs: of a key, an API path or a service of the Engine into
+`Crawlstone.Engine.Tests`, of a component of the design system into `Crawlstone.Ui.Tests`, of a page, a session or the
+whole product into `Crawlstone.Tests`. The projects stay independent: a helper two of them need stands in both, each
+changes its own, and nothing keeps them equal. `ProjectBoundaryTests` holds that.
+
 `Conventions/` and `Testing/Conventions/` in the test project check most of this. A failure says what to do.
 
 ## Commits
@@ -134,7 +142,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 | jobs, crawls, webhooks | `src/Crawlstone.Engine/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
 | `/v2` and its contract tests | `src/Crawlstone.Engine/Features/Compat/CLAUDE.md` |
 | search, the language model, settings, the playground | `CLAUDE.md` in the Engine's `Features/Searching`, `Extraction`, `Settings`, the host's `Features/Playground` |
-| tests | `src/Crawlstone.Tests/CLAUDE.md` |
+| tests | the `CLAUDE.md` of `src/Crawlstone.Engine.Tests` or `src/Crawlstone.Tests` |
 
 **A new trap** goes into the file of its feature, here only when every session needs it. These hold everywhere:
 
@@ -149,7 +157,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 - Nothing sends a request to a user's URL with an `HttpClient` of its own: pages go through `IPageFetcher`, which checks
   every address it dials. In a test the host resolves only the names of its test site: take `Site.NewHost()`.
 - A changed `/api/v1` contract fails `OpenApiTests`: run it with `ACCEPT_SNAPSHOTS=1`, read the diff of
-  `src/Crawlstone.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
+  `src/Crawlstone.Engine.Tests/Infrastructure/Http/Support/openapi.v1.json` and commit it with the change.
 - Browser tests need a Chrome: `CHROME_PATH`, or the VM's `/opt/pw-browsers/chromium`. A page there that fetches a
   refused address with `no-cors` sees an opaque answer, the gateway's own 403, not an error.
 - PostgreSQL refuses U+0000 in jsonb. The text of a page and its metadata lose it in `ContentReader` and `MetadataText`;
