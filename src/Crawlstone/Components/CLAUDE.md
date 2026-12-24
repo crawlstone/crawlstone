@@ -5,7 +5,8 @@
 - `DataTableColumn.Width` is a percentage, not pixels: two large widths squeeze the other columns to nothing.
 - The shell cascades the browser's `TimeZoneInfo` to the page. Show a moment with `RelativeTime`, which reads it; the
   server's own zone is UTC.
-- A page's words for an enum come from `Components/Words/EnumLabels.cs`; a new value needs its label there.
+- A page's words for an enum come from `Components/Words/EnumLabels.cs`; a new value needs its label there. The
+  search providers have theirs in `Features/Searching`, since a setting holds them too.
 - `value="@..."` beside `@oninput` loses typed letters when the server is away: an older render overwrites newer
   typing. Bind with `@bind:get`, `@bind:set` and `@bind:event="oninput"`; `tools/qa/typing.js` shows it.
 - A filter the query string holds is a `FilterInput`: a page that writes its own navigation back into a field

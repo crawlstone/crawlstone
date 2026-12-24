@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Crawlstone.Components.Words;
 using Crawlstone.Infrastructure.Settings;
 
 namespace Crawlstone.Features.Searching;

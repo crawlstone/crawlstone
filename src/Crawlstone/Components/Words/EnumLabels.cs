@@ -3,7 +3,6 @@ using Crawlstone.Features.Extraction;
 using Crawlstone.Features.Fetching;
 using Crawlstone.Features.Jobs;
 using Crawlstone.Features.Jobs.Webhooks;
-using Crawlstone.Features.Searching;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Errors;
 
@@ -21,18 +20,6 @@ public static class EnumLabels
                 FetchRung.Browser => "Rendered in browser",
                 FetchRung.ProxyHttp => "Direct through proxy",
                 FetchRung.ProxyBrowser => "Browser through proxy",
-                _ => "Unknown"
-            };
-    }
-
-    extension(SearchProviderKind provider)
-    {
-        public string Label =>
-            provider switch
-            {
-                SearchProviderKind.SearXng => "SearXNG",
-                SearchProviderKind.Brave => "Brave",
-                SearchProviderKind.Serper => "Serper",
                 _ => "Unknown"
             };
     }
