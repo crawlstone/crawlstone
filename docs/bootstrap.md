@@ -14,7 +14,7 @@ dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:
 dotnet build -v q -clp:ErrorsOnly
 dotnet test --solution Crawlstone.slnx      # starts its own Postgres container, not the one above
 dotnet format Crawlstone.slnx --verify-no-changes
-python3 scripts/generate_icons.py --help    # after a change of Components/Ui/Foundations/icons.txt
+python3 scripts/generate_icons.py --help    # after a change of Crawlstone.Ui/Foundations/Icons/icons.txt
 docker compose up -d --build                # all three containers, needs a .env (see .env.example)
 ```
 
@@ -59,7 +59,7 @@ twice. `tools/qa/serve.sh <port> <database>` runs a second Crawlstone on a datab
 
 ## Components
 
-`src/Crawlstone/Components/Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests;
+`src/Crawlstone.Ui/` has every component the pages use, ported from Maxi10022/outreach with their tests;
 `/dev/ui` shows them in Development. Not ported, since no page needs them: Stepper, TaskList, SplitPane, Timeline,
 DiffView, FileTree, Avatar. Their sources stand in Outreach's `src/Outreach.Ui/`. A port drops Outreach's `.resx`
 strings for literals.
@@ -71,7 +71,8 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 1. **Alba 8, Marten 9, Wolverine 6** at their newest patch, since the brief names these majors. Newer ones exist.
 2. **`Microsoft.Bcl.Cryptography` is referenced directly.** The version OpenIdConnect brings along has a known
    vulnerability (GHSA-jhxf-6qff-p2jg), which fails the build.
-3. **One project.** The design system is the folder `Components/Ui`, not a project of its own as in Outreach.
+3. **The design system is a project of its own,** `Crawlstone.Ui` with `Crawlstone.Ui.Tests`, as in Outreach. The rest is
+   one host.
 4. **Schema changes are applied on startup** in every environment.
 5. **Closed by default.** Every endpoint needs a key or the required group unless it is opened by name.
 6. **A session lasts 12 hours and doesn't slide.** The groups are read at sign-in alone, so someone removed from the

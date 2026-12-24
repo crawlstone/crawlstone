@@ -61,9 +61,9 @@ Crawlstone contains or changes these works of others:
 | What | License | Where |
 |---|---|---|
 | Public Suffix List, publicsuffix.org, unchanged | MPL 2.0 | `src/Crawlstone/Infrastructure/Urls/Suffixes/public_suffix_list.dat`, which is its source |
-| Lucide icons, some of them from Feather | ISC, MIT | `src/Crawlstone/wwwroot/licenses/lucide-ISC.txt` |
-| Space Grotesk | OFL 1.1 | `src/Crawlstone/wwwroot/fonts/OFL-space-grotesk.txt` |
-| JetBrains Mono | OFL 1.1 | `src/Crawlstone/wwwroot/fonts/OFL-jetbrains-mono.txt` |
+| Lucide icons, some of them from Feather | ISC, MIT | `src/Crawlstone.Ui/wwwroot/licenses/lucide-ISC.txt` |
+| Space Grotesk | OFL 1.1 | `src/Crawlstone.Ui/wwwroot/fonts/OFL-space-grotesk.txt` |
+| JetBrains Mono | OFL 1.1 | `src/Crawlstone.Ui/wwwroot/fonts/OFL-jetbrains-mono.txt` |
 | Docker's seccomp profile from moby/profiles, with two rules added | Apache 2.0 | `deploy/chrome/seccomp.json` |
 
 The NuGet packages it runs with, those they bring along included:

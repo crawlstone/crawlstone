@@ -22,7 +22,7 @@ These rules apply to every page and component you build. A separate reviewer wit
 
 - Neutral scale: stone, the greys of Ember's shell. `tokens.css` has all steps.
 - Green, blue and red stand for states alone. Links are neutral.
-- **Logo:** Ember, the stone spider, alone or above the lettering (`Logo`, files in `src/Crawlstone/wwwroot/brand/`). It is pixel art: show it at whole multiples of its grid only, icons at 16, 32 or 64 px.
+- **Logo:** Ember, the stone spider, alone or above the lettering (`Logo`, files in `src/Crawlstone.Ui/wwwroot/brand/`). It is pixel art: show it at whole multiples of its grid only, icons at 16, 32 or 64 px.
 - Typeface: Space Grotesk (400 to 700), self-hosted woff2. Numbers in tables use tabular figures. Code uses JetBrains Mono.
 - Destructive actions use a neutral button plus a confirmation dialog that names the effect. Red goes only on the small icon or the confirm button's border. Never use a filled red button.
 - Light and dark themes are built from the same semantic tokens.

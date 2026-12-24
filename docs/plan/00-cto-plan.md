@@ -55,7 +55,7 @@ wins.
 | Jobs | `Features/Jobs` | crawl and batch jobs, the page queue, map, webhooks |
 | Compat | `Features/Compat` | Firecrawl v2 shapes and routes. Maps, never decides. |
 | Activity | `Features/Activity` | request log, retention |
-| Ui, Shell | `Components/Ui`, `Components/Shell` | design system, layout, navigation, theme (from bootstrap) |
+| Ui, Shell | `src/Crawlstone.Ui`, `Components/Shell` | design system, layout, navigation, theme (from bootstrap) |
 
 **Dependencies point one way:** Compat → (Scraping, Searching, Jobs) → (Fetching, Content, Extraction) → (Proxies,
 Settings). A lower feature never names a higher one. A convention test holds this.

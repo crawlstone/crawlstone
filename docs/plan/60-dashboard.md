@@ -20,8 +20,8 @@ dashboard is never a reference. Sources for porting: `research/stack.md` §2.
 - **Exists from bootstrap** (`docs/bootstrap.md`, Components): tokens, fonts, Button, IconButton, Icon, Spinner,
   Skeleton, StatusDot, Logo, Input, FormField, Dialog, Sheet, Toast, Tooltip, DataTable, EmptyState, Sidebar, the
   shell with theme and sign-out, access documents, placeholders per page. This slice completes and hardens it.
-- **Location:** `src/Crawlstone/Components/Ui/<Group>`, namespace equals folder, assets in
-  `src/Crawlstone/wwwroot/{css,fonts,js}`. A feature's pages live in `Features/<Feature>/Pages/`.
+- **Location:** `src/Crawlstone.Ui/<Group>/<Family>`, namespace equals folder, assets in
+  `src/Crawlstone.Ui/wwwroot/{css,fonts,js}`. A feature's pages live in `Features/<Feature>/Pages/`.
 - **Port from Outreach** (`/home/user/outreach/src/Outreach.Ui`, the owner's own code), in the order of
   `research/stack.md` §2.1. Still needed: Textarea, Select, Checkbox, Switch, RadioGroup, Popover, DropdownMenu,
   CommandPalette, Combobox, Tabs, Breadcrumbs, CodeBlock, RelativeTime, Kbd, Progress. Not ported: FileTree,

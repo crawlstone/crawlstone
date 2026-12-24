@@ -16,7 +16,7 @@ dig for something, add it here.
 | Write production C# | skill `csharp-code-structure` |
 | Write or change tests | skills `event-sourced-dotnet-integration-tests`, `csharp-test-formatting`, `test-data-catalog` |
 | Test a page or component | skill `blazor-bunit-page-tests` |
-| Build anything a person sees | `docs/ui-rules.md`, then `src/Crawlstone/Components/Ui/` |
+| Build anything a person sees | `docs/ui-rules.md`, then `src/Crawlstone.Ui/` and its `CLAUDE.md` |
 | Commit | skill `git-commit` |
 
 The skills come from the `maxi10022` marketplace in `.claude/settings.json`. Where a session didn't install them, read
@@ -51,7 +51,7 @@ dotnet format Crawlstone.slnx --verify-no-changes
 
 - Warnings are errors. All three pass before a commit.
 - One class: `src/Crawlstone.Tests/bin/Debug/net11.0/Crawlstone.Tests -class 'Crawlstone.Tests.Features.Status.*'` after
-  a build (xUnit's own filters, `-method` for a method).
+  a build (xUnit's own filters, `-method` for a method). Components: the same with `Crawlstone.Ui.Tests`.
 - Host tests need the Docker daemon. `scripts/dev-services.sh` starts it, with Postgres and SearXNG for the app. A
   session started in this folder runs it in the background (log: `.context/dev-services.log`); in any other session
   run it yourself.
@@ -62,10 +62,11 @@ dotnet format Crawlstone.slnx --verify-no-changes
 src/Crawlstone/Program.cs          calls AddFeatures() (Features/FeatureRegistration.cs), at most 15 lines
 src/Crawlstone/Features/<Feature>/ a vertical slice: endpoints, messages, events, documents, its pages, its Add<Feature>()
 src/Crawlstone/Infrastructure/     what all features share, a folder per concern
-src/Crawlstone/Components/Ui/      the design system, no app logic
 src/Crawlstone/Components/Shell/   the dashboard's frame: layout, navigation, theme
-src/Crawlstone/wwwroot/css/        tokens.css holds the only raw colors and sizes
+src/Crawlstone.Ui/                 the design system, no app logic: <Group>/<Family>/, scripts, fonts, global styles
+src/Crawlstone.Ui/wwwroot/css/     tokens.css holds the only raw colors and sizes
 src/Crawlstone.Tests/              mirrors src/Crawlstone; Testing/ and Support/ folders hold what tests share
+src/Crawlstone.Ui.Tests/           mirrors src/Crawlstone.Ui; its Testing/ has the test bases and data of both projects
 deploy/, scripts/                  container settings, scripts
 ```
 
@@ -99,7 +100,7 @@ one line in `Features/FeatureRegistration.cs`. It registers its own Marten types
 - **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant, validated
   on start. A new one also gets its line in `.env.example`.
 - **UI.** Semantic tokens only, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
-  `Components/Ui/Foundations/icons.txt` and run `scripts/generate_icons.py` (`--help` says how). Look in
+  `src/Crawlstone.Ui/Foundations/Icons/icons.txt` and run `scripts/generate_icons.py` (`--help` says how). Look in
   Maxi10022/outreach before you write a base component: `docs/bootstrap.md` lists those not ported yet.
 - **Tests.** Names read `Given_<state>_<outcome>`. Data comes from the catalog (`Data`), waits from `Timeouts`, the
   token from `Ct`. Every endpoint has an Alba test and every page state a bUnit test. Never skip or weaken a test.
@@ -120,7 +121,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 
 | You change | Read |
 |---|---|
-| a page or a component, wherever it is | `src/Crawlstone/Components/CLAUDE.md` |
+| a page or a component, wherever it is | `src/Crawlstone/Components/CLAUDE.md`, for the design system `src/Crawlstone.Ui/CLAUDE.md` |
 | the host, Marten documents and indexes, audit entries | `src/Crawlstone/Infrastructure/CLAUDE.md` |
 | fetching, Chrome, actions | `src/Crawlstone/Features/Fetching/CLAUDE.md` |
 | proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone/Features/Proxies/CLAUDE.md` |
