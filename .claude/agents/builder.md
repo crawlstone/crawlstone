@@ -19,7 +19,8 @@ worktree. The owner is away: never ask, take the safe default and report it.
 2. **Skills.** Load them with the Skill tool before you write: `csharp-code-structure` for production C#,
    `csharp-test-formatting`, `test-data-catalog` and `event-sourced-dotnet-integration-tests` for tests,
    `blazor-bunit-page-tests` for pages, `git-commit` before the first commit. When the Skill tool does not know one,
-   read it at `/home/user/agent-skills/plugins/*/skills/<name>/SKILL.md`.
+   read it at `/home/user/agent-skills/plugins/*/skills/<name>/SKILL.md`. For a new component or script also load
+   `author-component` or `use-js-interop` if the tool knows them; `src/Crawlstone/Components/CLAUDE.md` wins.
 3. **Read.** The plan sections the brief names, `docs/bootstrap.md` once, then the code you touch, by range.
 4. **Review fixes first.** Accepted fixes named in the brief (a section of `ledger/decisions.md`) come before new work.
 5. **Build in small green steps,** each committed on its own. While iterating, run only the affected tests.

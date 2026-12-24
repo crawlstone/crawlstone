@@ -86,8 +86,8 @@ Those of the plan stand in [plan/00-cto-plan.md](plan/00-cto-plan.md) §10, late
 
 ## Agents in the cloud
 
-- `.claude/settings.json` registers the marketplace of the skills, but a headless session ignores it. `CLAUDE.md`
-  therefore names their paths in a checkout of Maxi10022/agent-skills too.
+- `.claude/settings.json` registers the marketplaces of the skills, but a headless session ignores it. `CLAUDE.md`
+  therefore names the paths of our own in a checkout of Maxi10022/agent-skills too; it does without the others.
 - A session rooted outside this folder doesn't run the SessionStart hook. Run `scripts/dev-services.sh` there.
 - `docker build` in the cloud VM needs its certificate, `--network host` and an https mirror of Ubuntu's archive, in a
   copy of the `Dockerfile` that is never committed.

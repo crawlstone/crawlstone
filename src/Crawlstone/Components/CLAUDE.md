@@ -70,3 +70,13 @@
   `browser.js` or `focus.js`: a change of them runs `tools/qa/f34.js` against the running app.
 - A page that changes its own route (`/settings` to its first section) tells `HeadingFocus.StaysFor` first, or the
   heading takes the focus from whoever is busy there.
+
+## Where the `dotnet-blazor` skills don't fit
+
+- Nothing is prerendered (`App.razor.cs`): `support-prerendering` and `[PersistentState]` have no use here.
+- No `async void` handler for an outside event, which `author-component` recommends: a throw on a dead circuit would end
+  the process. Hand the work to `LiveFeed` or `LiveRefresh`, which watch it.
+- `Task.Delay` and timers take the injected `TimeProvider`; the overloads without it don't build.
+- Forms are our `Form` and `FormField`, not `EditForm`; components are our own, never Syncfusion or Ignite UI.
+- Accessibility is required (`docs/ui-rules.md`), not the "gold-plating" `author-component` calls it.
+- Sign-in is Authentik (`configure-auth` assumes ASP.NET Core Identity), and data comes from Marten, not a `DbContext`.

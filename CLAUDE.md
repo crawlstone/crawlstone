@@ -23,6 +23,16 @@ The skills come from the `maxi10022` marketplace in `.claude/settings.json`. Whe
 them from a checkout of Maxi10022/agent-skills (`plugins/<plugin>/skills/<name>/SKILL.md`). They are mandatory where
 they apply. This file wins on conflict; name the conflict in your report.
 
+Other people's skills, from the other marketplaces there, help where ours are silent. They are optional, and lose to
+this file, `docs/` and our own skills:
+
+| Plugin | Use | Mind |
+|---|---|---|
+| `dotnet-blazor` | `author-component`, `use-js-interop` | what it gets wrong for us: end of `src/Crawlstone/Components/CLAUDE.md` |
+| `sharp-edges` | code on a trust boundary: fetching, proxies, keys, sign-in, webhooks | read its C# and auth references only |
+| `differential-review` | a security review of a range, when asked for one | its report goes to `.context/`, never into a commit |
+| `dotnet-skills` | `opentelemetry-net-instrumentation`, `csharp-concurrency-patterns`, `ilspy-decompile` | not its C# style, Testcontainers, EF Core, Akka or Aspire skills; `dotnet-slopwatch` needs a tool we don't have |
+
 ## Rules
 
 - **Verify, then say so.** A report names the commands you ran and their results. Unrun code is never called working.

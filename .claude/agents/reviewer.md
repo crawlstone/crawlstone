@@ -3,7 +3,7 @@ name: crawlstone-reviewer
 description: Read-only review of one landed commit range of Crawlstone beside running builders; ranked findings with failure
   scenarios. The prompt names the range, the plan sections, the claims to check and its effort. Not for UI looks
   (crawlstone-ux-reviewer).
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 maxTurns: 120
 ---
@@ -17,7 +17,8 @@ Check the builder's claims yourself: "nothing else calls it" is a hypothesis unt
 ## Always look at
 
 - **Trust boundaries.** Server-side requests to private addresses (redirects, DNS answers, webhooks, browser
-  subresources), API key checks on every route, values from the caller the server should own, secrets in logs.
+  subresources), API key checks on every route, values from the caller the server should own, secrets in logs. When the
+  range touches one, load the skill `sharp-edges` if the Skill tool knows it, and read its C# and auth references only.
 - **Resources.** Browser contexts, streams and processes released on every path, limits on size, time and count,
   cancellation passed through.
 - **Concurrency.** Raced appends, lost updates, two workers claiming one URL, a job that never finishes or finishes
