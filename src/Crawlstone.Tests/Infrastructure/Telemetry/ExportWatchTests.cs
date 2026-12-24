@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Telemetry;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Tests.Infrastructure.Hosting.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.Extensions.Time.Testing;

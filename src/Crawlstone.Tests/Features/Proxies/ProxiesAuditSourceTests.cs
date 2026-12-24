@@ -1,4 +1,4 @@
-using Crawlstone.Features.Audit;
+using Crawlstone.Engine.Features.Audit;
 using Crawlstone.Tests.Features.Proxies.Support;
 
 namespace Crawlstone.Tests.Features.Proxies;

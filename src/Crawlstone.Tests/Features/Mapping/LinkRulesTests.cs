@@ -1,4 +1,4 @@
-using Crawlstone.Features.Mapping;
+using Crawlstone.Engine.Features.Mapping;
 
 namespace Crawlstone.Tests.Features.Mapping;
 

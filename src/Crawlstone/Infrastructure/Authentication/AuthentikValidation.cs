@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Infrastructure.Authentication;

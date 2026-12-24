@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Crawlstone.Features.Extraction;
-using Crawlstone.Features.Extraction.Models;
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features.Extraction;
+using Crawlstone.Engine.Features.Extraction.Models;
+using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Tests.Testing.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 

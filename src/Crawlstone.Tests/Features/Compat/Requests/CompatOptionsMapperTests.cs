@@ -1,6 +1,6 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Compat.Support;
 
 namespace Crawlstone.Tests.Features.Compat.Requests;

@@ -1,5 +1,5 @@
-using Crawlstone.Features.Fetching.Browsing;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching.Browsing;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Tests.Features.Fetching.Support;
 

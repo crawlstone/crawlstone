@@ -1,4 +1,4 @@
-using Crawlstone.Features.Extraction.Models;
+using Crawlstone.Engine.Features.Extraction.Models;
 using Crawlstone.Tests.Features.Extraction.Support;
 using Microsoft.Extensions.Time.Testing;
 

@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Running;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Microsoft.Extensions.DependencyInjection;
 

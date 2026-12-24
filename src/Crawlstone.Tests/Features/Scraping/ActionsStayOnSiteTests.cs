@@ -1,7 +1,7 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Browsing;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Features.Scraping.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;

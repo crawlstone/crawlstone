@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Compat.Support;
 
 namespace Crawlstone.Tests.Features.Compat.Requests;

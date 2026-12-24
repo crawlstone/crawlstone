@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Compat.Support;
 using Crawlstone.Tests.Features.Jobs.Support;
 

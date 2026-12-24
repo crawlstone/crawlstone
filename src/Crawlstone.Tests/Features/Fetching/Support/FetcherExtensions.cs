@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Features.Fetching.Support;

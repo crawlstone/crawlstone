@@ -1,4 +1,4 @@
-using Crawlstone.Features.Scraping.Requests;
+using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Tests.Features.Scraping.Requests;
 

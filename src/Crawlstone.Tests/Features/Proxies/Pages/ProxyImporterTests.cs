@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
-using Crawlstone.Features.Proxies.Importing;
+using Crawlstone.Engine.Features.Proxies.Importing;
 using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
 using Microsoft.JSInterop;

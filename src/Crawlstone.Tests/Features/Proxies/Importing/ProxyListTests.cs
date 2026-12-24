@@ -1,6 +1,6 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Importing;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Importing;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Tests.Features.Proxies.Importing;
 

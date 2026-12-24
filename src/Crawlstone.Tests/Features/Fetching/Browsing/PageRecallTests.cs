@@ -1,6 +1,6 @@
 using System.Reflection;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.Playwright;

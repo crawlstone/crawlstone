@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // Decides who signs people in: the fake admin only in Development, with its switch on and no Authentik settings

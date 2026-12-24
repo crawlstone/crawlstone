@@ -1,6 +1,6 @@
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Assertions;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Security;
 using Crawlstone.Tests.Testing.Site;

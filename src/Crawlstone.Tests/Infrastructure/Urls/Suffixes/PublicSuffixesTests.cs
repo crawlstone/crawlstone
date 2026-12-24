@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Urls.Suffixes;
+using Crawlstone.Engine.Infrastructure.Urls.Suffixes;
 
 namespace Crawlstone.Tests.Infrastructure.Urls.Suffixes;
 

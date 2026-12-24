@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.ApiKeys;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.ApiKeys;
+using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Microsoft.Extensions.DependencyInjection;
 

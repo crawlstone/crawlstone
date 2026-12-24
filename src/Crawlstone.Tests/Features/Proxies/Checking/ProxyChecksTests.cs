@@ -1,8 +1,8 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Importing;
-using Crawlstone.Features.Proxies.Selection;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Importing;
+using Crawlstone.Engine.Features.Proxies.Selection;
 using Crawlstone.Tests.Features.Proxies.Checking.Support;
 using Crawlstone.Tests.Features.Proxies.Support;
 using Marten;

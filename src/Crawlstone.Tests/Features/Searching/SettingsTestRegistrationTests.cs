@@ -1,5 +1,5 @@
-using Crawlstone.Features.Settings;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Searching.Support;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Health;
+using Crawlstone.Engine.Infrastructure.Health;
 
 namespace Crawlstone.Tests.Infrastructure.Health;
 

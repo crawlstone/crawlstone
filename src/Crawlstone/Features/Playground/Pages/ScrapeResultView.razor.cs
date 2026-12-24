@@ -1,6 +1,7 @@
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Features.Playground.Results;
-using Crawlstone.Features.Scraping;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Features.Playground.Pages;

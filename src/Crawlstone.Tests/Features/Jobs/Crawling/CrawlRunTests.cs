@@ -1,10 +1,10 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Crawling;
-using Crawlstone.Features.Jobs.Events;
-using Crawlstone.Features.Jobs.Running;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Crawling;
+using Crawlstone.Engine.Features.Jobs.Events;
+using Crawlstone.Engine.Features.Jobs.Running;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Microsoft.Extensions.DependencyInjection;
 

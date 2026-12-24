@@ -1,5 +1,5 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
 

@@ -1,5 +1,5 @@
-using Crawlstone.Features.Settings;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Proxies.Support;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Npgsql;

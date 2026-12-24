@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Crawlstone.Features.Searching;
+using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Tests.Features.Searching;
 

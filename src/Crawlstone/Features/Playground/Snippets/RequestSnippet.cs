@@ -1,6 +1,7 @@
 using System.Globalization;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Features.Searching;
+using Crawlstone.Engine.Features;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Features.Playground.Snippets;
 

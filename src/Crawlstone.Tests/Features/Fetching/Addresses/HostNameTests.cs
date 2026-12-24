@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching.Addresses;
+using Crawlstone.Engine.Features.Fetching.Addresses;
 
 namespace Crawlstone.Tests.Features.Fetching.Addresses;
 

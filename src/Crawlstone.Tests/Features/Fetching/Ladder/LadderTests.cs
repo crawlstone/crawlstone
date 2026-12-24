@@ -1,8 +1,8 @@
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Ladder;
-using Crawlstone.Features.Proxies.Selection;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Ladder;
+using Crawlstone.Engine.Features.Proxies.Selection;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Assertions;
 using Crawlstone.Tests.Testing.Site;

@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
-using Crawlstone.Features.Searching;
-using Crawlstone.Features.Searching.Providers;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Features.Searching.Providers;
 using Crawlstone.Tests.Features.Searching.Support;
 
 namespace Crawlstone.Tests.Features.Searching.Pipeline;

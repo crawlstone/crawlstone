@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Urls;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Tests.Infrastructure.Urls.Support;
 
 namespace Crawlstone.Tests.Infrastructure.Urls;

@@ -1,5 +1,5 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs.Running;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Tests.Features.Jobs.Support;
 
 namespace Crawlstone.Tests.Features.Jobs.Running;

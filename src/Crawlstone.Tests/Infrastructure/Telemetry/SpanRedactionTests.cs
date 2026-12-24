@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Crawlstone.Infrastructure.Telemetry;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 
 namespace Crawlstone.Tests.Infrastructure.Telemetry;
 

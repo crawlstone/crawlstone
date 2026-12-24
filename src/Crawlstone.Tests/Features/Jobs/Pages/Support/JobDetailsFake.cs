@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Views;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Views;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages.Support;
 

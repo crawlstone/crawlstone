@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authorization;
+
 namespace Crawlstone.Infrastructure.Authorization;
 
 // The sign-in's own routes, which answer without a session

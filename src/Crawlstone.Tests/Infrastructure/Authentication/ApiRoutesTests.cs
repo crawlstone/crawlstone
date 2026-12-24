@@ -1,5 +1,5 @@
-using Crawlstone.Infrastructure.Authentication;
-using Crawlstone.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Infrastructure.Http;
 using Microsoft.AspNetCore.Http;
 
 namespace Crawlstone.Tests.Infrastructure.Authentication;

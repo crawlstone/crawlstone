@@ -1,6 +1,6 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Views;
-using Crawlstone.Features.Jobs.Webhooks;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Views;
+using Crawlstone.Engine.Features.Jobs.Webhooks;
 
 namespace Crawlstone.Tests.Features.Jobs.Views;
 

@@ -92,11 +92,11 @@
             ? $"{row.Event.Label} {page.PathAndQuery}"
             : row.Event.Label;
 
-    private static Tone ToneOf(Webhooks.WebhookDeliveryState state) =>
+    private static Tone ToneOf(WebhookDeliveryState state) =>
         state switch
         {
-            Webhooks.WebhookDeliveryState.Delivered => Tone.Success,
-            Webhooks.WebhookDeliveryState.GivenUp => Tone.Danger,
+            WebhookDeliveryState.Delivered => Tone.Success,
+            WebhookDeliveryState.GivenUp => Tone.Danger,
             _ => Tone.Neutral
         };
 }

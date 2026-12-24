@@ -6,12 +6,16 @@ namespace Crawlstone.Tests.Conventions.Support;
 // Which feature may name which (docs/plan/00-cto-plan.md §3), each violation as "<file>:<line>: <what to do>"
 public static partial class FeatureLayers
 {
-    private const string Features = "src/Crawlstone/Features/";
-
-    private const string Infrastructure = "src/Crawlstone/Infrastructure/";
-
     // Its imports reach the pages of every feature
-    private const string SharedImports = $"{Features}_Imports.razor";
+    private const string SharedImports = "src/Crawlstone/Features/_Imports.razor";
+
+    private static readonly string[] Features = ["src/Crawlstone.Engine/Features/", "src/Crawlstone/Features/"];
+
+    private static readonly string[] Infrastructure =
+    [
+        "src/Crawlstone.Engine/Infrastructure/",
+        "src/Crawlstone/Infrastructure/"
+    ];
 
     // From the bottom up: a feature names those of the lines below its own
     private static readonly string[][] Layers =
@@ -31,8 +35,10 @@ public static partial class FeatureLayers
 
     public static IReadOnlyList<string> Folders { get; } =
     [
-        .. Directory.EnumerateDirectories(Path.Combine(TestSources.RepositoryDirectory, Features))
+        .. Features
+            .SelectMany(root => Directory.EnumerateDirectories(Path.Combine(TestSources.RepositoryDirectory, root)))
             .Select(folder => Path.GetFileName(folder)!)
+            .Distinct()
             .Order()
     ];
 
@@ -48,14 +54,14 @@ public static partial class FeatureLayers
     private static IEnumerable<string> NamesIn(string file, string code) =>
         FeatureName()
             .Matches(code)
-            .Concat(ShortName().Matches(code).Where(_ => file.StartsWith(Features)))
+            .Concat(ShortName().Matches(code).Where(_ => RootOf(file, Features) is not null))
             .Select(match => match.Groups["name"].Value)
             .Where(Known.Contains)
             .Distinct();
 
     private static bool MayName(string file, string named)
     {
-        if (file.StartsWith(Infrastructure) || file == SharedImports) return false;
+        if (RootOf(file, Infrastructure) is not null || file == SharedImports) return false;
         if (OwnerOf(file) is not { } owner || owner == named) return true;
 
         return LayerOf(named) < LayerOf(owner);
@@ -67,21 +73,23 @@ public static partial class FeatureLayers
             : HintForCode(file, named);
 
     private static string HintForCode(string file, string named) =>
-        file.StartsWith(Infrastructure)
+        RootOf(file, Infrastructure) is not null
             ? $"Infrastructure names no feature: give {named} an interface here to implement"
             : $"{OwnerOf(file)} may not name {named}: put a contract into {OwnerOf(file)} that {named} fulfils";
 
     // Null for what composes the features: their registration, the shell and the program
     private static string? OwnerOf(string file)
     {
-        if (!file.StartsWith(Features)) return null;
+        if (RootOf(file, Features) is not { } root) return null;
 
-        var parts = file[Features.Length..].Split('/');
+        var parts = file[root.Length..].Split('/');
 
         return parts.Length > 1
             ? parts[0]
             : null;
     }
+
+    private static string? RootOf(string file, string[] roots) => roots.FirstOrDefault(file.StartsWith);
 
     private static int LayerOf(string feature) => Array.FindIndex(Layers, layer => layer.Contains(feature));
 

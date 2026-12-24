@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Mapping;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Mapping;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;

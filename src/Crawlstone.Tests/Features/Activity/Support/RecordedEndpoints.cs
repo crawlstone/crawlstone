@@ -1,8 +1,8 @@
 using System.Security.Claims;
-using Crawlstone.Features.Activity;
-using Crawlstone.Infrastructure.Authentication;
-using Crawlstone.Infrastructure.Authorization;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Infrastructure.Authorization;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Testing.Http;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;

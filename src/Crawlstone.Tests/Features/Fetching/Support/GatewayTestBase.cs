@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Gateway;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Gateway;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crawlstone.Tests.Features.Fetching.Support;

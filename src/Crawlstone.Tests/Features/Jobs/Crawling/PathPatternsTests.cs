@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Crawling;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Crawling;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Features.Jobs.Crawling;

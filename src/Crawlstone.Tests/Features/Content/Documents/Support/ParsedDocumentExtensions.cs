@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Crawlstone.Features.Content;
-using Crawlstone.Features.Content.Documents;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Features.Content.Documents;
 using Crawlstone.Tests.Features.Content.Support;
 
 namespace Crawlstone.Tests.Features.Content.Documents.Support;

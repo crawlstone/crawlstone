@@ -1,4 +1,4 @@
-using Crawlstone.Features.Mapping.Discovery;
+using Crawlstone.Engine.Features.Mapping.Discovery;
 using Crawlstone.Tests.Features.Mapping.Support;
 using Marten;
 using Npgsql;

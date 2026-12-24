@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Compat.Requests;
-using Crawlstone.Features.Mapping;
+using Crawlstone.Engine.Features.Compat.Requests;
+using Crawlstone.Engine.Features.Mapping;
 
 namespace Crawlstone.Tests.Features.Compat.Requests;
 

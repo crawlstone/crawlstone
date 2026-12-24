@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // Those of the dashboard, beside the API's own in AuthenticationSchemes

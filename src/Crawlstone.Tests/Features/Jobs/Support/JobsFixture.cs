@@ -1,10 +1,10 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Addresses;
-using Crawlstone.Features.Fetching.Browsing;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Hosting;
-using Crawlstone.Infrastructure.Persistence;
-using Crawlstone.Infrastructure.Telemetry;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Addresses;
+using Crawlstone.Engine.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Tests.Features.Settings.Support;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Site;

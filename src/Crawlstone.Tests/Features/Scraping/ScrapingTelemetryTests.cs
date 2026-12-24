@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Features.Scraping.Support;
 using Crawlstone.Tests.Testing.Site;
 

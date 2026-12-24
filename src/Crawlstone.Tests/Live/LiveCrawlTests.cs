@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Infrastructure.Live;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Live.Support;
 using Microsoft.Extensions.DependencyInjection;

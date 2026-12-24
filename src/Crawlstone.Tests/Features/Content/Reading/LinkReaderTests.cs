@@ -1,6 +1,6 @@
-using Crawlstone.Features.Content;
-using Crawlstone.Features.Content.Dom;
-using Crawlstone.Features.Content.Reading;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Features.Content.Dom;
+using Crawlstone.Engine.Features.Content.Reading;
 
 namespace Crawlstone.Tests.Features.Content.Reading;
 

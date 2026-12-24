@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Crawlstone.Features.Activity;
-using Crawlstone.Features.Compat;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Features.Compat;
 using Crawlstone.Tests.Features.Activity.Support;
 using Crawlstone.Tests.Features.Compat.Support;
 using Crawlstone.Tests.Features.Scraping.Support;

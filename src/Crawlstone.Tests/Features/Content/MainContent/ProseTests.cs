@@ -1,6 +1,6 @@
 using AngleSharp.Dom;
-using Crawlstone.Features.Content.Dom;
-using Crawlstone.Features.Content.MainContent;
+using Crawlstone.Engine.Features.Content.Dom;
+using Crawlstone.Engine.Features.Content.MainContent;
 
 namespace Crawlstone.Tests.Features.Content.MainContent;
 

@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Callers;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Infrastructure.Telemetry.Support;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Assertions;

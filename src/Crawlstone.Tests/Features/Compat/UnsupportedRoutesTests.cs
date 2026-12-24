@@ -1,4 +1,4 @@
-using Crawlstone.Features.Compat;
+using Crawlstone.Engine.Features.Compat;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Compat.Support;
 using Crawlstone.Tests.Features.Scraping.Support;

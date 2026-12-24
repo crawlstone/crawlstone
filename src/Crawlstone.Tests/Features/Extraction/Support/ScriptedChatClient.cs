@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Crawlstone.Features.Extraction.Models;
+using Crawlstone.Engine.Features.Extraction.Models;
 using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Tests.Features.Extraction.Support;

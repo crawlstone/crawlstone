@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Crawlstone.Features.ApiKeys;
-using Crawlstone.Features.Compat;
+using Crawlstone.Engine.Features.ApiKeys;
+using Crawlstone.Engine.Features.Compat;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Scraping.Support;
 

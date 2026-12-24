@@ -1,8 +1,11 @@
 using System.Globalization;
-using Crawlstone.Features.Proxies.Checking;
-using Crawlstone.Infrastructure.Authentication;
-using Crawlstone.Infrastructure.Errors;
-using Crawlstone.Infrastructure.Live;
+using Crawlstone.Engine.Features;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
+using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Ui.Forms.Filters;
 using Crawlstone.Ui.Foundations.Icons;
 using Crawlstone.Ui.Overlays.Menus;
@@ -312,7 +315,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
         if (_removing?.Proxy.Id == state.Proxy.Id) _removing = null;
     }
 
-    private async Task ChangeAsync(string failure, Func<Infrastructure.Callers.Caller, Task> change)
+    private async Task ChangeAsync(string failure, Func<Caller, Task> change)
     {
         try
         {

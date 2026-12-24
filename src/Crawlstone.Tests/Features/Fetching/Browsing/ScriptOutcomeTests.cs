@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Fetching.Browsing;
 
 namespace Crawlstone.Tests.Features.Fetching.Browsing;
 

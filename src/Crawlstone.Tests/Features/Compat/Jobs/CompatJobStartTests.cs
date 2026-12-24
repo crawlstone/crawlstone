@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Requests;
-using Crawlstone.Features.Mapping;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Requests;
+using Crawlstone.Engine.Features.Mapping;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Features.Compat.Support;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Crawlstone.Tests.Infrastructure.Errors.Support;

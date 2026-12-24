@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Pages;

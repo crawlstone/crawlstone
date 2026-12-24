@@ -1,5 +1,5 @@
-using Crawlstone.Features.Mapping;
-using Crawlstone.Features.Mapping.Ranking;
+using Crawlstone.Engine.Features.Mapping;
+using Crawlstone.Engine.Features.Mapping.Ranking;
 
 namespace Crawlstone.Tests.Features.Mapping.Ranking;
 

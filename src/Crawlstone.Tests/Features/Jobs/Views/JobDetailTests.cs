@@ -1,13 +1,13 @@
 using System.Text.Json;
-using Crawlstone.Features.Content;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Views;
-using Crawlstone.Features.Jobs.Webhooks;
-using Crawlstone.Infrastructure.Callers;
-using Crawlstone.Infrastructure.Persistence;
-using Marten;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Views;
+using Crawlstone.Engine.Features.Jobs.Webhooks;
+using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Tests.Features.Jobs.Support;
+using Marten;
 
 namespace Crawlstone.Tests.Features.Jobs.Views;
 
@@ -61,7 +61,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         var id = await EndedBatchAsync(NewSite(), 2);
         await using (var session = NewSession())
         {
-            var stored = await session.LoadAsync<Crawlstone.Features.Jobs.Job>(id, Ct);
+            var stored = await session.LoadAsync<Crawlstone.Engine.Features.Jobs.Job>(id, Ct);
             session.Store(stored! with { WithoutActions = 1 });
             await session.SaveChangesAsync(Ct);
         }
@@ -347,7 +347,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Arrange
         var site = NewSite();
         var request = Batch(site.Urls(2));
-        var scrape = new Crawlstone.Features.Scraping.ScrapeOptions
+        var scrape = new Crawlstone.Engine.Features.Scraping.ScrapeOptions
         {
             Request = new RequestOptions
             {

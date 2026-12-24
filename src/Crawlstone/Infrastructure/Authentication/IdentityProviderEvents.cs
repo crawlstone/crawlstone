@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
-using Crawlstone.Features.Mapping.Sitemaps;
+using Crawlstone.Engine.Features.Mapping.Sitemaps;
 
 namespace Crawlstone.Tests.Features.Mapping.Sitemaps;
 

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
 

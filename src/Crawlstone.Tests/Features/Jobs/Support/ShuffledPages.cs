@@ -1,4 +1,4 @@
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Tests.Features.Jobs.Support;
 

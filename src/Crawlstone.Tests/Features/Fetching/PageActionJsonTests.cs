@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Infrastructure.Json;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Tests.Features.Fetching;
 

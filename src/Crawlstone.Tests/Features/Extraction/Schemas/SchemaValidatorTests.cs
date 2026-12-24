@@ -1,5 +1,5 @@
-using Crawlstone.Features.Extraction.Schemas;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Extraction.Schemas;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Extraction.Support;
 
 namespace Crawlstone.Tests.Features.Extraction.Schemas;

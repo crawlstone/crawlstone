@@ -1,6 +1,6 @@
 using System.Threading.Channels;
-using Crawlstone.Features.Activity;
-using Crawlstone.Infrastructure.Live;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Infrastructure.Live;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 

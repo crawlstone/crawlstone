@@ -1,8 +1,8 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Selection;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Selection;
+using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;

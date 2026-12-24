@@ -1,5 +1,5 @@
-using Crawlstone.Features.Activity;
-using Crawlstone.Features.Mapping;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Tests.Features.Activity.Support;
 using Crawlstone.Tests.Features.Mapping.Support;
 using Crawlstone.Tests.Testing.Site;

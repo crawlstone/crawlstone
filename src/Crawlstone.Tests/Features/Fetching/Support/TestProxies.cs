@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Proxies.Selection;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Proxies.Selection;
 
 namespace Crawlstone.Tests.Features.Fetching.Support;
 

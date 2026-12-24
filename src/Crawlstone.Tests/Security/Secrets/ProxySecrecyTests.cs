@@ -1,5 +1,5 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Site;
 

@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // The id token claims Crawlstone reads, under their own names (no inbound mapping)

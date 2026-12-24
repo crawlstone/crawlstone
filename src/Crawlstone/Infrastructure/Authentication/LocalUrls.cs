@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // Where a sign-in may send the browser back to: a path on this host, never one a browser reads as another host

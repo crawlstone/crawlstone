@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Activity;
-using Crawlstone.Features.Searching;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Tests.Features.Activity.Support;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Searching.Support;

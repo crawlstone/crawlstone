@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Features.Fetching;

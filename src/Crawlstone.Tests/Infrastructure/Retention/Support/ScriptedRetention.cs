@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Retention;
+using Crawlstone.Engine.Infrastructure.Retention;
 
 namespace Crawlstone.Tests.Infrastructure.Retention.Support;
 

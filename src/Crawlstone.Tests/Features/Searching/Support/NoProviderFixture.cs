@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Crawlstone.Tests.Features.Searching.Support;

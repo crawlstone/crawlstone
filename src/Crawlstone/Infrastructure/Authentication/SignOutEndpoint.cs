@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 

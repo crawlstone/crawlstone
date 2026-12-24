@@ -1,5 +1,5 @@
-using Crawlstone.Infrastructure.Hosting;
-using Crawlstone.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Tests.Infrastructure.Hosting.Support;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;

@@ -1,10 +1,10 @@
 using AngleSharp.Dom;
 using Crawlstone.Components.Secrets;
-using Crawlstone.Features.Searching;
-using Crawlstone.Features.Settings;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Features.Settings.Pages;
-using Crawlstone.Infrastructure.Callers;
-using Crawlstone.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Settings.Support;
 using Crawlstone.Ui.Foundations.Buttons;
 using Crawlstone.Ui.Overlays.Toasts;

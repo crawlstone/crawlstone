@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // The Authentik application that signs people in to the dashboard

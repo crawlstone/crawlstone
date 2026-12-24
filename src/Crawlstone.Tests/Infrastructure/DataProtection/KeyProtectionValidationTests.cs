@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.DataProtection;
+using Crawlstone.Engine.Infrastructure.DataProtection;
 using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;

@@ -1,7 +1,7 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
-using Crawlstone.Features.Proxies.Importing;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies.Importing;
+using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages.Support;
 

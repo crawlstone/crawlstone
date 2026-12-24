@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Searching;
-using Crawlstone.Infrastructure.Json;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Tests.Features.Searching;
 

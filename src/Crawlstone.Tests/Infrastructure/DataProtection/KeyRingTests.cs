@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.DataProtection;
+using Crawlstone.Engine.Infrastructure.DataProtection;
 using Crawlstone.Tests.Infrastructure.Authentication.Support;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;

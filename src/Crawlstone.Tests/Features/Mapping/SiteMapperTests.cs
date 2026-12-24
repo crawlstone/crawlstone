@@ -1,8 +1,8 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Mapping;
-using Crawlstone.Features.Mapping.Discovery;
-using Crawlstone.Features.Scraping.Caching;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Mapping;
+using Crawlstone.Engine.Features.Mapping.Discovery;
+using Crawlstone.Engine.Features.Scraping.Caching;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Mapping.Support;
 using Crawlstone.Tests.Testing.Assertions;
 using Crawlstone.Tests.Testing.Site;

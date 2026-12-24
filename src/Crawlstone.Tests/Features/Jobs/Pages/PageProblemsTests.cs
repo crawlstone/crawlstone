@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs.Views;
-using Crawlstone.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Views;
 using Crawlstone.Features.Jobs.Pages;
 using Crawlstone.Ui.Primitives;
 

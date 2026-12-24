@@ -1,4 +1,4 @@
-using Crawlstone.Features.Extraction.Prompts;
+using Crawlstone.Engine.Features.Extraction.Prompts;
 
 namespace Crawlstone.Tests.Features.Extraction.Prompts;
 

@@ -8,15 +8,16 @@ public class FeatureRegistrationTests : UnitTestBase
     public void Every_Feature_Folder_Is_Registered_By_The_Engine_Or_The_Dashboard()
     {
         // Arrange
-        var project = Path.Combine(TestSources.RepositoryDirectory, "src", "Crawlstone");
-        var features = Path.Combine(project, "Features");
-        var registrations = File.ReadAllText(Path.Combine(features, "FeatureRegistration.cs"))
-            + File.ReadAllText(Path.Combine(project, "DashboardRegistration.cs"));
+        var engine = Path.Combine(TestSources.RepositoryDirectory, "src", "Crawlstone.Engine");
+        var host = Path.Combine(TestSources.RepositoryDirectory, "src", "Crawlstone");
+        var registrations = File.ReadAllText(Path.Combine(engine, "Features", "FeatureRegistration.cs"))
+            + File.ReadAllText(Path.Combine(host, "DashboardRegistration.cs"));
 
         // Act
-        var missing = Directory
-            .EnumerateDirectories(features)
+        var missing = new[] { engine, host }
+            .SelectMany(project => Directory.EnumerateDirectories(Path.Combine(project, "Features")))
             .Select(folder => Path.GetFileName(folder))
+            .Distinct()
             .Where(feature => !registrations.Contains($".Add{feature}()"))
             .ToList();
 

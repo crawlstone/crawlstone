@@ -1,5 +1,5 @@
-using Crawlstone.Features.Searching;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Tests.Features.Playground.Support;
 

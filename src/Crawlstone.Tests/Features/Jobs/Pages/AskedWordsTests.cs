@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Crawlstone.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Features.Jobs.Pages;
-using Crawlstone.Infrastructure.Json;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages;
 

@@ -1,5 +1,5 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Tests.Features.Scraping;
 

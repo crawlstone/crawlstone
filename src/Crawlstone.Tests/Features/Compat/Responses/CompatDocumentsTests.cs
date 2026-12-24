@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Crawlstone.Features.Compat.Responses;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Scraping;
+using Crawlstone.Engine.Features.Compat.Responses;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Tests.Features.Compat.Support;
 
 namespace Crawlstone.Tests.Features.Compat.Responses;

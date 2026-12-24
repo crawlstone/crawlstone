@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Security.Egress.Support;
 using Crawlstone.Tests.Testing.Site;
@@ -66,7 +66,7 @@ public class BrowserPartsTests : BrowserPoolTestBase
             await page(context);
         });
 
-        var egress = Crawlstone.Features.Fetching.Egress.Through(EgressProxies.At(proxy.Address));
+        var egress = Crawlstone.Engine.Features.Fetching.Egress.Through(EgressProxies.At(proxy.Address));
         using var lease = await Pool.LeaseAsync(egress, new BrowserNewContextOptions(), Ct);
 
         // Act

@@ -9,35 +9,35 @@ public static partial class WaysOut
     private static readonly HashSet<string> Known =
     [
         // The guarded network and the pool over it
-        "src/Crawlstone/Features/Fetching/Addresses/DnsHostResolver.cs",
-        "src/Crawlstone/Features/Fetching/Http/EgressNetwork.cs",
-        "src/Crawlstone/Features/Fetching/Http/HttpEgress.cs",
-        "src/Crawlstone/Features/Fetching/Http/HttpEgressPool.cs",
-        "src/Crawlstone/Features/Fetching/Http/PooledSender.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Addresses/DnsHostResolver.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Http/EgressNetwork.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Http/HttpEgress.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Http/HttpEgressPool.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Http/PooledSender.cs",
 
         // Takes Chrome's connections, and leaves through the network
-        "src/Crawlstone/Features/Fetching/Gateway/EgressGateway.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Gateway/EgressGateway.cs",
 
         // Starts Chrome with the gateway as its only way out
-        "src/Crawlstone/Features/Fetching/Browsing/ChromeProcess.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Browsing/ChromeProcess.cs",
 
         // Finds the Chromes of an earlier run
-        "src/Crawlstone/Features/Fetching/Browsing/ProcessIdentity.cs",
+        "src/Crawlstone.Engine/Features/Fetching/Browsing/ProcessIdentity.cs",
 
         // Starts the app itself to read a document, and ends that one in time
-        "src/Crawlstone/Features/Content/Documents/DocumentProcess.cs",
-        "src/Crawlstone/Features/Content/Documents/DocumentWorker.cs",
+        "src/Crawlstone.Engine/Features/Content/Documents/DocumentProcess.cs",
+        "src/Crawlstone.Engine/Features/Content/Documents/DocumentWorker.cs",
 
         // The owner's language model
-        "src/Crawlstone/Features/Extraction/ExtractionRegistration.cs",
-        "src/Crawlstone/Features/Extraction/Models/OpenAiClientFactory.cs",
+        "src/Crawlstone.Engine/Features/Extraction/ExtractionRegistration.cs",
+        "src/Crawlstone.Engine/Features/Extraction/Models/OpenAiClientFactory.cs",
 
         // The owner's search providers
-        "src/Crawlstone/Features/Searching/SearchingRegistration.cs",
-        "src/Crawlstone/Features/Searching/Providers/ProviderHttp.cs",
-        "src/Crawlstone/Features/Searching/Providers/BraveProvider.cs",
-        "src/Crawlstone/Features/Searching/Providers/SearXngProvider.cs",
-        "src/Crawlstone/Features/Searching/Providers/SerperProvider.cs"
+        "src/Crawlstone.Engine/Features/Searching/SearchingRegistration.cs",
+        "src/Crawlstone.Engine/Features/Searching/Providers/ProviderHttp.cs",
+        "src/Crawlstone.Engine/Features/Searching/Providers/BraveProvider.cs",
+        "src/Crawlstone.Engine/Features/Searching/Providers/SearXngProvider.cs",
+        "src/Crawlstone.Engine/Features/Searching/Providers/SerperProvider.cs"
     ];
 
     public static IReadOnlyCollection<string> Files => Known;

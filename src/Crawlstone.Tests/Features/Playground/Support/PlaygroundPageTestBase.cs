@@ -1,8 +1,8 @@
-using Crawlstone.Features.Extraction;
+using Crawlstone.Engine.Features.Extraction;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Features.Playground;
 using Crawlstone.Features.Playground.Pages;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Features.Searching;
 using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

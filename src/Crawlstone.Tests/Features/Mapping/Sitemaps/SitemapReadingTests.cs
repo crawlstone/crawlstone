@@ -1,6 +1,6 @@
 using System.Globalization;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Mapping.Sitemaps;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Mapping.Sitemaps;
 
 namespace Crawlstone.Tests.Features.Mapping.Sitemaps;
 

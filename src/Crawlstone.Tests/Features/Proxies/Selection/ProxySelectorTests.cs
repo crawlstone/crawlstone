@@ -1,6 +1,6 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Selection;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Selection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Features.Proxies.Selection;

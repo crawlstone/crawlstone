@@ -1,5 +1,5 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Importing;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Importing;
 using Crawlstone.Tests.Features.Proxies.Support;
 
 namespace Crawlstone.Tests.Features.Proxies;

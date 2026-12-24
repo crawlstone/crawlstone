@@ -1,5 +1,5 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Politeness;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Politeness;
 using Crawlstone.Tests.Testing.Options;
 using Microsoft.Extensions.Time.Testing;
 

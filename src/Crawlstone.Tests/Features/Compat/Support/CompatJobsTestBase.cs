@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using Crawlstone.Features.ApiKeys;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.ApiKeys;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Jobs.Support;
 

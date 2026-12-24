@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Features.Scraping.Requests;
-using Crawlstone.Infrastructure.Errors;
-using Crawlstone.Infrastructure.Json;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Features.Scraping.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Tests.Features.Scraping.Requests;
 

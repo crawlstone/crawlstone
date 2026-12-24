@@ -1,5 +1,5 @@
-using Crawlstone.Features.Content;
-using Crawlstone.Features.Content.Dom;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Tests.Features.Content.Dom;
 

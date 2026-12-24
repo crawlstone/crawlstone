@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;

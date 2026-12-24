@@ -1,9 +1,9 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Addresses;
-using Crawlstone.Features.Fetching.Http;
-using Crawlstone.Features.Fetching.Politeness;
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Addresses;
+using Crawlstone.Engine.Features.Fetching.Http;
+using Crawlstone.Engine.Features.Fetching.Politeness;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Tests.Testing.Options;
 using Crawlstone.Tests.Testing.Site;
 

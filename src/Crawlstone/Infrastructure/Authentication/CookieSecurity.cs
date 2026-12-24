@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authentication;
+
 namespace Crawlstone.Infrastructure.Authentication;
 
 // `__Host-` makes a browser refuse a cookie unless it is Secure and for this host alone; Development runs over http

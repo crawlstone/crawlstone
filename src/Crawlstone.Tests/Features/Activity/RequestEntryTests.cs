@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Crawlstone.Features.Activity;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Infrastructure.Callers;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Tests.Features.Activity;
 

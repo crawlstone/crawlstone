@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Infrastructure.Settings.Support;
 
 namespace Crawlstone.Tests.Infrastructure.Settings;

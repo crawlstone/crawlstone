@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Crawlstone.Features.Extraction;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Settings;
+using Crawlstone.Engine.Features.Extraction;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Options;
 using Crawlstone.Tests.Testing.Site;

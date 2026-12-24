@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching.Judging;
+using Crawlstone.Engine.Features.Fetching.Judging;
 using Crawlstone.Tests.Testing;
 
 namespace Crawlstone.Tests.Features.Fetching.Judging;

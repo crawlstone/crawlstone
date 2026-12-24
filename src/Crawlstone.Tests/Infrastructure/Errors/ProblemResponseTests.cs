@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Infrastructure.Errors;
-using Crawlstone.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Tests.Testing.Http;
 
 namespace Crawlstone.Tests.Infrastructure.Errors;

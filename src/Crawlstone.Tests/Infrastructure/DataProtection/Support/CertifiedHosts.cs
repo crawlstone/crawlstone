@@ -1,6 +1,6 @@
-using Crawlstone.Infrastructure.DataProtection;
-using Crawlstone.Infrastructure.Hosting;
-using Crawlstone.Infrastructure.Telemetry;
+using Crawlstone.Engine.Infrastructure.DataProtection;
+using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Hosting;
 using Wolverine;
 

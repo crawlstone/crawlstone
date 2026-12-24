@@ -1,6 +1,6 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Searching;
-using Crawlstone.Features.Searching.Pipeline;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Features.Searching.Pipeline;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

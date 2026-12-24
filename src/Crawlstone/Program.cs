@@ -1,4 +1,5 @@
 using Crawlstone;
+using Crawlstone.Engine;
 using JasperFx;
 
 var builder = WebApplication.CreateBuilder(args);

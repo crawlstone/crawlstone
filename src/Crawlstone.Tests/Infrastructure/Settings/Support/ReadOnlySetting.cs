@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Tests.Infrastructure.Settings.Support;
 

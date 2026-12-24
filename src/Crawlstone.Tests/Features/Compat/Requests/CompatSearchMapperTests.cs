@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Features.Compat.Requests;
-using Crawlstone.Features.Searching;
+using Crawlstone.Engine.Features.Compat.Requests;
+using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Tests.Features.Compat.Support;
 using Microsoft.Extensions.Time.Testing;
 

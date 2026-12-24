@@ -1,5 +1,5 @@
 using System.Text;
-using Crawlstone.Features.Content.Decoding;
+using Crawlstone.Engine.Features.Content.Decoding;
 using Crawlstone.Tests.Features.Content.Support;
 
 namespace Crawlstone.Tests.Features.Content.Decoding;

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Features.Compat;
+using Crawlstone.Engine.Features.Compat;
 using Crawlstone.Tests.Features.Activity.Support;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Scraping.Support;

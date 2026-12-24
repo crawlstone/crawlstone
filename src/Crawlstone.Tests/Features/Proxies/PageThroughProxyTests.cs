@@ -1,10 +1,10 @@
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Selection;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Selection;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Features.Proxies.Support;
 using Crawlstone.Tests.Security.Secrets.Support;

@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Hosting;
 
 namespace Crawlstone.Tests.Infrastructure.Hosting;
 

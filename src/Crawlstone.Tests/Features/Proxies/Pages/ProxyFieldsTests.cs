@@ -1,4 +1,4 @@
-using Crawlstone.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Features.Proxies.Pages;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;

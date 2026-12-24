@@ -1,4 +1,4 @@
-using Crawlstone.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Tests.Features.Proxies.Support;
 
 namespace Crawlstone.Tests.Features.Proxies.Health;

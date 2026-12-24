@@ -1,7 +1,7 @@
 using System.Net;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Addresses;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Addresses;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Assertions;
 using Crawlstone.Tests.Testing.Options;

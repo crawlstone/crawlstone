@@ -1,5 +1,5 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Http;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Http;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Features.Fetching.Http;

@@ -1,5 +1,5 @@
 using System.Net;
-using Crawlstone.Features.Extraction.Models;
+using Crawlstone.Engine.Features.Extraction.Models;
 
 namespace Crawlstone.Tests.Features.Extraction.Models;
 

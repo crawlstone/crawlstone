@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Crawlstone.Features.Jobs.Webhooks;
+using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Marten;
 
 namespace Crawlstone.Tests.Features.Jobs.Support;

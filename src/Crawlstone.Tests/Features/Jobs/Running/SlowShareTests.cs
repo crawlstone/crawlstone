@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Running;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 
 namespace Crawlstone.Tests.Features.Jobs.Running;

@@ -1,6 +1,6 @@
 using System.Text;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Features.Scraping.Support;
 using Crawlstone.Tests.Testing.Site;

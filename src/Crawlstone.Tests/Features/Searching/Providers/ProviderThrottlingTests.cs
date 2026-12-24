@@ -1,7 +1,7 @@
 using System.Globalization;
-using Crawlstone.Features.Searching;
-using Crawlstone.Features.Searching.Pipeline;
-using Crawlstone.Features.Searching.Providers;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Features.Searching.Pipeline;
+using Crawlstone.Engine.Features.Searching.Providers;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Features.Searching.Support;
 using Microsoft.AspNetCore.Http;

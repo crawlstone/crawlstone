@@ -1,6 +1,6 @@
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Browsing;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Browsing;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;

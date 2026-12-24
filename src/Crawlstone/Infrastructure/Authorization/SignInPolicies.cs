@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Infrastructure.Authorization;
+
 namespace Crawlstone.Infrastructure.Authorization;
 
 public static class SignInPolicies

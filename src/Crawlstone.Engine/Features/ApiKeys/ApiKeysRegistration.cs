@@ -1,0 +1,63 @@
+using Crawlstone.Engine.Features.ApiKeys.Demo;
+using Crawlstone.Engine.Features.Audit;
+using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Infrastructure.DemoData;
+using JasperFx.Events.Projections;
+using Marten;
+using Marten.Schema;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Crawlstone.Engine.Features.ApiKeys;
+
+public static class ApiKeysRegistration
+{
+    extension(IServiceCollection services)
+    {
+        // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
+        public IServiceCollection AddApiKeys()
+        {
+            services.AddSingleton<ScrapeSlots>();
+            services.AddSingleton<ApiKeyStorage>();
+            services.AddSingleton<RequestLimiter>();
+            services.AddSingleton<ApiKeyUsageLog>();
+            services.AddSingleton<ApiKeyAdministration>();
+            services.AddHostedService<ApiKeyUsageWriter>();
+            services.AddAuditSource<ApiKeysAuditSource>();
+            services.AddDemoData<ApiKeysDemoData>();
+            services.ConfigureMarten(Configure);
+
+            services
+                .AddAuthentication()
+                .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+                    AuthenticationSchemes.ApiKey, configureOptions: null);
+
+            services
+                .AddRateLimiter(_ => { })
+                .AddOptions<RateLimiterOptions>()
+                .Configure<RequestLimiter>(RequestLimiting.Configure);
+
+            return services;
+        }
+    }
+
+    private static void Configure(StoreOptions options)
+    {
+        options.Projections.Add(new ApiKeyProjection(), ProjectionLifecycle.Inline);
+        options.Schema.For<ApiKeyUsage>();
+        options.Schema
+            .For<ApiKey>()
+            .UniqueIndex(UniqueIndexType.Computed, key => key.Hash)
+            .Index(key => key.PreviousHash!)
+            .Index(key => key.Name, ConfigureNameIndex);
+    }
+
+    // A revoked key gives its name back
+    private static void ConfigureNameIndex(ComputedIndex index)
+    {
+        index.Name = ApiKeyStorage.NameIndex;
+        index.IsUnique = true;
+        index.Casing = ComputedIndex.Casings.Lower;
+        index.Predicate = "(data ->> 'RevokedAt') is null";
+    }
+}

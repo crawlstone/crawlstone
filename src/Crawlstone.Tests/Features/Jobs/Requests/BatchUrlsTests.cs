@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs.Requests;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Jobs.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Tests.Features.Jobs.Requests;
 

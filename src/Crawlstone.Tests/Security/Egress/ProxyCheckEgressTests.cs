@@ -1,4 +1,4 @@
-using Crawlstone.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Tests.Features.Proxies.Support;
 using Crawlstone.Tests.Security.Egress.Support;
 using Crawlstone.Tests.Testing.Security;

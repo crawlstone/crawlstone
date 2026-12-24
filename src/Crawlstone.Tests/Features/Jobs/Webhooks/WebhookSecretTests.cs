@@ -1,5 +1,5 @@
-using Crawlstone.Features.Jobs.Webhooks;
-using Crawlstone.Features.Settings;
+using Crawlstone.Engine.Features.Jobs.Webhooks;
+using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Microsoft.Extensions.Options;
 

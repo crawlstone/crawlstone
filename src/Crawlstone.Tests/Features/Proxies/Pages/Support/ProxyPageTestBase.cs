@@ -1,7 +1,7 @@
 using Bunit.TestDoubles;
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Infrastructure.Live;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Options;
 using Crawlstone.Ui.Overlays.Toasts;

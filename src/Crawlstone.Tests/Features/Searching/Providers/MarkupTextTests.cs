@@ -1,4 +1,4 @@
-using Crawlstone.Features.Searching.Providers;
+using Crawlstone.Engine.Features.Searching.Providers;
 
 namespace Crawlstone.Tests.Features.Searching.Providers;
 

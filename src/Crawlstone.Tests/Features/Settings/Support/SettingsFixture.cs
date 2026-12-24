@@ -1,8 +1,8 @@
-using Crawlstone.Features.Settings;
-using Crawlstone.Infrastructure.Hosting;
-using Crawlstone.Infrastructure.Persistence;
-using Crawlstone.Infrastructure.Settings;
-using Crawlstone.Infrastructure.Telemetry;
+using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Tests.Infrastructure.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

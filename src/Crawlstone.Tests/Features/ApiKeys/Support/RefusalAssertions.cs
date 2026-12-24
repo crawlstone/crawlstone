@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Support;
 

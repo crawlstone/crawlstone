@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Authorization;
+using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Tests.Testing.Conventions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;

@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Settings;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Infrastructure.Settings.Support;
 
 namespace Crawlstone.Tests.Infrastructure.Settings;

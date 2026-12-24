@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
-using Crawlstone.Features.Extraction.Places;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Jobs.Crawling;
-using Crawlstone.Features.Jobs.Running;
-using Crawlstone.Features.Mapping;
+using Crawlstone.Engine.Features.Extraction.Places;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Jobs.Crawling;
+using Crawlstone.Engine.Features.Jobs.Running;
+using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Tests.Features.Jobs.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
@@ -183,7 +183,7 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
     private async Task<PageWork> WorkOfAsync(Guid id)
     {
         await using var session = NewSession();
-        var job = await session.LoadAsync<Crawlstone.Features.Jobs.Job>(id, Ct);
+        var job = await session.LoadAsync<Crawlstone.Engine.Features.Jobs.Job>(id, Ct);
         var progress = await session.LoadAsync<JobProgress>(id, Ct);
         var pages = await PagesOfAsync(id);
 

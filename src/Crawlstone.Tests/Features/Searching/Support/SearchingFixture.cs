@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using Crawlstone.Features.Fetching.Browsing;
-using Crawlstone.Features.Searching;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Fetching.Browsing;
+using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;

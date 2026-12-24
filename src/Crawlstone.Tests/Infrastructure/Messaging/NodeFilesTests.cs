@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Messaging;
+using Crawlstone.Engine.Infrastructure.Messaging;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Infrastructure.Messaging;

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
-using Crawlstone.Features.Content;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Tests.Features.Jobs.Support;
 

@@ -1,6 +1,6 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Jobs.Support;
 
 namespace Crawlstone.Tests.Features.Jobs.Running;

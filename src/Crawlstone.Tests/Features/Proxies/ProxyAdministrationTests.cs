@@ -1,7 +1,7 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Selection;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Features.Proxies.Selection;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Proxies.Support;
 using Crawlstone.Tests.Testing.Assertions;
 

@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Retention;
+using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Tests.Infrastructure.Retention.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

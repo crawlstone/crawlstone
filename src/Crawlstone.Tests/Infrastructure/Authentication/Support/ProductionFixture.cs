@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Infrastructure.DataProtection;
 using Crawlstone.Infrastructure.Authentication;
-using Crawlstone.Infrastructure.DataProtection;
 using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;

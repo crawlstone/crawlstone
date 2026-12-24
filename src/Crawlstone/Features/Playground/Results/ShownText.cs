@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Features;
+
 namespace Crawlstone.Features.Playground.Results;
 
 /// <summary>How much of a long text a page shows, so that it holds up neither the circuit nor the browser.</summary>

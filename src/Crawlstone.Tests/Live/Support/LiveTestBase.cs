@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Features.Fetching.Support;
 
 namespace Crawlstone.Tests.Live.Support;

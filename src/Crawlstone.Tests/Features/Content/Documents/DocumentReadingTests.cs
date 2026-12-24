@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Crawlstone.Features.Content;
-using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Engine.Features.Content;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Features.Content.Documents.Support;
 using Crawlstone.Tests.Features.Content.Support;
 using Microsoft.Extensions.Time.Testing;

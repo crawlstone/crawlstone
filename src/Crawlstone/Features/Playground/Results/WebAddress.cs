@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Features;
+
 namespace Crawlstone.Features.Playground.Results;
 
 /// <summary>Which addresses out of a fetched page may be a link in the dashboard.</summary>

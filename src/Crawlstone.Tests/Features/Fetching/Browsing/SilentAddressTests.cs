@@ -1,4 +1,4 @@
-using Crawlstone.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Tests.Features.Fetching.Browsing.Support;
 using Crawlstone.Tests.Features.Fetching.Support;
 using Crawlstone.Tests.Testing.Site;

@@ -1,6 +1,6 @@
-using Crawlstone.Features.Jobs;
-using Crawlstone.Features.Scraping;
-using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Engine.Features.Jobs;
+using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;

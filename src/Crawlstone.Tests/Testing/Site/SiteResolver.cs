@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
-using Crawlstone.Features.Fetching.Addresses;
+using Crawlstone.Engine.Features.Fetching.Addresses;
 
 namespace Crawlstone.Tests.Testing.Site;
 

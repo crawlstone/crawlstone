@@ -1,5 +1,5 @@
-using Crawlstone.Features.Proxies;
-using Crawlstone.Features.Proxies.Checking;
+using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Tests.Testing.Options;
 using Microsoft.Extensions.Time.Testing;
 

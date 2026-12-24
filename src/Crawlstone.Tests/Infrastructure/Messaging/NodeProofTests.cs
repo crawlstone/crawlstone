@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Messaging;
+using Crawlstone.Engine.Infrastructure.Messaging;
 using Crawlstone.Tests.Infrastructure.Messaging.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Wolverine.Runtime.Agents;

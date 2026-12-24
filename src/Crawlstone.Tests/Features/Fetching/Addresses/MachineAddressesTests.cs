@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using Crawlstone.Features.Fetching;
-using Crawlstone.Features.Fetching.Addresses;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Fetching.Addresses;
 
 namespace Crawlstone.Tests.Features.Fetching.Addresses;
 
