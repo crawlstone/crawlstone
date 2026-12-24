@@ -131,7 +131,12 @@ session. The lock is refreshed with every push; when no push happened for 2 hour
 - Tests and app run with `CHROME_PATH=/opt/pw-browsers/chromium` (159, as in the `Dockerfile` since S27A, D122). When the VM's version differs from
   `ARG CHROME_VERSION`, unzip that version into the scratchpad instead.
 
-## Latest state (2026-12-23, 17:15 UTC)
+## Latest state (2026-12-24)
+
+- **The Engine stands** (`cards.md`, D142, D143): E1, E2, E3 and E3F have landed on the local `main` and are reviewed. `src/Crawlstone.Engine` is the backend as a library,
+  `src/Crawlstone` its host with the dashboard, and each project has tests of its own. `STATE` is `done`, no slot is taken. The push is Maxi's call.
+
+## State before the Engine (2026-12-23, 17:15 UTC)
 
 - **The build is done, `STATE` is `done`.** Every slice of `master-sequence.md` has landed and is reviewed, the gate passed (`decisions.md`, last section), `docs/plan/HANDOVER.md` holds the
   evidence and the way to production. Nothing runs, no slot is taken.
