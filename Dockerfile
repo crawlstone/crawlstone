@@ -9,10 +9,12 @@ WORKDIR /source
 # The restore is a layer of its own, so a change of the code alone reuses it
 COPY global.json Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
 COPY src/Crawlstone/Crawlstone.csproj src/Crawlstone/
+COPY src/Crawlstone.Engine/Crawlstone.Engine.csproj src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/Crawlstone.Ui.csproj src/Crawlstone.Ui/
 RUN dotnet restore src/Crawlstone -r linux-x64
 
 COPY src/Crawlstone/ src/Crawlstone/
+COPY src/Crawlstone.Engine/ src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/ src/Crawlstone.Ui/
 # For one platform, so Playwright brings the Node of that one alone. It comes with mode 744, and the app is not its owner.
 RUN dotnet publish src/Crawlstone -c Release -r linux-x64 --self-contained false --no-restore -o /app \
