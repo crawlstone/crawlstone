@@ -56,17 +56,6 @@ public class ApiKeyAuthenticationTests(ApiKeysFixture fixture) : ApiKeysTestBase
     }
 
     [Fact]
-    public async Task Given_No_Key_The_Fake_Admin_Of_Development_Does_Not_Help()
-    {
-        // Act & Assert
-        await Host.Scenario(scenario =>
-        {
-            scenario.Get.Url(CallerEndpoints.Api);
-            scenario.StatusCodeShouldBe(401);
-        });
-    }
-
-    [Fact]
     public async Task Given_A_Well_Formed_Key_Nobody_Issued_It_Answers_401()
     {
         // Act

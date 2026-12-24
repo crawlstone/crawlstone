@@ -28,6 +28,17 @@ public class ApiKeyAuthenticationTests(AppFixture fixture) : TestBase(fixture)
         caller.GetProperty("kind").GetString().Should().Be("user");
     }
 
+    [Fact]
+    public async Task Given_No_Key_The_Fake_Admin_Of_Development_Does_Not_Help()
+    {
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(GetMeEndpoint.Route);
+            scenario.StatusCodeShouldBe(401);
+        });
+    }
+
     private Task<IssuedApiKey> IssueAsync()
     {
         var key = Data.Of<ApiKeyTestData>();
