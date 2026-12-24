@@ -1,10 +1,10 @@
 using Bunit.TestDoubles;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.Proxies;
 using Crawlstone.Features.Proxies.Health;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Options;
+using Crawlstone.Ui.Overlays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;

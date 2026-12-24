@@ -159,7 +159,7 @@ async function longSpacer(browser, base) {
         document.body.innerHTML = "<div style='height: 300px; overflow: auto'>"
             + "<table style='border-spacing: 0'><tbody><tr style='height: 1278304px'></tr></tbody></table></div>";
         const box = document.body.firstElementChild;
-        const { watch } = await import("/js/data-table.js");
+        const { watch } = await import("/_content/Crawlstone.Ui/js/data-table.js");
         watch(box);
         box.dispatchEvent(new Event("scroll"));
         await new Promise(done => setTimeout(done, 600));

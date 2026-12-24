@@ -1,10 +1,10 @@
 using AngleSharp.Dom;
 using Crawlstone.Components.Secrets;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.ApiKeys;
 using Crawlstone.Features.ApiKeys.Pages;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
+using Crawlstone.Ui.Overlays;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;
 

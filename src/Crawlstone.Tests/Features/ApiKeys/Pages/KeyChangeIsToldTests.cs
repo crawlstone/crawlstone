@@ -1,7 +1,7 @@
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.ApiKeys;
 using Crawlstone.Features.ApiKeys.Pages;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
+using Crawlstone.Ui.Overlays;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;

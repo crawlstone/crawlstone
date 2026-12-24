@@ -1,8 +1,8 @@
 using System.Text;
-using Crawlstone.Components.Ui.DataDisplay;
-using Crawlstone.Components.Ui.Overlays;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Playground.Results;
+using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

@@ -3,7 +3,7 @@ using Crawlstone.Tests.Testing.Conventions;
 
 namespace Crawlstone.Tests.Conventions;
 
-// An action runs once and a focus never ends the circuit, since the components of Components/Ui see to both
+// An action runs once and a focus never ends the circuit, since the components of Crawlstone.Ui see to both
 public class PressConventionTests : UnitTestBase
 {
     [Fact]

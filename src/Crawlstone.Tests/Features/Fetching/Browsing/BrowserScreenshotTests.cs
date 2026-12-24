@@ -20,7 +20,7 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     private const string FontPath = "/own.woff2";
 
     private static readonly string Font = Path.Combine(
-        TestSources.RepositoryDirectory, "src/Crawlstone/wwwroot/fonts/jetbrains-mono-latin.woff2");
+        TestSources.RepositoryDirectory, "src/Crawlstone.Ui/wwwroot/fonts/jetbrains-mono-latin.woff2");
 
     private static readonly ScreenshotSpec FullPage = new(true, null, ImageFormat.Png, null);
 

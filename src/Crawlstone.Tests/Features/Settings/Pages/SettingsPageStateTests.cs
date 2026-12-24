@@ -1,8 +1,8 @@
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Features.Settings.Support;
-using Crawlstone.Tests.Testing.Extensions;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 

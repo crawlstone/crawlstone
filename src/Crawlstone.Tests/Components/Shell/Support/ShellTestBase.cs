@@ -1,8 +1,8 @@
+using Bunit.TestDoubles;
 using Crawlstone.Components.Shell;
 using Crawlstone.Components.Shell.Theming;
-using Crawlstone.Components.Ui;
 using Crawlstone.Infrastructure.Authorization;
-using Bunit.TestDoubles;
+using Crawlstone.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,7 +1,7 @@
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.ApiKeys;
-using Crawlstone.Tests.Components.Ui.Overlays.Support;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Tests.Overlays.Support;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;
 
@@ -84,7 +84,7 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     {
         // Arrange
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        var clipboard = JSInterop.SetupModule("./_content/Crawlstone.Ui/js/clipboard.js");
         clipboard.Setup<bool>("writeText", _ => true).SetResult(true);
         var cut = await OpenAsync();
         await IssueInTheDialogAsync(cut);

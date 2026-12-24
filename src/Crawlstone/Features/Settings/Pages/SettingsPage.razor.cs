@@ -1,10 +1,10 @@
 using Crawlstone.Components.Shell.Navigation;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;

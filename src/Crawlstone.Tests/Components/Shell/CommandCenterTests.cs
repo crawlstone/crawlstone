@@ -1,7 +1,7 @@
 using Crawlstone.Components.Shell.Commands;
 using Crawlstone.Components.Shell.Navigation;
-using Crawlstone.Components.Ui;
 using Crawlstone.Tests.Components.Shell.Support;
+using Crawlstone.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 

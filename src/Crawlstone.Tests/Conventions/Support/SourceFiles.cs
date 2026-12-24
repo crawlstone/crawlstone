@@ -11,9 +11,7 @@ public static class SourceFiles
 
     public static IReadOnlyList<string> Production { get; } =
     [
-        .. TestSources.FilesUnder(Path.Combine(TestSources.RepositoryDirectory, Root), "*.cs")
-            .Select(TestSources.RelativePath)
-            .Where(file => !TestSources.Projects.Any(project => file.StartsWith($"{project}/")))
+        .. OfKind("*.cs")
             .Where(file => !Lines(file)[0].StartsWith(Generated))
             .Order()
     ];
@@ -22,10 +20,15 @@ public static class SourceFiles
     public static IReadOnlyList<string> ProductionAndMarkup { get; } =
     [
         .. Production,
-        .. TestSources.FilesUnder(Path.Combine(TestSources.RepositoryDirectory, "src/Crawlstone"), "*.razor")
-            .Select(TestSources.RelativePath)
-            .Order()
+        .. OfKind("*.razor").Order()
     ];
+
+    // The files of every project but the tests'
+    public static IEnumerable<string> OfKind(string pattern) =>
+        TestSources
+            .FilesUnder(Path.Combine(TestSources.RepositoryDirectory, Root), pattern)
+            .Select(TestSources.RelativePath)
+            .Where(file => !TestSources.Projects.Any(project => file.StartsWith($"{project}/")));
 
     public static string[] Lines(string file) => TestSources.Lines(file);
 

@@ -1,6 +1,6 @@
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Tests.Components.Secrets.Support;
 using Crawlstone.Tests.Testing.Conventions;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -378,7 +378,7 @@ public class SecretDialogTests : SecretTestBase
 
     private void GivenAClipboard(bool works)
     {
-        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        var clipboard = JSInterop.SetupModule("./_content/Crawlstone.Ui/js/clipboard.js");
         clipboard.Setup<bool>("writeText", _ => true).SetResult(works);
     }
 

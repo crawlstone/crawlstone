@@ -1,5 +1,4 @@
 using AngleSharp.Dom;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.Fetching;
 using Crawlstone.Features.Searching;
 using Crawlstone.Features.Settings;
@@ -7,6 +6,7 @@ using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
 using Crawlstone.Tests.Features.Settings.Support;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

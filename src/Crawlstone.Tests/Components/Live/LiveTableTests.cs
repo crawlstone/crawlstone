@@ -1,10 +1,10 @@
 using System.Reflection;
 using Crawlstone.Components.Live;
-using Crawlstone.Components.Ui.DataDisplay;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Components.Live.Support;
-using Crawlstone.Tests.Components.Ui.DataDisplay.Support;
 using Crawlstone.Tests.Infrastructure.Live.Support;
+using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.Tests.DataDisplay.Support;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 

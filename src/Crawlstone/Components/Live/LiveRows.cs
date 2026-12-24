@@ -1,5 +1,5 @@
-using Crawlstone.Components.Ui.DataDisplay;
 using Crawlstone.Infrastructure.Live;
+using Crawlstone.Ui.DataDisplay;
 
 namespace Crawlstone.Components.Live;
 

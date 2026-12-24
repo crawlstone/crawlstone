@@ -8,5 +8,5 @@ artifacts/
 docs/
 ledger/
 scripts/
-src/Crawlstone.Tests/
+src/*.Tests/
 TestResults/

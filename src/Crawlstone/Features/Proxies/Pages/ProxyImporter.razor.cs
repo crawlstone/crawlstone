@@ -1,8 +1,8 @@
-using Crawlstone.Components.Ui.Overlays;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Proxies.Importing;
 using Crawlstone.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Errors;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;

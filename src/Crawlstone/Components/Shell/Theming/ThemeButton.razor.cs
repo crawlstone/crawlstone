@@ -1,5 +1,5 @@
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Primitives;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

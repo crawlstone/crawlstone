@@ -1,5 +1,5 @@
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Overlays;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Components.Gallery;

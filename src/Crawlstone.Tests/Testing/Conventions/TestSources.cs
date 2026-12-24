@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace Crawlstone.Tests.Testing.Conventions;
@@ -9,11 +8,7 @@ public static partial class TestSources
     // The conventions' own sources, whose patterns and test class no rule should read
     private const string ConventionsFolder = "src/Crawlstone.Tests/Testing/Conventions/";
 
-    // The project file passes the directory, since a deterministic build rewrites [CallerFilePath]
-    public static string RepositoryDirectory { get; } = typeof(TestSources).Assembly
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .Single(attribute => attribute.Key == "RepositoryDirectory")
-        .Value!;
+    public static string RepositoryDirectory => Repository.Directory;
 
     // Every *.Tests project, known by its name and not what it declares
     public static IReadOnlyList<string> Projects { get; } =

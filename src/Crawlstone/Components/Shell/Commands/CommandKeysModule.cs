@@ -1,4 +1,4 @@
-using Crawlstone.Components.Ui.Primitives;
+using Crawlstone.Ui.Primitives;
 using Microsoft.JSInterop;
 
 namespace Crawlstone.Components.Shell.Commands;

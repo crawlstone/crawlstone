@@ -5,11 +5,9 @@ namespace Crawlstone.Tests.Conventions.Support;
 // The stylesheets and markup of the app, and every raw value or stray style in them outside the tokens file
 public static class StyleSources
 {
-    public const string TokensFile = "src/Crawlstone/wwwroot/css/tokens.css";
+    public const string TokensFile = "src/Crawlstone.Ui/wwwroot/css/tokens.css";
 
-    private const string Hint = "take a token from src/Crawlstone/wwwroot/css/tokens.css (ui-rules §3)";
-
-    private const string Root = "src/Crawlstone";
+    private const string Hint = "take a token from src/Crawlstone.Ui/wwwroot/css/tokens.css (ui-rules §3)";
 
     public static IReadOnlyList<string> Stylesheets { get; } =
     [
@@ -62,9 +60,8 @@ public static class StyleSources
             .Select(line => $"{file}:{line}: a style element: move its rules to the component's .razor.css"));
 
     private static IEnumerable<string> FilesOfKind(string extension) =>
-        TestSources
-            .FilesUnder(Path.Combine(TestSources.RepositoryDirectory, Root), $"*{extension}")
-            .Select(TestSources.RelativePath)
+        SourceFiles
+            .OfKind($"*{extension}")
             .Order();
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(TestSources.RepositoryDirectory, file));

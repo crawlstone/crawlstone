@@ -6,7 +6,7 @@ namespace Crawlstone.Tests.Conventions.Support;
 // A DeferredFocus counts the renders of its component: one that hears of none, or of half, never moves or moves early
 public static partial class DeferredFocuses
 {
-    private const string Itself = "src/Crawlstone/Components/Ui/Primitives/DeferredFocus.cs";
+    private const string Itself = "src/Crawlstone.Ui/Primitives/DeferredFocus.cs";
 
     private static readonly string[] Calls = ["RenderBegins", "RenderShown"];
 

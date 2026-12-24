@@ -1,9 +1,9 @@
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.Extraction;
 using Crawlstone.Features.Playground;
 using Crawlstone.Features.Playground.Pages;
 using Crawlstone.Features.Scraping;
 using Crawlstone.Features.Searching;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

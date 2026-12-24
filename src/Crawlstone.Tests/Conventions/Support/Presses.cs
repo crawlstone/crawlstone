@@ -5,10 +5,10 @@ namespace Crawlstone.Tests.Conventions.Support;
 
 // Where a page would run an action twice, or fail on a focus: raw forms and presses, a click on a submit button,
 // and a direct focus call. Only the
-// components of Components/Ui handle a press themselves, as "<file>:<line>: <what to do>"
+// components of Crawlstone.Ui handle a press themselves, as "<file>:<line>: <what to do>"
 public static partial class Presses
 {
-    private const string Ui = "src/Crawlstone/Components/Ui/";
+    private const string Ui = "src/Crawlstone.Ui/";
 
     private const string FocusExtension = $"{Ui}Primitives/ElementReferenceExtensions.cs";
 

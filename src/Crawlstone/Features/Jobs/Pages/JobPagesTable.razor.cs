@@ -1,8 +1,8 @@
 using System.Globalization;
 using Crawlstone.Components.Live;
-using Crawlstone.Components.Ui.DataDisplay;
 using Crawlstone.Components.Words;
 using Crawlstone.Infrastructure.Live;
+using Crawlstone.Ui.DataDisplay;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 

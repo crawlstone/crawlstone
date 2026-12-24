@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Crawlstone.Tests takes the test bases, the data catalog and the Support folders from here -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Bunit" />
+    <Using Include="FluentAssertions" />
+    <Using Include="Xunit" />
+    <Using Include="Xunit.TestContext" Alias="TestContext" />
+    <Using Include="Crawlstone.Ui.Tests.Testing" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Bases" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Data" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Extensions" />
+    <!-- The tests that read sources start at the repository root -->
+    <AssemblyMetadata
+      Include="RepositoryDirectory"
+      Value="$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Crawlstone.slnx))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Crawlstone.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Crawlstone.Ui/Crawlstone.Ui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../Crawlstone.Tests/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

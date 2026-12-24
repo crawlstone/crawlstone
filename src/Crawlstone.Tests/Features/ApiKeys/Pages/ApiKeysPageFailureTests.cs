@@ -1,7 +1,7 @@
 using Crawlstone.Features.ApiKeys;
 using Crawlstone.Infrastructure.Persistence;
-using Crawlstone.Tests.Components.Ui.Overlays.Support;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
+using Crawlstone.Ui.Tests.Overlays.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -1,4 +1,4 @@
-using Crawlstone.Components.Ui.DataDisplay;
+using Crawlstone.Ui.DataDisplay;
 
 namespace Crawlstone.Features.Jobs.Pages;
 

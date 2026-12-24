@@ -1,7 +1,7 @@
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Overlays;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Playground.Drafts;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Features.Playground.Pages;

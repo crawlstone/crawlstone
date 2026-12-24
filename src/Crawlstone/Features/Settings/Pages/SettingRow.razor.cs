@@ -1,9 +1,9 @@
 using Crawlstone.Components.Secrets;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;

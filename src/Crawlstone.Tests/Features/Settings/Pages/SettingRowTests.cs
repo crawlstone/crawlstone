@@ -1,19 +1,19 @@
 using AngleSharp.Dom;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Overlays;
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Searching;
 using Crawlstone.Features.Settings;
 using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Settings;
+using Crawlstone.Tests.Features.Settings.Support;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Primitives;
+using Crawlstone.Ui.Tests.Overlays.Support;
+using Crawlstone.Ui.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
-using Crawlstone.Tests.Components.Ui.Overlays.Support;
-using Crawlstone.Tests.Features.Settings.Support;
-using Crawlstone.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -102,7 +102,7 @@ public class SettingRowTests : ComponentTestBase
     public async Task Given_A_Tried_Copy_The_Secret_Can_Be_Put_Away(bool worked)
     {
         // Arrange
-        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        var clipboard = JSInterop.SetupModule("./_content/Crawlstone.Ui/js/clipboard.js");
         clipboard.Setup<bool>("writeText", _ => true).SetResult(worked);
         var cut = await RotateSecretRowAsync();
 

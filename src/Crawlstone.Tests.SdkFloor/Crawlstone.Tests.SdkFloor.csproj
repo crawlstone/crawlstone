@@ -16,8 +16,9 @@
     <Using Include="Xunit.TestContext" Alias="TestContext" />
     <Using Include="Crawlstone.Tests.Testing" />
     <Using Include="Crawlstone.Tests.Testing.Bases" />
-    <Using Include="Crawlstone.Tests.Testing.Data" />
     <Using Include="Crawlstone.Tests.Testing.Fixtures" />
+    <Using Include="Crawlstone.Ui.Tests.Testing" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Data" />
     <!-- Postgres for the run, as Crawlstone.Tests registers it for its own -->
     <AssemblyAttribute Include="Xunit.AssemblyFixtureAttribute">
       <_Parameter1>typeof(Crawlstone.Tests.Testing.Fixtures.PostgresServer)</_Parameter1>

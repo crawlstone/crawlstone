@@ -1,8 +1,8 @@
 using System.Text;
-using Crawlstone.Components.Ui.DataDisplay;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.Playground.Pages;
 using Crawlstone.Tests.Features.Playground.Support;
+using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.Overlays;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 

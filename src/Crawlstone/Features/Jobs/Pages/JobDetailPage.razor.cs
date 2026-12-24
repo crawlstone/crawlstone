@@ -1,11 +1,11 @@
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Components.Words;
 using Crawlstone.Infrastructure.Authentication;
 using Crawlstone.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Callers;
 using Crawlstone.Infrastructure.Live;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -315,7 +315,7 @@ public sealed partial class JobDetailPage : IAsyncDisposable
 
     private async Task CopyIdAsync()
     {
-        await using var clipboard = new Components.Ui.DataDisplay.ClipboardModule(JS);
+        await using var clipboard = new Ui.DataDisplay.ClipboardModule(JS);
         var copied = await clipboard.WriteTextAsync(_jobId.ToString());
         Toasts.Show(copied ? "Job ID copied" : "The job ID couldn't be copied");
     }

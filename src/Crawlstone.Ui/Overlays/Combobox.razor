@@ -1,0 +1,75 @@
+@typeparam TItem
+@inherits Crawlstone.Ui.Forms.FormValueControlBase<TItem>
+
+<div class="@ClassNames("combobox")" data-state="@State" style="@AnchorStyle">
+    <input @ref="_input"
+           @attributes="AdditionalAttributes"
+           class="combobox-input"
+           id="@ControlId"
+           type="text"
+           role="combobox"
+           @bind:get="Text"
+           @bind:set="OnInputAsync"
+           @bind:event="oninput"
+           placeholder="@Placeholder"
+           autocomplete="off"
+           disabled="@IsDisabled"
+           required="@IsRequired"
+           aria-label="@AccessibleLabel"
+           aria-labelledby="@LabelledBy"
+           aria-describedby="@DescribedBy"
+           aria-invalid="@InvalidValue"
+           aria-autocomplete="list"
+           aria-expanded="@Expanded"
+           aria-controls="@_listId"
+           aria-activedescendant="@ActiveId"
+           @onkeydown="OnKeyDownAsync"
+           @onfocusout="OnFocusOutAsync" />
+    @* A pressed chevron keeps focus in the field, so the list stays open under the pointer *@
+    <span class="combobox-trigger" @onmousedown:preventDefault>
+        <IconButton Icon="IconName.ChevronDown"
+                    Label="Show options"
+                    Size="ButtonSize.ExtraSmall"
+                    Disabled="IsDisabled"
+                    OnClick="ToggleAsync"
+                    tabindex="-1"
+                    aria-controls="@_listId"
+                    aria-expanded="@Expanded" />
+    </span>
+    @* Pressing an option keeps focus in the field too, which closes the list once it leaves *@
+    <div @ref="_popup" class="combobox-content" popover="manual" style="@PositionStyle" @onmousedown:preventDefault>
+        <div @ref="_list"
+             id="@_listId"
+             class="combobox-list"
+             role="listbox"
+             aria-label="@AccessibleLabel"
+             aria-labelledby="@LabelledBy"
+             data-navigation="@_navigation.DataValue">
+            @{
+                var active = ActiveIndex;
+            }
+            @for (var index = 0; index < _matches.Count; index++)
+            {
+                var item = _matches[index];
+                var position = index;
+                <div id="@OptionId(position)"
+                     class="combobox-option"
+                     role="option"
+                     data-option="@position"
+                     data-active="@(position == active ? "true" : null)"
+                     aria-selected="@(position == active ? "true" : "false")"
+                     @onclick="() => ChooseAsync(item)">
+                    <span class="combobox-option-text">@ItemText(item)</span>
+                    @if (IsChosen(item))
+                    {
+                        <Icon Name="IconName.Check" />
+                    }
+                </div>
+            }
+        </div>
+        @if (_matches.Count == 0)
+        {
+            <p class="combobox-empty">No results.</p>
+        }
+    </div>
+</div>

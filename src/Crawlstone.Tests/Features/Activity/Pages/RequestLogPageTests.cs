@@ -1,13 +1,13 @@
-using Crawlstone.Components.Ui.DataDisplay;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Overlays;
-using Crawlstone.Features.Extraction;
 using Crawlstone.Features.Activity;
 using Crawlstone.Features.Activity.Pages;
+using Crawlstone.Features.Extraction;
 using Crawlstone.Features.Fetching;
 using Crawlstone.Infrastructure.Live;
 using Crawlstone.Tests.Features.Activity.Support;
-using Crawlstone.Tests.Testing.Components;
+using Crawlstone.Ui.DataDisplay;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Overlays;
+using Crawlstone.Ui.Tests.Testing.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -201,7 +201,7 @@ public class RequestLogPageTests : ActivityPageTestBase
     {
         // Arrange
         Log.Records.Add(Record);
-        JSInterop.SetupModule("./js/clipboard.js").Setup<bool>("writeText", _ => true).SetResult(true);
+        JSInterop.SetupModule("./_content/Crawlstone.Ui/js/clipboard.js").Setup<bool>("writeText", _ => true).SetResult(true);
         var cut = Render<RequestLogPage>();
         cut.WaitForElement(".request-open");
         await cut.Find(".request-open").ClickAsync();

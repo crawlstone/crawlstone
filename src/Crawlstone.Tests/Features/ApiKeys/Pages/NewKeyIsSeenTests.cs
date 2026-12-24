@@ -1,9 +1,9 @@
 using AngleSharp.Dom;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.ApiKeys;
 using Crawlstone.Features.ApiKeys.Pages;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.AspNetCore.Components.Web;
@@ -216,7 +216,7 @@ public class NewKeyIsSeenTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase
     {
         // Arrange
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var clipboard = JSInterop.SetupModule("./js/clipboard.js");
+        var clipboard = JSInterop.SetupModule("./_content/Crawlstone.Ui/js/clipboard.js");
         clipboard.Setup<bool>("writeText", _ => true).SetResult(works);
         var cut = await OpenAsync(rotates: true);
         await cut.SubmitAsync();

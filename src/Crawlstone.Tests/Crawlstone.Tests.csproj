@@ -13,17 +13,16 @@
     <Using Include="Xunit.TestContext" Alias="TestContext" />
     <Using Include="Crawlstone.Tests.Testing" />
     <Using Include="Crawlstone.Tests.Testing.Bases" />
-    <Using Include="Crawlstone.Tests.Testing.Data" />
-    <Using Include="Crawlstone.Tests.Testing.Extensions" />
     <Using Include="Crawlstone.Tests.Testing.Fixtures" />
-    <!-- The convention tests read the sources from the repository root -->
-    <AssemblyMetadata
-      Include="RepositoryDirectory"
-      Value="$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), Crawlstone.slnx))" />
+    <Using Include="Crawlstone.Ui.Tests.Testing" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Bases" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Data" />
+    <Using Include="Crawlstone.Ui.Tests.Testing.Extensions" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../Crawlstone/Crawlstone.csproj" />
+    <ProjectReference Include="../Crawlstone.Ui.Tests/Crawlstone.Ui.Tests.csproj" />
   </ItemGroup>
 
   <ItemGroup>

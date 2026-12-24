@@ -1,5 +1,5 @@
 using Crawlstone.Components.Gallery;
-using Crawlstone.Components.Ui;
+using Crawlstone.Ui;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;

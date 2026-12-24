@@ -1,8 +1,8 @@
 using AngleSharp.Dom;
-using Crawlstone.Components.Ui.Forms;
-using Crawlstone.Components.Ui.Foundations;
-using Crawlstone.Components.Ui.Overlays;
 using Crawlstone.Features.ApiKeys.Pages;
+using Crawlstone.Ui.Forms;
+using Crawlstone.Ui.Foundations;
+using Crawlstone.Ui.Overlays;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages.Support;

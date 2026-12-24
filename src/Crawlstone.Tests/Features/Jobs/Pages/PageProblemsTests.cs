@@ -1,6 +1,6 @@
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Jobs;
 using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages;
 

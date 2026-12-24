@@ -1,5 +1,5 @@
-using Crawlstone.Components.Ui.Primitives;
 using Crawlstone.Features.Proxies.Health;
+using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Features.Proxies.Pages;
 

@@ -1,4 +1,4 @@
-using Crawlstone.Components.Ui.Foundations;
+using Crawlstone.Ui.Foundations;
 
 namespace Crawlstone.Components.Shell.Navigation;
 
