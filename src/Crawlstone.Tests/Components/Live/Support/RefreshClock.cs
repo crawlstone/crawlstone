@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 
-namespace Crawlstone.Tests.Components.Ui.DataDisplay.Support;
+namespace Crawlstone.Tests.Components.Live.Support;
 
 // Says when a live refresh waits out its interval, so a test moves the clock no sooner
 public sealed class RefreshClock : FakeTimeProvider

@@ -1,6 +1,7 @@
+using Crawlstone.Components.Ui.DataDisplay;
 using Crawlstone.Infrastructure.Live;
 
-namespace Crawlstone.Components.Ui.DataDisplay;
+namespace Crawlstone.Components.Live;
 
 /// <summary>
 /// The rows of a <see cref="DataTable{TItem}"/> that others add to while someone reads them. News is counted and shown
@@ -9,7 +10,7 @@ namespace Crawlstone.Components.Ui.DataDisplay;
 /// <see cref="NewRowsButton"/>. With a <see cref="RowRefresh{TItem}"/>, and the table given these rows as its
 /// <c>Live</c>, the rows on screen also change where they stand: none moves, comes or goes.
 /// </summary>
-public sealed class LiveRows<TItem> : IDisposable
+public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
@@ -19,7 +20,6 @@ public sealed class LiveRows<TItem> : IDisposable
 
     private readonly IDisposable _heard;
 
-    // How many updates came, so the table knows which of its rows may be old
     private long _version;
 
     private View? _view;
@@ -48,18 +48,15 @@ public sealed class LiveRows<TItem> : IDisposable
     /// <summary>How many rows the first page is missing, up to <see cref="NewRowsButton.MaxCounted"/>.</summary>
     public int NewCount => _view?.NewCount ?? 0;
 
-    internal RowRefresh<TItem>? Refresh { get; }
+    public RowRefresh<TItem>? Refresh { get; }
 
-    internal long Version => Interlocked.Read(ref _version);
+    public long Version => Interlocked.Read(ref _version);
 
-    // The table's part of a refresh, null while no table shows these rows
-    internal Func<CancellationToken, Task>? RefreshShown { get; set; }
+    public Func<CancellationToken, Task>? RefreshShown { get; set; }
 
-    // The table's part of a source that grew, given how many rows it holds by now
-    internal Func<int, Task>? GrowShown { get; set; }
+    public Func<int, Task>? GrowShown { get; set; }
 
-    /// <summary>For the table, which found rows on screen that may be old.</summary>
-    internal void RequestRefresh() => _live.Request();
+    public void RequestRefresh() => _live.Request();
 
     /// <summary>
     /// Shows the rows of another source from the first page on. `countNew` gets the first page shown and says how many

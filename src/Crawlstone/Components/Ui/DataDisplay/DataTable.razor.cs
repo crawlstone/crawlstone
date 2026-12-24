@@ -39,7 +39,7 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     // The rows Virtualize asked for last, which are those on screen and its overscan
     private (int Start, int Count)? _shown;
 
-    private LiveRows<TItem>? _live;
+    private ILiveRows<TItem>? _live;
 
     private ElementReference _box;
 
@@ -71,12 +71,12 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     public DataTableItemsProvider<TItem>? ItemsProvider { get; set; }
 
     /// <summary>
-    /// The <see cref="LiveRows{TItem}"/> the <see cref="ItemsProvider"/> is of, so their
+    /// The <see cref="ILiveRows{TItem}"/> the <see cref="ItemsProvider"/> is of, so their
     /// <see cref="RowRefresh{TItem}"/> changes the rows on screen where they stand. It is read when the rows load, so
     /// give both together.
     /// </summary>
     [Parameter]
-    public LiveRows<TItem>? Live { get; set; }
+    public ILiveRows<TItem>? Live { get; set; }
 
     /// <summary>
     /// What a row is known by, such as an id: its cells, an open menu and the focus among them stay with it when rows
@@ -237,7 +237,7 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
         if (_live is { } live && pages.StaleIds(start, count, live.Version).Count > 0) live.RequestRefresh();
     }
 
-    private void Watch(LiveRows<TItem>? live)
+    private void Watch(ILiveRows<TItem>? live)
     {
         if (live == _live) return;
         if (_live is not null)
