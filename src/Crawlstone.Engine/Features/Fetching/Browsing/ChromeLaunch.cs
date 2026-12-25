@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>How Chrome starts: without a way out of its own (docs/plan/20-fetch-engine.md §4.3).</summary>
+/// <summary>How Chrome starts: without a way out of its own.</summary>
 internal static class ChromeLaunch
 {
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(30);

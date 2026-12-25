@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Tests.Features.Scraping;
 
 public class ScrapeRequestJsonTests : UnitTestBase
 {
-    // The example of docs/plan/10-api-and-compat.md §2.1
+    // Every field of a scrape request
     private const string Example =
         """
         {

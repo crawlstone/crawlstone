@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>Whether a site lets Crawlstone fetch a page (docs/plan/20-fetch-engine.md §6).</summary>
+/// <summary>Whether a site lets Crawlstone fetch a page.</summary>
 internal sealed class RobotsPolicy(
     EgressNetwork network,
     RedirectFollower redirects,

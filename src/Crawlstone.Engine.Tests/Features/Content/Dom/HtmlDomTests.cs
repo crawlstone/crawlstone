@@ -74,7 +74,7 @@ public class HtmlDomTests : UnitTestBase
         ((CrawlstoneException)thrown!).Error.Code.Should().Be(ErrorCode.TooLarge);
     }
 
-    // A page of 14 KB took 18 s and 1.8 GB (D68): the parser opens each of these again in every block
+    // A page of 14 KB took 18 s and 1.8 GB: the parser opens each of these again in every block
     [Fact]
     public void Given_Countless_Tags_Left_Open_The_Page_Is_Too_Large()
     {

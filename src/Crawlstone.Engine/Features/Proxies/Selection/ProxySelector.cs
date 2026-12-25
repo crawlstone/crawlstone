@@ -1,7 +1,7 @@
 namespace Crawlstone.Engine.Features.Proxies.Selection;
 
 /// <summary>
-/// Chooses the proxy of a page (docs/plan/20-fetch-engine.md §8): the one its site had last, otherwise one of the
+/// Chooses the proxy of a page: the one its site had last, otherwise one of the
 /// country, with the least to do, chosen longest ago.
 /// </summary>
 public sealed class ProxySelector(ProxyActivity activity)

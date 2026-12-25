@@ -8,7 +8,7 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Content;
 
-// The HTML pipeline of docs/plan/30-content.md §2, run on one thread and stopped by its token
+// The HTML pipeline, run on one thread and stopped by its token
 public static class HtmlContent
 {
     private const ContentNeeds OfCleanedPage =

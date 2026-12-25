@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Infrastructure.Urls;
 
-/// <summary>One spelling per page, for jobs, map results and the cache (docs/plan/40-jobs.md §5).</summary>
+/// <summary>One spelling per page, for jobs, map results and the cache.</summary>
 public static class UrlNormalizer
 {
     private const string Unreserved = "-._~";

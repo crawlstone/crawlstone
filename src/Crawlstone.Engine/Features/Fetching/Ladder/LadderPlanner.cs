@@ -1,7 +1,7 @@
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
 /// <summary>
-/// Chooses the way a page is fetched, from the cheapest up (docs/plan/20-fetch-engine.md §2). It goes on only where
+/// Chooses the way a page is fetched, from the cheapest up. It goes on only where
 /// another way can change the answer.
 /// </summary>
 internal static class LadderPlanner

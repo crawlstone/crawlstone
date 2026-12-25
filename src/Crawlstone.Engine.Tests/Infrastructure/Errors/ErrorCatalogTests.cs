@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Errors;
 
-// Every row of docs/plan/10-api-and-compat.md §1.1
+// Every error code with its status on both APIs
 public class ErrorCatalogTests : UnitTestBase
 {
     [Theory]

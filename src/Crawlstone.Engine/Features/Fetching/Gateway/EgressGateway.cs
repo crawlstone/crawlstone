@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
 /// <summary>
 /// The proxy on the loopback address that is Chrome's only way out, so every connection of a page is dialed as
-/// Crawlstone dials its own (docs/plan/20-fetch-engine.md §4.3).
+/// Crawlstone dials its own.
 /// </summary>
 internal sealed partial class EgressGateway(
     EgressNetwork network, NetworkClock clock, ILogger<EgressGateway> logger)

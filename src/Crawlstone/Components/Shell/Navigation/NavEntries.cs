@@ -2,7 +2,7 @@ using Crawlstone.Ui.Foundations.Icons;
 
 namespace Crawlstone.Components.Shell.Navigation;
 
-// The dashboard's pages in the sidebar's order (docs/request.md §9), each with the letter that follows g to open it
+// The dashboard's pages in the sidebar's order, each with the letter that follows g to open it
 public static class NavEntries
 {
     public const string Home = "/";

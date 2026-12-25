@@ -28,7 +28,7 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
         result.Markdown.Should().Contain(expected);
     }
 
-    // The sites of L1 and L2 in ledger/reports/S29A-1.md: a script that writes late, and parts React streams
+    // A script that writes late, and parts React streams
     [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
     [InlineData("https://bsky.app/")]
     [InlineData("https://www.zalando.at/")]
@@ -45,7 +45,7 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
         result.Markdown.Should().NotBeNullOrWhiteSpace();
     }
 
-    // M2 and M3 in ledger/reports/S29B-1.md: teasers beside the page's text, and a list named after the sidebar next to it
+    // Teasers beside the page's text, and a list named after the sidebar next to it
     [Theory(Skip = Off, SkipUnless = nameof(IsLive))]
     [InlineData("https://www.wienerberger.at/", "Seit mehr als 200 Jahren")]
     [InlineData("https://meta.discourse.org/", "Latest Discussions")]
@@ -62,7 +62,7 @@ public class LivePageTests(PostgresServer server) : LiveTestBase(server)
         result.Markdown.Should().Contain(expected);
     }
 
-    // L3 in ledger/reports/S29A.md: Chrome's own viewer opens the file, so no download starts
+    // Chrome's own viewer opens the file, so no download starts
     [Fact(Skip = Off, SkipUnless = nameof(IsLive))]
     public async Task Given_A_Public_Pdf_The_Browser_Meets_Its_Text_Comes_Back()
     {

@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
-// One row of docs/plan/10-api-and-compat.md §1.1
+// How one error code is answered by the native API and by /v2
 public sealed record ErrorMapping(
     string Code,
     int NativeStatus,

@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Fetching.Http;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>Tells a page from a refusal, a shell and nothing at all (docs/plan/20-fetch-engine.md §3).</summary>
+/// <summary>Tells a page from a refusal, a shell and nothing at all.</summary>
 internal static class PageJudge
 {
     // Below it an app's shell is more likely than a short page

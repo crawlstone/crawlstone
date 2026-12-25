@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>How one vendor's refusal looks (docs/plan/research/engine.md §8).</summary>
+/// <summary>How one vendor's refusal looks.</summary>
 internal sealed record BlockSignature(string Vendor)
 {
     private const string SetCookie = "Set-Cookie";

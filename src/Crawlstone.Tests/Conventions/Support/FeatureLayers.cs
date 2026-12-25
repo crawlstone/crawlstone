@@ -3,7 +3,7 @@ using Crawlstone.Tests.Testing.Conventions;
 
 namespace Crawlstone.Tests.Conventions.Support;
 
-// Which feature may name which (docs/plan/00-cto-plan.md §3), each violation as "<file>:<line>: <what to do>"
+// Which feature may name which, each violation as "<file>:<line>: <what to do>"
 public static partial class FeatureLayers
 {
     // Its imports reach the pages of every feature

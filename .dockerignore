@@ -6,7 +6,6 @@
 .env
 artifacts/
 docs/
-ledger/
 scripts/
 src/*.Tests/
 TestResults/

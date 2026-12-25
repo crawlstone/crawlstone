@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>Keeps every server-side request on the public internet (docs/plan/20-fetch-engine.md §4.1).</summary>
+/// <summary>Keeps every server-side request on the public internet.</summary>
 internal sealed class AddressGuard(
     IHostResolver resolver, IMachineAddresses machine, IOptionsMonitor<FetchingOptions> options)
 {

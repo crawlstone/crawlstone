@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Content.Markdown;
 
 namespace Crawlstone.Engine.Tests.Features.Content.Markdown;
 
-// One case per row of the table in docs/plan/30-content.md §5
+// One case per kind of element
 public class MarkdownWriterTests : UnitTestBase
 {
     [Theory]
