@@ -1,6 +1,6 @@
 # Traps: the playground
 
-What holds for every page stands in `../../Components/CLAUDE.md`.
+- `FetchWatch` reads the current step from the span names `fetch.<rung>` of `Crawlstone.Fetching`. Renaming them breaks
+  the status.
 
-- The playground's `FetchWatch` reads the rung from the span names `fetch.<rung>` of `Crawlstone.Fetching`: renaming
-  them takes the status away.
+@../../Components/CLAUDE.md

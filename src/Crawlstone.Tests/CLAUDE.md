@@ -1,22 +1,16 @@
-# Traps: the dashboard's and the product's tests
+# Traps: tests of the dashboard and the product
 
-A test of one feature also meets the traps of that feature, in the `CLAUDE.md` beside its code. This project has its own
-helpers and references no other test project; what reads alike in another one is not kept equal.
+Read the `CLAUDE.md` beside the feature's code too.
 
-- What asks of a key or an API path belongs in `Crawlstone.Engine.Tests`; here is what asks of a page, a session or the
-  whole product. The Engine shows no internals here: take the public way.
-- The hosts here are the real `Program`, in Development with the fake admin unless a fixture says otherwise. The host
-  asks real DNS: name `127.0.0.1` or `localhost` (`TestSite`), never a made-up or a real host.
+- The hosts are the real `Program`, in Development with the fake admin unless a fixture says otherwise. The Engine shows
+  no internals here.
+- The host asks real DNS. Use `127.0.0.1` or `localhost` (`TestSite`), never a made-up or real name.
+- Test a page's content with bUnit. Nothing is prerendered, so a host test doesn't see it.
+- bUnit refuses registrations after the first resolved service. Register in `InitializeComponentServices`.
+- On a page that renders again by itself, take the component's `ReferenceId`, and search and click within one
+  `InvokeAsync`.
+- Start a host with `TestHost`, never `AlbaHost.For`, which keeps ended hosts in memory.
+- The injected clock stands still. Call `MomentPasses()` between two changes, or they have no order.
+- Measure cost with `ThreadWork` in the `AloneCollection`, never with the clock.
 - `FixtureBase` empties `Crawlstone:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
-- bUnit refuses registrations after the first resolved service: register in `InitializeComponentServices` and resolve
-  after it.
-- bUnit writes `blazor:elementReference` only into the render that made the element. On a page that renders again by
-  itself, as when its list arrives, take `ReferenceId` of the component, and search and click within one `InvokeAsync`.
-- Pages are not prerendered, so a host test sees no page content: test a page's content with bUnit.
-- A test of cost measures its own thread's work without the garbage (`ThreadWork`) in the `AloneCollection`, never the
-  clock.
-- The tests have the namespace `Crawlstone.Tests.Features.Activity`: name the span type `System.Diagnostics.Activity`
-  there.
-- Start a host with `TestHost`, never with `AlbaHost.For`: an ended host stays in memory otherwise.
-- Events have the time of the injected clock, which stands still in a host test. Call `MomentPasses()` between two
-  changes.
+- In `Features.Activity` write `System.Diagnostics.Activity` in full.
