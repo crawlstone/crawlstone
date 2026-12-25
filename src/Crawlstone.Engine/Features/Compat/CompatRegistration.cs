@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Features.Compat.Requests;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Compat;
 
@@ -18,11 +20,8 @@ public static class CompatRegistration
         services.AddSingleton<ICompatJobs, CompatJobs>();
         services.AddSingleton<ICompatJobStarter, CompatJobStarter>();
         services.AddSingleton<IWebhookDocuments, CompatWebhookDocuments>();
-        services
-            .AddOptions<PublicAddressOptions>()
-            .BindConfiguration(PublicAddressOptions.Section)
-            .Validate(options => options.IsValid, "Crawlstone:PublicUrl must be an http or https address.")
-            .ValidateOnStart();
+        services.AddSingleton<IValidator<PublicAddressOptions>, PublicAddressOptionsValidator>();
+        services.AddOptionsWithFluentValidation<PublicAddressOptions>(PublicAddressOptions.Section);
 
         return services;
     }

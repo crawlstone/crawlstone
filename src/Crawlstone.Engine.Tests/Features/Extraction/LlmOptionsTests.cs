@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Crawlstone.Engine.Features.Extraction;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 
@@ -19,10 +18,10 @@ public class LlmOptionsTests : UnitTestBase
         var options = new LlmOptions { BaseUrl = address };
 
         // Act
-        var isValid = IsValid(options);
+        var result = new LlmOptionsValidator().Validate(options);
 
         // Assert
-        isValid.Should().Be(isTaken);
+        result.IsValid.Should().Be(isTaken);
     }
 
     [Fact]
@@ -30,17 +29,13 @@ public class LlmOptionsTests : UnitTestBase
     {
         // Arrange
         var key = Data.Of<ExtractionTestData>().Key;
-        var problems = new List<ValidationResult>();
         var options = new LlmOptions { ApiKey = $"{key}\n{key}" };
 
         // Act
-        Validator.TryValidateObject(options, new ValidationContext(options), problems, validateAllProperties: true);
+        var problems = new LlmOptionsValidator().Validate(options).Errors;
 
         // Assert
         problems.Should().ContainSingle();
         problems[0].ErrorMessage.Should().NotContain(key);
     }
-
-    private static bool IsValid(LlmOptions options) =>
-        Validator.TryValidateObject(options, new ValidationContext(options), null, validateAllProperties: true);
 }

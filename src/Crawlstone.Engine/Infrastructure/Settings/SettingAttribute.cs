@@ -2,7 +2,7 @@ namespace Crawlstone.Engine.Infrastructure.Settings;
 
 /// <summary>
 /// Describes one setting of a `[RuntimeSettings]` class: a bool, int, double, string, enum or string array.
-/// Validation attributes such as `[Range]` stand beside it.
+/// Its rules stand in the `SettingsValidator` of the class.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class SettingAttribute(string label, string help) : Attribute

@@ -36,10 +36,10 @@ public class PublicAddressTests
     public void Only_A_Web_Address_Can_Be_Configured(string publicUrl, bool isValid)
     {
         // Act
-        var options = OptionsOf(publicUrl);
+        var result = new PublicAddressOptionsValidator().Validate(OptionsOf(publicUrl));
 
         // Assert
-        options.IsValid.Should().Be(isValid);
+        result.IsValid.Should().Be(isValid);
     }
 
     private static PublicAddress AddressOf(string publicUrl) => new(Options.Create(OptionsOf(publicUrl)));

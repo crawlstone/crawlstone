@@ -70,7 +70,7 @@ The NuGet packages it runs with, those they bring along included:
 
 - **MIT:** AngleSharp, Marten, Weasel, JasperFx, Wolverine, DocumentFormat.OpenXml, ReverseMarkdown, Tabula,
   OpenAI, Cronos, Humanizer, FastExpressionCompiler, Spectre.Console, Asp.Versioning, and those of Microsoft, Playwright for .NET among them
-- **Apache 2.0:** PdfPig, OpenTelemetry, NewId, System.Linq.Dynamic.Core
+- **Apache 2.0:** FluentValidation, PdfPig, OpenTelemetry, NewId, System.Linq.Dynamic.Core
 - **BSD 2-Clause:** Markdig. **BSD 3-Clause:** Polly, NetTopologySuite
 - **PostgreSQL License:** Npgsql
 

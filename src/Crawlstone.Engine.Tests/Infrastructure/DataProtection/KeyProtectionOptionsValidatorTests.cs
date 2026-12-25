@@ -1,12 +1,12 @@
 using Crawlstone.Engine.Infrastructure.DataProtection;
 using Crawlstone.Engine.Tests.Infrastructure.DataProtection.Support;
+using FluentValidation.Results;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
-using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.DataProtection;
 
-public class KeyProtectionValidationTests : UnitTestBase
+public class KeyProtectionOptionsValidatorTests : UnitTestBase
 {
     [Fact]
     public void Given_Production_Without_A_Certificate_It_Fails()
@@ -15,7 +15,7 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Production, new KeyProtectionOptions());
 
         // Assert
-        result.FailureMessage.Should().StartWith("Crawlstone:DataProtection:Certificate:Pkcs12 is not set");
+        result.ToString().Should().StartWith("Crawlstone:DataProtection:Certificate:Pkcs12 is not set");
     }
 
     [Fact]
@@ -25,7 +25,7 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Development, new KeyProtectionOptions());
 
         // Assert
-        result.Succeeded.Should().BeTrue();
+        result.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Production, options);
 
         // Assert
-        result.Succeeded.Should().BeTrue();
+        result.IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -51,8 +51,8 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Production, options);
 
         // Assert
-        result.Failed.Should().BeTrue();
-        result.FailureMessage.Should().NotContain("not-the-password");
+        result.IsValid.Should().BeFalse();
+        result.ToString().Should().NotContain("not-the-password");
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Production, OptionsWith("/run/secrets/crawlstone.pfx", password: null));
 
         // Assert
-        result.FailureMessage.Should().Contain("no base64 PKCS#12 certificate");
+        result.ToString().Should().Contain("no base64 PKCS#12 certificate");
     }
 
     [Fact]
@@ -75,13 +75,32 @@ public class KeyProtectionValidationTests : UnitTestBase
         var result = Validate(Environments.Production, options);
 
         // Assert
-        result.FailureMessage.Should().Contain("no RSA key");
+        result.ToString().Should().Contain("no RSA key");
     }
 
-    private static ValidateOptionsResult Validate(string environment, KeyProtectionOptions options)
+    [Fact]
+    public void Given_Certificates_That_Can_Not_Work_Each_Is_Named_By_Its_Setting()
     {
-        var validation = new KeyProtectionValidation(new HostingEnvironment { EnvironmentName = environment });
-        return validation.Validate(name: null, options);
+        // Arrange
+        var options = new KeyProtectionOptions
+        {
+            LostCertificates = [new('A', 40), "short"],
+            PreviousCertificates = [new KeyCertificate()]
+        };
+
+        // Act
+        var result = Validate(Environments.Development, options);
+
+        // Assert
+        result.Errors.Should().HaveCount(2);
+        result.ToString().Should().Contain("Crawlstone:DataProtection:PreviousCertificates:0: ");
+        result.ToString().Should().Contain("Crawlstone:DataProtection:LostCertificates:1 must be");
+    }
+
+    private static ValidationResult Validate(string environment, KeyProtectionOptions options)
+    {
+        var validator = new KeyProtectionOptionsValidator(new HostingEnvironment { EnvironmentName = environment });
+        return validator.Validate(options);
     }
 
     private static KeyProtectionOptions OptionsWith(string pkcs12, string? password) =>

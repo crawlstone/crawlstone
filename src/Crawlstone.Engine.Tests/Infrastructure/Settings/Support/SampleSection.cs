@@ -23,7 +23,6 @@ public sealed class SampleSection : IDisposable
         _services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<IConfiguration>(Configuration)
-            .AddSingleton<IValidateOptions<SampleOptions>, SampleOptionsValidation>()
             .AddRuntimeSettings(Assembly.GetExecutingAssembly())
             .BuildServiceProvider();
     }

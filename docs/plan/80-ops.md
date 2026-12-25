@@ -28,7 +28,7 @@ needs its own certificate and mirror: `docs/bootstrap.md`, Open points.
 ### 3.1 Mechanism (P9)
 
 > **The code differs:** the overlay is `Infrastructure/Settings/SettingsOverlay` behind `IOptionsMonitor<T>`, not a
-> configuration source (D16).
+> configuration source (D16). The rules stand in a FluentValidation `SettingsValidator<T>`, not in attributes.
 
 ```csharp
 [RuntimeSettings("Fetching", Order = 10)]

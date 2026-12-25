@@ -11,8 +11,4 @@ public sealed class EgressOptions
     public string? SystemProxy { get; set; }
 
     public Uri? SystemProxyAddress => Uri.TryCreate(SystemProxy, UriKind.Absolute, out var address) ? address : null;
-
-    public bool IsValid =>
-        string.IsNullOrEmpty(SystemProxy)
-        || SystemProxyAddress is { Scheme: "http" or "https", Host.Length: > 0 };
 }

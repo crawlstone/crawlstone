@@ -7,10 +7,4 @@ public sealed class PublicAddressOptions
 
     // Such as https://crawlstone.example.com; empty takes the address of the request
     public string PublicUrl { get; set; } = "";
-
-    public bool IsValid =>
-        PublicUrl.Length == 0
-        || (Uri.TryCreate(PublicUrl, UriKind.Absolute, out var url)
-            && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
-            && url is { Query: "", Fragment: "", UserInfo: "" });
 }

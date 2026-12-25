@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
@@ -136,37 +135,12 @@ public sealed class RuntimeSection<TOptions>(
         }
     }
 
-    // The attributes first, whose messages name the setting, then the rules over the whole section
-    private List<string> ProblemsOf(TOptions options)
-    {
-        var problems = Definition.Settings
-            .SelectMany(setting => setting.ProblemsOf(options))
-            .ToList();
-
-        if (problems.Count == 0) problems.AddRange(PartsOf(options).SelectMany(ObjectProblemsOf));
-
-        problems.AddRange(validators
+    private IEnumerable<string> ProblemsOf(TOptions options) =>
+        validators
             .Select(validator => validator.Validate(Name, options))
             .Where(result => result.Failed)
-            .SelectMany(result => result.Failures!));
-
-        return [.. problems.Select(problem => WithoutSecrets(problem, options))];
-    }
-
-    // The options and those nested in them, each of which may bring rules of its own
-    private IEnumerable<object> PartsOf(TOptions options) =>
-        Definition.Settings
-            .SelectMany(setting => setting.NestedOf(options))
-            .Prepend(options)
-            .Distinct(ReferenceEqualityComparer.Instance)!;
-
-    private static IEnumerable<string> ObjectProblemsOf(object part)
-    {
-        var results = new List<ValidationResult>();
-        Validator.TryValidateObject(part, new ValidationContext(part), results);
-
-        return results.Select(result => result.ErrorMessage ?? $"{part.GetType().Name} is not valid.");
-    }
+            .SelectMany(result => result.Failures!)
+            .Select(problem => WithoutSecrets(problem, options));
 
     // A validator may quote the value it refuses, and its message reaches the log and the dashboard
     private string WithoutSecrets(string problem, TOptions options) =>

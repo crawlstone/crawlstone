@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Validation;
 using Crawlstone.Infrastructure.Authorization;
+using FluentValidation;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -21,21 +23,22 @@ public static class AuthenticationRegistration
         var cookies = CookieSecurity.For(builder.Environment);
         var mode = SignInModes.ModeOf(builder.Configuration, builder.Environment);
 
-        var authentik = builder.Services
-            .AddOptions<AuthentikOptions>()
-            .Bind(builder.Configuration.GetSection(AuthentikOptions.Section));
-
         builder.Services.AddAntiforgery(options =>
             cookies.Apply(options.Cookie, "crawlstone-antiforgery", SameSiteMode.Strict));
 
         if (mode is SignInMode.Development)
         {
+            // Unchecked: the fake admin needs no provider, only the group
+            builder.Services
+                .AddOptions<AuthentikOptions>()
+                .BindConfiguration(AuthentikOptions.Section);
+
             builder.Services.AddDevelopmentSignIn();
             return builder;
         }
 
-        builder.Services.AddSingleton<IValidateOptions<AuthentikOptions>, AuthentikValidation>();
-        authentik.ValidateOnStart();
+        builder.Services.AddSingleton<IValidator<AuthentikOptions>, AuthentikOptionsValidator>();
+        builder.Services.AddOptionsWithFluentValidation<AuthentikOptions>(AuthentikOptions.Section);
 
         builder.Services.AddAuthentikSignIn(cookies);
         return builder;

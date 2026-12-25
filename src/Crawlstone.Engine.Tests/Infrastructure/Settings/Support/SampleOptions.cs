@@ -1,11 +1,10 @@
-using System.ComponentModel.DataAnnotations;
 using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 
 // Every kind of setting, a rule across two of them and a secret, as a feature declares them
 [RuntimeSettings(Name, Order = 1000)]
-public sealed class SampleOptions : IValidatableObject
+public sealed class SampleOptions
 {
     public const string Name = "Sample";
 
@@ -28,7 +27,7 @@ public sealed class SampleOptions : IValidatableObject
     [Setting("Enabled", "Switches the sample.")]
     public bool Enabled { get; set; } = true;
 
-    [Setting("Delay", "Time between two samples.", Unit = "ms"), Range(0, 60_000)]
+    [Setting("Delay", "Time between two samples.", Unit = "ms")]
     public int DelayMs { get; set; } = 250;
 
     [Setting("Low", "The lower end.")]
@@ -37,7 +36,7 @@ public sealed class SampleOptions : IValidatableObject
     [Setting("High", "The upper end.")]
     public int High { get; set; } = 20;
 
-    [Setting("Ratio", "A part of the whole."), Range(0.0, 1.0)]
+    [Setting("Ratio", "A part of the whole.")]
     public double Ratio { get; set; } = 0.5;
 
     [Setting("Mode", "When to sample.")]
@@ -47,10 +46,4 @@ public sealed class SampleOptions : IValidatableObject
     public string[] Hosts { get; set; } = ["default.example"];
 
     public SampleProvider Provider { get; set; } = new();
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (Low > High) yield return new ValidationResult("Low must not be above High.");
-        if (Low < 0 != High < 0) yield return new ValidationResult("Low and High must have the same sign.");
-    }
 }

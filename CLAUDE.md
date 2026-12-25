@@ -107,8 +107,10 @@ added in `Program.cs`. It registers its own Marten types, projections and Wolver
   (`IServiceCollection`, `WebApplication`, `StoreOptions` and the like) take plain `this` methods, never a block.
 - **Telemetry.** A feature's `ActivitySource` and `Meter` are named `Crawlstone.<Feature>`; the exporter picks them up.
   Never log a secret, a key or a connection string.
-- **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant, validated
-  on start. A new one also gets its line in `.env.example`.
+- **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant and an
+  `<Options>Validator` (FluentValidation) beside it, checked on start: register the `IValidator<T>`, then
+  `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key, since nothing else does. A
+  new setting also gets its line in `.env.example`.
 - **UI.** Semantic tokens only, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
   `src/Crawlstone.Ui/Foundations/Icons/icons.txt` and run `scripts/generate_icons.py` (`--help` says how). Look in
   Maxi10022/outreach before you write a base component: `docs/bootstrap.md` lists those not ported yet.
@@ -149,7 +151,7 @@ folder. Working from elsewhere, as in the tests of a feature, read it yourself f
 **A new trap** goes into the file of its feature, here only when every session needs it. These hold everywhere:
 
 - A runtime setting is a `[Setting]` property of a `[RuntimeSettings]` class in its feature, found without a
-  registration, validated by its attributes and `IValidateOptions<T>`. Read it through `IOptionsMonitor<T>`: the
+  registration, as is the `SettingsValidator<T>` with its rules, which every such class needs. Read it through `IOptionsMonitor<T>`: the
   dashboard's value never reaches `IConfiguration`, and `IOptions<T>` keeps the one from the start.
 - `QueueSqlCommand` with a `select` in a session that also saves events or versioned documents shifts the results
   Marten reads (`InvalidCastException`). Queue a command that returns no rows.

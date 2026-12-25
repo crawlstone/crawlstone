@@ -24,7 +24,7 @@ public static class InfrastructureRegistration
         builder.AddCrawlstoneMessaging(shutdown.GracePeriod + ShutdownOptions.Unwinding);
         builder.AddCrawlstoneTelemetry();
         builder.Services.AddCrawlstoneHealth();
-        builder.Services.AddCrawlstoneHttp(builder.Configuration);
+        builder.Services.AddCrawlstoneHttp();
         builder.Services.AddCrawlstoneDataProtection(builder.Configuration);
         builder.Services.AddCrawlstoneAuthorization();
         builder.Services.AddCrawlstoneBlobs();

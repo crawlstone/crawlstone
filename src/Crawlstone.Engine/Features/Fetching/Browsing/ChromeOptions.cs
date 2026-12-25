@@ -11,6 +11,4 @@ internal sealed class ChromeOptions
     public string? Path { get; set; }
 
     public ChromeSandbox Sandbox { get; set; }
-
-    public bool IsValid => string.IsNullOrEmpty(Path) || File.Exists(Path);
 }

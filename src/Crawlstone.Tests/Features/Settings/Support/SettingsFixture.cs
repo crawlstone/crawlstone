@@ -7,7 +7,6 @@ using Crawlstone.Tests.Infrastructure.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Wolverine;
 
 namespace Crawlstone.Tests.Features.Settings.Support;
@@ -53,7 +52,6 @@ public sealed class SettingsFixture(PostgresServer server) : FixtureBase(server)
     private static void AddSampleSettings(IServiceCollection services)
     {
         services.AddRuntimeSettings(typeof(SampleOptions).Assembly);
-        services.AddSingleton<IValidateOptions<SampleOptions>, SampleOptionsValidation>();
         services.Configure<SettingsWatcherOptions>(options => options.Heartbeat = NoHeartbeat);
     }
 

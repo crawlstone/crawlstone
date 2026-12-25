@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Engine.Tests.Features.Searching;
@@ -24,7 +23,7 @@ public class SearchOptionsTests : UnitTestBase
         var options = new SearchOptions { Order = ["Bing"] };
 
         // Act
-        var problems = options.Validate(new ValidationContext(options)).ToList();
+        var problems = new SearchOptionsValidator().Validate(options).Errors;
 
         // Assert
         options.Order.Should().Equal("Bing");

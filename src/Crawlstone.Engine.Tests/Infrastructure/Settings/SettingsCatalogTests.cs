@@ -1,9 +1,10 @@
-using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Settings;
 
@@ -53,7 +54,7 @@ public class SettingsCatalogTests : UnitTestBase
         var options = Activator.CreateInstance(type)!;
 
         // Act
-        var problems = SettingsSection.Of(type).Settings.SelectMany(setting => setting.ProblemsOf(options));
+        var problems = ProblemsOf(type, options);
 
         // Assert
         problems.Should().BeEmpty();
@@ -115,15 +116,20 @@ public class SettingsCatalogTests : UnitTestBase
         var options = Activator.CreateInstance(type)!;
         if (!setting.TryWrite(options, value)) return [];
 
-        var results = new List<ValidationResult>();
-        if (options is IValidatableObject whole) results.AddRange(whole.Validate(new ValidationContext(options)));
+        return ProblemsOf(type, options);
+    }
 
-        foreach (var part in setting.NestedOf(options).OfType<IValidatableObject>())
-        {
-            results.AddRange(part.Validate(new ValidationContext(part)));
-        }
+    // By the validator the app registers, so a section without one fails here
+    private static IEnumerable<string> ProblemsOf(Type type, object options)
+    {
+        using var services = new ServiceCollection()
+            .AddRuntimeSettings(type.Assembly)
+            .BuildServiceProvider();
 
-        return [.. setting.ProblemsOf(options), .. results.Select(result => result.ErrorMessage!)];
+        var validator = (IValidator)services.GetRequiredService(typeof(IValidator<>).MakeGenericType(type));
+        var result = validator.Validate(new ValidationContext<object>(options));
+
+        return [.. result.Errors.Select(error => error.ErrorMessage)];
     }
 
     [Fact]
@@ -139,8 +145,6 @@ public class SettingsCatalogTests : UnitTestBase
         setting.Label.Should().Be("Delay");
         setting.Unit.Should().Be("ms");
         setting.Kind.Should().Be(SettingKind.WholeNumber);
-        setting.Minimum.Should().Be(0);
-        setting.Maximum.Should().Be(60_000);
         setting.IsSecret.Should().BeFalse();
     }
 

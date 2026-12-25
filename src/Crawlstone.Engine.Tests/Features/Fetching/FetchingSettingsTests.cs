@@ -48,6 +48,7 @@ public class FetchingSettingsTests : UnitTestBase
     [InlineData("RobotsAgent", "Crawlstone Bot")]
     [InlineData("RobotsAgent", "")]
     [InlineData("UserAgent", "Crawlstone\r\nX-Smuggled: 1")]
+    [InlineData("UserAgent", "Crawlstone\n")]
     [InlineData("AcceptLanguage", "de\nX-Smuggled: 1")]
     [InlineData("HostConcurrency", "0")]
     [InlineData("HostDelayMs", "-1")]

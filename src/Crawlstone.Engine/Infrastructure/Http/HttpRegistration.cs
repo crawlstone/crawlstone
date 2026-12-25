@@ -7,12 +7,12 @@ namespace Crawlstone.Engine.Infrastructure.Http;
 public static class HttpRegistration
 {
     // Wolverine.HTTP endpoints, problem+json for every API error
-    public static IServiceCollection AddCrawlstoneHttp(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddCrawlstoneHttp(this IServiceCollection services)
     {
         services.AddWolverineHttp();
         services.AddCrawlstoneErrors();
         services.ConfigureHttpJsonOptions(options => CrawlstoneJson.Configure(options.SerializerOptions));
-        services.AddCrawlstoneForwardedHeaders(configuration);
+        services.AddCrawlstoneForwardedHeaders();
         services.AddCrawlstoneOpenApi();
 
         return services;

@@ -8,6 +8,8 @@ using Crawlstone.Engine.Features.Fetching.Politeness;
 using Crawlstone.Engine.Features.Fetching.Robots;
 using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Infrastructure.Retention;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Fetching;
@@ -15,12 +17,6 @@ namespace Crawlstone.Engine.Features.Fetching;
 public static class FetchingRegistration
 {
     private const string Readiness = "ready";
-
-    private const string EgressProblem =
-        $"{EgressOptions.Section}:SystemProxy, or {EgressOptions.EnvironmentVariable} where it is empty, must be the "
-        + "http or https address of a proxy, such as http://proxy:3128";
-
-    private const string SandboxProblem = $"{ChromeOptions.SandboxKey} must be auto, on or off";
 
     public static IServiceCollection AddFetching(this IServiceCollection services)
     {
@@ -48,13 +44,14 @@ public static class FetchingRegistration
         return services;
     }
 
-    private static void AddEgressOptions(this IServiceCollection services) =>
+    private static void AddEgressOptions(this IServiceCollection services)
+    {
+        services.AddSingleton<IValidator<EgressOptions>, EgressOptionsValidator>();
+        services.AddOptionsWithFluentValidation<EgressOptions>(EgressOptions.Section);
         services
             .AddOptions<EgressOptions>()
-            .BindConfiguration(EgressOptions.Section)
-            .Configure<IConfiguration>(TakeEnvironmentProxy)
-            .Validate(options => options.IsValid, EgressProblem)
-            .ValidateOnStart();
+            .Configure<IConfiguration>(TakeEnvironmentProxy);
+    }
 
     private static void AddFetchingNetwork(this IServiceCollection services)
     {
@@ -77,11 +74,11 @@ public static class FetchingRegistration
 
     private static void AddBrowser(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<ChromeOptions>, ChromeOptionsValidator>();
         services
             .AddOptions<ChromeOptions>()
             .Configure<IConfiguration>(TakeChrome)
-            .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
-            .Validate(options => Enum.IsDefined(options.Sandbox), SandboxProblem)
+            .ValidateFluentValidation()
             .ValidateOnStart();
 
         // After the gateway, so a shutdown ends Chrome first

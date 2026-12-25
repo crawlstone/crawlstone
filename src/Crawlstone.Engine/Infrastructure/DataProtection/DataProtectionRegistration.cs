@@ -1,8 +1,9 @@
 using System.Security.Cryptography.X509Certificates;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Infrastructure.DataProtection;
 
@@ -15,14 +16,12 @@ public static class DataProtectionRegistration
     public static IServiceCollection AddCrawlstoneDataProtection(
         this IServiceCollection services, IConfiguration configuration)
     {
-        var section = configuration.GetSection(KeyProtectionOptions.Section);
-        var settings = section.Get<KeyProtectionOptions>() ?? new KeyProtectionOptions();
+        var settings = configuration
+            .GetSection(KeyProtectionOptions.Section)
+            .Get<KeyProtectionOptions>() ?? new KeyProtectionOptions();
 
-        services.AddSingleton<IValidateOptions<KeyProtectionOptions>, KeyProtectionValidation>();
-        services
-            .AddOptions<KeyProtectionOptions>()
-            .Bind(section)
-            .ValidateOnStart();
+        services.AddSingleton<IValidator<KeyProtectionOptions>, KeyProtectionOptionsValidator>();
+        services.AddOptionsWithFluentValidation<KeyProtectionOptions>(KeyProtectionOptions.Section);
 
         // Ahead of the features, whose settings are the first to use the ring
         services.AddHostedService<KeyRingRotation>();

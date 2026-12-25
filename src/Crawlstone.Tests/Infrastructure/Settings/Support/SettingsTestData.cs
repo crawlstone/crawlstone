@@ -13,7 +13,7 @@ public class SettingsTestData(Faker faker) : ITestData<SettingsTestData>
     public TestValue<string> Secret { get; } =
         new TestValue<string>($"sample-key-{faker.Random.AlphaNumeric(24)}")
             .SetUpdated($"sample-key-{faker.Random.AlphaNumeric(24)}")
-            .SetInvalid($"{SampleOptionsValidation.RefusedPrefix}{faker.Random.AlphaNumeric(24)}");
+            .SetInvalid($"{SampleOptionsValidator.RefusedPrefix}{faker.Random.AlphaNumeric(24)}");
 
     public string[] Hosts { get; } =
         [$"{faker.Random.AlphaNumeric(8)}.example", $"{faker.Random.AlphaNumeric(8)}.example"];

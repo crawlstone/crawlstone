@@ -11,6 +11,7 @@
     <PackageVersion Include="firecrawl-sdk" Version="[1.17.0]" />
     <!-- Pinned: version 8 changed its license -->
     <PackageVersion Include="FluentAssertions" Version="[7.2.2]" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <!-- BSD-2-Clause; the playground renders markdown with it (docs/plan/60-dashboard.md §4.2) -->
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="Marten" Version="9.64.2" />

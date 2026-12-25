@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.Reflection;
 
 namespace Crawlstone.Engine.Infrastructure.Settings;
@@ -12,12 +10,9 @@ public sealed class SettingDefinition
     // The nested options objects on the way to the property, such as SearXng of Search:SearXng:BaseUrl
     private readonly IReadOnlyList<PropertyInfo> _parents;
 
-    private readonly ValidationAttribute[] _rules;
-
     public SettingDefinition(string path, IReadOnlyList<PropertyInfo> parents, PropertyInfo property)
     {
         var setting = property.GetCustomAttribute<SettingAttribute>()!;
-        var range = property.GetCustomAttribute<RangeAttribute>();
 
         Path = path;
         Label = setting.Label;
@@ -25,13 +20,10 @@ public sealed class SettingDefinition
         Unit = setting.Unit;
         IsSecret = setting.Secret;
         Kind = KindOf(property);
-        Minimum = range?.Minimum;
-        Maximum = range?.Maximum;
         Choices = property.PropertyType.IsEnum ? Enum.GetNames(property.PropertyType) : [];
 
         _parents = parents;
         _property = property;
-        _rules = [.. property.GetCustomAttributes<ValidationAttribute>()];
 
         if (IsSecret && Kind != SettingKind.Text)
             throw new InvalidOperationException($"The secret setting {path} must be a string");
@@ -54,23 +46,7 @@ public sealed class SettingDefinition
 
     public SettingKind Kind { get; }
 
-    public object? Minimum { get; }
-
-    public object? Maximum { get; }
-
     public IReadOnlyList<string> Choices { get; }
-
-    /// <summary>The nested options objects on the way to the property, the outermost first.</summary>
-    public IEnumerable<object> NestedOf(object options)
-    {
-        var owner = options;
-
-        foreach (var parent in _parents)
-        {
-            owner = parent.GetValue(owner)!;
-            yield return owner;
-        }
-    }
 
     public string Read(object options) => SettingText.Format(ValueOf(options));
 
@@ -87,34 +63,7 @@ public sealed class SettingDefinition
 
     public void Write(object options, object value) => _property.SetValue(OwnerOf(options), value);
 
-    /// <summary>What the property's validation attributes say, naming the setting by its label.</summary>
-    public IEnumerable<string> ProblemsOf(object options)
-    {
-        var owner = OwnerOf(options);
-        var context = new ValidationContext(owner)
-        {
-            DisplayName = Label,
-            MemberName = _property.Name
-        };
-
-        return _rules
-            .Select(rule => (Rule: rule, Result: rule.GetValidationResult(_property.GetValue(owner), context)))
-            .Where(checkedRule => checkedRule.Result != ValidationResult.Success)
-            .Select(broken => WordsOf(broken.Rule) ?? broken.Result!.ErrorMessage ?? NotAccepted);
-    }
-
-    // The framework's own words are for whoever writes the code: "The field X must be ..."
-    private string? WordsOf(ValidationAttribute rule) =>
-        rule switch
-        {
-            { ErrorMessage: not null } => null,
-            RangeAttribute range => string.Create(
-                CultureInfo.InvariantCulture, $"{Label} must be between {range.Minimum} and {range.Maximum}."),
-            StringLengthAttribute length => $"{Label} takes {length.MaximumLength} characters at most.",
-            RequiredAttribute => $"{Label} can't be empty.",
-            _ => null
-        };
-
+    /// <summary>What to say of a text that is no value of the setting's type.</summary>
     public string NotAccepted =>
         Kind switch
         {

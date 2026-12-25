@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Features.Content;
@@ -10,16 +9,13 @@ public sealed class ContentLimitsOptions
     private const long MemoryPerDocument = 2L * 1024 * 1024 * 1024;
 
     [Setting("Parallel documents", "How many pages, PDFs and Word documents are read at the same time.")]
-    [Range(1, 256)]
     public int ParallelDocuments { get; set; } =
         ParallelIn(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
 
     [Setting("Document pages", "How many pages of a document are read at most.", Unit = "pages")]
-    [Range(1, 10_000)]
     public int MaxDocumentPages { get; set; } = 500;
 
     [Setting("Markdown size", "Longer Markdown is cut between two blocks, with a warning.", Unit = "MB")]
-    [Range(1, 100)]
     public int MaxMarkdownMegabytes { get; set; } = 10;
 
     /// <summary>One document for each processor, as far as the memory goes.</summary>

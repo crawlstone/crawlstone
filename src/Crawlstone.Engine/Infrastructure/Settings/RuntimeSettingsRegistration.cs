@@ -1,4 +1,6 @@
 using System.Reflection;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -14,7 +16,7 @@ public static class RuntimeSettingsRegistration
     // The configuration key of a setting or a section, such as Crawlstone:Fetching:HostDelayMs
     public static string KeyOf(string path) => $"{Root}:{path}";
 
-    // Every class of the assembly marked [RuntimeSettings], so a feature's options need no registration
+    // Every class of the assembly marked [RuntimeSettings] with its validator, so a feature registers neither
     public static IServiceCollection AddRuntimeSettings(this IServiceCollection services, Assembly assembly)
     {
         services.TryAddSingleton<SettingsCatalog>();
@@ -25,16 +27,24 @@ public static class RuntimeSettingsRegistration
             Register.MakeGenericMethod(type).Invoke(null, [services]);
         }
 
+        foreach (var validator in assembly.GetTypes().Where(IsSettingsValidator))
+        {
+            services.AddSingleton(typeof(IValidator<>).MakeGenericType(OptionsOf(validator)), validator);
+        }
+
         return services;
     }
+
+    private static bool IsSettingsValidator(Type type) =>
+        type.BaseType is { IsGenericType: true } parent
+        && parent.GetGenericTypeDefinition() == typeof(SettingsValidator<>);
+
+    private static Type OptionsOf(Type validator) => validator.BaseType!.GetGenericArguments()[0];
 
     // One section object is the options' factory, their change token and what the settings service checks against
     private static void AddSection<TOptions>(IServiceCollection services) where TOptions : class, new()
     {
-        services
-            .AddOptions<TOptions>()
-            .BindConfiguration(KeyOf(SettingsSection.Of(typeof(TOptions)).Name))
-            .ValidateOnStart();
+        services.AddOptionsWithFluentValidation<TOptions>(KeyOf(SettingsSection.Of(typeof(TOptions)).Name));
 
         services.AddSingleton<RuntimeSection<TOptions>>();
         services.AddSingleton<IRuntimeSection>(SectionOf<TOptions>);
