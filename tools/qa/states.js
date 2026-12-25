@@ -3,7 +3,7 @@
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5080";
-const out = process.argv[3] || "docs/qa/S09";
+const out = process.argv[3] || ".context/qa";
 const axe = process.env.AXE_PATH;
 
 async function ready(page, path) {

@@ -7,7 +7,7 @@ const fs = require("fs");
 
 const one = `http://127.0.0.1:${process.argv[2] || 5120}`;
 const many = process.argv[3] && `http://127.0.0.1:${process.argv[3]}`;
-const out = process.argv[4] || "docs/qa/F27";
+const out = process.argv[4] || ".context/qa/F27";
 const warned = "/jobs/00000038-0521-4001-8000-000000000001";
 const heights = { 1440: 900, 1024: 768, 768: 1024, 390: 844 };
 const say = (...words) => console.log(words.join(" "));

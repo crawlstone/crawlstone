@@ -1,11 +1,11 @@
 // The job list and job detail (S25) in their states, with axe, against a running app with the demo data.
 //   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js node tools/qa/s25.js <baseUrl> <outDir> shots
 // "use" instead of "shots" repeats the measured findings: titles under the actions, the sheet's gap, focus after End
-// and after "Clear filters". The other checks of the review, on live jobs, are told in docs/qa/S25/README.md.
+// and after "Clear filters".
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5120";
-const out = process.argv[3] || "docs/qa/S25";
+const out = process.argv[3] || ".context/qa/S25";
 const axe = process.env.AXE_PATH;
 const id = n => `${n.toString(16).padStart(8, "0")}-0521-4001-8000-000000000001`;
 const job = n => `/jobs/${id(n)}`;

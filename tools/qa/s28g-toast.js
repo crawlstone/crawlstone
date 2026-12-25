@@ -2,7 +2,7 @@
 // The keys' table is locked so the change waits, and its backend is ended once the page was left.
 //   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-toast.js   (app on 5110, database crawlstone_s1)
 const q = require("./s28g-lib.js");
-const out = "docs/qa/S28G";
+const out = ".context/qa/S28G";
 const key = "QA 15927";
 
 (async () => {

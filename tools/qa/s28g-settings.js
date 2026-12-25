@@ -2,7 +2,7 @@
 // It changes the signing secret and saves Fetching settings.
 //   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-settings.js   (app on 5110)
 const q = require("./s28g-lib.js");
-const out = "docs/qa/S28G";
+const out = ".context/qa/S28G";
 const secret = "[data-path='Webhooks:SigningSecret']";
 
 (async () => {

@@ -20,7 +20,7 @@ async function run() {
                 await page.waitForTimeout(700);
                 await page.getByRole("link", { name: link, exact: true }).click();
                 await page.waitForTimeout(1200);
-                await page.screenshot({ path: `docs/qa/S21/${name}-loading-${width}-${theme}.png` });
+                await page.screenshot({ path: `.context/qa/S21/${name}-loading-${width}-${theme}.png` });
                 await page.addScriptTag({ path: process.env.AXE_PATH });
                 const found = await page.evaluate(async () => (await window.axe.run()).violations.map(v => v.id));
                 console.log(name, "loading", width, theme, found.join(" ") || "axe clean");

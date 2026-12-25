@@ -17,7 +17,7 @@ async function run() {
                 await page.goto(base + path);
                 await page.waitForTimeout(state === "loading" ? 2000 : 3500);
                 const file = `${name}-${state}-${width}-${theme}`;
-                await page.screenshot({ path: `docs/qa/S21/${file}.png` });
+                await page.screenshot({ path: `.context/qa/S21/${file}.png` });
                 await page.addScriptTag({ path: process.env.AXE_PATH });
                 const found = await page.evaluate(async () => (await window.axe.run()).violations
                     .map(v => `${v.impact} ${v.id}: ${v.nodes.map(n => n.target.join(" ")).slice(0, 3).join(", ")}`));
@@ -25,7 +25,7 @@ async function run() {
                 if (state === "long" && name === "request-log") {
                     await page.locator(".request-open").first().click();
                     await page.waitForTimeout(800);
-                    await page.screenshot({ path: `docs/qa/S21/request-log-long-sheet-${width}-${theme}.png` });
+                    await page.screenshot({ path: `.context/qa/S21/request-log-long-sheet-${width}-${theme}.png` });
                 }
             }
             await context.close();

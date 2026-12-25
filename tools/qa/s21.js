@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
 
 const part = process.argv[2] || "populated";
 const base = process.argv[3] || "http://127.0.0.1:5120";
-const out = "docs/qa/S21";
+const out = ".context/qa/S21";
 const state = process.env.STATE;
 const found = new Map();
 

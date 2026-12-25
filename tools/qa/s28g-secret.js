@@ -3,7 +3,7 @@
 //   NODE_PATH=$(npm root -g) AXE=<axe.min.js> node tools/qa/s28g-secret.js <id of a job with a webhook>
 //   (app on 5110, database crawlstone_s1)
 const q = require("./s28g-lib.js");
-const out = "docs/qa/S28G";
+const out = ".context/qa/S28G";
 const job = process.argv[2];
 const row = "[data-path='Webhooks:SigningSecret']";
 const themes = [[1440, "light"], [1440, "dark"], [1024, "light"], [1024, "dark"], [390, "light"], [390, "dark"]];

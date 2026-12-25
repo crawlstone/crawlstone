@@ -1,6 +1,6 @@
 // Focus over a slow line, counted: the heading after the dialog of /api-keys?action=issue, a setting saved while the
 // person goes on to another field, and Settings asked for while a search is under way. It issues keys and changes a
-// setting of the database.   NODE_PATH=$(npm root -g) node tools/qa/f34.js [port] [tries] [delays] [parts]
+// setting of the database.   NODE_PATH=$(npm root -g) node tools/qa/focus-slow.js [port] [tries] [delays] [parts]
 // The app runs on the port (tools/qa/serve.sh), the script delays each way through a proxy on the next one.
 const net = require("net");
 const { chromium } = require("playwright");
@@ -90,7 +90,7 @@ async function keys(browser) {
         count(landed.back, `${await dialog(page).count()} dialog, ${await focused(page)}`);
 
         await arrive();
-        await dialog(page).getByLabel("Name").fill(`fake-f34-${state.delay}-${i}-${Date.now()}`);
+        await dialog(page).getByLabel("Name").fill(`fake-focus-${state.delay}-${i}-${Date.now()}`);
         await page.keyboard.press("Enter");
         await dialog(page).getByRole("button", { name: "Copy" }).waitFor();
         await rest(page);

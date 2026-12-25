@@ -136,7 +136,7 @@ async function run() {
     const tablet = await browser.newPage({ viewport: { width: 768, height: 1024 } });
     for (const [name, path] of [["activity", "/"], ["request-log", "/request-log"]]) {
         await ready(tablet, path);
-        await tablet.screenshot({ path: `docs/qa/S21/${name}-populated-768-light.png` });
+        await tablet.screenshot({ path: `.context/qa/S21/${name}-populated-768-light.png` });
     }
 
     await browser.close();

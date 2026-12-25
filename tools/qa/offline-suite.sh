@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The test suite with the way out to the internet cut, while Postgres and Docker stay reachable (70 §10.1).
+# The test suite with the way out to the internet cut, while Postgres and Docker stay reachable.
 #   tools/qa/offline-suite.sh                             builds, then runs every test project
 #   tools/qa/offline-suite.sh -class 'Crawlstone.Engine.Tests.X.*'   builds, then one project's own with xUnit's arguments
 # Needs Linux, root, iptables and setpriv, and the packages restored or a network to restore them: the build runs

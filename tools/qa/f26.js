@@ -4,7 +4,7 @@
 const { chromium } = require("playwright");
 
 const base = `http://127.0.0.1:${process.argv[2] || 5120}`;
-const out = "docs/qa/F26";
+const out = ".context/qa/F26";
 const job = "/jobs/0000003a-0521-4001-8000-000000000001";
 const heights = { 1440: 900, 1366: 768, 1280: 800, 1024: 768, 390: 844 };
 const found = [];

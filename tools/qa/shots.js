@@ -6,7 +6,7 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 
 const base = process.argv[2] || "http://127.0.0.1:5080";
-const out = process.argv[3] || "docs/qa/S09";
+const out = process.argv[3] || ".context/qa";
 const axe = process.env.AXE_PATH;
 const failing = process.env.ERROR_PATH || "/error";
 const sizes = { 1440: [1440, 900], 1024: [1024, 768], phone: [390, 844] };
