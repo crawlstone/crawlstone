@@ -75,8 +75,10 @@ Convention tests check most of these, and a failure says what to do.
 - **Extensions:** `extension` blocks for behavior on a type. Setup (`IServiceCollection`, `WebApplication`,
   `StoreOptions`) takes plain `this` methods.
 - **Runtime settings** are `[Setting]` properties of a `[RuntimeSettings]` class, read through `IOptionsMonitor<T>`:
-  `IOptions<T>` never sees a change made in the dashboard. Bootstrap settings are options validated at start, with a
-  line in `.env.example`.
+  `IOptions<T>` never sees a change made in the dashboard. Each class needs a `SettingsValidator<T>` with its rules.
+- **Bootstrap settings** are an options class with an `<Options>Validator` beside it, registered with
+  `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key. Add a line to
+  `.env.example`.
 - **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.
 - **UI:** semantic tokens, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
   `icons.txt`, then run `scripts/generate_icons.py`.
