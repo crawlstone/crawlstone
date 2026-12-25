@@ -267,7 +267,7 @@ with a header, 10 s without one.
 ## 8. Acceptance checks
 
 1. `curl` with a key scrapes the test site through `/api/v1/scrape` and `/v2/scrape` and gets the same markdown.
-2. The SDK's `ScrapeAsync`, `SearchAsync`, `MapAsync`, `CrawlAsync`, `BatchScrapeAsync` pass with releases 1.0.0 and
-   latest.
+2. The SDK's `ScrapeAsync`, `SearchAsync`, `MapAsync`, `CrawlAsync`, `BatchScrapeAsync` pass with the latest
+   release.
 3. No path under `/v2` returns a body without `success`.
 4. A dashboard cookie gets 401 on `/api/v1`, an API key gets 401 on dashboard routes.

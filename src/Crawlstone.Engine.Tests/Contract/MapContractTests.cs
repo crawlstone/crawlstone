@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Firecrawl.Exceptions;
 using Firecrawl.Models;
 using Crawlstone.Engine.Tests.Contract.Support;
@@ -7,7 +5,6 @@ using Crawlstone.Engine.Tests.Testing.Site;
 
 namespace Crawlstone.Engine.Tests.Contract;
 
-// Releases before 1.14.3 read other members of the answer than later ones
 public class MapContractTests(ContractFixture fixture) : ContractTestBase(fixture)
 {
     [Fact]
@@ -31,7 +28,7 @@ public class MapContractTests(ContractFixture fixture) : ContractTestBase(fixtur
         var map = await client.MapAsync(site.Url("/").AbsoluteUri, options, Ct);
 
         // Assert
-        AddressesOf(map).Should().Equal(site.Url("/preise").AbsoluteUri, site.Url("/").AbsoluteUri);
+        map.Links!.Select(link => link.Url).Should().Equal(site.Url("/preise").AbsoluteUri, site.Url("/").AbsoluteUri);
     }
 
     [Fact]
@@ -47,11 +44,4 @@ public class MapContractTests(ContractFixture fixture) : ContractTestBase(fixtur
         failure.Assert.Failed<FirecrawlException>(400, "BLOCKED_ADDRESS");
         Calls.Attempts.Should().Be(1);
     }
-
-    // A link is a text in the first releases and an object in later ones
-    private static IEnumerable<string> AddressesOf(MapData map) =>
-        map.Links!
-            .Select(link => JsonSerializer.SerializeToNode<object>(link))
-            .Select(link => link is JsonObject ? link["url"]! : link!)
-            .Select(address => address.GetValue<string>());
 }

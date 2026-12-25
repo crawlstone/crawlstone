@@ -74,7 +74,5 @@ else
   for project in Crawlstone.Ui.Tests Crawlstone.Engine.Tests Crawlstone.Tests; do
     cut "src/$project/bin/Debug/net11.0/$project" || status=$?
   done
-  # The SDK floor builds under the name of the tests it is built from
-  cut src/Crawlstone.Engine.Tests.SdkFloor/bin/Debug/net11.0/Crawlstone.Engine.Tests || status=$?
 fi
 exit $status

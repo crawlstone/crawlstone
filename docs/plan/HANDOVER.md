@@ -452,7 +452,7 @@ The nine points of [00-cto-plan.md](00-cto-plan.md) §13.
 | # | Point | State | Evidence |
 |---|---|---|---|
 | 1 | Everything of the brief's §2 works through both APIs | done | built; scrape, search, crawl, map, screenshot and summary ran in the rehearsal; fixes since are in `ledger/reports/`; once more in `ledger/reports/S29.md` |
-| 2 | The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest | done | 41 of 41 on 1.0.0 in `src/Crawlstone.Tests.SdkFloor`; the same tests on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
+| 2 | The contract tests pass with the latest `firecrawl-sdk` | done | on 1.17.0 in the suite. All 30 releases by hand: `ledger/reports/S29B-2.md` |
 | 3 | Build and format clean, two green suites on one commit, one of them with the network cut | done | 2026-12-23, on the code of the last commit: twice 7,605 tests, 0 failed, 21 skipped (the live tests, green in `ledger/reports/S29.md`); `ledger/decisions.md`, "The gate of S28" |
 | 4 | Every page passed the UX check | done | screenshots and verdicts in `docs/qa/`, the last in `docs/qa/F34/review.md` |
 | 5 | The security tests pass | done | `src/Crawlstone.Tests/Security/`, `ledger/reports/S28A.md` |

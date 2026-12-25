@@ -9,9 +9,6 @@ public class ProjectBoundaryTests : UnitTestBase
 
     private const string EngineTests = "Crawlstone.Engine.Tests";
 
-    // The contract tests built a second time against the oldest SDK, the one project that links sources
-    private const string SdkFloor = "Crawlstone.Engine.Tests.SdkFloor";
-
     [Fact]
     public void The_Engine_References_Neither_The_Host_Nor_The_Design_System()
     {
@@ -38,7 +35,7 @@ public class ProjectBoundaryTests : UnitTestBase
     }
 
     [Fact]
-    public void Only_The_Sdk_Floor_Links_The_Sources_Of_Another_Project()
+    public void No_Project_Links_The_Sources_Of_Another()
     {
         // Act
         var links = ProjectFiles.Names
@@ -46,7 +43,7 @@ public class ProjectBoundaryTests : UnitTestBase
             .ToList();
 
         // Assert
-        links.Should().Equal($"{SdkFloor} links {EngineTests}");
+        links.Should().BeEmpty(Listings.Of(links));
     }
 
     [Fact]
@@ -66,6 +63,6 @@ public class ProjectBoundaryTests : UnitTestBase
         var projects = ProjectFiles.TestProjects;
 
         // Assert
-        projects.Should().Contain([EngineTests, SdkFloor, "Crawlstone.Tests", "Crawlstone.Ui.Tests"]);
+        projects.Should().Contain([EngineTests, "Crawlstone.Tests", "Crawlstone.Ui.Tests"]);
     }
 }

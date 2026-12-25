@@ -62,7 +62,6 @@ its own pace: the same lines in two projects are fine, and nothing keeps them eq
    session or a page in the product's. The assertions stay as they are.
 4. The Engine shows its internals to `Crawlstone.Engine.Tests` alone. Where a page's test needs one, it takes the public
    way or the test belongs to the Engine; what fits neither goes into the report.
-5. **The oldest SDK.** `Crawlstone.Tests.SdkFloor` becomes `Crawlstone.Engine.Tests.SdkFloor`: no suite of its own, but the
-   contract tests built a second time against the first release. It is the one exception for linked sources: it compiles
-   them and their helpers, and references the Engine alone.
+5. **The oldest SDK.** `Crawlstone.Tests.SdkFloor` is gone: the contract tests run on the latest release alone (decided by
+   Maxi, 2026-12-25).
 6. The names of all tests are listed before and after, without their namespaces; nothing may be missing.

@@ -61,14 +61,11 @@ writes `actual.md` beside it on a difference (ignored by Git). Expected files ch
 
 ## 5. Contract tests with the real SDK
 
-- `Crawlstone.Tests` references the latest `firecrawl-sdk`. A sibling project `src/Crawlstone.Tests.SdkFloor` references
-  release 1.0.0 and compiles the **same linked test files** (`src/Crawlstone.Tests/Contract/*.cs`), since one project
-  cannot hold two versions of a package. Both pin exact versions. The release Outreach uses is not visible from here
-  (its old repository is off limits), so floor and latest bracket it; the owner can add it with one line
-  (`ledger/owner-calls.md`).
+- `Crawlstone.Engine.Tests` references the latest `firecrawl-sdk`, pinned to an exact version. Older releases are not
+  tested (decided by Maxi, 2026-12-25).
 - The client gets the Alba host's `HttpClient` and `apiUrl` `http://localhost`.
-- Covered: scrape with every supported format, options that change the request, search with and without scraping, map
-  on both releases, crawl with `next` over 250 pages, batch with invalid URLs, cancel, errors, credit usage,
+- Covered: scrape with every supported format, options that change the request, search with and without scraping, map,
+  crawl with `next` over 250 pages, batch with invalid URLs, cancel, errors, credit usage,
   concurrency, and each error path (401, 400, 404, 429, 408) with the exception type the SDK throws.
 
 ## 6. Security tests

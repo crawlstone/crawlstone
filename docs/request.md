@@ -23,7 +23,7 @@ Deferred, not in v1: change monitors, Agent/Interact/browser sandbox, multi-tena
 
 - **Native API.** Crawlstone's own clean, versioned design under `/api/v1`.
 - **Firecrawl compatibility layer.** A thin facade that maps Firecrawl's v2 endpoints and shapes onto the native handlers. Check which API version the .NET `firecrawl-sdk` actually calls, and cover that version too if it differs.
-- **Contract test.** An Alba test drives Crawlstone's compat endpoints with the real `firecrawl-sdk` package, at the version Outreach uses and at the latest version.
+- **Contract test.** An Alba test drives Crawlstone's compat endpoints with the real `firecrawl-sdk` package, at the latest version.
 - **License.** Firecrawl is AGPL. Learn its behavior from its public docs and API reference. Never copy its code.
 
 ## 4. Auth

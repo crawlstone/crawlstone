@@ -194,7 +194,7 @@ proxy health. `/health/live` and `/health/ready` (Postgres). Details: `80-ops.md
 | Markdown quality is subjective | a golden corpus of page snapshots with reviewed expected output; a change shows as a diff |
 | Main content dropped | the rule in `30-content.md` §4 falls back to the cleaned body; the corpus holds landing pages, docs, shops and forums |
 | SearXNG engines block a datacenter address | several engines, provider fallback, Brave and Serper adapters ready for a key |
-| Contract drift with the SDK | contract tests with the real package, oldest and newest release |
+| Contract drift with the SDK | contract tests with the real package, newest release |
 | A job never finishes | state transitions under one lock, durable messages, a sweep that re-dispatches |
 | Postgres grows without bound | every disposable row has an expiry; one hourly retention sweep |
 | Regular expressions from callers | non-backtracking engine, 250 ms limit |
@@ -220,7 +220,7 @@ All of these hold, each with evidence in `docs/plan/HANDOVER.md`:
 
 1. Every v1 item of `docs/request.md` §2 works through the native API and, where Firecrawl v2 has it, through the
    facade.
-2. The contract tests pass with `firecrawl-sdk` 1.0.0 and the latest release, `next` paging included.
+2. The contract tests pass with the latest release of `firecrawl-sdk`, `next` paging included.
 3. `dotnet build -warnaserror` is clean, the full suite is green twice on one commit, the second
    time with the network cut (`tools/qa/offline-suite.sh`),
    `dotnet format --verify-no-changes` passes.

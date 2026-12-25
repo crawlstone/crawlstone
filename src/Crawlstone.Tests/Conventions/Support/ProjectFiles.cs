@@ -10,8 +10,7 @@ public static class ProjectFiles
 
     public static IReadOnlyList<string> TestProjects { get; } = [.. Names.Where(IsTestProject)];
 
-    // A test project by name, the second build of one included
-    public static bool IsTestProject(string name) => name.EndsWith(".Tests") || name.Contains(".Tests.");
+    public static bool IsTestProject(string name) => name.EndsWith(".Tests");
 
     public static IReadOnlyList<string> ReferencesOf(string project) =>
         [.. ItemsOf(project, "ProjectReference").Select(path => Path.GetFileNameWithoutExtension(path))];

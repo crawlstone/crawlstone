@@ -5,5 +5,4 @@
   <Project Path="src/Crawlstone.Engine.Tests/Crawlstone.Engine.Tests.csproj" />
   <Project Path="src/Crawlstone.Ui.Tests/Crawlstone.Ui.Tests.csproj" />
   <Project Path="src/Crawlstone.Tests/Crawlstone.Tests.csproj" />
-  <Project Path="src/Crawlstone.Engine.Tests.SdkFloor/Crawlstone.Engine.Tests.SdkFloor.csproj" />
 </Solution>

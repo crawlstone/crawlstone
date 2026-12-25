@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Contract.Support;
 
-// The files of this folder also compile into Crawlstone.Engine.Tests.SdkFloor, against the first release of the SDK
 [Collection(nameof(ContractTestCollection))]
 public abstract class ContractTestBase(ContractFixture fixture) : TestBase(fixture)
 {

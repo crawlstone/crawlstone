@@ -23,9 +23,7 @@ A search by hand: `curl 'http://127.0.0.1:8888/search?q=postgres&format=json'`.
 Tests that ask real sites are off; `CRAWLSTONE_LIVE=1` switches them on.
 
 There are three test projects, none referencing another: `Crawlstone.Engine.Tests` (the Engine alone),
-`Crawlstone.Ui.Tests` (the design system) and `Crawlstone.Tests` (the dashboard and the product as a whole).
-`Crawlstone.Engine.Tests.SdkFloor` is the contract tests built again against the first release of the SDK; its
-executable has the Engine tests' name. One class:
+`Crawlstone.Ui.Tests` (the design system) and `Crawlstone.Tests` (the dashboard and the product as a whole). One class:
 `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Features.Status.*'`.
 
 ## Chrome
