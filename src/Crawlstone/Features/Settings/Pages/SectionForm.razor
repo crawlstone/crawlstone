@@ -1,0 +1,76 @@
+@{
+    _focus.RenderBegins();
+}
+<div class="section-form" @ref="_root" data-section="@State.Section.Name">
+    @if (State.Section.Note is { } note)
+    {
+        <p class="section-note">@note</p>
+    }
+    <SectionNotes State="State" />
+
+    <Form OnSubmit="SaveAsync" novalidate>
+        <div class="section-fields">
+            @foreach (var setting in State.Settings)
+            {
+                var name = setting.Setting.Name;
+                <FormField @key="name" Id="@IdOf(name)" Label="@setting.Setting.Label"
+                           Description="@DescriptionOf(setting)" Error="@_errors.GetValueOrDefault(name)">
+                    @if (setting.Setting.IsSecret)
+                    {
+                        <Input Type="InputType.Password" Value="@ShownOf(setting)" ValueChanged="text => Type(setting, text)"
+                               autocomplete="new-password" spellcheck="false" Disabled="_pending" />
+                    }
+                    else
+                    {
+                        <Input Value="@ShownOf(setting)" ValueChanged="text => Type(setting, text)" spellcheck="false"
+                               Disabled="_pending" />
+                    }
+                </FormField>
+            }
+
+            @if (IsOvertaken)
+            {
+                <p class="section-overtaken" role="alert">
+                    <StatusDot Tone="Tone.Warning">
+                        @(State.ChangedBy ?? "Someone") changed these settings meanwhile. Load theirs before you save.
+                    </StatusDot>
+                </p>
+            }
+            @if (_failure is not null)
+            {
+                <p class="section-failure" role="alert"><StatusDot Tone="Tone.Danger">@_failure</StatusDot></p>
+            }
+
+            <div class="section-actions">
+                @if (IsOvertaken)
+                {
+                    <Button Variant="ButtonVariant.Outline" OnClick="LoadTheirs">Load theirs</Button>
+                }
+                <Button @ref="_save" Type="ButtonType.Submit" Loading="_pending">Save</Button>
+                @if (State.IsStored)
+                {
+                    <Button Variant="ButtonVariant.Outline" Disabled="_pending" OnClick="AskReset">
+                        Use the configuration
+                    </Button>
+                }
+                <span role="status">@(_saved ? "Saved" : "")</span>
+            </div>
+        </div>
+    </Form>
+
+    @if (Test is not null)
+    {
+        <SettingTest Test="Test" Revision="State.Revision" HasUnsaved="_drafts.Count > 0" />
+    }
+</div>
+
+<Dialog Title="@($"Use the configuration for {State.Section.Title}?")" Open="_asking"
+        OpenChanged="open => _asking = open"
+        Description="Crawlstone forgets what is stored here, secrets included, and uses the values it was started with.">
+    <Footer>
+        <Button Variant="ButtonVariant.Outline" OnClick="() => _asking = false">Cancel</Button>
+        <Button Class="section-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">
+            Use the configuration
+        </Button>
+    </Footer>
+</Dialog>

@@ -56,13 +56,13 @@ public class WrongSettingTests : UnitTestBase
     }
 
     [Fact]
-    public async Task Given_A_Runtime_Setting_Out_Of_Range_The_Start_Stops_And_Tells_Its_Label()
+    public async Task Given_A_Setting_Out_Of_Range_The_Start_Stops_And_Names_Its_Key()
     {
         // Act
         var reason = await FailStartAsync("Crawlstone:Jobs:Workers", "0");
 
         // Assert
-        reason.Should().Contain("Pages at once");
+        reason.Should().Contain("Crawlstone:Jobs:Workers must be between 1 and 64.");
     }
 
     private static async Task<string> FailStartAsync(string setting, string value)

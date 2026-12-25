@@ -77,7 +77,7 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
 
         // Assert
         cut.Find(".options-note").TextContent.Should().Contain("none is set up");
-        cut.Find(".options-note a").GetAttribute("href").Should().Be("/settings/llm");
+        cut.Find(".options-note a").GetAttribute("href").Should().Be("/settings");
     }
 
     [Theory]
@@ -126,6 +126,6 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
                 new CrawlstoneError(ErrorCode.LlmUnavailable, Playground.Text)), "&formats=summary");
 
         // Assert
-        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings/llm");
+        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings");
     }
 }

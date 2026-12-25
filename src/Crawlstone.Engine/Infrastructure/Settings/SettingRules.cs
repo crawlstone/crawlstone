@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace Crawlstone.Engine.Infrastructure.Settings;
 
-/// <summary>The rules several features have for their settings, in the dashboard's words.</summary>
+/// <summary>The rules several features have for their settings, with the key in the message.</summary>
 public static class SettingRules
 {
     public static IRuleBuilderOptions<TOptions, TValue> Between<TOptions, TValue>(
@@ -16,5 +16,5 @@ public static class SettingRules
     public static IRuleBuilderOptions<TOptions, string> HeaderKey<TOptions>(this IRuleBuilder<TOptions, string> rule) =>
         rule
             .Matches(@"^\s*[\x21-\x7E]*\s*\z")
-            .WithMessage("A key holds no spaces or special characters.");
+            .WithMessage("{PropertyName} takes no spaces or special characters.");
 }

@@ -11,6 +11,7 @@ using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Engine.Tests.Infrastructure.Blobs.Support;
+using Crawlstone.Engine.Tests.Testing.Extensions;
 using Crawlstone.Engine.Tests.Infrastructure.Retention.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
@@ -103,7 +104,7 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
     {
         // Arrange
         await StoreAsync(AuditedAt(Now.AddDays(-31)), AuditedAt(Now));
-        await ChangeAsync("Retention:AuditDays", $"{days}");
+        Host.Reconfigure("Crawlstone:Retention:AuditDays", days);
 
         // Act
         await Sweep.SweepAsync(Ct);
@@ -244,13 +245,6 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
     {
         await using var command = new NpgsqlCommand("commit", session.Connection);
         await command.ExecuteNonQueryAsync(Ct);
-    }
-
-    private async Task ChangeAsync(string path, string value)
-    {
-        var settings = Host.Services.GetRequiredService<RuntimeSettings>();
-        var version = settings.Get(path).Version;
-        await settings.ChangeAsync(path, value, version, new Caller(CallerKind.User, null, Id), Ct);
     }
 
     private static CachedPage PageUntil(string id, DateTimeOffset expiresAt) =>

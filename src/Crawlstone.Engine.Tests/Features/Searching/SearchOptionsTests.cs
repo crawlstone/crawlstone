@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Features.Searching;
+using Microsoft.Extensions.Configuration;
 
 namespace Crawlstone.Engine.Tests.Features.Searching;
 
@@ -17,6 +18,23 @@ public class SearchOptionsTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Configured_Order_It_Replaces_The_Default()
+    {
+        // Arrange
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection([KeyValuePair.Create<string, string?>("Order:0", "Brave")])
+            .Build();
+
+        // Act
+        var options = configuration.Get<SearchOptions>()!;
+
+        // Assert
+        options.FindOrder().Should().Equal(SearchProviderKind.Brave);
+        new SearchOptions().FindOrder()
+            .Should().Equal(SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper);
+    }
+
+    [Fact]
     public void Given_An_Unknown_Name_It_Stays_And_The_Message_Names_SearXNG()
     {
         // Arrange
@@ -28,6 +46,6 @@ public class SearchOptionsTests : UnitTestBase
         // Assert
         options.Order.Should().Equal("Bing");
         problems.Should().ContainSingle();
-        problems[0].ErrorMessage.Should().Be("Enter SearXNG, Brave or Serper, each at most once.");
+        problems[0].ErrorMessage.Should().Be("Crawlstone:Search:Order takes SearXng, Brave and Serper, each at most once.");
     }
 }

@@ -19,9 +19,7 @@ public abstract class SettingsTestBase(SettingsFixture fixture) : TestBase(fixtu
 
     protected IAlbaHost Other => fixture.Other;
 
-    protected RuntimeSettings Runtime => Host.Services.GetRequiredService<RuntimeSettings>();
-
-    protected RuntimeSettings OtherRuntime => Other.Services.GetRequiredService<RuntimeSettings>();
+    protected ISettingsEditor Editor => Host.Services.GetRequiredService<ISettingsEditor>();
 
     // What an earlier test stored, refused values included
     public virtual async ValueTask InitializeAsync()
@@ -32,24 +30,41 @@ public abstract class SettingsTestBase(SettingsFixture fixture) : TestBase(fixtu
         foreach (var (path, setting) in stored.Settings.Where(entry => entry.Value.Value is not null))
         {
             await using var session = await storage.OpenChangeAsync(nameof(SettingsTestBase), Ct);
-            await storage.SaveAsync(session, new SettingReset(path, null, null, setting.IsSecret), Ct);
+            await storage.SaveAsync(session, [new SettingReset(path, null, null, setting.IsSecret)], Ct);
         }
 
         await Host.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
         await Other.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
     }
 
-    protected Task<SettingResult> ChangeAsync(string path, string value)
+    protected Task<SectionState> StateAsync() => StateOnAsync(Host);
+
+    protected static Task<SectionState> StateOnAsync(IAlbaHost host) =>
+        host.Services
+            .GetRequiredService<ISettingsEditor>()
+            .ReadAsync(SampleOptions.Editable, Ct);
+
+    protected Task<SaveResult> ChangeAsync(string path, string value) =>
+        SaveAsync(new Dictionary<string, string?>
+        {
+            [NameOf(path)] = value
+        });
+
+    protected Task<SaveResult> ResetAsync(string path) =>
+        SaveAsync(new Dictionary<string, string?>
+        {
+            [NameOf(path)] = null
+        });
+
+    protected async Task<SaveResult> SaveAsync(Dictionary<string, string?> values)
     {
         MomentPasses();
-        return Runtime.ChangeAsync(path, value, Runtime.Get(path).Version, Administrator, Ct);
+        var state = await StateAsync();
+
+        return await Editor.SaveAsync(SampleOptions.Editable, values, state.Revision, Administrator, Ct);
     }
 
-    protected Task<SettingResult> ResetAsync(string path)
-    {
-        MomentPasses();
-        return Runtime.ResetAsync(path, Runtime.Get(path).Version, Administrator, Ct);
-    }
+    private static string NameOf(string path) => path[(SampleOptions.Name.Length + 1)..];
 
     protected Task<IAlbaHost> StartInstanceAsync(FullLog? recorder = null) =>
         fixture.StartInstanceAsync(builder =>

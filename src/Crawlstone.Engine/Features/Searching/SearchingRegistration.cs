@@ -2,7 +2,8 @@ using System.Net;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Searching.Pipeline;
 using Crawlstone.Engine.Features.Searching.Providers;
-using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching;
@@ -11,6 +12,9 @@ public static class SearchingRegistration
 {
     public static IServiceCollection AddSearching(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<SearchOptions>, SearchOptionsValidator>();
+        services.AddOptionsWithFluentValidation<SearchOptions>(SearchOptions.Section);
+
         services.AddSingleton<ISearcher, Searcher>();
         services.AddSingleton<HitScraper>();
         services.AddSingleton<SourceSearch>();
@@ -20,11 +24,6 @@ public static class SearchingRegistration
         services.AddSingleton<ISearchProvider, SerperProvider>();
         services.AddOptions<SearchEndpoints>();
 
-        // Each under the setting without which the provider is not set up
-        services.AddTrial(SearchProviderKind.SearXng, "Search:SearXng:BaseUrl");
-        services.AddTrial(SearchProviderKind.Brave, "Search:Brave:ApiKey");
-        services.AddTrial(SearchProviderKind.Serper, "Search:Serper:ApiKey");
-
         // SearXNG stands in the private network, past which no proxy reaches it
         services.AddProviderClient(SearXngProvider.ClientName, _ => Handler(useProxy: false));
         services.AddProviderClient(BraveProvider.ClientName, HandlerToTheInternet);
@@ -32,16 +31,6 @@ public static class SearchingRegistration
 
         return services;
     }
-
-    private static void AddTrial(this IServiceCollection services, SearchProviderKind kind, string settingPath) =>
-        services.AddSingleton<ISettingsTest>(provider =>
-        {
-            var tried = provider
-                .GetServices<ISearchProvider>()
-                .Single(candidate => candidate.Kind == kind);
-
-            return ActivatorUtilities.CreateInstance<ProviderTrial>(provider, tried, settingPath);
-        });
 
     // No loggers: they write each address, and Brave's holds the query
     private static void AddProviderClient(

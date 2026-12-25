@@ -30,7 +30,7 @@ internal sealed partial class ModelTrial(
             """),
         Prompt: "The color of the apple.");
 
-    public string SettingPath => $"Llm:{nameof(LlmOptions.Model)}";
+    public string Section => "Llm";
 
     public string Name => "model";
 

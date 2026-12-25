@@ -5,8 +5,8 @@ namespace Crawlstone.Components.Shell.Navigation;
 
 /// <summary>
 /// Moves the focus to the heading of a page somebody arrives at, so a screen reader says where they are: another page,
-/// or another route value of it, never a change of the query. A step a page takes on its own is no arrival, and
-/// somebody already typing in the page keeps the focus.
+/// or another route value of it, never a change of the query. Somebody already
+/// typing in the page keeps the focus.
 /// </summary>
 public sealed partial class HeadingFocus : IAsyncDisposable
 {
@@ -16,25 +16,16 @@ public sealed partial class HeadingFocus : IAsyncDisposable
 
     private KeyValuePair<string, object?>[] _values = [];
 
-    // The address a page is on its way to by itself
-    private string? _step;
-
     private bool _isDue;
 
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
-
-    [Inject]
-    private NavigationManager Navigation { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public Microsoft.AspNetCore.Components.RouteData RouteData { get; set; } = null!;
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
-
-    /// <summary>The next arrival at this address is the page's own step, which leaves the focus where it is.</summary>
-    public void StaysFor(string address) => _step = Navigation.ToAbsoluteUri(address).AbsoluteUri;
 
     protected override void OnParametersSet()
     {
@@ -44,8 +35,7 @@ public sealed partial class HeadingFocus : IAsyncDisposable
         _page = RouteData.PageType;
         _values = values;
 
-        if (isElsewhere && Navigation.Uri != _step) _isDue = true;
-        _step = null;
+        if (isElsewhere) _isDue = true;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

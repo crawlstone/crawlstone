@@ -8,36 +8,49 @@ namespace Crawlstone.Engine.Tests.Security.Secrets;
 
 public class SettingSecrecyTests(SecrecyFixture fixture) : SecrecyTestBase(fixture)
 {
-    // A new one is among them without a word here
-    public static TheoryData<string> SecretSettings { get; } =
-    [
-        .. typeof(RuntimeSettingsAttribute).Assembly
-            .GetTypes()
-            .Where(type => type.IsDefined(typeof(RuntimeSettingsAttribute), inherit: false))
-            .SelectMany(type => SettingsSection.Of(type).Settings)
-            .Where(setting => setting.IsSecret)
-            .Select(setting => setting.Path)
-    ];
-
-    [Theory]
-    [MemberData(nameof(SecretSettings))]
-    public async Task Given_A_Secret_Setting_Set_Refused_And_Reset_No_Log_Span_Or_Table_Holds_It(string path)
+    [Fact]
+    public async Task Given_Every_Secret_Setting_Set_Refused_And_Reset_No_Log_Span_Or_Table_Holds_It()
     {
         // Arrange
-        var settings = Service<RuntimeSettings>();
-        var spaced = $"{Secrets.Setting} {Secrets.Setting}";
+        var secrets = Service<ISettingsEditor>().Sections
+            .SelectMany(section => section.Settings
+                .Where(setting => setting.IsSecret)
+                .Select(setting => (Section: section, setting.Name)))
+            .ToList();
+
+        var results = new List<(SaveResult Changed, SaveResult Refused)>();
 
         // Act
-        var changed = await settings.ChangeAsync(path, Secrets.Setting, settings.Get(path).Version, Member, Ct);
-        var refused = await settings.ChangeAsync(path, spaced, settings.Get(path).Version, Member, Ct);
-        await settings.ResetAsync(path, settings.Get(path).Version, Member, Ct);
+        foreach (var (section, name) in secrets)
+        {
+            var changed = await SaveAsync(section, name, Secrets.Setting);
+            var refused = await SaveAsync(section, name, $"{Secrets.Setting} {Secrets.Setting}");
+            await SaveAsync(section, name, null);
+            results.Add((changed, refused));
+        }
+
         var rows = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [Secrets.Setting], Ct);
 
         // Assert
         rows.Should().BeEmpty();
         Leaks.Should().BeEmpty();
-        changed.Outcome.Should().Be(SettingOutcome.Saved);
-        refused.Outcome.Should().Be(SettingOutcome.Refused);
-        string.Join(' ', refused.Problems).Should().NotContain(Secrets.Setting);
+        results.Should().HaveCountGreaterThan(1);
+        results.Should().OnlyContain(result => result.Changed.Outcome == SettingOutcome.Saved);
+        results.Should().OnlyContain(result => result.Refused.Outcome == SettingOutcome.Refused);
+        results
+            .SelectMany(result => result.Refused.Failures)
+            .Should().NotContain(failure => failure.Message.Contains(Secrets.Setting));
+    }
+
+    private async Task<SaveResult> SaveAsync(EditableSection section, string name, string? value)
+    {
+        var editor = Service<ISettingsEditor>();
+        var state = await editor.ReadAsync(section, Ct);
+        var values = new Dictionary<string, string?>
+        {
+            [name] = value
+        };
+
+        return await editor.SaveAsync(section, values, state.Revision, Member, Ct);
     }
 }

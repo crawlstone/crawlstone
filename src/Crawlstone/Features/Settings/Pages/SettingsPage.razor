@@ -1,8 +1,6 @@
 @page "/settings"
-@page "/settings/{Section}"
-@using Crawlstone.Engine.Infrastructure.Settings
 
-<PageHeader Title="Settings" Crumb="@Current?.Title" />
+<PageHeader Title="Settings" />
 
 <div class="settings-page" tabindex="-1" @ref="_content">
     @if (_failed)
@@ -20,56 +18,20 @@
     }
     else
     {
-        <div class="settings">
-            <nav class="settings-nav" aria-label="Setting sections">
-                <ul>
-                    @foreach (var section in Editor.Sections)
-                    {
-                        <li>
-                            <a href="@LinkOf(section)"
-                               aria-current="@(section == Current && !Searching ? "page" : null)">
-                                @section.Title
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </nav>
-            <div class="settings-content">
-                <FilterInput Value="@Search" Filter="SearchAsync" Placeholder="Search all settings"
-                             aria-label="Search all settings" />
-                @if (Shown.Count == 0)
+        <p class="settings-note">Everything else is set in the configuration Crawlstone starts with.</p>
+        @foreach (var state in _states)
+        {
+            <section @key="state.Section.Key" class="settings-section" aria-label="@state.Section.Title">
+                <h2>@state.Section.Title</h2>
+                @if (RotationOf(state) is { } rotation)
                 {
-                    @if (Searching)
-                    {
-                        <EmptyState Icon="IconName.Search" Text="@($"No setting matches “{Search}”.")">
-                            <Action>
-                                <Button Variant="ButtonVariant.Outline" OnClick="() => SearchAsync(null)" data-clears-filters>
-                                    Clear search
-                                </Button>
-                            </Action>
-                        </EmptyState>
-                    }
-                    else
-                    {
-                        <EmptyState Text="There is no such settings section.">
-                            <Action><a href="/settings">Go to settings</a></Action>
-                        </EmptyState>
-                    }
+                    <SecretSection State="state" Rotation="rotation" By="_by" Changed="LoadAsync" />
                 }
-                @foreach (var (section, states) in Shown)
+                else
                 {
-                    <section @key="section.Name" class="settings-section" aria-label="@section.Title">
-                        <h2>@section.Title</h2>
-                        @foreach (var state in states)
-                        {
-                            <SettingRow @key="state.Definition.Path" State="state" By="_by" SectionVersion="VersionOf(section)"
-                                        SectionHasUnsaved="HasUnsaved(section)"
-                                        UnsavedChanged="isUnsaved => NoteUnsaved(state.Definition.Path, isUnsaved)"
-                                        Changed="LoadAsync" />
-                        }
-                    </section>
+                    <SectionForm State="state" Test="TestOf(state)" By="_by" Changed="LoadAsync" />
                 }
-            </div>
-        </div>
+            </section>
+        }
     }
 </div>

@@ -47,7 +47,7 @@ internal sealed class ActivityReader(
             notices.Add(new ActivityNotice("All proxies are unavailable.", "/proxies", "Open proxies"));
 
         if (await IsSearchDownAsync(cancellationToken))
-            notices.Add(new ActivityNotice("Search is unavailable.", "/settings", "Open settings"));
+            notices.Add(new ActivityNotice("Search is unavailable.", "/playground", "Try a search"));
 
         return notices;
     }

@@ -35,7 +35,7 @@ script in `tools/qa/` against the running app:
 - Two buttons are two gates: "Confirm" and "Cancel" can both arrive. If the result can't be shown again, check the state
   in the handler, not only through `Disabled`.
 - A click was meant for what the browser showed then. An action that ends something for good sends the version shown
-  (`RenderWatch`, `SettingRow`), never the newest.
+  (`RenderWatch`, `SecretSection`), never the newest.
 - `presses.js` drops clicks with a `detail` over 1 and a held Enter. To press twice in a script, use `element.click()`
   or `tools/qa/presses.js`.
 - A menu's keys and clicks can arrive while `Open` is still false on the server. They count.
@@ -46,7 +46,6 @@ script in `tools/qa/` against the running app:
   whoever has moved on.
 - A second Escape closes a dialog the page holds open and raises `OnClosed`. One that must stay checks its `Open` there,
   as `KeyDialogBase` does.
-- A page that changes its own route calls `HeadingFocus.StaysFor` first, or the heading takes the focus.
 - A secret shown once goes through `Components/Secrets`, which holds all its rules.
 
 ## Live data and tables

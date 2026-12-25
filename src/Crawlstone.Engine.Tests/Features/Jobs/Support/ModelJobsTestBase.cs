@@ -5,10 +5,10 @@ using Crawlstone.Engine.Features.Extraction.Places;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
+using Crawlstone.Engine.Tests.Testing.Extensions;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Marten;
@@ -123,18 +123,7 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
             .ToListAsync(Ct);
     }
 
-    protected async Task ChangeAsync(string path, int value)
-    {
-        var settings = Service<RuntimeSettings>();
-        var text = value.ToString(CultureInfo.InvariantCulture);
-        await settings.ChangeAsync(path, text, settings.Get(path).Version, Member, Ct);
-    }
-
-    protected async Task ResetAsync(string path)
-    {
-        var settings = Service<RuntimeSettings>();
-        await settings.ResetAsync(path, settings.Get(path).Version, Member, Ct);
-    }
+    protected void Reconfigure(string key, int value) => Host.Reconfigure($"Crawlstone:{key}", value);
 
     // Whoever gets all of them knows that no page has one
     protected async Task WaitForFreeWorkersAsync()

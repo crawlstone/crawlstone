@@ -42,8 +42,15 @@ it was. Webhook events are rows too, delivered per job so that one dead receiver
 
 ## Settings
 
-Defaults in code < `appsettings.json` < environment < dashboard. Changes in the dashboard are events, hold at once and
-appear in the audit log. Secrets are encrypted with a key ring in Postgres, which a certificate protects.
+Defaults in code < `appsettings.json` < environment < dashboard. Everything is a plain options class. The dashboard
+edits the sign-in and the language model and rotates the webhook secret:
+
+```
+Dashboard ─► validate the whole section ─► Postgres ─► notify ─► StoredConfigurationProvider ─► IOptionsMonitor<T>
+```
+
+Changes are events, hold at once and appear in the audit log. Secrets are encrypted with a key ring in Postgres, which
+a certificate protects. Stored values load as the host starts, since decrypting them takes its services.
 
 ## Decisions
 
@@ -56,9 +63,10 @@ appear in the audit log. Secrets are encrypted with a key ring in Postgres, whic
 | A site's error page is a success with its status | Firecrawl's clients expect that. |
 | Files and results live in a Postgres table | No second store to run and back up. |
 | A caller's actions run once, never again | A form may have been sent. |
-| robots.txt counts for single pages too | The brief asked for it. Settings has a switch. |
+| robots.txt counts for single pages too | The brief asked for it. The configuration has a switch. |
 | No disguise beyond realistic headers, no CAPTCHA solving | Crawlstone reports a block and doesn't fight it. |
 | JSON extraction uses `IChatClient`, not Typeshift | Callers bring their schema at run time; Typeshift fixes it in code. |
 | Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
+| The dashboard edits few settings | A form, a history and a reload are worth it only for what changes while Crawlstone runs. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |
 | A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. |

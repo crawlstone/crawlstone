@@ -4,7 +4,7 @@ namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
 public sealed class BrowserSettingsValidator : SettingsValidator<BrowserSettings>
 {
-    public BrowserSettingsValidator()
+    public BrowserSettingsValidator() : base(BrowserSettings.Section)
     {
         RuleFor(settings => settings.MaxPages).Between(1, 32);
         RuleFor(settings => settings.RecycleAfterPages).Between(1, 10_000);

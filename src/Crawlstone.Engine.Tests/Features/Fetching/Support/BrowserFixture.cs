@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +17,7 @@ public sealed class BrowserFixture(PostgresServer server) : FixtureBase(server)
     {
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting(
-            RuntimeSettingsRegistration.KeyOf($"Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}"),
+            $"Crawlstone:Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}",
             $"{MaxBodyMegabytes}");
 
         builder.ConfigureServices(services => services.AddSingleton<IEgressProxies>(Proxies));

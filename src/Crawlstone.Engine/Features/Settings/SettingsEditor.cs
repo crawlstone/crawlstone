@@ -3,35 +3,165 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Features.Settings;
 
+// No Wolverine command, since a queue or dead letter would store a secret in clear
 public sealed class SettingsEditor(
-    SettingsCatalog catalog, RuntimeSettings settings, StoredSettings stored,
-    IEnumerable<ISecretRotation> rotations, IEnumerable<ISettingsTest> tests)
+    IEnumerable<EditableSection> sections, SettingsComposer composer, SettingsStorage storage, SettingSecrets secrets,
+    StoredSettings settings, ILogger<SettingsEditor> logger)
     : ISettingsEditor
 {
-    public IReadOnlyList<SettingsSection> Sections => catalog.Sections;
+    private const string LostSecret = "Crawlstone can't read the stored one. Enter it again.";
 
-    public async Task<IReadOnlyList<SettingState>> ListAsync(CancellationToken cancellationToken)
+    public IReadOnlyList<EditableSection> Sections { get; } = [.. sections];
+
+    public async Task<SectionState> ReadAsync(EditableSection section, CancellationToken cancellationToken)
     {
-        await stored.ReloadAsync(cancellationToken);
+        var stored = await storage.LoadAsync(cancellationToken);
+        var values = composer.Read(section, stored);
+        var last = LastChangeOf(section, stored);
 
-        return [.. Sections.SelectMany(settings.List)];
+        return new(section, last?.Version ?? 0, [.. section.Settings.Select(StateOf)])
+        {
+            IsStored = values.Values.Count + values.Unreadable.Count > 0,
+            Problem = values.Problem,
+            ChangedAt = last?.ChangedAt,
+            ChangedBy = last?.ChangedBy
+        };
+
+        SettingState StateOf(EditableSetting setting)
+        {
+            var path = section.PathOf(setting);
+            var value = values.Values.GetValueOrDefault(path) ?? composer.DefaultOf(section, setting);
+            var isSet = value.Length > 0 && !values.Unreadable.Contains(path);
+
+            return new(setting, setting.IsSecret ? null : value, isSet);
+        }
     }
 
-    public Task<SettingResult> ChangeAsync(
-        string path, string value, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
-        settings.ChangeAsync(path, value, expectedVersion, by, cancellationToken);
+    public async Task<SaveResult> SaveAsync(
+        EditableSection section, IReadOnlyDictionary<string, string?> values, int expectedRevision, Caller by,
+        CancellationToken cancellationToken)
+    {
+        var result = await StoreAsync(section, values, expectedRevision, by, cancellationToken);
+        if (result.Outcome is SettingOutcome.Saved) await ReloadAsync();
 
-    public Task<SettingResult> ResetAsync(
-        string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
-        settings.ResetAsync(path, expectedVersion, by, cancellationToken);
+        return result;
+    }
 
-    public ISettingsTest? FindTest(string path) => tests.FirstOrDefault(test => test.SettingPath == path);
+    // Checked and saved under the session's lock, which no listener may run under, so no reload belongs in here
+    private async Task<SaveResult> StoreAsync(
+        EditableSection section, IReadOnlyDictionary<string, string?> values, int expectedRevision, Caller by,
+        CancellationToken cancellationToken)
+    {
+        await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
+        var stored = await storage.LoadAsync(session, cancellationToken);
+        var revision = LastChangeOf(section, stored)?.Version ?? 0;
+        if (revision != expectedRevision) return new(SettingOutcome.Conflict, revision, []);
 
-    public bool CanRotate(string path) => rotations.Any(rotation => rotation.SettingPath == path);
+        var before = composer.Read(section, stored);
+        var after = ValuesAfter(before, values);
+        var failures = FailuresOf(before, after, values);
+        if (failures.Count > 0) return new(SettingOutcome.Refused, revision, failures);
 
-    public Task<RotatedSecret?> RotateAsync(
-        string path, int expectedVersion, Caller by, CancellationToken cancellationToken) =>
-        rotations
-            .Single(rotation => rotation.SettingPath == path)
-            .RotateAsync(expectedVersion, by, cancellationToken);
+        var changes = ChangesOf(before, after);
+        if (changes.Count == 0) return new(SettingOutcome.Unchanged, revision, []);
+
+        await storage.SaveAsync(session, changes, cancellationToken);
+
+        // As the projection counts, under the lock that keeps every other change out
+        return new(SettingOutcome.Saved, stored.Revision + changes.Count, []);
+    }
+
+    private Dictionary<string, string> ValuesAfter(StoredSection before, IReadOnlyDictionary<string, string?> values)
+    {
+        var after = new Dictionary<string, string>(before.Values);
+
+        foreach (var setting in before.Section.Settings.Where(setting => values.ContainsKey(setting.Name)))
+        {
+            var path = before.Section.PathOf(setting);
+
+            // Postgres stores no null character in jsonb
+            var text = values[setting.Name]?.Replace("\0", "").Trim();
+
+            // Nobody means an empty secret by a space in its field
+            if (setting.IsSecret && text is "") continue;
+
+            // What is configured anyway stays out of the database, so that a later change there counts
+            if (text is null || (!setting.IsSecret && text == composer.DefaultOf(before.Section, setting)))
+                after.Remove(path);
+            else
+                after[path] = text;
+        }
+
+        return after;
+    }
+
+    private IReadOnlyList<SettingFailure> FailuresOf(
+        StoredSection before, Dictionary<string, string> after, IReadOnlyDictionary<string, string?> values)
+    {
+        var section = before.Section;
+        var lost = section.Settings
+            .Where(setting => before.Unreadable.Contains(section.PathOf(setting)) && !values.ContainsKey(setting.Name))
+            .Select(setting => new SettingFailure(setting.Name, LostSecret))
+            .ToList();
+
+        if (lost.Count > 0) return lost;
+
+        return
+        [
+            .. composer
+                .Check(section, after)
+                .Select(failure => new SettingFailure(failure.PropertyName, InWords(section, failure.ErrorMessage)))
+        ];
+    }
+
+    // The log names a setting by its key, the dashboard by its label
+    private static string InWords(EditableSection section, string message) =>
+        section.Settings.Aggregate(
+            message, (text, setting) => text.Replace($"{section.Key}:{setting.Name}", setting.Label));
+
+    private List<object> ChangesOf(StoredSection before, Dictionary<string, string> after)
+    {
+        var section = before.Section;
+        var changes = new List<object>();
+
+        foreach (var setting in section.Settings)
+        {
+            var path = section.PathOf(setting);
+            var configured = setting.IsSecret ? null : composer.DefaultOf(section, setting);
+            var old = before.Values.GetValueOrDefault(path);
+            var oldShown = setting.IsSecret ? null : old ?? configured;
+            var wasStored = old is not null || before.Unreadable.Contains(path);
+
+            if (after.TryGetValue(path, out var text))
+            {
+                var stored = setting.IsSecret ? secrets.Protect(text) : text;
+                if (text != old) changes.Add(new SettingChanged(path, oldShown, stored, setting.IsSecret));
+            }
+            else if (wasStored)
+            {
+                changes.Add(new SettingReset(path, oldShown, configured, setting.IsSecret));
+            }
+        }
+
+        return changes;
+    }
+
+    private async Task ReloadAsync()
+    {
+        try
+        {
+            // Not the caller's token: the change is saved, and the caller who left doesn't take it back
+            await settings.ReloadAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "The settings can't be read right now, the watcher tries again");
+        }
+    }
+
+    private static StoredSetting? LastChangeOf(EditableSection section, SettingOverrides stored) =>
+        section.Settings
+            .Select(setting => stored.Settings.GetValueOrDefault(section.PathOf(setting)))
+            .OfType<StoredSetting>()
+            .MaxBy(setting => setting.Version);
 }

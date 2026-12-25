@@ -2,48 +2,34 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 
-// Every kind of setting, a rule across two of them and a secret, as a feature declares them
-[RuntimeSettings(Name, Order = 1000)]
+// An editable section with a secret and a rule across two settings, as a feature declares one
 public sealed class SampleOptions
 {
     public const string Name = "Sample";
 
-    public const string DelayPath = $"{Name}:{nameof(DelayMs)}";
+    public const string Section = $"Crawlstone:{Name}";
 
-    public const string LowPath = $"{Name}:{nameof(Low)}";
+    public const string DelayPath = $"{Name}:{nameof(Delay)}";
 
-    public const string HighPath = $"{Name}:{nameof(High)}";
+    public const string UrlPath = $"{Name}:{nameof(Url)}";
 
-    public const string HostsPath = $"{Name}:{nameof(Hosts)}";
+    public const string ApiKeyPath = $"{Name}:{nameof(ApiKey)}";
 
-    public const string ModePath = $"{Name}:{nameof(Mode)}";
+    public static EditableSection Editable { get; } = new(
+        Section,
+        "Sample",
+        [
+            new(nameof(Delay), "Delay", "How long the sample waits."),
+            new(nameof(Url), "Address", "Where the sample answers."),
+            new(nameof(ApiKey), "API key", "The key of the sample.", IsSecret: true)
+        ]);
 
-    public const string EnabledPath = $"{Name}:{nameof(Enabled)}";
+    public string Delay { get; set; } = "250";
 
-    public const string ApiKeyPath = $"{Name}:{nameof(Provider)}:{nameof(SampleProvider.ApiKey)}";
+    public string Url { get; set; } = "https://sample.example/";
 
-    public const string UrlPath = $"{Name}:{nameof(Provider)}:{nameof(SampleProvider.BaseUrl)}";
+    public string ApiKey { get; set; } = "";
 
-    [Setting("Enabled", "Switches the sample.")]
-    public bool Enabled { get; set; } = true;
-
-    [Setting("Delay", "Time between two samples.", Unit = "ms")]
-    public int DelayMs { get; set; } = 250;
-
-    [Setting("Low", "The lower end.")]
-    public int Low { get; set; } = 5;
-
-    [Setting("High", "The upper end.")]
-    public int High { get; set; } = 20;
-
-    [Setting("Ratio", "A part of the whole.")]
-    public double Ratio { get; set; } = 0.5;
-
-    [Setting("Mode", "When to sample.")]
-    public SampleMode Mode { get; set; }
-
-    [Setting("Hosts", "The hosts to sample.")]
-    public string[] Hosts { get; set; } = ["default.example"];
-
-    public SampleProvider Provider { get; set; } = new();
+    // Only the configuration sets it
+    public int Fixed { get; set; } = 1;
 }

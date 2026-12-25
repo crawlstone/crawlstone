@@ -1,0 +1,9 @@
+.section-problem,
+.section-changed {
+    margin: 0;
+}
+
+.section-changed {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+}

@@ -23,6 +23,9 @@ public static class FetchingRegistration
         // The legacy charsets pages still declare
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+        services.AddSingleton<IValidator<FetchingOptions>, FetchingOptionsValidator>();
+        services.AddOptionsWithFluentValidation<FetchingOptions>(FetchingOptions.Section);
+
         services.AddEgressOptions();
         services.AddFetchingNetwork();
         services.AddBrowser();
@@ -74,6 +77,9 @@ public static class FetchingRegistration
 
     private static void AddBrowser(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<BrowserSettings>, BrowserSettingsValidator>();
+        services.AddOptionsWithFluentValidation<BrowserSettings>(BrowserSettings.Section);
+
         services.AddSingleton<IValidator<ChromeOptions>, ChromeOptionsValidator>();
         services
             .AddOptions<ChromeOptions>()
@@ -95,7 +101,7 @@ public static class FetchingRegistration
             .AddCheck<SandboxHealthCheck>("sandbox", tags: [Readiness]);
     }
 
-    // `Crawlstone:Browser` holds runtime settings, but these two are the server's and need a restart
+    // Not bound with `BrowserSettings`, since the path has a variable of its own that the image sets
     private static void TakeChrome(ChromeOptions options, IConfiguration configuration)
     {
         options.Path = configuration[ChromeOptions.EnvironmentVariable];

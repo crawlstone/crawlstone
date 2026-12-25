@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Features.Status;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
+using Crawlstone.Engine.Tests.Testing.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Features.ApiKeys;
@@ -106,12 +106,12 @@ public class RequestLimitTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
     {
         // Arrange
         var issued = await IssueAsync();
-        await SetDefaultLimitAsync("1");
+        SetDefaultLimit(1);
 
         // Act
         var first = await StatusOfAsync(issued.Secret);
         var second = await StatusOfAsync(issued.Secret);
-        await SetDefaultLimitAsync("300");
+        SetDefaultLimit(300);
         var third = await StatusOfAsync(issued.Secret);
 
         // Assert
@@ -162,12 +162,5 @@ public class RequestLimitTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
         return issued;
     }
 
-    private async Task SetDefaultLimitAsync(string limit)
-    {
-        const string path = "Limits:RequestsPerMinute";
-
-        var settings = Host.Services.GetRequiredService<RuntimeSettings>();
-        var version = settings.Get(path).Version;
-        await settings.ChangeAsync(path, limit, version, Member, Ct);
-    }
+    private void SetDefaultLimit(int limit) => Host.Reconfigure("Crawlstone:Limits:RequestsPerMinute", limit);
 }

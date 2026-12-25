@@ -62,10 +62,11 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
         await session.LoadAsync<SettingOverrides>(SettingOverrides.StreamId, cancellationToken)
         ?? SettingOverrides.None;
 
-    /// <summary>Saves the event, the overrides and the audit entry, and tells every instance as they commit.</summary>
-    public async Task SaveAsync(IDocumentSession session, object change, CancellationToken cancellationToken)
+    /// <summary>Saves the events, the overrides and the audit entries, and tells every instance.</summary>
+    public async Task SaveAsync(
+        IDocumentSession session, IReadOnlyList<object> changes, CancellationToken cancellationToken)
     {
-        session.Events.Append(SettingOverrides.StreamId, change);
+        session.Events.Append(SettingOverrides.StreamId, changes);
         session.QueueSqlCommand(Notify);
         await session.SaveChangesAsync(cancellationToken);
     }

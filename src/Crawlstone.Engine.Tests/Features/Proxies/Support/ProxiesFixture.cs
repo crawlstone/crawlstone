@@ -4,9 +4,7 @@ using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Persistence;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Telemetry;
-using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -72,7 +70,7 @@ public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
         });
     }
 
-    private static string KeyOf(string setting) => RuntimeSettingsRegistration.KeyOf($"Proxies:{setting}");
+    private static string KeyOf(string setting) => $"Crawlstone:Proxies:{setting}";
 
     public override async ValueTask DisposeAsync()
     {

@@ -9,20 +9,21 @@ public class SearchFailureWordsTests : UnitTestBase
         PlaygroundWords.MessageOf(new CrawlstoneError(ErrorCode.SearchUnavailable, message));
 
     [Fact]
-    public void Given_No_Reason_Between_One_Space_What_Follows_The_Opening_Stays()
+    public void What_Follows_The_Opening_Stays()
     {
         // Act
-        var said = MessageOf("Search is unavailable. Check the search settings.");
+        var said = MessageOf("Search is unavailable. SearXNG did not answer.");
 
         // Assert
-        said.Should().Be("Check the search settings.");
+        said.Should().Be("SearXNG did not answer.");
     }
 
-    [Theory]
-    [InlineData("Search is unavailable.  Check the search settings.")]
-    [InlineData("Search is unavailable. ")]
-    public void Given_Nothing_Would_Remain_The_Whole_Message_Stays(string message)
+    [Fact]
+    public void Given_Nothing_Would_Remain_The_Whole_Message_Stays()
     {
+        // Arrange
+        const string message = "Search is unavailable. ";
+
         // Act
         var said = MessageOf(message);
 

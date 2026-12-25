@@ -5,18 +5,18 @@ namespace Crawlstone.Engine.Features.Proxies;
 
 public sealed class ProxiesOptionsValidator : SettingsValidator<ProxiesOptions>
 {
-    public ProxiesOptionsValidator()
+    public ProxiesOptionsValidator() : base(ProxiesOptions.Section)
     {
         RuleFor(options => options.StickyMinutes).Between(0, 1_440);
         RuleFor(options => options.FailuresToRest).Between(1, 100);
         RuleFor(options => options.RestMinutes).Between(1, 120);
         RuleFor(options => options.TestUrl)
             .Must(IsEmptyOrWebAddress)
-            .WithMessage("Enter an http or https URL without a password.");
+            .WithMessage("{PropertyName} must be an http or https URL without a password.");
 
         RuleFor(options => options.AllowedPrivateHosts)
             .Must(entries => entries.All(IsHost))
-            .WithMessage("Enter hosts, or host:port.");
+            .WithMessage("{PropertyName} takes hosts, or host:port.");
     }
 
     private static bool IsEmptyOrWebAddress(string text) =>

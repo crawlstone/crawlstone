@@ -1,5 +1,4 @@
 using System.Globalization;
-using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -11,7 +10,7 @@ namespace Crawlstone.Features.Playground.Pages;
 // How the playground words what it offers, does and got
 internal static class PlaygroundWords
 {
-    public const string ModelSettings = "/settings/llm";
+    public const string ModelSettings = "/settings";
 
     public static string Of(ResultFormat format) =>
         format switch
@@ -98,17 +97,15 @@ internal static class PlaygroundWords
             : $"{text}.";
     }
 
-    /// <summary>A failure's message without what the heading above it and the link below it say already.</summary>
+    /// <summary>A failure's message without what the heading above it says already.</summary>
     public static string MessageOf(CrawlstoneError error) =>
         error.Code is ErrorCode.SearchUnavailable
-            ? WithoutFrame(error.Message, "Search is unavailable. ", " Check the search settings.")
+            ? WithoutOpening(error.Message, "Search is unavailable. ")
             : error.Message;
 
-    // The opening first, then the closing from what is left: without a reason between them the two overlap
-    private static string WithoutFrame(string message, string opening, string closing)
+    private static string WithoutOpening(string message, string opening)
     {
         var rest = message.StartsWith(opening, StringComparison.Ordinal) ? message[opening.Length..] : message;
-        if (rest.EndsWith(closing, StringComparison.Ordinal)) rest = rest[..^closing.Length];
 
         return string.IsNullOrWhiteSpace(rest)
             ? message
@@ -121,10 +118,10 @@ internal static class PlaygroundWords
         {
             ErrorCode.BlockedAddress => "Crawlstone only visits public web addresses.",
             ErrorCode.RobotsDenied =>
-                "Choose another page, or change how Crawlstone treats robots.txt in the settings.",
+                "Choose another page, or change how Crawlstone treats robots.txt in its configuration.",
             ErrorCode.NotCached => "Turn on “Skip the cache” to fetch the page.",
             ErrorCode.Timeout => "Raise the timeout under “More options”, or wait for less.",
-            ErrorCode.TooLarge => "Raise the page size in the settings, or choose a smaller page.",
+            ErrorCode.TooLarge => "Raise the page size in the configuration, or choose a smaller page.",
             ErrorCode.RateLimited => "Try again in a moment.",
             ErrorCode.DnsFailed => "Check the address for typing errors.",
             ErrorCode.ConnectionFailed => "The site may be down. Try again later, or through a proxy.",
@@ -133,13 +130,9 @@ internal static class PlaygroundWords
             _ => null
         };
 
-    /// <summary>The section of the settings where the failure ends, or null.</summary>
+    /// <summary>The settings page where it can end the failure, or null.</summary>
     public static string? SettingsFor(ErrorCode code) =>
-        code switch
-        {
-            ErrorCode.RobotsDenied or ErrorCode.TooLarge => "/settings/fetching",
-            ErrorCode.LlmUnavailable => ModelSettings,
-            ErrorCode.SearchUnavailable => "/settings/search",
-            _ => null
-        };
+        code is ErrorCode.LlmUnavailable
+            ? ModelSettings
+            : null;
 }

@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Features.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,7 @@ public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
     protected override void Configure(IWebHostBuilder builder)
     {
         // So the second page of a job waits for the first
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf($"Jobs:{nameof(JobsOptions.Workers)}"), "1");
+        builder.UseSetting($"Crawlstone:Jobs:{nameof(JobsOptions.Workers)}", "1");
 
         builder.ConfigureServices(services =>
         {

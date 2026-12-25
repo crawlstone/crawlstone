@@ -345,9 +345,15 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
     // As an instance has it whose stored secret lost its key
     private async Task GivenNoSecretAsync()
     {
-        var settings = Service<RuntimeSettings>();
-        await settings.ResetAsync(
-            WebhookSecret.Path, settings.Get(WebhookSecret.Path).Version, Member, Ct);
+        var editor = Service<ISettingsEditor>();
+        var section = editor.Sections.Single(section => section.Key == WebhooksOptions.Section);
+        var state = await editor.ReadAsync(section, Ct);
+        var values = new Dictionary<string, string?>
+        {
+            [nameof(WebhooksOptions.SigningSecret)] = null
+        };
+
+        await editor.SaveAsync(section, values, state.Revision, Member, Ct);
     }
 
     // The receiver takes the second try

@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Crawlstone.Engine.Tests.Features.Searching.Support;
@@ -7,5 +6,5 @@ namespace Crawlstone.Engine.Tests.Features.Searching.Support;
 public sealed class NoProviderFixture(PostgresServer server) : FixtureBase(server)
 {
     protected override void Configure(IWebHostBuilder builder) =>
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), "");
+        builder.UseSetting("Crawlstone:Search:SearXng:BaseUrl", "");
 }

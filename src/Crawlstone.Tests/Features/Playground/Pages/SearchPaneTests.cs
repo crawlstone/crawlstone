@@ -61,7 +61,7 @@ public class SearchPaneTests : PlaygroundPageTestBase
     }
 
     [Fact]
-    public async Task Given_No_Provider_It_Leads_To_The_Settings()
+    public async Task Given_No_Provider_It_Says_So()
     {
         // Arrange
         Searcher.Failure = new CrawlstoneException(new CrawlstoneError(ErrorCode.SearchUnavailable, Playground.Text));
@@ -71,15 +71,14 @@ public class SearchPaneTests : PlaygroundPageTestBase
 
         // Assert
         cut.Find(".problem p").TextContent.Should().Be($"{Playground.Text}.");
-        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings/search");
     }
 
     [Fact]
-    public async Task Given_Failed_Providers_It_Says_Only_What_Heading_And_Link_Do_Not()
+    public async Task Given_Failed_Providers_It_Says_Only_What_The_Heading_Does_Not()
     {
         // Arrange
         const string reason = "SearXNG did not answer.";
-        var message = $"Search is unavailable. {reason} Check the search settings.";
+        var message = $"Search is unavailable. {reason}";
         Searcher.Failure = new CrawlstoneException(new CrawlstoneError(ErrorCode.SearchUnavailable, message));
 
         // Act
@@ -88,7 +87,6 @@ public class SearchPaneTests : PlaygroundPageTestBase
         // Assert
         cut.Find(".problem h2").TextContent.Should().Be("Search unavailable");
         cut.Find(".problem p").TextContent.Should().Be(reason);
-        cut.Find(".problem a").GetAttribute("href").Should().Be("/settings/search");
     }
 
     [Fact]

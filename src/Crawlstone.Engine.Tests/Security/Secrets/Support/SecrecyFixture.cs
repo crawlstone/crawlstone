@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -36,5 +35,5 @@ public sealed class SecrecyFixture(PostgresServer server) : FixtureBase(server)
         });
     }
 
-    private static string KeyOf(string path) => RuntimeSettingsRegistration.KeyOf(path);
+    private static string KeyOf(string path) => $"Crawlstone:{path}";
 }

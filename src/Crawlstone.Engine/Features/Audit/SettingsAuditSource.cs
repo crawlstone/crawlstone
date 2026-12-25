@@ -6,7 +6,7 @@ using Marten;
 namespace Crawlstone.Engine.Features.Audit;
 
 // Here and not in Settings, which every feature may name and which therefore names none
-public sealed class SettingsAuditSource(SettingsCatalog catalog) : IAuditSource
+public sealed class SettingsAuditSource(IEnumerable<EditableSection> sections) : IAuditSource
 {
     public string Area => "Settings";
 
@@ -34,10 +34,21 @@ public sealed class SettingsAuditSource(SettingsCatalog catalog) : IAuditSource
         new($"{verb} {NameOf(path)}", [new AuditChange(LabelOf(path), oldValue, newValue)]);
 
     private string NameOf(string path) =>
-        catalog.FindSection(path) is { } section
-            ? $"{section.Definition.Title} › {LabelOf(path)}"
+        Find(path) is { } found
+            ? $"{found.Section.Title} › {found.Setting.Label}"
             : path;
 
     // The path where a later release dropped the setting and the log is built again
-    private string LabelOf(string path) => catalog.Find(path)?.Label ?? path;
+    private string LabelOf(string path) => Find(path)?.Setting.Label ?? path;
+
+    private (EditableSection Section, EditableSetting Setting)? Find(string path)
+    {
+        foreach (var section in sections)
+        {
+            var setting = section.Settings.FirstOrDefault(setting => section.PathOf(setting) == path);
+            if (setting is not null) return (section, setting);
+        }
+
+        return null;
+    }
 }

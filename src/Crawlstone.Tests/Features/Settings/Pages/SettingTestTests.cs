@@ -5,9 +5,9 @@ namespace Crawlstone.Tests.Features.Settings.Pages;
 
 public class SettingTestTests : ComponentTestBase
 {
-    private const string Found = "Brave answered in 0.4 s.";
+    private const string Found = "The model answered in 0.4 s.";
 
-    private readonly StubSettingsTest _test = new("Search:Brave:ApiKey");
+    private readonly StubSettingsTest _test = new("Llm");
 
     private IRenderedComponent<SettingTest> RenderTest(bool hasUnsaved = false) =>
         Render<SettingTest>(parameters => parameters

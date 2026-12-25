@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
 
 namespace Crawlstone.Infrastructure.Authentication;
 
@@ -7,9 +6,11 @@ public static class SignInModes
 {
     public const string DevelopmentSwitch = "Crawlstone:DevelopmentSignIn";
 
+    public const string IgnoreStoredSwitch = "Crawlstone:IgnoreStoredSignIn";
+
     public static SignInMode ModeOf(IConfiguration configuration, IHostEnvironment environment)
     {
-        if (!IsOn(configuration[DevelopmentSwitch])) return SignInMode.Authentik;
+        if (!IsOn(configuration, DevelopmentSwitch)) return SignInMode.Authentik;
 
         // Refusing to start beats ignoring the switch: whoever set it believes the dashboard is open
         if (!environment.IsDevelopment())
@@ -20,17 +21,18 @@ public static class SignInModes
             : SignInMode.Development;
     }
 
-    private static bool IsOn(string? text)
+    /// <summary>Whether the configured provider signs in, whatever the dashboard stored: the way back in.</summary>
+    public static bool IgnoresStored(IConfiguration configuration) => IsOn(configuration, IgnoreStoredSwitch);
+
+    private static bool IsOn(IConfiguration configuration, string key)
     {
+        var text = configuration[key];
         if (string.IsNullOrWhiteSpace(text)) return false;
 
         return bool.TryParse(text, out var isOn)
             ? isOn
-            : throw new InvalidOperationException($"{DevelopmentSwitch} is `{text}`. Write true or false");
+            : throw new InvalidOperationException($"{key} is `{text}`. Write true or false");
     }
 
-    private static bool HasProvider(IConfiguration configuration) =>
-        configuration
-            .GetSection(AuthentikOptions.Section)
-            .Get<AuthentikOptions>() is { HasProvider: true };
+    private static bool HasProvider(IConfiguration configuration) => AuthentikOptions.From(configuration).HasProvider;
 }

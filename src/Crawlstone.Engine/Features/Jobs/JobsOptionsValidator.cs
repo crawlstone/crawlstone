@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Jobs;
 
 public sealed class JobsOptionsValidator : SettingsValidator<JobsOptions>
 {
-    public JobsOptionsValidator()
+    public JobsOptionsValidator() : base(JobsOptions.Section)
     {
         RuleFor(options => options.Workers).Between(1, JobsOptions.MostWorkers);
         RuleFor(options => options.DefaultConcurrency).Between(1, JobsOptions.MostWorkers);

@@ -2,7 +2,6 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Persistence;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -63,7 +62,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         builder.UseSetting(EgressOptions.EnvironmentVariable, "");
 
         // Nor does a proxy of a test ask a real page whether it works
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf($"Proxies:{nameof(ProxiesOptions.TestUrl)}"), "");
+        builder.UseSetting($"Crawlstone:Proxies:{nameof(ProxiesOptions.TestUrl)}", "");
 
         // Only the browser's own tests pay for a Chrome
         builder.UseSetting("CHROME_PATH", "");

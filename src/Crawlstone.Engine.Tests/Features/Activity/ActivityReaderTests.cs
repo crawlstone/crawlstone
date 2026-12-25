@@ -16,7 +16,7 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
     private const string SearchUnavailable = "search_unavailable";
 
     private static readonly ActivityNotice SearchIsDown =
-        new("Search is unavailable.", "/settings", "Open settings");
+        new("Search is unavailable.", "/playground", "Try a search");
 
     private static readonly ActivityNotice ProxiesAreDown =
         new("All proxies are unavailable.", "/proxies", "Open proxies");

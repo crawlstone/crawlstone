@@ -14,31 +14,30 @@ public static class SignInPolicyRegistration
     {
         services
             .AddOptions<AuthorizationOptions>()
-            .PostConfigure<IOptions<AuthentikOptions>>(ConfigurePolicies);
+            .PostConfigure<IOptionsMonitor<AuthentikOptions>>(ConfigurePolicies);
 
         return services;
     }
 
-    private static void ConfigurePolicies(AuthorizationOptions options, IOptions<AuthentikOptions> authentik)
+    private static void ConfigurePolicies(AuthorizationOptions options, IOptionsMonitor<AuthentikOptions> authentik)
     {
-        var requiredGroup = authentik.Value.RequiredGroup;
-
         var dashboard = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
-            .RequireClaim(IdentityClaims.Groups, requiredGroup)
+            .RequireAssertion(context => IsMember(context.User))
             .Build();
 
         // Closed by default: the path decided whether a key or a session is read, so either will do
         var either = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
-            .RequireAssertion(context => IsKeyOrMember(context.User, requiredGroup))
+            .RequireAssertion(context => context.User.Key is not null || IsMember(context.User))
             .Build();
 
         options.AddPolicy(SignInPolicies.Dashboard, dashboard);
         options.DefaultPolicy = either;
         options.FallbackPolicy = either;
-    }
 
-    private static bool IsKeyOrMember(ClaimsPrincipal user, string requiredGroup) =>
-        user.Key is not null || user.HasClaim(IdentityClaims.Groups, requiredGroup);
+        // Asked anew each time, since the dashboard can change the group
+        bool IsMember(ClaimsPrincipal user) =>
+            user.HasClaim(IdentityClaims.Groups, authentik.CurrentValue.RequiredGroup);
+    }
 }

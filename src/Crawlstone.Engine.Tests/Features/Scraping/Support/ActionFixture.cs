@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -28,7 +27,7 @@ public sealed class ActionFixture(PostgresServer server) : FixtureBase(server)
     {
         base.Configure(builder);
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Browser:ActionTimeoutSeconds"), $"{ActionSeconds}");
+        builder.UseSetting("Crawlstone:Browser:ActionTimeoutSeconds", $"{ActionSeconds}");
         builder.ConfigureServices(services => services.AddSingleton<IEgressProxies>(Proxies));
     }
 }

@@ -16,7 +16,7 @@ public sealed record SettingOverrides(Guid Id, int Revision, ImmutableDictionary
     // Zero for a setting nobody changed yet
     public int VersionOf(string path) => Settings.GetValueOrDefault(path)?.Version ?? 0;
 
-    // Null when the bootstrap value applies
+    // Null when the configured value applies
     public StoredSetting? OverrideOf(string path) =>
         Settings.GetValueOrDefault(path) is { Value: not null } setting
             ? setting

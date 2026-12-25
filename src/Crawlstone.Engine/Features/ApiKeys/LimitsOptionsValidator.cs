@@ -4,7 +4,7 @@ namespace Crawlstone.Engine.Features.ApiKeys;
 
 public sealed class LimitsOptionsValidator : SettingsValidator<LimitsOptions>
 {
-    public LimitsOptionsValidator()
+    public LimitsOptionsValidator() : base(LimitsOptions.Section)
     {
         RuleFor(options => options.RequestsPerMinute).Between(1, ApiKeyRules.MaxRequestsPerMinute);
         RuleFor(options => options.StatusRequestsPerMinute).Between(1, ApiKeyRules.MaxRequestsPerMinute);

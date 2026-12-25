@@ -1,0 +1,27 @@
+@* Why the stored values don't count, and who changed them last *@
+@if (State.Section.IgnoredBy is { } variable)
+{
+    <p class="section-problem">
+        <StatusDot Tone="Tone.Warning">
+            The configured values apply while @variable is on. What you save here waits for a restart without it.
+        </StatusDot>
+    </p>
+}
+@if (State.Problem is { } problem)
+{
+    <p class="section-problem"><StatusDot Tone="Tone.Warning">@WordsOf(problem)</StatusDot></p>
+}
+@if (State.ChangedAt is { } at)
+{
+    <p class="section-changed">Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public SectionState State { get; set; } = null!;
+
+    private static string WordsOf(SettingProblem problem) =>
+        problem is SettingProblem.MustBeEnteredAgain
+            ? "Crawlstone can't read a stored secret, so the configured values apply. Enter it again."
+            : "The stored values aren't accepted, so the configured ones apply. Correct them.";
+}

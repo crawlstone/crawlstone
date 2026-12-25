@@ -1,6 +1,5 @@
-// Focus over a slow line, counted: the heading after the dialog of /api-keys?action=issue, a setting saved while the
-// person goes on to another field, and Settings asked for while a search is under way. It issues keys and changes a
-// setting of the database.   NODE_PATH=$(npm root -g) node tools/qa/focus-slow.js [port] [tries] [delays] [parts]
+// Focus over a slow line, counted: the heading after the dialog of /api-keys?action=issue. It issues keys.
+//   NODE_PATH=$(npm root -g) node tools/qa/focus-slow.js [port] [tries] [delays]
 // The app runs on the port (tools/qa/serve.sh), the script delays each way through a proxy on the next one.
 const net = require("net");
 const { chromium } = require("playwright");
@@ -8,7 +7,6 @@ const { chromium } = require("playwright");
 const port = Number(process.argv[2] || 5120);
 const tries = Number(process.argv[3] || 10);
 const delays = (process.argv[4] || "0,75,250").split(",").map(Number);
-const parts = (process.argv[5] || "keys,save,search").split(",");
 const shots = process.env.SHOTS;
 const base = `http://127.0.0.1:${port + 1}`;
 const state = { delay: 0 };
@@ -104,81 +102,12 @@ async function keys(browser) {
     await page.context().close();
 }
 
-// RS28G-2: a save under way takes the focus from nobody who has gone on
-async function save(browser) {
-    const page = await open(browser, "/settings/search");
-    const rows = page.locator(".setting-row").filter({ has: page.locator("input[inputmode=numeric]") });
-    const first = rows.nth(0).locator("input");
-    const other = rows.nth(1).locator("input");
-    const firstPath = await rows.nth(0).getAttribute("data-path");
-    const otherPath = await rows.nth(1).getAttribute("data-path");
-    const kept = { clicked: {}, tabbed: {}, stayed: {} };
-    const before = await first.inputValue();
-    const type = async value => {
-        await first.fill(String(value));
-        await rest(page);
-        await first.press("Enter");
-    };
-    for (let i = 0; i < tries; i++) {
-        await type(2 + i % 2);
-        await other.click();
-        await rest(page);
-        count(kept.clicked, (await focused(page)).replace(otherPath, "the other field"));
-        if (i === 0) await shot(page, `save-other-field-${state.delay}`);
-
-        // Tab on past the row's own controls, until another row's field has the focus
-        await type(4 + i % 2);
-        const elsewhere = () => page.evaluate(path => document.activeElement.matches("input") &&
-            document.activeElement.closest("[data-path]")?.dataset.path !== path, firstPath);
-        for (let tab = 0; tab < 12 && !await elsewhere(); tab++) await page.keyboard.press("Tab");
-        const went = await focused(page);
-        await rest(page);
-        count(kept.tabbed, await focused(page) === went && await elsewhere()
-            ? "in the field the person went to" : `moved from ${went} to ${await focused(page)}`);
-        if (i === 0) await shot(page, `save-tabbed-on-${state.delay}`);
-
-        await type(2 + (i + 1) % 2);
-        await rest(page);
-        count(kept.stayed, await focused(page));
-    }
-    await type(before);
-    await rest(page);
-    for (const [way, at] of Object.entries(kept)) console.log(state.delay, "save", way, JSON.stringify(at));
-    await page.context().close();
-}
-
-// RS28G-3: Settings asked for while a search is under way still names a section
-async function search(browser) {
-    const page = await open(browser, "/settings/webhooks");
-    const landed = {};
-    for (let i = 0; i < tries; i++) {
-        await nav(page, "Jobs");
-        await rest(page);
-        await nav(page, "Settings");
-        await rest(page);
-        await page.getByRole("navigation", { name: "Setting sections" }).getByRole("link", { name: "Webhooks" }).click();
-        await rest(page);
-        const box = page.getByRole("searchbox", { name: "Search all settings" });
-        await box.pressSequentially("secret");
-        // Leaving the field hands the text on at once, and the link is pressed with it
-        await nav(page, "Settings");
-        await rest(page);
-        await rest(page);
-        const current = await page.locator(".settings-nav a[aria-current=page]").count();
-        count(landed, `${new URL(page.url()).pathname}${new URL(page.url()).search}, ${current} section marked`);
-    }
-    console.log(state.delay, "search", JSON.stringify(landed));
-    await shot(page, `search-then-settings-${state.delay}`);
-    await page.context().close();
-}
-
 (async () => {
     await new Promise(done => proxy.listen(port + 1, "127.0.0.1", done));
     const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
-    const all = { keys, save, search };
     for (const delay of delays) {
         state.delay = delay;
-        for (const part of parts) await all[part](browser).catch(error => console.log(delay, part, error.message.slice(0, 400)));
+        await keys(browser).catch(error => console.log(delay, error.message.slice(0, 400)));
     }
     await browser.close();
     proxy.close();

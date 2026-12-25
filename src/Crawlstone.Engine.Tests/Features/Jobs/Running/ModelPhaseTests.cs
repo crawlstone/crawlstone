@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Features.Extraction;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
@@ -92,7 +92,7 @@ public class ModelPhaseTests(ModelFixture fixture)
     public async Task Given_No_Room_For_More_Pages_Of_A_Slow_Host_Those_Without_A_Model_Still_Go_On()
     {
         // Arrange
-        await ChangeAsync(PlacesSetting, 2);
+        Reconfigure(PlacesSetting, 2);
         var held = new HeldPages(3);
         held.Open();
         var site = NewSite(5, held).Robots("User-agent: *\nCrawl-delay: 1");
@@ -135,7 +135,7 @@ public class ModelPhaseTests(ModelFixture fixture)
         await HangOnMoreThanAllAsync();
 
         // Act
-        await ChangeAsync(PlacesSetting, 40);
+        Reconfigure(PlacesSetting, 40);
         await Model.WaitForCallsAsync(20, Ct);
 
         // Assert
@@ -215,7 +215,7 @@ public class ModelPhaseTests(ModelFixture fixture)
     public async ValueTask DisposeAsync()
     {
         await Task.WhenAll(_hanging.Select(CancelAsync));
-        await ResetAsync(PlacesSetting);
+        Reconfigure(PlacesSetting, new LlmOptions().ConcurrentPages);
         await WaitForNothingHeldAsync();
         GC.SuppressFinalize(this);
     }

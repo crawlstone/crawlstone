@@ -4,12 +4,12 @@ public enum SettingOutcome
 {
     Saved,
 
-    // It had that value already, so nothing was stored
+    // It had these values already, so nothing was stored
     Unchanged,
 
-    // Someone else changed the setting since the version the caller saw
+    // Someone else changed the section since the revision the caller saw
     Conflict,
 
-    // The setting, or another one beside it, doesn't accept the value
+    // The section doesn't accept the values
     Refused
 }

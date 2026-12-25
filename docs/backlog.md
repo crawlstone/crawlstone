@@ -15,10 +15,10 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 | Now | Change it by |
 |---|---|
-| robots.txt counts for every caller | Settings, Fetching |
-| New proxies are tested against `api.ipify.org`, which sees their addresses | Settings, Proxies |
-| Webhooks may go to plain http | Settings, Webhooks |
-| 16 pages at once ask the language model | Settings, LLM |
+| robots.txt counts for every caller | `Crawlstone__Fetching__RespectRobots` |
+| New proxies are tested against `api.ipify.org`, which sees their addresses | `Crawlstone__Proxies__TestUrl` |
+| Webhooks may go to plain http | `Crawlstone__Webhooks__AllowHttp` |
+| 16 pages at once ask the language model | `Crawlstone__Llm__ConcurrentPages` |
 | Jobs and their events are never deleted, only their pages | code |
 | A model that fails on every page still leaves the job completed | code |
 | A map lists pages other keys scraped, without their queries | code, if your callers don't trust each other |
@@ -46,7 +46,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - A country with several languages is searched in one of them. A hit's `9/1/2025` is read as September 1st.
 
 **Dashboard**
-- On a slow line, saving a setting can take the focus back from a button in its own row.
+- A stored API key of the language model goes only with the whole section, back to the configuration.
 - Enabling, disabling or removing a proxy doesn't notice that somebody else changed it.
 
 ## Not built

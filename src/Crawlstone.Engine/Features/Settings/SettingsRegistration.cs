@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using JasperFx.Events.Projections;
 using Marten;
 
@@ -9,15 +10,16 @@ public static class SettingsRegistration
     // The tag of the checks /health/ready runs
     private const string Readiness = "ready";
 
-    // The [RuntimeSettings] classes of every feature, with the dashboard's overrides over them
+    // What the dashboard stores, on its way into the configuration
     public static IServiceCollection AddSettings(this IServiceCollection services)
     {
-        services.AddRuntimeSettings(typeof(SettingsRegistration).Assembly);
+        services.AddSingleton<IValidator<RetentionOptions>, RetentionOptionsValidator>();
+        services.AddOptionsWithFluentValidation<RetentionOptions>(RetentionOptions.Section);
+
         services.AddSingleton<SettingSecrets>();
         services.AddSingleton<StoredSettings>();
-        services.AddSingleton<SettingDecisions>();
+        services.AddSingleton<SettingsComposer>();
         services.AddSingleton<SettingsStorage>();
-        services.AddSingleton<RuntimeSettings>();
         services.AddSingleton<ISettingsEditor, SettingsEditor>();
         services.AddHostedService<SettingsWatcher>();
         services

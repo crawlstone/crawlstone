@@ -34,7 +34,7 @@ all.
 - **Main content leaves out** comments, newsletter boxes, consent texts and cards that are mostly links. Send
   `"content": {"mainOnly": false}`, on `/v2` `"onlyMainContent": false`, for everything.
 - **A consent page can come back as the page**, with a warning. Crawlstone clicks nothing by itself.
-- **`json` and `summary` need a language model** in Settings, LLM.
+- **`json` and `summary` need a language model** in Settings.
 - **`maxDepth` isn't exact.** A page counts with the depth it was first found at.
 - **A crawl ignores query parameters** on `/api/v1`, but not on `/v2`. Set `ignoreQueryParameters` to choose.
 - **A search that scrapes refuses `Authorization` and `Cookie` headers**, since they would go to every site found.
@@ -54,7 +54,7 @@ Actions click, type, press, scroll, wait, run a script or take a picture before 
 
 ## Webhooks
 
-Each event is signed: `X-Crawlstone-Signature: sha256=<HMAC of the body>`, with the secret from Settings, Webhooks. A
+Each event is signed: `X-Crawlstone-Signature: sha256=<HMAC of the body>`, with the secret from Settings. A
 receiver that doesn't answer 2xx is tried again after 1, 5 and 15 minutes.
 
 - A cancelled native job sends nothing. On `/v2` every end sends `completed`, as Firecrawl has no other event.

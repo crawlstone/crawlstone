@@ -1,5 +1,4 @@
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -81,7 +80,6 @@ public class FetchingSettingsTests : UnitTestBase
         using var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
             .AddFetching()
-            .AddRuntimeSettings(typeof(FetchingOptions).Assembly)
             .BuildServiceProvider();
 
         return services.GetRequiredService<IOptions<T>>().Value;

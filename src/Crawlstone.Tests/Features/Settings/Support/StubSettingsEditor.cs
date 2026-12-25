@@ -4,72 +4,60 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Tests.Features.Settings.Support;
 
-// Only what the pages' tests read: a failure or an answer still on its way, and what was asked
+// Holds what a page asked for, and answers a save as its test says
 public sealed class StubSettingsEditor : ISettingsEditor
 {
+    public const string Name = "Sample";
+
+    public static EditableSection Section { get; } = new(
+        $"Crawlstone:{Name}",
+        "Sample",
+        [
+            new("Address", "Address", "Where it answers."),
+            new("ApiKey", "API key", "The key.", IsSecret: true)
+        ]);
+
     public Exception? Failure { get; set; }
 
     public bool Holds { get; set; }
 
-    public bool Rotates { get; set; }
+    public SectionState State { get; set; } = StateAt(revision: 1);
 
-    // Each rotation waits here until the test answers it
-    public List<TaskCompletionSource<string?>> Rotations { get; } = [];
+    // What saves answer, in the order asked
+    public Queue<SaveResult> Results { get; } = [];
 
-    // What changes and resets answer, in the order asked
-    public Queue<SettingResult> Results { get; } = [];
+    public List<(IReadOnlyDictionary<string, string?> Values, int Revision)> Saves { get; } = [];
 
-    // The version each change, reset and rotation was sent with
-    public List<int> Versions { get; } = [];
+    public IReadOnlyList<EditableSection> Sections { get; } = [Section];
 
-    public int Changes { get; private set; }
+    public static SectionState StateAt(int revision, string address = "https://one.example/") =>
+        new(
+            Section,
+            revision,
+            [
+                new(Section.Settings[0], address, IsSet: true),
+                new(Section.Settings[1], Value: null, IsSet: true)
+            ])
+        {
+            IsStored = true,
+            ChangedBy = "Max Moser"
+        };
 
-    public int Resets { get; private set; }
-
-    public IReadOnlyList<SettingsSection> Sections { get; } = [];
-
-    public Task<IReadOnlyList<SettingState>> ListAsync(CancellationToken cancellationToken)
+    public Task<SectionState> ReadAsync(EditableSection section, CancellationToken cancellationToken)
     {
-        if (Holds) return new TaskCompletionSource<IReadOnlyList<SettingState>>().Task;
+        if (Holds) return new TaskCompletionSource<SectionState>().Task;
 
         return Failure is null
-            ? Task.FromResult<IReadOnlyList<SettingState>>([])
-            : Task.FromException<IReadOnlyList<SettingState>>(Failure);
+            ? Task.FromResult(State)
+            : Task.FromException<SectionState>(Failure);
     }
 
-    public Task<SettingResult> ChangeAsync(
-        string path, string value, int expectedVersion, Caller by, CancellationToken cancellationToken)
+    public Task<SaveResult> SaveAsync(
+        EditableSection section, IReadOnlyDictionary<string, string?> values, int expectedRevision, Caller by,
+        CancellationToken cancellationToken)
     {
-        Changes++;
-        Versions.Add(expectedVersion);
+        Saves.Add((values, expectedRevision));
 
         return Task.FromResult(Results.Dequeue());
-    }
-
-    public Task<SettingResult> ResetAsync(
-        string path, int expectedVersion, Caller by, CancellationToken cancellationToken)
-    {
-        Resets++;
-        Versions.Add(expectedVersion);
-
-        return Task.FromResult(Results.Dequeue());
-    }
-
-    public ISettingsTest? Test { get; set; }
-
-    public ISettingsTest? FindTest(string path) => Test?.SettingPath == path ? Test : null;
-
-    public bool CanRotate(string path) => Rotates;
-
-    public async Task<RotatedSecret?> RotateAsync(
-        string path, int expectedVersion, Caller by, CancellationToken cancellationToken)
-    {
-        var rotation = new TaskCompletionSource<string?>();
-        Rotations.Add(rotation);
-        Versions.Add(expectedVersion);
-
-        return await rotation.Task is { } secret
-            ? new RotatedSecret(secret, expectedVersion + 1)
-            : null;
     }
 }

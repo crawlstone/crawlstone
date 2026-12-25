@@ -2,6 +2,8 @@ using Crawlstone.Engine.Features.ApiKeys.Demo;
 using Crawlstone.Engine.Features.Audit;
 using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -15,6 +17,9 @@ public static class ApiKeysRegistration
     // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
     public static IServiceCollection AddApiKeys(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<LimitsOptions>, LimitsOptionsValidator>();
+        services.AddOptionsWithFluentValidation<LimitsOptions>(LimitsOptions.Section);
+
         services.AddSingleton<ScrapeSlots>();
         services.AddSingleton<ApiKeyStorage>();
         services.AddSingleton<RequestLimiter>();

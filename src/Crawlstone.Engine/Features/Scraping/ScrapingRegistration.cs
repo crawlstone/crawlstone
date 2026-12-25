@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Features.Scraping.Caching;
 using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Retention;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 using Microsoft.AspNetCore.OpenApi;
 
@@ -10,6 +12,9 @@ public static class ScrapingRegistration
 {
     public static IServiceCollection AddScraping(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<PageCacheOptions>, PageCacheOptionsValidator>();
+        services.AddOptionsWithFluentValidation<PageCacheOptions>(PageCacheOptions.Section);
+
         services.AddSingleton<PageCache>();
         services.AddSingleton<ModelFormats>();
         services.AddSingleton<ResultFiles>();

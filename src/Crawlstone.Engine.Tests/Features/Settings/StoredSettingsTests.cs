@@ -25,42 +25,42 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await using var instance = await StartInstanceAsync();
 
         // Assert
-        instance.Options<SampleOptions>().DelayMs.Should().Be(Settings.Delay.Default);
+        instance.Options<SampleOptions>().Delay.Should().Be($"{Settings.Delay.Default}");
     }
 
     [Fact]
-    public async Task Given_A_Value_This_Release_No_Longer_Accepts_The_App_Starts_On_The_Default_And_Says_So()
+    public async Task Given_Stored_Values_Not_Accepted_The_App_Starts_On_The_Configured_Ones_And_Says_So()
     {
         // Arrange
         using var recorder = new FullLog();
         await GivenStored(SampleOptions.DelayPath, $"{Settings.Delay.Invalid}");
-        await GivenStored(SampleOptions.ModePath, "Never");
+        await GivenStored(SampleOptions.UrlPath, "https://other.example/");
 
         // Act
         await using var instance = await StartInstanceAsync(recorder);
-        var state = instance.Services.GetRequiredService<RuntimeSettings>().Get(SampleOptions.DelayPath);
+        var state = await StateOnAsync(instance);
 
         // Assert
-        state.Value.Should().Be("250");
         state.Problem.Should().Be(SettingProblem.NoLongerAccepted);
-        instance.Options<SampleOptions>().Mode.Should().Be(SampleMode.Never);
+        instance.Options<SampleOptions>().Delay.Should().Be("250");
+        instance.Options<SampleOptions>().Url.Should().Be("https://sample.example/");
         recorder.Lines.Should().ContainSingle(line =>
-            line.StartsWith("Error ") && line.Contains($"The stored setting {SampleOptions.DelayPath} is no longer accepted"));
+            line.StartsWith("Error ") && line.Contains($"The stored settings of {SampleOptions.Name} are not accepted"));
     }
 
     [Fact]
-    public async Task Given_A_Value_No_Longer_Accepted_Another_Setting_Of_The_Section_Can_Be_Changed()
+    public async Task Given_A_Setting_That_Is_Not_Editable_The_Stored_Value_Has_No_Effect_And_The_Log_Says_So()
     {
         // Arrange
-        await GivenStored(SampleOptions.DelayPath, $"{Settings.Delay.Invalid}");
-        await Host.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
+        using var recorder = new FullLog();
+        await GivenStored("Sample:Fixed", "2");
 
         // Act
-        var result = await ChangeAsync(SampleOptions.ModePath, "Never");
+        await using var instance = await StartInstanceAsync(recorder);
 
         // Assert
-        result.Outcome.Should().Be(SettingOutcome.Saved);
-        Host.Options<SampleOptions>().Mode.Should().Be(SampleMode.Never);
+        instance.Options<SampleOptions>().Fixed.Should().Be(1);
+        recorder.Lines.Should().ContainSingle(line => line.Contains("The stored setting Sample:Fixed has no effect"));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await using var instance = await StartInstanceAsync();
 
         // Assert
-        instance.Options<SampleOptions>().DelayMs.Should().Be(250);
+        instance.Options<SampleOptions>().Delay.Should().Be("250");
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await using var instance = await starting;
 
         // Assert
-        await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay, Ct);
+        await instance.WaitForOptionsAsync<SampleOptions>(options => options.Delay == $"{Settings.Delay.Default}", Ct);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         var application = $"listener-{AggregateId:N}";
         await using var instance = await StartInstanceAsync(clock, application);
         await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
-        await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay, Ct);
+        await instance.WaitForOptionsAsync<SampleOptions>(options => options.Delay == $"{Settings.Delay.Default}", Ct);
 
         // Act
         var hasWaited = clock.Waiting.IsCompleted;
@@ -182,7 +182,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         // Assert
         hasWaited.Should().BeFalse("the clock tells of the listener alone");
         killed.Should().Be(1);
-        await instance.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay.Updated, Ct);
+        await instance.WaitForOptionsAsync<SampleOptions>(options => options.Delay == $"{Settings.Delay.Updated}", Ct);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         Fixture.Clock.Advance(SettingsWatcher.PollInterval);
 
         // Assert
-        await Other.WaitForOptionsAsync<SampleOptions>(options => options.DelayMs == Settings.Delay, Ct);
+        await Other.WaitForOptionsAsync<SampleOptions>(options => options.Delay == $"{Settings.Delay.Default}", Ct);
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         await Task.WhenAll([.. reloads, other.ReloadAsync(Ct)]);
 
         // Assert
-        Other.Options<SampleOptions>().DelayMs.Should().Be(Settings.Delay.Default);
+        Other.Options<SampleOptions>().Delay.Should().Be($"{Settings.Delay.Default}");
     }
 
     [Fact]

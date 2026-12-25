@@ -31,7 +31,7 @@ let line;
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const dialog = page => page.locator("dialog[open]");
 const within = (page, name) => button(dialog(page), name);
-const setting = (page, path) => page.locator(`[data-path='${path}']`);
+const setting = (page, name) => page.locator(`[data-section='${name}']`);
 
 async function sql(query) {
     const { stdout } = await promisify(execFile)(
@@ -254,28 +254,26 @@ const actions = [
     { ...keyDialog("Rotate key"), action: "Rotate", secret: lastFour, count: name => events("api_key_rotated", keys[name]) },
     { ...keyDialog("Revoke key"), action: "Revoke", count: name => events("api_key_revoked", keys[name]) },
     {
-        page: "Settings", shared: true, action: "Save", path: () => "/settings/content",
-        open: page => setting(page, "Content:MaxDocumentPages").getByRole("textbox").fill(String(300 + ++values)),
-        press: page => button(setting(page, "Content:MaxDocumentPages"), "Save"),
-        dismiss: page => button(setting(page, "Content:MaxDocumentPages"), "Cancel"),
-        count: () => audited("changed Content › Document pages")
+        page: "Settings", shared: true, action: "Save", path: () => "/settings",
+        open: page => setting(page, "Llm").getByLabel("Model").fill(`model-${++values}`),
+        press: page => button(setting(page, "Llm"), "Save"),
+        count: () => audited("changed Language model › Model")
     },
     {
-        page: "Settings", shared: true, action: "Reset", path: () => "/settings/content",
+        page: "Settings", shared: true, action: "Reset", path: () => "/settings", dismiss: "Cancel",
         open: async page => {
-            const row = setting(page, "Content:MaxMarkdownMegabytes");
-            await row.getByRole("textbox").fill(String(20 + ++values));
-            await button(row, "Save").click();
-            await row.getByRole("button", { name: /^Reset/ }).waitFor();
+            const form = setting(page, "Llm");
+            await form.getByLabel("Model").fill(`model-${++values}`);
+            await button(form, "Save").click();
+            await button(form, "Use the configuration").click();
         },
-        press: page => setting(page, "Content:MaxMarkdownMegabytes").getByRole("button", { name: /^Reset/ }),
-        count: () => audited("reset Content › Markdown size")
+        press: page => within(page, "Use the configuration"), count: () => audited("reset Language model › Model")
     },
     {
-        page: "Settings", shared: true, action: "Rotate the signing secret", path: () => "/settings/webhooks", dismiss: "Cancel", holds: true,
+        page: "Settings", shared: true, action: "Rotate the signing secret", path: () => "/settings", dismiss: "Cancel", holds: true,
         // Its end isn't kept anywhere, so the dialog showing one has to do
         secret: () => "",
-        open: page => button(setting(page, "Webhooks:SigningSecret"), "Rotate secret").click(),
+        open: page => page.locator(".secret-line").getByRole("button", { name: "Rotate secret" }).click(),
         press: page => within(page, "Rotate secret"), count: () => audited("changed Webhooks › Signing secret")
     }
 ];

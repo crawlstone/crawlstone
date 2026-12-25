@@ -15,9 +15,6 @@ public class SettingsTestData(Faker faker) : ITestData<SettingsTestData>
             .SetUpdated($"sample-key-{faker.Random.AlphaNumeric(24)}")
             .SetInvalid($"{SampleOptionsValidator.RefusedPrefix}{faker.Random.AlphaNumeric(24)}");
 
-    public string[] Hosts { get; } =
-        [$"{faker.Random.AlphaNumeric(8)}.example", $"{faker.Random.AlphaNumeric(8)}.example"];
-
     public TestValue<string> Administrator { get; } =
         new TestValue<string>($"Anna Gruber {faker.Random.AlphaNumeric(6)}")
             .SetUpdated($"Max Moser {faker.Random.AlphaNumeric(6)}");

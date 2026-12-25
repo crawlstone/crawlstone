@@ -3,7 +3,6 @@ using Crawlstone.Components.Shell.Navigation;
 using Crawlstone.Features.Jobs.Pages;
 using Crawlstone.Features.Settings.Pages;
 using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Components.Shell;
 
@@ -64,36 +63,6 @@ public class HeadingFocusTests : ComponentTestBase
 
         // Assert
         Moves.Should().Be(1);
-    }
-
-    [Fact]
-    public void Given_A_Step_The_Page_Takes_Itself_The_Focus_Stays()
-    {
-        // Arrange
-        var cut = RenderAt<SettingsPage>();
-        cut.Instance.StaysFor("/settings/fetching");
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/settings/fetching");
-
-        // Act
-        ArriveAt<SettingsPage>(cut, "fetching");
-
-        // Assert
-        Moves.Should().Be(1);
-    }
-
-    [Fact]
-    public void Given_A_Step_That_Lost_To_A_Link_The_Link_Moves_The_Focus()
-    {
-        // Arrange
-        var cut = RenderAt<SettingsPage>();
-        cut.Instance.StaysFor("/settings/fetching");
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/jobs");
-
-        // Act
-        ArriveAt<JobsPage>(cut);
-
-        // Assert
-        Moves.Should().Be(2);
     }
 
     private static RouteData RouteOf<TPage>(string? section) =>

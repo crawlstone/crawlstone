@@ -2,7 +2,6 @@ using Crawlstone.Components.Documents;
 using Crawlstone.Infrastructure.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Tests.Components.Documents;
 
@@ -13,12 +12,7 @@ public class AccessDeniedDocumentTests : ComponentTestBase
     {
         // Arrange
         const string group = "crawlstone-operators";
-        var authentik = new AuthentikOptions
-        {
-            RequiredGroup = group
-        };
-
-        Services.AddSingleton(Options.Create(authentik));
+        Services.Configure<AuthentikOptions>(authentik => authentik.RequiredGroup = group);
         Services.AddAntiforgery();
 
         // Act

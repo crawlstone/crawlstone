@@ -1,4 +1,4 @@
-// Two people at the signing secret over a slow line: whoever confirms, saves or keeps a secret that somebody else has
+// Two people at the signing secret over a slow line: whoever confirms or keeps a secret that somebody else has
 // just replaced is told, and nothing of the other's is lost. It rotates the secret of the database.
 //   NODE_PATH=$(npm root -g) node tools/qa/secret-conflict.js [appPort] [oneWayDelayMs]
 // The first person's browser goes through a TCP proxy on appPort + 1 that delays each way.
@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 
 const port = Number(process.argv[2] || 5080);
 const delay = Number(process.argv[3] || 300);
-const row = "[data-path='Webhooks:SigningSecret']";
+const row = ".secret-section";
 let failed = 0;
 const say = (name, ok, detail = "") => {
     failed += ok ? 0 : 1;
@@ -28,7 +28,7 @@ const proxy = net.createServer(client => {
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const open = async (browser, at) => {
     const page = await (await browser.newContext({ viewport: { width: 1024, height: 900 } })).newPage();
-    await page.goto(`http://127.0.0.1:${at}/settings/webhooks`);
+    await page.goto(`http://127.0.0.1:${at}/settings`);
     await page.waitForSelector(row);
     return page;
 };
@@ -47,7 +47,7 @@ const store = async page => {
     await button(page, "I have stored it").click();
     await page.waitForSelector("dialog[open]", { state: "detached" });
 };
-const warned = page => page.locator(`${row} .setting-elsewhere`).waitFor({ timeout: 6000 }).then(() => true, () => false);
+const warned = page => page.locator(`${row} .secret-failure`).waitFor({ timeout: 6000 }).then(() => true, () => false);
 
 (async () => {
     await new Promise(done => proxy.listen(port + 1, "127.0.0.1", done));
@@ -58,29 +58,12 @@ const warned = page => page.locator(`${row} .setting-elsewhere`).waitFor({ timeo
     for (const page of [slow, fast]) page.on("console", m => m.type() === "error" && errors.push(m.text()));
 
     await ask(slow);
-    say("the question says who changed it last", /Last changed .* by /.test(await slow.locator("dialog[open]").innerText()));
     await rotate(fast);
     await store(fast);
     await slow.waitForTimeout(3 * delay);
     await slow.locator("dialog[open] .setting-confirm").click();
     say("rotating what somebody rotated under the question is a conflict", await warned(slow));
     say("and shows no secret", await slow.locator(".new-secret-value").count() === 0);
-
-    await slow.reload();
-    await slow.waitForSelector(row);
-    await slow.locator(row).getByRole("button", { name: /^Replace/ }).click();
-    await slow.locator(`${row} input`).fill("a-secret-of-my-own-that-is-long-enough-0123456789");
-    await slow.waitForTimeout(4 * delay);
-    // Clicked as the other rotation is on its way to this browser
-    await rotate(fast);
-    await button(slow, "Save").click({ timeout: 1000, noWaitAfter: true });
-    say("a save that crossed the news is a conflict", await warned(slow));
-    await store(fast);
-    await slow.waitForTimeout(4 * delay);
-    say("and the input is kept", await button(slow, "Save over it").count() === 1);
-    await button(slow, "Save over it").click();
-    await slow.waitForTimeout(6 * delay);
-    say("saving over it on purpose works", await slow.locator(row).getByText("Saved", { exact: true }).count() === 1);
 
     await slow.reload();
     await slow.waitForSelector(row);

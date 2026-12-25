@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Settings;
 namespace Crawlstone.Tests.Features.Settings.Support;
 
 // Ends when its test says so
-public sealed class StubSettingsTest(string settingPath) : ISettingsTest
+public sealed class StubSettingsTest(string section) : ISettingsTest
 {
     private readonly TaskCompletionSource<SettingsTestResult> _found = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -11,9 +11,9 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
 
     private int _runs;
 
-    public string SettingPath => settingPath;
+    public string Section => section;
 
-    public string Name => "Brave";
+    public string Name => "model";
 
     public bool IsReady { get; set; } = true;
 
@@ -23,7 +23,6 @@ public sealed class StubSettingsTest(string settingPath) : ISettingsTest
     public Task Started => _started.Task;
 
     public int Runs => Volatile.Read(ref _runs);
-
 
     public void Finds(bool works, string message) => _found.TrySetResult(new SettingsTestResult(works, message));
 

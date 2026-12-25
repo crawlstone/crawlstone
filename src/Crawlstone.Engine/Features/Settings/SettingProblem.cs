@@ -1,11 +1,11 @@
 namespace Crawlstone.Engine.Features.Settings;
 
-// Why a stored value is not in force and the bootstrap value is
+// Why a section's stored values are not in force and the configured ones are
 public enum SettingProblem
 {
-    // The key that encrypted the secret is lost
+    // The key that encrypted a secret is lost
     MustBeEnteredAgain,
 
-    // This release accepts other values than the one that stored it
+    // The validator refuses them, beside what is configured now
     NoLongerAccepted
 }

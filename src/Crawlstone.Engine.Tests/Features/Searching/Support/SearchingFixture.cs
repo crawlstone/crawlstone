@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -41,9 +40,9 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
             .Answer("/serper/search", AnswerSerperAsync);
 
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), loopback);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:Brave:ApiKey"), Key);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Search:Serper:ApiKey"), Key);
+        builder.UseSetting("Crawlstone:Search:SearXng:BaseUrl", loopback);
+        builder.UseSetting("Crawlstone:Search:Brave:ApiKey", Key);
+        builder.UseSetting("Crawlstone:Search:Serper:ApiKey", Key);
         builder.ConfigureServices(services =>
         {
             Logs.Register(services);

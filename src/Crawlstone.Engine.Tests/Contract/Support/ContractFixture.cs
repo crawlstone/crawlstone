@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -30,9 +29,9 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
         builder.ConfigureServices(services => services.AddFetcherOn(FetchTime));
         builder.UseSetting("CHROME_PATH", TestChrome.Path);
         builder.UseSetting(
-            RuntimeSettingsRegistration.KeyOf("Search:SearXng:BaseUrl"), $"http://127.0.0.1:{Site.Port}");
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Llm:BaseUrl"), $"http://127.0.0.1:{Site.Port}/v1");
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Llm:Model"), "stand-in");
+            "Crawlstone:Search:SearXng:BaseUrl", $"http://127.0.0.1:{Site.Port}");
+        builder.UseSetting("Crawlstone:Llm:BaseUrl", $"http://127.0.0.1:{Site.Port}/v1");
+        builder.UseSetting("Crawlstone:Llm:Model", "stand-in");
     }
 
     // A model that finds the same price on every page, or sums it up

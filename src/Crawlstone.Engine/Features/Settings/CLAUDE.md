@@ -1,5 +1,8 @@
 # Traps: settings
 
-- A setting's version counts over all settings. A change returns its own (`SavedVersion`); never compute the next one.
-- News counts as seen only after `ReadingTime`. A new action on a row goes with `_shownVersion` or `_baseVersion`,
-  never `State.Version`, and its test advances the clock first.
+- A section is saved, checked and put in force as a whole. One unreadable secret takes all its stored values out.
+- `Revision` counts over all sections. A save returns its own; never compute the next one.
+- Every publish reloads every options class, so an `OnChange` handler runs without a change of its own.
+- Options built from other options, like OpenID Connect's from Authentik's, read `IConfiguration` and need an
+  `IOptionsChangeTokenSource`: the other monitor may still hold the old value while they reload.
+- An invalid value that reached the configuration would throw at every read. `SettingsComposer` checks before.

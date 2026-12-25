@@ -4,6 +4,8 @@ using Crawlstone.Engine.Features.Proxies.Demo;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Features.Proxies.Selection;
 using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -15,6 +17,9 @@ public static class ProxiesRegistration
     // The feature that fetches brings the `IProxyTester`
     public static IServiceCollection AddProxies(this IServiceCollection services)
     {
+        services.AddSingleton<IValidator<ProxiesOptions>, ProxiesOptionsValidator>();
+        services.AddOptionsWithFluentValidation<ProxiesOptions>(ProxiesOptions.Section);
+
         services.AddSingleton<ProxyPool>();
         services.AddSingleton<ProxyChecks>();
         services.AddSingleton<ProxyStorage>();

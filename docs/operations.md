@@ -104,7 +104,8 @@ can quietly take the sandbox away. `Degraded` means Chrome runs [without it](#ch
 
 - **Back up** the database every day, see [Backup and restore](#backup-and-restore).
 - **Monitor** `/health/ready` by its status code. For traces, metrics and logs set `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- **Proxies, language model, search keys:** enter them in the dashboard and use the Test button beside them.
+- **Proxies and the language model:** enter them in the dashboard and use the Test button beside them.
+- **Search keys** go into the environment, see `.env.example`.
 
 ### Without Dokploy
 
@@ -113,8 +114,12 @@ Copy `.env.example` to `.env`, fill it in and run `docker compose up -d --build`
 
 ## Settings
 
-What Crawlstone needs to start is in the environment, and a change needs a deployment. Everything else is in the
-dashboard, where a change holds at once and wins over the environment.
+Settings are in the environment, and a change needs a deployment. The dashboard edits the sign-in and the language
+model and rotates the webhook secret. What it stores holds at once and wins over the environment.
+
+Crawlstone needs a sign-in in the environment even when the dashboard stores another one. If a stored one locks
+everybody out, set `Crawlstone__IgnoreStoredSignIn=true` and deploy, sign in with the one from the environment, correct
+it in the dashboard, then remove the variable and deploy again.
 
 A wrong or missing setting stops the start, and the log names it. `Crawlstone:Section:Setting` in the log is
 `Crawlstone__Section__Setting` in the environment.
@@ -156,7 +161,7 @@ When the server refuses it, check in this order:
 | Chrome | 0.35 GB for the first page, 0.1 to 0.3 GB for each further one, more with many frames |
 | A PDF or Word file | up to 1 GB, usually under 0.3 GB |
 
-Raise the memory before **Pages at once** (Settings, Browser): about 0.5 GB per heavy page. When memory runs out, the
+Raise the memory before **Pages at once** (`Crawlstone__Browser__MaxPages`): about 0.5 GB per heavy page. When memory runs out, the
 kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on
 after the restart. `docker inspect <crawlstone container> -f '{{.State.OOMKilled}}'` tells.
 
@@ -237,11 +242,11 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 
 | What | Until | Setting |
 |---|---|---|
-| Request log | 30 days | Retention, Request log |
-| Screenshots and PDFs of scrapes; their links need no key | 24 hours | Retention, Files |
-| Pages and files of a job | 24 hours after its end | Jobs, Results |
-| Cached pages | 7 days | Cache, Kept for |
-| Audit log | forever | Retention, Audit log |
+| Request log | 30 days | `Crawlstone__Retention__RequestLogDays` |
+| Screenshots and PDFs of scrapes; their links need no key | 24 hours | `Crawlstone__Retention__FileHours` |
+| Pages and files of a job | 24 hours after its end | `Crawlstone__Jobs__RetentionHours` |
+| Cached pages | 7 days | `Crawlstone__Cache__RetentionDays` |
+| Audit log | forever | `Crawlstone__Retention__AuditDays` |
 | Jobs, without their pages | forever | |
 
 ## Troubleshooting
@@ -253,8 +258,9 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 | Sign-in fails, or Authentik shows a redirect URI with `http://` | [step 4](#4-traefiks-network) |
 | "No access" after signing in | add the person to `crawlstone-admins`, then sign in again |
 | "Sign-in failed" | the log says why. `invalid_client` is the secret; an issuer error is the authority |
-| "Must be entered again" at a secret | its certificate was given up as lost; enter the secret again |
+| "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
+| Nobody can sign in after a change of the sign-in | [Settings](#settings) has the way back in |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
 | A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |
-| Callers get 429 | the key's own limit, or Settings, Limits |
+| Callers get 429 | the key's own limit, or `Crawlstone__Limits__RequestsPerMinute` |

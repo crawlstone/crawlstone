@@ -5,7 +5,6 @@ using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -20,22 +19,23 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
         await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
 
         // Assert
-        Host.Options<SampleOptions>().Provider.ApiKey.Should().Be(Settings.Secret.Default);
-        await Other.WaitForOptionsAsync<SampleOptions>(options => options.Provider.ApiKey == Settings.Secret, Ct);
+        Host.Options<SampleOptions>().ApiKey.Should().Be(Settings.Secret.Default);
+        await Other.WaitForOptionsAsync<SampleOptions>(options => options.ApiKey == Settings.Secret, Ct);
     }
 
     [Fact]
     public async Task The_State_Says_Only_That_It_Is_Set()
     {
+        // Arrange
+        await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
+
         // Act
-        var result = await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
+        var state = await StateAsync();
 
         // Assert
-        result.State.IsSet.Should().BeTrue();
-        result.State.Value.Should().BeNull();
-        result.State.Default.Should().BeNull();
-        result.State.HasDefault.Should().BeFalse();
-        result.ToString().Should().NotContain(Settings.Secret.Default);
+        var secret = state.Settings.Single(setting => setting.Setting.IsSecret);
+        secret.IsSet.Should().BeTrue();
+        secret.Value.Should().BeNull();
     }
 
     [Theory]
@@ -88,21 +88,18 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
     }
 
     [Fact]
-    public async Task Neither_The_Log_Nor_The_Configuration_Of_An_Instance_Holds_It()
+    public async Task The_Log_Of_An_Instance_Does_Not_Hold_It()
     {
         // Arrange
         using var recorder = new FullLog();
         await using var instance = await StartInstanceAsync(recorder);
-        var runtime = instance.Services.GetRequiredService<RuntimeSettings>();
-        var configuration = (IConfigurationRoot)instance.Services.GetRequiredService<IConfiguration>();
-        var version = runtime.Get(SampleOptions.ApiKeyPath).Version;
+        await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
 
         // Act
-        await runtime.ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret, version, Administrator, Ct);
+        await instance.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
 
         // Assert
-        instance.Options<SampleOptions>().Provider.ApiKey.Should().Be(Settings.Secret.Default);
-        configuration.GetDebugView().Should().NotContain(Settings.Secret.Default);
+        instance.Options<SampleOptions>().ApiKey.Should().Be(Settings.Secret.Default);
         recorder.Text.Should().Contain("of the settings");
         recorder.Text.Should().NotContain(Settings.Secret.Default);
     }
@@ -115,11 +112,11 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
 
         // Assert
         result.Outcome.Should().Be(SettingOutcome.Refused);
-        result.Problems.Should().Equal("The key *** is not accepted.");
+        result.Failures.Should().Equal(new SettingFailure(nameof(SampleOptions.ApiKey), "The key *** is not accepted."));
     }
 
     [Fact]
-    public async Task Given_A_Lost_Key_The_App_Starts_Says_So_And_Asks_For_It_Again()
+    public async Task Given_A_Lost_Key_The_App_Starts_On_The_Configured_Section_And_Says_So()
     {
         // Arrange
         using var recorder = new FullLog();
@@ -128,12 +125,12 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
 
         // Act
         await using var instance = await StartInstanceAsync(recorder);
-        var state = instance.Services.GetRequiredService<RuntimeSettings>().Get(SampleOptions.ApiKeyPath);
+        var state = await StateOnAsync(instance);
 
         // Assert
-        state.IsSet.Should().BeFalse();
+        state.Settings.Single(setting => setting.Setting.IsSecret).IsSet.Should().BeFalse();
         state.Problem.Should().Be(SettingProblem.MustBeEnteredAgain);
-        instance.Options<SampleOptions>().DelayMs.Should().Be(Settings.Delay.Default);
+        instance.Options<SampleOptions>().Delay.Should().Be("250");
         recorder.Lines.Should().ContainSingle(line =>
             line.StartsWith("Error ") && line.Contains($"The secret setting {SampleOptions.ApiKeyPath} cannot be decrypted"));
     }
@@ -146,11 +143,40 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
         await Host.Services.GetRequiredService<StoredSettings>().ReloadAsync(Ct);
 
         // Act
-        var result = await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
+        await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
 
         // Assert
-        result.State.IsSet.Should().BeTrue();
-        result.State.Problem.Should().BeNull();
+        var state = await StateAsync();
+        state.Problem.Should().BeNull();
+        Host.Options<SampleOptions>().ApiKey.Should().Be(Settings.Secret.Default);
+    }
+
+    [Fact]
+    public async Task Given_Only_A_Space_The_Stored_Secret_Stays()
+    {
+        // Arrange
+        await ChangeAsync(SampleOptions.ApiKeyPath, Settings.Secret);
+
+        // Act
+        var result = await ChangeAsync(SampleOptions.ApiKeyPath, " ");
+
+        // Assert
+        result.Outcome.Should().Be(SettingOutcome.Unchanged);
+        Host.Options<SampleOptions>().ApiKey.Should().Be(Settings.Secret.Default);
+    }
+
+    [Fact]
+    public async Task Given_A_Lost_Key_Another_Change_Asks_For_The_Secret()
+    {
+        // Arrange
+        await GivenStored(SampleOptions.ApiKeyPath, ProtectedWithALostKey(), isSecret: true);
+
+        // Act
+        var result = await ChangeAsync(SampleOptions.DelayPath, $"{Settings.Delay.Default}");
+
+        // Assert
+        result.Outcome.Should().Be(SettingOutcome.Refused);
+        result.Failures.Should().ContainSingle(failure => failure.Name == nameof(SampleOptions.ApiKey));
     }
 
     [Fact]

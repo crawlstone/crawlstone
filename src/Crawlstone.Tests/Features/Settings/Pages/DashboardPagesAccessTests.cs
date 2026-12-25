@@ -9,7 +9,6 @@ public class DashboardPagesAccessTests(ProductionFixture fixture) : TestBase(fix
 {
     [Theory]
     [InlineData("/settings")]
-    [InlineData("/settings/search")]
     [InlineData("/audit-log")]
     public async Task Given_A_Session_Without_The_Required_Group_The_Page_Is_Denied(string route)
     {

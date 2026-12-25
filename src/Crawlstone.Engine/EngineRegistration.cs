@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine;
 
@@ -9,6 +10,7 @@ public static class EngineRegistration
     public static WebApplicationBuilder AddCrawlstoneEngine(this WebApplicationBuilder builder)
     {
         // First, since its lifecycle services prepare what those of the features read
+        builder.AddStoredConfiguration();
         builder.AddCrawlstoneInfrastructure();
         builder.Services.AddFeatures();
 

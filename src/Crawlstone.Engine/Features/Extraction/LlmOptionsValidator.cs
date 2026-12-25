@@ -5,11 +5,11 @@ namespace Crawlstone.Engine.Features.Extraction;
 
 public sealed class LlmOptionsValidator : SettingsValidator<LlmOptions>
 {
-    public LlmOptionsValidator()
+    public LlmOptionsValidator() : base(LlmOptions.Section)
     {
         RuleFor(options => options.BaseUrl)
             .Must(IsEmptyOrWebAddress)
-            .WithMessage("Enter an http or https address without a user name, a query or a fragment.");
+            .WithMessage("{PropertyName} must be an http or https address without a user name, a query or a fragment.");
 
         RuleFor(options => options.ApiKey).HeaderKey();
         RuleFor(options => options.Model)

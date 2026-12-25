@@ -39,15 +39,6 @@ internal sealed class ProviderCooldowns : IDisposable
         _rests[provider] = new(_time.GetUtcNow() + pause, failure.Message, settings);
     }
 
-    /// <summary>The provider's rest as it is now, for whoever finds out whether it still has a reason.</summary>
-    public object? RestOf(SearchProviderKind provider) => _rests.GetValueOrDefault(provider);
-
-    /// <summary>Ends that rest and no other: a newer one may have begun since.</summary>
-    public void End(SearchProviderKind provider, object? rest)
-    {
-        if (rest is Rest ended) _rests.TryRemove(new(provider, ended));
-    }
-
     /// <summary>Why the provider rests, or null when it may be asked.</summary>
     public string? FindRest(SearchProviderKind provider) =>
         _rests.TryGetValue(provider, out var rest) && rest.Settings == Settings && rest.Until > _time.GetUtcNow()

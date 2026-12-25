@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Validation;
 using Crawlstone.Infrastructure.Authorization;
 using FluentValidation;
@@ -39,6 +40,7 @@ public static class AuthenticationRegistration
 
         builder.Services.AddSingleton<IValidator<AuthentikOptions>, AuthentikOptionsValidator>();
         builder.Services.AddOptionsWithFluentValidation<AuthentikOptions>(AuthentikOptions.Section);
+        builder.Services.AddEditableSection<AuthentikOptions>(AuthentikSettings.SectionFor(builder.Configuration));
 
         builder.Services.AddAuthentikSignIn(cookies);
         return builder;
@@ -62,7 +64,11 @@ public static class AuthenticationRegistration
 
         services
             .AddOptions<OpenIdConnectOptions>(SignInSchemes.IdentityProvider)
-            .Configure<IOptions<AuthentikOptions>>(ConfigureProvider);
+            .Configure<IConfiguration>(ConfigureProvider);
+
+        services.AddSingleton<IOptionsChangeTokenSource<OpenIdConnectOptions>>(provider =>
+            new ConfigurationChangeTokenSource<OpenIdConnectOptions>(
+                SignInSchemes.IdentityProvider, provider.GetRequiredService<IConfiguration>()));
 
         services.AddSingleton<SessionCookieEvents>();
         services.AddSingleton<IdentityProviderEvents>();
@@ -112,9 +118,10 @@ public static class AuthenticationRegistration
         options.RemoteSignOutPath = PathString.Empty;
     }
 
-    private static void ConfigureProvider(OpenIdConnectOptions options, IOptions<AuthentikOptions> authentik)
+    // Not from the monitor of `AuthentikOptions`, which may reload after these and still hold the old provider
+    private static void ConfigureProvider(OpenIdConnectOptions options, IConfiguration configuration)
     {
-        var settings = authentik.Value;
+        var settings = AuthentikOptions.From(configuration);
 
         options.Authority = settings.Authority;
         options.ClientId = settings.ClientId;

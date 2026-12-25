@@ -88,7 +88,7 @@ public class RunStateTests : PlaygroundPageTestBase
     [InlineData(ErrorCode.TlsFailed, "Accept any certificate")]
     [InlineData(ErrorCode.ConnectionFailed, "Try again later")]
     [InlineData(ErrorCode.NotCached, "Skip the cache")]
-    [InlineData(ErrorCode.RobotsDenied, "robots.txt in the settings")]
+    [InlineData(ErrorCode.RobotsDenied, "robots.txt in its configuration")]
     public async Task Given_A_Failure_It_Says_What_Happened_And_What_To_Do(ErrorCode code, string advice)
     {
         // Act

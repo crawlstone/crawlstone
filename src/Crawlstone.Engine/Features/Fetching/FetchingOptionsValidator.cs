@@ -13,7 +13,7 @@ public sealed class FetchingOptionsValidator : SettingsValidator<FetchingOptions
 
     private const string EmptyProblem = "{PropertyName} can't be empty.";
 
-    public FetchingOptionsValidator()
+    public FetchingOptionsValidator() : base(FetchingOptions.Section)
     {
         RuleFor(options => options.RobotsAgent)
             .Cascade(CascadeMode.Stop)

@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
 
 namespace Crawlstone.Infrastructure.Authentication;
 
@@ -20,6 +19,11 @@ public sealed class AuthentikOptions
 
     // Space-separated, as OpenID Connect writes them
     public string Scope { get; set; } = "openid profile email";
+
+    public static AuthentikOptions From(IConfiguration configuration) =>
+        configuration
+            .GetSection(Section)
+            .Get<AuthentikOptions>() ?? new AuthentikOptions();
 
     // The group and the scope have defaults, so they alone don't make a provider
     public bool HasProvider => Authority.Length > 0 || ClientId.Length > 0 || ClientSecret.Length > 0;

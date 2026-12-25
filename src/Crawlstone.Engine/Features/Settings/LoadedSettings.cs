@@ -1,11 +1,24 @@
+using Crawlstone.Engine.Infrastructure.Settings;
+
 namespace Crawlstone.Engine.Features.Settings;
 
-public sealed class LoadedSettings(SettingOverrides stored, ReadableOverrides readable)
+public sealed class LoadedSettings(int revision, IReadOnlyList<StoredSection> sections)
 {
-    public static LoadedSettings None { get; } =
-        new(SettingOverrides.None, new ReadableOverrides([], new HashSet<string>()));
+    private readonly int _revision = revision;
 
-    public SettingOverrides Stored { get; } = stored;
+    public IReadOnlyList<StoredSection> Sections { get; } = sections;
 
-    public ReadableOverrides Readable { get; } = readable;
+    /// <summary>What goes into the configuration, by its keys.</summary>
+    public IReadOnlyDictionary<string, string?> Published =>
+        Sections
+            .Where(section => section.IsInForce)
+            .SelectMany(section => section.Values)
+            .ToDictionary(entry => EditableSection.KeyOf(entry.Key), entry => (string?)entry.Value);
+
+    // The same revision differs once the key of a secret arrives late, or the configuration beside it changes
+    public bool IsSameAs(LoadedSettings other) =>
+        _revision == other._revision
+        && Sections
+            .Select(section => section.Problem)
+            .SequenceEqual(other.Sections.Select(section => section.Problem));
 }

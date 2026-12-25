@@ -138,8 +138,8 @@ public class ModelStormTests(ModelFixture fixture) : ModelJobsTestBase(fixture),
             if (number >= settings.Length) continue;
 
             await Model.WaitForCallsAsync(calls += CallsBetween, Ct);
-            await ChangeAsync("Llm:ConcurrentPages", settings[number].Places);
-            await ChangeAsync("Jobs:Workers", settings[number].Workers);
+            Reconfigure("Llm:ConcurrentPages", settings[number].Places);
+            Reconfigure("Jobs:Workers", settings[number].Workers);
         }
     }
 

@@ -25,11 +25,10 @@ public static partial class Presses
         "onclick", "ondblclick", "onmousedown", "onmouseup", "onpointerdown", "onpointerup", "ontouchstart", "ontouchend"
     ];
 
-    // Their Save can go over somebody else's change, worth a second lock beside presses.js: they keep the button's click
+    // Its Save can go over somebody else's change, worth a second lock beside presses.js: it keeps the button's click
     public static readonly IReadOnlyList<string> SubmitClicksKept =
     [
-        "src/Crawlstone/Features/Proxies/Pages/ProxyEditor.razor",
-        "src/Crawlstone/Features/Settings/Pages/SettingRow.razor"
+        "src/Crawlstone/Features/Proxies/Pages/ProxyEditor.razor"
     ];
 
     public static IEnumerable<string> RawForms() =>

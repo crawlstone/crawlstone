@@ -5,7 +5,6 @@ using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Persistence;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Settings.Support;
@@ -44,9 +43,9 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
     protected override void Configure(IWebHostBuilder builder)
     {
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Llm:BaseUrl"), "http://model.test/v1");
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Llm:ApiKey"), Key);
-        builder.UseSetting(RuntimeSettingsRegistration.KeyOf("Llm:Model"), "scripted");
+        builder.UseSetting("Crawlstone:Llm:BaseUrl", "http://model.test/v1");
+        builder.UseSetting("Crawlstone:Llm:ApiKey", Key);
+        builder.UseSetting("Crawlstone:Llm:Model", "scripted");
         builder.ConfigureServices(services =>
         {
             Logs.Register(services);

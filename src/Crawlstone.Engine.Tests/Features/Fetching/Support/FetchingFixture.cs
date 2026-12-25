@@ -1,5 +1,4 @@
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Crawlstone.Engine.Tests.Features.Fetching.Support;
@@ -11,6 +10,6 @@ public sealed class FetchingFixture(PostgresServer server) : FixtureBase(server)
 
     protected override void Configure(IWebHostBuilder builder) =>
         builder.UseSetting(
-            RuntimeSettingsRegistration.KeyOf($"Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}"),
+            $"Crawlstone:Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}",
             $"{MaxBodyMegabytes}");
 }
