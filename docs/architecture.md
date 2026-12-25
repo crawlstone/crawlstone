@@ -1,0 +1,64 @@
+# Architecture
+
+One process does everything: the API, the dashboard, the job workers and a Chrome. Postgres keeps all state, SearXNG
+answers searches.
+
+```
+API caller ──► /api/v1 ──────────┐
+API caller ──► /v2 (Firecrawl) ──┼─► Scraping ─► Fetching ─► plain HTTP, Chrome, or either through a proxy
+Dashboard ───► Blazor pages ─────┤       └─────► Content, Extraction ─► markdown, links, JSON, summary
+                                 ├─► Searching ─► SearXNG, Brave or Serper ─► Scraping
+                                 └─► Jobs ─► durable queue ─► Scraping
+```
+
+`Crawlstone.Engine` is the backend as a library. `Crawlstone` hosts it together with the dashboard, in one process and
+without HTTP between them. Features depend in one direction, listed in `FeatureLayers.cs` and held by a test.
+
+## How a page is fetched
+
+1. **Checks.** robots.txt, the site's concurrency limit, and `AddressGuard`, which refuses private addresses.
+2. **Plain HTTP** with the headers of a real Chrome.
+3. **Chrome**, when the answer looks blocked, empty or unfinished, or the request needs a browser (screenshot, action,
+   wait).
+4. **A proxy**, when the site still refuses and a healthy proxy exists.
+
+`LadderPlanner` picks the next step and `PageJudge` judges each answer. If every step fails, the caller gets the best
+page there was, with its real status. A `HostProfile` remembers for a day which step a site needed.
+
+Chrome has no network of its own. It reaches the internet only through `EgressGateway`, a proxy inside Crawlstone that
+applies `AddressGuard` to every connection a page makes.
+
+## How a page is read
+
+`HtmlContent` parses the page, removes boilerplate, picks the main content and writes markdown. When in doubt it keeps
+more: a menu too many is visible, a lost paragraph isn't. PDF and Word files are read in a separate process, because a
+small hostile file can crash the parser.
+
+## How a job runs
+
+A crawl or batch is a set of `JobPage` rows. Each durable message carries one page, and every change happens under the
+job's lock. The rows are the truth, so a message that arrives twice does no harm. After a restart a job goes on where
+it was. Webhook events are rows too, delivered per job so that one dead receiver delays nobody else.
+
+## Settings
+
+Defaults in code < `appsettings.json` < environment < dashboard. Changes in the dashboard are events, hold at once and
+appear in the audit log. Secrets are encrypted with a key ring in Postgres, which a certificate protects.
+
+## Decisions
+
+| Decision | Because |
+|---|---|
+| One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. |
+| Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
+| `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
+| Only `/v2`, not `/v1` | No release of the .NET SDK calls `/v1`. |
+| A site's error page is a success with its status | Firecrawl's clients expect that. |
+| Files and results live in a Postgres table | No second store to run and back up. |
+| A caller's actions run once, never again | A form may have been sent. |
+| robots.txt counts for single pages too | The brief asked for it. Settings has a switch. |
+| No disguise beyond realistic headers, no CAPTCHA solving | Crawlstone reports a block and doesn't fight it. |
+| JSON extraction uses `IChatClient`, not Typeshift | Callers bring their schema at run time; Typeshift fixes it in code. |
+| Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
+| No prerendering in the dashboard | A page needs its circuit anyway. |
+| A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. |

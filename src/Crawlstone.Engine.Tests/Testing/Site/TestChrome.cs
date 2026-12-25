@@ -8,5 +8,5 @@ public static class TestChrome
 
     public static string Path { get; } =
         Candidates.FirstOrDefault(File.Exists)
-        ?? throw new InvalidOperationException("Set CHROME_PATH to a Chrome, docs/bootstrap.md says which");
+        ?? throw new InvalidOperationException("Set CHROME_PATH to a Chrome, docs/development.md says which");
 }

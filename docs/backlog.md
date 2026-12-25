@@ -1,0 +1,62 @@
+# Backlog
+
+What isn't built, isn't decided or doesn't work well. Delete a line once it is settled.
+
+## Before going live
+
+- **Provide:** the Authentik application, the Data Protection certificate, a server and domain
+  ([Operations](operations.md)).
+- **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
+  `summary`), a key for Brave or Serper (SearXNG's engines block some servers).
+- **Never tried with the real thing:** Dokploy, a bought proxy, a language model, Brave and Serper with a key, a public
+  webhook receiver, weeks of load, screen readers.
+
+## Defaults you may want to change
+
+| Now | Change it by |
+|---|---|
+| robots.txt counts for every caller | Settings, Fetching |
+| New proxies are tested against `api.ipify.org`, which sees their addresses | Settings, Proxies |
+| Webhooks may go to plain http | Settings, Webhooks |
+| 16 pages at once ask the language model | Settings, LLM |
+| Jobs and their events are never deleted, only their pages | code |
+| A model that fails on every page still leaves the job completed | code |
+| A map lists pages other keys scraped, without their queries | code, if your callers don't trust each other |
+| Some firewalls let Chrome read robots.txt but not Crawlstone; such pages are refused | code |
+| Webhook senders are shared per job, so one key with hundreds of jobs can delay others | code |
+| Keys have no end date in the dashboard, proxies are removed one by one | code |
+| Requests without a valid key have no rate limit | Traefik |
+
+## Known limits
+
+**Fetching**
+- A page whose Chrome tab runs out of memory fails and isn't tried again. In 4 GB, four pages of 20 heavy frames fit.
+- A finished page of one short sentence waits 5 s, since only its words tell it from "Loading".
+- A `defer` script that never arrives holds a page for half of its time.
+- Digest passwords of proxies don't work on plain-http pages. A plain-http proxy that passes every header on can leak
+  its own password to plain-http sites; buy SOCKS5 or https.
+
+**Content**
+- Slider headlines in `li > a > figure` can be lost. PDF tables without lines stay text. Scanned PDFs aren't read.
+- Consent pages of golem.de and derstandard.at come back as the page.
+
+**Jobs and search**
+- A crawl's page counts the pages read without actions, but doesn't list them.
+- After a freeze of 100 s, pages can be fetched twice.
+- A country with several languages is searched in one of them. A hit's `9/1/2025` is read as September 1st.
+
+**Dashboard**
+- On a slow line, saving a setting can take the focus back from a button in its own row.
+- Enabling, disabling or removing a proxy doesn't notice that somebody else changed it.
+
+## Not built
+
+| Feature | What is ready for it |
+|---|---|
+| Change monitors | jobs, schedules, webhooks; needs a page history and a diff |
+| Agent | the services map onto Typeshift tools |
+| Interactive browser sessions | the browser pool; needs long leases and a session store |
+| Uploads (`/v2/parse`), Excel, PowerPoint | the document parsers take a stream |
+| Text recognition for scanned PDFs | the parser reports pages without text |
+| A second instance | jobs are durable; limits, cancelling and the live feed would have to leave the process |
+| Several tenants, roles, credits | records carry the key; one place holds the policies |
