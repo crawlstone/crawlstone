@@ -34,27 +34,24 @@ public static class TelemetryRegistration
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
         .InformationalVersion;
 
-    extension(WebApplicationBuilder builder)
+    // Traces, metrics and logs of the host and its libraries, exported over OTLP once an endpoint is configured
+    public static WebApplicationBuilder AddCrawlstoneTelemetry(this WebApplicationBuilder builder)
     {
-        // Traces, metrics and logs of the host and its libraries, exported over OTLP once an endpoint is configured
-        public WebApplicationBuilder AddCrawlstoneTelemetry()
-        {
-            LogLevels.Check(builder.Configuration);
-            ExportSettings.Check(builder.Configuration);
+        LogLevels.Check(builder.Configuration);
+        ExportSettings.Check(builder.Configuration);
 
-            var telemetry = builder.Services
-                .AddOpenTelemetry()
-                .ConfigureResource(resource => Describe(resource, builder.Environment))
-                .WithTracing(AddSources)
-                .WithMetrics(AddMeters)
-                .WithLogging();
+        var telemetry = builder.Services
+            .AddOpenTelemetry()
+            .ConfigureResource(resource => Describe(resource, builder.Environment))
+            .WithTracing(AddSources)
+            .WithMetrics(AddMeters)
+            .WithLogging();
 
-            builder.Services.ConfigureMarten(TrackMarten);
-            if (builder.Environment.IsProduction()) builder.Logging.AddCrawlstoneConsole(isProduction: true);
-            if (IsExportConfigured(builder.Configuration)) AddExport(telemetry, builder);
+        builder.Services.ConfigureMarten(TrackMarten);
+        if (builder.Environment.IsProduction()) builder.Logging.AddCrawlstoneConsole(isProduction: true);
+        if (IsExportConfigured(builder.Configuration)) AddExport(telemetry, builder);
 
-            return builder;
-        }
+        return builder;
     }
 
     // Without an endpoint nothing leaves the process, so a run without a collector logs no failed exports

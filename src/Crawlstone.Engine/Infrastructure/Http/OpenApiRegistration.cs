@@ -20,25 +20,19 @@ public static class OpenApiRegistration
 
     private const string HeaderScheme = "apiKey";
 
-    extension(IServiceCollection services)
-    {
-        public IServiceCollection AddCrawlstoneOpenApi() =>
-            services.AddOpenApi(Document, options =>
-            {
-                options.ShouldInclude = IsDescribed;
-                options.AddSchemaTransformer(OpenApiSchemas.DescribeAsync);
-                options.AddOperationTransformer(OpenApiOperations.DescribeAsync);
-                options.AddDocumentTransformer((document, _, _) => DescribeAsync(document));
-            });
-    }
+    public static IServiceCollection AddCrawlstoneOpenApi(this IServiceCollection services) =>
+        services.AddOpenApi(Document, options =>
+        {
+            options.ShouldInclude = IsDescribed;
+            options.AddSchemaTransformer(OpenApiSchemas.DescribeAsync);
+            options.AddOperationTransformer(OpenApiOperations.DescribeAsync);
+            options.AddDocumentTransformer((document, _, _) => DescribeAsync(document));
+        });
 
-    extension(WebApplication app)
-    {
-        public void MapCrawlstoneOpenApi() =>
-            app
-                .MapOpenApi("/openapi/{documentName}.json")
-                .RequireAuthorization(Policies.Api);
-    }
+    public static void MapCrawlstoneOpenApi(this WebApplication app) =>
+        app
+            .MapOpenApi("/openapi/{documentName}.json")
+            .RequireAuthorization(Policies.Api);
 
     // The compat routes are Firecrawl's to describe, and the rest is for the dashboard and the host
     private static bool IsDescribed(ApiDescription endpoint) =>

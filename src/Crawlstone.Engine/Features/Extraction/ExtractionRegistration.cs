@@ -12,29 +12,26 @@ public static class ExtractionRegistration
     // The client is kept, so its connections are what follows a provider that moves
     private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(5);
 
-    extension(IServiceCollection services)
+    public static IServiceCollection AddExtraction(this IServiceCollection services)
     {
-        public IServiceCollection AddExtraction()
-        {
-            services.AddSingleton<ModelRoom>();
-            services.AddSingleton<ModelCalls>();
-            services.AddSingleton<ModelPlaces>();
-            services.AddSingleton<ModelConnections>();
-            services.AddTransient<AnswerLimitHandler>();
-            services.AddSingleton<ISettingsTest, ModelTrial>();
-            services.AddSingleton<IPageExtractor, PageExtractor>();
-            services.AddSingleton<IChatClientFactory, OpenAiClientFactory>();
+        services.AddSingleton<ModelRoom>();
+        services.AddSingleton<ModelCalls>();
+        services.AddSingleton<ModelPlaces>();
+        services.AddSingleton<ModelConnections>();
+        services.AddTransient<AnswerLimitHandler>();
+        services.AddSingleton<ISettingsTest, ModelTrial>();
+        services.AddSingleton<IPageExtractor, PageExtractor>();
+        services.AddSingleton<IChatClientFactory, OpenAiClientFactory>();
 
-            // No loggers: they write headers at the lowest level. `PageExtractor` ends each call
-            services
-                .AddHttpClient(OpenAiClientFactory.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
-                .RemoveAllLoggers()
-                .ConfigurePrimaryHttpMessageHandler(CreateHandler)
-                .AddHttpMessageHandler<AnswerLimitHandler>()
-                .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
+        // No loggers: they write headers at the lowest level. `PageExtractor` ends each call
+        services
+            .AddHttpClient(OpenAiClientFactory.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(CreateHandler)
+            .AddHttpMessageHandler<AnswerLimitHandler>()
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
-            return services;
-        }
+        return services;
     }
 
     // A redirect would take the page and the key along to wherever it points

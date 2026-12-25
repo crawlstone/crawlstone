@@ -14,21 +14,18 @@ public static class RuntimeSettingsRegistration
     // The configuration key of a setting or a section, such as Crawlstone:Fetching:HostDelayMs
     public static string KeyOf(string path) => $"{Root}:{path}";
 
-    extension(IServiceCollection services)
+    // Every class of the assembly marked [RuntimeSettings], so a feature's options need no registration
+    public static IServiceCollection AddRuntimeSettings(this IServiceCollection services, Assembly assembly)
     {
-        // Every class of the assembly marked [RuntimeSettings], so a feature's options need no registration
-        public IServiceCollection AddRuntimeSettings(Assembly assembly)
+        services.TryAddSingleton<SettingsCatalog>();
+        services.TryAddSingleton<SettingsOverlay>();
+
+        foreach (var type in assembly.GetTypes().Where(type => type.IsDefined(typeof(RuntimeSettingsAttribute))))
         {
-            services.TryAddSingleton<SettingsCatalog>();
-            services.TryAddSingleton<SettingsOverlay>();
-
-            foreach (var type in assembly.GetTypes().Where(type => type.IsDefined(typeof(RuntimeSettingsAttribute))))
-            {
-                Register.MakeGenericMethod(type).Invoke(null, [services]);
-            }
-
-            return services;
+            Register.MakeGenericMethod(type).Invoke(null, [services]);
         }
+
+        return services;
     }
 
     // One section object is the options' factory, their change token and what the settings service checks against

@@ -2,8 +2,5 @@ namespace Crawlstone.Engine.Features.Status;
 
 public static class StatusRegistration
 {
-    extension(IServiceCollection services)
-    {
-        public IServiceCollection AddStatus() => services.AddSingleton<AppVersion>();
-    }
+    public static IServiceCollection AddStatus(this IServiceCollection services) => services.AddSingleton<AppVersion>();
 }

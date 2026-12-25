@@ -7,11 +7,8 @@ namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
 internal static class CachedAddressIndex
 {
-    extension(StoreOptions options)
-    {
-        // For `CachedAddresses`. Marten has no expression for a text in reverse, nor for finding its start
-        public void IndexCachedHosts() => options.Policies.ForAllDocuments(IndexHosts);
-    }
+    // For `CachedAddresses`. Marten has no expression for a text in reverse, nor for finding its start
+    public static void IndexCachedHosts(this StoreOptions options) => options.Policies.ForAllDocuments(IndexHosts);
 
     private static void IndexHosts(DocumentMapping mapping)
     {

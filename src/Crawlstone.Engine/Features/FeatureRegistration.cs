@@ -18,29 +18,23 @@ namespace Crawlstone.Engine.Features;
 // Every feature of the Engine, in the order of their dependencies: a lower one never names a higher one
 public static class FeatureRegistration
 {
-    extension(IServiceCollection services)
-    {
-        public IServiceCollection AddFeatures() =>
-            services
-                .AddStatus()
-                .AddSettings()
-                .AddAudit()
-                .AddApiKeys()
-                .AddProxies()
-                .AddFetching()
-                .AddActivity()
-                .AddContent()
-                .AddExtraction()
-                .AddScraping()
-                .AddSearching()
-                .AddMapping()
-                .AddJobs()
-                .AddCompat();
-    }
+    public static IServiceCollection AddFeatures(this IServiceCollection services) =>
+        services
+            .AddStatus()
+            .AddSettings()
+            .AddAudit()
+            .AddApiKeys()
+            .AddProxies()
+            .AddFetching()
+            .AddActivity()
+            .AddContent()
+            .AddExtraction()
+            .AddScraping()
+            .AddSearching()
+            .AddMapping()
+            .AddJobs()
+            .AddCompat();
 
-    extension(WebApplication app)
-    {
-        // What a feature maps itself; Wolverine finds the other endpoints
-        public WebApplication MapFeatures() => app.MapCompat();
-    }
+    // What a feature maps itself; Wolverine finds the other endpoints
+    public static WebApplication MapFeatures(this WebApplication app) => app.MapCompat();
 }

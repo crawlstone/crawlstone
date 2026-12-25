@@ -12,33 +12,30 @@ namespace Crawlstone.Engine.Features.ApiKeys;
 
 public static class ApiKeysRegistration
 {
-    extension(IServiceCollection services)
+    // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
+    public static IServiceCollection AddApiKeys(this IServiceCollection services)
     {
-        // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
-        public IServiceCollection AddApiKeys()
-        {
-            services.AddSingleton<ScrapeSlots>();
-            services.AddSingleton<ApiKeyStorage>();
-            services.AddSingleton<RequestLimiter>();
-            services.AddSingleton<ApiKeyUsageLog>();
-            services.AddSingleton<ApiKeyAdministration>();
-            services.AddHostedService<ApiKeyUsageWriter>();
-            services.AddAuditSource<ApiKeysAuditSource>();
-            services.AddDemoData<ApiKeysDemoData>();
-            services.ConfigureMarten(Configure);
+        services.AddSingleton<ScrapeSlots>();
+        services.AddSingleton<ApiKeyStorage>();
+        services.AddSingleton<RequestLimiter>();
+        services.AddSingleton<ApiKeyUsageLog>();
+        services.AddSingleton<ApiKeyAdministration>();
+        services.AddHostedService<ApiKeyUsageWriter>();
+        services.AddAuditSource<ApiKeysAuditSource>();
+        services.AddDemoData<ApiKeysDemoData>();
+        services.ConfigureMarten(Configure);
 
-            services
-                .AddAuthentication()
-                .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
-                    AuthenticationSchemes.ApiKey, configureOptions: null);
+        services
+            .AddAuthentication()
+            .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(
+                AuthenticationSchemes.ApiKey, configureOptions: null);
 
-            services
-                .AddRateLimiter(_ => { })
-                .AddOptions<RateLimiterOptions>()
-                .Configure<RequestLimiter>(RequestLimiting.Configure);
+        services
+            .AddRateLimiter(_ => { })
+            .AddOptions<RateLimiterOptions>()
+            .Configure<RequestLimiter>(RequestLimiting.Configure);
 
-            return services;
-        }
+        return services;
     }
 
     private static void Configure(StoreOptions options)

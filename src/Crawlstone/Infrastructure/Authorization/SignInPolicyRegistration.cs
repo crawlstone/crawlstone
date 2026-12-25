@@ -9,17 +9,14 @@ namespace Crawlstone.Infrastructure.Authorization;
 
 public static class SignInPolicyRegistration
 {
-    extension(IServiceCollection services)
+    // After every Configure, so the key alone stays the default of no host that has a sign-in
+    public static IServiceCollection AddSignInPolicies(this IServiceCollection services)
     {
-        // After every Configure, so the key alone stays the default of no host that has a sign-in
-        public IServiceCollection AddSignInPolicies()
-        {
-            services
-                .AddOptions<AuthorizationOptions>()
-                .PostConfigure<IOptions<AuthentikOptions>>(ConfigurePolicies);
+        services
+            .AddOptions<AuthorizationOptions>()
+            .PostConfigure<IOptions<AuthentikOptions>>(ConfigurePolicies);
 
-            return services;
-        }
+        return services;
     }
 
     private static void ConfigurePolicies(AuthorizationOptions options, IOptions<AuthentikOptions> authentik)

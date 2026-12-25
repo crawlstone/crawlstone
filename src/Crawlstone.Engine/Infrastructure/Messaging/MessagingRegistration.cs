@@ -8,19 +8,17 @@ namespace Crawlstone.Engine.Infrastructure.Messaging;
 
 public static class MessagingRegistration
 {
-    extension(WebApplicationBuilder builder)
+    // Wolverine on Marten's database: transactions, durable local queues and the outbox
+    public static WebApplicationBuilder AddCrawlstoneMessaging(
+        this WebApplicationBuilder builder, TimeSpan drainTimeout)
     {
-        // Wolverine on Marten's database: transactions, durable local queues and the outbox
-        public WebApplicationBuilder AddCrawlstoneMessaging(TimeSpan drainTimeout)
-        {
-            builder.Services.AddSingleton(CreateNodeFiles);
+        builder.Services.AddSingleton(CreateNodeFiles);
 
-            // There an open file can't be renamed, and nobody runs Crawlstone for long
-            if (!OperatingSystem.IsWindows()) builder.Services.AddHostedService<DeadNodes>();
+        // There an open file can't be renamed, and nobody runs Crawlstone for long
+        if (!OperatingSystem.IsWindows()) builder.Services.AddHostedService<DeadNodes>();
 
-            builder.Host.UseWolverine(options => Configure(options, drainTimeout));
-            return builder;
-        }
+        builder.Host.UseWolverine(options => Configure(options, drainTimeout));
+        return builder;
     }
 
     // A folder per database, since other Crawlstones on this machine may work on another one

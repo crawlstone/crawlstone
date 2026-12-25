@@ -8,23 +8,21 @@ namespace Crawlstone.Engine.Features.Audit;
 
 public static class AuditRegistration
 {
-    extension(IServiceCollection services)
+    public static IServiceCollection AddAudit(this IServiceCollection services)
     {
-        public IServiceCollection AddAudit()
-        {
-            services.AddSingleton<AuditLog>();
-            services.AddSingleton<IAuditReader>(provider => provider.GetRequiredService<AuditLog>());
-            services.AddAuditSource<SettingsAuditSource>();
-            services.ConfigureMarten(Configure);
-            services.AddRetention<AuditEntry>(entry => entry.At, RetentionOf);
+        services.AddSingleton<AuditLog>();
+        services.AddSingleton<IAuditReader>(provider => provider.GetRequiredService<AuditLog>());
+        services.AddAuditSource<SettingsAuditSource>();
+        services.ConfigureMarten(Configure);
+        services.AddRetention<AuditEntry>(entry => entry.At, RetentionOf);
 
-            return services;
-        }
-
-        // For a feature above this one: its events, whose changes the audit log tells
-        public IServiceCollection AddAuditSource<TSource>() where TSource : class, IAuditSource =>
-            services.AddSingleton<IAuditSource, TSource>();
+        return services;
     }
+
+    // For a feature above this one: its events, whose changes the audit log tells
+    public static IServiceCollection AddAuditSource<TSource>(this IServiceCollection services)
+        where TSource : class, IAuditSource =>
+        services.AddSingleton<IAuditSource, TSource>();
 
     private static TimeSpan? RetentionOf(IServiceProvider services)
     {

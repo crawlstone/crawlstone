@@ -11,37 +11,35 @@ public static class DataProtectionRegistration
     // Fixed, so every deploy reads the same keys whatever its content root
     private const string ApplicationName = "Crawlstone";
 
-    extension(IServiceCollection services)
+    // Keys for the session cookie and antiforgery, and for the secrets entered in the dashboard
+    public static IServiceCollection AddCrawlstoneDataProtection(
+        this IServiceCollection services, IConfiguration configuration)
     {
-        // Keys for the session cookie and antiforgery, and for the secrets entered in the dashboard
-        public IServiceCollection AddCrawlstoneDataProtection(IConfiguration configuration)
-        {
-            var section = configuration.GetSection(KeyProtectionOptions.Section);
-            var settings = section.Get<KeyProtectionOptions>() ?? new KeyProtectionOptions();
+        var section = configuration.GetSection(KeyProtectionOptions.Section);
+        var settings = section.Get<KeyProtectionOptions>() ?? new KeyProtectionOptions();
 
-            services.AddSingleton<IValidateOptions<KeyProtectionOptions>, KeyProtectionValidation>();
-            services
-                .AddOptions<KeyProtectionOptions>()
-                .Bind(section)
-                .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<KeyProtectionOptions>, KeyProtectionValidation>();
+        services
+            .AddOptions<KeyProtectionOptions>()
+            .Bind(section)
+            .ValidateOnStart();
 
-            // Ahead of the features, whose settings are the first to use the ring
-            services.AddHostedService<KeyRingRotation>();
+        // Ahead of the features, whose settings are the first to use the ring
+        services.AddHostedService<KeyRingRotation>();
 
-            var dataProtection = services
-                .AddDataProtection()
-                .SetApplicationName(ApplicationName);
+        var dataProtection = services
+            .AddDataProtection()
+            .SetApplicationName(ApplicationName);
 
-            ProtectKeys(dataProtection, settings);
+        ProtectKeys(dataProtection, settings);
 
-            services
-                .AddOptions<KeyManagementOptions>()
-                .Configure<IDocumentStore>((options, store) => options.XmlRepository = new MartenXmlRepository(store));
+        services
+            .AddOptions<KeyManagementOptions>()
+            .Configure<IDocumentStore>((options, store) => options.XmlRepository = new MartenXmlRepository(store));
 
-            services.ConfigureMarten(options => options.Schema.For<DataProtectionKey>());
+        services.ConfigureMarten(options => options.Schema.For<DataProtectionKey>());
 
-            return services;
-        }
+        return services;
     }
 
     // Data Protection takes its certificates as it is set up; the startup validation names one that does not open

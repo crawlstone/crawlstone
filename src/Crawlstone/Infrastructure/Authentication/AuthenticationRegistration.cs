@@ -15,73 +15,64 @@ public static class AuthenticationRegistration
     // A sign-in alone reads the groups, so nobody keeps the dashboard longer than this after losing the group
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
 
-    extension(WebApplicationBuilder builder)
+    // Authentik's code flow with a session cookie, or the fake admin where SignInModes allows it
+    public static WebApplicationBuilder AddCrawlstoneAuthentication(this WebApplicationBuilder builder)
     {
-        // Authentik's code flow with a session cookie, or the fake admin where SignInModes allows it
-        public WebApplicationBuilder AddCrawlstoneAuthentication()
+        var cookies = CookieSecurity.For(builder.Environment);
+        var mode = SignInModes.ModeOf(builder.Configuration, builder.Environment);
+
+        var authentik = builder.Services
+            .AddOptions<AuthentikOptions>()
+            .Bind(builder.Configuration.GetSection(AuthentikOptions.Section));
+
+        builder.Services.AddAntiforgery(options =>
+            cookies.Apply(options.Cookie, "crawlstone-antiforgery", SameSiteMode.Strict));
+
+        if (mode is SignInMode.Development)
         {
-            var cookies = CookieSecurity.For(builder.Environment);
-            var mode = SignInModes.ModeOf(builder.Configuration, builder.Environment);
-
-            var authentik = builder.Services
-                .AddOptions<AuthentikOptions>()
-                .Bind(builder.Configuration.GetSection(AuthentikOptions.Section));
-
-            builder.Services.AddAntiforgery(options =>
-                cookies.Apply(options.Cookie, "crawlstone-antiforgery", SameSiteMode.Strict));
-
-            if (mode is SignInMode.Development)
-            {
-                builder.Services.AddDevelopmentSignIn();
-                return builder;
-            }
-
-            builder.Services.AddSingleton<IValidateOptions<AuthentikOptions>, AuthentikValidation>();
-            authentik.ValidateOnStart();
-
-            builder.Services.AddAuthentikSignIn(cookies);
+            builder.Services.AddDevelopmentSignIn();
             return builder;
         }
+
+        builder.Services.AddSingleton<IValidateOptions<AuthentikOptions>, AuthentikValidation>();
+        authentik.ValidateOnStart();
+
+        builder.Services.AddAuthentikSignIn(cookies);
+        return builder;
     }
 
-    extension(IServiceCollection services)
+    private static void AddDevelopmentSignIn(this IServiceCollection services) =>
+        services
+            .AddAuthentication(SignInSchemes.Caller)
+            .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureDevelopmentCaller)
+            .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(
+                SignInSchemes.Development, configureOptions: null);
+
+    private static void AddAuthentikSignIn(this IServiceCollection services, CookieSecurity cookies)
     {
-        private void AddDevelopmentSignIn() =>
-            services
-                .AddAuthentication(SignInSchemes.Caller)
-                .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureDevelopmentCaller)
-                .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(
-                    SignInSchemes.Development, configureOptions: null);
+        services
+            .AddAuthentication(ConfigureDefaults)
+            .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureCaller)
+            .AddCookie(SignInSchemes.Session, options => ConfigureSession(options, cookies))
+            .AddOpenIdConnect(SignInSchemes.IdentityProvider, ConfigureProtocol)
+            .AddPolicyScheme(SignInSchemes.Challenge, displayName: null, ConfigureChallenge);
 
-        private void AddAuthentikSignIn(CookieSecurity cookies)
-        {
-            services
-                .AddAuthentication(ConfigureDefaults)
-                .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureCaller)
-                .AddCookie(SignInSchemes.Session, options => ConfigureSession(options, cookies))
-                .AddOpenIdConnect(SignInSchemes.IdentityProvider, ConfigureProtocol)
-                .AddPolicyScheme(SignInSchemes.Challenge, displayName: null, ConfigureChallenge);
+        services
+            .AddOptions<OpenIdConnectOptions>(SignInSchemes.IdentityProvider)
+            .Configure<IOptions<AuthentikOptions>>(ConfigureProvider);
 
-            services
-                .AddOptions<OpenIdConnectOptions>(SignInSchemes.IdentityProvider)
-                .Configure<IOptions<AuthentikOptions>>(ConfigureProvider);
-
-            services.AddSingleton<SessionCookieEvents>();
-            services.AddSingleton<IdentityProviderEvents>();
-        }
+        services.AddSingleton<SessionCookieEvents>();
+        services.AddSingleton<IdentityProviderEvents>();
     }
 
-    extension(WebApplication app)
+    // Anonymous, so a person without the required group can sign out too
+    public static WebApplication MapCrawlstoneAuthentication(this WebApplication app)
     {
-        // Anonymous, so a person without the required group can sign out too
-        public WebApplication MapCrawlstoneAuthentication()
-        {
-            app
-                .MapPost(AnonymousRoutes.SignOut, SignOutEndpoint.PostAsync)
-                .AllowAnonymous();
+        app
+            .MapPost(AnonymousRoutes.SignOut, SignOutEndpoint.PostAsync)
+            .AllowAnonymous();
 
-            return app;
-        }
+        return app;
     }
 
     private static void ConfigureDefaults(AuthenticationOptions options)

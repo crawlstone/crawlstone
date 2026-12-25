@@ -21,25 +21,23 @@ public static class ForwardedHeadersRegistration
         $"{TrustedProxyOptions.Section}:{nameof(TrustedProxyOptions.KnownNetworks)} holds a network of every address, "
         + "so anyone could claim to be someone else. Name the proxy's own, such as 10.0.1.0/24";
 
-    extension(IServiceCollection services)
+    // Behind Traefik the browser's scheme and address arrive in headers, which only a trusted proxy may set
+    public static IServiceCollection AddCrawlstoneForwardedHeaders(
+        this IServiceCollection services, IConfiguration configuration)
     {
-        // Behind Traefik the browser's scheme and address arrive in headers, which only a trusted proxy may set
-        public IServiceCollection AddCrawlstoneForwardedHeaders(IConfiguration configuration)
-        {
-            services
-                .AddOptions<TrustedProxyOptions>()
-                .Bind(configuration.GetSection(TrustedProxyOptions.Section))
-                .Validate(proxies => proxies.HasValidProxies, InvalidProxies)
-                .Validate(proxies => proxies.HasValidNetworks, InvalidNetworks)
-                .Validate(proxies => !proxies.TrustsEveryone, OpenNetworks)
-                .ValidateOnStart();
+        services
+            .AddOptions<TrustedProxyOptions>()
+            .Bind(configuration.GetSection(TrustedProxyOptions.Section))
+            .Validate(proxies => proxies.HasValidProxies, InvalidProxies)
+            .Validate(proxies => proxies.HasValidNetworks, InvalidNetworks)
+            .Validate(proxies => !proxies.TrustsEveryone, OpenNetworks)
+            .ValidateOnStart();
 
-            services
-                .AddOptions<ForwardedHeadersOptions>()
-                .Configure<IOptions<TrustedProxyOptions>>(Trust);
+        services
+            .AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<TrustedProxyOptions>>(Trust);
 
-            return services;
-        }
+        return services;
     }
 
     // ASP.NET believes every sender while both lists are empty, so without a trusted proxy it reads no header at all

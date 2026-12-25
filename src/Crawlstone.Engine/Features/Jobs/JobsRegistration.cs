@@ -25,48 +25,45 @@ public static class JobsRegistration
     // A hundred jobs at slow hosts with as many pages at once as a job can have
     private const int MostWaiting = 2_048;
 
-    extension(IServiceCollection services)
+    public static IServiceCollection AddJobs(this IServiceCollection services)
     {
-        public IServiceCollection AddJobs()
-        {
-            services.AddSingleton<Visits>();
-            services.AddSingleton<HostPace>();
-            services.AddSingleton<JobSweep>();
-            services.AddSingleton<JobReader>();
-            services.AddSingleton<OpenJobs>();
-            services.AddSingleton<PageSlots>();
-            services.AddSingleton<SlowShare>();
-            services.AddSingleton<PageStarts>();
-            services.AddSingleton<PageActions>();
-            services.AddSingleton<CrawlExplorer>();
-            services.AddSingleton<CrawlPatterns>();
-            services.AddSingleton<JobChanges>();
-            services.AddSingleton<JobStarter>();
-            services.AddSingleton<BatchAppender>();
-            services.AddSingleton<JobRequests>();
-            services.AddSingleton<JobCanceller>();
-            services.AddJobPages();
-            services.AddSingleton<WebhookLanes>();
-            services.AddSingleton<WebhookCalls>();
-            services.AddSingleton<WebhookBodies>();
-            services.AddSingleton<WebhookClient>();
-            services.AddSingleton<WebhookSecret>();
-            services.AddSingleton<ISecretRotation>(provider => provider.GetRequiredService<WebhookSecret>());
-            services.AddSingleton<IWebhookAddresses>(provider => provider.GetRequiredService<WebhookClient>());
-            services.AddSingleton<RunningPages>();
-            services.AddSingleton<PageFinisher>();
-            services.AddSingleton<IPageRunner, PageRunner>();
-            services.AddSingleton<IRunningJobs, RunningJobs>();
-            services.AddHostedService<JobWatch>();
-            services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
-            services.AddHostedService(provider => provider.GetRequiredService<WebhookSecret>());
-            services.AddHostedService<WebhookSender>();
-            services.AddAuditSource<JobsAuditSource>();
-            services.AddDemoData<JobsDemoData>();
-            services.ConfigureMarten(Configure);
-            services.ConfigureWolverine(Configure);
-            return services;
-        }
+        services.AddSingleton<Visits>();
+        services.AddSingleton<HostPace>();
+        services.AddSingleton<JobSweep>();
+        services.AddSingleton<JobReader>();
+        services.AddSingleton<OpenJobs>();
+        services.AddSingleton<PageSlots>();
+        services.AddSingleton<SlowShare>();
+        services.AddSingleton<PageStarts>();
+        services.AddSingleton<PageActions>();
+        services.AddSingleton<CrawlExplorer>();
+        services.AddSingleton<CrawlPatterns>();
+        services.AddSingleton<JobChanges>();
+        services.AddSingleton<JobStarter>();
+        services.AddSingleton<BatchAppender>();
+        services.AddSingleton<JobRequests>();
+        services.AddSingleton<JobCanceller>();
+        services.AddJobPages();
+        services.AddSingleton<WebhookLanes>();
+        services.AddSingleton<WebhookCalls>();
+        services.AddSingleton<WebhookBodies>();
+        services.AddSingleton<WebhookClient>();
+        services.AddSingleton<WebhookSecret>();
+        services.AddSingleton<ISecretRotation>(provider => provider.GetRequiredService<WebhookSecret>());
+        services.AddSingleton<IWebhookAddresses>(provider => provider.GetRequiredService<WebhookClient>());
+        services.AddSingleton<RunningPages>();
+        services.AddSingleton<PageFinisher>();
+        services.AddSingleton<IPageRunner, PageRunner>();
+        services.AddSingleton<IRunningJobs, RunningJobs>();
+        services.AddHostedService<JobWatch>();
+        services.AddHostedService(provider => provider.GetRequiredService<JobSweep>());
+        services.AddHostedService(provider => provider.GetRequiredService<WebhookSecret>());
+        services.AddHostedService<WebhookSender>();
+        services.AddAuditSource<JobsAuditSource>();
+        services.AddDemoData<JobsDemoData>();
+        services.ConfigureMarten(Configure);
+        services.ConfigureWolverine(Configure);
+        return services;
     }
 
     private static void Configure(StoreOptions options)

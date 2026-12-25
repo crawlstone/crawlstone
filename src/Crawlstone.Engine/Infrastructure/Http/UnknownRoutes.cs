@@ -14,18 +14,15 @@ public static class UnknownRoutes
 {
     private const string CatchAll = "/{**path}";
 
-    extension(IEndpointRouteBuilder endpoints)
+    /// <summary>The prefix is one segment, such as `api`.</summary>
+    public static IEndpointConventionBuilder MapUnknownRoutes(this IEndpointRouteBuilder endpoints, string prefix)
     {
-        /// <summary>The prefix is one segment, such as `api`.</summary>
-        public IEndpointConventionBuilder MapUnknownRoutes(string prefix)
-        {
-            Func<HttpContext, EndpointDataSource, StatusCodeHttpResult> answer =
-                (context, sources) => Answer(prefix, context, sources);
+        Func<HttpContext, EndpointDataSource, StatusCodeHttpResult> answer =
+            (context, sources) => Answer(prefix, context, sources);
 
-            return endpoints
-                .Map($"/{prefix}{CatchAll}", answer)
-                .ExcludeFromDescription();
-        }
+        return endpoints
+            .Map($"/{prefix}{CatchAll}", answer)
+            .ExcludeFromDescription();
     }
 
     // A route that takes the method and still did not match broke a constraint, such as an id that is none

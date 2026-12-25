@@ -26,16 +26,13 @@ public static class RequestIds
         }
     }
 
-    extension(IApplicationBuilder app)
-    {
-        // OnStarting, since the error handling clears the headers set before it
-        public IApplicationBuilder UseRequestIds() =>
-            app.Use((context, next) =>
-            {
-                context.Response.OnStarting(() => WriteHeader(context));
-                return next(context);
-            });
-    }
+    // OnStarting, since the error handling clears the headers set before it
+    public static IApplicationBuilder UseRequestIds(this IApplicationBuilder app) =>
+        app.Use((context, next) =>
+        {
+            context.Response.OnStarting(() => WriteHeader(context));
+            return next(context);
+        });
 
     private static Task WriteHeader(HttpContext context)
     {

@@ -12,34 +12,31 @@ namespace Crawlstone.Engine.Features.Proxies;
 
 public static class ProxiesRegistration
 {
-    extension(IServiceCollection services)
+    // The feature that fetches brings the `IProxyTester`
+    public static IServiceCollection AddProxies(this IServiceCollection services)
     {
-        // The feature that fetches brings the `IProxyTester`
-        public IServiceCollection AddProxies()
-        {
-            services.AddSingleton<ProxyPool>();
-            services.AddSingleton<ProxyChecks>();
-            services.AddSingleton<ProxyStorage>();
-            services.AddSingleton<ProxySecrets>();
-            services.AddSingleton<ProxyCatalog>();
-            services.AddSingleton<ProxyActivity>();
-            services.AddSingleton<ProxySelector>();
-            services.AddSingleton<ProxyHealthLog>();
-            services.AddSingleton<ProxyHealthWriter>();
-            services.AddSingleton<ProxyHealthStorage>();
-            services.AddSingleton<ProxyTestability>();
-            services.AddSingleton<ProxyAdministration>();
-            services.AddSingleton<IProxyAdministration>(
-                provider => provider.GetRequiredService<ProxyAdministration>());
-            services.AddHostedService(provider => provider.GetRequiredService<ProxyHealthWriter>());
-            services.AddSingleton<ProxyCheckWorker>();
-            services.AddHostedService(provider => provider.GetRequiredService<ProxyCheckWorker>());
-            services.AddAuditSource<ProxiesAuditSource>();
-            services.AddDemoData<ProxiesDemoData>();
-            services.ConfigureMarten(Configure);
+        services.AddSingleton<ProxyPool>();
+        services.AddSingleton<ProxyChecks>();
+        services.AddSingleton<ProxyStorage>();
+        services.AddSingleton<ProxySecrets>();
+        services.AddSingleton<ProxyCatalog>();
+        services.AddSingleton<ProxyActivity>();
+        services.AddSingleton<ProxySelector>();
+        services.AddSingleton<ProxyHealthLog>();
+        services.AddSingleton<ProxyHealthWriter>();
+        services.AddSingleton<ProxyHealthStorage>();
+        services.AddSingleton<ProxyTestability>();
+        services.AddSingleton<ProxyAdministration>();
+        services.AddSingleton<IProxyAdministration>(
+            provider => provider.GetRequiredService<ProxyAdministration>());
+        services.AddHostedService(provider => provider.GetRequiredService<ProxyHealthWriter>());
+        services.AddSingleton<ProxyCheckWorker>();
+        services.AddHostedService(provider => provider.GetRequiredService<ProxyCheckWorker>());
+        services.AddAuditSource<ProxiesAuditSource>();
+        services.AddDemoData<ProxiesDemoData>();
+        services.ConfigureMarten(Configure);
 
-            return services;
-        }
+        return services;
     }
 
     private static void Configure(StoreOptions options)

@@ -2,20 +2,17 @@ namespace Crawlstone.Engine.Infrastructure.Errors;
 
 public static class ErrorRegistration
 {
-    extension(IServiceCollection services)
+    public static IServiceCollection AddCrawlstoneErrors(this IServiceCollection services)
     {
-        public IServiceCollection AddCrawlstoneErrors()
-        {
-            // Ahead of the framework's writer, which would take every request that accepts JSON
-            services.AddSingleton<IProblemDetailsWriter, CompatProblemWriter>();
+        // Ahead of the framework's writer, which would take every request that accepts JSON
+        services.AddSingleton<IProblemDetailsWriter, CompatProblemWriter>();
 
-            services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.Complete);
-            services.AddExceptionHandler<CrawlstoneExceptionHandler>();
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = Problems.Complete);
+        services.AddExceptionHandler<CrawlstoneExceptionHandler>();
 
-            // Behind the framework's writer, which is asked first
-            services.AddSingleton<IProblemDetailsWriter, AnyAcceptProblemWriter>();
+        // Behind the framework's writer, which is asked first
+        services.AddSingleton<IProblemDetailsWriter, AnyAcceptProblemWriter>();
 
-            return services;
-        }
+        return services;
     }
 }

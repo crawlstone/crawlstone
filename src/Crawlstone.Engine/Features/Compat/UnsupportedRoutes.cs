@@ -6,11 +6,8 @@ namespace Crawlstone.Engine.Features.Compat;
 /// <summary>Takes every `/v2` request no other endpoint takes.</summary>
 internal static class UnsupportedRoutes
 {
-    extension(IEndpointRouteBuilder endpoints)
-    {
-        public void MapUnsupportedRoutes() =>
-            endpoints
-                .MapUnknownRoutes("v2")
-                .RequireAuthorization(Policies.Api);
-    }
+    public static void MapUnsupportedRoutes(this IEndpointRouteBuilder endpoints) =>
+        endpoints
+            .MapUnknownRoutes("v2")
+            .RequireAuthorization(Policies.Api);
 }

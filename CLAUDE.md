@@ -64,7 +64,7 @@ src/Crawlstone.Engine/             the whole backend, a library: EngineRegistrat
   Features/<Feature>/              a vertical slice: endpoints, messages, events, documents, its Add<Feature>()
   Infrastructure/                  what all features share, a folder per concern
 src/Crawlstone/                    the one host: the Engine and the dashboard in one process
-  Program.cs                       adds and maps the Engine, then the dashboard, at most 15 lines
+  Program.cs                       adds and maps the Engine, then the dashboard, at most 20 lines
   Features/<Feature>/Pages/        a feature's pages; Features/Playground is a feature of the host alone
   Infrastructure/                  what only the host needs: sign-in, rendering, the drain of circuits
   Components/Shell/                the dashboard's frame: layout, navigation, theme
@@ -81,9 +81,9 @@ The component gallery is `/dev/ui` (Development only); `tools/qa/shots.js` and `
 keyboard-check it and the shell against a running app (`tools/qa/serve.sh <port> <database>`; each file's head says
 how).
 
-**A new feature** adds `Features/<Feature>/<Feature>Registration.cs` in the Engine with `Add<Feature>()` in an
-`extension` block and one line in its `Features/FeatureRegistration.cs`; one of the host alone, like the playground, is
-added in `DashboardRegistration.cs`. It registers its own Marten types, projections and Wolverine rules there
+**A new feature** adds `Features/<Feature>/<Feature>Registration.cs` in the Engine with `Add<Feature>()`, a
+`this` method, and one line in its `Features/FeatureRegistration.cs`; one of the host alone, like the playground, is
+added in `Program.cs`. It registers its own Marten types, projections and Wolverine rules there
 (`services.ConfigureMarten(...)`, `services.ConfigureWolverine(...)`). `Features/Status` is the smallest example.
 
 **A new page** is a `@page` component in its feature's `Pages/`, in the host. One the sidebar shows has its entry in
@@ -102,7 +102,9 @@ added in `DashboardRegistration.cs`. It registers its own Marten types, projecti
 - **Time and ids.** Inject `TimeProvider`, never read the clock. New ids come from `Ids`. `BannedSymbols.txt` fails
   the build otherwise.
 - **C#.** File-scoped namespaces that equal the folder, one top-level type per file, records for values, guards first,
-  `extension` blocks instead of `this` parameters, `is null`, 120 columns. A comment is one line that says why.
+  `is null`, 120 columns. A comment is one line that says why.
+- **Extensions.** `extension` blocks are for behavior on a type, such as a domain record. Setup and configuration
+  (`IServiceCollection`, `WebApplication`, `StoreOptions` and the like) take plain `this` methods, never a block.
 - **Telemetry.** A feature's `ActivitySource` and `Meter` are named `Crawlstone.<Feature>`; the exporter picks them up.
   Never log a secret, a key or a connection string.
 - **Settings.** Bootstrap settings live in `appsettings.json` as an options class with a `Section` constant, validated

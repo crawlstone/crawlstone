@@ -12,33 +12,31 @@ public static class PersistenceRegistration
 {
     public const string ConnectionStringName = "Crawlstone";
 
-    extension(IServiceCollection services)
+    // One Marten store on ConnectionStrings:Crawlstone, its schema brought up to date on every startup
+    public static IServiceCollection AddCrawlstonePersistence(
+        this IServiceCollection services, IConfiguration configuration)
     {
-        // One Marten store on ConnectionStrings:Crawlstone, its schema brought up to date on every startup
-        public IServiceCollection AddCrawlstonePersistence(IConfiguration configuration)
-        {
-            var connectionString = configuration.GetConnectionString(ConnectionStringName);
-            CheckConnectionString(connectionString);
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        CheckConnectionString(connectionString);
 
-            services.TryAddSingleton(TimeProvider.System);
-            services.AddSingleton<Ids>();
-            services.AddSingleton<IConfigureMarten, RedactedMartenLogging>();
-            services.AddSingleton<IConfigureMarten, EventClock>();
-            services.AddSingleton(provider => CreateDataSource(connectionString, provider));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<Ids>();
+        services.AddSingleton<IConfigureMarten, RedactedMartenLogging>();
+        services.AddSingleton<IConfigureMarten, EventClock>();
+        services.AddSingleton(provider => CreateDataSource(connectionString, provider));
 
-            services
-                .AddMarten(ConfigureStore)
-                .UseNpgsqlDataSource()
-                .UseLightweightSessions()
-                .AddAsyncDaemon(DaemonMode.Solo)
-                .IntegrateWithWolverine()
-                .ApplyAllDatabaseChangesOnStartup();
+        services
+            .AddMarten(ConfigureStore)
+            .UseNpgsqlDataSource()
+            .UseLightweightSessions()
+            .AddAsyncDaemon(DaemonMode.Solo)
+            .IntegrateWithWolverine()
+            .ApplyAllDatabaseChangesOnStartup();
 
-            // Marten puts its own start first, which does the same with the time limit of a query
-            services.Insert(0, ServiceDescriptor.Singleton<IHostedService, SchemaUpdate>());
+        // Marten puts its own start first, which does the same with the time limit of a query
+        services.Insert(0, ServiceDescriptor.Singleton<IHostedService, SchemaUpdate>());
 
-            return services;
-        }
+        return services;
     }
 
     // Npgsql's own words can quote a part of the password, so none of them is passed on

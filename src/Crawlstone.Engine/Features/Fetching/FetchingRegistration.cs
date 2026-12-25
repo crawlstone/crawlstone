@@ -22,83 +22,80 @@ public static class FetchingRegistration
 
     private const string SandboxProblem = $"{ChromeOptions.SandboxKey} must be auto, on or off";
 
-    extension(IServiceCollection services)
+    public static IServiceCollection AddFetching(this IServiceCollection services)
     {
-        public IServiceCollection AddFetching()
-        {
-            // The legacy charsets pages still declare
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        // The legacy charsets pages still declare
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-            services.AddEgressOptions();
-            services.AddFetchingNetwork();
-            services.AddBrowser();
+        services.AddEgressOptions();
+        services.AddFetchingNetwork();
+        services.AddBrowser();
 
-            services.AddSingleton<SiteRobots>();
-            services.AddSingleton<RobotsPolicy>();
-            services.AddSingleton<HttpRung>();
-            services.AddSingleton<LadderRungs>();
-            services.AddSingleton<HostProfiles>();
-            services.AddSingleton<ProxyConnections>();
-            services.AddSingleton<IProxyTester, ProxyTester>();
-            services.AddSingleton<IEgressProxies, PooledProxies>();
-            services.AddSingleton<IPageFetcher, PageFetcher>();
-            services.ConfigureMarten(options => options.Schema.For<HostProfile>().Index(profile => profile.Until));
-            services.ConfigureMarten(options => options.Schema.For<RobotsEntry>().Index(entry => entry.ExpiresAt));
-            services.AddRetention<HostProfile>(profile => profile.Until);
-            services.AddRetention<RobotsEntry>(entry => entry.ExpiresAt);
+        services.AddSingleton<SiteRobots>();
+        services.AddSingleton<RobotsPolicy>();
+        services.AddSingleton<HttpRung>();
+        services.AddSingleton<LadderRungs>();
+        services.AddSingleton<HostProfiles>();
+        services.AddSingleton<ProxyConnections>();
+        services.AddSingleton<IProxyTester, ProxyTester>();
+        services.AddSingleton<IEgressProxies, PooledProxies>();
+        services.AddSingleton<IPageFetcher, PageFetcher>();
+        services.ConfigureMarten(options => options.Schema.For<HostProfile>().Index(profile => profile.Until));
+        services.ConfigureMarten(options => options.Schema.For<RobotsEntry>().Index(entry => entry.ExpiresAt));
+        services.AddRetention<HostProfile>(profile => profile.Until);
+        services.AddRetention<RobotsEntry>(entry => entry.ExpiresAt);
 
-            return services;
-        }
+        return services;
+    }
 
-        private void AddEgressOptions() =>
-            services
-                .AddOptions<EgressOptions>()
-                .BindConfiguration(EgressOptions.Section)
-                .Configure<IConfiguration>(TakeEnvironmentProxy)
-                .Validate(options => options.IsValid, EgressProblem)
-                .ValidateOnStart();
+    private static void AddEgressOptions(this IServiceCollection services) =>
+        services
+            .AddOptions<EgressOptions>()
+            .BindConfiguration(EgressOptions.Section)
+            .Configure<IConfiguration>(TakeEnvironmentProxy)
+            .Validate(options => options.IsValid, EgressProblem)
+            .ValidateOnStart();
 
-        private void AddFetchingNetwork()
-        {
-            services.AddSingleton(new NetworkClock(TimeProvider.System));
-            services.AddSingleton<IHostResolver, DnsHostResolver>();
-            services.AddSingleton<IMachineAddresses, MachineAddresses>();
-            services.AddSingleton<HostGate>();
-            services.AddSingleton<BodyReader>();
-            services.AddSingleton<RetryAfter>();
-            services.AddSingleton<AddressGuard>();
-            services.AddSingleton<HttpExchange>();
-            services.AddSingleton<EgressNetwork>();
-            services.AddSingleton<HttpEgressPool>();
-            services.AddSingleton<RequestHeaders>();
-            services.AddSingleton<RedirectFollower>();
+    private static void AddFetchingNetwork(this IServiceCollection services)
+    {
+        services.AddSingleton(new NetworkClock(TimeProvider.System));
+        services.AddSingleton<IHostResolver, DnsHostResolver>();
+        services.AddSingleton<IMachineAddresses, MachineAddresses>();
+        services.AddSingleton<HostGate>();
+        services.AddSingleton<BodyReader>();
+        services.AddSingleton<RetryAfter>();
+        services.AddSingleton<AddressGuard>();
+        services.AddSingleton<HttpExchange>();
+        services.AddSingleton<EgressNetwork>();
+        services.AddSingleton<HttpEgressPool>();
+        services.AddSingleton<RequestHeaders>();
+        services.AddSingleton<RedirectFollower>();
 
-            services.AddSingleton<EgressGateway>();
-            services.AddHostedService(provider => provider.GetRequiredService<EgressGateway>());
-        }
+        services.AddSingleton<EgressGateway>();
+        services.AddHostedService(provider => provider.GetRequiredService<EgressGateway>());
+    }
 
-        private void AddBrowser()
-        {
-            services
-                .AddOptions<ChromeOptions>()
-                .Configure<IConfiguration>(TakeChrome)
-                .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
-                .Validate(options => Enum.IsDefined(options.Sandbox), SandboxProblem)
-                .ValidateOnStart();
+    private static void AddBrowser(this IServiceCollection services)
+    {
+        services
+            .AddOptions<ChromeOptions>()
+            .Configure<IConfiguration>(TakeChrome)
+            .Validate(options => options.IsValid, $"{ChromeOptions.EnvironmentVariable} names no file")
+            .Validate(options => Enum.IsDefined(options.Sandbox), SandboxProblem)
+            .ValidateOnStart();
 
-            // After the gateway, so a shutdown ends Chrome first
-            services.AddSingleton<ChromeStarter>();
-            services.AddSingleton<BrowserPool>();
-            services.AddSingleton<ContextProfile>();
-            services.AddSingleton<BrowserRung>();
-            services.AddSingleton(provider => new ChromeRecords(
-                ChromeRecords.DefaultFolder, provider.GetRequiredService<ILogger<ChromeRecords>>()));
+        // After the gateway, so a shutdown ends Chrome first
+        services.AddSingleton<ChromeStarter>();
+        services.AddSingleton<BrowserPool>();
+        services.AddSingleton<ContextProfile>();
+        services.AddSingleton<BrowserRung>();
+        services.AddSingleton(provider => new ChromeRecords(
+            ChromeRecords.DefaultFolder, provider.GetRequiredService<ILogger<ChromeRecords>>()));
 
-            services.AddHostedService(provider => provider.GetRequiredService<BrowserPool>());
-            services
-                .AddHealthChecks()
-                .AddCheck<SandboxHealthCheck>("sandbox", tags: [Readiness]);
-        }
+        services.AddHostedService(provider => provider.GetRequiredService<BrowserPool>());
+        services
+            .AddHealthChecks()
+            .AddCheck<SandboxHealthCheck>("sandbox", tags: [Readiness]);
     }
 
     // `Crawlstone:Browser` holds runtime settings, but these two are the server's and need a restart

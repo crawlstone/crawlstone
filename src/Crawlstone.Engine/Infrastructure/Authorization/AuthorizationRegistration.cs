@@ -5,14 +5,12 @@ namespace Crawlstone.Engine.Infrastructure.Authorization;
 
 public static class AuthorizationRegistration
 {
-    extension(IServiceCollection services)
-    {
-        /// <summary>
-        /// Closes every endpoint to whoever has no key. A host with a sign-in puts its own default and fallback in a
-        /// PostConfigure, which wins whichever of the two is registered first.
-        /// </summary>
-        public IServiceCollection AddCrawlstoneAuthorization() => services.AddAuthorization(ConfigurePolicies);
-    }
+    /// <summary>
+    /// Closes every endpoint to whoever has no key. A host with a sign-in puts its own default and fallback in a
+    /// PostConfigure, which wins whichever of the two is registered first.
+    /// </summary>
+    public static IServiceCollection AddCrawlstoneAuthorization(this IServiceCollection services) =>
+        services.AddAuthorization(ConfigurePolicies);
 
     private static void ConfigurePolicies(AuthorizationOptions options)
     {
