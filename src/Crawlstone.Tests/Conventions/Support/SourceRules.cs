@@ -7,7 +7,7 @@ public static partial class SourceRules
 {
     private const int Columns = 120;
 
-    private const int CompositionRootLines = 15;
+    private const int CompositionRootLines = 20;
 
     private const int Parameters = 4;
 

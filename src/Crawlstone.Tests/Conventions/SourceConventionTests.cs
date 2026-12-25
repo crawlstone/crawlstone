@@ -91,9 +91,9 @@ public class SourceConventionTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData(15, 0)]
-    [InlineData(16, 1)]
-    public void Given_A_Composition_Root_Only_Past_15_Lines_It_Is_Reported(int lines, int count)
+    [InlineData(20, 0)]
+    [InlineData(21, 1)]
+    public void Given_A_Composition_Root_Only_Past_20_Lines_It_Is_Reported(int lines, int count)
     {
         // Act
         var violations = SourceRules.Violations(

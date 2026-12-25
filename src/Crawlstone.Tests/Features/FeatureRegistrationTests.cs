@@ -8,7 +8,7 @@ public class FeatureRegistrationTests : UnitTestBase
         // Arrange
         var project = Path.Combine(Repository.Directory, "src", "Crawlstone");
         var engine = Path.Combine(Repository.Directory, "src", "Crawlstone.Engine");
-        var registrations = File.ReadAllText(Path.Combine(project, "DashboardRegistration.cs"));
+        var registrations = File.ReadAllText(Path.Combine(project, "Program.cs"));
 
         // Act
         var missing = Directory.EnumerateDirectories(Path.Combine(project, "Features"))
