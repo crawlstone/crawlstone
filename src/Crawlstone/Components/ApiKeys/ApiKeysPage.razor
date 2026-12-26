@@ -394,14 +394,4 @@
 
     // Its number makes a dialog opened again a new one
     private sealed record PageDialog(KeyAction Action, Guid KeyId, int Number, SecretKeeper Keeper);
-
-    /// <summary>What a dialog of the page does.</summary>
-    private enum KeyAction
-    {
-        Issue,
-        Rename,
-        Limit,
-        Rotate,
-        Revoke
-    }
 }

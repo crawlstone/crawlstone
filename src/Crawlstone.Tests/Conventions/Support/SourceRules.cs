@@ -52,11 +52,16 @@ public static partial class SourceRules
             .Select(line => $"{file}:{line.Number}: say it in one comment line");
 
     // A type in the first column is top level, a nested one is indented; a partial's file may add .<Part>
-    private static IEnumerable<string> MisplacedTypes(string file, IReadOnlyList<string> lines) =>
-        Numbered(lines)
+    private static IEnumerable<string> MisplacedTypes(string file, IReadOnlyList<string> lines)
+    {
+        // A code-behind also holds the types of its component alone
+        if (file.EndsWith(".razor.cs")) return [];
+
+        return Numbered(lines)
             .Select(line => (line.Number, Type: TopLevelType().Match(line.Text).Groups["name"].Value))
             .Where(line => line.Type.Length > 0 && line.Type != Path.GetFileName(file).Split('.')[0])
             .Select(line => $"{file}:{line.Number}: move {line.Type} to a file named after it");
+    }
 
     private static IEnumerable<string> MisplacedNamespaces(string file, IReadOnlyList<string> lines) =>
         Numbered(lines)

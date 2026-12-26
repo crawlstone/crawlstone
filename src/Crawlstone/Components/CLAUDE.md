@@ -16,7 +16,7 @@ script in `tools/qa/` against the running app:
 | live tables | `live.js`, `jobs-live.js` |
 | a secret shown once, the signing secret | `new-key.js`, `secret-conflict.js` |
 
-A component's C# goes in `@code`, not a `.razor.cs`; see "A component's C#" in the root `CLAUDE.md`.
+A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A component's C#" in the root `CLAUDE.md`.
 
 ## Typing and filters
 

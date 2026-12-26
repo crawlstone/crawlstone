@@ -101,6 +101,16 @@ public class SourceConventionTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Type_Beside_Its_Component_Nothing_Is_Reported()
+    {
+        // Act
+        var violations = SourceRules.Violations($"{Component}.cs", ["internal enum Other"]);
+
+        // Assert
+        violations.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Given_A_Long_Line_In_A_Components_Code_It_Is_Reported()
     {
         // Act
