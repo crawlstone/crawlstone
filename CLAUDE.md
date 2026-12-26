@@ -88,6 +88,9 @@ Convention tests check most of these, and a failure says what to do.
 - **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.
 - **UI:** semantic tokens, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
   `icons.txt`, then run `scripts/generate_icons.py`.
+- **A component's C#** sits in `@code` at the end of its `.razor`; a `.razor.cs` only for what a source generator needs
+  there (`[GeneratedRegex]`, `[LoggerMessage]`). Under `Components/`, a helper is nested in its one user, and one that
+  several share goes to the root slice; only the script modules a test drives have their own `.cs`.
 - **Tests** are named `Given_<state>_<outcome>` and take data from `Data`, waits from `Timeouts` and the token from
   `Ct`. Every endpoint has an Alba test, every page state a bUnit test. Never skip or weaken a test.
 

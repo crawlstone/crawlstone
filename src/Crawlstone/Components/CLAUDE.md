@@ -16,6 +16,8 @@ script in `tools/qa/` against the running app:
 | live tables | `live.js`, `jobs-live.js` |
 | a secret shown once, the signing secret | `new-key.js`, `secret-conflict.js` |
 
+A component's C# goes in `@code`, not a `.razor.cs`; see "A component's C#" in the root `CLAUDE.md`.
+
 ## Typing and filters
 
 - Bind a field with `@bind:get`, `@bind:set` and `@bind:event="oninput"`. `value` beside `@oninput` loses letters on a
