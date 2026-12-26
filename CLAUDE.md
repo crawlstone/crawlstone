@@ -88,10 +88,13 @@ Convention tests check most of these, and a failure says what to do.
 - **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.
 - **UI:** semantic tokens, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
   `icons.txt`, then run `scripts/generate_icons.py`.
-- **A component's C#** sits in `@code` at the end of its `.razor`. A `.razor.cs` needs a reason: an enum of that
-  component alone, or what a source generator needs there (`[GeneratedRegex]`, `[LoggerMessage]`). `Components/` holds
-  no other `.cs`: a small helper is nested in its one user, and one that several share or a test drives goes to the root
-  slice or `Common/`.
+- **A component's C#** is split by who uses it. `@code`, at the end of the `.razor`, has what the UI touches:
+  parameters, injections, the data it loads, and the methods it calls, which orchestrate named steps. The steps, once
+  they are more than a few lines, and an enum of that component alone go to its `.razor.cs`, as does what a source
+  generator needs (`[GeneratedRegex]`, `[LoggerMessage]`). A small component is `@code` alone; no component has one
+  huge block, or all its C# in the `.razor.cs`.
+- **`Components/` holds no other `.cs`.** What several components share or a test drives goes to the root slice or
+  `Common/`.
 - **Tests** are named `Given_<state>_<outcome>` and take data from `Data`, waits from `Timeouts` and the token from
   `Ct`. Every endpoint has an Alba test, every page state a bUnit test. Never skip or weaken a test.
 
