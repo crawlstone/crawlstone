@@ -1,0 +1,40 @@
+using Bunit.TestDoubles;
+using Crawlstone.Common.Themes;
+using Crawlstone.Components.Layout;
+using Crawlstone.Security.SignIn;
+using Crawlstone.Ui;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Crawlstone.Tests.Components.Layout.Support;
+
+// The shell with a signed-in user and the theme its page loaded with
+public abstract class ShellTestBase : ComponentTestBase
+{
+    protected const string UserName = "Anna Gruber";
+
+    private string _path = "";
+
+    protected override void InitializeComponentServices()
+    {
+        Services.AddUi();
+        AddAuthorization()
+            .SetAuthorized(UserName)
+            .SetPolicies(SignInPolicies.Dashboard);
+
+        // Resolves a service, so it comes after every registration
+        Services.GetRequiredService<NavigationManager>().NavigateTo(_path);
+    }
+
+    protected IRenderedComponent<ShellLayout> RenderShellAt(string path) =>
+        RenderShellAt(path, Text(Data.Overlays.Paragraph));
+
+    protected IRenderedComponent<ShellLayout> RenderShellAt(string path, RenderFragment body)
+    {
+        _path = path;
+
+        return Render<ShellLayout>(layout => layout
+            .Add(shell => shell.Body, body)
+            .AddCascadingValue(Theme.System));
+    }
+}

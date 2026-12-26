@@ -1,4 +1,4 @@
-using Crawlstone.Tests.Components.Secrets.Support;
+using Crawlstone.Tests.Components.Shared.Support;
 
 namespace Crawlstone.Tests.Common.Secrets;
 
