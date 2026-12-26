@@ -274,6 +274,22 @@
         await LoadFirstAsync();
     }
 
+    private IReadOnlyList<DropdownMenuEntry> ActionsFor(ApiKey key)
+    {
+        var rename = Entry("Rename", IconName.Pencil, KeyAction.Rename, key);
+        var limit = Entry("Change limit", IconName.SlidersHorizontal, KeyAction.Limit, key);
+        var rotate = Entry("Rotate key", IconName.RotateCcw, KeyAction.Rotate, key) with
+        {
+            Disabled = !key.IsActiveAt(Now)
+        };
+        var revoke = Entry("Revoke key", IconName.Trash, KeyAction.Revoke, key) with
+        {
+            Destructive = true
+        };
+
+        return [rename, limit, rotate, new DropdownMenuSeparator(), revoke];
+    }
+
     // The page can be clicked behind an open dialog, once the browser closed it by itself or before it shows
     private void OpenDialog(KeyAction action, Guid keyId = default)
     {

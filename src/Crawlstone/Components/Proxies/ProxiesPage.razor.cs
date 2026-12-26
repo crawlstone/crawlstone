@@ -37,19 +37,6 @@ public partial class ProxiesPage
         || proxy.Address.Contains(search, StringComparison.OrdinalIgnoreCase)
         || string.Equals(proxy.Country, search, StringComparison.OrdinalIgnoreCase);
 
-    private IReadOnlyList<DropdownMenuEntry> ActionsOf(ProxyState state) =>
-    [
-        new DropdownMenuItem("Edit", IconName.Pencil, OnSelect: Callback(() => OpenEdit(state))),
-        new DropdownMenuItem(
-            "Test", IconName.Activity, Disabled: _testing.Contains(state.Proxy.Id),
-            OnSelect: Callback(() => TestAsync(state))),
-        state.Proxy.Enabled
-            ? new DropdownMenuItem("Disable", IconName.Pause, OnSelect: Callback(() => SwitchAsync(state)))
-            : new DropdownMenuItem("Enable", IconName.Play, OnSelect: Callback(() => SwitchAsync(state))),
-        new DropdownMenuItem(
-            "Remove", IconName.Trash, Destructive: true, OnSelect: Callback(() => _removing = state))
-    ];
-
     private EventCallback Callback(Action action) => EventCallback.Factory.Create(this, action);
 
     private EventCallback Callback(Func<Task> action) => EventCallback.Factory.Create(this, action);

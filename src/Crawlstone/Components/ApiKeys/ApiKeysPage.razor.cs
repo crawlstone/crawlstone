@@ -61,22 +61,6 @@ public partial class ApiKeysPage
         await _address.ClearAsync("action");
     }
 
-    private IReadOnlyList<DropdownMenuEntry> ActionsFor(ApiKey key)
-    {
-        var rename = Entry("Rename", IconName.Pencil, KeyAction.Rename, key);
-        var limit = Entry("Change limit", IconName.SlidersHorizontal, KeyAction.Limit, key);
-        var rotate = Entry("Rotate key", IconName.RotateCcw, KeyAction.Rotate, key) with
-        {
-            Disabled = !key.IsActiveAt(Now)
-        };
-        var revoke = Entry("Revoke key", IconName.Trash, KeyAction.Revoke, key) with
-        {
-            Destructive = true
-        };
-
-        return [rename, limit, rotate, new DropdownMenuSeparator(), revoke];
-    }
-
     private DropdownMenuItem Entry(string text, IconName icon, KeyAction action, ApiKey key) =>
         new(text, icon, OnSelect: EventCallback.Factory.Create(this, () => OpenDialog(action, key.Id)));
 

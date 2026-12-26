@@ -6,12 +6,6 @@ namespace Crawlstone.Components.ApiKeys;
 
 public partial class KeyDialogBase
 {
-    /// <summary>What says that the change failed once the dialog is gone; none where nobody can leave it.</summary>
-    protected virtual string? FailureTitle => null;
-
-    /// <summary>The name of the key the change is about, for a failure told without the dialog.</summary>
-    protected virtual string? FailureSubject => null;
-
     // Runs one change at a time and tells the page about it
     protected Task RunAsync(Func<Task> change)
     {
@@ -71,9 +65,6 @@ public partial class KeyDialogBase
         var reason = Failure ?? _problems.Values.First()[0];
         Toasts.ShowPersistent(title, $"{FailureSubject}: {reason}", Tone.Danger);
     }
-
-    /// <summary>What to do after a refusal, once it shows.</summary>
-    protected virtual Task RefusedAsync() => Task.CompletedTask;
 
     protected void Refuse(string field, string message) =>
         Refuse(new Dictionary<string, string[]>
