@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Jobs.Views;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Features.Jobs.Pages;
-using Crawlstone.Infrastructure.Authorization;
+using Crawlstone.Security.SignIn;
 using Crawlstone.Tests.Features.Jobs.Pages.Support;
 using Crawlstone.Ui.Forms.Filters;
 using Crawlstone.Ui.Forms.Selects;

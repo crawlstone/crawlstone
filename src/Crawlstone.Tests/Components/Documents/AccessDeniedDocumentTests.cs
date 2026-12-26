@@ -1,5 +1,5 @@
 using Crawlstone.Components.Documents;
-using Crawlstone.Infrastructure.Authentication;
+using Crawlstone.Security.Options;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 

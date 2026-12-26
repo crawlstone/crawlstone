@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Jobs.Views;
 using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Infrastructure.Authorization;
+using Crawlstone.Security.SignIn;
 using Crawlstone.Ui.DataDisplay.Code;
 using Crawlstone.Ui.Forms.Filters;
 using Crawlstone.Ui.Foundations.Icons;

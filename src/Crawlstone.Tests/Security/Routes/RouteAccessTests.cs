@@ -2,12 +2,12 @@ using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Features.ApiKeys.Support;
 using Crawlstone.Tests.Security.Routes.Support;
+using Crawlstone.Tests.Security.Support;
 using Crawlstone.Tests.Testing.Conventions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
-using Crawlstone.Tests.Infrastructure.Authentication.Support;
 namespace Crawlstone.Tests.Security.Routes;
 
 // Asks every route the app maps in Production, so a new endpoint is checked without a test of its own

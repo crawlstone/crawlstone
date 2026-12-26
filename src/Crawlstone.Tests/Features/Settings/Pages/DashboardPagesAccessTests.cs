@@ -1,5 +1,5 @@
-using Crawlstone.Infrastructure.Authorization;
-using Crawlstone.Tests.Infrastructure.Authentication.Support;
+using Crawlstone.Security.Routes;
+using Crawlstone.Tests.Security.Support;
 
 namespace Crawlstone.Tests.Features.Settings.Pages;
 

@@ -14,7 +14,8 @@ public static partial class FeatureLayers
     private static readonly string[] Infrastructure =
     [
         "src/Crawlstone.Engine/Infrastructure/",
-        "src/Crawlstone/Infrastructure/"
+        "src/Crawlstone/Infrastructure/",
+        "src/Crawlstone/Security/"
     ];
 
     // From the bottom up: a feature names those of the lines below its own
@@ -74,7 +75,7 @@ public static partial class FeatureLayers
 
     private static string HintForCode(string file, string named) =>
         RootOf(file, Infrastructure) is not null
-            ? $"Infrastructure names no feature: give {named} an interface here to implement"
+            ? $"shared code names no feature: give {named} an interface here to implement"
             : $"{OwnerOf(file)} may not name {named}: put a contract into {OwnerOf(file)} that {named} fulfils";
 
     // Null for what composes the features: their registration, the shell and the program

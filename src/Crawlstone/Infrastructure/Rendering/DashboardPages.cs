@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Infrastructure.Http;
-using Crawlstone.Infrastructure.Authorization;
 using Crawlstone.Infrastructure.Hosting;
+using Crawlstone.Security.Routes;
 
 namespace Crawlstone.Infrastructure.Rendering;
 

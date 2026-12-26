@@ -1,4 +1,4 @@
-using Crawlstone.Infrastructure.Authorization;
+using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 

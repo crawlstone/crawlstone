@@ -1,4 +1,4 @@
-using Crawlstone.Tests.Infrastructure.Authentication.Support;
+using Crawlstone.Tests.Security.Support;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;
 

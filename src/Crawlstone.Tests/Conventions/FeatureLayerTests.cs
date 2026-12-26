@@ -42,6 +42,7 @@ public class FeatureLayerTests : UnitTestBase
         "src/Crawlstone/Features/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Features.Compat.Sample.Text\" />")]
     [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
     [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
+    [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act
