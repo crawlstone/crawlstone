@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 /// <summary>
 /// A span of time up to now.

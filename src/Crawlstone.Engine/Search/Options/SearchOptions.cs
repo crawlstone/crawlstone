@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Options;
 
 /// <summary>
 /// Settings of the search.

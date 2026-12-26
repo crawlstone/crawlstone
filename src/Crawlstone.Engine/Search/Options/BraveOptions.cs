@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Settings;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Options;
 
 /// <summary>
 /// Settings of the Brave provider.

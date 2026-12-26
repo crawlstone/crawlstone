@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Common.Json;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 public sealed class TimeRangeConverter : JsonConverter<TimeRange>, IExplainedConverter
 {

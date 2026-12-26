@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 
-namespace Crawlstone.Engine.Tests.Search;
+namespace Crawlstone.Engine.Tests.Search.Requests;
 
 public class LoggedSearchTests : UnitTestBase
 {

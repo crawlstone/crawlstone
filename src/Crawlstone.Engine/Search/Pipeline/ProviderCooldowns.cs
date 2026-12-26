@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Providers;
 using Microsoft.Extensions.Options;
 

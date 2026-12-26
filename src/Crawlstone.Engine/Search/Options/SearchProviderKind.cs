@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Options;
 
 /// <summary>
 /// A search service.

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Providers;
+using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Engine.Tests.Search.Support;
 

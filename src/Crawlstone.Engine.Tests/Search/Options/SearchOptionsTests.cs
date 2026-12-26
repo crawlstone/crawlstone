@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Microsoft.Extensions.Configuration;
 
-namespace Crawlstone.Engine.Tests.Search;
+namespace Crawlstone.Engine.Tests.Search.Options;
 
 public class SearchOptionsTests : UnitTestBase
 {

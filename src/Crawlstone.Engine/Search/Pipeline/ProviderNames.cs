@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Search.Options;
+
 namespace Crawlstone.Engine.Search.Pipeline;
 
 internal static class ProviderNames

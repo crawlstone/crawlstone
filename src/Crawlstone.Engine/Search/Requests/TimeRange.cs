@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 /// <summary>
 /// The time a search is narrowed to: a preset, or the days from and to.

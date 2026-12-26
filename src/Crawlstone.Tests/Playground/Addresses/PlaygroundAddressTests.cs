@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Playground.Addresses;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Tests.Components.Playground.Support;

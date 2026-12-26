@@ -1,4 +1,6 @@
 using System.Globalization;
+using Crawlstone.Engine.Search.Options;
+using Crawlstone.Engine.Search.Requests;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Search.Providers;

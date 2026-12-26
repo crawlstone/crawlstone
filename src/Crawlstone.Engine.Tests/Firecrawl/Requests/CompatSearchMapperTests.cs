@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Firecrawl.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Microsoft.Extensions.Time.Testing;
 

@@ -4,7 +4,7 @@ using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Results;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Results;
 
 namespace Crawlstone.Tests.Components.Playground.Support;
 

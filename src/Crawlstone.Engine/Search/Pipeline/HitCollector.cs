@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Search.Providers;
+using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Engine.Search.Pipeline;
 

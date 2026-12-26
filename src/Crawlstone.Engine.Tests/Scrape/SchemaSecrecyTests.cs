@@ -2,7 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape.Endpoints;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;

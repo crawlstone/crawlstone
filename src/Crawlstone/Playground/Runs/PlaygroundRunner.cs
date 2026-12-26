@@ -2,6 +2,8 @@ using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
+using Crawlstone.Engine.Search.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Playground.Runs;

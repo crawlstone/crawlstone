@@ -1,12 +1,12 @@
 using System.Text.Json;
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Search.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 
-namespace Crawlstone.Engine.Tests.Search;
+namespace Crawlstone.Engine.Tests.Search.Endpoints;
 
 public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBase(fixture)
 {

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Requests;
 

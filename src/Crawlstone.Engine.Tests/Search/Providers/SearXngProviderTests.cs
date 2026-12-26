@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Search.Providers;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Tests.Search.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

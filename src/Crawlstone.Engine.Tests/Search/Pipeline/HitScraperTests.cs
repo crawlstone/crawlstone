@@ -1,8 +1,9 @@
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Pipeline;
+using Crawlstone.Engine.Search.Results;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Search.Support;

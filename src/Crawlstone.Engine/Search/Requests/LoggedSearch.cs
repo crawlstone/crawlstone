@@ -4,7 +4,7 @@ using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Pipeline;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 // Without secrets; written before any check, so a login may stand in the place of a domain or a code
 internal static class LoggedSearch

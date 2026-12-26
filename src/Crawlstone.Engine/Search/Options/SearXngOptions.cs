@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Common.Settings;
 using FluentValidation;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Options;
 
 /// <summary>
 /// Settings of the SearXNG provider.

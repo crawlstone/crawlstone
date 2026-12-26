@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
+using Crawlstone.Engine.Search.Options;
+using Crawlstone.Engine.Search.Requests;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Search.Providers;

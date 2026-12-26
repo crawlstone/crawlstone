@@ -4,9 +4,11 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Search.Pipeline;
+using Crawlstone.Engine.Search.Requests;
+using Crawlstone.Engine.Search.Results;
 using Crawlstone.Engine.Security.Callers;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Pipeline;
 
 // From a query to its hits, scraped when asked, all within the request's timeout
 internal sealed class Searcher(

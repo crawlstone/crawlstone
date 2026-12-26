@@ -4,7 +4,7 @@ using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Playground.Drafts;
 
 namespace Crawlstone.Playground.Addresses;

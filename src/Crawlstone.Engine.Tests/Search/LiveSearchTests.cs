@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Tests.Search.Support;
 
 namespace Crawlstone.Engine.Tests.Search;

@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Providers;
 
 /// <summary>
 /// Where the hosted providers answer.

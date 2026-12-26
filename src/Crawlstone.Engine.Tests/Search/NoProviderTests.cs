@@ -1,6 +1,6 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Endpoints;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Search.Support;

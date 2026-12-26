@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Providers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
@@ -45,7 +46,7 @@ internal sealed class ProviderSite : IAsyncDisposable
 
     private IHttpClientFactory Clients => _services.GetRequiredService<IHttpClientFactory>();
 
-    private IOptions<SearchEndpoints> Endpoints => Options.Create(new SearchEndpoints
+    private IOptions<SearchEndpoints> Endpoints => Microsoft.Extensions.Options.Options.Create(new SearchEndpoints
     {
         Brave = new($"http://127.0.0.1:{Site.Port}/brave/"),
         Serper = new($"http://127.0.0.1:{Site.Port}/serper/")

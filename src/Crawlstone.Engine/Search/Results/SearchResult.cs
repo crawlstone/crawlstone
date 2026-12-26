@@ -1,4 +1,6 @@
-namespace Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
+
+namespace Crawlstone.Engine.Search.Results;
 
 /// <summary>
 /// The hits of a search by source.

@@ -1,7 +1,8 @@
 using System.Globalization;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Scrape.Results;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
+using Crawlstone.Engine.Search.Results;
 
 namespace Crawlstone.Engine.Firecrawl.Responses;
 

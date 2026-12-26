@@ -2,7 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Playground.Snippets;
 using Crawlstone.Tests.Components.Playground.Support;

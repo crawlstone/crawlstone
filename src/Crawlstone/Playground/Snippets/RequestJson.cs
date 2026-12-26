@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Playground.Snippets;
 

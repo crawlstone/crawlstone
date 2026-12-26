@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Providers;
 
 namespace Crawlstone.Engine.Search.Pipeline;

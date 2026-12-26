@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Search.Requests;
+
 namespace Crawlstone.Engine.Search.Providers;
 
 // What one call asks a provider for; `Page` counts from 1

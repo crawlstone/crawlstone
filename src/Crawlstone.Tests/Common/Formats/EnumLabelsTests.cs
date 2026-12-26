@@ -5,7 +5,7 @@ using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Common.Formats;

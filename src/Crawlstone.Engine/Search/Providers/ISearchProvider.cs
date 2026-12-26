@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Search.Options;
+using Crawlstone.Engine.Search.Requests;
+
 namespace Crawlstone.Engine.Search.Providers;
 
 // Nothing of a provider's own leaves its adapter

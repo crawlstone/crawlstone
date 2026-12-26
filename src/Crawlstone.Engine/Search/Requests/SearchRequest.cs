@@ -3,7 +3,7 @@ using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Pipeline;
 using FluentValidation;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 /// <summary>
 /// A web search.

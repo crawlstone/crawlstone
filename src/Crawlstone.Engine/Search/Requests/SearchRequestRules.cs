@@ -4,7 +4,7 @@ using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Pipeline;
 
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Requests;
 
 // What a search may ask for; the refusal names every field that breaks a rule
 internal static partial class SearchRequestRules

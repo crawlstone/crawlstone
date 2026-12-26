@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Search;
+namespace Crawlstone.Engine.Search.Results;
 
 /// <summary>
 /// An image a search found.

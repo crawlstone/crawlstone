@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Providers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

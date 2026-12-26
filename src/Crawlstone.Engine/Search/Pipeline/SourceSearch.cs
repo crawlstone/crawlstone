@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Providers;
+using Crawlstone.Engine.Search.Requests;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Search.Pipeline;
