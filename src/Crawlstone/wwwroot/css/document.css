@@ -12,6 +12,7 @@
 
 .document-text {
     color: var(--muted-foreground);
+    overflow-wrap: anywhere;
 }
 
 .document-actions {
