@@ -18,4 +18,7 @@ public sealed class FocusModule(IJSRuntime js) : JsModule(js, ModulePath)
     {
         if (target is { } element) await InvokeVoidAsync("focusFrom", home, element);
     }
+
+    /// <summary>Focuses the first invalid control within the form.</summary>
+    public async ValueTask FocusInvalidAsync(ElementReference form) => await InvokeVoidAsync("focusInvalid", form);
 }

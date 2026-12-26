@@ -163,8 +163,10 @@ public class InputTests : FormsTestBase
         cut.Find("input").Id.Should().Be(Forms.ControlId);
     }
 
-    [Fact]
-    public async Task Given_An_EditContext_The_Field_Changes_Once_The_Edit_Is_Committed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_An_EditContext_Typing_Validates_Only_A_Field_That_Is_Wrong(bool invalid)
     {
         // Arrange
         var form = new SampleForm();
@@ -172,17 +174,14 @@ public class InputTests : FormsTestBase
 
         var cut = Render<Input>(parameters => parameters
             .AddCascadingValue(editContext)
+            .Add(input => input.Invalid, invalid)
             .Add(input => input.ValueExpression, () => form.Company));
 
         // Act
         await cut.Find("input").InputAsync(Forms.CompanyName.Default);
-        var modifiedWhileTyping = editContext.IsModified();
-
-        await cut.Find("input").ChangeAsync(Forms.CompanyName.Default);
 
         // Assert
-        modifiedWhileTyping.Should().BeFalse();
-        editContext.IsModified().Should().BeTrue();
+        editContext.IsModified().Should().Be(invalid);
     }
 
     [Fact]

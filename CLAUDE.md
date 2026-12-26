@@ -86,8 +86,8 @@ Convention tests check most of these, and a failure says what to do.
 - **The dashboard edits** only sections registered with `AddEditableSection<T>`. Their stored values are a
   configuration source, so read them through `IOptionsMonitor<T>`: `IOptions<T>` keeps the value from the start.
 - **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.
-- **UI:** semantic tokens, scoped CSS, own components, no third-party library. Icons are Lucide: add the name to
-  `icons.txt`, then run `scripts/generate_icons.py`.
+- **UI:** semantic tokens, scoped CSS, own components, no third-party library but Blazilla. Icons are Lucide: add the
+  name to `icons.txt`, then run `scripts/generate_icons.py`.
 - **A component's C#** is split by who uses it. `@code`, at the end of the `.razor`, has what the UI touches:
   parameters, injections, the data it loads, and the methods it calls, which orchestrate named steps. The steps, once
   they are more than a few lines, and an enum of that component alone go to its `.razor.cs`, as does what a source

@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Forms.TextInputs;
 
 /// <summary>
-/// A one-line text field: its value follows every keystroke, and an EditContext validates it once the edit is done.
+/// A one-line text field: its value follows every keystroke. An EditContext validates it on submit, then with every
+/// letter until it is right.
 /// </summary>
 public partial class Input
 {

@@ -7,3 +7,8 @@ export function focusFrom(home, target) {
 
     if (free) target?.focus();
 }
+
+// The first control a form's validation marked, whichever kind it is
+export function focusInvalid(form) {
+    form?.querySelector('[aria-invalid="true"]')?.focus();
+}

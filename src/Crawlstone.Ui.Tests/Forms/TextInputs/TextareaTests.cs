@@ -133,8 +133,10 @@ public class TextareaTests : FormsTestBase
         cut.Find("textarea").HasAttribute("required").Should().BeTrue();
     }
 
-    [Fact]
-    public async Task Given_An_EditContext_The_Field_Changes_Once_The_Edit_Is_Committed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_An_EditContext_Typing_Validates_Only_A_Field_That_Is_Wrong(bool invalid)
     {
         // Arrange
         var form = new LetterForm();
@@ -142,17 +144,14 @@ public class TextareaTests : FormsTestBase
 
         var cut = Render<Textarea>(parameters => parameters
             .AddCascadingValue(editContext)
+            .Add(textarea => textarea.Invalid, invalid)
             .Add(textarea => textarea.ValueExpression, () => form.Note));
 
         // Act
         await cut.Find("textarea").InputAsync(Forms.Note);
-        var modifiedWhileTyping = editContext.IsModified();
-
-        await cut.Find("textarea").ChangeAsync(Forms.Note);
 
         // Assert
-        modifiedWhileTyping.Should().BeFalse();
-        editContext.IsModified().Should().BeTrue();
+        editContext.IsModified().Should().Be(invalid);
     }
 
     [Fact]

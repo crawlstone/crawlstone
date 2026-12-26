@@ -25,5 +25,12 @@ public abstract class FormValueControlBase<TValue> : FormControlBase
         await ValueChanged.InvokeAsync(value);
     }
 
+    // Checked again with every letter once it is wrong, and never on leaving: a message that goes then moves the button
+    protected async Task TypeValueAsync(TValue value)
+    {
+        await ChangeValueAsync(value);
+        if (InvalidValue is not null) NotifyValueCommitted();
+    }
+
     protected void NotifyValueCommitted() => NotifyFieldChanged(ValueExpression);
 }

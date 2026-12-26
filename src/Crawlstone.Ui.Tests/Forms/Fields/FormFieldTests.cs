@@ -233,31 +233,6 @@ public class FormFieldTests : FormsTestBase
     }
 
     [Fact]
-    public async Task Given_A_Validated_Model_A_Committed_Wrong_Value_Shows_Its_Message()
-    {
-        // Arrange
-        var form = new SampleForm();
-        var editContext = new EditContext(form);
-        editContext.EnableDataAnnotationsValidation(Services);
-
-        var cut = Render<FormField>(field => field
-            .AddCascadingValue(editContext)
-            .Add(formField => formField.Label, Forms.FieldLabel)
-            .Add(formField => formField.For, () => form.Email)
-            .AddChildContent<Input>(input => input
-                .Add(email => email.ValueExpression, () => form.Email)
-                .Add(email => email.ValueChanged, value => form.Email = value)));
-
-        // Act
-        await cut.Find("input").InputAsync(Forms.Email.Invalid);
-        await cut.Find("input").ChangeAsync(Forms.Email.Invalid);
-
-        // Assert
-        cut.Find(".form-field-error").TextContent.Trim().Should().Be(SampleForm.InvalidEmailMessage);
-        cut.Find("input").GetAttribute("aria-invalid").Should().Be("true");
-    }
-
-    [Fact]
     public void Given_A_Class_And_Attributes_They_Land_On_The_Field()
     {
         // Act

@@ -7,12 +7,11 @@
           rows="@Rows"
           style="@RowsStyle"
           @bind:get="Value"
-          @bind:set="ChangeValueAsync"
+          @bind:set="TypeValueAsync"
           @bind:event="oninput"
           placeholder="@Placeholder"
           disabled="@IsDisabled"
           readonly="@ReadOnly"
           required="@IsRequired"
           aria-invalid="@InvalidValue"
-          aria-describedby="@DescribedBy"
-          @onchange="NotifyValueCommitted"></textarea>
+          aria-describedby="@DescribedBy"></textarea>

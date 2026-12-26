@@ -5,6 +5,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Blazilla" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Crawlstone.Ui.Tests" />
   </ItemGroup>
 

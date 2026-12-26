@@ -1,9 +1,21 @@
+@using Blazilla
+@using FluentValidation
 @inherits UiComponentBase
-@implements IDisposable
+@implements IAsyncDisposable
 
 @{
     _gate.RenderBegins();
 }
-<form @attributes="AdditionalAttributes" class="@Class" @onsubmit="SubmitAsync">
-    @ChildContent
+<form @ref="_form" @attributes="AdditionalAttributes" class="@Class" @onsubmit="SubmitAsync">
+    @if (_context is null || _validator is null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        <CascadingValue Value="_context">
+            <FluentValidator @key="_context" Validator="_validator" />
+            @ChildContent
+        </CascadingValue>
+    }
 </form>
