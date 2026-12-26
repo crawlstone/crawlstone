@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Settings.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
@@ -241,12 +241,12 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey);
 
         return _fixture.StartInstanceAsync(builder =>
         {
             builder.UseSetting(
-                PersistenceRegistration.ConnectionStringKey,
+                PersistenceConfiguration.ConnectionStringKey,
                 $"{connectionString};Application Name={application}");
             builder.ConfigureServices(services => services.AddSingleton(clock));
         });

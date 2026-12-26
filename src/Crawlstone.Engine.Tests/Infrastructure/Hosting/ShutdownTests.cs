@@ -1,9 +1,9 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Infrastructure.Health;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Infrastructure.Hosting.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
@@ -48,7 +48,7 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
 
         _connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetValue<string>(PersistenceRegistration.ConnectionStringKey)!;
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey)!;
 
         var issued = await Host.Services
             .GetRequiredService<ApiKeyAdministration>()

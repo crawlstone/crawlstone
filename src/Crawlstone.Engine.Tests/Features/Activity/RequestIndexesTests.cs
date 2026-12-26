@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Activity;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

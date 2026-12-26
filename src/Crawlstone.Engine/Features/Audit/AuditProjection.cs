@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Critterstack.Persistence;
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;

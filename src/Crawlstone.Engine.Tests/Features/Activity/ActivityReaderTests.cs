@@ -1,10 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Health;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

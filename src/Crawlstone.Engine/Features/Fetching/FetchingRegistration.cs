@@ -1,4 +1,5 @@
 using System.Text;
+using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Fetching.Gateway;
@@ -7,7 +8,6 @@ using Crawlstone.Engine.Features.Fetching.Ladder;
 using Crawlstone.Engine.Features.Fetching.Politeness;
 using Crawlstone.Engine.Features.Fetching.Robots;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Engine.Infrastructure.Validation;
 using Marten;
 

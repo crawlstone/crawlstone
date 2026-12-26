@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Security.DataProtection;
 using Crawlstone.Security.Options;
@@ -54,7 +54,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
     // After a restart with one more setting in the environment
     public Task<IAlbaHost> StartAgainAsync(string key, string value)
     {
-        const string connection = PersistenceRegistration.ConnectionStringKey;
+        const string connection = PersistenceConfiguration.ConnectionStringKey;
         var database = Host.Services.GetRequiredService<IConfiguration>()[connection];
 
         return StartHostAsync(builder =>

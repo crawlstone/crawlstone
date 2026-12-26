@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Critterstack.Persistence;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 

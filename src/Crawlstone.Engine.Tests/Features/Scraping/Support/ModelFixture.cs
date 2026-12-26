@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Extraction.Models;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Settings.Support;
@@ -34,7 +34,7 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
         await base.InitializeAsync();
         _connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey);
     }
 
     // The model that is asked about every page with this text
@@ -57,7 +57,7 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
     public Task<IAlbaHost> StartAgainAsync() =>
         TestHost.StartAsync(builder =>
         {
-            builder.UseSetting(PersistenceRegistration.ConnectionStringKey, _connectionString);
+            builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, _connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
             builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");

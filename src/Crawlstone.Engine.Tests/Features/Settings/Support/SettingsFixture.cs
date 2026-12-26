@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Infrastructure.Validation;
@@ -33,11 +33,11 @@ public sealed class SettingsFixture(PostgresServer server) : FixtureBase(server)
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey);
 
         return await TestHost.StartAsync(builder =>
         {
-            builder.UseSetting(PersistenceRegistration.ConnectionStringKey, connectionString);
+            builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
             builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");

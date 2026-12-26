@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Features.Scraping.Caching;
 using Crawlstone.Engine.Infrastructure.Http;
-using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Engine.Infrastructure.Validation;
 using Marten;
 using Microsoft.AspNetCore.OpenApi;

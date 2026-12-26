@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Features.Jobs.Running;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Features.Jobs.Running;

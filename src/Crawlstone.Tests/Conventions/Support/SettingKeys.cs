@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine;
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Security.SignIn;
 
@@ -23,7 +23,7 @@ public static partial class SettingKeys
         ShutdownOptions.GracePeriodKey,
         SignInModes.DevelopmentSwitch,
         SignInModes.IgnoreStoredSwitch,
-        PersistenceRegistration.ConnectionStringKey
+        PersistenceConfiguration.ConnectionStringKey
     ];
 
     public static IReadOnlyList<string> All { get; } =

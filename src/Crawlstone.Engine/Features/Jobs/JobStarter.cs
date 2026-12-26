@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Jobs.Crawling;
 using Crawlstone.Engine.Features.Jobs.Events;
@@ -7,7 +8,6 @@ using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Scraping.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Validation;
 using Crawlstone.Engine.Security.Callers;
 using FluentValidation;

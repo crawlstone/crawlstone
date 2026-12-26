@@ -2,7 +2,7 @@ using System.Buffers.Text;
 using System.Data;
 using System.IO.Compression;
 using System.Security.Cryptography;
-using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Critterstack.Persistence;
 using Marten;
 using Npgsql;
 using NpgsqlTypes;

@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Infrastructure.Blobs;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

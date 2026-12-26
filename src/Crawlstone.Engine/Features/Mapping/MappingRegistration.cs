@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Features.Mapping.Discovery;
 using Crawlstone.Engine.Features.Mapping.Sitemaps;
-using Crawlstone.Engine.Infrastructure.Retention;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Mapping;

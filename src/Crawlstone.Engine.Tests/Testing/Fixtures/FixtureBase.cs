@@ -1,9 +1,9 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -49,7 +49,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
     private static void ConfigureSettings(IWebHostBuilder builder, string connectionString)
     {
-        builder.UseSetting(PersistenceRegistration.ConnectionStringKey, connectionString);
+        builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
 
         // A paused queue would hold every shutdown for the default 30 seconds
         builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");

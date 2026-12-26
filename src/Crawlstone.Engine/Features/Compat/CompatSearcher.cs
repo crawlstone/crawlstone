@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Compat.Requests;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;

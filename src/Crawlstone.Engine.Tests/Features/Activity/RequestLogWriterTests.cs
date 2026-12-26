@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Live.Support;
 using Marten;
@@ -108,7 +108,7 @@ public class RequestLogWriterTests(ActivityFixture fixture) : ActivityTestBase(f
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey);
 
         var other = new NpgsqlConnectionStringBuilder(connectionString)
         {
