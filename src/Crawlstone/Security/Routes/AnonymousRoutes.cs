@@ -14,6 +14,23 @@ public static class AnonymousRoutes
 
     public const string SignOut = "/auth/sign-out";
 
+    /// <summary>
+    /// Where the first visitor of a new Crawlstone creates the local admin.
+    /// </summary>
+    public const string Setup = "/setup";
+
+    public const string SignIn = "/sign-in";
+
+    /// <summary>
+    /// The second step of a sign-in, which asks for a code.
+    /// </summary>
+    public const string SignInCode = "/sign-in/code";
+
+    /// <summary>
+    /// Sends the browser to the identity provider.
+    /// </summary>
+    public const string SignInProvider = "/sign-in/provider";
+
     public const string AccessDenied = "/access-denied";
 
     public const string SignInFailed = "/sign-in-failed";

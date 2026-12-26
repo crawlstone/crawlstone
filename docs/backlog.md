@@ -4,7 +4,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
-- **Provide:** an application at the OpenID Connect provider, the Data Protection certificate, a server and domain
+- **Provide:** the Data Protection certificate, a server and domain, for more than one person an OpenID Connect provider
   ([Operations](operations.md)).
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
   `summary`), a key for Brave or Serper (SearXNG's engines block some servers).
@@ -46,6 +46,12 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - A country with several languages is searched in one of them. A hit's `9/1/2025` is read as September 1st.
 
 **Dashboard**
+- Over a slow line the first letters typed into a refused field of the settings form can get lost: its fields aren't bound
+  with `@bind-Value`, which `FormValueControlBase` needs to tell old parameters from new ones.
+- A tab that is open when its session ends works on until it is reloaded. A restart of Crawlstone ends them all.
+- Turning two-factor sign-in on asks a person of the provider for no password, so whoever holds their session can lock
+  them out until `reset-admin`.
+- Sign-ins and changes of an account aren't in the audit log.
 - A stored API key of the language model goes only with the whole section, back to the configuration.
 - Enabling, disabling or removing a proxy doesn't notice that somebody else changed it.
 

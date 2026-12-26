@@ -15,6 +15,7 @@ You are signed in as a made-up administrator. `/dev/ui` shows every component.
 
 - `--seed-demo=true` adds demo data once. Keep `--urls` behind it: as the last argument it ends the app with code 1.
 - `dotnet run` reads environment variables, not `.env`. Only docker compose reads `.env`.
+- `Crawlstone__DevelopmentSignIn=false` switches the made-up administrator off, for the setup and the real sign-in.
 - `tools/qa/serve.sh <port> <database>` runs a second Crawlstone on its own database.
 - `docker compose up -d --build` runs the production image. It needs a filled-in `.env`, see
   [Operations](operations.md).

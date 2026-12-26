@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Crawlstone.Security.Accounts;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -19,11 +20,21 @@ public static class SessionScenarioExtensions
                 .Get(SignInSchemes.Session);
 
             var ticket = TicketFor(fixture.Clock.GetUtcNow(), groups);
+            ticket.Properties.Stamp = StampOf(fixture, ticket.Principal);
             var cookie = $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
 
             scenario.WithRequestHeader("Cookie", cookie);
         }
     }
+
+    // A scenario is set up synchronously
+    private static string StampOf(FixtureBase fixture, ClaimsPrincipal person) =>
+        fixture.Host.Services
+            .GetRequiredService<DashboardAccounts>()
+            .FindOrCreateAsync(person.AccountId, "Test user", cancellationToken: default)
+            .GetAwaiter()
+            .GetResult()
+            .Stamp;
 
     private static AuthenticationTicket TicketFor(DateTimeOffset now, string[] groups)
     {

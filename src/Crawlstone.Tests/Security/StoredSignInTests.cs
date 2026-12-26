@@ -40,7 +40,7 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
         // Assert
         var page = await Host.Scenario(scenario =>
         {
-            scenario.Get.Url(NavEntries.Home);
+            scenario.Get.Url(AnonymousRoutes.SignInProvider);
             scenario.StatusCodeShouldBe(302);
         });
 

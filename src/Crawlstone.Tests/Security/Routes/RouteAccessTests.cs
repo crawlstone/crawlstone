@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Security.Routes;
 using Crawlstone.Tests.Components.ApiKeys.Support;
 using Crawlstone.Tests.Security.Routes.Support;
 using Crawlstone.Tests.Security.Support;
@@ -23,10 +24,17 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
         "GET /files/{token}",
         "GET /health/live",
         "GET /health/ready",
+        "GET /setup",
+        "GET /sign-in",
         "GET /sign-in-failed",
+        "GET /sign-in/code",
+        "GET /sign-in/provider",
         "POST /auth/sign-out",
         "POST /health/live",
-        "POST /health/ready"
+        "POST /health/ready",
+        "POST /setup",
+        "POST /sign-in",
+        "POST /sign-in/code"
     ];
 
     private ApiKeyTestData Key => Data.Of<ApiKeyTestData>();
@@ -172,7 +180,7 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
         response.StatusCode == 401 && response.Headers.Location.Count == 0;
 
     private static bool IsClosedToNobody(HttpResponse response) =>
-        IsUnauthorized(response) || LeadsTo(response, ProductionFixture.AuthorizationEndpoint);
+        IsUnauthorized(response) || LeadsTo(response, AnonymousRoutes.SignIn);
 
     private static bool IsRefused(HttpResponse response) =>
         response.StatusCode == 403 || LeadsTo(response, "/access-denied");

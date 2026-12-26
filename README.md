@@ -16,7 +16,8 @@ beside it.
 - **Search** the web, and scrape what it finds.
 - **Crawl** a site, **map** its addresses, or scrape a **batch** of them, as jobs with webhooks.
 - **Replace Firecrawl** in an app that uses the .NET `firecrawl-sdk`: change the address and the key.
-- **Watch and configure** it in a dashboard, behind a sign-in with any OpenID Connect provider.
+- **Watch and configure** it in a dashboard, behind a local admin account, any OpenID Connect provider,
+  or both, each with an optional second factor.
 
 ## Run it
 

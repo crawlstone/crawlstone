@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs Crawlstone in Development (fake admin) for a QA pass: serve.sh <port> <database>. Stop it by the printed PID.
+# Runs Crawlstone in Development for a QA pass: serve.sh <port> <database>. Stop it by the printed PID.
+# The fake admin is signed in, unless Crawlstone__DevelopmentSignIn=false is set.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 export ASPNETCORE_ENVIRONMENT=Development

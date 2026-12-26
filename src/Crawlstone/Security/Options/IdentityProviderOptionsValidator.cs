@@ -7,7 +7,10 @@ public sealed class IdentityProviderOptionsValidator : AbstractValidator<Identit
 {
     private const string Example = "such as https://auth.example.com/crawlstone/";
 
-    public IdentityProviderOptionsValidator()
+    // Without a provider the local admin signs in alone
+    public IdentityProviderOptionsValidator() => When(options => options.HasProvider, CheckProvider);
+
+    private void CheckProvider()
     {
         RuleFor(options => options.Authority)
             .Custom((authority, context) =>

@@ -1,0 +1,28 @@
+.account-page {
+    max-inline-size: var(--palette-width);
+}
+
+/* Focused by a script, it is no control, so it shows no ring */
+.account-page:focus-visible {
+    outline: none;
+}
+
+.account-note {
+    margin: 0;
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+}
+
+.account-section {
+    padding-block: var(--space-6);
+    border-block-end: var(--border-width) solid var(--border);
+}
+
+.account-section:last-child {
+    border-block-end: none;
+}
+
+.account-section h2 {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-md);
+}

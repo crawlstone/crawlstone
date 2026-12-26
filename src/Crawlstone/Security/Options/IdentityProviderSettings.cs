@@ -43,7 +43,9 @@ public static class IdentityProviderSettings
     public static EditableSection SectionFor(IConfiguration configuration) =>
         new(IdentityProviderOptions.Section, "Sign-in", Settings)
         {
-            Note = $"Wrong values keep everybody out. To get back in, start Crawlstone with {Variable}=true.",
+            Note = "An OpenID Connect provider that signs people in beside the local admin. Without an issuer, a "
+                + "client ID and a secret there is none. If wrong values keep you out, start Crawlstone with "
+                + $"{Variable}=true.",
             IgnoredBy = SignInModes.IgnoresStored(configuration)
                 ? Variable
                 : null

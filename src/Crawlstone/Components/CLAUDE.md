@@ -15,6 +15,7 @@ script in `tools/qa/` against the running app:
 | fields, filters | `typing.js`, `clear.js` |
 | `Form`, validation | `validation.js` |
 | live tables | `live.js`, `jobs-live.js` |
+| setup, sign-in, the account page | `sign-in.js` |
 | a secret shown once, the signing secret | `new-key.js`, `secret-conflict.js` |
 
 A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A component's C#" in the root `CLAUDE.md`.
@@ -75,4 +76,4 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 ## Where the `dotnet-blazor` skills don't fit
 
 Nothing is prerendered. Forms are our `Form` and `FormField`. Never use `async void` for an outside event: hand it to
-`LiveFeed` or `LiveRefresh`. Sign-in is OpenID Connect, and data comes from Marten.
+`LiveFeed` or `LiveRefresh`. Sign-in is ours (`Security/`), without ASP.NET Identity, and data comes from Marten.

@@ -87,8 +87,13 @@
     font-weight: var(--font-medium);
 }
 
+::deep .shell-account-link,
 ::deep .sign-out {
     width: 100%;
+}
+
+::deep .shell-account-link {
+    margin-block-end: var(--space-2);
 }
 
 /* The one scroll container, below the top bar; positioned, so what is placed absolutely inside scrolls with it */

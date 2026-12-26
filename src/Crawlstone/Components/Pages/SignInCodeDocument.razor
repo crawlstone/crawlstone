@@ -1,0 +1,25 @@
+@* The second step of a sign-in *@
+<Document Title="Enter your code"
+          Text="Open your authenticator app and enter its code for Crawlstone. Without the app, enter a recovery code.">
+    <Action>
+        <form class="document-form" method="post" action="@AnonymousRoutes.SignInCode">
+            <AntiforgeryToken />
+            <FormField Label="Code" Error="@Problem">
+                <Input name="@CodeField" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
+                       autofocus />
+            </FormField>
+            <Button Type="ButtonType.Submit">Sign in</Button>
+            <Button Href="@AnonymousRoutes.SignIn" Variant="ButtonVariant.Outline">Start over</Button>
+        </form>
+    </Action>
+</Document>
+
+@code {
+    public const string CodeField = "code";
+
+    /// <summary>
+    /// What was wrong with the last code, <c>null</c> before the first.
+    /// </summary>
+    [Parameter]
+    public string? Problem { get; set; }
+}

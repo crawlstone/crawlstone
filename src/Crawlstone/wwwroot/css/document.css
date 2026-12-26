@@ -20,3 +20,15 @@
     flex-wrap: wrap;
     gap: var(--space-2);
 }
+
+.document-form {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+}
+
+.document-note {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}

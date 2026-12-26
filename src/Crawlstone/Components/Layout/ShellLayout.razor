@@ -1,6 +1,7 @@
 @* The frame of every page: the sidebar, the top bar, and the content, where an error boundary keeps a failing page
    from taking the shell along. *@
 @using Crawlstone.Common.Browser
+@using Crawlstone.Components.Security
 @using Microsoft.AspNetCore.Components.Sections
 @using Microsoft.JSInterop
 @inherits LayoutComponentBase
@@ -82,6 +83,11 @@
                     <AuthorizeView Policy="@SignInPolicies.Dashboard">
                         <p class="shell-user truncate">@context.User.Identity?.Name</p>
                     </AuthorizeView>
+                    <Button Class="shell-account-link" Href="@AccountPage.Route" Variant="ButtonVariant.Ghost"
+                            Size="ButtonSize.Small">
+                        <Icon Name="IconName.ShieldCheck" />
+                        Account
+                    </Button>
                     <SignOutButton />
                 </ChildContent>
             </Popover>

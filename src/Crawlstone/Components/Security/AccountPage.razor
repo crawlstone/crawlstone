@@ -1,0 +1,84 @@
+@* Whoever is signed in: their password, where Crawlstone keeps one, and their second factor. *@
+@page "/account"
+@using System.Security.Claims
+
+<PageHeader Title="Account" />
+
+<div class="account-page" tabindex="-1" @ref="_content">
+    @if (_failed)
+    {
+        <EmptyState Icon="IconName.TriangleExclamationPoint"
+                    Text="Your account couldn't be read. Try again in a moment." role="alert">
+            <Action><Button Variant="ButtonVariant.Outline" OnClick="RetryAsync">Try again</Button></Action>
+        </EmptyState>
+    }
+    else if (_user is null)
+    {
+        <div aria-busy="true">
+            <Skeleton Lines="6" />
+        </div>
+    }
+    else
+    {
+        <p class="account-note">
+            You are signed in as @_user.Identity?.Name@(_user.IsLocalAdmin ? "." : " through your provider.")
+        </p>
+        <section class="account-section" aria-label="Two-factor sign-in">
+            <h2>Two-factor sign-in</h2>
+            <SecondFactorSection User="_user" Account="_account" />
+        </section>
+        @if (_user.IsLocalAdmin)
+        {
+            <section class="account-section" aria-label="Password">
+                <h2>Password</h2>
+                <PasswordSection />
+            </section>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// The address of this page, for the shell's account menu.
+    /// </summary>
+    public const string Route = "/account";
+
+    private ClaimsPrincipal? _user;
+
+    // Null for the fake admin of Development, who has none until the second factor is turned on
+    private DashboardAccount? _account;
+
+    private bool _failed;
+
+    private ElementReference _content;
+
+    [Inject]
+    private DashboardAccounts Accounts { get; set; } = null!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var user = (await Authentication).User;
+            _account = await Accounts.FindAsync(user.AccountId, CancellationToken.None);
+            _user = user;
+            _failed = false;
+        }
+        catch (Exception)
+        {
+            _failed = true;
+        }
+    }
+
+    // The button goes away with the answer, so the focus moves to what holds the content before that
+    private async Task RetryAsync()
+    {
+        await _content.FocusIfRenderedAsync();
+        await LoadAsync();
+    }
+}

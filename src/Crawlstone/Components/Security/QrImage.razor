@@ -1,0 +1,30 @@
+@using Net.Codecrete.QrCodeGenerator
+
+@* Dark on white in both themes, since many scanners don't read an inverted code *@
+<svg class="qr-image" data-theme="light" viewBox="0 0 @_size @_size" role="img" aria-label="@Label" shape-rendering="crispEdges">
+    <rect width="@_size" height="@_size" fill="var(--background)" />
+    <path d="@_path" fill="var(--foreground)" />
+</svg>
+
+@code {
+    // The quiet zone the standard asks for, in modules
+    private const int Border = 4;
+
+    private int _size;
+
+    private string _path = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    protected override void OnParametersSet()
+    {
+        var code = QrCode.EncodeText(Text, QrCode.Ecc.Medium);
+
+        _size = code.Size + 2 * Border;
+        _path = code.ToGraphicsPath(Border);
+    }
+}

@@ -1,0 +1,169 @@
+@* Turns the second factor on, with the recovery codes shown once, or off. Both end every session of the account, so the
+   reload afterwards asks to sign in again. *@
+@using System.Security.Claims
+@using Microsoft.JSInterop
+
+<div class="second-factor">
+    @if (IsOn)
+    {
+        <StatusDot Tone="Tone.Success">On</StatusDot>
+        <p>@RecoveryNote</p>
+        <Button Variant="ButtonVariant.Outline" OnClick="Ask">Turn off</Button>
+    }
+    else
+    {
+        <p>Ask for a code from an authenticator app at every sign-in.</p>
+        <Button Variant="ButtonVariant.Outline" OnClick="Ask">Turn on</Button>
+    }
+</div>
+
+<SecretLock Keeper="Keeper" Asking="_asking && !IsOn" OnLeaving="Cancel" />
+
+@if (IsOn)
+{
+    <Dialog Title="Turn off two-factor sign-in?" Open="_asking" OpenChanged="_ => Cancel()"
+            Description="A sign-in no longer asks for a code. Every session of your account ends, and you sign in again.">
+        <ChildContent>
+            <div class="second-factor-dialog">
+                <Form @ref="_form" Model="_entered" id="turn-off" Class="second-factor-form" OnSubmit="TurnOffAsync"
+                      novalidate>
+                    @CodeField
+                </Form>
+            </div>
+        </ChildContent>
+        <Footer>
+            <Button Variant="ButtonVariant.Outline" OnClick="Cancel">Cancel</Button>
+            <Button Type="ButtonType.Submit" form="turn-off" Variant="ButtonVariant.Destructive">Turn off</Button>
+        </Footer>
+    </Dialog>
+}
+else
+{
+    <SecretDialog Keeper="Keeper" Asking="_asking" OnCancel="Cancel" OnClosed="SignInAgain"
+                  QuestionTitle="Turn on two-factor sign-in"
+                  QuestionDescription="Scan this with an authenticator app, then enter its code. Every session of your account ends, and you sign in again."
+                  Title="Store your recovery codes"
+                  Description="Each one signs you in once without the app. They aren't shown again."
+                  Label="The recovery codes" Noun="list of codes" Hooks="recovery-codes">
+        <Question>
+            <div class="second-factor-dialog">
+                @if (_key is not null)
+                {
+                    <QrImage Text="@_key.AddressFor(UserName)" Label="QR code for the authenticator app" />
+                    <p class="second-factor-key">Can't scan it? Enter this key: <code>@_key.Text</code></p>
+                }
+                <Form @ref="_form" Model="_entered" id="turn-on" Class="second-factor-form" OnSubmit="TurnOnAsync"
+                      novalidate>
+                    @CodeField
+                    @if (User.IsLocalAdmin)
+                    {
+                        <FormField Label="Your password" For="() => _entered.Password">
+                            <Input Type="InputType.Password" @bind-Value="_entered.Password"
+                                   autocomplete="current-password" />
+                        </FormField>
+                    }
+                </Form>
+            </div>
+        </Question>
+        <QuestionActions>
+            <Button Variant="ButtonVariant.Outline" OnClick="Cancel">Cancel</Button>
+            <Button Type="ButtonType.Submit" form="turn-on" Loading="Keeper.IsUnderWay">Turn on</Button>
+        </QuestionActions>
+        <ChildContent>
+            <p>You sign in again afterwards, with a code from the app.</p>
+        </ChildContent>
+    </SecretDialog>
+}
+
+@code {
+    private SecondFactorForm _entered = new();
+
+    private Form? _form;
+
+    // New for every try, and stored only once a code proved that the app has it
+    private AuthenticatorKey? _key;
+
+    private bool _asking;
+
+    private string? _failure;
+
+    [Inject]
+    private DashboardAccounts Accounts { get; set; } = null!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    [Inject]
+    private TimeProvider Time { get; set; } = null!;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public ClaimsPrincipal User { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DashboardAccount? Account { get; set; }
+
+    private SecretKeeper Keeper => field ??= new(JS);
+
+    private bool IsOn => Account?.HasSecondFactor() is true;
+
+    private string UserName => User.Identity?.Name ?? "Unknown";
+
+    private string RecoveryNote =>
+        Account?.RecoveryHashes.Count switch
+        {
+            1 => "One recovery code is left.",
+            0 => "No recovery code is left. Turn it off and on again for new ones.",
+            var count => $"{count} recovery codes are left."
+        };
+
+    private RenderFragment CodeField =>
+        @<text>
+            <FormField Label="Code" For="() => _entered.Code">
+                <Input @bind-Value="_entered.Code" autocomplete="one-time-code" autocapitalize="none"
+                       spellcheck="false" />
+            </FormField>
+            @if (_failure is not null)
+            {
+                <p class="second-factor-failure" role="alert">@_failure</p>
+            }
+        </text>;
+
+    private void Ask()
+    {
+        _failure = null;
+        _entered = new SecondFactorForm();
+        _key = AuthenticatorKey.Create();
+        _asking = true;
+    }
+
+    private void Cancel()
+    {
+        if (!Keeper.IsUnderWay) _asking = false;
+    }
+
+    private async Task TurnOnAsync()
+    {
+        if (!_asking) return;
+
+        _failure = null;
+        var isAnswered = true;
+        var isDone = await TryAsync(async () => isAnswered = await Keeper.MakeAsync(MakeCodesAsync));
+
+        if (isDone && !isAnswered) _failure = "The browser didn't answer, so nothing changed. Try again.";
+        if (Keeper.IsShowing) _asking = false;
+    }
+
+    private Task TurnOffAsync() =>
+        TryAsync(async () =>
+        {
+            if (!_asking) return;
+
+            var outcome = await Accounts.TurnOffAsync(User.AccountId, _entered.Code!, CancellationToken.None);
+
+            if (outcome.Problem is { } problem) Refuse(nameof(SecondFactorForm.Code), problem);
+            else SignInAgain();
+        });
+}

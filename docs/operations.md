@@ -8,12 +8,16 @@ How to run Crawlstone on a server with Dokploy, behind its Traefik. `.env.exampl
 | `postgres` | keys, settings, jobs, logs, files | the volume `postgres-data` |
 | `searxng` | the default search provider | nothing |
 
-You need a linux/amd64 server with 8 GB of memory, a domain that points to it, and admin rights at an OpenID
-Connect provider. Run one `crawlstone` only: limits count per instance.
+You need a linux/amd64 server with 8 GB of memory and a domain that points to it. Run one `crawlstone` only: limits count per instance.
 
 ## First deployment
 
-### 1. The identity provider
+### 1. The sign-in
+
+Without a provider the first visitor creates the one local admin, so open the dashboard right after the first start. Go
+on with step 2 then. For more people, or a sign-in you already have, add an OpenID Connect provider: now in the
+environment, or later in the dashboard under Settings. A Crawlstone that starts with a provider has no local admin until
+you make one with [`reset-admin`](#locked-out).
 
 Any OpenID Connect provider will do that has a discovery document and puts a person's groups into the id token as a
 claim of its own. Register a confidential client with these addresses:
@@ -65,14 +69,13 @@ environment:
 ```bash
 POSTGRES_PASSWORD=<openssl rand -hex 32>
 SEARXNG_SECRET=<openssl rand -hex 32>
-Crawlstone__OpenIdConnect__Authority=<issuer>
-Crawlstone__OpenIdConnect__ClientId=<client id>
-Crawlstone__OpenIdConnect__ClientSecret=<client secret>
 Crawlstone__DataProtection__Certificate__Pkcs12=<the base64 text>
 Crawlstone__DataProtection__Certificate__Password=<password>
 Crawlstone__PublicUrl=https://<domain>
 ```
 
+- With a provider add `Crawlstone__OpenIdConnect__Authority=<issuer>`, `…__ClientId=<client id>` and
+  `…__ClientSecret=<client secret>`.
 - Use passwords of digits and letters. Compose changes values with `$`, spaces or `#`; put such a client secret in
   single quotes.
 - The Postgres password counts when the volume is first created. To change it later, change it in Postgres as well.
@@ -97,10 +100,10 @@ Set `Crawlstone__ForwardedHeaders__KnownNetworks__0=<that range>` and deploy aga
 
 ```bash
 curl https://<domain>/health/ready                                                            # Healthy
-curl -s -o /dev/null -w '%{redirect_url}\n' https://<domain>/ | grep -o 'redirect_uri=[^&]*'   # https%3A, not http%3A
+curl -s -o /dev/null -w '%{redirect_url}\n' https://<domain>/sign-in/provider | grep -o 'redirect_uri=[^&]*'   # with a provider: https%3A, not http%3A
 ```
 
-Sign in, open **API keys** and issue a key. Then try one of each:
+Open `https://<domain>`, create the admin or sign in, and turn on two-factor sign-in under **Account**. Then open **API keys** and issue a key. Try one of each:
 
 ```bash
 key=crawlstone_…
@@ -130,9 +133,19 @@ Copy `.env.example` to `.env`, fill it in and run `docker compose up -d --build`
 Settings are in the environment, and a change needs a deployment. The dashboard edits the sign-in and the language
 model and rotates the webhook secret. What it stores holds at once and wins over the environment.
 
-Crawlstone needs a sign-in in the environment even when the dashboard stores another one. If a stored one locks
-everybody out, set `Crawlstone__IgnoreStoredSignIn=true` and deploy, sign in with the one from the environment, correct
-it in the dashboard, then remove the variable and deploy again.
+### Locked out
+
+- **No password, or no code and no recovery code:** this prints a new password for the local admin, makes one where there
+  is none, and turns two-factor sign-in off for everybody. Restart Crawlstone afterwards if somebody else got in: it
+  closes the tabs they have open.
+
+  ```bash
+  docker exec <crawlstone container> dotnet Crawlstone.dll reset-admin
+  ```
+
+- **A provider stored with wrong values:** sign in as the local admin and correct it. Or set
+  `Crawlstone__IgnoreStoredSignIn=true` and deploy, so that the one from the environment counts, correct it, then remove
+  the variable and deploy again.
 
 A wrong or missing setting stops the start, and the log names it. `Crawlstone:Section:Setting` in the log is
 `Crawlstone__Section__Setting` in the environment.
@@ -228,7 +241,8 @@ openssl pkcs12 -in crawlstone.p12 -nokeys -passin pass:<password> | openssl x509
 ```
 
 **If the old certificate is gone for good,** set `Crawlstone__DataProtection__LostCertificates__0` to that number
-without colons, and leave it set. Everybody signs in again. Lost are the search, model and proxy credentials, running
+without colons, and leave it set. Everybody signs in again, with a recovery code
+where two-factor sign-in is on. Lost are the search, model and proxy credentials, running
 jobs with a webhook or their own headers, and the webhook signing secret. No webhook is sent until you set a new one.
 
 ## Backup and restore
@@ -269,10 +283,10 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 | The container restarts again and again | `docker logs <crawlstone container> 2>&1 \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`: mostly a setting |
 | A blank page after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
 | Sign-in fails, or the provider shows a redirect URI with `http://` | [step 4](#4-traefiks-network) |
-| "No access" after signing in | add the person to the required group, then sign in again. If they are in it, check the groups claim ([step 1](#1-the-identity-provider)) |
+| "No access" after signing in | add the person to the required group, then sign in again. If they are in it, check the groups claim ([step 1](#1-the-sign-in)) |
 | "Sign-in failed" | the log says why. `invalid_client` is the secret; an issuer error is the authority |
 | "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
-| Nobody can sign in after a change of the sign-in | [Settings](#settings) has the way back in |
+| Nobody can sign in, or the password is gone | [Locked out](#locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
 | A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |

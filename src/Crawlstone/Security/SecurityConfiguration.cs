@@ -3,6 +3,7 @@ using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Endpoints;
 using Crawlstone.Security.Handlers;
 using Crawlstone.Security.Options;
@@ -10,11 +11,13 @@ using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Security.ValueObjects;
 using FluentValidation;
+using Marten;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -25,9 +28,12 @@ public static class SecurityConfiguration
     // A sign-in alone reads the groups, so nobody keeps the dashboard longer than this after losing the group
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
 
+    private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(10);
+
     public static WebApplicationBuilder AddSecurity(this WebApplicationBuilder builder)
     {
         builder.AddSignIn();
+        builder.Services.AddAccounts();
         builder.Services.AddSignInPolicies();
         return builder;
     }
@@ -42,7 +48,15 @@ public static class SecurityConfiguration
         return services;
     }
 
-    // The provider's code flow with a session cookie, or the fake admin where SignInModes allows it
+    private static void AddAccounts(this IServiceCollection services)
+    {
+        services.AddSingleton<SignInSteps>();
+        services.AddSingleton<DashboardAccounts>();
+        services.ConfigureMarten(options => options.Schema.For<DashboardAccount>().UseOptimisticConcurrency(true));
+        services.Configure<RateLimiterOptions>(options => options.AddPolicy<string, SignInLimit>(SignInLimit.Policy));
+    }
+
+    // The local admin and the provider's code flow with a session cookie, or the fake admin where SignInModes allows it
     private static void AddSignIn(this WebApplicationBuilder builder)
     {
         var cookies = CookieSecurity.For(builder.Environment);
@@ -83,6 +97,7 @@ public static class SecurityConfiguration
             .AddAuthentication(ConfigureDefaults)
             .AddPolicyScheme(SignInSchemes.Caller, displayName: null, ConfigureCaller)
             .AddCookie(SignInSchemes.Session, options => ConfigureSession(options, cookies))
+            .AddCookie(SignInSchemes.Pending, options => ConfigurePending(options, cookies))
             .AddOpenIdConnect(SignInSchemes.IdentityProvider, ConfigureProtocol)
             .AddPolicyScheme(SignInSchemes.Challenge, displayName: null, ConfigureChallenge);
 
@@ -105,7 +120,33 @@ public static class SecurityConfiguration
             .MapPost(AnonymousRoutes.SignOut, SignOutEndpoint.PostAsync)
             .AllowAnonymous();
 
+        // The fake admin is always signed in, and there is no session to give anybody else
+        var mode = SignInModes.ModeOf(app.Configuration, app.Environment);
+        if (mode is not SignInMode.Development) app.MapSignIn();
+
         return app;
+    }
+
+    // Anonymous, since they are how a person gets a session
+    private static void MapSignIn(this WebApplication app)
+    {
+        var pages = app
+            .MapGroup("")
+            .AllowAnonymous();
+
+        pages.MapGet(AnonymousRoutes.Setup, SetupEndpoint.GetAsync);
+        pages.MapGet(AnonymousRoutes.SignIn, SignInEndpoint.GetAsync);
+        pages.MapGet(AnonymousRoutes.SignInCode, SignInCodeEndpoint.GetAsync);
+        pages.MapGet(AnonymousRoutes.SignInProvider, SignInProviderEndpoint.Get);
+
+        var forms = app
+            .MapGroup("")
+            .AllowAnonymous()
+            .RequireRateLimiting(SignInLimit.Policy);
+
+        forms.MapPost(AnonymousRoutes.Setup, SetupEndpoint.PostAsync);
+        forms.MapPost(AnonymousRoutes.SignIn, SignInEndpoint.PostAsync);
+        forms.MapPost(AnonymousRoutes.SignInCode, SignInCodeEndpoint.PostAsync);
     }
 
     private static void ConfigurePolicies(
@@ -128,7 +169,8 @@ public static class SecurityConfiguration
 
         // Asked anew each time, since the dashboard can change the group and its claim
         bool IsMember(ClaimsPrincipal user) =>
-            user.HasClaim(provider.CurrentValue.GroupsClaim, provider.CurrentValue.RequiredGroup);
+            user.IsLocalAdmin
+            || user.HasClaim(provider.CurrentValue.GroupsClaim, provider.CurrentValue.RequiredGroup);
     }
 
     private static void ConfigureDefaults(AuthenticationOptions options)
@@ -143,6 +185,13 @@ public static class SecurityConfiguration
         options.SlidingExpiration = false;
         options.ExpireTimeSpan = SessionLifetime;
         options.EventsType = typeof(SessionCookieEvents);
+    }
+
+    private static void ConfigurePending(CookieAuthenticationOptions options, CookieSecurity cookies)
+    {
+        cookies.Apply(options.Cookie, "crawlstone-pending", SameSiteMode.Lax);
+        options.SlidingExpiration = false;
+        options.ExpireTimeSpan = PendingLifetime;
     }
 
     // The code flow with PKCE, and claims under their id token names
@@ -170,8 +219,9 @@ public static class SecurityConfiguration
     {
         var settings = IdentityProviderOptions.From(configuration);
 
-        options.Authority = settings.Authority;
-        options.ClientId = settings.ClientId;
+        // The handler looks at every request and refuses to be made without these two
+        options.Authority = settings.HasProvider ? settings.Authority : "https://provider.invalid";
+        options.ClientId = settings.HasProvider ? settings.ClientId : "none";
         options.ClientSecret = settings.ClientSecret;
         options.Scope.Clear();
 
@@ -201,15 +251,11 @@ public static class SecurityConfiguration
             ? AuthenticationSchemes.ApiKey
             : SignInSchemes.Development;
 
-    // A browser asking for a page goes to the provider, a program that shows a key there gets its 401
-    private static string ChallengeSchemeOf(HttpContext context)
-    {
-        if (ApiRoutes.IsApi(context.Request) || HasKey(context.Request)) return AuthenticationSchemes.ApiKey;
-
-        return PageRequests.IsPage(context.Request)
-            ? SignInSchemes.IdentityProvider
+    // A browser asking for a page goes to the sign-in, a program that shows a key there gets its 401
+    private static string ChallengeSchemeOf(HttpContext context) =>
+        ApiRoutes.IsApi(context.Request) || HasKey(context.Request)
+            ? AuthenticationSchemes.ApiKey
             : SignInSchemes.Session;
-    }
 
     private static bool HasKey(HttpRequest request) => ApiKeyHeaders.ReadFrom(request) is not null;
 }

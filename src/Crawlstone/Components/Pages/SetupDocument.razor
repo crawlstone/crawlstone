@@ -1,0 +1,45 @@
+@using Crawlstone.Security.Accounts
+@using Crawlstone.Security.Forms
+
+@* The first page of a new Crawlstone. A plain form post, since only a response can set the session's cookie *@
+<Document Title="Set up Crawlstone" Text="Create the admin account. You add everything else once you are signed in.">
+    <Action>
+        <form class="document-form" method="post" action="@AnonymousRoutes.Setup">
+            <AntiforgeryToken />
+            <FormField Label="Username" Error="@ErrorOf(nameof(SetupForm.Name))">
+                <Input Value="@Name" name="@nameof(SetupForm.Name)" maxlength="@AccountRules.MaxNameLength"
+                       autocomplete="username" autocapitalize="none" spellcheck="false"
+                       autofocus="@(Focused == nameof(SetupForm.Name))" />
+            </FormField>
+            <FormField Label="Password" Error="@ErrorOf(nameof(SetupForm.Password))"
+                       Description="@($"At least {AccountRules.MinPasswordLength} characters.")">
+                <Input Type="InputType.Password" name="@nameof(SetupForm.Password)" autocomplete="new-password"
+                       autofocus="@(Focused == nameof(SetupForm.Password))" />
+            </FormField>
+            <FormField Label="Repeat password" Error="@ErrorOf(nameof(SetupForm.Repeated))">
+                <Input Type="InputType.Password" name="@nameof(SetupForm.Repeated)" autocomplete="new-password"
+                       autofocus="@(Focused == nameof(SetupForm.Repeated))" />
+            </FormField>
+            <Button Type="ButtonType.Submit">Create account</Button>
+        </form>
+    </Action>
+</Document>
+
+@code {
+    [Parameter]
+    public string? Name { get; set; }
+
+    /// <summary>
+    /// What is wrong with the fields of the last try, by their names.
+    /// </summary>
+    [Parameter]
+    public IDictionary<string, string[]> Errors { get; set; } = new Dictionary<string, string[]>();
+
+    // The first wrong field, in the order the validator checks them
+    private string Focused => Errors.Keys.FirstOrDefault() ?? nameof(SetupForm.Name);
+
+    private string? ErrorOf(string field) =>
+        Errors.TryGetValue(field, out var errors)
+            ? errors[0]
+            : null;
+}

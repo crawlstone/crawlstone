@@ -18,12 +18,22 @@ public static class SignInSchemes
     public const string Session = "Crawlstone.Session";
 
     /// <summary>
+    /// The short-lived cookie of somebody who still owes the code of the second factor; it opens nothing.
+    /// </summary>
+    public const string Pending = "Crawlstone.Pending";
+
+    /// <summary>
+    /// The authentication type of the local admin, which no claim of a provider can take on.
+    /// </summary>
+    public const string LocalAdmin = "Crawlstone.LocalAdmin";
+
+    /// <summary>
     /// The provider's authorization code flow with PKCE.
     /// </summary>
     public const string IdentityProvider = "Crawlstone.IdentityProvider";
 
     /// <summary>
-    /// The provider for a page, a 401 for every other request.
+    /// The sign-in page for a page, a 401 for every other request.
     /// </summary>
     public const string Challenge = "Crawlstone.Challenge";
 

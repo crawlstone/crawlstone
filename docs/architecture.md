@@ -70,5 +70,9 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | The dashboard edits few settings | A form, a history and a reload are worth it only for what changes while Crawlstone runs. |
 | Blazilla runs FluentValidation in `Form` | The Engine and the dashboard share their rules. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |
-| Sign-in is OpenID Connect only, no plain OAuth2 | OAuth2 alone has no standard for who signed in or their groups. |
-| A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. |
+| One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |
+| No plain OAuth2 | It has no standard for who signed in or their groups. |
+| The first visitor creates the admin, but never once an account or a provider exists | A deployment that lost its settings must not be up for grabs. |
+| The second factor counts after the password and after the provider | Not every provider asks for one. |
+| Accounts are plain documents in the dashboard, not ASP.NET Identity | One admin and one code need no user store. The Engine knows no users. |
+| A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. A new password or second factor ends it at once. |

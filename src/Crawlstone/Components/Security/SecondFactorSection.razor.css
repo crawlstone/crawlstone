@@ -1,0 +1,31 @@
+.second-factor {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+}
+
+.second-factor p {
+    margin: 0;
+}
+
+.second-factor-dialog {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.second-factor-dialog ::deep .second-factor-form {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.second-factor-key {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.second-factor-dialog ::deep .second-factor-failure {
+    margin: 0;
+    color: var(--destructive);
+}

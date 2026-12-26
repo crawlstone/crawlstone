@@ -1,0 +1,45 @@
+@* The local admin's sign-in, with the way to the provider where there is one *@
+<Document Title="Sign in" Text="Enter the username and password of the admin account.">
+    <Action>
+        <form class="document-form" method="post" action="@AnonymousRoutes.SignIn">
+            <AntiforgeryToken />
+            <input type="hidden" name="@SignInAddress.ReturnUrl" value="@ReturnUrl" />
+            <FormField Label="Username">
+                <Input Value="@Name" name="@NameField" autocomplete="username" autocapitalize="none"
+                       spellcheck="false" autofocus="@(Name is null)" />
+            </FormField>
+            <FormField Label="Password" Error="@(Name is null ? null : "The username or the password is wrong.")">
+                <Input Type="InputType.Password" name="@PasswordField" autocomplete="current-password"
+                       autofocus="@(Name is not null)" />
+            </FormField>
+            <Button Type="ButtonType.Submit">Sign in</Button>
+            @if (HasProvider)
+            {
+                <Button Href="@SignInAddress.ForProvider(ReturnUrl)" Variant="ButtonVariant.Outline">
+                    Sign in with your provider
+                </Button>
+            }
+        </form>
+        <p class="document-note">
+            Forgot it? On the server, <code>dotnet Crawlstone.dll reset-admin</code> sets a new password.
+        </p>
+    </Action>
+</Document>
+
+@code {
+    public const string NameField = "name";
+
+    public const string PasswordField = "password";
+
+    /// <summary>
+    /// The username of the last try, <c>null</c> before the first.
+    /// </summary>
+    [Parameter]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public string ReturnUrl { get; set; } = LocalUrls.Home;
+
+    [Parameter]
+    public bool HasProvider { get; set; }
+}

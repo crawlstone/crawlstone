@@ -1,0 +1,6 @@
+.qr-image {
+    display: block;
+    width: calc(var(--space-16) * 3);
+    height: calc(var(--space-16) * 3);
+    border-radius: var(--radius-sm);
+}

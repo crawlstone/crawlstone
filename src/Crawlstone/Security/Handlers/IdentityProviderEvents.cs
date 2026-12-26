@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Routes;
+using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
@@ -9,16 +11,34 @@ namespace Crawlstone.Security.Handlers;
 /// <summary>
 /// Keeps only the ID token, sends the browser back to this host alone and signs out without an end session too.
 /// </summary>
-public sealed class IdentityProviderEvents(ILogger<IdentityProviderEvents> logger) : OpenIdConnectEvents
+public sealed class IdentityProviderEvents(
+    DashboardAccounts accounts, SignInSteps steps, ILogger<IdentityProviderEvents> logger
+) : OpenIdConnectEvents
 {
-    public override Task TicketReceived(TicketReceivedContext context)
+    public override async Task TicketReceived(TicketReceivedContext context)
     {
         KeepOnlyTheIdToken(context.Properties!);
 
         // A page challenge keeps the requested path as the way back, and `//host/path` would leave this host
         context.ReturnUri = LocalUrls.LocalOrHome(context.ReturnUri);
 
-        return Task.CompletedTask;
+        await AskForCodeAsync(context);
+    }
+
+    // Without a second factor the handler goes on and starts the session itself
+    private async Task AskForCodeAsync(TicketReceivedContext context)
+    {
+        var person = context.Principal!;
+        var properties = context.Properties!;
+        var account = await accounts.FindOrCreateAsync(
+            person.AccountId, person.Identity?.Name ?? "Unknown", context.HttpContext.RequestAborted);
+
+        properties.Stamp = account.Stamp;
+        if (!account.HasSecondFactor()) return;
+
+        var next = await steps.AskForCodeAsync(context.HttpContext, person, properties, context.ReturnUri!);
+        context.Response.Redirect(next);
+        context.HandleResponse();
     }
 
     public override Task RedirectToIdentityProviderForSignOut(RedirectContext context)

@@ -1,6 +1,12 @@
+using System.Security.Claims;
 using Crawlstone.Common.Navigation;
 using Crawlstone.Security.Routes;
+using Crawlstone.Security.SignIn;
 using Crawlstone.Tests.Security.Support;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Tests.Security;
 
@@ -8,7 +14,7 @@ namespace Crawlstone.Tests.Security;
 public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
 {
     [Fact]
-    public async Task Given_Nobody_Signed_In_A_Page_Sends_The_Browser_To_The_Provider()
+    public async Task Given_Nobody_Signed_In_A_Page_Sends_The_Browser_To_The_Sign_In()
     {
         // Act
         var result = await Host.Scenario(scenario =>
@@ -19,7 +25,7 @@ public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
 
         // Assert
         var location = result.Context.Response.Headers.Location.ToString();
-        location.Should().StartWith(ProductionFixture.AuthorizationEndpoint);
+        location.Should().Be(AnonymousRoutes.SignIn);
     }
 
     [Fact]
@@ -83,5 +89,32 @@ public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
 
         // Assert
         result.Context.Response.Headers.SetCookie.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Session_Of_No_Account_It_Has_Ended()
+    {
+        // Arrange
+        var cookies = Host.Services
+            .GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(SignInSchemes.Session);
+        var claims = new[]
+        {
+            new Claim(IdentityClaims.SubjectId, AggregateId.ToString()),
+            new Claim(IdentityClaims.Groups, ProductionFixture.RequiredGroup)
+        };
+        var person = new ClaimsPrincipal(new ClaimsIdentity(claims, "Federation"));
+        var ticket = new AuthenticationTicket(person, SignInSchemes.Session);
+
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(NavEntries.Home);
+            scenario.WithRequestHeader("Cookie", $"{cookies.Cookie.Name}={cookies.TicketDataFormat.Protect(ticket)}");
+            scenario.StatusCodeShouldBe(302);
+        });
+
+        // Assert
+        result.Context.Response.Headers.Location.ToString().Should().Be(AnonymousRoutes.SignIn);
     }
 }

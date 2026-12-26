@@ -37,6 +37,21 @@ public class PolicyRegistrationTests : UnitTestBase
         options.GetPolicy(Policies.Api)!.AuthenticationSchemes.Should().Equal(AuthenticationSchemes.ApiKey);
     }
 
+    [Fact]
+    public async Task Given_The_Local_Admin_The_Dashboard_Opens_Without_A_Group()
+    {
+        // Arrange
+        await using var provider = SignInRegistered(isBefore: true);
+        var authorization = provider.GetRequiredService<IAuthorizationService>();
+        var admin = new ClaimsPrincipal(new ClaimsIdentity([], SignInSchemes.LocalAdmin));
+
+        // Act
+        var result = await authorization.AuthorizeAsync(admin, SignInPolicies.Dashboard);
+
+        // Assert
+        result.Succeeded.Should().BeTrue();
+    }
+
     private static ServiceProvider SignInRegistered(bool isBefore)
     {
         var services = new ServiceCollection();
