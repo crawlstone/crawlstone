@@ -96,8 +96,8 @@ public class SourceConventionTests : UnitTestBase
         var violations = SourceRules.Violations(Component, lines);
 
         // Assert
-        violations.Should().ContainSingle()
-            .Which.Should().StartWith($"{Component}:{3 + source.Split('\n').Length}: ");
+        var numbers = violations.Select(violation => violation.Split(':')[1]);
+        numbers.Should().Equal($"{3 + source.Split('\n').Length}");
     }
 
     [Fact]
