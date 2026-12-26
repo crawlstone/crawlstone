@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace Crawlstone.Engine.Common.Settings;
 
-public static class StoredConfigurationConfiguration
+public static class StoredSettingsConfiguration
 {
     /// <summary>
     /// Adds the stored settings as the last source, so they win over files and the environment.
