@@ -45,22 +45,26 @@ src/Crawlstone.Engine/         the backend, a library
   Features/<Feature>/          a vertical slice: endpoints, messages, events, documents
   Infrastructure/              what features share
 src/Crawlstone/                the one host: the Engine plus the dashboard
-  Features/<Feature>/Pages/    pages
-  Common/                      what the whole dashboard shares
+  Components/<Slice>/          a slice's pages and components, flat
+  Components/Layout/           the shell; Pages/ documents and not-found, Shared/ what pages share
+  <Slice>/                     the rest of a slice's C#
+  Common/<Folder>/             what serves the whole app
   Security/                    sign-in, policies, the routes that need no session
-  Components/Shell/            layout, navigation, theme
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
 tools/qa/                      scripts that check the running app in a browser; each file's head says how
 ```
 
-- **A new feature** has a `<Feature>Registration.cs` with an `Add<Feature>()` that registers its own Marten types and
-  Wolverine rules, and a line in the Engine's `FeatureRegistration.cs`. Copy `Features/Status`.
-- **A new page** is a `@page` component in its feature's `Pages/`, with an entry in `NavEntries.cs` if the sidebar
-  shows it.
+- **The dashboard's folders:** a slice's root holds only its `<Slice>Configuration.cs`; the rest goes into folders by
+  kind (`Options`, `ValueObjects`, `Formats`). No folder name ends in "-ing" or abbreviates ("Auth").
+- **A new feature** of the Engine has a `<Feature>Registration.cs` with an `Add<Feature>()` that registers its own
+  Marten types and Wolverine rules, and a line in the Engine's `FeatureRegistration.cs`. Copy `Features/Status`.
+- **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
+  the sidebar shows it.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to
   `Crawlstone.Ui.Tests` for a design system component, and to `Crawlstone.Tests` for a page, a session or the whole
-  product. Two projects that need the same helper each have their own copy.
+  product. `Crawlstone.Tests` mirrors the dashboard's folders. Two projects that need the same helper each have their
+  own copy.
 
 ## House idioms
 

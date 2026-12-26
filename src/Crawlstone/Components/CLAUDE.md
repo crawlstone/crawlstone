@@ -1,7 +1,7 @@
 # Traps: pages and components
 
-They hold for `Features/*/Pages` too. Convention tests refuse raw press handlers, pointer handlers, direct
-`FocusAsync` calls and hand-kept filters, and name the component to use.
+Convention tests refuse raw press handlers, pointer handlers, direct `FocusAsync` calls and hand-kept filters, and name
+the component to use.
 
 The suite doesn't run the browser scripts, and bUnit has no slow line. After a change to what is named here, run its
 script in `tools/qa/` against the running app:
@@ -46,7 +46,7 @@ script in `tools/qa/` against the running app:
   whoever has moved on.
 - A second Escape closes a dialog the page holds open and raises `OnClosed`. One that must stay checks its `Open` there,
   as `KeyDialogBase` does.
-- A secret shown once goes through `Components/Secrets`, which with `Common/Secrets` holds all its rules.
+- A secret shown once goes through `Components/Shared`, which with `Common/Secrets` holds all its rules.
 
 ## Live data and tables
 

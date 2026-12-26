@@ -1,6 +1,6 @@
 // After a restart Blazor reaches a Crawlstone that doesn't know the tab's session, or has given up before it was back.
 // Then the page starts anew by itself, unless a dialog holds what a reload would lose: a secret that is shown once, which
-// Components/Secrets marks with data-shown-once, or what somebody typed.
+// Components/Shared marks with data-shown-once, or what somebody typed.
 import { whenReady } from "./readiness.js";
 
 const kept = "dialog[open] :is(input, textarea, [data-shown-once])";
