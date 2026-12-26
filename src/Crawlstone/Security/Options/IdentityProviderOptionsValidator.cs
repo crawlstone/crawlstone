@@ -3,37 +3,43 @@ using FluentValidation;
 namespace Crawlstone.Security.Options;
 
 // A provider that can't work would answer every request with a 500, so it stops the start instead
-public sealed class AuthentikOptionsValidator : AbstractValidator<AuthentikOptions>
+public sealed class IdentityProviderOptionsValidator : AbstractValidator<IdentityProviderOptions>
 {
-    private const string Example = "such as https://auth.example.com/application/o/crawlstone/";
+    private const string Example = "such as https://auth.example.com/crawlstone/";
 
-    public AuthentikOptionsValidator()
+    public IdentityProviderOptionsValidator()
     {
         RuleFor(options => options.Authority)
             .Custom((authority, context) =>
             {
                 if (ProblemOf(authority) is { } problem)
-                    context.AddFailure($"{KeyOf(nameof(AuthentikOptions.Authority))} {problem}");
+                    context.AddFailure($"{KeyOf(nameof(IdentityProviderOptions.Authority))} {problem}");
             });
 
         RuleFor(options => options.ClientId)
             .NotEmpty()
-            .WithMessage($"{KeyOf(nameof(AuthentikOptions.ClientId))} is not set: enter the provider's client id");
+            .WithMessage(
+                $"{KeyOf(nameof(IdentityProviderOptions.ClientId))} is not set: enter the provider's client id");
 
         RuleFor(options => options.ClientSecret)
             .NotEmpty()
             .WithMessage(
-                $"{KeyOf(nameof(AuthentikOptions.ClientSecret))} is not set: enter the provider's client secret");
+                $"{KeyOf(nameof(IdentityProviderOptions.ClientSecret))} is not set: enter the client secret");
 
         RuleFor(options => options.RequiredGroup)
             .NotEmpty()
             .WithMessage(
-                $"{KeyOf(nameof(AuthentikOptions.RequiredGroup))} is not set: name the group that may sign in");
+                $"{KeyOf(nameof(IdentityProviderOptions.RequiredGroup))} is not set: name the group that may sign in");
+
+        RuleFor(options => options.GroupsClaim)
+            .NotEmpty()
+            .WithMessage(
+                $"{KeyOf(nameof(IdentityProviderOptions.GroupsClaim))} is not set: name the claim with the groups");
 
         RuleFor(options => options.Scope)
             .Must(scope => scope.Split(' ').Contains("openid"))
             .WithMessage(
-                $"{KeyOf(nameof(AuthentikOptions.Scope))} must contain openid, such as `openid profile email`");
+                $"{KeyOf(nameof(IdentityProviderOptions.Scope))} must contain openid, such as `openid profile email`");
     }
 
     private static string? ProblemOf(string authority)
@@ -51,5 +57,5 @@ public sealed class AuthentikOptionsValidator : AbstractValidator<AuthentikOptio
             : null;
     }
 
-    private static string KeyOf(string name) => $"{AuthentikOptions.Section}:{name}";
+    private static string KeyOf(string name) => $"{IdentityProviderOptions.Section}:{name}";
 }

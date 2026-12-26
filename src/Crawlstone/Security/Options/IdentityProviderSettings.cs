@@ -4,29 +4,33 @@ using Crawlstone.Security.SignIn;
 namespace Crawlstone.Security.Options;
 
 /// <summary>The sign-in as the dashboard's settings show it.</summary>
-public static class AuthentikSettings
+public static class IdentityProviderSettings
 {
     private static readonly EditableSetting[] Settings =
     [
         new(
-            Name: nameof(AuthentikOptions.Authority),
+            Name: nameof(IdentityProviderOptions.Authority),
             Label: "Issuer",
-            Help: "The issuer URL of the provider, such as https://auth.example.com/application/o/crawlstone/."),
+            Help: "The issuer URL of the provider, such as https://auth.example.com/crawlstone/."),
         new(
-            Name: nameof(AuthentikOptions.ClientId),
+            Name: nameof(IdentityProviderOptions.ClientId),
             Label: "Client ID",
             Help: "The ID the provider gave Crawlstone."),
         new(
-            Name: nameof(AuthentikOptions.ClientSecret),
+            Name: nameof(IdentityProviderOptions.ClientSecret),
             Label: "Client secret",
             Help: "The secret that belongs to the client ID.",
             IsSecret: true),
         new(
-            Name: nameof(AuthentikOptions.RequiredGroup),
+            Name: nameof(IdentityProviderOptions.RequiredGroup),
             Label: "Required group",
             Help: "Only its members may open the dashboard. This holds at once, also for you."),
         new(
-            Name: nameof(AuthentikOptions.Scope),
+            Name: nameof(IdentityProviderOptions.GroupsClaim),
+            Label: "Groups claim",
+            Help: "The ID token claim with the groups, such as groups or roles. This holds at once, also for you."),
+        new(
+            Name: nameof(IdentityProviderOptions.Scope),
             Label: "Scopes",
             Help: "Separated by spaces. One of them must bring the groups into the ID token.")
     ];
@@ -35,7 +39,7 @@ public static class AuthentikSettings
     private static readonly string Variable = SignInModes.IgnoreStoredSwitch.Replace(":", "__");
 
     public static EditableSection SectionFor(IConfiguration configuration) =>
-        new(AuthentikOptions.Section, "Sign-in", Settings)
+        new(IdentityProviderOptions.Section, "Sign-in", Settings)
         {
             Note = $"Wrong values keep everybody out. To get back in, start Crawlstone with {Variable}=true.",
             IgnoredBy = SignInModes.IgnoresStored(configuration)

@@ -12,7 +12,7 @@ public class AccessDeniedDocumentTests : ComponentTestBase
     {
         // Arrange
         const string group = "crawlstone-operators";
-        Services.Configure<AuthentikOptions>(authentik => authentik.RequiredGroup = group);
+        Services.Configure<IdentityProviderOptions>(provider => provider.RequiredGroup = group);
         Services.AddAntiforgery();
 
         // Act
@@ -20,6 +20,6 @@ public class AccessDeniedDocumentTests : ComponentTestBase
             new DefaultHttpContext()));
 
         // Assert
-        cut.Find(".document-text").TextContent.Should().Contain($"Authentik group {group}.");
+        cut.Find(".document-text").TextContent.Should().Contain($"the group {group}.");
     }
 }

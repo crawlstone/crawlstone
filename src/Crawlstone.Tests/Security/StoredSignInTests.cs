@@ -32,9 +32,9 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
         // Act
         var result = await SaveAsync(new Dictionary<string, string?>
         {
-            [nameof(AuthentikOptions.Authority)] = "https://other.example/crawlstone",
-            [nameof(AuthentikOptions.ClientId)] = "other-client",
-            [nameof(AuthentikOptions.ClientSecret)] = "other-secret"
+            [nameof(IdentityProviderOptions.Authority)] = "https://other.example/crawlstone",
+            [nameof(IdentityProviderOptions.ClientId)] = "other-client",
+            [nameof(IdentityProviderOptions.ClientSecret)] = "other-secret"
         });
 
         // Assert
@@ -57,7 +57,7 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
         // Act
         await SaveAsync(new Dictionary<string, string?>
         {
-            [nameof(AuthentikOptions.RequiredGroup)] = "operators"
+            [nameof(IdentityProviderOptions.RequiredGroup)] = "operators"
         });
 
         // Assert
@@ -78,12 +78,32 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
     }
 
     [Fact]
+    public async Task Given_A_New_Groups_Claim_A_Session_Counts_By_It_At_Once()
+    {
+        // Act
+        await SaveAsync(new Dictionary<string, string?>
+        {
+            [nameof(IdentityProviderOptions.GroupsClaim)] = IdentityClaims.Name,
+            [nameof(IdentityProviderOptions.RequiredGroup)] = "Test user"
+        });
+
+        // Assert
+        var member = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(NavEntries.Home);
+            scenario.SignedInWith(Fixture);
+        });
+
+        member.Context.Response.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
     public async Task Given_A_Provider_That_Can_Not_Work_Nothing_Changes()
     {
         // Act
         var result = await SaveAsync(new Dictionary<string, string?>
         {
-            [nameof(AuthentikOptions.Authority)] = ""
+            [nameof(IdentityProviderOptions.Authority)] = ""
         });
 
         // Assert
@@ -100,7 +120,7 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
         // Arrange
         await SaveAsync(new Dictionary<string, string?>
         {
-            [nameof(AuthentikOptions.Authority)] = "https://wrong.example/crawlstone"
+            [nameof(IdentityProviderOptions.Authority)] = "https://wrong.example/crawlstone"
         });
 
         // Act
@@ -117,7 +137,7 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
 
     private async Task<SaveResult> SaveAsync(Dictionary<string, string?> values)
     {
-        var section = Editor.Sections.Single(section => section.Key == AuthentikOptions.Section);
+        var section = Editor.Sections.Single(section => section.Key == IdentityProviderOptions.Section);
         var state = await Editor.ReadAsync(section, Ct);
 
         return await Editor.SaveAsync(section, values, state.Revision, Administrator, Ct);
@@ -126,7 +146,7 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
     // The other tests of the collection sign in with the configured provider
     public async ValueTask DisposeAsync()
     {
-        var section = Editor.Sections.Single(section => section.Key == AuthentikOptions.Section);
+        var section = Editor.Sections.Single(section => section.Key == IdentityProviderOptions.Section);
         await SaveAsync(section.Settings.ToDictionary(setting => setting.Name, _ => (string?)null));
     }
 }

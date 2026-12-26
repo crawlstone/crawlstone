@@ -9,6 +9,6 @@ public static class IdentityClaims
 
     public const string Name = "name";
 
-    // One claim per group; Authentik puts them into the profile scope
+    // One claim per group; the default of IdentityProviderOptions.GroupsClaim
     public const string Groups = "groups";
 }

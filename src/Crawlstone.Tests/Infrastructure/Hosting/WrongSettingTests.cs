@@ -18,15 +18,18 @@ public class WrongSettingTests : UnitTestBase
     [InlineData("Crawlstone:Shutdown:GracePeriod", "01:00:00", "00:10:00")]
     [InlineData("Crawlstone:Shutdown:GracePeriod", "00:00:31", "CRAWLSTONE_STOP_SECONDS")]
     [InlineData("Crawlstone:Shutdown:KilledAfterSeconds", "45s", "CRAWLSTONE_STOP_SECONDS")]
-    [InlineData("Crawlstone:Authentik:Authority", "", "https://")]
-    [InlineData("Crawlstone:Authentik:Authority", "http://auth.example.test/application/o/crawlstone/", "https://")]
-    [InlineData("Crawlstone:Authentik:Authority", "auth.example.test", "https://")]
+    [InlineData("Crawlstone:OpenIdConnect:Authority", "", "https://")]
+    [InlineData("Crawlstone:OpenIdConnect:Authority", "http://auth.example.test/application/o/crawlstone/", "https://")]
+    [InlineData("Crawlstone:OpenIdConnect:Authority", "auth.example.test", "https://")]
     [InlineData(
-        "Crawlstone:Authentik:Authority", "https://auth.example.test/.well-known/openid-configuration", ".well-known")]
-    [InlineData("Crawlstone:Authentik:ClientId", "", "is not set")]
-    [InlineData("Crawlstone:Authentik:ClientSecret", "", "is not set")]
-    [InlineData("Crawlstone:Authentik:RequiredGroup", " ", "is not set")]
-    [InlineData("Crawlstone:Authentik:Scope", "profile email", "openid")]
+        "Crawlstone:OpenIdConnect:Authority",
+        "https://auth.example.test/.well-known/openid-configuration",
+        ".well-known")]
+    [InlineData("Crawlstone:OpenIdConnect:ClientId", "", "is not set")]
+    [InlineData("Crawlstone:OpenIdConnect:ClientSecret", "", "is not set")]
+    [InlineData("Crawlstone:OpenIdConnect:RequiredGroup", " ", "is not set")]
+    [InlineData("Crawlstone:OpenIdConnect:GroupsClaim", " ", "is not set")]
+    [InlineData("Crawlstone:OpenIdConnect:Scope", "profile email", "openid")]
     [InlineData("Crawlstone:DevelopmentSignIn", "true", "outside Development")]
     [InlineData("Crawlstone:DevelopmentSignIn", "yes", "true or false")]
     [InlineData("Crawlstone:DataProtection:Certificate:Pkcs12", "", "is not set")]
@@ -81,9 +84,9 @@ public class WrongSettingTests : UnitTestBase
     {
         builder.UseEnvironment(Environments.Production);
         builder.UseSetting("ConnectionStrings:Crawlstone", "Host=database.invalid");
-        builder.UseSetting("Crawlstone:Authentik:Authority", "https://identity.example/crawlstone");
-        builder.UseSetting("Crawlstone:Authentik:ClientId", "crawlstone");
-        builder.UseSetting("Crawlstone:Authentik:ClientSecret", "test-client-secret");
+        builder.UseSetting("Crawlstone:OpenIdConnect:Authority", "https://identity.example/crawlstone");
+        builder.UseSetting("Crawlstone:OpenIdConnect:ClientId", "crawlstone");
+        builder.UseSetting("Crawlstone:OpenIdConnect:ClientSecret", "test-client-secret");
         builder.UseSetting("Crawlstone:DataProtection:Certificate:Pkcs12", TestCertificates.CreatePkcs12());
         builder.UseSetting("Crawlstone:DataProtection:Certificate:Password", TestCertificates.Password);
         builder.UseSetting("Crawlstone:Shutdown:KilledAfterSeconds", "45");

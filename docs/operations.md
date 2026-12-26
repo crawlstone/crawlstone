@@ -8,12 +8,27 @@ How to run Crawlstone on a server with Dokploy, behind its Traefik. `.env.exampl
 | `postgres` | keys, settings, jobs, logs, files | the volume `postgres-data` |
 | `searxng` | the default search provider | nothing |
 
-You need a linux/amd64 server with 8 GB of memory, a domain that points to it, and admin rights in Authentik. Run one
-`crawlstone` only: limits count per instance.
+You need a linux/amd64 server with 8 GB of memory, a domain that points to it, and admin rights at an OpenID
+Connect provider. Run one `crawlstone` only: limits count per instance.
 
 ## First deployment
 
-### 1. Authentik
+### 1. The identity provider
+
+Any OpenID Connect provider will do that has a discovery document and puts a person's groups into the id token as a
+claim of its own. Register a confidential client with these addresses:
+
+- Redirect URI: `https://<domain>/signin-oidc`
+- Redirect URI after a sign-out: `https://<domain>/signout-callback-oidc`
+
+The `issuer` in the provider's discovery document, copied exactly, is the authority of step 3.
+
+If the provider sends the groups only for a scope of their own, add it to `Crawlstone__OpenIdConnect__Scope`. If the
+claim isn't called `groups`, set `Crawlstone__OpenIdConnect__GroupsClaim`. If the group isn't sent as
+`crawlstone-admins`, set `Crawlstone__OpenIdConnect__RequiredGroup` to exactly what the token holds, such as an id or a
+path.
+
+With Authentik, for example:
 
 1. Create the group `crawlstone-admins` and add people **directly**. Authentik doesn't report groups of groups.
 2. Create an application with the slug `crawlstone` and an OAuth2/OpenID provider, client type Confidential:
@@ -21,13 +36,11 @@ You need a linux/amd64 server with 8 GB of memory, a domain that points to it, a
    - Redirect URI, type Post Logout: `https://<domain>/signout-callback-oidc`
    - Invalidation flow: `default-invalidation-flow`. With the other default, whoever signs out is signed in again at
      the next click.
-3. Copy the client ID and secret.
+3. Copy the client ID and secret. This prints the issuer:
 
 ```bash
 curl -s https://<authentik>/application/o/crawlstone/.well-known/openid-configuration | head -c 100
 ```
-
-The `issuer` it prints, trailing slash included, is the authority of step 3.
 
 ### 2. The certificate
 
@@ -52,9 +65,9 @@ environment:
 ```bash
 POSTGRES_PASSWORD=<openssl rand -hex 32>
 SEARXNG_SECRET=<openssl rand -hex 32>
-Crawlstone__Authentik__Authority=https://<authentik>/application/o/crawlstone/
-Crawlstone__Authentik__ClientId=<client id>
-Crawlstone__Authentik__ClientSecret=<client secret>
+Crawlstone__OpenIdConnect__Authority=<issuer>
+Crawlstone__OpenIdConnect__ClientId=<client id>
+Crawlstone__OpenIdConnect__ClientSecret=<client secret>
 Crawlstone__DataProtection__Certificate__Pkcs12=<the base64 text>
 Crawlstone__DataProtection__Certificate__Password=<password>
 Crawlstone__PublicUrl=https://<domain>
@@ -255,8 +268,8 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 |---|---|
 | The container restarts again and again | `docker logs <crawlstone container> 2>&1 \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`: mostly a setting |
 | A blank page after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
-| Sign-in fails, or Authentik shows a redirect URI with `http://` | [step 4](#4-traefiks-network) |
-| "No access" after signing in | add the person to `crawlstone-admins`, then sign in again |
+| Sign-in fails, or the provider shows a redirect URI with `http://` | [step 4](#4-traefiks-network) |
+| "No access" after signing in | add the person to the required group, then sign in again. If they are in it, check the groups claim ([step 1](#1-the-identity-provider)) |
 | "Sign-in failed" | the log says why. `invalid_client` is the secret; an issuer error is the authority |
 | "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
 | Nobody can sign in after a change of the sign-in | [Settings](#settings) has the way back in |

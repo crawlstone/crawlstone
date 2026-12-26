@@ -69,4 +69,5 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
 | The dashboard edits few settings | A form, a history and a reload are worth it only for what changes while Crawlstone runs. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |
+| Sign-in is OpenID Connect only, no plain OAuth2 | OAuth2 alone has no standard for who signed in or their groups. |
 | A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. |

@@ -4,7 +4,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
-- **Provide:** the Authentik application, the Data Protection certificate, a server and domain
+- **Provide:** an application at the OpenID Connect provider, the Data Protection certificate, a server and domain
   ([Operations](operations.md)).
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
   `summary`), a key for Brave or Serper (SearXNG's engines block some servers).

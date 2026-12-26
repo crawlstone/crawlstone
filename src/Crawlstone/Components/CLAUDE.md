@@ -72,4 +72,4 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 ## Where the `dotnet-blazor` skills don't fit
 
 Nothing is prerendered. Forms are our `Form` and `FormField`. Never use `async void` for an outside event: hand it to
-`LiveFeed` or `LiveRefresh`. Sign-in is Authentik, and data comes from Marten.
+`LiveFeed` or `LiveRefresh`. Sign-in is OpenID Connect, and data comes from Marten.

@@ -37,12 +37,12 @@ public static class SecurityConfiguration
     {
         services
             .AddOptions<AuthorizationOptions>()
-            .PostConfigure<IOptionsMonitor<AuthentikOptions>>(ConfigurePolicies);
+            .PostConfigure<IOptionsMonitor<IdentityProviderOptions>>(ConfigurePolicies);
 
         return services;
     }
 
-    // Authentik's code flow with a session cookie, or the fake admin where SignInModes allows it
+    // The provider's code flow with a session cookie, or the fake admin where SignInModes allows it
     private static void AddSignIn(this WebApplicationBuilder builder)
     {
         var cookies = CookieSecurity.For(builder.Environment);
@@ -55,18 +55,19 @@ public static class SecurityConfiguration
         {
             // Unchecked: the fake admin needs no provider, only the group
             builder.Services
-                .AddOptions<AuthentikOptions>()
-                .BindConfiguration(AuthentikOptions.Section);
+                .AddOptions<IdentityProviderOptions>()
+                .BindConfiguration(IdentityProviderOptions.Section);
 
             builder.Services.AddDevelopmentSignIn();
             return;
         }
 
-        builder.Services.AddSingleton<IValidator<AuthentikOptions>, AuthentikOptionsValidator>();
-        builder.Services.AddOptionsWithFluentValidation<AuthentikOptions>(AuthentikOptions.Section);
-        builder.Services.AddEditableSection<AuthentikOptions>(AuthentikSettings.SectionFor(builder.Configuration));
+        builder.Services.AddSingleton<IValidator<IdentityProviderOptions>, IdentityProviderOptionsValidator>();
+        builder.Services.AddOptionsWithFluentValidation<IdentityProviderOptions>(IdentityProviderOptions.Section);
+        builder.Services.AddEditableSection<IdentityProviderOptions>(
+            IdentityProviderSettings.SectionFor(builder.Configuration));
 
-        builder.Services.AddAuthentikSignIn(cookies);
+        builder.Services.AddProviderSignIn(cookies);
     }
 
     private static void AddDevelopmentSignIn(this IServiceCollection services) =>
@@ -76,7 +77,7 @@ public static class SecurityConfiguration
             .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(
                 SignInSchemes.Development, configureOptions: null);
 
-    private static void AddAuthentikSignIn(this IServiceCollection services, CookieSecurity cookies)
+    private static void AddProviderSignIn(this IServiceCollection services, CookieSecurity cookies)
     {
         services
             .AddAuthentication(ConfigureDefaults)
@@ -107,7 +108,8 @@ public static class SecurityConfiguration
         return app;
     }
 
-    private static void ConfigurePolicies(AuthorizationOptions options, IOptionsMonitor<AuthentikOptions> authentik)
+    private static void ConfigurePolicies(
+        AuthorizationOptions options, IOptionsMonitor<IdentityProviderOptions> provider)
     {
         var dashboard = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
@@ -124,9 +126,9 @@ public static class SecurityConfiguration
         options.DefaultPolicy = either;
         options.FallbackPolicy = either;
 
-        // Asked anew each time, since the dashboard can change the group
+        // Asked anew each time, since the dashboard can change the group and its claim
         bool IsMember(ClaimsPrincipal user) =>
-            user.HasClaim(IdentityClaims.Groups, authentik.CurrentValue.RequiredGroup);
+            user.HasClaim(provider.CurrentValue.GroupsClaim, provider.CurrentValue.RequiredGroup);
     }
 
     private static void ConfigureDefaults(AuthenticationOptions options)
@@ -163,10 +165,10 @@ public static class SecurityConfiguration
         options.RemoteSignOutPath = PathString.Empty;
     }
 
-    // Not from the monitor of `AuthentikOptions`, which may reload after these and still hold the old provider
+    // Not from the monitor of `IdentityProviderOptions`, which may reload after these and still hold the old provider
     private static void ConfigureProvider(OpenIdConnectOptions options, IConfiguration configuration)
     {
-        var settings = AuthentikOptions.From(configuration);
+        var settings = IdentityProviderOptions.From(configuration);
 
         options.Authority = settings.Authority;
         options.ClientId = settings.ClientId;
@@ -199,7 +201,7 @@ public static class SecurityConfiguration
             ? AuthenticationSchemes.ApiKey
             : SignInSchemes.Development;
 
-    // A browser asking for a page goes to Authentik, a program that shows a key there gets its 401
+    // A browser asking for a page goes to the provider, a program that shows a key there gets its 401
     private static string ChallengeSchemeOf(HttpContext context)
     {
         if (ApiRoutes.IsApi(context.Request) || HasKey(context.Request)) return AuthenticationSchemes.ApiKey;

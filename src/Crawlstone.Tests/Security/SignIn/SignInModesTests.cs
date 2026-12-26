@@ -9,12 +9,14 @@ namespace Crawlstone.Tests.Security.SignIn;
 
 public class SignInModesTests : UnitTestBase
 {
-    private const string AuthoritySetting = $"{AuthentikOptions.Section}:{nameof(AuthentikOptions.Authority)}";
+    private const string AuthoritySetting =
+        $"{IdentityProviderOptions.Section}:{nameof(IdentityProviderOptions.Authority)}";
 
-    private const string GroupSetting = $"{AuthentikOptions.Section}:{nameof(AuthentikOptions.RequiredGroup)}";
+    private const string GroupSetting =
+        $"{IdentityProviderOptions.Section}:{nameof(IdentityProviderOptions.RequiredGroup)}";
 
     [Fact]
-    public void Given_Development_With_The_Switch_On_And_No_Authentik_The_Fake_Admin_Signs_In()
+    public void Given_Development_With_The_Switch_On_And_No_Provider_The_Fake_Admin_Signs_In()
     {
         // Arrange
         var configuration = ConfigurationOf((SignInModes.DevelopmentSwitch, "true"), (GroupSetting, "admins"));
@@ -27,7 +29,7 @@ public class SignInModesTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_Development_With_Authentik_Settings_Authentik_Signs_In_Despite_The_Switch()
+    public void Given_Development_With_Provider_Settings_The_Provider_Signs_In_Despite_The_Switch()
     {
         // Arrange
         var configuration = ConfigurationOf(
@@ -38,13 +40,13 @@ public class SignInModesTests : UnitTestBase
         var mode = SignInModes.ModeOf(configuration, EnvironmentOf(Environments.Development));
 
         // Assert
-        mode.Should().Be(SignInMode.Authentik);
+        mode.Should().Be(SignInMode.IdentityProvider);
     }
 
     [Theory]
     [InlineData("Development")]
     [InlineData("Production")]
-    public void Given_The_Switch_Off_Authentik_Signs_In(string environment)
+    public void Given_The_Switch_Off_The_Provider_Signs_In(string environment)
     {
         // Arrange
         var configuration = ConfigurationOf();
@@ -53,7 +55,7 @@ public class SignInModesTests : UnitTestBase
         var mode = SignInModes.ModeOf(configuration, EnvironmentOf(environment));
 
         // Assert
-        mode.Should().Be(SignInMode.Authentik);
+        mode.Should().Be(SignInMode.IdentityProvider);
     }
 
     [Theory]

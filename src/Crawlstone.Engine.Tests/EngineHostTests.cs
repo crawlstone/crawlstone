@@ -29,7 +29,7 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
 
         // Assert
         schemes.Select(scheme => scheme.Name).Should().Equal(AuthenticationSchemes.ApiKey);
-        configuration.GetSection("Crawlstone:Authentik").Exists().Should().BeFalse();
+        configuration.GetSection("Crawlstone:OpenIdConnect").Exists().Should().BeFalse();
     }
 
     [Fact]

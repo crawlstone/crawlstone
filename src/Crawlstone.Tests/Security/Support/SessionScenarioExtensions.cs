@@ -11,7 +11,7 @@ public static class SessionScenarioExtensions
 {
     extension(Scenario scenario)
     {
-        // Sends the cookie a sign-in at Authentik with these groups would have left
+        // Sends the cookie a sign-in at the provider with these groups would have left
         public void SignedInWith(FixtureBase fixture, params string[] groups)
         {
             var options = fixture.Host.Services

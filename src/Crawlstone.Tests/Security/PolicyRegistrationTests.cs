@@ -41,7 +41,7 @@ public class PolicyRegistrationTests : UnitTestBase
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.Configure<AuthentikOptions>(authentik => authentik.RequiredGroup = Group);
+        services.Configure<IdentityProviderOptions>(provider => provider.RequiredGroup = Group);
 
         if (isBefore) services.AddSignInPolicies();
         services.AddCrawlstoneAuthorization();

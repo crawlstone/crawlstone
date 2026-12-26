@@ -8,7 +8,7 @@ namespace Crawlstone.Tests.Security;
 public class DashboardAccessTests(ProductionFixture fixture) : TestBase(fixture)
 {
     [Fact]
-    public async Task Given_Nobody_Signed_In_A_Page_Sends_The_Browser_To_Authentik()
+    public async Task Given_Nobody_Signed_In_A_Page_Sends_The_Browser_To_The_Provider()
     {
         // Act
         var result = await Host.Scenario(scenario =>

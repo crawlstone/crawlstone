@@ -3,7 +3,7 @@ using Crawlstone.Security.ValueObjects;
 
 namespace Crawlstone.Security.SignIn;
 
-// Decides who signs people in: the fake admin only in Development, with its switch on and no Authentik settings
+// Decides who signs people in: the fake admin only in Development, with its switch on and no provider settings
 public static class SignInModes
 {
     public const string DevelopmentSwitch = "Crawlstone:DevelopmentSignIn";
@@ -12,14 +12,14 @@ public static class SignInModes
 
     public static SignInMode ModeOf(IConfiguration configuration, IHostEnvironment environment)
     {
-        if (!IsOn(configuration, DevelopmentSwitch)) return SignInMode.Authentik;
+        if (!IsOn(configuration, DevelopmentSwitch)) return SignInMode.IdentityProvider;
 
         // Refusing to start beats ignoring the switch: whoever set it believes the dashboard is open
         if (!environment.IsDevelopment())
             throw new InvalidOperationException($"{DevelopmentSwitch} is on outside Development; remove the setting");
 
         return HasProvider(configuration)
-            ? SignInMode.Authentik
+            ? SignInMode.IdentityProvider
             : SignInMode.Development;
     }
 
@@ -36,5 +36,6 @@ public static class SignInModes
             : throw new InvalidOperationException($"{key} is `{text}`. Write true or false");
     }
 
-    private static bool HasProvider(IConfiguration configuration) => AuthentikOptions.From(configuration).HasProvider;
+    private static bool HasProvider(IConfiguration configuration) =>
+        IdentityProviderOptions.From(configuration).HasProvider;
 }

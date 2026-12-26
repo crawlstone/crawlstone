@@ -14,7 +14,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Crawlstone.Tests.Security.Support;
 
-// The host as production runs it: Authentik's sign-in and an encrypted key ring, with nobody signed in
+// The host as production runs it: the provider's sign-in and an encrypted key ring, with nobody signed in
 public sealed class ProductionFixture(PostgresServer server) : FixtureBase(server)
 {
     public const string RequiredGroup = "crawlstone-testers";
@@ -36,10 +36,10 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
     protected override void Configure(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environments.Production);
-        builder.UseSetting(SettingOf(nameof(AuthentikOptions.Authority)), "https://identity.example/crawlstone");
-        builder.UseSetting(SettingOf(nameof(AuthentikOptions.ClientId)), "crawlstone");
-        builder.UseSetting(SettingOf(nameof(AuthentikOptions.ClientSecret)), "test-client-secret");
-        builder.UseSetting(SettingOf(nameof(AuthentikOptions.RequiredGroup)), RequiredGroup);
+        builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.Authority)), "https://identity.example/crawlstone");
+        builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientId)), "crawlstone");
+        builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientSecret)), "test-client-secret");
+        builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.RequiredGroup)), RequiredGroup);
         builder.UseSetting($"{Certificate}:{nameof(KeyCertificate.Pkcs12)}", _pkcs12);
         builder.UseSetting($"{Certificate}:{nameof(KeyCertificate.Password)}", TestCertificates.Password);
 
@@ -64,7 +64,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
         });
     }
 
-    private static string SettingOf(string name) => $"{AuthentikOptions.Section}:{name}";
+    private static string SettingOf(string name) => $"{IdentityProviderOptions.Section}:{name}";
 
     private static void DescribeProvider(OpenIdConnectOptions options) =>
         options.Configuration = new OpenIdConnectConfiguration

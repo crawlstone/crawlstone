@@ -8,13 +8,13 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Security.Handlers;
 
-// Signs every request in as a fake admin, so the dashboard runs without Authentik on a developer's machine
+// Signs every request in as a fake admin, so the dashboard runs without a provider on a developer's machine
 public sealed class DevelopmentSignInHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory loggers,
     UrlEncoder encoder,
     IHostEnvironment environment,
-    IOptions<AuthentikOptions> authentik
+    IOptions<IdentityProviderOptions> provider
 ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, loggers, encoder)
 {
     public const string AdminName = "Development admin";
@@ -34,7 +34,7 @@ public sealed class DevelopmentSignInHandler(
         [
             new(IdentityClaims.SubjectId, "development-admin"),
             new(IdentityClaims.Name, AdminName),
-            new(IdentityClaims.Groups, authentik.Value.RequiredGroup)
+            new(provider.Value.GroupsClaim, provider.Value.RequiredGroup)
         ];
 
         var identity = new ClaimsIdentity(claims, Scheme.Name, IdentityClaims.Name, roleType: null);

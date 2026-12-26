@@ -29,7 +29,7 @@ public sealed class IdentityProviderEvents(ILogger<IdentityProviderEvents> logge
         return Task.CompletedTask;
     }
 
-    // A page of its own, since any page of the dashboard would send the browser straight back to Authentik
+    // A page of its own, since any page of the dashboard would send the browser straight back to the provider
     public override Task RemoteFailure(RemoteFailureContext context)
     {
         logger.LogWarning(context.Failure, "A sign-in at the identity provider failed");
@@ -40,7 +40,7 @@ public sealed class IdentityProviderEvents(ILogger<IdentityProviderEvents> logge
         return Task.CompletedTask;
     }
 
-    // Sign-out hands the id token back to Authentik; nothing calls an API with the access token
+    // Sign-out hands the id token back to the provider; nothing calls an API with the access token
     private static void KeepOnlyTheIdToken(AuthenticationProperties properties)
     {
         var idToken = properties

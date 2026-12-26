@@ -4,6 +4,6 @@ namespace Crawlstone.Security.ValueObjects;
 
 public enum SignInMode
 {
-    Authentik,
+    IdentityProvider,
     Development
 }
