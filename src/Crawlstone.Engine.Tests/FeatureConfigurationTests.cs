@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Tests;
 
-public class FeatureRegistrationTests : UnitTestBase
+public class FeatureConfigurationTests : UnitTestBase
 {
     // What every feature shares, and the build's output
     private static readonly string[] Shared = ["Common", "Critterstack", "Security", "Telemetry", "bin", "obj"];
