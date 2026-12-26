@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Extraction.Schemas;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Requests;
 
 // What may be asked of a model, checked before the page is fetched
 internal static class JsonQueryRules

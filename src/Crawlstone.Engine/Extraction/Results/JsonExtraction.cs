@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Results;
 
 /// <summary>
 /// What a language model read out of a page as JSON.

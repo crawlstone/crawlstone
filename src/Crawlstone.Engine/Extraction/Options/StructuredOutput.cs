@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Options;
 
 /// <summary>
 /// How a provider is told the shape of an answer; Crawlstone checks the answer either way.

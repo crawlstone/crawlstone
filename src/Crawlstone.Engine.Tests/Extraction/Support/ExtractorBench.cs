@@ -1,6 +1,10 @@
 using System.Text.Json;
 using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Conversation;
 using Crawlstone.Engine.Extraction.Models;
+using Crawlstone.Engine.Extraction.Options;
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Microsoft.Extensions.Logging.Abstractions;

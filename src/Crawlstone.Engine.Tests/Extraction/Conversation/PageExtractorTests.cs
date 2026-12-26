@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Options;
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Tests.Extraction.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Microsoft.Extensions.AI;
 
-namespace Crawlstone.Engine.Tests.Extraction;
+namespace Crawlstone.Engine.Tests.Extraction.Conversation;
 
 public class PageExtractorTests : UnitTestBase
 {

@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Common.Settings;
 using FluentValidation;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Options;
 
 public sealed class LlmOptionsValidator : SettingsValidator<LlmOptions>
 {

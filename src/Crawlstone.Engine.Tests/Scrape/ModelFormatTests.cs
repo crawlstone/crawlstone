@@ -5,7 +5,7 @@ using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Actions;

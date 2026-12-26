@@ -1,4 +1,5 @@
 using System.ClientModel;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Microsoft.Extensions.AI;
 

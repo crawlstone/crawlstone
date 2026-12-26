@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Tests.Extraction.Support;
 
-namespace Crawlstone.Engine.Tests.Extraction;
+namespace Crawlstone.Engine.Tests.Extraction.Options;
 
 public class LlmOptionsTests : UnitTestBase
 {

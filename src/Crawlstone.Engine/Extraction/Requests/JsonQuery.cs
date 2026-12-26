@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Requests;
 
 /// <summary>
 /// What a caller wants out of a page: a JSON Schema, words, or both.

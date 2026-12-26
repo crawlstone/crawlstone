@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Crawlstone.Engine.Extraction.Results;
 
 namespace Crawlstone.Engine.Extraction.Schemas;
 

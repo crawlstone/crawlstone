@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Options;
 
 /// <summary>
 /// Settings of the language model: its provider, limits and answer format.

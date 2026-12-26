@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
+
 namespace Crawlstone.Engine.Extraction;
 
 /// <summary>

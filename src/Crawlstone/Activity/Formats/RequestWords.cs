@@ -2,7 +2,7 @@ using System.Globalization;
 using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Results;
 
 namespace Crawlstone.Activity.Formats;
 

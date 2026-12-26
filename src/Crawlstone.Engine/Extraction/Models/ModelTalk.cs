@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Extraction.Conversation;
+using Crawlstone.Engine.Extraction.Options;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Microsoft.Extensions.AI;
 

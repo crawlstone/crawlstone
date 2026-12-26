@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Results;
 
 // No failure quotes the provider or carries its exception, whose messages can repeat the key or the prompt
 internal static class ModelFailures

@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Extraction.Options;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Extraction.Places;

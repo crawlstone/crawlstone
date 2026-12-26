@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Extraction.Options;
+
 namespace Crawlstone.Engine.Extraction.Models;
 
 // What tells one client from another

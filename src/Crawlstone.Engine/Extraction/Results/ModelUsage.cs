@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Results;
 
 /// <summary>
 /// The tokens of every call an answer took, as the provider counted them.

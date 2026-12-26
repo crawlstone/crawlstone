@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Requests;
 
 /// <summary>
 /// A page as a model reads it.

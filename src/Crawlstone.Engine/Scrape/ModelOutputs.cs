@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Results;
 
 namespace Crawlstone.Engine.Scrape;
 

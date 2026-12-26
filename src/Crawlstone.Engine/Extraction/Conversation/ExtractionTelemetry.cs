@@ -1,8 +1,9 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Extraction.Results;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Conversation;
 
 // Never a prompt, a page or an answer
 internal static class ExtractionTelemetry

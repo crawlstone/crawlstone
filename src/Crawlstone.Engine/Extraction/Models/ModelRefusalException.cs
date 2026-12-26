@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Extraction.Results;
 
 namespace Crawlstone.Engine.Extraction.Models;
 

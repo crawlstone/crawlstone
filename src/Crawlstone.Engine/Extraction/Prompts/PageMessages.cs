@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Extraction.Models;
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
 using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Extraction.Prompts;

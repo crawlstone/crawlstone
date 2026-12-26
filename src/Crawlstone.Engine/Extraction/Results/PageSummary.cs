@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Results;
 
 /// <summary>
 /// A language model's summary of a page.

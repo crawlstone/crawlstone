@@ -1,8 +1,7 @@
-using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Tests.Extraction.Support;
 
-namespace Crawlstone.Engine.Tests.Extraction;
+namespace Crawlstone.Engine.Tests.Extraction.Conversation;
 
 public class ModelTrialTests : UnitTestBase
 {

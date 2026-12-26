@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Map;

@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Extraction.Options;
+using Crawlstone.Engine.Extraction.Results;
+
 namespace Crawlstone.Engine.Extraction.Models;
 
 // Keeps one client as long as address, key and model stay the same

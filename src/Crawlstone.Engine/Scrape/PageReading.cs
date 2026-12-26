@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Requests;
 
 namespace Crawlstone.Engine.Scrape;
 

@@ -1,11 +1,14 @@
 using System.Text.Json;
 using Crawlstone.Engine.Extraction.Answers;
 using Crawlstone.Engine.Extraction.Models;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Prompts;
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Extraction.Schemas;
 using Microsoft.Extensions.AI;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Conversation;
 
 // Asks for JSON, checks the answer, and shows the model its mistakes once
 internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery query)

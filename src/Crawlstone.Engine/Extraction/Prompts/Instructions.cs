@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Extraction.Requests;
+
 namespace Crawlstone.Engine.Extraction.Prompts;
 
 // What Crawlstone tells a model; the caller's prompt is part of it, the page never is

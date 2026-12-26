@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Results;
 
 /// <summary>
 /// A failed answer of a model, with what it cost all the same.

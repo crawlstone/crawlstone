@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Crawlstone.Engine.Extraction.Results;
 
 namespace Crawlstone.Engine.Extraction.Schemas;
 

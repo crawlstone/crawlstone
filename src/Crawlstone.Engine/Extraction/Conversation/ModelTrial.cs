@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Extraction.Options;
+using Crawlstone.Engine.Extraction.Requests;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Microsoft.Extensions.Options;
 
-namespace Crawlstone.Engine.Extraction;
+namespace Crawlstone.Engine.Extraction.Conversation;
 
 // Has the model read a line of text into JSON: address, key, model and structured output in one
 internal sealed partial class ModelTrial(

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Activity;

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Crawlstone.Engine.Extraction.Requests;
 
 namespace Crawlstone.Engine.Extraction.Prompts;
 

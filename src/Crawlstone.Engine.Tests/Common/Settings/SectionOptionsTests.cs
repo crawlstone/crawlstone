@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Common.Settings;
