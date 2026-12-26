@@ -1,9 +1,8 @@
-@* What became of a tab's last run. *@
+@* What became of a tab's last run: nothing yet, under way, failed, cancelled or the result. *@
 @using System.Globalization
 @using Crawlstone.Engine.Features
 @typeparam TResult where TResult : class
 
-@* The result side of a tab: nothing yet, under way, failed, cancelled or the result *@
 <section class="outcome" aria-label="Result" aria-busy="@(Run.IsRunning ? "true" : null)">
     @* Always there, since a screen reader only tells of changes in a region it knows *@
     <p class="sr-only" role="status">@Announcement</p>

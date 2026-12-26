@@ -1,9 +1,8 @@
-@* The main field of a tab with its run, cancel and copy. *@
+@* The main field of a tab with its run, cancel and copy; Enter in the field starts the run. *@
 @using Crawlstone.Engine.Features
 @using Crawlstone.Playground.Snippets
 @using Microsoft.JSInterop
 
-@* The line that starts, stops and copies a request; Enter in its field starts it *@
 <div class="bar-box">
 <Form Class="bar" OnSubmit="StartAsync" aria-label="@Verb">
     <FormField Class="bar-field" Label="@Label" Error="@Error">
