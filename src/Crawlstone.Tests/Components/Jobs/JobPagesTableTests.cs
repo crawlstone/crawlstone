@@ -1,8 +1,8 @@
 using Crawlstone.Components.Jobs;
+using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Views;
-using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Tests.Components.Jobs.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;

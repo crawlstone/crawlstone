@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Common.Settings;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 

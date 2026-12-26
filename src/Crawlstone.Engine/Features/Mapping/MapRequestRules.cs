@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Scraping.Requests;
-using Crawlstone.Engine.Infrastructure.Validation;
 
 namespace Crawlstone.Engine.Features.Mapping;
 

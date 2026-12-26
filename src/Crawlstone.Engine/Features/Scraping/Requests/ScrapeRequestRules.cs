@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Common.Options;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 

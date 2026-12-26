@@ -2,9 +2,9 @@ using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;

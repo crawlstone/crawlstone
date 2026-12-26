@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Common.Http;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 

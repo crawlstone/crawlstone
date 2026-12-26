@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Common.Http;
 using Crawlstone.Security.Routes;
 
 namespace Crawlstone.Common.Dashboard;

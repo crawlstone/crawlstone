@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Security.DataProtection;
 using Crawlstone.Engine.Telemetry;
 using Microsoft.AspNetCore.Hosting;

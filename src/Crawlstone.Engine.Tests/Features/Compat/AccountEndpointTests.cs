@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.Compat;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 
 namespace Crawlstone.Engine.Tests.Features.Compat;

@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine;
+using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Security.SignIn;
 
 namespace Crawlstone.Tests.Conventions.Support;

@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 
 namespace Crawlstone.Engine.Tests.Features.ApiKeys;

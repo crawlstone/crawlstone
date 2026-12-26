@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Hosting;
+using Crawlstone.Engine.Common.Shutdown;
 using JasperFx.Core;
 using Wolverine;
 using Wolverine.ErrorHandling;

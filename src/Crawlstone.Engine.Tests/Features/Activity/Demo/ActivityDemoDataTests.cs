@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Activity.Demo;
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.DemoData;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

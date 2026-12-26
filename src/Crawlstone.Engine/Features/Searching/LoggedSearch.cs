@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Features.Scraping.Requests;
 using Crawlstone.Engine.Features.Searching.Pipeline;
-using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Features.Searching;
 

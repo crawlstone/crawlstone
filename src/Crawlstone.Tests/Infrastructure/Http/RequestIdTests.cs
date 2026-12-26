@@ -1,5 +1,5 @@
 using Crawlstone.Common.Navigation;
-using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Common.Http;
 
 namespace Crawlstone.Tests.Infrastructure.Http;
 

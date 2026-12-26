@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Security.SignIn;
 
 namespace Crawlstone.Security.Options;

@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 
 namespace Crawlstone.Engine.Tests.Features.Compat.Jobs;
 

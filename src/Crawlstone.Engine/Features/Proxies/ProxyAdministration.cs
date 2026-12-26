@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Features.Proxies.Importing;
-using Crawlstone.Engine.Infrastructure.Validation;
 using Crawlstone.Engine.Security.Callers;
 using FluentValidation;
 using Marten;

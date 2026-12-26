@@ -1,8 +1,8 @@
 using System.Text;
+using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Mapping.Sitemaps;
-using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Tests.Features.Mapping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Marten;

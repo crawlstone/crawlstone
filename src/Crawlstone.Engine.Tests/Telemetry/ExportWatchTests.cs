@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Telemetry;
-using Crawlstone.Engine.Tests.Infrastructure.Hosting.Support;
+using Crawlstone.Engine.Tests.Common.Shutdown.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.Time.Testing;
 using OpenTelemetry;

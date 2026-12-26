@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Live;
+using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Ui.DataDisplay.Tables;
 
 namespace Crawlstone.Common.LiveData;

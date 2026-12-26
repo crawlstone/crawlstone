@@ -1,8 +1,8 @@
 using System.Text.Json;
+using Crawlstone.Engine.Common.Blobs;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Blobs;
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.Options;

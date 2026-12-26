@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Urls;
+using Crawlstone.Engine.Common.Urls;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 

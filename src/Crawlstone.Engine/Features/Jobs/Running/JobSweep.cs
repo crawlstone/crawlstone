@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
-using Crawlstone.Engine.Infrastructure.Blobs;
 using Marten;
 using Marten.Patching;
 

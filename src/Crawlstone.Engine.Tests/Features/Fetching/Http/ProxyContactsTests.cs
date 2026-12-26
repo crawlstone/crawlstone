@@ -1,8 +1,8 @@
 using System.Net;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Http;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.Time.Testing;

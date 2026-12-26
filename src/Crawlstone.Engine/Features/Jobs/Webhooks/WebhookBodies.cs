@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Infrastructure.Json;
+using Crawlstone.Engine.Common.Json;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;

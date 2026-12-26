@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Callers;
 using Microsoft.AspNetCore.Diagnostics;

@@ -1,5 +1,5 @@
 using System.Security.Cryptography.X509Certificates;
-using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Engine.Common.Options;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;

@@ -1,10 +1,10 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Fetching.Http;
 using Crawlstone.Engine.Features.Fetching.Judging;
 using Crawlstone.Engine.Features.Fetching.Ladder;
 using Crawlstone.Engine.Features.Fetching.Robots;
 using Crawlstone.Engine.Features.Proxies.Selection;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching;
 

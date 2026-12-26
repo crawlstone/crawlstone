@@ -129,7 +129,7 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 
 | You change | Read |
 |---|---|
-| host, Marten, indexes, audit, shutdown | `src/Crawlstone.Engine/Infrastructure/CLAUDE.md` |
+| host, Marten, indexes, audit, shutdown | `CLAUDE.md` in `src/Crawlstone.Engine/Common/Http`, `Common/Settings`, `Common/Shutdown` and `Critterstack` |
 | fetching, Chrome, actions | `src/Crawlstone.Engine/Features/Fetching/CLAUDE.md` |
 | proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone.Engine/Features/Proxies/CLAUDE.md` |
 | markdown, main content, PDF, Word | `src/Crawlstone.Engine/Features/Content/CLAUDE.md` |

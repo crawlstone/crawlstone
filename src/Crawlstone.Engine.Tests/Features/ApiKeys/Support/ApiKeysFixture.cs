@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Microsoft.AspNetCore.Hosting;

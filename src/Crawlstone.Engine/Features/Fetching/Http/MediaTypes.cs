@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 

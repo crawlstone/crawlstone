@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Engine.Features.Proxies.Health;
-using Crawlstone.Engine.Infrastructure.Live;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Proxies;

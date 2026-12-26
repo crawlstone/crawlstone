@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.ApiKeys;
@@ -8,10 +9,9 @@ using Crawlstone.Engine.Features.Fetching.Robots;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Scraping.Caching;
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Tests.Common.Blobs.Support;
 using Crawlstone.Engine.Tests.Critterstack.Retention.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Blobs.Support;
 using Crawlstone.Engine.Tests.Testing.Extensions;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

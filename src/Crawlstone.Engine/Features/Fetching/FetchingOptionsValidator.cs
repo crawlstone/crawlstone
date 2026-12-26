@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Features.Fetching.Addresses;
-using Crawlstone.Engine.Infrastructure.Settings;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Fetching;

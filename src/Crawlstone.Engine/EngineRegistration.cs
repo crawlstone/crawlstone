@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Settings;
 using FluentValidation;
 
 namespace Crawlstone.Engine;

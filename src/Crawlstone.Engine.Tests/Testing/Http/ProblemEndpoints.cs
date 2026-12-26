@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Errors;
 using Microsoft.AspNetCore.Authorization;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.AspNetCore.Http;
 using Wolverine.Http;
 

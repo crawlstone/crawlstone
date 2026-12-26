@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Engine.Common.Options;
 
 namespace Crawlstone.Engine.Features.Content;
 

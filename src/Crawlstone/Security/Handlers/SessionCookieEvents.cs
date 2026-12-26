@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Routes;

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;

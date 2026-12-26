@@ -1,9 +1,9 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping.Caching;
-using Crawlstone.Engine.Infrastructure.Blobs;
 using Marten;
 using Microsoft.Extensions.Options;
 

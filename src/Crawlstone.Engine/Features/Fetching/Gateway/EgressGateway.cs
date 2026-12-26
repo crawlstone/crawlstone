@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Http;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 

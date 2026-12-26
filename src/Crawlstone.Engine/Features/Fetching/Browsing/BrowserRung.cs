@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Http;
 using Crawlstone.Engine.Features.Fetching.Politeness;
 using Crawlstone.Engine.Features.Fetching.Robots;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 

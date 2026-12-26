@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Common.Http;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 

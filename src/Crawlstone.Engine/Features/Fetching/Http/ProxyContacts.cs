@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 

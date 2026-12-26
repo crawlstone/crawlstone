@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 
 namespace Crawlstone.Engine.Tests.Features.Compat.Jobs;
 

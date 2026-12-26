@@ -1,10 +1,10 @@
+using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Settings;
-using Crawlstone.Engine.Infrastructure.Validation;
 using Crawlstone.Engine.Telemetry;
-using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
+using Crawlstone.Engine.Tests.Common.Settings.Support;
 using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

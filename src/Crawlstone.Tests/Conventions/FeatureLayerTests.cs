@@ -47,7 +47,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
     [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Jobs.Formats")]
     [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Components.Jobs")]
-    [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
+    [InlineData("src/Crawlstone.Engine/Common/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
@@ -71,10 +71,10 @@ public class FeatureLayerTests : UnitTestBase
         "src/Crawlstone.Engine/Features/Scraping/Sample.cs", "using Crawlstone.Engine.Features.Scraping.Requests;")]
     [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Engine.Features.Content;")]
     [InlineData(
-        "src/Crawlstone.Engine/Infrastructure/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
+        "src/Crawlstone.Engine/Common/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var span = Activity.Current;")]
     [InlineData(
-        "src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Infrastructure.Settings;")]
+        "src/Crawlstone.Engine/Common/Blobs/Sample.cs", "using Crawlstone.Engine.Common.Settings;")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "// As Crawlstone.Engine.Features.Scraping does")]
     [InlineData("src/Crawlstone.Engine/Features/FeatureRegistration.cs", "using Crawlstone.Engine.Features.Compat;")]
     [InlineData("src/Crawlstone/Common/Formats/Sample.cs", "using Crawlstone.Engine.Features.Jobs;")]

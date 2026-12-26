@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Scraping.Requests;
 using Crawlstone.Engine.Features.Searching.Pipeline;
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Validation;
 
 namespace Crawlstone.Engine.Features.Searching;
 

@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Compat;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Mapping.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 
 namespace Crawlstone.Engine.Tests.Features.Compat;

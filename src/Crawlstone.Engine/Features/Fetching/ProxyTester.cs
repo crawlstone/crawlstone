@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Http;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching;
 

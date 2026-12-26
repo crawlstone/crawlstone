@@ -1,10 +1,10 @@
+using Crawlstone.Engine.Common.DemoData;
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Features.Audit;
 using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Features.Proxies.Demo;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Features.Proxies.Selection;
-using Crawlstone.Engine.Infrastructure.DemoData;
-using Crawlstone.Engine.Infrastructure.Validation;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;

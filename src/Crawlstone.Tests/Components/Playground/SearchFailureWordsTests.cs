@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Playground.Formats;
 
 namespace Crawlstone.Tests.Components.Playground;

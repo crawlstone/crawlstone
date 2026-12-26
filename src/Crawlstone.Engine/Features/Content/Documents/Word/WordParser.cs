@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.IO.Packaging;
 using System.Xml;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using DocumentFormat.OpenXml.Packaging;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;

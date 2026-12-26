@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Proxies.Health;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Proxies.Checking;

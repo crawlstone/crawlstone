@@ -1,8 +1,8 @@
 using System.Globalization;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Compat.Requests;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Callers;
 using Microsoft.Extensions.Options;
 

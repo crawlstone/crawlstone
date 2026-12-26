@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Features.Compat;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Microsoft.AspNetCore.Http;
 
 namespace Crawlstone.Engine.Tests.Features.Compat;

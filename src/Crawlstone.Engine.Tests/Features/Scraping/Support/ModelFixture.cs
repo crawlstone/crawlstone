@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
+using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Extraction.Models;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Settings.Support;

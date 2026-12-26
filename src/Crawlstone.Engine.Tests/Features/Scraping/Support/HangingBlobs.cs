@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Blobs;
+using Crawlstone.Engine.Common.Blobs;
 using Marten;
 
 namespace Crawlstone.Engine.Tests.Features.Scraping.Support;

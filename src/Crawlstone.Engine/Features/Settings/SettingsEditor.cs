@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Settings;

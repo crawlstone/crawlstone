@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Crawling;
-using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Tests.Features.Jobs.Crawling;
 

@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;

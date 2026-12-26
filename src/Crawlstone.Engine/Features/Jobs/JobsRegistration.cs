@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Common.DemoData;
+using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Audit;
 using Crawlstone.Engine.Features.Jobs.Crawling;
@@ -7,9 +10,6 @@ using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Jobs.Views;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.DemoData;
-using Crawlstone.Engine.Infrastructure.Settings;
-using Crawlstone.Engine.Infrastructure.Validation;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;

@@ -1,10 +1,10 @@
 using System.Net;
+using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Features.Extraction.Models;
 using Crawlstone.Engine.Features.Extraction.Places;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.Settings;
-using Crawlstone.Engine.Infrastructure.Validation;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Extraction;

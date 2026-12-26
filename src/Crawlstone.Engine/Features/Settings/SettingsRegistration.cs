@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Engine.Common.Options;
 using JasperFx.Events.Projections;
 using Marten;
 

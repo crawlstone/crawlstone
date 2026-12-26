@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Extraction.Answers;
 using Crawlstone.Engine.Features.Extraction.Models;
 using Crawlstone.Engine.Features.Extraction.Prompts;
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 

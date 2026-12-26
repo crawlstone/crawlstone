@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;

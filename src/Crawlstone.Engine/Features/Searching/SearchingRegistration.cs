@@ -1,8 +1,8 @@
 using System.Net;
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Searching.Pipeline;
 using Crawlstone.Engine.Features.Searching.Providers;
-using Crawlstone.Engine.Infrastructure.Validation;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching;

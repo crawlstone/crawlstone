@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 using UglyToad.PdfPig.Filters;
 using UglyToad.PdfPig.Tokens;
 

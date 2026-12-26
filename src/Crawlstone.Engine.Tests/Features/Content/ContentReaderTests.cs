@@ -1,7 +1,7 @@
 using System.Text;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Content;
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Features.Content.Support;
 using Microsoft.Extensions.Time.Testing;
 

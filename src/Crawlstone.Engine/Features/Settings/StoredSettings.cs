@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Engine.Infrastructure.Settings;
+using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Common.Settings;
 
 namespace Crawlstone.Engine.Features.Settings;
 

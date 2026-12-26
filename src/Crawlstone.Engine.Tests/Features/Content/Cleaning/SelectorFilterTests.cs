@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Content.Cleaning;
 using Crawlstone.Engine.Features.Content.Dom;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Features.Content.Cleaning;
 

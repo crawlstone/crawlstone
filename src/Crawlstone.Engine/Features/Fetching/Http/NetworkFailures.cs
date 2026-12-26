@@ -1,5 +1,5 @@
 using System.Security.Authentication;
-using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Common.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 

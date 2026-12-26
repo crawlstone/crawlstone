@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Extraction;
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Activity;

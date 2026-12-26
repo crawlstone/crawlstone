@@ -1,6 +1,6 @@
 using System.Text.Json;
+using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Jobs.Formats;
 
 namespace Crawlstone.Tests.Jobs.Formats;

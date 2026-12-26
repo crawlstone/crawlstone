@@ -2,10 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Compat;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.TestHost;
 

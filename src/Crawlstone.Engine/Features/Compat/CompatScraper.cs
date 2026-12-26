@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Compat.Requests;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;

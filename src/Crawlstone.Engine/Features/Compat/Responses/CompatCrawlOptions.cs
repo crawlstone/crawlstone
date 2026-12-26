@@ -1,7 +1,7 @@
 using System.Text.Json;
+using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Mapping;
-using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Features.Compat.Responses;
 

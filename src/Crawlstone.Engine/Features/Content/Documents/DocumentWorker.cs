@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Content.Documents.Pdf;
 using Crawlstone.Engine.Features.Content.Documents.Word;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 

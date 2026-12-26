@@ -1,0 +1,51 @@
+using Crawlstone.Engine.Common.Blobs;
+using Crawlstone.Engine.Common.Health;
+using Crawlstone.Engine.Common.Http;
+using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Common.Shutdown;
+using Crawlstone.Engine.Critterstack.Nodes;
+using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Critterstack.Retention;
+using Crawlstone.Engine.Security;
+using Crawlstone.Engine.Telemetry;
+
+namespace Crawlstone.Engine;
+
+public static class InfrastructureRegistration
+{
+    /// <summary>
+    /// Adds everything but the features.
+    /// </summary>
+    public static WebApplicationBuilder AddCrawlstoneInfrastructure(this WebApplicationBuilder builder)
+    {
+        var shutdown = ShutdownOptions.Read(builder.Configuration);
+        builder.Services.AddCrawlstoneShutdown(shutdown);
+        builder.Services.AddHostedService<OperatorHints>();
+
+        builder.Services.AddCrawlstonePersistence(builder.Configuration);
+        builder.AddCrawlstoneMessaging(shutdown.GracePeriod + ShutdownOptions.Unwinding);
+        builder.AddCrawlstoneTelemetry();
+        builder.Services.AddCrawlstoneHealth();
+        builder.Services.AddCrawlstoneHttp();
+        builder.Services.AddCrawlstoneSecurity(builder.Configuration);
+        builder.Services.AddCrawlstoneBlobs();
+        builder.Services.AddCrawlstoneRetention();
+        builder.Services.AddCrawlstoneLiveFeed();
+
+        return builder;
+    }
+
+    public static WebApplication MapCrawlstoneInfrastructure(this WebApplication app)
+    {
+        var pages = app.Services.GetService<IHostPages>();
+        app.UseCrawlstoneHttp(pages);
+
+        // Behind the error handling and the authorization, ahead of every endpoint
+        app.UseMiddleware<RequestDrain>();
+        pages?.UseDrain(app);
+
+        app.MapCrawlstoneHealth();
+
+        return app;
+    }
+}

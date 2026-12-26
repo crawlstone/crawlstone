@@ -1,10 +1,10 @@
 using System.Text.Json.Nodes;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Compat;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

@@ -1,8 +1,8 @@
 using System.Text;
+using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
 

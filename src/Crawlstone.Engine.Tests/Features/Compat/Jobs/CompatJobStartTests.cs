@@ -3,9 +3,9 @@ using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Compat.Support;
 using Crawlstone.Engine.Tests.Features.Jobs.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 
 namespace Crawlstone.Engine.Tests.Features.Compat.Jobs;
 

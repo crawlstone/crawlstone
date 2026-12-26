@@ -1,7 +1,7 @@
 using System.Globalization;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Proxies.Formats;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.ApiKeys.Demo;

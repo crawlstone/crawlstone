@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Infrastructure.Urls;
+using Crawlstone.Engine.Common.Urls;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 

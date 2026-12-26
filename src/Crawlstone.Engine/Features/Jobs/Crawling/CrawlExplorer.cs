@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Common.Shutdown;
+using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Mapping.Sitemaps;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Urls;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;

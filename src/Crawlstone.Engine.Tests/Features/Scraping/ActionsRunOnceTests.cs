@@ -1,8 +1,8 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Scraping.Caching;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;

@@ -1,5 +1,5 @@
+using Crawlstone.Engine.Common.Health;
 using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Infrastructure.Health;
 using Crawlstone.Engine.Tests.Features.Fetching.Support;
 using Microsoft.Extensions.DependencyInjection;
 

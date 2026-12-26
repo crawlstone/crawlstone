@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Http;
 using Crawlstone.Engine.Features.Fetching.Judging;
 using Crawlstone.Engine.Features.Proxies.Selection;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 

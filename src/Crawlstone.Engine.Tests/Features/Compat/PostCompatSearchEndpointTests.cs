@@ -3,11 +3,11 @@ using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Compat;
+using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Proxies.Support;
 using Crawlstone.Engine.Tests.Features.Searching.Support;
-using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Testing.Http;
 using Crawlstone.Engine.Tests.Testing.Site;
 

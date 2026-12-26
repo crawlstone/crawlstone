@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Blobs;
-using Crawlstone.Engine.Tests.Infrastructure.Blobs.Support;
+using Crawlstone.Engine.Common.Blobs;
+using Crawlstone.Engine.Tests.Common.Blobs.Support;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Security.Files;

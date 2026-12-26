@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Scraping.Requests;
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Engine.Infrastructure.Json;
-using Crawlstone.Engine.Infrastructure.Urls;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;

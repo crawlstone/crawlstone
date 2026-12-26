@@ -1,6 +1,6 @@
 using System.Globalization;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 

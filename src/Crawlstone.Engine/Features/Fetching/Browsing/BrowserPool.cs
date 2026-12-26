@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Fetching.Gateway;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 

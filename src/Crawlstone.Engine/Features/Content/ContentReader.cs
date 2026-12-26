@@ -1,9 +1,9 @@
 using System.Diagnostics;
+using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Features.Content.Decoding;
 using Crawlstone.Engine.Features.Content.Documents;
 using Crawlstone.Engine.Features.Content.Markdown;
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Content;

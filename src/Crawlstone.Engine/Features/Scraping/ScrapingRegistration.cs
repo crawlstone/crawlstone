@@ -1,7 +1,7 @@
+using Crawlstone.Engine.Common.Http;
+using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Features.Scraping.Caching;
-using Crawlstone.Engine.Infrastructure.Http;
-using Crawlstone.Engine.Infrastructure.Validation;
 using Marten;
 using Microsoft.AspNetCore.OpenApi;
 
@@ -21,7 +21,7 @@ public static class ScrapingRegistration
         services.AddSingleton<IScraper, Scraper>();
         services.AddSingleton<ScrapesInProgress>();
 
-        services.Configure<OpenApiOptions>(OpenApiRegistration.Document, options =>
+        services.Configure<OpenApiOptions>(OpenApiConfiguration.Document, options =>
             options.AddSchemaTransformer(FormatRequestSchema.DescribeAsync));
 
         services.ConfigureMarten(options =>

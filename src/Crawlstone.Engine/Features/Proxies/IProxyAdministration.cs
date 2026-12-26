@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Features.Proxies;
 
 /// <summary>
 /// Lists and changes the proxies for the dashboard.
-/// A refusal is a <see cref="Infrastructure.Errors.CrawlstoneException"/>.
+/// A refusal is a <see cref="Common.Errors.CrawlstoneException"/>.
 /// </summary>
 public interface IProxyAdministration
 {
