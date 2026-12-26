@@ -71,10 +71,14 @@ public static partial class FeatureLayers
         FeatureName()
             .Matches(code)
             .Concat(HostName().Matches(code))
-            .Concat(ShortName().Matches(code).Where(_ => OwnerOf(file) is not null))
+            .Concat(ShortName().Matches(code).Where(_ => MayShorten(file)))
             .Select(match => match.Groups["name"].Value)
             .Where(Known.Contains)
             .Distinct();
+
+    // The Engine's Infrastructure has no feature beside it, so there a short name is another type
+    private static bool MayShorten(string file) =>
+        OwnerOf(file) is not null || (IsInfrastructure(file) && file.StartsWith(Host));
 
     private static bool MayName(string file, string named)
     {

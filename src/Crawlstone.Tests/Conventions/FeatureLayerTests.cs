@@ -51,6 +51,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
+    [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "var text = Jobs.Formats.JobWords.Of(job);")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var text = Crawlstone.Jobs.Formats.JobWords.Of(job);")]
     [InlineData(
         "src/Crawlstone/Components/Jobs/Sample.razor",

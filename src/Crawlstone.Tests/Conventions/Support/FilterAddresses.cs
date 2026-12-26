@@ -8,18 +8,23 @@ public static partial class FilterAddresses
 {
     private const string Helper = "src/Crawlstone.Ui/Forms/Filters/FilterAddress.cs";
 
-    // It goes where somebody just chose to go, and nowhere by itself
+    // Its code goes where somebody just chose to go, and nowhere by itself
     private const string Commands = "src/Crawlstone/Components/Layout/CommandCenter.razor";
 
     public static IEnumerable<string> WrittenElsewhere() =>
         StyleSources
             .MarkupFiles
             .Concat(StyleSources.CodeFiles)
-            .Where(file => file is not (Helper or Commands))
-            .SelectMany(file => LinesIn(Read(file))
+            .Where(file => file is not Helper)
+            .SelectMany(file => LinesIn(CheckedPartOf(file))
                 .Select(line => $"{file}:{line}: go there with FilterAddress, which leads nobody back"));
 
     public static bool IsExemptionUsed => LinesIn(Read(Commands)).Any();
+
+    private static string CheckedPartOf(string file) =>
+        file == Commands
+            ? Read(file).Split("@code {")[0]
+            : Read(file);
 
     public static IEnumerable<int> LinesIn(string code)
     {
