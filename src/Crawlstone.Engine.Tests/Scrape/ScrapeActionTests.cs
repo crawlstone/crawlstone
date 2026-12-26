@@ -8,7 +8,7 @@ using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Firecrawl;
+using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Endpoints;

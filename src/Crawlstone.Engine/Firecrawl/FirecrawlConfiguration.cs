@@ -1,5 +1,10 @@
 using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Firecrawl.Requests;
+using Crawlstone.Engine.Firecrawl.Endpoints;
+using Crawlstone.Engine.Firecrawl.Jobs;
+using Crawlstone.Engine.Firecrawl.Map;
+using Crawlstone.Engine.Firecrawl.Options;
+using Crawlstone.Engine.Firecrawl.Scrape;
+using Crawlstone.Engine.Firecrawl.Search;
 using Crawlstone.Engine.Jobs;
 
 namespace Crawlstone.Engine.Firecrawl;

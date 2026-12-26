@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Firecrawl;
+using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;

@@ -1,0 +1,67 @@
+using System.Text.Json;
+
+namespace Crawlstone.Engine.Firecrawl.Scrape;
+
+/// <summary>
+/// A scraped page as Firecrawl's clients read it.
+/// A format that was not asked for is left out.
+/// </summary>
+public sealed record CompatDocument
+{
+    /// <summary>
+    /// The kept content as markdown.
+    /// </summary>
+    public string? Markdown { get; init; }
+
+    /// <summary>
+    /// The kept content as cleaned HTML.
+    /// </summary>
+    public string? Html { get; init; }
+
+    /// <summary>
+    /// The whole HTML of the page, not cleaned.
+    /// </summary>
+    public string? RawHtml { get; init; }
+
+    /// <summary>
+    /// The summary a language model wrote.
+    /// </summary>
+    public string? Summary { get; init; }
+
+    // Plain addresses: the SDK fails on objects
+    /// <summary>
+    /// The addresses of the links in the kept content.
+    /// </summary>
+    public IReadOnlyList<string>? Links { get; init; }
+
+    /// <summary>
+    /// The addresses of the images in the kept content.
+    /// </summary>
+    public IReadOnlyList<string>? Images { get; init; }
+
+    /// <summary>
+    /// The address of the picture of the page.
+    /// </summary>
+    public string? Screenshot { get; init; }
+
+    /// <summary>
+    /// The data a language model read from the page.
+    /// </summary>
+    public JsonElement? Json { get; init; }
+
+    /// <summary>
+    /// What the actions of the request produced.
+    /// </summary>
+    public CompatActionOutputs? Actions { get; init; }
+
+    // Flat, whatever the page itself calls its meta tags
+    /// <summary>
+    /// What is known about the page and its meta tags, in one flat object.
+    /// </summary>
+    public required IReadOnlyDictionary<string, object> Metadata { get; init; }
+
+    /// <summary>
+    /// What the caller should know about the page, <c>null</c> when nothing.
+    /// </summary>
+    public string? Warning { get; init; }
+}
