@@ -144,38 +144,68 @@ public sealed class ScrapeDraft
     public List<ActionDraft> Actions { get; } = [];
 
     /// <summary>
-    /// The request, only to be sent when nothing was added to the problems.
+    /// The request, only to be sent when the draft is valid: what can't be read is left out or at its default.
     /// </summary>
-    public ScrapeRequest Read(DraftProblems problems) =>
+    public ScrapeRequest Read() =>
         new()
         {
-            Url = ReadUrl(problems),
-            Formats = ReadFormats(problems),
+            Url = AddressOf(Url) ?? new Uri(AnyAddress),
+            Formats = [.. Formats.Select(FormatOf)],
             Content = ReadContent(),
-            Browser = ReadBrowser(problems),
-            Request = ReadTransport(problems),
+            Browser = ReadBrowser(),
+            Request = ReadTransport(),
             Cache = ReadCache(),
-            Documents = ReadDocuments(problems)
+            Documents = ReadDocuments()
         };
 
-    private Uri ReadUrl(DraftProblems problems)
-    {
-        var text = Url.Trim();
-        if (text.Length == 0) problems.Add("url", "Enter an address, such as example.com.");
-        else if (Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out var url)) return url;
-        else problems.Add("url", "This is no web address. Check it for typing errors.");
+    // An empty text would pass as a relative address
+    internal static Uri? AddressOf(string text) =>
+        DraftText.OrNull(text) is { } address && Uri.TryCreate(address, UriKind.RelativeOrAbsolute, out var url)
+            ? url
+            : null;
 
-        return new Uri(AnyAddress);
+    // Null for an empty field, and with a problem for text that is no schema
+    internal static JsonElement? SchemaOf(string text, out string? problem)
+    {
+        problem = null;
+        if (DraftText.OrNull(text) is not { } json) return null;
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind is JsonValueKind.Object) return document.RootElement.Clone();
+
+            problem = "A schema is a JSON object, in curly braces.";
+        }
+        catch (JsonException exception)
+        {
+            var line = DraftText.Written((int)(exception.LineNumber ?? 0) + 1);
+            problem = $"This is not valid JSON. Look at line {line}.";
+        }
+
+        return null;
     }
 
-    private IReadOnlyList<FormatRequest> ReadFormats(DraftProblems problems)
+    // A line without a name and a colon, or with a name that stood before, gives no header
+    internal static Dictionary<string, string> HeadersOf(string text)
     {
-        if (Formats.Count == 0) problems.Add("formats", "Choose at least one format.");
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in DraftText.LinesOf(text))
+        {
+            var end = line.IndexOf(':', StringComparison.Ordinal);
+            if (end > 0) headers.TryAdd(line[..end].TrimEnd(), line[(end + 1)..].TrimStart());
+        }
 
-        return [.. Formats.Select(format => FormatOf(format, problems))];
+        return headers;
     }
 
-    private FormatRequest FormatOf(ResultFormat format, DraftProblems problems) =>
+    internal bool NeedsBrowser() =>
+        DraftText.NumberOf(WaitMs) > 0
+        || DraftText.OrNull(WaitFor) is not null
+        || Actions.Count > 0
+        || Formats.Contains(ResultFormat.Screenshot);
+
+    private FormatRequest FormatOf(ResultFormat format) =>
         format switch
         {
             ResultFormat.Html => new HtmlFormat(),
@@ -186,42 +216,14 @@ public sealed class ScrapeDraft
             {
                 FullPage = FullPage
             },
-            ResultFormat.Json => ReadJson(problems),
+            ResultFormat.Json => new JsonFormat
+            {
+                Prompt = DraftText.OrNull(JsonPrompt),
+                Schema = SchemaOf(JsonSchema, out _)
+            },
             ResultFormat.Summary => new SummaryFormat(),
             _ => new MarkdownFormat()
         };
-
-    private JsonFormat ReadJson(DraftProblems problems)
-    {
-        var prompt = DraftText.OrNull(JsonPrompt);
-        var schema = DraftText.OrNull(JsonSchema) is { } text ? ReadSchema(text, problems) : null;
-        if (prompt is null && string.IsNullOrWhiteSpace(JsonSchema))
-            problems.Add(PromptField, "Say what to read out of the page, here or as a schema.");
-
-        return new JsonFormat
-        {
-            Prompt = prompt,
-            Schema = schema
-        };
-    }
-
-    private static JsonElement? ReadSchema(string text, DraftProblems problems)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(text);
-            if (document.RootElement.ValueKind is JsonValueKind.Object) return document.RootElement.Clone();
-
-            problems.Add(SchemaField, "A schema is a JSON object, in curly braces.");
-        }
-        catch (JsonException exception)
-        {
-            var line = DraftProblems.Written((int)(exception.LineNumber ?? 0) + 1);
-            problems.Add(SchemaField, $"This is not valid JSON. Look at line {line}.");
-        }
-
-        return null;
-    }
 
     private ContentOptions ReadContent() =>
         new()
@@ -231,53 +233,30 @@ public sealed class ScrapeDraft
             Exclude = DraftText.LinesOf(Exclude)
         };
 
-    private BrowserOptions ReadBrowser(DraftProblems problems)
-    {
-        var browser = new BrowserOptions
+    private BrowserOptions ReadBrowser() =>
+        new()
         {
             Mode = Mode,
-            WaitForMs = problems.Number("browser.waitForMs", WaitMs) ?? 0,
+            WaitForMs = DraftText.NumberOf(WaitMs) ?? 0,
             WaitForSelector = DraftText.OrNull(WaitFor),
             Mobile = Mobile,
             BlockAds = BlockAds,
-            Actions = [.. Actions.Select((action, index) => action.Read(problems, ActionField(index)))]
+            Actions = [.. Actions.Select(action => action.Read())]
         };
 
-        var needsBrowser = browser is not { WaitForMs: 0, WaitForSelector: null, Actions.Count: 0 }
-            || Formats.Contains(ResultFormat.Screenshot);
-
-        if (Mode is BrowserMode.Never && needsBrowser)
-            problems.Add("browser.mode", "Waits, actions and screenshots need the browser. Choose another mode.");
-
-        return browser;
-    }
-
-    private RequestOptions ReadTransport(DraftProblems problems)
+    private RequestOptions ReadTransport()
     {
         var standard = new RequestOptions();
 
         return standard with
         {
-            Headers = ReadHeaders(problems),
-            TimeoutMs = problems.Number("request.timeoutMs", TimeoutMs) ?? standard.TimeoutMs,
+            Headers = HeadersOf(Headers),
+            TimeoutMs = DraftText.NumberOf(TimeoutMs) ?? standard.TimeoutMs,
             SkipTlsVerification = SkipTls,
             Proxy = Proxy,
             Country = DraftText.OrNull(Country),
             Languages = DraftText.WordsOf(Languages)
         };
-    }
-
-    private Dictionary<string, string> ReadHeaders(DraftProblems problems)
-    {
-        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in DraftText.LinesOf(Headers))
-        {
-            var end = line.IndexOf(':', StringComparison.Ordinal);
-            var isNew = end > 0 && headers.TryAdd(line[..end].TrimEnd(), line[(end + 1)..].TrimStart());
-            if (!isNew) problems.Add("request.headers", "Write each header once, a line for each: Name: value.");
-        }
-
-        return headers;
     }
 
     private CacheOptions ReadCache() =>
@@ -287,11 +266,11 @@ public sealed class ScrapeDraft
             Store = Store
         };
 
-    private DocumentOptions ReadDocuments(DraftProblems problems) =>
+    private DocumentOptions ReadDocuments() =>
         new()
         {
             Parse = ParseDocuments,
-            MaxPages = problems.Number("documents.maxPages", MaxPages)
+            MaxPages = DraftText.NumberOf(MaxPages)
         };
 
     public static string ActionField(int index) => $"actions[{index}]";

@@ -1,8 +1,9 @@
+using System.Globalization;
 using Crawlstone.Engine.Features;
 
 namespace Crawlstone.Playground.Drafts;
 
-// How a field holds more than one value
+// How the text of a field is read and written
 internal static class DraftText
 {
     private const StringSplitOptions Trimmed =
@@ -17,4 +18,14 @@ internal static class DraftText
         string.IsNullOrWhiteSpace(text)
             ? null
             : text.Trim();
+
+    /// <summary>
+    /// The whole number a field holds, null for an empty one and for anything else.
+    /// </summary>
+    public static int? NumberOf(string text) =>
+        int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
+
+    public static string Written(int number) => number.ToString(CultureInfo.InvariantCulture);
 }

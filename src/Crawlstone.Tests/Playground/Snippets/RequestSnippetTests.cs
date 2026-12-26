@@ -46,7 +46,7 @@ public class RequestSnippetTests : UnitTestBase
 
         draft.Formats.Add(ResultFormat.Links);
         draft.Actions.Add(new ActionDraft(ActionKind.Script) { Text = "a('\"\"\"\"')" });
-        var request = draft.Read(new DraftProblems());
+        var request = draft.Read();
 
         // Act
         var read = JsonSerializer.Deserialize<ScrapeRequest>(RequestJson.Of(request), CrawlstoneJson.Options);

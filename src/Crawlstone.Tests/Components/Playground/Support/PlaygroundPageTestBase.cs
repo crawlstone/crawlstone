@@ -4,6 +4,7 @@ using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Playground;
 using Crawlstone.Ui.Overlays.Toasts;
+using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -39,6 +40,7 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<ToastService>();
         Services.AddPlayground();
+        Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton, includeInternalTypes: true);
     }
 
     protected IRenderedComponent<PlaygroundPage> RenderPage(string query = "")

@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Playground.Drafts;
+using FluentValidation.Results;
 
 namespace Crawlstone.Playground.Formats;
 
@@ -26,6 +27,12 @@ internal static class PlaygroundErrors
 
         return new Dictionary<string, string>(moved);
     }
+
+    // What a draft's validator found, one message a field
+    public static IReadOnlyDictionary<string, string> Of(ValidationResult validation) =>
+        validation
+            .ToDictionary()
+            .ToDictionary(field => field.Key, field => field.Value[0]);
 
     // The refusal's messages by field, none for a failure of another kind
     public static IReadOnlyDictionary<string, string> Of(Exception? failure) =>

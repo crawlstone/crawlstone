@@ -9,6 +9,8 @@ public class ScrapeDraftTests : UnitTestBase
 {
     private PlaygroundTestData Playground => Data.Of<PlaygroundTestData>();
 
+    private static readonly ScrapeDraftValidator Validator = new();
+
     private ScrapeDraft Draft =>
         new()
         {
@@ -19,13 +21,14 @@ public class ScrapeDraftTests : UnitTestBase
     public void Given_An_Address_Alone_The_Request_Is_The_One_Of_The_Api()
     {
         // Arrange
-        var problems = new DraftProblems();
+        var draft = Draft;
 
         // Act
-        var request = Draft.Read(problems);
+        var validation = Validator.Validate(draft);
+        var request = draft.Read();
 
         // Assert
-        problems.ByField.Should().BeEmpty();
+        validation.Errors.Should().BeEmpty();
         request.Should().BeEquivalentTo(new ScrapeRequest
         {
             Url = new Uri(Playground.Address)
@@ -42,7 +45,7 @@ public class ScrapeDraftTests : UnitTestBase
         draft.Actions.Add(new ActionDraft(ActionKind.Wait) { Milliseconds = "300" });
 
         // Act
-        var request = draft.Read(new DraftProblems());
+        var request = draft.Read();
 
         // Assert
         request.Browser.Actions.Should().Equal(
@@ -56,7 +59,6 @@ public class ScrapeDraftTests : UnitTestBase
     public void Given_Empty_And_Wrong_Fields_Each_Is_Named()
     {
         // Arrange
-        var problems = new DraftProblems();
         var draft = new ScrapeDraft
         {
             WaitMs = "soon",
@@ -69,10 +71,10 @@ public class ScrapeDraftTests : UnitTestBase
         draft.Actions.Add(new ActionDraft(ActionKind.Click));
 
         // Act
-        draft.Read(problems);
+        var validation = Validator.Validate(draft);
 
         // Assert
-        problems.ByField.Keys.Should().BeEquivalentTo(
+        validation.ToDictionary().Keys.Should().BeEquivalentTo(
             "url", "formats", "browser.waitForMs", "request.timeoutMs", "documents.maxPages", "request.headers",
             "actions[0]");
     }
@@ -83,15 +85,16 @@ public class ScrapeDraftTests : UnitTestBase
     public void Given_A_Wait_Without_A_Number_It_Says_So_And_Its_Address_Has_None(string typed, string problem)
     {
         // Arrange
-        var problems = new DraftProblems();
+        var draft = Draft;
         var wait = new ActionDraft(ActionKind.Wait) { Milliseconds = typed };
+        draft.Actions.Add(wait);
 
         // Act
-        wait.Read(problems, "field");
+        var validation = Validator.Validate(draft);
         var read = ActionDraft.Of(wait.WithoutSecrets())!;
 
         // Assert
-        problems.ByField["field"].Should().Be(problem);
+        validation.ToDictionary()["actions[0]"].Should().Equal(problem);
         read.Kind.Should().Be(ActionKind.Wait);
         read.Milliseconds.Should().BeEmpty();
     }
@@ -100,15 +103,32 @@ public class ScrapeDraftTests : UnitTestBase
     public void Given_A_Screenshot_Without_The_Browser_The_Mode_Is_Named()
     {
         // Arrange
-        var problems = new DraftProblems();
         var draft = Draft;
         draft.Mode = BrowserMode.Never;
         draft.Formats.Add(ResultFormat.Screenshot);
 
         // Act
-        draft.Read(problems);
+        var validation = Validator.Validate(draft);
 
         // Assert
-        problems.ByField.Keys.Should().Equal("browser.mode");
+        validation.ToDictionary().Keys.Should().Equal("browser.mode");
+    }
+
+    [Fact]
+    public void Given_A_Half_Typed_Draft_Each_Broken_Text_Says_Why_And_Still_Reads()
+    {
+        // Arrange
+        var draft = Draft;
+        draft.JsonSchema = "{";
+        draft.Headers = "Accept: a\naccept: b";
+        draft.Formats.Add(ResultFormat.Json);
+
+        // Act
+        var validation = Validator.Validate(draft);
+        var request = draft.Read();
+
+        // Assert
+        validation.ToDictionary().Keys.Should().BeEquivalentTo("json.schema", "request.headers");
+        request.Request.Headers.Should().ContainSingle();
     }
 }

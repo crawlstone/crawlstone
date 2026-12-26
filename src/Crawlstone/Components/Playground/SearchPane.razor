@@ -2,6 +2,7 @@
 @using Crawlstone.Engine.Features
 @using Crawlstone.Engine.Infrastructure.Callers
 @using Crawlstone.Playground.Snippets
+@using FluentValidation
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
@@ -106,6 +107,9 @@
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    [Inject]
+    private IValidator<SearchDraft> Validator { get; set; } = null!;
+
     [Parameter, EditorRequired]
     public SearchDraft Draft { get; set; } = null!;
 
@@ -173,14 +177,13 @@
     // Null for a draft that is no request yet, whose fields then say why
     private SearchRequest? Read()
     {
-        var problems = new DraftProblems();
-        var request = Draft.Read(problems);
-        ShowErrors(problems.ByField);
+        var validation = Validator.Validate(Draft);
+        ShowErrors(PlaygroundErrors.Of(validation));
         StateHasChanged();
 
-        return _errors.Count > 0
-            ? null
-            : request;
+        return validation.IsValid
+            ? Draft.Read()
+            : null;
     }
 
     private async Task UseExampleAsync()

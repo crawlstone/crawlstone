@@ -2,6 +2,7 @@ using System.Globalization;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Searching;
+using FluentValidation;
 
 namespace Crawlstone.Playground.Drafts;
 
@@ -81,47 +82,74 @@ public sealed class SearchDraft
     public bool ReadPages { get; set; }
 
     /// <summary>
-    /// The request, only to be sent when nothing was added to the problems.
+    /// The request, only to be sent when the draft is valid: what can't be read is left at its default.
     /// </summary>
-    public SearchRequest Read(DraftProblems problems)
+    public SearchRequest Read()
     {
         var standard = new SearchRequest
         {
-            Query = problems.Text("query", Query, "Enter what to search for.").Trim()
+            Query = Query.Trim()
         };
-
-        if (Sources.Count == 0) problems.Add("sources", "Choose at least one source.");
 
         return standard with
         {
-            Limit = problems.Number("limit", Limit) ?? standard.Limit,
+            Limit = DraftText.NumberOf(Limit) ?? standard.Limit,
             Sources = [.. Sources],
-            TimeRange = ReadRange(problems),
+            TimeRange = ReadRange(),
             Country = DraftText.OrNull(Country),
             Language = DraftText.OrNull(Language),
             IncludeDomains = DraftText.WordsOf(IncludeDomains),
             ExcludeDomains = DraftText.WordsOf(ExcludeDomains),
             SafeSearch = SafeSearch,
-            TimeoutMs = problems.Number("timeoutMs", TimeoutMs) ?? standard.TimeoutMs,
+            TimeoutMs = DraftText.NumberOf(TimeoutMs) ?? standard.TimeoutMs,
             Scrape = ReadPages ? new ScrapeOptions() : null
         };
     }
 
-    private TimeRange? ReadRange(DraftProblems problems)
-    {
-        if (Range != CustomRange)
-            return Enum.TryParse<TimeRangePreset>(Range, out var preset) ? new TimeRange(preset) : null;
-
-        var (from, to) = (DayOf(From), DayOf(To));
-        if (from is null || to is null || from > to)
-            problems.Add("timeRange", "Enter both days as 2026-12-31, the earlier one first.");
-
-        return new TimeRange(null, from, to);
-    }
-
-    private static DateOnly? DayOf(string text) =>
+    internal static DateOnly? DayOf(string text) =>
         DateOnly.TryParseExact(
             text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             ? day
             : null;
+
+    private TimeRange? ReadRange()
+    {
+        if (Range != CustomRange)
+            return Enum.TryParse<TimeRangePreset>(Range, out var preset) ? new TimeRange(preset) : null;
+
+        return new TimeRange(null, DayOf(From), DayOf(To));
+    }
+}
+
+internal sealed class SearchDraftValidator : AbstractValidator<SearchDraft>
+{
+    public SearchDraftValidator()
+    {
+        RuleFor(draft => draft.Query)
+            .NotEmpty()
+            .WithMessage("Enter what to search for.")
+            .OverridePropertyName("query");
+
+        RuleFor(draft => draft.Sources)
+            .NotEmpty()
+            .WithMessage("Choose at least one source.")
+            .OverridePropertyName("sources");
+
+        RuleFor(draft => draft.Limit)
+            .WholeNumber()
+            .OverridePropertyName("limit");
+
+        RuleFor(draft => draft.From)
+            .Must((draft, _) => AreInOrder(draft.From, draft.To))
+            .When(draft => draft.Range == SearchDraft.CustomRange)
+            .WithMessage("Enter both days as 2026-12-31, the earlier one first.")
+            .OverridePropertyName("timeRange");
+
+        RuleFor(draft => draft.TimeoutMs)
+            .WholeNumber()
+            .OverridePropertyName("timeoutMs");
+    }
+
+    private static bool AreInOrder(string first, string last) =>
+        SearchDraft.DayOf(first) is { } from && SearchDraft.DayOf(last) is { } to && from <= to;
 }

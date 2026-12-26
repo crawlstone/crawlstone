@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Fetching;
+using FluentValidation;
 
 namespace Crawlstone.Playground.Drafts;
 
@@ -41,38 +42,38 @@ public sealed class ActionDraft(ActionKind kind)
     public bool Whole { get; set; }
 
     /// <summary>
-    /// The action as asked for; what is missing in it is noted under <c>field</c>.
+    /// The action as asked for; a valid draft has all it needs.
     /// </summary>
-    public PageAction Read(DraftProblems problems, string field) =>
+    public PageAction Read() =>
         Kind switch
         {
             ActionKind.Wait => new WaitAction
             {
-                Milliseconds = ReadWait(problems, field)
+                Milliseconds = DraftText.NumberOf(Milliseconds)
             },
             ActionKind.WaitFor => new WaitAction
             {
-                Selector = problems.Text(field, Selector, "Enter the selector to wait for.")
+                Selector = Selector
             },
             ActionKind.Click => new ClickAction
             {
-                Selector = problems.Text(field, Selector, "Enter the selector of what to click."),
+                Selector = Selector,
                 All = Whole
             },
             ActionKind.Type => new TypeAction
             {
-                Text = problems.Text(field, Text, "Enter the text to type."),
-                Selector = OrNull(Selector)
+                Text = Text,
+                Selector = DraftText.OrNull(Selector)
             },
             ActionKind.Press => new PressAction
             {
-                Key = problems.Text(field, Text, "Enter the name of a key, such as Enter.")
+                Key = Text
             },
             ActionKind.Scroll => new ScrollAction
             {
                 Direction = Direction,
                 Amount = Whole ? new ScrollAmount(ScrollUnit.Max) : null,
-                Selector = OrNull(Selector)
+                Selector = DraftText.OrNull(Selector)
             },
             ActionKind.Screenshot => new ScreenshotAction
             {
@@ -80,7 +81,7 @@ public sealed class ActionDraft(ActionKind kind)
             },
             ActionKind.Script => new ScriptAction
             {
-                Source = problems.Text(field, Text, "Enter the script to run.")
+                Source = Text
             },
             ActionKind.Pdf => new PdfAction
             {
@@ -93,7 +94,7 @@ public sealed class ActionDraft(ActionKind kind)
     /// The action for an address, which others see: no typed text and no script, as in the log.
     /// </summary>
     public PageAction WithoutSecrets() =>
-        Read(new DraftProblems(), "") switch
+        Read() switch
         {
             TypeAction type => type with
             {
@@ -118,7 +119,7 @@ public sealed class ActionDraft(ActionKind kind)
             },
             WaitAction wait => new(ActionKind.Wait)
             {
-                Milliseconds = wait.Milliseconds is { } milliseconds ? DraftProblems.Written(milliseconds) : ""
+                Milliseconds = wait.Milliseconds is { } milliseconds ? DraftText.Written(milliseconds) : ""
             },
             ClickAction click => new(ActionKind.Click)
             {
@@ -155,16 +156,32 @@ public sealed class ActionDraft(ActionKind kind)
             ScrapeAction => new(ActionKind.Scrape),
             _ => null
         };
+}
 
-    private int? ReadWait(DraftProblems problems, string field)
+// What an action lacks, told for the action as a whole: it shows one message
+internal sealed class ActionDraftValidator : AbstractValidator<ActionDraft>
+{
+    public ActionDraftValidator()
     {
-        problems.Text(field, Milliseconds, "Enter how long to wait.");
+        RuleLevelCascadeMode = CascadeMode.Stop;
 
-        return problems.Number(field, Milliseconds);
+        RuleFor(action => action)
+            .Must(action => DraftText.OrNull(action.Milliseconds) is not null)
+            .WithMessage("Enter how long to wait.")
+            .Must(action => DraftText.NumberOf(action.Milliseconds) is not null)
+            .WithMessage("Enter a whole number.")
+            .When(action => action.Kind == ActionKind.Wait);
+
+        Needs(ActionKind.WaitFor, action => action.Selector, "Enter the selector to wait for.");
+        Needs(ActionKind.Click, action => action.Selector, "Enter the selector of what to click.");
+        Needs(ActionKind.Type, action => action.Text, "Enter the text to type.");
+        Needs(ActionKind.Press, action => action.Text, "Enter the name of a key, such as Enter.");
+        Needs(ActionKind.Script, action => action.Text, "Enter the script to run.");
     }
 
-    private static string? OrNull(string text) =>
-        string.IsNullOrWhiteSpace(text)
-            ? null
-            : text.Trim();
+    private void Needs(ActionKind kind, Func<ActionDraft, string> textOf, string message) =>
+        RuleFor(action => action)
+            .Must(action => DraftText.OrNull(textOf(action)) is not null)
+            .WithMessage(message)
+            .When(action => action.Kind == kind);
 }
