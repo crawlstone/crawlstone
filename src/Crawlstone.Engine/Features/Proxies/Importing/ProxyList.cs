@@ -21,6 +21,9 @@ public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<Pro
     /// </summary>
     public const int MaxLineLength = 2_000;
 
+    // One for every line of every list
+    private static readonly ProxyDetailsValidator Rules = new();
+
     /// <summary>
     /// Reads a pasted list.
     /// </summary>
@@ -59,7 +62,7 @@ public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<Pro
                 ? null
                 : ProxyRules.Normalize(proxy with { Country = country });
 
-            problem ??= ProxyRules.ProblemsOf(details!).Values.FirstOrDefault();
+            problem ??= Rules.Validate(details!).Errors.FirstOrDefault()?.ErrorMessage;
             if (problem is null)
                 lines.Add(new ProxyLine(number, details!));
             else

@@ -3,6 +3,8 @@ using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Features.Proxies.Importing;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Proxies;
@@ -13,7 +15,8 @@ namespace Crawlstone.Engine.Features.Proxies;
 /// </summary>
 public sealed class ProxyAdministration(
     ProxyStorage storage, ProxyCatalog catalog, ProxySecrets secrets, ProxyChecks checks,
-    ProxyHealthStorage health, Ids ids, ILogger<ProxyAdministration> logger) : IProxyAdministration
+    ProxyHealthStorage health, Ids ids, IValidator<ProxyDetails> rules,
+    ILogger<ProxyAdministration> logger) : IProxyAdministration
 {
     public Task<IReadOnlyList<ProxyState>> ListAsync(CancellationToken cancellationToken) =>
         catalog.ListAsync(cancellationToken);
@@ -21,7 +24,7 @@ public sealed class ProxyAdministration(
     public async Task<Guid> AddAsync(ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
     {
         var details = ProxyRules.Normalize(proxy);
-        ProxyRules.Check(details);
+        rules.ValidateOrRefuse(details);
 
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
         var id = ids.New();
@@ -65,7 +68,7 @@ public sealed class ProxyAdministration(
     {
         var id = seen.Id;
         var details = ProxyRules.Normalize(proxy);
-        ProxyRules.Check(details);
+        rules.ValidateOrRefuse(details);
 
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
         var stream = await storage.LoadAsync(session, id, cancellationToken);

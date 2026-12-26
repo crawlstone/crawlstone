@@ -2,12 +2,15 @@ using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Features.Proxies.Importing;
 using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Infrastructure.Validation;
 
 namespace Crawlstone.Tests.Components.Proxies.Support;
 
 // Holds what a test puts in it, notes what the page asks, and fails or waits when told
 public sealed class StubProxies : IProxyAdministration
 {
+    private static readonly ProxyDetailsValidator Rules = new();
+
     private readonly TaskCompletionSource _previewing = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public List<ProxyState> States { get; } = [];
@@ -49,7 +52,7 @@ public sealed class StubProxies : IProxyAdministration
         Note("add", by);
         if (Held is not null) await Held;
 
-        ProxyRules.Check(ProxyRules.Normalize(proxy));
+        Rules.ValidateOrRefuse(ProxyRules.Normalize(proxy));
         Saved.Add(proxy);
 
         return Guid.CreateVersion7(DateTimeOffset.UnixEpoch);

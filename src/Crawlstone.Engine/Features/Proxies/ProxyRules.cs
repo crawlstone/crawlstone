@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text;
 using Crawlstone.Engine.Infrastructure.Errors;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Proxies;
 
 /// <summary>
-/// Checks and normalizes the fields of a proxy; a problem never repeats what was entered.
+/// Normalizes the fields of a proxy and holds their rules; a message never repeats what was entered.
 /// </summary>
 public static class ProxyRules
 {
@@ -32,32 +33,41 @@ public static class ProxyRules
             Note = TextOrNull(proxy.Note)
         };
 
+    public static IRuleBuilderOptions<T, string> ProxyHost<T>(this IRuleBuilder<T, string> rule) =>
+        rule
+            .Must(IsHost)
+            .WithMessage("The host must be a name or an IP address.");
+
+    public static IRuleBuilderOptions<T, int> ProxyPort<T>(this IRuleBuilder<T, int> rule) =>
+        rule
+            .InclusiveBetween(1, 65_535)
+            .WithMessage("The port must be between 1 and 65535.");
+
     /// <summary>
-    /// Throws an <c>invalid_request</c> that names every field with a problem.
+    /// What a user or a password may be; <paramref name="field"/> names it in the message.
     /// </summary>
-    public static void Check(ProxyDetails proxy)
-    {
-        var problems = ProblemsOf(proxy);
-        if (problems.Count > 0) throw Refusal(problems);
-    }
+    public static IRuleBuilderOptions<T, string?> ProxyCredential<T>(
+        this IRuleBuilder<T, string?> rule, string field) =>
+        rule
+            .Must(text => text?.Any(char.IsControl) is not true)
+            .WithMessage($"The {field} can't contain control characters.")
+            .Must(text => text is null || Encoding.UTF8.GetByteCount(text) <= MaxCredentialBytes)
+            .WithMessage($"The {field} can have up to {MaxCredentialBytes} bytes.");
 
-    public static IReadOnlyDictionary<string, string> ProblemsOf(ProxyDetails proxy)
-    {
-        var checks = new (string Field, string? Problem)[]
-        {
-            ("host", HostProblemOf(proxy.Host)),
-            ("port", proxy.Port is < 1 or > 65_535 ? "The port must be between 1 and 65535." : null),
-            ("user", UserProblemOf(proxy)),
-            ("password", CredentialProblemOf(proxy.Password, "password")),
-            ("label", LengthProblemOf(proxy.Label, "name", MaxLabelLength)),
-            ("country", CountryProblemOf(proxy.Country)),
-            ("note", LengthProblemOf(proxy.Note, "note", MaxNoteLength))
-        };
+    public static IRuleBuilderOptions<T, string?> ProxyName<T>(this IRuleBuilder<T, string?> rule) =>
+        rule
+            .MaximumLength(MaxLabelLength)
+            .WithMessage("The name can have up to {MaxLength} characters.");
 
-        return checks
-            .Where(check => check.Problem is not null)
-            .ToDictionary(check => check.Field, check => check.Problem!);
-    }
+    public static IRuleBuilderOptions<T, string?> ProxyNote<T>(this IRuleBuilder<T, string?> rule) =>
+        rule
+            .MaximumLength(MaxNoteLength)
+            .WithMessage("The note can have up to {MaxLength} characters.");
+
+    public static IRuleBuilderOptions<T, string?> CountryCode<T>(this IRuleBuilder<T, string?> rule) =>
+        rule
+            .Must(country => country is null || (country.Length == 2 && country.All(char.IsAsciiLetterUpper)))
+            .WithMessage("The country is a code of two letters, such as AT.");
 
     public static CrawlstoneException AlreadyThere() =>
         Refusal(new Dictionary<string, string>
@@ -97,39 +107,7 @@ public static class ProxyRules
             ? null
             : text.Trim();
 
-    private static string? HostProblemOf(string host) =>
+    private static bool IsHost(string host) =>
         Uri.CheckHostName(host) is UriHostNameType.Dns or UriHostNameType.IPv4 or UriHostNameType.IPv6
-            && host.All(char.IsAscii)
-            ? null
-            : "The host must be a name or an IP address.";
-
-    private static string? UserProblemOf(ProxyDetails proxy)
-    {
-        if (proxy.User is null && proxy.Password is not null) return "A password needs a user.";
-
-        // Everything after the first colon would count as the password
-        return proxy.User?.Contains(':') is true && proxy.Scheme is not ProxyScheme.Socks5
-            ? "The user of an HTTP proxy can't contain a colon."
-            : CredentialProblemOf(proxy.User, "user");
-    }
-
-    private static string? CredentialProblemOf(string? text, string field)
-    {
-        if (text is null) return null;
-        if (text.Any(char.IsControl)) return $"The {field} can't contain control characters.";
-
-        return Encoding.UTF8.GetByteCount(text) > MaxCredentialBytes
-            ? $"The {field} can have up to {MaxCredentialBytes} bytes."
-            : null;
-    }
-
-    private static string? LengthProblemOf(string? text, string field, int limit) =>
-        text?.Length > limit
-            ? $"The {field} can have up to {limit} characters."
-            : null;
-
-    private static string? CountryProblemOf(string? country) =>
-        country is null || (country.Length == 2 && country.All(char.IsAsciiLetterUpper))
-            ? null
-            : "The country is a code of two letters, such as AT.";
+            && host.All(char.IsAscii);
 }

@@ -1,3 +1,5 @@
+using FluentValidation;
+
 namespace Crawlstone.Engine.Features.Proxies;
 
 // Its text holds neither password nor user
@@ -40,4 +42,31 @@ public sealed record ProxyDetails(ProxyScheme Scheme, string Host, int Port)
     public string Key => ProxyEndpoint.KeyOf(Host, Port, User);
 
     public override string ToString() => $"{Scheme} {ProxyEndpoint.AddressOf(Host, Port)}";
+}
+
+/// <summary>
+/// Checks a proxy as <see cref="ProxyRules.Normalize"/> leaves it.
+/// </summary>
+public sealed class ProxyDetailsValidator : AbstractValidator<ProxyDetails>
+{
+    public ProxyDetailsValidator()
+    {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(proxy => proxy.Host).ProxyHost();
+        RuleFor(proxy => proxy.Port).ProxyPort();
+
+        RuleFor(proxy => proxy.User)
+            .Must((proxy, user) => user is not null || proxy.Password is null)
+            .WithMessage("A password needs a user.")
+            // Everything after the first colon would count as the password
+            .Must((proxy, user) => proxy.Scheme is ProxyScheme.Socks5 || user?.Contains(':') is not true)
+            .WithMessage("The user of an HTTP proxy can't contain a colon.")
+            .ProxyCredential("user");
+
+        RuleFor(proxy => proxy.Password).ProxyCredential("password");
+        RuleFor(proxy => proxy.Label).ProxyName();
+        RuleFor(proxy => proxy.Country).CountryCode();
+        RuleFor(proxy => proxy.Note).ProxyNote();
+    }
 }
