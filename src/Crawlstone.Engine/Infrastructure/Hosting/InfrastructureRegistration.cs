@@ -5,8 +5,8 @@ using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Infrastructure.Health;
 using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Security;
+using Crawlstone.Engine.Telemetry;
 
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 

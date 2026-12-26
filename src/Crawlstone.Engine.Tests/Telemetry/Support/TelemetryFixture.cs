@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry.Support;
+namespace Crawlstone.Engine.Tests.Telemetry.Support;
 
 // The host with a listener where its exporter would be
 public sealed class TelemetryFixture(PostgresServer server) : FixtureBase(server)

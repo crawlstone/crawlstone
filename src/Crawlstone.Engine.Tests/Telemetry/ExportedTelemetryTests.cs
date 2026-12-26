@@ -4,14 +4,14 @@ using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Infrastructure.Telemetry.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Telemetry.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Tests.Telemetry;
 
 public class ExportedTelemetryTests(TelemetryFixture fixture) : TestBase(fixture), IClassFixture<TelemetryFixture>
 {

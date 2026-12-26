@@ -1,6 +1,6 @@
 using System.Diagnostics.Tracing;
 
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 // The exporter tells of this on its own event source alone
 /// <summary>
@@ -39,7 +39,7 @@ public sealed partial class ExportWatch(TimeProvider time, ILogger<ExportWatch> 
             _toldAt = now;
         }
 
-        LogFailed(TelemetryRegistration.OtlpEndpointVariable, failure.EventName);
+        LogFailed(TelemetryConfiguration.OtlpEndpointVariable, failure.EventName);
     }
 
     public void Dispose()

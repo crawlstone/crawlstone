@@ -2,8 +2,8 @@ using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Settings;
-using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Infrastructure.Validation;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
@@ -40,7 +40,7 @@ public sealed class SettingsFixture(PostgresServer server) : FixtureBase(server)
             builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
             builder.ConfigureServices(services =>
             {
                 services.RunWolverineInSoloMode();

@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry.Support;
+namespace Crawlstone.Engine.Tests.Telemetry.Support;
 
 // Each series of the last collection as `meter/instrument key=value ...`
 public sealed class ExportedMetrics : BaseExporter<Metric>

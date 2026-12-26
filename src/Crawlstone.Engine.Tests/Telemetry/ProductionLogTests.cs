@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Options;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Tests.Telemetry;
 
 [Collection(nameof(ProductionTestCollection))]
 public class ProductionLogTests(ProductionFixture fixture) : TestBase(fixture)

@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 /// <summary>
 /// Checks the OTLP export settings at start, since the exporter ignores wrong ones in silence.
@@ -37,10 +37,10 @@ public static class ExportSettings
     private static void CheckIsReached(string key, IConfiguration configuration)
     {
         if (string.IsNullOrWhiteSpace(configuration[key])) return;
-        if (TelemetryRegistration.IsExportConfigured(configuration)) return;
+        if (TelemetryConfiguration.IsExportConfigured(configuration)) return;
 
         throw new InvalidOperationException(
-            $"{key} counts only beside {TelemetryRegistration.OtlpEndpointVariable}. Set that one too, or alone");
+            $"{key} counts only beside {TelemetryConfiguration.OtlpEndpointVariable}. Set that one too, or alone");
     }
 
     private static void CheckProtocol(string key, IConfiguration configuration)

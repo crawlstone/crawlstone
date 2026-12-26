@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Security.DataProtection;
+using Crawlstone.Engine.Telemetry;
 using Microsoft.AspNetCore.Hosting;
 using Wolverine;
 
@@ -17,7 +17,7 @@ public static class CertifiedHosts
             builder.UseSetting("Database:ConnectionString", connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Error");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
             Certify(builder, "Certificate", "CertificatePassword", certificate);
             if (previous is not null)
             {

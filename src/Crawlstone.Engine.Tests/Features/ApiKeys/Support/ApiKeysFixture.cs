@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -35,7 +35,7 @@ public sealed class ApiKeysFixture(PostgresServer server) : FixtureBase(server)
             builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
             builder.ConfigureServices(services =>
             {
                 services.RunWolverineInSoloMode();

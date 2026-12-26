@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
@@ -55,7 +55,7 @@ public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
             builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
             builder.UseSetting(EgressOptions.EnvironmentVariable, "");
             builder.UseSetting(ChromeOptions.EnvironmentVariable, "");
             Allow(builder);

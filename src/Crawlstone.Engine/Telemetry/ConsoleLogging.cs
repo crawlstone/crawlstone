@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging.Console;
 
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 public static class ConsoleLogging
 {

@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 /// <summary>
 /// Checks the log levels at start, since .NET's own error names neither the setting nor a valid word.

@@ -9,9 +9,9 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Wolverine.Runtime;
 
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
-public static class TelemetryRegistration
+public static class TelemetryConfiguration
 {
     /// <summary>
     /// The standard variable that switches the export on.
@@ -32,7 +32,7 @@ public static class TelemetryRegistration
     // The runtime's own meter: collections, thread pool, exceptions
     private const string RuntimeMeter = "System.Runtime";
 
-    private static readonly string? Version = typeof(TelemetryRegistration).Assembly
+    private static readonly string? Version = typeof(TelemetryConfiguration).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
         .InformationalVersion;
 

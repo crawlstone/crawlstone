@@ -1,6 +1,6 @@
 using System.Diagnostics.Tracing;
 
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 // Hears each warning and error of the OTLP exporter
 internal sealed class ExporterEvents(Action<EventWrittenEventArgs> tell) : EventListener

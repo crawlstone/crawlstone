@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Infrastructure.Hosting.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.Time.Testing;
@@ -7,7 +7,7 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
 using ActivitySource = System.Diagnostics.ActivitySource;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Tests.Telemetry;
 
 public class ExportWatchTests : UnitTestBase
 {
@@ -32,7 +32,7 @@ public class ExportWatchTests : UnitTestBase
         // Assert
         first.Should().Be(1);
         log.Messages.Should().HaveCount(2);
-        log.Messages.Should().OnlyContain(message => message.Contains(TelemetryRegistration.OtlpEndpointVariable));
+        log.Messages.Should().OnlyContain(message => message.Contains(TelemetryConfiguration.OtlpEndpointVariable));
     }
 
     private static void FailToExport(OtlpExportProtocol protocol)

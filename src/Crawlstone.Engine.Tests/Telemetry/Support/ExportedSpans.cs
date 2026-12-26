@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using OpenTelemetry;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry.Support;
+namespace Crawlstone.Engine.Tests.Telemetry.Support;
 
 public sealed class ExportedSpans : BaseProcessor<Activity>
 {

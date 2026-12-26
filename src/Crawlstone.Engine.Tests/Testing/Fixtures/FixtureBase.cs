@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,7 +58,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
 
         // An endpoint in the developer's environment never receives a test's telemetry
-        builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+        builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
 
         // Nor does its proxy carry a test's requests to the internet
         builder.UseSetting(EgressOptions.EnvironmentVariable, "");

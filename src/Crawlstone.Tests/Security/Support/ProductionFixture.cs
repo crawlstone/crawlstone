@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Engine.Security.DataProtection;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Tests.Security.DataProtection.Support;
@@ -62,7 +62,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
             builder.UseSetting(key, value);
             builder.UseSetting(connection, database);
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
         });
     }

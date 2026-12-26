@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 
-namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Tests.Telemetry;
 
 public class SpanRedactionTests : UnitTestBase
 {

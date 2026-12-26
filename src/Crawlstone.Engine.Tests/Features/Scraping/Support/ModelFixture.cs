@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Addresses;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Infrastructure.Hosting;
-using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Features.Extraction.Support;
 using Crawlstone.Engine.Tests.Features.Settings.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
@@ -60,7 +60,7 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
             builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, _connectionString);
             builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
-            builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
 
             // Or it would ask the developer's proxy for the test site, which answers a 502
             builder.UseSetting(EgressOptions.EnvironmentVariable, "");

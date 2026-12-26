@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using OpenTelemetry;
 
-namespace Crawlstone.Engine.Infrastructure.Telemetry;
+namespace Crawlstone.Engine.Telemetry;
 
 // Nothing is lost: the request log knows it, under the request id
 /// <summary>
