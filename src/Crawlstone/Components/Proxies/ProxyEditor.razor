@@ -35,8 +35,7 @@
                 Last test <RelativeTime At="check.At" />: @check.Message
             </p>
         }
-        @* A form of its own for each filling: Blazilla refuses another model in the same one *@
-        <Form @key="_fields" @ref="_form" Model="_fields" id="proxy-form" OnSubmit="SaveAsync" novalidate>
+        <Form @ref="_form" Model="_fields" id="proxy-form" OnSubmit="SaveAsync" novalidate>
         <div class="proxy-form">
             <FormField Label="Type">
                 <Select TValue="ProxyScheme" @bind-Value="_fields.Scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />

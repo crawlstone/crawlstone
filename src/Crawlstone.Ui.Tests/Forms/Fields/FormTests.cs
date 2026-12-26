@@ -148,6 +148,26 @@ public class FormTests : FormsTestBase
     }
 
     [Fact]
+    public async Task Given_Another_Model_Old_Messages_Are_Gone_And_It_Is_Validated()
+    {
+        // Arrange
+        var cut = RenderValidated();
+        await cut.Find("input").InputAsync(Forms.Email.Invalid);
+        await cut.Find("form").SubmitAsync();
+        var other = new SampleForm { Email = Forms.Email.Invalid };
+
+        // Act
+        cut.Render(parameters => Bind(parameters, other));
+        var left = cut.FindAll(".form-field-error").Count;
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        left.Should().Be(0);
+        _submits.Should().Be(0);
+        cut.Find(".form-field-error").TextContent.Trim().Should().Be(SampleFormValidator.InvalidEmailMessage);
+    }
+
+    [Fact]
     public void Given_A_Model_Without_A_Validator_It_Throws()
     {
         // Arrange
@@ -165,10 +185,13 @@ public class FormTests : FormsTestBase
 
     private IRenderedComponent<Form> RenderValidated()
     {
-        var model = new SampleForm();
         Services.AddSingleton<IValidator<SampleForm>, SampleFormValidator>();
 
-        return Render<Form>(parameters => parameters
+        return Render<Form>(parameters => Bind(parameters, new SampleForm()));
+    }
+
+    private void Bind(ComponentParameterCollectionBuilder<Form> parameters, SampleForm model) =>
+        parameters
             .Add(form => form.Model, model)
             .Add(form => form.OnSubmit, () => { _submits++; })
             .AddChildContent<FormField>(field => field
@@ -176,8 +199,7 @@ public class FormTests : FormsTestBase
                 .Add(formField => formField.For, () => model.Email)
                 .AddChildContent<Input>(input => input
                     .Add(email => email.ValueExpression, () => model.Email)
-                    .Add(email => email.ValueChanged, value => model.Email = value))));
-    }
+                    .Add(email => email.ValueChanged, value => model.Email = value)));
 
     private IRenderedComponent<Form> RenderForm(Task work) =>
         Render<Form>(parameters => parameters.Add(form => form.OnSubmit, () =>
