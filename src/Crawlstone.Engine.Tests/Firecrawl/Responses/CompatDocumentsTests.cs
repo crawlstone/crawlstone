@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Firecrawl.Responses;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Firecrawl.Support;

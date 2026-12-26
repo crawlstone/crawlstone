@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape;
 
 namespace Crawlstone.Engine.Firecrawl.Requests;

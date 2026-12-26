@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Fetch.Outbound;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

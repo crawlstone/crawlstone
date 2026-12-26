@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

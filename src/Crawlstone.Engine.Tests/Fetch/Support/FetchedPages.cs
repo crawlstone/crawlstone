@@ -1,5 +1,5 @@
 using System.Text;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;
 

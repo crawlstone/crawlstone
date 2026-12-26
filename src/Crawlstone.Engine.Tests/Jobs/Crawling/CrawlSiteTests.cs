@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using System.Text;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Scrape;

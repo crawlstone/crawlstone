@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Playwright;

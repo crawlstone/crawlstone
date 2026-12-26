@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 
 namespace Crawlstone.Engine.Firecrawl.Requests;
 

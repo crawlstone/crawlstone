@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Fetch.Judging;
+using Crawlstone.Engine.Fetch.Verdicts;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

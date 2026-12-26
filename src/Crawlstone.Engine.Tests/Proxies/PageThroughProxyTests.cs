@@ -1,6 +1,10 @@
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;

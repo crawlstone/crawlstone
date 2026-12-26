@@ -2,6 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Gateway;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Requests;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Fetch.Browsing;

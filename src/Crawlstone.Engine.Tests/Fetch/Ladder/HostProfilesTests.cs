@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Marten;

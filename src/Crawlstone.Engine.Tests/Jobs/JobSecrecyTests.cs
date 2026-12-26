@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;

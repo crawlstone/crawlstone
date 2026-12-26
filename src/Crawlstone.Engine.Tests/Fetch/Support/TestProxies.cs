@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Proxies.Selection;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;

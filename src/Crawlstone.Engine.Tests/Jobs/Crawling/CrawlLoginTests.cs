@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Scrape;

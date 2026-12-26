@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Requests;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Fetch.Browsing;

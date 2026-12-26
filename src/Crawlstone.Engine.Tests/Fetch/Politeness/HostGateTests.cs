@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Microsoft.Extensions.Time.Testing;

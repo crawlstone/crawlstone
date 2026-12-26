@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crawlstone.Engine.Fetch.Results;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Fetch.Browsing;

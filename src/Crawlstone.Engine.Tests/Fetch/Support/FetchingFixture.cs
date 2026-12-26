@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Options;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;

@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Fetch.Outbound;
+
 namespace Crawlstone.Engine.Fetch.Http;
 
 // A failure of the proxy; callers see its message, so it names no address

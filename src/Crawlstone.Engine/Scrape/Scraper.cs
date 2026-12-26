@@ -5,6 +5,7 @@ using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Scrape.Caching;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;

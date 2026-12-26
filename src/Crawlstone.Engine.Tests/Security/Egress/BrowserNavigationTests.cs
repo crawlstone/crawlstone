@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;

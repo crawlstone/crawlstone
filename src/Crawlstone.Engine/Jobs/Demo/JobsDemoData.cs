@@ -1,6 +1,7 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Webhooks;

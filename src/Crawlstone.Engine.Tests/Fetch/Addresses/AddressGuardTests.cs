@@ -1,7 +1,7 @@
 using System.Net;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Addresses;
+using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Options;

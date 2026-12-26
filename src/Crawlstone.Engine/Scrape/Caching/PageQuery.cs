@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Crawlstone.Engine.Common.Urls;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Scrape.Caching;

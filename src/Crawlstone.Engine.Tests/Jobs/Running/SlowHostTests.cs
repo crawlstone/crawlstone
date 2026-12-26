@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Map;

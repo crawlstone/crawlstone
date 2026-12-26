@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;

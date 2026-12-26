@@ -3,6 +3,10 @@ using System.Net;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Marten;
 using Microsoft.Extensions.Options;
 

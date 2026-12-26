@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Activity;

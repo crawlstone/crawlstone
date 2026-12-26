@@ -66,7 +66,7 @@ public class BrowserPartsTests : BrowserPoolTestBase
             await page(context);
         });
 
-        var egress = Crawlstone.Engine.Fetch.Egress.Through(EgressProxies.At(proxy.Address));
+        var egress = Crawlstone.Engine.Fetch.Outbound.Egress.Through(EgressProxies.At(proxy.Address));
         using var lease = await Pool.LeaseAsync(egress, new BrowserNewContextOptions(), Ct);
 
         // Act

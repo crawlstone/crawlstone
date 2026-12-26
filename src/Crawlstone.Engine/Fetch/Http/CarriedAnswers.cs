@@ -1,5 +1,6 @@
 using System.Net;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Fetch.Outbound;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

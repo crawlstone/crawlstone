@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
+
 namespace Crawlstone.Engine.Fetch.Ladder;
 
 // From the cheapest rung up, and on only where another way can change the answer

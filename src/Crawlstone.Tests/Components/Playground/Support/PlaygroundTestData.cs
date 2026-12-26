@@ -1,6 +1,7 @@
 using Bogus;
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Search;
 

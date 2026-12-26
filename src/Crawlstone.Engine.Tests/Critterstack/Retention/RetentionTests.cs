@@ -3,7 +3,6 @@ using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Critterstack.Retention;
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Jobs;

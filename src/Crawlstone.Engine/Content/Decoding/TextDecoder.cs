@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Unicode;
 using AngleSharp.Html.Parser;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Content.Decoding;
 

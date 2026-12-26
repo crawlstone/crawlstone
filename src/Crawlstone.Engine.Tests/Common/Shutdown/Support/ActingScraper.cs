@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Jobs.Support;

@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Ladder;
 
 namespace Crawlstone.Engine.Fetch.Gateway;
 

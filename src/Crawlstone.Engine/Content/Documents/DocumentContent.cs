@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Reading;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Content.Documents;
 

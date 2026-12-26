@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
 

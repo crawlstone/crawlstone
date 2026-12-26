@@ -4,6 +4,7 @@ using System.Text;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Outbound;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;

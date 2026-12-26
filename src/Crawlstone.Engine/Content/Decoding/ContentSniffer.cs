@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Content.Decoding;
 

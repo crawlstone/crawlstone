@@ -1,6 +1,6 @@
 using System.Net;
 using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Providers;
 using Microsoft.Extensions.Options;

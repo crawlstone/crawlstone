@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Scrape.Requests;

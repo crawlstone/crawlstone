@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetch.Judging;
+using Crawlstone.Engine.Fetch.Verdicts;
 using Crawlstone.Engine.Scrape.Caching;
 
 namespace Crawlstone.Engine.Scrape;

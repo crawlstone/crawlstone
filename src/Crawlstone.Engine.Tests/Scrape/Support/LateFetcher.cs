@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Tests.Scrape.Support;
 

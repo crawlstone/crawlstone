@@ -1,4 +1,8 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Tests.Fetch.Browsing.Support;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

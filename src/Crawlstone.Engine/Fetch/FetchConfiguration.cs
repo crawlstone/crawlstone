@@ -6,6 +6,8 @@ using Crawlstone.Engine.Fetch.Browsing;
 using Crawlstone.Engine.Fetch.Gateway;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Proxies;

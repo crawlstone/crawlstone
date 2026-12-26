@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Fetch.Outbound;
 
 namespace Crawlstone.Engine.Fetch.Gateway;
 

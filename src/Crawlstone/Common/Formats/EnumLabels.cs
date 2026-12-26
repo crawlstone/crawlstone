@@ -1,7 +1,8 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Security.Callers;

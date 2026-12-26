@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Outbound;
 
 namespace Crawlstone.Engine.Fetch.Gateway;
 

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Security;
 using Crawlstone.Engine.Tests.Testing.Site;

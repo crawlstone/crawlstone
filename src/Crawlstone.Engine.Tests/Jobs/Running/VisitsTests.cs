@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Running;

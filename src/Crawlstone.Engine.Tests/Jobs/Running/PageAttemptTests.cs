@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;

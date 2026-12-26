@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;

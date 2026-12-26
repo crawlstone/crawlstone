@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
 
 namespace Crawlstone.Engine.Jobs;
 

@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Map.Sitemaps;
 
 namespace Crawlstone.Engine.Tests.Map.Sitemaps;

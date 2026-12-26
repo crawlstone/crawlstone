@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Fetch.Requests;
+
 namespace Crawlstone.Engine.Fetch.Ladder;
 
 // HasProxy speaks of a proxy not yet tried for this page

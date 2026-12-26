@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Options;

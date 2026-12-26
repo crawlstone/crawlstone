@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
+
 namespace Crawlstone.Engine.Fetch.Http;
 
 // One GET, or a chain of them once followed

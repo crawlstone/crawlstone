@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
+
 namespace Crawlstone.Engine.Fetch.Browsing;
 
 // What the caller has yet to wait for: an element, which may come with the next page, and time nothing shortens

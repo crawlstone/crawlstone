@@ -2,6 +2,7 @@ using System.Text;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 using Marten;
 using Microsoft.Extensions.Options;
 using Npgsql;

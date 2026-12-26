@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;
 

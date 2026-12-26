@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Fetch.Robots;
 
 namespace Crawlstone.Engine.Map.Sitemaps;

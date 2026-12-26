@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Scrape;
 

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.Logging;

@@ -1,5 +1,6 @@
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Tests.Testing.Options;
 
 namespace Crawlstone.Engine.Tests.Fetch.Http;

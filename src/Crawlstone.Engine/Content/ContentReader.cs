@@ -3,7 +3,7 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Decoding;
 using Crawlstone.Engine.Content.Documents;
 using Crawlstone.Engine.Content.Markdown;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Content;

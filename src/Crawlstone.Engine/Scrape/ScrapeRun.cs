@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Activity;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Scrape;

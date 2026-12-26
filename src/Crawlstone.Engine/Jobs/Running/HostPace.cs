@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Robots;
 using Microsoft.Extensions.Options;
 

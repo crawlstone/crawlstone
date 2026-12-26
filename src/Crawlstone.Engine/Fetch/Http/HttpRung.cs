@@ -1,4 +1,9 @@
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Politeness;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Fetch.Robots;
 using Microsoft.Extensions.Options;
 

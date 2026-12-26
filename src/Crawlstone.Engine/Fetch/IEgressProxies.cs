@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Proxies.Selection;
 
 namespace Crawlstone.Engine.Fetch;

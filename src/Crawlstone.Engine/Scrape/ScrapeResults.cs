@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Scrape.Caching;
 
 namespace Crawlstone.Engine.Scrape;

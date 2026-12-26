@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Engine.Tests.Scrape.Support;

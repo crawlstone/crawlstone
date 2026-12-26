@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using Crawlstone.Engine.Fetch.Options;
+using Crawlstone.Engine.Fetch.Outbound;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Fetch.Http;

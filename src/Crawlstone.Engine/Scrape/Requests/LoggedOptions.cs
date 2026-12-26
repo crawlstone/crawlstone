@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Actions;
 
 namespace Crawlstone.Engine.Scrape.Requests;
 

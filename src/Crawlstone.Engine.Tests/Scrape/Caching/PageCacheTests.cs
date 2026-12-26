@@ -1,6 +1,9 @@
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Caching;
 using Crawlstone.Engine.Tests.Fetch.Support;

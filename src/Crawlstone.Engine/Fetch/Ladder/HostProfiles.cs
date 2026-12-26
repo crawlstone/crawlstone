@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Fetch.Options;
 using Marten;
 using Microsoft.Extensions.Options;
 

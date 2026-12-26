@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Fetch.Ladder;
 
