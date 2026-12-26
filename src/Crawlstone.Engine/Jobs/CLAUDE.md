@@ -1,6 +1,6 @@
 # Traps: jobs, crawls, webhooks
 
-A crawl's addresses and sitemaps have their traps in `../Mapping/CLAUDE.md`.
+A crawl's addresses and sitemaps have their traps in `../Map/CLAUDE.md`.
 
 - An endpoint a client polls carries `[StatusRequest]`, or it uses up the key's own limit.
 - Change a job's pages, counts or end only through a `JobChange`, under the job's lock. A query in between doesn't see
