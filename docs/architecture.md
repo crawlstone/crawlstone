@@ -73,6 +73,6 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |
 | No plain OAuth2 | It has no standard for who signed in or their groups. |
 | The first visitor creates the admin, but never once an account or a provider exists | A deployment that lost its settings must not be up for grabs. |
-| The second factor counts after the password and after the provider | Not every provider asks for one. |
+| Two-factor sign-in is for the local admin alone | A provider asks for its own. |
 | Accounts are plain documents in the dashboard, not ASP.NET Identity | One admin and one code need no user store. The Engine knows no users. |
 | A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. A new password or second factor ends it at once. |

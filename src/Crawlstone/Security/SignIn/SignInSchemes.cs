@@ -18,7 +18,7 @@ public static class SignInSchemes
     public const string Session = "Crawlstone.Session";
 
     /// <summary>
-    /// The short-lived cookie of somebody who still owes the code of the second factor; it opens nothing.
+    /// The short-lived cookie of the local admin who still owes the code of the second factor; it opens nothing.
     /// </summary>
     public const string Pending = "Crawlstone.Pending";
 

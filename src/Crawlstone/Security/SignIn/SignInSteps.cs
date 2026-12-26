@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Security.SignIn;
 
 /// <summary>
-/// The way to a session: the password or the provider, then a code for whoever turned the second factor on.
+/// The local admin's way to a session: the password, then a code if they turned the second factor on.
 /// Each step returns the address the browser goes to next.
 /// </summary>
 public sealed class SignInSteps(DashboardAccounts accounts, IOptionsMonitor<IdentityProviderOptions> provider)
@@ -34,20 +34,15 @@ public sealed class SignInSteps(DashboardAccounts accounts, IOptionsMonitor<Iden
             Stamp = admin.Stamp
         };
 
-        if (admin.HasSecondFactor()) return await AskForCodeAsync(context, person, properties, next);
+        if (!admin.HasSecondFactor())
+        {
+            await context.SignInAsync(SignInSchemes.Session, person, properties);
+            return next;
+        }
 
-        await context.SignInAsync(SignInSchemes.Session, person, properties);
-        return next;
-    }
-
-    /// <summary>
-    /// Keeps who passed the first step for a few minutes, until they enter the code.
-    /// </summary>
-    public async Task<string> AskForCodeAsync(
-        HttpContext context, ClaimsPrincipal person, AuthenticationProperties properties, string returnUrl)
-    {
-        properties.RedirectUri = returnUrl;
-        await SignInAnewAsync(context, SignInSchemes.Pending, person, properties);
+        // Kept for a few minutes, until they enter the code
+        properties.RedirectUri = next;
+        await context.SignInAsync(SignInSchemes.Pending, person, properties);
 
         return AnonymousRoutes.SignInCode;
     }
@@ -74,20 +69,14 @@ public sealed class SignInSteps(DashboardAccounts accounts, IOptionsMonitor<Iden
     {
         var next = LocalUrls.LocalOrHome(pending.Properties.RedirectUri);
 
+        // The times of the first step would end the session within minutes
+        pending.Properties.IssuedUtc = null;
+        pending.Properties.ExpiresUtc = null;
+
         await context.SignOutAsync(SignInSchemes.Pending);
-        await SignInAnewAsync(context, SignInSchemes.Session, pending.Principal, pending.Properties);
+        await context.SignInAsync(SignInSchemes.Session, pending.Principal, pending.Properties);
 
         return next;
-    }
-
-    // The times of the step before would end the next one with it
-    private static Task SignInAnewAsync(
-        HttpContext context, string scheme, ClaimsPrincipal person, AuthenticationProperties properties)
-    {
-        properties.IssuedUtc = null;
-        properties.ExpiresUtc = null;
-
-        return context.SignInAsync(scheme, person, properties);
     }
 
     private static ClaimsPrincipal PrincipalOf(DashboardAccount admin)

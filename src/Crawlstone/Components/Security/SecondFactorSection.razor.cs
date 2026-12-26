@@ -1,6 +1,5 @@
 using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Forms;
-using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Components.Security;
@@ -16,15 +15,13 @@ public partial class SecondFactorSection
             return null;
         }
 
-        // The fake admin of Development has no account before this
-        var account = await Accounts.FindOrCreateAsync(User.AccountId, UserName, CancellationToken.None);
-        if (!DashboardAccounts.IsPasswordOrNone(account, _entered.Password ?? ""))
+        if (!DashboardAccounts.IsPassword(Account, _entered.Password ?? ""))
         {
             Refuse(nameof(SecondFactorForm.Password), "This isn't your password.");
             return null;
         }
 
-        var codes = await Accounts.TurnOnAsync(account.Id, _key, CancellationToken.None);
+        var codes = await Accounts.TurnOnAsync(_key, CancellationToken.None);
         if (codes is not null) return string.Join(' ', codes);
 
         _failure = "It was turned on elsewhere meanwhile. Reload the page.";

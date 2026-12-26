@@ -1,6 +1,5 @@
-@* Turns the second factor on, with the recovery codes shown once, or off. Both end every session of the account, so the
-   reload afterwards asks to sign in again. *@
-@using System.Security.Claims
+@* Turns the local admin's second factor on, with the recovery codes shown once, or off. Both end every session
+   of the account, so the reload afterwards asks to sign in again. *@
 @using Microsoft.JSInterop
 
 <div class="second-factor">
@@ -49,19 +48,16 @@ else
             <div class="second-factor-dialog">
                 @if (_key is not null)
                 {
-                    <QrImage Text="@_key.AddressFor(UserName)" Label="QR code for the authenticator app" />
+                    <QrImage Text="@_key.AddressFor(Account.Name)" Label="QR code for the authenticator app" />
                     <p class="second-factor-key">Can't scan it? Enter this key: <code>@_key.Text</code></p>
                 }
                 <Form @ref="_form" Model="_entered" id="turn-on" Class="second-factor-form" OnSubmit="TurnOnAsync"
                       novalidate>
                     @CodeField
-                    @if (User.IsLocalAdmin)
-                    {
-                        <FormField Label="Your password" For="() => _entered.Password">
-                            <Input Type="InputType.Password" @bind-Value="_entered.Password"
-                                   autocomplete="current-password" />
-                        </FormField>
-                    }
+                    <FormField Label="Your password" For="() => _entered.Password">
+                        <Input Type="InputType.Password" @bind-Value="_entered.Password"
+                               autocomplete="current-password" />
+                    </FormField>
                 </Form>
             </div>
         </Question>
@@ -100,19 +96,14 @@ else
     private IJSRuntime JS { get; set; } = null!;
 
     [Parameter, EditorRequired]
-    public ClaimsPrincipal User { get; set; } = null!;
-
-    [Parameter, EditorRequired]
-    public DashboardAccount? Account { get; set; }
+    public DashboardAccount Account { get; set; } = null!;
 
     private SecretKeeper Keeper => field ??= new(JS);
 
-    private bool IsOn => Account?.HasSecondFactor() is true;
-
-    private string UserName => User.Identity?.Name ?? "Unknown";
+    private bool IsOn => Account.HasSecondFactor();
 
     private string RecoveryNote =>
-        Account?.RecoveryHashes.Count switch
+        Account.RecoveryHashes.Count switch
         {
             1 => "One recovery code is left.",
             0 => "No recovery code is left. Turn it off and on again for new ones.",
@@ -161,7 +152,7 @@ else
         {
             if (!_asking) return;
 
-            var outcome = await Accounts.TurnOffAsync(User.AccountId, _entered.Code!, CancellationToken.None);
+            var outcome = await Accounts.TurnOffAsync(_entered.Code!, CancellationToken.None);
 
             if (outcome.Problem is { } problem) Refuse(nameof(SecondFactorForm.Code), problem);
             else SignInAgain();

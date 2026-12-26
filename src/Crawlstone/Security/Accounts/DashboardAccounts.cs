@@ -9,7 +9,7 @@ using MsOptions = Microsoft.Extensions.Options.Options;
 namespace Crawlstone.Security.Accounts;
 
 /// <summary>
-/// The accounts in Postgres: the local admin's password, and everybody's second factor.
+/// The accounts in Postgres: the local admin's password and second factor, and who came from the provider.
 /// </summary>
 public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvider dataProtection, TimeProvider time)
 {
@@ -79,10 +79,17 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
     }
 
     /// <summary>
+    /// Whether this is the account's password; nothing is where the account has none.
+    /// </summary>
+    public static bool IsPassword(DashboardAccount account, string password) =>
+        account.PasswordHash is { } hash
+        && Hasher.VerifyHashedPassword(account, hash, password) is not PasswordVerificationResult.Failed;
+
+    /// <summary>
     /// Changes the local admin's password and ends their sessions; <c>false</c> when the current one is wrong.
     /// </summary>
     public Task<bool> ChangePasswordAsync(string current, string next, CancellationToken cancellationToken) =>
-        ChangeAsync(DashboardAccount.AdminId, cancellationToken, admin =>
+        ChangeAdminAsync(cancellationToken, admin =>
         {
             if (!IsPassword(admin, current)) return (admin, false);
 
@@ -90,28 +97,27 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         });
 
     /// <summary>
-    /// Turns the second factor on and ends the account's sessions; the caller has checked a code of the key.
+    /// Turns the local admin's second factor on and ends their sessions; the caller has checked a code of the key.
     /// </summary>
     /// <returns>
     /// The recovery codes, which nobody can show again, or <c>null</c> when it was on already.
     /// </returns>
-    public Task<IReadOnlyList<string>?> TurnOnAsync(
-        string id, AuthenticatorKey key, CancellationToken cancellationToken) =>
-        ChangeAsync<IReadOnlyList<string>?>(id, cancellationToken, account =>
+    public Task<IReadOnlyList<string>?> TurnOnAsync(AuthenticatorKey key, CancellationToken cancellationToken) =>
+        ChangeAdminAsync<IReadOnlyList<string>?>(cancellationToken, admin =>
         {
-            if (account.HasSecondFactor()) return (account, null);
+            if (admin.HasSecondFactor()) return (admin, null);
 
             var codes = RecoveryCodes.Create();
-            return (WithKey(account, key, codes), codes);
+            return (WithKey(admin, key, codes), codes);
         });
 
     /// <summary>
-    /// Turns the second factor off and ends the account's sessions, given a right code.
+    /// Turns the local admin's second factor off and ends their sessions, given a right code.
     /// </summary>
-    public Task<CodeOutcome> TurnOffAsync(string id, string code, CancellationToken cancellationToken) =>
-        ChangeAsync(id, cancellationToken, account =>
+    public Task<CodeOutcome> TurnOffAsync(string code, CancellationToken cancellationToken) =>
+        ChangeAdminAsync(cancellationToken, admin =>
         {
-            var (tried, outcome) = Try(account, code);
+            var (tried, outcome) = Try(admin, code);
 
             return outcome is CodeOutcome.Right
                 ? (WithoutKey(tried), outcome)
@@ -121,33 +127,22 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
     /// <summary>
     /// Takes a code of the authenticator app or a recovery code, each of them once.
     /// </summary>
-    public Task<CodeOutcome> CheckCodeAsync(string id, string code, CancellationToken cancellationToken) =>
-        ChangeAsync(id, cancellationToken, account => Try(account, code));
+    public Task<CodeOutcome> CheckCodeAsync(string code, CancellationToken cancellationToken) =>
+        ChangeAdminAsync(cancellationToken, admin => Try(admin, code));
 
     /// <summary>
-    /// Whether this is the account's password; an account without one has nothing to check.
-    /// </summary>
-    public static bool IsPasswordOrNone(DashboardAccount account, string password) =>
-        account.PasswordHash is null || IsPassword(account, password);
-
-    /// <summary>
-    /// Gives the local admin a new password, turns everybody's second factor off and ends all sessions.
+    /// Gives the local admin a new password, turns their second factor off and ends their sessions.
     /// Makes the admin where there is none.
     /// </summary>
     public async Task<(string Name, string Password)> ResetAsync(CancellationToken cancellationToken)
     {
         await using var session = store.LightweightSession();
-        var accounts = await session.Query<DashboardAccount>().ToListAsync(cancellationToken);
+        var known = await session.LoadAsync<DashboardAccount>(DashboardAccount.AdminId, cancellationToken);
 
         var password = RandomNumberGenerator.GetHexString(24, lowercase: true);
-        var known = accounts.FirstOrDefault(account => account.Id == DashboardAccount.AdminId);
         var admin = NewAdmin(known?.Name ?? DashboardAccount.AdminId, password);
-        var others = accounts
-            .Where(account => account.Id != DashboardAccount.AdminId)
-            .Select(WithoutKey);
 
         session.Store(admin);
-        session.Store(others);
         await session.SaveChangesAsync(cancellationToken);
 
         return (admin.Name, password);
@@ -263,10 +258,6 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
 
     private static string NewStamp() => RandomNumberGenerator.GetHexString(32);
 
-    private static bool IsPassword(DashboardAccount account, string password) =>
-        account.PasswordHash is { } hash
-        && Hasher.VerifyHashedPassword(account, hash, password) is not PasswordVerificationResult.Failed;
-
     // The rounds OWASP asks for with PBKDF2 and SHA-512; the framework's default is lower
     private static PasswordHasher<DashboardAccount> CreateHasher()
     {
@@ -278,8 +269,8 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         return new PasswordHasher<DashboardAccount>(MsOptions.Create(options));
     }
 
-    private async Task<TResult> ChangeAsync<TResult>(
-        string id, CancellationToken cancellationToken,
+    private async Task<TResult> ChangeAdminAsync<TResult>(
+        CancellationToken cancellationToken,
         Func<DashboardAccount, (DashboardAccount Account, TResult Result)> change)
     {
         await _changing.WaitAsync(cancellationToken);
@@ -288,8 +279,8 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         {
             // One session for both, so that a reset by the command in between fails this instead of being undone
             await using var session = store.LightweightSession();
-            var account = await LoadAsync(session, id, cancellationToken);
-            var (changed, result) = change(account);
+            var admin = await LoadAsync(session, DashboardAccount.AdminId, cancellationToken);
+            var (changed, result) = change(admin);
 
             session.Store(changed);
             await session.SaveChangesAsync(cancellationToken);

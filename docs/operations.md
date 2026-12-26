@@ -103,7 +103,8 @@ curl https://<domain>/health/ready                                              
 curl -s -o /dev/null -w '%{redirect_url}\n' https://<domain>/sign-in/provider | grep -o 'redirect_uri=[^&]*'   # with a provider: https%3A, not http%3A
 ```
 
-Open `https://<domain>`, create the admin or sign in, and turn on two-factor sign-in under **Account**. Then open **API keys** and issue a key. Try one of each:
+Open `https://<domain>` and create the admin, who can turn on two-factor sign-in under **Account**, or sign in through the
+provider. Then open **API keys** and issue a key. Try one of each:
 
 ```bash
 key=crawlstone_…
@@ -136,7 +137,7 @@ model and rotates the webhook secret. What it stores holds at once and wins over
 ### Locked out
 
 - **No password, or no code and no recovery code:** this prints a new password for the local admin, makes one where there
-  is none, and turns two-factor sign-in off for everybody. Restart Crawlstone afterwards if somebody else got in: it
+  is none, and turns their two-factor sign-in off. Restart Crawlstone afterwards if somebody else got in: it
   closes the tabs they have open.
 
   ```bash
@@ -241,9 +242,9 @@ openssl pkcs12 -in crawlstone.p12 -nokeys -passin pass:<password> | openssl x509
 ```
 
 **If the old certificate is gone for good,** set `Crawlstone__DataProtection__LostCertificates__0` to that number
-without colons, and leave it set. Everybody signs in again, with a recovery code
-where two-factor sign-in is on. Lost are the search, model and proxy credentials, running
-jobs with a webhook or their own headers, and the webhook signing secret. No webhook is sent until you set a new one.
+without colons, and leave it set. Everybody signs in again, the local admin with a recovery code if two-factor sign-in
+is on. Lost are the search, model and proxy credentials, running jobs with a webhook or their own headers, and the
+webhook signing secret. No webhook is sent until you set a new one.
 
 ## Backup and restore
 

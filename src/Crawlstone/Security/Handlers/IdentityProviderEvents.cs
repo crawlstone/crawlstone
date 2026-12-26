@@ -12,7 +12,7 @@ namespace Crawlstone.Security.Handlers;
 /// Keeps only the ID token, sends the browser back to this host alone and signs out without an end session too.
 /// </summary>
 public sealed class IdentityProviderEvents(
-    DashboardAccounts accounts, SignInSteps steps, ILogger<IdentityProviderEvents> logger
+    DashboardAccounts accounts, ILogger<IdentityProviderEvents> logger
 ) : OpenIdConnectEvents
 {
     public override async Task TicketReceived(TicketReceivedContext context)
@@ -22,23 +22,17 @@ public sealed class IdentityProviderEvents(
         // A page challenge keeps the requested path as the way back, and `//host/path` would leave this host
         context.ReturnUri = LocalUrls.LocalOrHome(context.ReturnUri);
 
-        await AskForCodeAsync(context);
+        await RememberAsync(context);
     }
 
-    // Without a second factor the handler goes on and starts the session itself
-    private async Task AskForCodeAsync(TicketReceivedContext context)
+    // A second factor is the provider's to ask for; the account keeps the setup closed
+    private async Task RememberAsync(TicketReceivedContext context)
     {
         var person = context.Principal!;
-        var properties = context.Properties!;
         var account = await accounts.FindOrCreateAsync(
             person.AccountId, person.Identity?.Name ?? "Unknown", context.HttpContext.RequestAborted);
 
-        properties.Stamp = account.Stamp;
-        if (!account.HasSecondFactor()) return;
-
-        var next = await steps.AskForCodeAsync(context.HttpContext, person, properties, context.ReturnUri!);
-        context.Response.Redirect(next);
-        context.HandleResponse();
+        context.Properties!.Stamp = account.Stamp;
     }
 
     public override Task RedirectToIdentityProviderForSignOut(RedirectContext context)

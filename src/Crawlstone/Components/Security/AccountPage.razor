@@ -1,4 +1,4 @@
-@* Whoever is signed in: their password, where Crawlstone keeps one, and their second factor. *@
+@* Whoever is signed in; the local admin's password and second factor, which for others are the provider's. *@
 @page "/account"
 @using System.Security.Claims
 
@@ -21,14 +21,15 @@
     else
     {
         <p class="account-note">
-            You are signed in as @_user.Identity?.Name@(_user.IsLocalAdmin ? "." : " through your provider.")
+            You are signed in as @_user.Identity?.Name.
+            @(_user.IsLocalAdmin ? null : "Your provider looks after your password and two-factor sign-in.")
         </p>
-        <section class="account-section" aria-label="Two-factor sign-in">
-            <h2>Two-factor sign-in</h2>
-            <SecondFactorSection User="_user" Account="_account" />
-        </section>
-        @if (_user.IsLocalAdmin)
+        @if (_account is not null)
         {
+            <section class="account-section" aria-label="Two-factor sign-in">
+                <h2>Two-factor sign-in</h2>
+                <SecondFactorSection Account="_account" />
+            </section>
             <section class="account-section" aria-label="Password">
                 <h2>Password</h2>
                 <PasswordSection />
@@ -45,7 +46,7 @@
 
     private ClaimsPrincipal? _user;
 
-    // Null for the fake admin of Development, who has none until the second factor is turned on
+    // Of the local admin alone
     private DashboardAccount? _account;
 
     private bool _failed;
@@ -65,7 +66,7 @@
         try
         {
             var user = (await Authentication).User;
-            _account = await Accounts.FindAsync(user.AccountId, CancellationToken.None);
+            if (user.IsLocalAdmin) _account = await Accounts.FindAsync(user.AccountId, CancellationToken.None);
             _user = user;
             _failed = false;
         }

@@ -25,7 +25,7 @@ public sealed record DashboardAccount
     public string? PasswordHash { get; init; }
 
     /// <summary>
-    /// The encrypted key of the authenticator app, <c>null</c> while the second factor is off.
+    /// The encrypted key of the local admin's authenticator app, <c>null</c> while the second factor is off.
     /// </summary>
     public string? ProtectedKey { get; init; }
 

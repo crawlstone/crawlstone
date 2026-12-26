@@ -27,8 +27,8 @@ public abstract class LocalSignInTestBase(LocalSignInFixture fixture) : TestBase
     protected async Task<(AuthenticatorKey Key, IReadOnlyList<string> Codes)> CreateAdminWithSecondFactorAsync()
     {
         var key = AuthenticatorKey.Create();
-        var admin = await CreateAdminAsync();
-        var codes = await Accounts.TurnOnAsync(admin.Id, key, Ct);
+        await CreateAdminAsync();
+        var codes = await Accounts.TurnOnAsync(key, Ct);
 
         return (key, codes!);
     }

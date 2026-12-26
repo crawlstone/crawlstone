@@ -28,7 +28,7 @@ public class DashboardAccountsTests(LocalSignInFixture fixture) : LocalSignInTes
     {
         // Arrange
         await CreateAdminWithSecondFactorAsync();
-        var guesses = Enumerable.Range(0, 20).Select(_ => Accounts.CheckCodeAsync(DashboardAccount.AdminId, "wrong", Ct));
+        var guesses = Enumerable.Range(0, 20).Select(_ => Accounts.CheckCodeAsync("wrong", Ct));
 
         // Act
         var outcomes = await Task.WhenAll(guesses);
@@ -45,7 +45,7 @@ public class DashboardAccountsTests(LocalSignInFixture fixture) : LocalSignInTes
         await CreateAdminWithSecondFactorAsync();
 
         // Act
-        var outcome = await Accounts.TurnOffAsync(DashboardAccount.AdminId, "wrong", Ct);
+        var outcome = await Accounts.TurnOffAsync("wrong", Ct);
         var stored = await Accounts.FindAsync(DashboardAccount.AdminId, Ct);
 
         // Assert
@@ -61,7 +61,7 @@ public class DashboardAccountsTests(LocalSignInFixture fixture) : LocalSignInTes
         var before = await Accounts.FindAsync(DashboardAccount.AdminId, Ct);
 
         // Act
-        var codes = await Accounts.TurnOnAsync(DashboardAccount.AdminId, AuthenticatorKey.Create(), Ct);
+        var codes = await Accounts.TurnOnAsync(AuthenticatorKey.Create(), Ct);
         var after = await Accounts.FindAsync(DashboardAccount.AdminId, Ct);
 
         // Assert
@@ -107,11 +107,10 @@ public class DashboardAccountsTests(LocalSignInFixture fixture) : LocalSignInTes
     }
 
     [Fact]
-    public async Task Given_No_Admin_A_Reset_Makes_One_And_Frees_The_People_Of_The_Provider()
+    public async Task Given_No_Admin_A_Reset_Makes_One_And_Leaves_The_Others_Alone()
     {
         // Arrange
-        await Accounts.FindOrCreateAsync("oidc-1", SignIn.Name, Ct);
-        await Accounts.TurnOnAsync("oidc-1", AuthenticatorKey.Create(), Ct);
+        var before = await Accounts.FindOrCreateAsync("oidc-1", SignIn.Name, Ct);
 
         // Act
         var (name, password) = await Accounts.ResetAsync(Ct);
@@ -120,6 +119,6 @@ public class DashboardAccountsTests(LocalSignInFixture fixture) : LocalSignInTes
 
         // Assert
         admin.Should().NotBeNull();
-        person!.HasSecondFactor().Should().BeFalse();
+        person.Should().BeEquivalentTo(before);
     }
 }

@@ -29,15 +29,14 @@ public class AccountPageTests(LocalSignInFixture fixture) : AccountPageTestBase(
     }
 
     [Fact]
-    public async Task Given_A_Person_Of_The_Provider_It_Offers_The_Second_Factor_Alone()
+    public async Task Given_A_Person_Of_The_Provider_It_Leaves_Password_And_Second_Factor_To_It()
     {
         // Act
         var cut = await RenderForAsync("Federation");
 
         // Assert
-        cut.Markup.Should().Contain("through your provider.");
-        cut.Markup.Should().Contain("Two-factor sign-in");
-        cut.FindAll(Password).Should().BeEmpty();
+        cut.FindAll(".account-section").Should().BeEmpty();
+        cut.Markup.Should().Contain("Your provider looks after your password and two-factor sign-in.");
     }
 
     [Fact]
@@ -89,7 +88,7 @@ public class AccountPageTests(LocalSignInFixture fixture) : AccountPageTestBase(
         // Arrange
         var key = AuthenticatorKey.Create();
         await CreateAdminAsync();
-        await Accounts.TurnOnAsync(DashboardAccount.AdminId, key, Ct);
+        await Accounts.TurnOnAsync(key, Ct);
         var cut = await RenderForAdminAsync();
         await cut.ClickAsync("Turn off");
 

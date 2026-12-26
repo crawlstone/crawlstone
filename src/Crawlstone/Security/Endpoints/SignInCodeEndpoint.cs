@@ -31,7 +31,7 @@ public static class SignInCodeEndpoint
 
         var fields = await context.Request.ReadFormAsync(context.RequestAborted);
         var code = fields[SignInCodeDocument.CodeField].ToString();
-        var outcome = await accounts.CheckCodeAsync(pending.Principal.AccountId, code, context.RequestAborted);
+        var outcome = await accounts.CheckCodeAsync(code, context.RequestAborted);
         if (outcome is not CodeOutcome.Right) return Document(outcome.Problem, StatusCodes.Status401Unauthorized);
 
         var next = await steps.FinishAsync(context, pending);

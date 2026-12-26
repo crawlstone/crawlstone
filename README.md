@@ -17,7 +17,7 @@ beside it.
 - **Crawl** a site, **map** its addresses, or scrape a **batch** of them, as jobs with webhooks.
 - **Replace Firecrawl** in an app that uses the .NET `firecrawl-sdk`: change the address and the key.
 - **Watch and configure** it in a dashboard, behind a local admin account, any OpenID Connect provider,
-  or both, each with an optional second factor.
+  or both. The local admin can turn on two-factor sign-in.
 
 ## Run it
 

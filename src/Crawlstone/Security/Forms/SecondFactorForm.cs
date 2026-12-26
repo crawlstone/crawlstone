@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace Crawlstone.Security.Forms;
 
-// What turning the second factor on or off asks, the password only of who has one
+// What turning the second factor on or off asks, the password only for turning it on
 internal sealed class SecondFactorForm
 {
     public string? Code { get; set; }

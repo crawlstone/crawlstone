@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Crawlstone.Common.Navigation;
-using Crawlstone.Components.Pages;
 using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Handlers;
 using Crawlstone.Security.Routes;
@@ -20,7 +19,7 @@ public class IdentityProviderEventsTests(ProductionFixture fixture) : TestBase(f
     private DashboardAccounts Accounts => Host.Services.GetRequiredService<DashboardAccounts>();
 
     [Fact]
-    public async Task Given_No_Second_Factor_The_Session_May_Start()
+    public async Task The_Session_Starts_With_The_Stamp_Of_Their_Account()
     {
         // Arrange
         var context = ReceivedFor(AggregateId.ToString());
@@ -32,50 +31,6 @@ public class IdentityProviderEventsTests(ProductionFixture fixture) : TestBase(f
         // Assert
         context.Result.Should().BeNull();
         context.Properties!.Stamp.Should().Be(account!.Stamp);
-    }
-
-    [Fact]
-    public async Task Given_A_Second_Factor_The_Code_Comes_First()
-    {
-        // Arrange
-        var context = ReceivedFor(AggregateId.ToString());
-        var account = await Accounts.FindOrCreateAsync(context.Principal!.AccountId, "Anna Gruber", Ct);
-        await Accounts.TurnOnAsync(account.Id, AuthenticatorKey.Create(), Ct);
-
-        // Act
-        await ReceiveAsync(context);
-
-        // Assert
-        var cookies = context.Response.Headers.SetCookie.ToString();
-        context.Result!.Handled.Should().BeTrue();
-        context.Response.Headers.Location.ToString().Should().Be(AnonymousRoutes.SignInCode);
-        cookies.Should().Contain("crawlstone-pending");
-        cookies.Should().NotContain("crawlstone-session");
-    }
-
-    [Theory]
-    [InlineData(ProductionFixture.RequiredGroup, 200)]
-    [InlineData("staff", 302)]
-    public async Task Given_The_Code_The_Group_Still_Decides(string group, int statusCode)
-    {
-        // Arrange
-        var key = AuthenticatorKey.Create();
-        var context = ReceivedFor(AggregateId.ToString(), group);
-        var account = await Accounts.FindOrCreateAsync(context.Principal!.AccountId, "Anna Gruber", Ct);
-        await Accounts.TurnOnAsync(account.Id, key, Ct);
-        await ReceiveAsync(context);
-        var browser = NewBrowser(context.Response);
-
-        // Act
-        var answer = await browser.SubmitAsync(AnonymousRoutes.SignInCode, new Dictionary<string, string>
-        {
-            [SignInCodeDocument.CodeField] = key.CodeAt(Fixture.Clock.GetUtcNow())
-        });
-        var home = await browser.GetAsync(NavEntries.Home);
-
-        // Assert
-        home.StatusCode.Should().Be(statusCode);
-        answer.Location.Should().Be(NavEntries.Home);
     }
 
     [Fact]
@@ -131,12 +86,12 @@ public class IdentityProviderEventsTests(ProductionFixture fixture) : TestBase(f
         return http;
     }
 
-    private TicketReceivedContext ReceivedFor(string subject, string group = ProductionFixture.RequiredGroup)
+    private TicketReceivedContext ReceivedFor(string subject)
     {
         var http = NewHttp();
         var scheme = new AuthenticationScheme(
             SignInSchemes.IdentityProvider, displayName: null, typeof(OpenIdConnectHandler));
-        var person = PersonOf(subject, "https://identity.example/crawlstone", group);
+        var person = PersonOf(subject, "https://identity.example/crawlstone");
         var ticket = new AuthenticationTicket(person, new AuthenticationProperties(), scheme.Name);
 
         return new TicketReceivedContext(http, scheme, new OpenIdConnectOptions(), ticket)
@@ -145,15 +100,9 @@ public class IdentityProviderEventsTests(ProductionFixture fixture) : TestBase(f
         };
     }
 
-    private static ClaimsPrincipal PersonOf(
-        string subject, string issuer, string group = ProductionFixture.RequiredGroup)
+    private static ClaimsPrincipal PersonOf(string subject, string issuer)
     {
-        Claim[] claims =
-        [
-            new(IdentityClaims.SubjectId, subject, ClaimValueTypes.String, issuer),
-            new(IdentityClaims.Groups, group, ClaimValueTypes.String, issuer)
-        ];
-
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "Federation"));
+        var claim = new Claim(IdentityClaims.SubjectId, subject, ClaimValueTypes.String, issuer);
+        return new ClaimsPrincipal(new ClaimsIdentity([claim], "Federation"));
     }
 }
