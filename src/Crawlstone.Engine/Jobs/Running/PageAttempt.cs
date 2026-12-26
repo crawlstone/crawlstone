@@ -2,6 +2,8 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Jobs.Running;

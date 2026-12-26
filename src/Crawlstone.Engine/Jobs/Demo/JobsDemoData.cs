@@ -5,7 +5,7 @@ using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Demo;

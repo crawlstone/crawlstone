@@ -5,7 +5,7 @@ using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Common.Shutdown.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

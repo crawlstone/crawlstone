@@ -1,7 +1,8 @@
 using Bogus;
 using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Ladder;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Cache;
+using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Tests.Firecrawl.Support;
 

@@ -2,6 +2,8 @@ using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Bounds;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

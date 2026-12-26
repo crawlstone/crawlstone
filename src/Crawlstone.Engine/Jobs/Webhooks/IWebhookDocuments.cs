@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;
 

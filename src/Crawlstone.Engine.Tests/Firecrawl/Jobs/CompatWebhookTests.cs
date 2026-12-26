@@ -4,7 +4,7 @@ using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Firecrawl.Responses;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

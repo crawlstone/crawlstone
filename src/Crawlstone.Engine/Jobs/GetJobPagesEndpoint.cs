@@ -1,5 +1,5 @@
 using Crawlstone.Engine.ApiKeys.Limits;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;

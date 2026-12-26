@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Jobs;
 

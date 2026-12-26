@@ -2,7 +2,6 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Actions;
-using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Tests.Scrape.Requests;

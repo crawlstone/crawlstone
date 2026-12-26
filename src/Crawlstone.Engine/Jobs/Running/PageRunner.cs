@@ -5,6 +5,7 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Running;

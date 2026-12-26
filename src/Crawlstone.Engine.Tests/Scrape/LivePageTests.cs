@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Bases;
 using Microsoft.Extensions.DependencyInjection;

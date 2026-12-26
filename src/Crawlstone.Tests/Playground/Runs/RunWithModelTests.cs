@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Formats;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Playground.Runs;
 using Crawlstone.Tests.Components.Playground.Support;

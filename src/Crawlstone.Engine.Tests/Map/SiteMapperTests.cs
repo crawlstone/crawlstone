@@ -3,7 +3,7 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Map.Discovery;
-using Crawlstone.Engine.Scrape.Caching;
+using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Tests.Map.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;

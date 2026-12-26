@@ -7,7 +7,7 @@ using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Map.Sitemaps;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Results;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Jobs.Crawling;

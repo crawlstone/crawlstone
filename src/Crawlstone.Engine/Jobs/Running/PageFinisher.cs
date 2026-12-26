@@ -4,7 +4,7 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Requests;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Results;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Running;

@@ -4,7 +4,7 @@ using System.Text;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Results;
-using Crawlstone.Engine.Scrape.Caching;
+using Crawlstone.Engine.Scrape.Cache;
 using Marten;
 using Microsoft.Extensions.Options;
 

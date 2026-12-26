@@ -2,6 +2,8 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
+using Crawlstone.Engine.Scrape.Formats;
+using Crawlstone.Engine.Scrape.Runs;
 
 namespace Crawlstone.Engine.Scrape;
 

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Scrape.Caching;
+using Crawlstone.Engine.Scrape.Cache;
 using Marten;
 using Marten.Schema;
 using Weasel.Postgresql.Tables;

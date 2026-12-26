@@ -3,6 +3,8 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;

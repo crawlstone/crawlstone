@@ -6,6 +6,7 @@ using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Engine.Jobs.Webhooks;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Marten;
@@ -348,7 +349,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Arrange
         var site = NewSite();
         var request = Batch(site.Urls(2));
-        var scrape = new Crawlstone.Engine.Scrape.ScrapeOptions
+        var scrape = new Crawlstone.Engine.Scrape.Requests.ScrapeOptions
         {
             Request = new RequestOptions
             {

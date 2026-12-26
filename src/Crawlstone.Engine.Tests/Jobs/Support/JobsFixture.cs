@@ -5,6 +5,7 @@ using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Runs;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Settings.Support;

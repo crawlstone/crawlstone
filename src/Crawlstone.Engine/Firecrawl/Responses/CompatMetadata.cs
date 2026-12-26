@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch.Ladder;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Cache;
+using Crawlstone.Engine.Scrape.Results;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crawlstone.Engine.Firecrawl.Responses;

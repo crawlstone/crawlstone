@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search;
 using FluentValidation;
 

@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Security.Callers;

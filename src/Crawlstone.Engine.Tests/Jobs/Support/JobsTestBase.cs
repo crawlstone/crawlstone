@@ -9,7 +9,7 @@ using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Map;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

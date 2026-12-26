@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Tests.Components.Playground.Support;
 

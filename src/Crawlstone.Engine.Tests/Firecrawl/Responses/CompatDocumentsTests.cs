@@ -1,7 +1,8 @@
 using System.Text.Json;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Firecrawl.Responses;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 
 namespace Crawlstone.Engine.Tests.Firecrawl.Responses;

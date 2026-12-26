@@ -1,5 +1,6 @@
 using System.Globalization;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Endpoints;
+using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search;
 
 namespace Crawlstone.Playground.Snippets;

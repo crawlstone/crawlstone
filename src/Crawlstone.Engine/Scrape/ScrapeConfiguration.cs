@@ -1,7 +1,10 @@
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Critterstack.Retention;
-using Crawlstone.Engine.Scrape.Caching;
+using Crawlstone.Engine.Scrape.Cache;
+using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Formats;
+using Crawlstone.Engine.Scrape.Runs;
 using Marten;
 using Microsoft.AspNetCore.OpenApi;
 

@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Tests.Jobs.Support;
 

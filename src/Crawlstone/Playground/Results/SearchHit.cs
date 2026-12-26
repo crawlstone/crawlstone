@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Search;
 
 namespace Crawlstone.Playground.Results;

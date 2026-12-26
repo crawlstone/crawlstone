@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Formats;
+using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Responses;
 

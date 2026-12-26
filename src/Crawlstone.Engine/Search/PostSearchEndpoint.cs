@@ -1,7 +1,8 @@
 using System.Security.Claims;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;

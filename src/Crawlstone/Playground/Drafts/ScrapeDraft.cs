@@ -2,7 +2,9 @@ using System.Text.Json;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Cache;
+using Crawlstone.Engine.Scrape.Formats;
+using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Playground.Drafts;
 

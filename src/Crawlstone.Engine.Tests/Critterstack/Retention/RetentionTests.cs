@@ -6,7 +6,7 @@ using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Scrape.Caching;
+using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Tests.Common.Blobs.Support;

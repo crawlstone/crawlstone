@@ -3,7 +3,6 @@ using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Running;
-using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
