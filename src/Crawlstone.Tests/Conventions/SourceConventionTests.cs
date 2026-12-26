@@ -8,11 +8,13 @@ public class SourceConventionTests : UnitTestBase
 {
     private const string Sample = "src/Crawlstone/Jobs/Sample.cs";
 
+    private const string Component = "src/Crawlstone/Components/Jobs/Sample.razor";
+
     [Fact]
     public void Production_Code_Keeps_The_Structure()
     {
         // Act
-        var violations = SourceFiles.Production
+        var violations = SourceFiles.ProductionAndMarkup
             .SelectMany(file => SourceRules.Violations(file, SourceFiles.Lines(file)))
             .ToList();
 
@@ -24,10 +26,11 @@ public class SourceConventionTests : UnitTestBase
     public void Sources_Exist_To_Check()
     {
         // Act
-        var files = SourceFiles.Production;
+        var files = SourceFiles.ProductionAndMarkup;
 
         // Assert
         files.Should().Contain("src/Crawlstone/Program.cs");
+        files.Should().Contain("src/Crawlstone/Components/Routes.razor");
         files.Should().NotContain(file => file.Contains(".Tests/"));
     }
 
@@ -73,6 +76,48 @@ public class SourceConventionTests : UnitTestBase
     {
         // Act
         var violations = SourceRules.Violations(Sample, source.Split('\n'));
+
+        // Assert
+        violations.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("#region Members")]
+    [InlineData("    private bool IsNew => _value == null;")]
+    [InlineData("    // One line\n    // and a second one")]
+    [InlineData("    private static Task SaveAsync(IDocumentSession session) => session.SaveChangesAsync();")]
+    [InlineData("    private void Add(int a, int b, int c, int d, int e)")]
+    public void Given_A_Broken_Rule_In_A_Components_Code_It_Is_Reported_With_Its_Line(string source)
+    {
+        // Arrange
+        var lines = $"<p>Text</p>\n\n@code {{\n{source}\n}}".Split('\n');
+
+        // Act
+        var violations = SourceRules.Violations(Component, lines);
+
+        // Assert
+        violations.Should().ContainSingle()
+            .Which.Should().StartWith($"{Component}:{3 + source.Split('\n').Length}: ");
+    }
+
+    [Fact]
+    public void Given_A_Long_Line_In_A_Components_Code_It_Is_Reported()
+    {
+        // Act
+        var violations = SourceRules.Violations(Component, ["@code {", new string('x', 121), "}"]);
+
+        // Assert
+        violations.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Given_A_Components_Markup_Nothing_Is_Reported()
+    {
+        // Arrange
+        var lines = new[] { "@if (_value == null) { <p>None</p> }", new string('x', 121), "@code {", "}" };
+
+        // Act
+        var violations = SourceRules.Violations(Component, lines);
 
         // Assert
         violations.Should().BeEmpty();

@@ -38,6 +38,14 @@ public static partial class Markup
             .Select(match => LineAt(code, match.Index));
     }
 
+    // A component's lines with all but its C# left empty, so line numbers stay; @code ends a component
+    public static IReadOnlyList<string> InCodeBlocks(IReadOnlyList<string> lines)
+    {
+        var markup = lines.TakeWhile(line => !CodeStart().IsMatch(line)).Count();
+
+        return [.. lines.Select((line, index) => index < markup ? "" : line)];
+    }
+
     // Razor and HTML comments become blanks of the same length, so what they hide counts for nothing
     public static string WithoutComments(string markup) => Comment().Replace(markup, Blank);
 
@@ -86,6 +94,9 @@ public static partial class Markup
 
     [GeneratedRegex(@"(?<![\w:-])@oninput\s*=")]
     private static partial Regex InputHandler();
+
+    [GeneratedRegex(@"^\s*@(code|functions)\b")]
+    private static partial Regex CodeStart();
 
     [GeneratedRegex(@"@code\s*\{")]
     private static partial Regex CodeBlock();

@@ -83,6 +83,21 @@ public class StyleConventionTests
         code.Should().Contain("src/Crawlstone.Ui/Overlays/Dialogs/ModalBase.cs");
     }
 
+    [Fact]
+    public void Given_A_Style_String_In_A_Components_Code_It_Is_Read_At_Its_Line()
+    {
+        // Arrange
+        var lines = new[] { "<p>Text</p>", "@code {", "    private string Style => \"width: 4px\";", "}" };
+
+        // Act
+        var declarations = StyleExpressions
+            .DeclarationsIn(StyleSources.CSharpOf("src/Crawlstone/Components/Sample.razor", lines))
+            .ToList();
+
+        // Assert
+        declarations.Should().Equal((3, "width: 4px"));
+    }
+
     [Theory]
     [InlineData("#0F172A", "#0F172A")]
     [InlineData("0 1px 2px rgb(0 0 0 / 5%)", "1px")]

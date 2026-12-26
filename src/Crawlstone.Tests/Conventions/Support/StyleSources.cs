@@ -43,10 +43,16 @@ public static class StyleSources
 
     // A declaration a component builds in C#, for a style attribute that names a property ("@SizeStyle")
     public static IEnumerable<string> InStyleStrings() =>
-        CodeFiles.SelectMany(file => StyleExpressions
-            .DeclarationsIn(Read(file))
+        CodeFiles
+            .Concat(MarkupFiles.Where(file => file.EndsWith(".razor")))
+            .SelectMany(file => StyleExpressions
+            .DeclarationsIn(CSharpOf(file, SourceFiles.Lines(file)))
             .SelectMany(declaration => RawValues.In(declaration.Value)
-                .Select(raw => $"{file}:{declaration.Line}: {raw}: {Hint}")));
+                    .Select(raw => $"{file}:{declaration.Line}: {raw}: {Hint}")));
+
+    // A .cs file whole, and of a component its @code
+    public static string CSharpOf(string file, IReadOnlyList<string> lines) =>
+        string.Join('\n', file.EndsWith(".razor") ? Markup.InCodeBlocks(lines) : lines);
 
     public static IEnumerable<string> InPaintAttributes() =>
         MarkupFiles.SelectMany(file => Markup

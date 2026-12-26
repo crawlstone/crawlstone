@@ -40,6 +40,18 @@ public class WaysOutTests : UnitTestBase
         violations.Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("@code {\n    private const string Accept = \"image/*\";\n    private HttpClient _client = new();\n}")]
+    [InlineData("<a href=\"/\">Home</a>\n@code {\n    private HttpClient _client = new();\n}")]
+    public void Given_A_Way_Out_In_A_Components_Code_It_Is_Reported(string source)
+    {
+        // Act
+        var violations = WaysOut.Violations("src/Crawlstone/Components/Sample.razor", source.Split('\n'));
+
+        // Assert
+        violations.Should().ContainSingle();
+    }
+
     [Fact]
     public void Every_Known_File_Still_Does()
     {

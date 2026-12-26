@@ -11,7 +11,13 @@ public static partial class SourceRules
 
     private const int Parameters = 4;
 
+    // Of a component its C# is read; the rules about a file's types and namespace find nothing there
     public static IEnumerable<string> Violations(string file, IReadOnlyList<string> lines) =>
+        file.EndsWith(".razor")
+            ? RulesOver(file, Markup.InCodeBlocks(lines))
+            : RulesOver(file, lines);
+
+    private static IEnumerable<string> RulesOver(string file, IReadOnlyList<string> lines) =>
     [
         .. LongLines(file, lines),
         .. Regions(file, lines),
@@ -109,12 +115,17 @@ public static partial class SourceRules
     // The lines without what comments hold, and in C# strings; an attribute of a component may be code
     public static IEnumerable<(int Number, string Code)> Code(string file, IReadOnlyList<string> lines)
     {
-        var text = file.EndsWith(".razor")
-            ? MarkupComment()
-            : CommentOrText();
+        if (!file.EndsWith(".razor")) return Numbered(Without(CommentOrText(), lines));
 
-        return Numbered(text.Replace(string.Join('\n', lines), KeepLines).Split('\n'));
+        var code = Markup.InCodeBlocks(lines);
+        var markup = Without(MarkupComment(), [.. lines.Select((line, index) => code[index].Length > 0 ? "" : line)]);
+        var csharp = Without(CommentOrText(), code);
+
+        return Numbered([.. markup.Zip(csharp, string.Concat)]);
     }
+
+    private static IReadOnlyList<string> Without(Regex hidden, IReadOnlyList<string> lines) =>
+        hidden.Replace(string.Join('\n', lines), KeepLines).Split('\n');
 
     private static string KeepLines(Match match) => new('\n', match.Value.Count(character => character == '\n'));
 
@@ -138,6 +149,7 @@ public static partial class SourceRules
         |'(\\.|[^'\\\n])+'
         |//[^\n]*
         |/\*[\s\S]*?\*/
+        |@\*[\s\S]*?\*@
         """,
         RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex CommentOrText();

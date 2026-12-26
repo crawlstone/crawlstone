@@ -52,10 +52,13 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var text = Crawlstone.Jobs.Formats.JobWords.Of(job);")]
+    [InlineData(
+        "src/Crawlstone/Components/Jobs/Sample.razor",
+        "@code {\n    private const string All = \"*/*\";\n    private string _text = Components.Playground.Sample.Text;\n}")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act
-        var violations = FeatureLayers.Violations(file, [line]);
+        var violations = FeatureLayers.Violations(file, line.Split('\n'));
 
         // Assert
         violations.Should().ContainSingle();

@@ -87,10 +87,11 @@
                                 <tr @key="row.Key" class="data-table-row"
                                     aria-hidden="@(row.IsPending ? "true" : null)"
                                     aria-rowindex="@(row.IsPending ? null : row.Index + 2)">
-                                    @* Deleted while its page was out of the cache: it keeps its place, so that nothing moves *@
+                                    @* Deleted while its page was out of the cache: its place stays, nothing moves *@
                                     @if (row.IsGone)
                                     {
-                                        <td class="data-table-gone" colspan="@DeclaredColumns.All.Count">No longer kept.</td>
+                                        <td class="data-table-gone"
+                                            colspan="@DeclaredColumns.All.Count">No longer kept.</td>
                                     }
                                     @foreach (var column in row.IsGone ? [] : DeclaredColumns.All)
                                     {

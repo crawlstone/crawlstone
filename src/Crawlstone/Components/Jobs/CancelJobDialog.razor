@@ -67,7 +67,8 @@
             var told = (Job.HasWebhook, Job.TellsWebhookOfCancel) switch
             {
                 (false, _) => "",
-                (_, true) => " Its webhook is told that the job has completed. Events that still wait for it aren't sent.",
+                (_, true) => " Its webhook is told that the job has completed. "
+                    + "Events that still wait for it aren't sent.",
                 _ => " Its webhook isn't told, and events that still wait for it aren't sent."
             };
 
