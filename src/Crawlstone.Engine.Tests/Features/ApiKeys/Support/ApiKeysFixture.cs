@@ -28,12 +28,12 @@ public sealed class ApiKeysFixture(PostgresServer server) : FixtureBase(server)
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
 
         return await TestHost.StartAsync(builder =>
         {
-            builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", connectionString);
-            builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
+            builder.UseSetting(PersistenceRegistration.ConnectionStringKey, connectionString);
+            builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
             builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
             builder.ConfigureServices(services =>

@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Fetching.Browsing;
 /// </summary>
 public sealed class BrowserSettings
 {
-    public const string Section = "Crawlstone:Browser";
+    public const string Section = "Browser";
 
     /// <summary>
     /// Whether pages that need scripts, a wait or a screenshot are loaded in Chrome.

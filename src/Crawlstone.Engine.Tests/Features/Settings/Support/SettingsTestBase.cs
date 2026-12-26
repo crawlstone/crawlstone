@@ -64,7 +64,7 @@ public abstract class SettingsTestBase(SettingsFixture fixture) : TestBase(fixtu
         return await Editor.SaveAsync(SampleOptions.Editable, values, state.Revision, Administrator, Ct);
     }
 
-    private static string NameOf(string path) => path[(SampleOptions.Name.Length + 1)..];
+    private static string NameOf(string path) => path[(SampleOptions.Section.Length + 1)..];
 
     protected Task<IAlbaHost> StartInstanceAsync(FullLog? recorder = null) =>
         fixture.StartInstanceAsync(builder =>

@@ -48,7 +48,7 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
 
         _connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName)!;
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey)!;
 
         var issued = await Host.Services
             .GetRequiredService<ApiKeyAdministration>()

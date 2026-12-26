@@ -50,7 +50,7 @@ public class EndedHostTests(PostgresServer server) : UnitTestBase
 
     private void Configure(IWebHostBuilder builder, string database, string? failure = null)
     {
-        builder.UseSetting("ConnectionStrings:Crawlstone", database);
+        builder.UseSetting("Database:ConnectionString", database);
         builder.UseSetting("Logging:LogLevel:Default", "None");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
         builder.ConfigureServices(services =>

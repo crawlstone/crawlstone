@@ -162,5 +162,5 @@ public class RequestLimitTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
         return issued;
     }
 
-    private void SetDefaultLimit(int limit) => Host.Reconfigure("Crawlstone:Limits:RequestsPerMinute", limit);
+    private void SetDefaultLimit(int limit) => Host.Reconfigure("Limits:RequestsPerMinute", limit);
 }

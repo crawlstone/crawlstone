@@ -116,10 +116,10 @@
     }
 
     private ISettingsTest? TestOf(SectionState state) =>
-        Tests.FirstOrDefault(test => test.Section == state.Section.Name);
+        Tests.FirstOrDefault(test => test.Section == state.Section.Key);
 
     private ISecretRotation? RotationOf(SectionState state) =>
-        Rotations.FirstOrDefault(rotation => rotation.Section == state.Section.Name);
+        Rotations.FirstOrDefault(rotation => rotation.Section == state.Section.Key);
 
     public async ValueTask DisposeAsync()
     {

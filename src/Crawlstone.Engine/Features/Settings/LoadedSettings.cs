@@ -15,7 +15,7 @@ public sealed class LoadedSettings(int revision, IReadOnlyList<StoredSection> se
         Sections
             .Where(section => section.IsInForce)
             .SelectMany(section => section.Values)
-            .ToDictionary(entry => EditableSection.KeyOf(entry.Key), entry => (string?)entry.Value);
+            .ToDictionary(entry => entry.Key, entry => (string?)entry.Value);
 
     // The same revision differs once the key of a secret arrives late, or the configuration beside it changes
     public bool IsSameAs(LoadedSettings other) =>

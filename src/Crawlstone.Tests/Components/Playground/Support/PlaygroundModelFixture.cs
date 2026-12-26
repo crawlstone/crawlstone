@@ -9,7 +9,7 @@ public sealed class PlaygroundModelFixture(PostgresServer server) : FixtureBase(
     protected override void Configure(IWebHostBuilder builder)
     {
         var provider = $"http://{TestSite.Loopback}:{Site.Port}/v1";
-        builder.UseSetting("Crawlstone:Llm:BaseUrl", provider);
-        builder.UseSetting("Crawlstone:Llm:Model", "stand-in");
+        builder.UseSetting("Llm:BaseUrl", provider);
+        builder.UseSetting("Llm:Model", "stand-in");
     }
 }

@@ -48,7 +48,7 @@ public sealed class SettingsComposer(
 
         foreach (var (path, value) in values)
         {
-            candidate[EditableSection.KeyOf(path)] = value;
+            candidate[path] = value;
         }
 
         var failures = OptionsOf(section).Check(candidate);
@@ -65,7 +65,7 @@ public sealed class SettingsComposer(
         EditableSection section, Dictionary<string, string?> candidate, string message) =>
         section.Settings
             .Where(setting => setting.IsSecret)
-            .Select(setting => candidate.GetValueOrDefault(EditableSection.KeyOf(section.PathOf(setting))))
+            .Select(setting => candidate.GetValueOrDefault(section.PathOf(setting)))
             .Where(secret => !string.IsNullOrEmpty(secret))
             .Aggregate(message, (text, secret) => text.Replace(secret!, "***"));
 
@@ -73,7 +73,7 @@ public sealed class SettingsComposer(
     /// The value that applies without a stored one: the configured one, or else the options' own.
     /// </summary>
     public string DefaultOf(EditableSection section, EditableSetting setting) =>
-        ConfiguredAt(EditableSection.KeyOf(section.PathOf(setting))) ?? OptionsOf(section).DefaultOf(setting);
+        ConfiguredAt(section.PathOf(setting)) ?? OptionsOf(section).DefaultOf(setting);
 
     private ISectionOptions OptionsOf(EditableSection section) => options.Single(item => item.Section == section);
 

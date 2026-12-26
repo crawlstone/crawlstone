@@ -5,20 +5,20 @@ namespace Crawlstone.Engine.Infrastructure.Http;
 /// </summary>
 public sealed class TrustedProxyOptions
 {
-    public const string Section = "Crawlstone:ForwardedHeaders";
+    public const string Section = "Server";
 
     /// <summary>
     /// Single addresses of trusted proxies, such as <c>10.0.1.7</c>.
     /// </summary>
-    public string[] KnownProxies { get; set; } = [];
+    public string[] TrustedProxies { get; set; } = [];
 
     /// <summary>
     /// Ranges of trusted proxies in CIDR notation, such as <c>10.0.1.0/24</c>.
     /// </summary>
-    public string[] KnownNetworks { get; set; } = [];
+    public string[] TrustedNetworks { get; set; } = [];
 
     /// <summary>
     /// Whether any proxy or network is named.
     /// </summary>
-    public bool TrustsAnyProxy => KnownProxies.Length > 0 || KnownNetworks.Length > 0;
+    public bool TrustsAnyProxy => TrustedProxies.Length > 0 || TrustedNetworks.Length > 0;
 }

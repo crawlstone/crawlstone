@@ -5,14 +5,14 @@ namespace Crawlstone.Engine.Features.Searching.Providers;
 
 // The query goes in the body, so no logged address holds it
 internal sealed class SearXngProvider(
-    IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, TimeProvider time)
+    IHttpClientFactory clients, IOptionsMonitor<SearXngOptions> options, TimeProvider time)
     : ISearchProvider
 {
     public const string ClientName = "Crawlstone.Search.SearXng";
 
     public SearchProviderKind Kind => SearchProviderKind.SearXng;
 
-    public bool IsConfigured => options.CurrentValue.SearXng.BaseUrl.Length > 0;
+    public bool IsConfigured => options.CurrentValue.BaseUrl.Length > 0;
 
     public IReadOnlySet<SearchSource> Sources { get; } =
         new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
@@ -20,7 +20,7 @@ internal sealed class SearXngProvider(
     public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {
         var range = RangeOf(query.TimeRange);
-        var address = options.CurrentValue.SearXng.BaseUrl.TrimEnd('/') + "/search";
+        var address = options.CurrentValue.BaseUrl.TrimEnd('/') + "/search";
 
         using var request = new HttpRequestMessage(HttpMethod.Post, address)
         {

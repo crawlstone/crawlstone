@@ -3,14 +3,14 @@ using Crawlstone.Security.SignIn;
 namespace Crawlstone.Security.Options;
 
 /// <summary>
-/// The OpenID Connect provider that signs people in to the dashboard, the settings <c>Crawlstone:OpenIdConnect</c>.
+/// The OpenID Connect provider that signs people in to the dashboard, the settings <c>Oidc</c>.
 /// </summary>
 public sealed class IdentityProviderOptions
 {
     /// <summary>
     /// The configuration section of these options.
     /// </summary>
-    public const string Section = "Crawlstone:OpenIdConnect";
+    public const string Section = "Oidc";
 
     /// <summary>
     /// The issuer URL, whose <c>.well-known/openid-configuration</c> describes the provider.

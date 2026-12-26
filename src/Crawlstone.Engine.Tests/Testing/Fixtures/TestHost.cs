@@ -14,6 +14,9 @@ public static class TestHost
 {
     private const string Certificate = $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}";
 
+    private const string CertificatePassword =
+        $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.CertificatePassword)}";
+
     // One for the run, or a second host could not read the key ring of the first
     private static readonly string Pkcs12 = TestCertificates.CreatePkcs12();
 
@@ -24,8 +27,8 @@ public static class TestHost
             var setup = new HostSetup();
 
             // Production encrypts the key ring; a test sets its own over it
-            setup.UseSetting($"{Certificate}:{nameof(KeyCertificate.Pkcs12)}", Pkcs12);
-            setup.UseSetting($"{Certificate}:{nameof(KeyCertificate.Password)}", TestCertificates.Password);
+            setup.UseSetting(Certificate, Pkcs12);
+            setup.UseSetting(CertificatePassword, TestCertificates.Password);
             configure(setup);
 
             var builder = CreateBareBuilder(setup);

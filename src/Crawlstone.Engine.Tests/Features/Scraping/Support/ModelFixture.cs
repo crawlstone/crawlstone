@@ -34,7 +34,7 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
         await base.InitializeAsync();
         _connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
     }
 
     // The model that is asked about every page with this text
@@ -43,9 +43,9 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
     protected override void Configure(IWebHostBuilder builder)
     {
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting("Crawlstone:Llm:BaseUrl", "http://model.test/v1");
-        builder.UseSetting("Crawlstone:Llm:ApiKey", Key);
-        builder.UseSetting("Crawlstone:Llm:Model", "scripted");
+        builder.UseSetting("Llm:BaseUrl", "http://model.test/v1");
+        builder.UseSetting("Llm:ApiKey", Key);
+        builder.UseSetting("Llm:Model", "scripted");
         builder.ConfigureServices(services =>
         {
             Logs.Register(services);
@@ -57,8 +57,8 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
     public Task<IAlbaHost> StartAgainAsync() =>
         TestHost.StartAsync(builder =>
         {
-            builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", _connectionString);
-            builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
+            builder.UseSetting(PersistenceRegistration.ConnectionStringKey, _connectionString);
+            builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
             builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
 

@@ -23,7 +23,7 @@ public sealed partial class KeyRingRotation(
     // Before any service starts: the settings read their secrets that early, and an unreadable ring gets a new key
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
-        if (!options.Value.HasCertificate || !options.Value.Certificate!.TryOpen(out var current, out _)) return;
+        if (options.Value.FindCurrent() is not { } certificate || !certificate.TryOpen(out var current, out _)) return;
 
         using (current)
         {

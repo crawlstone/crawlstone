@@ -8,7 +8,7 @@ public sealed class LlmOptions
     /// <summary>
     /// Name of the configuration section.
     /// </summary>
-    public const string Section = "Crawlstone:Llm";
+    public const string Section = "Llm";
 
     /// <summary>
     /// Address of an OpenAI-compatible API, such as <c>https://api.openai.com/v1</c>; empty for no model.

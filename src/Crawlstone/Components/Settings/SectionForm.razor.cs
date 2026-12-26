@@ -25,7 +25,7 @@ public partial class SectionForm
         {
             // The exception's type alone: a message could quote a value, which may be a secret
             Logger.LogWarning(
-                "Saving {Section} failed with {Exception}", State.Section.Name, exception.GetType().Name);
+                "Saving {Section} failed with {Exception}", State.Section.Key, exception.GetType().Name);
             _failure = "Couldn't save. Try again.";
         }
         finally

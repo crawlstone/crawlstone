@@ -10,15 +10,15 @@ namespace Crawlstone.Engine.Infrastructure.Persistence;
 
 public static class PersistenceRegistration
 {
-    public const string ConnectionStringName = "Crawlstone";
+    public const string ConnectionStringKey = "Database:ConnectionString";
 
     /// <summary>
-    /// Adds the one Marten store on <c>ConnectionStrings:Crawlstone</c>, its schema updated at every start.
+    /// Adds the one Marten store on <c>Database:ConnectionString</c>, its schema updated at every start.
     /// </summary>
     public static IServiceCollection AddCrawlstonePersistence(
         this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        var connectionString = configuration[ConnectionStringKey];
         CheckConnectionString(connectionString);
 
         services.TryAddSingleton(TimeProvider.System);
@@ -45,7 +45,7 @@ public static class PersistenceRegistration
     private static void CheckConnectionString([NotNull] string? connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new InvalidOperationException($"ConnectionStrings:{ConnectionStringName} is not set");
+            throw new InvalidOperationException($"{ConnectionStringKey} is not set");
 
         try
         {
@@ -54,7 +54,7 @@ public static class PersistenceRegistration
         catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidCastException)
         {
             throw new InvalidOperationException(
-                $"ConnectionStrings:{ConnectionStringName} can't be read. It is a list such as "
+                $"{ConnectionStringKey} can't be read. It is a list such as "
                 + "Host=postgres;Database=crawlstone;Username=crawlstone;Password=…, and a value with ; or = "
                 + "stands in quotes. With docker compose look at POSTGRES_PASSWORD and CRAWLSTONE_COMMAND_TIMEOUT");
         }

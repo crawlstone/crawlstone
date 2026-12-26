@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Proxies;
 /// </summary>
 public sealed class ProxiesOptions
 {
-    public const string Section = "Crawlstone:Proxies";
+    public const string Section = "Proxies";
 
     /// <summary>
     /// When pages go through a proxy.

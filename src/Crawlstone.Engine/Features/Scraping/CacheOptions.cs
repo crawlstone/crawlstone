@@ -10,8 +10,8 @@ public sealed record CacheOptions
 {
     /// <summary>
     /// The oldest cached page to take, in milliseconds; 0 takes none.
-    /// <c>null</c> takes the setting <c>Crawlstone:Cache:DefaultMaxAgeHours</c>.
-    /// The setting <c>Crawlstone:Cache:MaxAgeDays</c> bounds it.
+    /// <c>null</c> takes the setting <c>Cache:DefaultMaxAgeHours</c>.
+    /// The setting <c>Cache:MaxAgeDays</c> bounds it.
     /// </summary>
     public long? MaxAgeMs { get; init; }
 

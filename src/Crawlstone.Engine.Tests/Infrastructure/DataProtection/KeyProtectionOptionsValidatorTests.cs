@@ -15,7 +15,7 @@ public class KeyProtectionOptionsValidatorTests : UnitTestBase
         var result = Validate(Environments.Production, new KeyProtectionOptions());
 
         // Assert
-        result.ToString().Should().StartWith("Crawlstone:DataProtection:Certificate:Pkcs12 is not set");
+        result.ToString().Should().StartWith("Encryption:Certificate is not set");
     }
 
     [Fact]
@@ -93,8 +93,8 @@ public class KeyProtectionOptionsValidatorTests : UnitTestBase
 
         // Assert
         result.Errors.Should().HaveCount(2);
-        result.ToString().Should().Contain("Crawlstone:DataProtection:PreviousCertificates:0: ");
-        result.ToString().Should().Contain("Crawlstone:DataProtection:LostCertificates:1 must be");
+        result.ToString().Should().Contain("Encryption:PreviousCertificates:0: ");
+        result.ToString().Should().Contain("Encryption:LostCertificates:1 must be");
     }
 
     private static ValidationResult Validate(string environment, KeyProtectionOptions options)
@@ -106,10 +106,7 @@ public class KeyProtectionOptionsValidatorTests : UnitTestBase
     private static KeyProtectionOptions OptionsWith(string pkcs12, string? password) =>
         new()
         {
-            Certificate = new KeyCertificate
-            {
-                Pkcs12 = pkcs12,
-                Password = password
-            }
+            Certificate = pkcs12,
+            CertificatePassword = password
         };
 }

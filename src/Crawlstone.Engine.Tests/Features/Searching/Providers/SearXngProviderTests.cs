@@ -250,7 +250,7 @@ public class SearXngProviderTests : UnitTestBase
     {
         // Arrange
         await using var site = await ProviderSite.StartAsync(Searching.Key);
-        site.Options.Change(new() { SearXng = new() { BaseUrl = $"http://127.0.0.1:{DeadPorts.Next()}" } });
+        site.SearXngOptions.Change(new() { BaseUrl = $"http://127.0.0.1:{DeadPorts.Next()}" });
 
         // Act
         var search = () => site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);

@@ -45,7 +45,8 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
         instance.Options<SampleOptions>().Delay.Should().Be("250");
         instance.Options<SampleOptions>().Url.Should().Be("https://sample.example/");
         recorder.Lines.Should().ContainSingle(line =>
-            line.StartsWith("Error ") && line.Contains($"The stored settings of {SampleOptions.Name} are not accepted"));
+            line.StartsWith("Error ")
+            && line.Contains($"The stored settings of {SampleOptions.Section} are not accepted"));
     }
 
     [Fact]
@@ -228,7 +229,7 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
 
         // Act
         var start = () => _fixture.StartInstanceAsync(builder =>
-            builder.UseSetting("ConnectionStrings:Crawlstone", connectionString));
+            builder.UseSetting("Database:ConnectionString", connectionString));
 
         // Assert
         await start.Should()
@@ -240,12 +241,12 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
 
         return _fixture.StartInstanceAsync(builder =>
         {
             builder.UseSetting(
-                $"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}",
+                PersistenceRegistration.ConnectionStringKey,
                 $"{connectionString};Application Name={application}");
             builder.ConfigureServices(services => services.AddSingleton(clock));
         });

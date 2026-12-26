@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Features.Searching.Providers;
 
 // Brave's Search API (api-dashboard.search.brave.com), tested on the shapes of its reference
 internal sealed class BraveProvider(
-    IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, IOptions<SearchEndpoints> endpoints)
+    IHttpClientFactory clients, IOptionsMonitor<BraveOptions> options, IOptions<SearchEndpoints> endpoints)
     : ISearchProvider
 {
     public const string ClientName = "Crawlstone.Search.Brave";
@@ -29,7 +29,7 @@ internal sealed class BraveProvider(
     public IReadOnlySet<SearchSource> Sources { get; } =
         new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
 
-    private string Key => options.CurrentValue.Brave.ApiKey.Trim();
+    private string Key => options.CurrentValue.ApiKey.Trim();
 
     public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {

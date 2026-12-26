@@ -9,5 +9,5 @@ public sealed class ActivityFixture(PostgresServer server) : FixtureBase(server)
     public const int RequestsPerMinute = 5;
 
     protected override void Configure(IWebHostBuilder builder) =>
-        builder.UseSetting($"Crawlstone:Limits:{nameof(LimitsOptions.RequestsPerMinute)}", $"{RequestsPerMinute}");
+        builder.UseSetting($"Limits:{nameof(LimitsOptions.RequestsPerMinute)}", $"{RequestsPerMinute}");
 }

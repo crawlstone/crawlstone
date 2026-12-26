@@ -13,14 +13,16 @@ internal sealed class ProviderSite : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
 
-    private ProviderSite(TestSite site, SearchOptions options)
+    private ProviderSite(TestSite site, string key)
     {
         var services = new ServiceCollection();
         services.AddSearching();
 
         Site = site;
         _services = services.BuildServiceProvider();
-        Options = new(options);
+        SearXngOptions = new(new() { BaseUrl = $"http://127.0.0.1:{site.Port}" });
+        BraveOptions = new(new() { ApiKey = key });
+        SerperOptions = new(new() { ApiKey = key });
     }
 
     public static DateTimeOffset Now { get; } = new(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
@@ -29,17 +31,21 @@ internal sealed class ProviderSite : IAsyncDisposable
 
     public SiteHost Loopback => Site.Host("127.0.0.1");
 
-    public OptionsMonitorStub<SearchOptions> Options { get; }
+    public OptionsMonitorStub<SearXngOptions> SearXngOptions { get; }
 
-    public SearXngProvider SearXng => new(Clients, Options, new FakeTimeProvider(Now));
+    private OptionsMonitorStub<BraveOptions> BraveOptions { get; }
 
-    public BraveProvider Brave => new(Clients, Options, Endpoints);
+    private OptionsMonitorStub<SerperOptions> SerperOptions { get; }
 
-    public SerperProvider Serper => new(Clients, Options, Endpoints);
+    public SearXngProvider SearXng => new(Clients, SearXngOptions, new FakeTimeProvider(Now));
+
+    public BraveProvider Brave => new(Clients, BraveOptions, Endpoints);
+
+    public SerperProvider Serper => new(Clients, SerperOptions, Endpoints);
 
     private IHttpClientFactory Clients => _services.GetRequiredService<IHttpClientFactory>();
 
-    private IOptions<SearchEndpoints> Endpoints => Microsoft.Extensions.Options.Options.Create(new SearchEndpoints
+    private IOptions<SearchEndpoints> Endpoints => Options.Create(new SearchEndpoints
     {
         Brave = new($"http://127.0.0.1:{Site.Port}/brave/"),
         Serper = new($"http://127.0.0.1:{Site.Port}/serper/")
@@ -50,14 +56,7 @@ internal sealed class ProviderSite : IAsyncDisposable
         var site = new TestSite();
         await site.StartAsync();
 
-        var options = new SearchOptions
-        {
-            SearXng = new() { BaseUrl = $"http://127.0.0.1:{site.Port}" },
-            Brave = new() { ApiKey = key },
-            Serper = new() { ApiKey = key }
-        };
-
-        return new(site, options);
+        return new(site, key);
     }
 
     public async ValueTask DisposeAsync()

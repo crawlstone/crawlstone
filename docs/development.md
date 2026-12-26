@@ -7,7 +7,7 @@ You need the .NET 11 SDK of `global.json`, Docker, and Chrome for Testing in the
 ```bash
 scripts/dev-services.sh                # Postgres and SearXNG; `down` stops them and keeps the data
 export CHROME_PATH=/path/to/chrome     # without it only plain HTTP fetching works, and browser tests fail
-export Crawlstone__Search__SearXng__BaseUrl=http://127.0.0.1:8888
+export SEARXNG_BASE_URL=http://127.0.0.1:8888
 dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:5080
 ```
 
@@ -15,7 +15,7 @@ You are signed in as a made-up administrator. `/dev/ui` shows every component.
 
 - `--seed-demo=true` adds demo data once. Keep `--urls` behind it: as the last argument it ends the app with code 1.
 - `dotnet run` reads environment variables, not `.env`. Only docker compose reads `.env`.
-- `Crawlstone__DevelopmentSignIn=false` switches the made-up administrator off, for the setup and the real sign-in.
+- `DEVELOPMENT_SIGN_IN=false` switches the made-up administrator off, for the setup and the real sign-in.
 - `tools/qa/serve.sh <port> <database>` runs a second Crawlstone on its own database.
 - `docker compose up -d --build` runs the production image. It needs a filled-in `.env`, see
   [Operations](operations.md).

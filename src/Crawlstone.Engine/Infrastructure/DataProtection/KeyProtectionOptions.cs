@@ -5,12 +5,17 @@ namespace Crawlstone.Engine.Infrastructure.DataProtection;
 /// </summary>
 public sealed class KeyProtectionOptions
 {
-    public const string Section = "Crawlstone:DataProtection";
+    public const string Section = "Encryption";
 
     /// <summary>
-    /// The certificate that encrypts new keys, <c>null</c> for none.
+    /// The PKCS#12 certificate that encrypts new keys, with its private key and as base64 text, empty for none.
     /// </summary>
-    public KeyCertificate? Certificate { get; set; }
+    public string Certificate { get; set; } = "";
+
+    /// <summary>
+    /// The password of <see cref="Certificate"/>, <c>null</c> for none.
+    /// </summary>
+    public string? CertificatePassword { get; set; }
 
     /// <summary>
     /// The certificates a rotation replaced.
@@ -24,16 +29,23 @@ public sealed class KeyProtectionOptions
     public List<string> LostCertificates { get; set; } = [];
 
     /// <summary>
-    /// Whether <see cref="Certificate"/> holds a certificate.
+    /// <see cref="Certificate"/> with its password, <c>null</c> when none is set.
     /// </summary>
-    public bool HasCertificate => Certificate is { Pkcs12.Length: > 0 };
+    public KeyCertificate? FindCurrent() =>
+        Certificate.Length == 0
+            ? null
+            : new KeyCertificate
+            {
+                Pkcs12 = Certificate,
+                Password = CertificatePassword
+            };
 
     /// <summary>
     /// Each certificate with the name of the setting that holds it.
     /// </summary>
     public IEnumerable<(string Setting, KeyCertificate Certificate)> Certificates()
     {
-        if (HasCertificate) yield return ($"{Section}:{nameof(Certificate)}", Certificate!);
+        if (FindCurrent() is { } current) yield return ($"{Section}:{nameof(Certificate)}", current);
 
         for (var index = 0; index < PreviousCertificates.Count; index++)
         {

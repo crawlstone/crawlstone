@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Jobs;
 /// </summary>
 public sealed class JobsOptions
 {
-    public const string Section = "Crawlstone:Jobs";
+    public const string Section = "Jobs";
 
     /// <summary>
     /// The highest value the workers and both concurrency limits can be set to.

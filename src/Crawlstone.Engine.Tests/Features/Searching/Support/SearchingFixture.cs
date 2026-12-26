@@ -40,9 +40,9 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
             .Answer("/serper/search", AnswerSerperAsync);
 
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting("Crawlstone:Search:SearXng:BaseUrl", loopback);
-        builder.UseSetting("Crawlstone:Search:Brave:ApiKey", Key);
-        builder.UseSetting("Crawlstone:Search:Serper:ApiKey", Key);
+        builder.UseSetting("SearXng:BaseUrl", loopback);
+        builder.UseSetting("Brave:ApiKey", Key);
+        builder.UseSetting("Serper:ApiKey", Key);
         builder.ConfigureServices(services =>
         {
             Logs.Register(services);

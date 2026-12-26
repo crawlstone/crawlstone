@@ -23,7 +23,7 @@ public sealed class StoppingFixture(PostgresServer server) : FixtureBase(server)
     protected override void Configure(IWebHostBuilder builder)
     {
         // So the second page of a job waits for the first
-        builder.UseSetting($"Crawlstone:Jobs:{nameof(JobsOptions.Workers)}", "1");
+        builder.UseSetting($"Jobs:{nameof(JobsOptions.Workers)}", "1");
 
         builder.ConfigureServices(services =>
         {

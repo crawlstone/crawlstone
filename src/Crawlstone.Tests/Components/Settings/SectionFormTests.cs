@@ -171,14 +171,14 @@ public class SectionFormTests : ComponentTestBase
         // Arrange
         var state = StubSettingsEditor.StateAt(1) with
         {
-            Section = StubSettingsEditor.Section with { IgnoredBy = "Crawlstone__IgnoreStoredSample" }
+            Section = StubSettingsEditor.Section with { IgnoredBy = "SAMPLE_IGNORE_STORED" }
         };
 
         // Act
         var cut = RenderForm(state);
 
         // Assert
-        cut.Find(".section-problem").TextContent.Should().Contain("Crawlstone__IgnoreStoredSample is on");
+        cut.Find(".section-problem").TextContent.Should().Contain("SAMPLE_IGNORE_STORED is on");
     }
 
     private void Answer(SettingOutcome outcome, params SettingFailure[] failures) =>

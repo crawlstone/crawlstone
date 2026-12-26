@@ -67,6 +67,7 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | No disguise beyond realistic headers, no CAPTCHA solving | Crawlstone reports a block and doesn't fight it. |
 | JSON extraction uses `IChatClient`, not Typeshift | Callers bring their schema at run time; Typeshift fixes it in code. |
 | Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
+| Settings have short names in the environment, `OIDC_CLIENT_ID` for `Oidc:ClientId` | A rule turns one into the other, so no list of names has to be kept. |
 | The dashboard edits few settings | A form, a history and a reload are worth it only for what changes while Crawlstone runs. |
 | Blazilla runs FluentValidation in `Form` | The Engine and the dashboard share their rules. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |

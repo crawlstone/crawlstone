@@ -108,7 +108,7 @@ public class RequestLogWriterTests(ActivityFixture fixture) : ActivityTestBase(f
     {
         var connectionString = Host.Services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName);
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey);
 
         var other = new NpgsqlConnectionStringBuilder(connectionString)
         {

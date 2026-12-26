@@ -15,10 +15,10 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 | Now | Change it by |
 |---|---|
-| robots.txt counts for every caller | `Crawlstone__Fetching__RespectRobots` |
-| New proxies are tested against `api.ipify.org`, which sees their addresses | `Crawlstone__Proxies__TestUrl` |
-| Webhooks may go to plain http | `Crawlstone__Webhooks__AllowHttp` |
-| 16 pages at once ask the language model | `Crawlstone__Llm__ConcurrentPages` |
+| robots.txt counts for every caller | `FETCH_RESPECT_ROBOTS` |
+| New proxies are tested against `api.ipify.org`, which sees their addresses | `PROXIES_TEST_URL` |
+| Webhooks may go to plain http | `WEBHOOKS_ALLOW_HTTP` |
+| 16 pages at once ask the language model | `LLM_CONCURRENT_PAGES` |
 | Jobs and their events are never deleted, only their pages | code |
 | A model that fails on every page still leaves the job completed | code |
 | A map lists pages other keys scraped, without their queries | code, if your callers don't trust each other |

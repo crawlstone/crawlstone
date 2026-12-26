@@ -10,7 +10,7 @@ public sealed class StubSettingsEditor : ISettingsEditor
     public const string Name = "Sample";
 
     public static EditableSection Section { get; } = new(
-        $"Crawlstone:{Name}",
+        Name,
         "Sample",
         [
             new("Address", "Address", "Where it answers."),

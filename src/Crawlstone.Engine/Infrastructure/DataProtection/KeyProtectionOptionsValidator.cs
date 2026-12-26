@@ -7,8 +7,8 @@ namespace Crawlstone.Engine.Infrastructure.DataProtection;
 /// </summary>
 public sealed class KeyProtectionOptionsValidator : AbstractValidator<KeyProtectionOptions>
 {
-    private const string Pkcs12Setting =
-        $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}:{nameof(KeyCertificate.Pkcs12)}";
+    private const string CertificateSetting =
+        $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}";
 
     private const string LostSetting =
         $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.LostCertificates)}";
@@ -16,9 +16,9 @@ public sealed class KeyProtectionOptionsValidator : AbstractValidator<KeyProtect
     public KeyProtectionOptionsValidator(IHostEnvironment environment)
     {
         // Development alone may keep the key ring unencrypted
-        RuleFor(options => options.HasCertificate)
-            .Must(hasCertificate => hasCertificate || environment.IsDevelopment())
-            .WithMessage($"{Pkcs12Setting} is not set: outside Development a certificate must encrypt the "
+        RuleFor(options => options.Certificate)
+            .Must(certificate => certificate.Length > 0 || environment.IsDevelopment())
+            .WithMessage($"{CertificateSetting} is not set: outside Development a certificate must encrypt the "
                 + "Data Protection keys in Postgres (docs/operations.md has the commands that make one)");
 
         RuleFor(options => options).Custom(CheckCertificates);

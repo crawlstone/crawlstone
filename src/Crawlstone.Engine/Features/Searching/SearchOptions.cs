@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Searching;
 /// </summary>
 public sealed class SearchOptions
 {
-    public const string Section = "Crawlstone:Search";
+    public const string Section = "Search";
 
     private static readonly SearchProviderKind[] DefaultOrder =
         [SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper];
@@ -31,21 +31,6 @@ public sealed class SearchOptions
     /// How long a provider is skipped after a spent quota or a refused key, in seconds.
     /// </summary>
     public int CooldownSeconds { get; set; } = 300;
-
-    /// <summary>
-    /// Settings of SearXNG.
-    /// </summary>
-    public SearXngOptions SearXng { get; set; } = new();
-
-    /// <summary>
-    /// Settings of Brave.
-    /// </summary>
-    public BraveOptions Brave { get; set; } = new();
-
-    /// <summary>
-    /// Settings of Serper.
-    /// </summary>
-    public SerperOptions Serper { get; set; } = new();
 
     /// <summary>
     /// The providers in the order they are tried.

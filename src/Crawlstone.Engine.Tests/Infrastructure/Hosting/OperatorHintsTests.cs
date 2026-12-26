@@ -22,7 +22,7 @@ public class OperatorHintsTests : UnitTestBase
         var log = new MessageRecorder<OperatorHints>();
         var proxies = new TrustedProxyOptions
         {
-            KnownNetworks = network is null ? [] : [network]
+            TrustedNetworks = network is null ? [] : [network]
         };
 
         var hosting = new HostingEnvironment
@@ -36,7 +36,7 @@ public class OperatorHintsTests : UnitTestBase
         await hints.StartAsync(Ct);
 
         // Assert
-        log.Messages.Any(message => message.Contains("Crawlstone:ForwardedHeaders:KnownNetworks:0"))
+        log.Messages.Any(message => message.Contains("Server:TrustedNetworks:0"))
             .Should().Be(isWarned);
     }
 

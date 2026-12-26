@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 /// </summary>
 public sealed class WebhooksOptions
 {
-    public const string Section = "Crawlstone:Webhooks";
+    public const string Section = "Webhooks";
 
     /// <summary>
     /// The secret that signs every delivery; without one the deliveries wait, and are given up after 12 hours.

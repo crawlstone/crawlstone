@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Tests.Conventions.Support;
 using Crawlstone.Tests.Testing.Site;
 
 namespace Crawlstone.Tests.Infrastructure.Messaging.Support;
@@ -72,7 +72,7 @@ public sealed class CrawlstoneProcess : IAsyncDisposable
 
         // What the developer set for an app of their own
         var inherited = start.Environment.Keys
-            .Where(name => name.StartsWith("Crawlstone__", StringComparison.OrdinalIgnoreCase))
+            .Where(SettingKeys.IsSetting)
             .ToList();
 
         foreach (var name in inherited.Concat(["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"]))
@@ -82,9 +82,9 @@ public sealed class CrawlstoneProcess : IAsyncDisposable
 
         start.Environment["TMPDIR"] = temporary.FullName;
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
-        start.Environment[$"ConnectionStrings__{PersistenceRegistration.ConnectionStringName}"] = connectionString;
-        start.Environment["Crawlstone__Fetching__AllowedPrivateHosts__0"] = site.Url("/").Authority;
-        start.Environment["Crawlstone__Fetching__HostDelayMs"] = "0";
+        start.Environment["DATABASE_CONNECTION_STRING"] = connectionString;
+        start.Environment["FETCH_ALLOWED_PRIVATE_HOSTS_0"] = site.Url("/").Authority;
+        start.Environment["FETCH_HOST_DELAY_MS"] = "0";
         if (!hasLocks) start.Environment[LocksOff] = "1";
 
         return start;

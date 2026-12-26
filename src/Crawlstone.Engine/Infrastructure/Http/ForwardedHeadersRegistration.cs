@@ -32,12 +32,12 @@ public static class ForwardedHeadersRegistration
             ? ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
             : ForwardedHeaders.None;
 
-        foreach (var proxy in proxies.KnownProxies)
+        foreach (var proxy in proxies.TrustedProxies)
         {
             options.KnownProxies.Add(IPAddress.Parse(proxy));
         }
 
-        foreach (var network in proxies.KnownNetworks)
+        foreach (var network in proxies.TrustedNetworks)
         {
             options.KnownIPNetworks.Add(IPNetwork.Parse(network));
         }

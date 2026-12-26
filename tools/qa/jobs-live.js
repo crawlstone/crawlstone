@@ -1,6 +1,6 @@
 // A running batch on the job list and on its own page: rows move where they stand, with no scroll jump, lost focus or
 // replaced element, and what the circuit carries for it is counted. It issues a key and runs two batches.
-//   Crawlstone__Fetching__AllowedPrivateHosts__0=127.0.0.1:<sitePort> tools/qa/serve.sh <appPort> <database>
+//   FETCH_ALLOWED_PRIVATE_HOSTS_0=127.0.0.1:<sitePort> tools/qa/serve.sh <appPort> <database>
 //   (In the cloud VM start it with `env -u HTTPS_PROXY -u https_proxy`, or its proxy answers 502 for the site.)
 //   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/jobs-live.js [appPort] [sitePort]
 // It serves the site itself on loopback, a small page every answer of which takes a moment.

@@ -55,7 +55,7 @@ public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsync
 
         _connectionString = services
             .GetRequiredService<IConfiguration>()
-            .GetConnectionString(PersistenceRegistration.ConnectionStringName)!;
+            .GetValue<string>(PersistenceRegistration.ConnectionStringKey)!;
 
         var issued = await services
             .GetRequiredService<ApiKeyAdministration>()

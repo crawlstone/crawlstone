@@ -1,14 +1,14 @@
 namespace Crawlstone.Engine.Features.ApiKeys;
 
 /// <summary>
-/// The limits on what callers send, the settings <c>Crawlstone:Limits</c>.
+/// The limits on what callers send, the settings <c>Limits</c>.
 /// </summary>
 public sealed class LimitsOptions
 {
     /// <summary>
     /// The configuration section of these options.
     /// </summary>
-    public const string Section = "Crawlstone:Limits";
+    public const string Section = "Limits";
 
     /// <summary>
     /// How many requests a key without a limit of its own may send per minute.

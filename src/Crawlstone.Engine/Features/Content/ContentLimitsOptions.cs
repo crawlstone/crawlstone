@@ -8,7 +8,7 @@ public sealed class ContentLimitsOptions
     /// <summary>
     /// Name of the configuration section.
     /// </summary>
-    public const string Section = "Crawlstone:Content";
+    public const string Section = "Content";
 
     // A large page takes up to 1.5 GB while it is read
     private const long MemoryPerDocument = 2L * 1024 * 1024 * 1024;

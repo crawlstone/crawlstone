@@ -49,10 +49,10 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
 
     private static void ConfigureSettings(IWebHostBuilder builder, string connectionString)
     {
-        builder.UseSetting($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}", connectionString);
+        builder.UseSetting(PersistenceRegistration.ConnectionStringKey, connectionString);
 
         // A paused queue would hold every shutdown for the default 30 seconds
-        builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
+        builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
 
         // Warnings and errors only, so a failing test's output shows what went wrong
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
@@ -64,7 +64,7 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         builder.UseSetting(EgressOptions.EnvironmentVariable, "");
 
         // Nor does a proxy of a test ask a real page whether it works
-        builder.UseSetting($"Crawlstone:Proxies:{nameof(ProxiesOptions.TestUrl)}", "");
+        builder.UseSetting($"Proxies:{nameof(ProxiesOptions.TestUrl)}", "");
 
         // Only the browser's own tests pay for a Chrome
         builder.UseSetting(ChromeOptions.EnvironmentVariable, "");

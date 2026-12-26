@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Scraping.Caching;
 /// </summary>
 public sealed class PageCacheOptions
 {
-    public const string Section = "Crawlstone:Cache";
+    public const string Section = "Cache";
 
     /// <summary>
     /// Whether fetched pages are kept and may answer a later request.

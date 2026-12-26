@@ -29,9 +29,9 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
         builder.ConfigureServices(services => services.AddFetcherOn(FetchTime));
         builder.UseSetting("CHROME_PATH", TestChrome.Path);
         builder.UseSetting(
-            "Crawlstone:Search:SearXng:BaseUrl", $"http://127.0.0.1:{Site.Port}");
-        builder.UseSetting("Crawlstone:Llm:BaseUrl", $"http://127.0.0.1:{Site.Port}/v1");
-        builder.UseSetting("Crawlstone:Llm:Model", "stand-in");
+            "SearXng:BaseUrl", $"http://127.0.0.1:{Site.Port}");
+        builder.UseSetting("Llm:BaseUrl", $"http://127.0.0.1:{Site.Port}/v1");
+        builder.UseSetting("Llm:Model", "stand-in");
     }
 
     // A model that finds the same price on every page, or sums it up

@@ -54,7 +54,7 @@ public sealed class StoredSettings(
                 logger.LogError("The secret setting {Setting} cannot be decrypted and must be entered again", path);
             }
 
-            var name = section.Section.Name;
+            var name = section.Section.Key;
             var refusals = string.Join(" ", section.Refusals);
             if (section.Problem is SettingProblem.NoLongerAccepted && _reported.Add($"{name} {refusals}"))
                 logger.LogError(

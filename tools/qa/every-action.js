@@ -3,8 +3,8 @@
 // counted from outside: rows and events in the database, requests at a site and a proxy the script serves, copies in
 // the browser. Fails when an action ran twice or not at all, when something else on the page took the second press,
 // when somebody who left is led back, when a new secret didn't show, and when an error was logged or a circuit ended.
-//   Crawlstone__Fetching__AllowedPrivateHosts__0=127.0.0.1:<appPort+2>
-//   Crawlstone__Proxies__AllowedPrivateHosts__0=127.0.0.1:<appPort+2>
+//   FETCH_ALLOWED_PRIVATE_HOSTS_0=127.0.0.1:<appPort+2>
+//   PROXIES_ALLOWED_PRIVATE_HOSTS_0=127.0.0.1:<appPort+2>
 //     [HTTPS_PROXY= https_proxy= in the cloud VM] tools/qa/serve.sh <appPort> <database>
 //   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node tools/qa/every-action.js [appPort] [database] [oneWayDelayMs] [words]
 // Without a delay it runs 0 and 300 ms, through a TCP proxy on appPort + 1. With words it runs only the actions whose

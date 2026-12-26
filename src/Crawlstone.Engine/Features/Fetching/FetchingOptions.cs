@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Fetching;
 /// </summary>
 public sealed class FetchingOptions
 {
-    public const string Section = "Crawlstone:Fetching";
+    public const string Section = "Fetch";
 
     /// <summary>
     /// Whether what a site's <c>robots.txt</c> refuses is left alone.

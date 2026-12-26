@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Compat;
 /// </summary>
 public sealed class PublicAddressOptions
 {
-    public const string Section = "Crawlstone";
+    public const string Section = "Server";
 
     /// <summary>
     /// Such as <c>https://crawlstone.example.com</c>.

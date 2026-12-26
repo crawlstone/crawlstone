@@ -10,6 +10,6 @@ public sealed class FetchingFixture(PostgresServer server) : FixtureBase(server)
 
     protected override void Configure(IWebHostBuilder builder) =>
         builder.UseSetting(
-            $"Crawlstone:Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}",
+            $"Fetch:{nameof(FetchingOptions.MaxBodyMegabytes)}",
             $"{MaxBodyMegabytes}");
 }

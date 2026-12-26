@@ -13,7 +13,7 @@ public class SchemaUpdateTests(AppFixture fixture) : TestBase(fixture)
 
     private string ConnectionString => Host.Services
         .GetRequiredService<IConfiguration>()
-        .GetConnectionString(PersistenceRegistration.ConnectionStringName)!;
+        .GetValue<string>(PersistenceRegistration.ConnectionStringKey)!;
 
     [Fact]
     public async Task Given_An_Index_That_Takes_Longer_Than_A_Command_May_The_Start_Waits_For_It()
@@ -69,7 +69,7 @@ public class SchemaUpdateTests(AppFixture fixture) : TestBase(fixture)
     private SchemaUpdate UpdateWithin(int seconds)
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection([new($"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}",
+            .AddInMemoryCollection([new(PersistenceRegistration.ConnectionStringKey,
                 $"{ConnectionString};Command Timeout={seconds}")])
             .Build();
 

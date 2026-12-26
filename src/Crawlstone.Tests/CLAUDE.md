@@ -12,5 +12,5 @@ Read the `CLAUDE.md` beside the feature's code too.
 - Start a host with `TestHost`, never `AlbaHost.For`, which keeps ended hosts in memory.
 - The injected clock stands still. Call `MomentPasses()` between two changes, or they have no order.
 - Measure cost with `ThreadWork` in the `AloneCollection`, never with the clock.
-- `FixtureBase` empties `Crawlstone:Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
+- `FixtureBase` empties `Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
 - In `Features.Activity` write `System.Diagnostics.Activity` in full.

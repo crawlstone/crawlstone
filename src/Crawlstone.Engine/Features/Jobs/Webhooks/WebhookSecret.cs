@@ -15,7 +15,7 @@ public sealed class WebhookSecret(ISettingsEditor settings, ILogger<WebhookSecre
 
     private static readonly Caller Crawlstone = new(CallerKind.User, null, "Crawlstone");
 
-    public string Section => Settings.Name;
+    public string Section => Settings.Key;
 
     private EditableSection Settings =>
         settings.Sections.Single(section => section.Key == WebhooksOptions.Section);

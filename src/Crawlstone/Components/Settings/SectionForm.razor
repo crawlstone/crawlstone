@@ -6,7 +6,7 @@
 @{
     _focus.RenderBegins();
 }
-<div class="section-form" @ref="_root" data-section="@State.Section.Name">
+<div class="section-form" @ref="_root" data-section="@State.Section.Key">
     @if (State.Section.Note is { } note)
     {
         <p class="section-note">@note</p>
@@ -200,7 +200,7 @@
     }
 
     // Safe as an element's id and in a selector
-    private string IdOf(string name) => $"setting-{State.Section.Name}-{name}".ToLowerInvariant();
+    private string IdOf(string name) => $"setting-{State.Section.Key}-{name}".ToLowerInvariant();
 
     public ValueTask DisposeAsync() => FocusOf.DisposeAsync();
 }

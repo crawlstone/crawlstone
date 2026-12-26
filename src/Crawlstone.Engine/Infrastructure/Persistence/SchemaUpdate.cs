@@ -39,8 +39,7 @@ public sealed partial class SchemaUpdate(
 
     // Without the pool, so that closing it gives the lock back
     private string UnlimitedConnectionString() =>
-        new NpgsqlConnectionStringBuilder(
-            configuration.GetConnectionString(PersistenceRegistration.ConnectionStringName))
+        new NpgsqlConnectionStringBuilder(configuration[PersistenceRegistration.ConnectionStringKey])
         {
             CommandTimeout = 0,
             Pooling = false

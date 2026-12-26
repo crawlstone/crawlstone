@@ -21,7 +21,7 @@ public class FetchingSettingsTests : UnitTestBase
         var options = OptionsWith<EgressOptions>(new Dictionary<string, string?>
         {
             ["HTTPS_PROXY"] = variable,
-            ["Crawlstone:Egress:SystemProxy"] = setting
+            ["Fetch:SystemProxy"] = setting
         });
 
         // Assert
@@ -37,7 +37,7 @@ public class FetchingSettingsTests : UnitTestBase
         // Arrange
         var read = () => OptionsWith<EgressOptions>(new Dictionary<string, string?>
         {
-            ["Crawlstone:Egress:SystemProxy"] = setting
+            ["Fetch:SystemProxy"] = setting
         });
 
         // Act & Assert
@@ -65,7 +65,7 @@ public class FetchingSettingsTests : UnitTestBase
         // Arrange
         var read = () => OptionsWith<FetchingOptions>(new Dictionary<string, string?>
         {
-            [$"Crawlstone:Fetching:{name}"] = value
+            [$"Fetch:{name}"] = value
         });
 
         // Act & Assert

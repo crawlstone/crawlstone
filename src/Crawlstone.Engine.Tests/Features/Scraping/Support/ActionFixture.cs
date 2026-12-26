@@ -27,7 +27,7 @@ public sealed class ActionFixture(PostgresServer server) : FixtureBase(server)
     {
         base.Configure(builder);
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
-        builder.UseSetting("Crawlstone:Browser:ActionTimeoutSeconds", $"{ActionSeconds}");
+        builder.UseSetting("Browser:ActionTimeoutSeconds", $"{ActionSeconds}");
         builder.ConfigureServices(services => services.AddSingleton<IEgressProxies>(Proxies));
     }
 }

@@ -123,7 +123,7 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
             .ToListAsync(Ct);
     }
 
-    protected void Reconfigure(string key, int value) => Host.Reconfigure($"Crawlstone:{key}", value);
+    protected void Reconfigure(string key, int value) => Host.Reconfigure(key, value);
 
     // Whoever gets all of them knows that no page has one
     protected async Task WaitForFreeWorkersAsync()

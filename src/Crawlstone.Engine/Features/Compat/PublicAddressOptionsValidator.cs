@@ -8,7 +8,7 @@ public sealed class PublicAddressOptionsValidator : AbstractValidator<PublicAddr
     {
         RuleFor(options => options.PublicUrl)
             .Must(IsEmptyOrWebAddress)
-            .WithMessage("Crawlstone:PublicUrl must be an http or https address.");
+            .WithMessage("Server:PublicUrl must be an http or https address.");
     }
 
     private static bool IsEmptyOrWebAddress(string text) =>

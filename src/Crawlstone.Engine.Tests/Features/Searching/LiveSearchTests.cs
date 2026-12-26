@@ -20,7 +20,7 @@ public class LiveSearchTests : UnitTestBase
         // Arrange
         var address = Environment.GetEnvironmentVariable("CRAWLSTONE_LIVE_SEARXNG") ?? "http://127.0.0.1:8888";
         await using var site = await ProviderSite.StartAsync("");
-        site.Options.Change(new() { SearXng = new() { BaseUrl = address } });
+        site.SearXngOptions.Change(new() { BaseUrl = address });
 
         // Act
         var result = await site.SearXng.SearchAsync(

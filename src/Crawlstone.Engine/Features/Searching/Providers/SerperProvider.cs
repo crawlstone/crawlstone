@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Features.Searching.Providers;
 
 // Serper's API (serper.dev), tested on shapes of a third party's description of it
 internal sealed class SerperProvider(
-    IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, IOptions<SearchEndpoints> endpoints)
+    IHttpClientFactory clients, IOptionsMonitor<SerperOptions> options, IOptions<SearchEndpoints> endpoints)
     : ISearchProvider
 {
     public const string ClientName = "Crawlstone.Search.Serper";
@@ -20,7 +20,7 @@ internal sealed class SerperProvider(
     public IReadOnlySet<SearchSource> Sources { get; } =
         new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
 
-    private string Key => options.CurrentValue.Serper.ApiKey.Trim();
+    private string Key => options.CurrentValue.ApiKey.Trim();
 
     public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {

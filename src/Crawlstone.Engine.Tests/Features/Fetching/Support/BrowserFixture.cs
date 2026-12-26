@@ -17,7 +17,7 @@ public sealed class BrowserFixture(PostgresServer server) : FixtureBase(server)
     {
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting(
-            $"Crawlstone:Fetching:{nameof(FetchingOptions.MaxBodyMegabytes)}",
+            $"Fetch:{nameof(FetchingOptions.MaxBodyMegabytes)}",
             $"{MaxBodyMegabytes}");
 
         builder.ConfigureServices(services => services.AddSingleton<IEgressProxies>(Proxies));

@@ -46,6 +46,6 @@ public class SearchOptionsTests : UnitTestBase
         // Assert
         options.Order.Should().Equal("Bing");
         problems.Should().ContainSingle();
-        problems[0].ErrorMessage.Should().Be("Crawlstone:Search:Order takes SearXng, Brave and Serper, each at most once.");
+        problems[0].ErrorMessage.Should().Be("Search:Order takes SearXng, Brave and Serper, each at most once.");
     }
 }

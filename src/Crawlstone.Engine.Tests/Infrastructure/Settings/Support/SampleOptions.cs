@@ -5,15 +5,13 @@ namespace Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 // An editable section with a secret and a rule across two settings, as a feature declares one
 public sealed class SampleOptions
 {
-    public const string Name = "Sample";
+    public const string Section = "Sample";
 
-    public const string Section = $"Crawlstone:{Name}";
+    public const string DelayPath = $"{Section}:{nameof(Delay)}";
 
-    public const string DelayPath = $"{Name}:{nameof(Delay)}";
+    public const string UrlPath = $"{Section}:{nameof(Url)}";
 
-    public const string UrlPath = $"{Name}:{nameof(Url)}";
-
-    public const string ApiKeyPath = $"{Name}:{nameof(ApiKey)}";
+    public const string ApiKeyPath = $"{Section}:{nameof(ApiKey)}";
 
     public static EditableSection Editable { get; } = new(
         Section,

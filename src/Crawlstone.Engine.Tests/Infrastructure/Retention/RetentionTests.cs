@@ -104,7 +104,7 @@ public class RetentionTests(RetentionFixture fixture) : TestBase(fixture)
     {
         // Arrange
         await StoreAsync(AuditedAt(Now.AddDays(-31)), AuditedAt(Now));
-        Host.Reconfigure("Crawlstone:Retention:AuditDays", days);
+        Host.Reconfigure("Retention:AuditDays", days);
 
         // Act
         await Sweep.SweepAsync(Ct);

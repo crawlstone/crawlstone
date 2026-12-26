@@ -30,7 +30,7 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
 
         // Assert
         schemes.Select(scheme => scheme.Name).Should().Equal(AuthenticationSchemes.ApiKey);
-        configuration.GetSection("Crawlstone:OpenIdConnect").Exists().Should().BeFalse();
+        configuration.GetSection("Oidc").Exists().Should().BeFalse();
     }
 
     [Fact]

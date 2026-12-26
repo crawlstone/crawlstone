@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Features.Fetching;
 /// </summary>
 public sealed class EgressOptions
 {
-    public const string Section = "Crawlstone:Egress";
+    public const string Section = "Fetch";
 
     // The standard variable, read when the setting is empty
     public const string EnvironmentVariable = "HTTPS_PROXY";

@@ -6,7 +6,7 @@ internal sealed class ChromeOptions
     // The variable the image sets
     public const string EnvironmentVariable = "CHROME_PATH";
 
-    public const string SandboxKey = "Crawlstone:Browser:Sandbox";
+    public const string SandboxKey = "Browser:Sandbox";
 
     public string? Path { get; set; }
 

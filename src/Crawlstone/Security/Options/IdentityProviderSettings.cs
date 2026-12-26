@@ -38,7 +38,7 @@ public static class IdentityProviderSettings
     ];
 
     // As the environment writes it, where whoever is locked out has to set it
-    private static readonly string Variable = SignInModes.IgnoreStoredSwitch.Replace(":", "__");
+    private const string Variable = "OIDC_IGNORE_STORED";
 
     public static EditableSection SectionFor(IConfiguration configuration) =>
         new(IdentityProviderOptions.Section, "Sign-in", Settings)

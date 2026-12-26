@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Features.Settings;
 public sealed class RetentionOptions
 {
     // Lives here since every feature that stores something disposable reads it and all may name this one
-    public const string Section = "Crawlstone:Retention";
+    public const string Section = "Retention";
 
     /// <summary>
     /// How many days the request log keeps a request.

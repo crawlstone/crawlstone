@@ -61,7 +61,7 @@ public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
     {
         // Arrange
         var editor = Service<ISettingsEditor>();
-        var model = editor.Sections.Single(section => section.Name == "Llm");
+        var model = editor.Sections.Single(section => section.Key == "Llm");
         var before = await StateAsync();
         var other = await editor.ReadAsync(model, Ct);
         var changed = await editor.SaveAsync(model, ModelNamed("other"), other.Revision, Member, Ct);

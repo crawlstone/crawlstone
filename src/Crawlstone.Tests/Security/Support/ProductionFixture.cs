@@ -23,6 +23,9 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
 
     private const string Certificate = $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}";
 
+    private const string CertificatePassword =
+        $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.CertificatePassword)}";
+
     // One for all hosts of the fixture, or a second could not read the key ring of the first
     private readonly string _pkcs12 = TestCertificates.CreatePkcs12();
 
@@ -40,8 +43,8 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientId)), "crawlstone");
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientSecret)), "test-client-secret");
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.RequiredGroup)), RequiredGroup);
-        builder.UseSetting($"{Certificate}:{nameof(KeyCertificate.Pkcs12)}", _pkcs12);
-        builder.UseSetting($"{Certificate}:{nameof(KeyCertificate.Password)}", TestCertificates.Password);
+        builder.UseSetting(Certificate, _pkcs12);
+        builder.UseSetting(CertificatePassword, TestCertificates.Password);
 
         // The provider's metadata, so no test asks an identity provider for it
         builder.ConfigureServices(services =>
@@ -51,7 +54,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
     // After a restart with one more setting in the environment
     public Task<IAlbaHost> StartAgainAsync(string key, string value)
     {
-        const string connection = $"ConnectionStrings:{PersistenceRegistration.ConnectionStringName}";
+        const string connection = PersistenceRegistration.ConnectionStringKey;
         var database = Host.Services.GetRequiredService<IConfiguration>()[connection];
 
         return StartHostAsync(builder =>
@@ -60,7 +63,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
             builder.UseSetting(connection, database);
             builder.UseSetting("Logging:LogLevel:Default", "Warning");
             builder.UseSetting(TelemetryRegistration.OtlpEndpointVariable, "");
-            builder.UseSetting($"{ShutdownOptions.Section}:{nameof(ShutdownOptions.GracePeriod)}", "00:00:02");
+            builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
         });
     }
 

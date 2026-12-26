@@ -53,7 +53,7 @@ public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixt
         var rows = await ReadTableAsync(table);
 
         // Assert
-        rows.Should().Contain(SampleOptions.Name);
+        rows.Should().Contain(SampleOptions.Section);
         rows.Should().NotContainAny(SecretForms.Of(Settings.Secret.Default));
         rows.Should().NotContainAny(SecretForms.Of(Settings.Secret.Updated));
     }

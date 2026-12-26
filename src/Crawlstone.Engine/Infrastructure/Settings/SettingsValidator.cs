@@ -3,7 +3,7 @@ using FluentValidation;
 namespace Crawlstone.Engine.Infrastructure.Settings;
 
 /// <summary>
-/// Rules whose <c>{PropertyName}</c> is the whole key, such as <c>Crawlstone:Fetching:HostDelayMs</c>.
+/// Rules whose <c>{PropertyName}</c> is the whole key, such as <c>Fetch:HostDelayMs</c>.
 /// </summary>
 public abstract class SettingsValidator<TOptions>(string section) : AbstractValidator<TOptions>
 {

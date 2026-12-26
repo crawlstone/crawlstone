@@ -1,6 +1,6 @@
 # Traps: proxies, `Fetching/Http`, `Fetching/Robots`
 
-- A proxy at a private address, this machine included, is unused until `Crawlstone:Proxies:AllowedPrivateHosts` names
+- A proxy at a private address, this machine included, is unused until `Proxies:AllowedPrivateHosts` names
   it.
 - Nothing pasted or typed into the sheets reaches a log, toast or exception. Tell a failure by its type.
 

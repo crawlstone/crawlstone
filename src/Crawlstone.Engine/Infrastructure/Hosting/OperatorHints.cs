@@ -16,7 +16,7 @@ public sealed partial class OperatorHints(
     {
         if (environment.IsDevelopment()) return Task.CompletedTask;
 
-        if (!proxies.Value.TrustsAnyProxy) LogNoProxy($"{TrustedProxyOptions.Section}:KnownNetworks:0");
+        if (!proxies.Value.TrustsAnyProxy) LogNoProxy($"{TrustedProxyOptions.Section}:TrustedNetworks:0");
         if (IsShort(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes)) LogLittleMemory();
 
         return Task.CompletedTask;

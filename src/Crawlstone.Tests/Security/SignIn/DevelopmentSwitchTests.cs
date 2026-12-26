@@ -14,7 +14,7 @@ public class DevelopmentSwitchTests : UnitTestBase
         await using var factory = new FailingStartFactory().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Production);
-            builder.UseSetting("ConnectionStrings:Crawlstone", "Host=database.invalid");
+            builder.UseSetting("Database:ConnectionString", "Host=database.invalid");
             builder.UseSetting(SignInModes.DevelopmentSwitch, "true");
         });
 

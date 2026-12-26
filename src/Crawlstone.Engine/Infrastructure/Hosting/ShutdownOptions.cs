@@ -7,11 +7,9 @@ namespace Crawlstone.Engine.Infrastructure.Hosting;
 /// </summary>
 public sealed class ShutdownOptions
 {
-    public const string Section = "Crawlstone:Shutdown";
+    public const string GracePeriodKey = "Server:ShutdownGracePeriod";
 
-    private const string GracePeriodKey = $"{Section}:{nameof(GracePeriod)}";
-
-    private const string KilledAfterKey = $"{Section}:KilledAfterSeconds";
+    private const string KilledAfterKey = "Server:KilledAfterSeconds";
 
     private static readonly string[] Formats = [@"h\:mm\:ss", @"hh\:mm\:ss"];
 

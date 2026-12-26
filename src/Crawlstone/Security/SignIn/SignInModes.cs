@@ -9,9 +9,9 @@ namespace Crawlstone.Security.SignIn;
 /// </summary>
 public static class SignInModes
 {
-    public const string DevelopmentSwitch = "Crawlstone:DevelopmentSignIn";
+    public const string DevelopmentSwitch = "Development:SignIn";
 
-    public const string IgnoreStoredSwitch = "Crawlstone:IgnoreStoredSignIn";
+    public const string IgnoreStoredSwitch = "Oidc:IgnoreStored";
 
     public static SignInMode ModeOf(IConfiguration configuration, IHostEnvironment environment)
     {

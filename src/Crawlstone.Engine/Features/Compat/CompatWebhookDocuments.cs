@@ -9,7 +9,7 @@ namespace Crawlstone.Engine.Features.Compat;
 internal sealed class CompatWebhookDocuments(PublicAddress address) : IWebhookDocuments
 {
     private const string NoAddress =
-        "Links to files are paths at Crawlstone's own address, since `Crawlstone:PublicUrl` is not set.";
+        "Links to files are paths at Crawlstone's own address, since `Server:PublicUrl` is not set.";
 
     public object Of(JobPageResult page, ScrapeResult? result)
     {

@@ -83,8 +83,9 @@ Convention tests check most of these, and a failure says what to do.
 - **Extensions:** `extension` blocks for behavior on a type. Setup (`IServiceCollection`, `WebApplication`,
   `StoreOptions`) takes plain `this` methods.
 - **Settings** are an options class with an `<Options>Validator` beside it, registered with
-  `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key. Add a line to
-  `.env.example`.
+  `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key. A section
+  is one word without "-ing" and its settings lie directly in it, or `OIDC_CLIENT_ID` doesn't find `Oidc:ClientId`.
+  Two classes may share a section. Add a line to `.env.example`.
 - **Validation** is FluentValidation. A rule that several validators share is an extension method, as `KeyName()` in
   `ApiKeyRules`. A form's model lies in `<Slice>/Forms/` with its validator under it, which the dashboard finds by
   itself; `Form Model` and `FormField For` do the rest. The Engine checks again and `Form.Show` shows its refusal.

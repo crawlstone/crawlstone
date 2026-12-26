@@ -27,10 +27,9 @@ claim of its own. Register a confidential client with these addresses:
 
 The `issuer` in the provider's discovery document, copied exactly, is the authority of step 3.
 
-If the provider sends the groups only for a scope of their own, add it to `Crawlstone__OpenIdConnect__Scope`. If the
-claim isn't called `groups`, set `Crawlstone__OpenIdConnect__GroupsClaim`. If the group isn't sent as
-`crawlstone-admins`, set `Crawlstone__OpenIdConnect__RequiredGroup` to exactly what the token holds, such as an id or a
-path.
+If the provider sends the groups only for a scope of their own, add it to `OIDC_SCOPE`. If the claim isn't
+called `groups`, set `OIDC_GROUPS_CLAIM`. If the group isn't sent as `crawlstone-admins`, set `OIDC_REQUIRED_GROUP` to
+exactly what the token holds, such as an id or a path.
 
 With Authentik, for example:
 
@@ -69,17 +68,17 @@ environment:
 ```bash
 POSTGRES_PASSWORD=<openssl rand -hex 32>
 SEARXNG_SECRET=<openssl rand -hex 32>
-Crawlstone__DataProtection__Certificate__Pkcs12=<the base64 text>
-Crawlstone__DataProtection__Certificate__Password=<password>
-Crawlstone__PublicUrl=https://<domain>
+ENCRYPTION_CERTIFICATE=<the base64 text>
+ENCRYPTION_CERTIFICATE_PASSWORD=<password>
+SERVER_PUBLIC_URL=https://<domain>
 ```
 
-- With a provider add `Crawlstone__OpenIdConnect__Authority=<issuer>`, `…__ClientId=<client id>` and
-  `…__ClientSecret=<client secret>`.
+- With a provider add `OIDC_AUTHORITY=<issuer>`, `OIDC_CLIENT_ID=<client id>` and
+  `OIDC_CLIENT_SECRET=<client secret>`.
 - Use passwords of digits and letters. Compose changes values with `$`, spaces or `#`; put such a client secret in
   single quotes.
 - The Postgres password counts when the volume is first created. To change it later, change it in Postgres as well.
-- Behind a NAT, set `Crawlstone__Fetching__RefusedAddresses__0=<public address>`. Otherwise whoever has a key can fetch
+- Behind a NAT, set `FETCH_REFUSED_ADDRESSES_0=<public address>`. Otherwise whoever has a key can fetch
   pages from services that trust that address.
 
 Under Domains add your domain: service `crawlstone`, port `8080`, https. Deploy. If a port is taken, set
@@ -94,7 +93,7 @@ docker inspect <crawlstone container> -f '{{range $name, $n := .NetworkSettings.
 docker network inspect <the one Traefik is in too> -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
 ```
 
-Set `Crawlstone__ForwardedHeaders__KnownNetworks__0=<that range>` and deploy again.
+Set `SERVER_TRUSTED_NETWORKS_0=<that range>` and deploy again.
 
 ### 5. Check it
 
@@ -114,7 +113,7 @@ api scrape '{"url":"https://example.com","formats":["markdown",{"type":"screensh
 api search '{"query":"postgres documentation","limit":3}'
 ```
 
-Ask `/health/ready` again. If it still says `Healthy`, set `Crawlstone__Browser__Sandbox=on`, so that no server update
+Ask `/health/ready` again. If it still says `Healthy`, set `BROWSER_SANDBOX=on`, so that no server update
 can quietly take the sandbox away. `Degraded` means Chrome runs [without it](#chromes-sandbox).
 
 ### 6. Finish
@@ -145,24 +144,24 @@ model and rotates the webhook secret. What it stores holds at once and wins over
   ```
 
 - **A provider stored with wrong values:** sign in as the local admin and correct it. Or set
-  `Crawlstone__IgnoreStoredSignIn=true` and deploy, so that the one from the environment counts, correct it, then remove
+  `OIDC_IGNORE_STORED=true` and deploy, so that the one from the environment counts, correct it, then remove
   the variable and deploy again.
 
-A wrong or missing setting stops the start, and the log names it. `Crawlstone:Section:Setting` in the log is
-`Crawlstone__Section__Setting` in the environment.
+A wrong or missing setting stops the start, and the log names it. `Server:PublicUrl` in the log is `SERVER_PUBLIC_URL`
+in the environment. .NET's own form `Server__PublicUrl` works too and wins over the short one.
 
 ## Network
 
 - Crawlstone needs http and https to the whole internet. It refuses pages at private addresses;
-  `Crawlstone__Fetching__AllowedPrivateHosts__0` opens a single host.
-- If a forward proxy is the only way out, set `Crawlstone__Egress__SystemProxy`. `NO_PROXY` is ignored. Close that
+  `FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host.
+- If a forward proxy is the only way out, set `FETCH_SYSTEM_PROXY`. `NO_PROXY` is ignored. Close that
   proxy to your own network, since it resolves the names.
 - Connect to Postgres directly, not through a pooler in transaction mode.
 
 ## Chrome's sandbox
 
 The sandbox contains a page that breaks out of Chrome. It needs `deploy/chrome/seccomp.json`, which
-`docker-compose.yml` names. `Crawlstone__Browser__Sandbox` decides what happens without it:
+`docker-compose.yml` names. `BROWSER_SANDBOX` decides what happens without it:
 
 | Value | Chrome |
 |---|---|
@@ -188,13 +187,13 @@ When the server refuses it, check in this order:
 | Chrome | 0.35 GB for the first page, 0.1 to 0.3 GB for each further one, more with many frames |
 | A PDF or Word file | up to 1 GB, usually under 0.3 GB |
 
-Raise the memory before **Pages at once** (`Crawlstone__Browser__MaxPages`): about 0.5 GB per heavy page. When memory runs out, the
+Raise the memory before **Pages at once** (`BROWSER_MAX_PAGES`): about 0.5 GB per heavy page. When memory runs out, the
 kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on
 after the restart. `docker inspect <crawlstone container> -f '{{.State.OOMKilled}}'` tells.
 
 ## Stop and restart
 
-A stop gives running work 30 seconds (`Crawlstone__Shutdown__GracePeriod`), and Docker kills after 45
+A stop gives running work 30 seconds (`SERVER_SHUTDOWN_GRACE_PERIOD`), and Docker kills after 45
 (`CRAWLSTONE_STOP_SECONDS`). Keep the second at least 15 seconds above the first, or Crawlstone doesn't start. Jobs go
 on after the start. Callers see errors for the few seconds of a deployment.
 
@@ -229,8 +228,8 @@ again. An index on a new table or column can't be built ahead.
 You only need one if somebody else got hold of the old. Its end date doesn't matter.
 
 1. Back up the database, and make a certificate as in [step 2](#2-the-certificate), in an empty folder.
-2. Move today's values to `Crawlstone__DataProtection__PreviousCertificates__0__Pkcs12` and `…__0__Password`, enter the
-   new ones as `…__Certificate__…`, and deploy. The log says `The current certificate has taken over the keys of the one
+2. Move today's values to `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12` and `…_0_PASSWORD`, enter the
+   new ones as `ENCRYPTION_CERTIFICATE` and `ENCRYPTION_CERTIFICATE_PASSWORD`, and deploy. The log says `The current certificate has taken over the keys of the one
    it replaced`. Nobody is signed out and no secret is lost.
 3. Remove `PreviousCertificates` and deploy. Keep the old certificate as long as you keep backups from before.
 
@@ -241,7 +240,7 @@ number of a file:
 openssl pkcs12 -in crawlstone.p12 -nokeys -passin pass:<password> | openssl x509 -noout -fingerprint -sha1
 ```
 
-**If the old certificate is gone for good,** set `Crawlstone__DataProtection__LostCertificates__0` to that number
+**If the old certificate is gone for good,** set `ENCRYPTION_LOST_CERTIFICATES_0` to that number
 without colons, and leave it set. Everybody signs in again, the local admin with a recovery code if two-factor sign-in
 is on. Lost are the search, model and proxy credentials, running jobs with a webhook or their own headers, and the
 webhook signing secret. No webhook is sent until you set a new one.
@@ -270,11 +269,11 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 
 | What | Until | Setting |
 |---|---|---|
-| Request log | 30 days | `Crawlstone__Retention__RequestLogDays` |
-| Screenshots and PDFs of scrapes; their links need no key | 24 hours | `Crawlstone__Retention__FileHours` |
-| Pages and files of a job | 24 hours after its end | `Crawlstone__Jobs__RetentionHours` |
-| Cached pages | 7 days | `Crawlstone__Cache__RetentionDays` |
-| Audit log | forever | `Crawlstone__Retention__AuditDays` |
+| Request log | 30 days | `RETENTION_REQUEST_LOG_DAYS` |
+| Screenshots and PDFs of scrapes; their links need no key | 24 hours | `RETENTION_FILE_HOURS` |
+| Pages and files of a job | 24 hours after its end | `JOBS_RETENTION_HOURS` |
+| Cached pages | 7 days | `CACHE_RETENTION_DAYS` |
+| Audit log | forever | `RETENTION_AUDIT_DAYS` |
 | Jobs, without their pages | forever | |
 
 ## Troubleshooting
@@ -291,4 +290,4 @@ Dokploy's volume backups work too, if they stop the container meanwhile.
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
 | A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |
-| Callers get 429 | the key's own limit, or `Crawlstone__Limits__RequestsPerMinute` |
+| Callers get 429 | the key's own limit, or `LIMITS_REQUESTS_PER_MINUTE` |

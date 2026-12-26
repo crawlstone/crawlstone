@@ -3,18 +3,11 @@ namespace Crawlstone.Engine.Infrastructure.Settings;
 /// <summary>
 /// A configuration section the dashboard edits, whose settings are saved and hold together.
 /// </summary>
-/// <param name="Key">The configuration key of the section, such as <c>Crawlstone:Llm</c>.</param>
+/// <param name="Key">The configuration key of the section, such as <c>Llm</c>.</param>
 /// <param name="Title">The title of its form.</param>
 /// <param name="Settings">The settings the dashboard edits.</param>
 public sealed record EditableSection(string Key, string Title, IReadOnlyList<EditableSetting> Settings)
 {
-    private const string Root = "Crawlstone:";
-
-    /// <summary>
-    /// What the paths of its stored values start with, such as <c>Llm</c>.
-    /// </summary>
-    public string Name => Key[Root.Length..];
-
     /// <summary>
     /// What to know before a change, shown above the form, <c>null</c> for nothing.
     /// </summary>
@@ -26,12 +19,7 @@ public sealed record EditableSection(string Key, string Title, IReadOnlyList<Edi
     public string? IgnoredBy { get; init; }
 
     /// <summary>
-    /// The path under which a setting of this section is stored.
+    /// The configuration key of a setting of this section, under which it is stored too.
     /// </summary>
-    public string PathOf(EditableSetting setting) => $"{Name}:{setting.Name}";
-
-    /// <summary>
-    /// The configuration key of a stored path.
-    /// </summary>
-    public static string KeyOf(string path) => Root + path;
+    public string PathOf(EditableSetting setting) => $"{Key}:{setting.Name}";
 }

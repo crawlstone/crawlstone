@@ -12,6 +12,9 @@ public static class SearchingRegistration
     public static IServiceCollection AddSearching(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<SearchOptions>(SearchOptions.Section);
+        services.AddOptionsWithFluentValidation<BraveOptions>(BraveOptions.Section);
+        services.AddOptionsWithFluentValidation<SerperOptions>(SerperOptions.Section);
+        services.AddOptionsWithFluentValidation<SearXngOptions>(SearXngOptions.Section);
 
         services.AddSingleton<ISearcher, Searcher>();
         services.AddSingleton<HitScraper>();

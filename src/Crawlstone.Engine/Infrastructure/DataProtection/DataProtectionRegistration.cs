@@ -52,8 +52,8 @@ public static class DataProtectionRegistration
 
     // It encrypts each new key and decrypts the keys it encrypted
     private static X509Certificate2? CurrentOf(KeyProtectionOptions settings) =>
-        settings.HasCertificate
-            ? OpenedOrNull(settings.Certificate!)
+        settings.FindCurrent() is { } certificate
+            ? OpenedOrNull(certificate)
             : null;
 
     // They decrypt the keys they encrypted before a rotation; Linux has no certificate store to find them in
