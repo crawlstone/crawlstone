@@ -1,4 +1,4 @@
-using Crawlstone.Components.Words;
+using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Extraction;
 using Crawlstone.Engine.Features.Fetching;
@@ -8,7 +8,7 @@ using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
 
-namespace Crawlstone.Tests.Components.Words;
+namespace Crawlstone.Tests.Common.Formats;
 
 public class EnumLabelsTests : UnitTestBase
 {

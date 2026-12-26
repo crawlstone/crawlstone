@@ -6,7 +6,7 @@ using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
 
-namespace Crawlstone.Components.Words;
+namespace Crawlstone.Common.Formats;
 
 // The words a person reads for every status, rung and error code, so no page prints an enum name (ui-rules §4)
 public static class EnumLabels

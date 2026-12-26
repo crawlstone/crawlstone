@@ -1,7 +1,6 @@
-using Crawlstone.Components.Secrets;
 using Crawlstone.Tests.Components.Secrets.Support;
 
-namespace Crawlstone.Tests.Components.Secrets;
+namespace Crawlstone.Tests.Common.Secrets;
 
 public class SecretKeeperTests : SecretTestBase
 {

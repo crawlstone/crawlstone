@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Ui.DataDisplay.Tables;
 
-namespace Crawlstone.Components.Live;
+namespace Crawlstone.Common.LiveData;
 
 /// <summary>
 /// The rows of a <see cref="DataTable{TItem}"/> that others add to while someone reads them. News is counted and shown

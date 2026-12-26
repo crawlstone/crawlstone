@@ -3,7 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace Crawlstone.Components.Words;
+namespace Crawlstone.Common.Formats;
 
 /// <summary>JSON as a person reads it: indented, with its own letters. To be shown as text alone.</summary>
 public static partial class JsonLines

@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Navigation;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Security.Options;

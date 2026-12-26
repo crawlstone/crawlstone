@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Common.Secrets;
 
-public static class SecretsRegistration
+public static class SecretsConfiguration
 {
     /// <summary>Registers what tells <see cref="RenderWatch{T}"/> that a browser is there.</summary>
     public static IServiceCollection AddSecrets(this IServiceCollection services)

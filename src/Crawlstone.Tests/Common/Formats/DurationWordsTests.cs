@@ -1,6 +1,6 @@
-using Crawlstone.Components.Words;
+using Crawlstone.Common.Formats;
 
-namespace Crawlstone.Tests.Components.Words;
+namespace Crawlstone.Tests.Common.Formats;
 
 public class DurationWordsTests : UnitTestBase
 {

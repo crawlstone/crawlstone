@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components.Server.Circuits;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Common.Secrets;
 
 /// <summary>Knows whether these components render for a browser, one per circuit.</summary>
 internal sealed class BrowserLine : CircuitHandler

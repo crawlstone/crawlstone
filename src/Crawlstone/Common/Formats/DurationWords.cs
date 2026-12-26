@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Crawlstone.Components.Words;
+namespace Crawlstone.Common.Formats;
 
 // How long something took, as a person says it
 public static class DurationWords

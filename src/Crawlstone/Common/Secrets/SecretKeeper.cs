@@ -1,6 +1,6 @@
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Common.Secrets;
 
 /// <summary>
 /// Keeps a secret that is shown once from getting lost, from the moment it is made until it was stored. Over a slow

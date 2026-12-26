@@ -1,4 +1,4 @@
-using Crawlstone.Components.Secrets;
+using Crawlstone.Common.Secrets;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Authentication;

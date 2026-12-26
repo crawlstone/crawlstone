@@ -65,7 +65,7 @@ public class FeatureLayerTests : UnitTestBase
         "src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Infrastructure.Settings;")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "// As Crawlstone.Engine.Features.Scraping does")]
     [InlineData("src/Crawlstone.Engine/Features/FeatureRegistration.cs", "using Crawlstone.Engine.Features.Compat;")]
-    [InlineData("src/Crawlstone/Components/Words/Sample.cs", "using Crawlstone.Engine.Features.Jobs;")]
+    [InlineData("src/Crawlstone/Common/Formats/Sample.cs", "using Crawlstone.Engine.Features.Jobs;")]
     public void Given_A_Lower_Feature_Named_Nothing_Is_Reported(string file, string line)
     {
         // Act

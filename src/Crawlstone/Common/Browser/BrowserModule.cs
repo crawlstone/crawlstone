@@ -1,8 +1,9 @@
+using Crawlstone.Components.Shell;
 using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell;
+namespace Crawlstone.Common.Browser;
 
 // The shell's script: what only the browser knows, and focus kept inside the content while the shell lives
 internal sealed class BrowserModule(IJSRuntime js) : JsModule(js, ShellLayout.BrowserModulePath)

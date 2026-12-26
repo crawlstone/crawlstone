@@ -1,6 +1,6 @@
 using Crawlstone.Ui.Foundations.Icons;
 
-namespace Crawlstone.Components.Shell.Navigation;
+namespace Crawlstone.Common.Navigation;
 
 public sealed record NavEntry(
     string Title,

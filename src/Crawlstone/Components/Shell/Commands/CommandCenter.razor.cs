@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Navigation;
 using Crawlstone.Ui.Foundations.Icons;
 using Crawlstone.Ui.Overlays.Commands;
 using Microsoft.AspNetCore.Components;

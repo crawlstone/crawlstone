@@ -1,4 +1,4 @@
-namespace Crawlstone.Components.Shell.Theming;
+namespace Crawlstone.Common.Themes;
 
 // The browser's theme, which js/theme.js writes and the host page renders before any script runs
 public static class ThemeCookie

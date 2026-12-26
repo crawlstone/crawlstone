@@ -1,6 +1,6 @@
+using Crawlstone.Common.Navigation;
+using Crawlstone.Common.Themes;
 using Crawlstone.Components.Shell;
-using Crawlstone.Components.Shell.Navigation;
-using Crawlstone.Components.Shell.Theming;
 using Crawlstone.Tests.Components.Shell.Support;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;

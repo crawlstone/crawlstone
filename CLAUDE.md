@@ -46,6 +46,7 @@ src/Crawlstone.Engine/         the backend, a library
   Infrastructure/              what features share
 src/Crawlstone/                the one host: the Engine plus the dashboard
   Features/<Feature>/Pages/    pages
+  Common/                      what the whole dashboard shares
   Security/                    sign-in, policies, the routes that need no session
   Components/Shell/            layout, navigation, theme
 src/Crawlstone.Ui/             the design system, no app logic

@@ -1,6 +1,6 @@
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Common.Secrets;
 
 /// <summary>
 /// Asks the browser for an answer. Both sides keep their order, so once it is here the browser has shown everything

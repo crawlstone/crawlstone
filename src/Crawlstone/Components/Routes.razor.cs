@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Theming;
+using Crawlstone.Common.Themes;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Components;

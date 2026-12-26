@@ -1,12 +1,11 @@
-using Crawlstone.Components.Live;
+using Crawlstone.Common.LiveData;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Tests.Components.Live.Support;
 using Crawlstone.Tests.Infrastructure.Live.Support;
-using Crawlstone.Ui.DataDisplay.Tables;
 using Crawlstone.Tests.Testing.Design.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Tables;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Crawlstone.Tests.Components.Live;
+namespace Crawlstone.Tests.Common.LiveData;
 
 public sealed class LiveRowsTests : UnitTestBase, IDisposable
 {

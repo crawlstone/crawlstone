@@ -1,8 +1,8 @@
-using Crawlstone.Components.Secrets;
+using Crawlstone.Common.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Crawlstone.Tests.Components.Secrets;
+namespace Crawlstone.Tests.Common.Secrets;
 
 public class RenderWatchTests : ComponentTestBase
 {

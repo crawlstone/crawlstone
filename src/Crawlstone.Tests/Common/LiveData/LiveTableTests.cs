@@ -1,14 +1,14 @@
 using System.Reflection;
-using Crawlstone.Components.Live;
+using Crawlstone.Common.LiveData;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Tests.Components.Live.Support;
+using Crawlstone.Tests.Common.LiveData.Support;
 using Crawlstone.Tests.Infrastructure.Live.Support;
-using Crawlstone.Ui.DataDisplay.Tables;
 using Crawlstone.Tests.Testing.Design.DataDisplay;
+using Crawlstone.Ui.DataDisplay.Tables;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web.Virtualization;
 
-namespace Crawlstone.Tests.Components.Live;
+namespace Crawlstone.Tests.Common.LiveData;
 
 // A table that LiveRows with a RowRefresh bring up to date
 public sealed class LiveTableTests : DataDisplayTestBase

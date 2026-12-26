@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Navigation;
 using Crawlstone.Components.Shell.Theming;
 using Crawlstone.Tests.Components.Shell.Support;
 

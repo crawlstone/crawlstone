@@ -46,7 +46,7 @@ script in `tools/qa/` against the running app:
   whoever has moved on.
 - A second Escape closes a dialog the page holds open and raises `OnClosed`. One that must stay checks its `Open` there,
   as `KeyDialogBase` does.
-- A secret shown once goes through `Components/Secrets`, which holds all its rules.
+- A secret shown once goes through `Components/Secrets`, which with `Common/Secrets` holds all its rules.
 
 ## Live data and tables
 

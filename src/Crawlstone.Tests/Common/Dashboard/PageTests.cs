@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Navigation;
 
 namespace Crawlstone.Tests.Common.Dashboard;
 

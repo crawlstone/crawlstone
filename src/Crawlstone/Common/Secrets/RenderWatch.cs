@@ -1,6 +1,6 @@
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Common.Secrets;
 
 /// <summary>
 /// Tells what a component's browser has shown for certain, and for as long as it takes to read. Blazor Server calls

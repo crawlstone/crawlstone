@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Components.Words;
+using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Jobs;
 

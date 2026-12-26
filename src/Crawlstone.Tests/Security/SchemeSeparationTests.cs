@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Navigation;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Tests.Features.ApiKeys.Support;

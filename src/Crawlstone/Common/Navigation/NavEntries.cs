@@ -1,6 +1,6 @@
 using Crawlstone.Ui.Foundations.Icons;
 
-namespace Crawlstone.Components.Shell.Navigation;
+namespace Crawlstone.Common.Navigation;
 
 // The dashboard's pages in the sidebar's order, each with the letter that follows g to open it
 public static class NavEntries

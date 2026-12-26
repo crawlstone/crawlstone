@@ -1,6 +1,6 @@
 using System.Globalization;
-using Crawlstone.Components.Live;
-using Crawlstone.Components.Words;
+using Crawlstone.Common.Formats;
+using Crawlstone.Common.LiveData;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Views;
