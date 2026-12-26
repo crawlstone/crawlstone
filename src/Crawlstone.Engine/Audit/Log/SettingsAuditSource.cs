@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Audit;
 using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Settings.Events;
