@@ -31,12 +31,31 @@ const focused = page => page.evaluate(() => {
 const count = (into, key) => into[key] = (into[key] || 0) + 1;
 const rest = page => page.waitForTimeout(8 * state.delay + 900);
 const shot = async (page, name) => shots && page.screenshot({ path: `${shots}/${name}.png` });
+// A container that starts or stops changes the machine's interfaces, and Chrome then drops what it is loading: the page
+// stays blank. Only such a load is repeated.
+const load = async (page, path, ready) => {
+    let dropped;
+    const watch = request => dropped ||= request.failure()?.errorText === "net::ERR_NETWORK_CHANGED";
+    page.on("requestfailed", watch);
+    for (let left = 4; ; left--) {
+        dropped = false;
+        try {
+            await page.goto(base + path);
+            await ready.waitFor();
+            break;
+        } catch (error) {
+            if (!dropped || !left) throw error;
+            console.log(state.delay, "network changed, loading again", path);
+        }
+    }
+    page.off("requestfailed", watch);
+};
 const open = async (browser, path, theme = "light", width = 1440) => {
     const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme,
         permissions: ["clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(base + path);
+    await load(page, path, page.getByRole("navigation", { name: "Main" }));
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(20 * state.delay + 1500);
     return page;
@@ -49,8 +68,7 @@ async function keys(browser) {
     const page = await open(browser, "/jobs");
     const landed = { load: {}, cancel: {}, palette: {}, issued: {}, back: {} };
     const arrive = async () => {
-        await page.goto(`${base}/api-keys?action=issue`);
-        await dialog(page).waitFor();
+        await load(page, "/api-keys?action=issue", dialog(page));
         await page.waitForTimeout(20 * state.delay + 1200);
     };
     for (let i = 0; i < tries; i++) {
@@ -104,7 +122,7 @@ async function keys(browser) {
 
 (async () => {
     await new Promise(done => proxy.listen(port + 1, "127.0.0.1", done));
-    const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
+    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
     for (const delay of delays) {
         state.delay = delay;
         await keys(browser).catch(error => console.log(delay, error.message.slice(0, 400)));
