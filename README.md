@@ -1,7 +1,9 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg">
-    <img src="docs/brand/logo-on-light.svg" alt="Crawlstone" width="352">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/brand/logo-on-light.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/greeting-on-dark.gif">
+    <img src="docs/brand/greeting-on-light.gif" alt="Crawlstone" width="352">
   </picture>
 </p>
 
