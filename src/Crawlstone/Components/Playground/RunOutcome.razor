@@ -1,3 +1,6 @@
+@* What became of a tab's last run. *@
+@using System.Globalization
+@using Crawlstone.Engine.Features
 @typeparam TResult where TResult : class
 
 @* The result side of a tab: nothing yet, under way, failed, cancelled or the result *@
@@ -30,3 +33,41 @@
         @Empty
     }
 </section>
+
+@code {
+    [Parameter, EditorRequired]
+    public PlaygroundRun<TResult> Run { get; set; } = null!;
+
+    /// <summary>What is being done right now, as a few words without a full stop.</summary>
+    [Parameter, EditorRequired]
+    public string Doing { get; set; } = "";
+
+    /// <summary>What a cancelled run leaves behind, if anything.</summary>
+    [Parameter]
+    public string? AfterCancel { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnRetry { get; set; }
+
+    [Parameter]
+    public string? RetryNote { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment<TResult> ChildContent { get; set; } = null!;
+
+    /// <summary>What stands here before the first run.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment Empty { get; set; } = null!;
+
+    // A failure is an alert of its own
+    private string Announcement =>
+        Run switch
+        {
+            { IsRunning: true } => Doing,
+            { IsCancelled: true } => "Cancelled",
+            { Result: not null } => "The result is here",
+            _ => ""
+        };
+
+    private string Seconds => string.Create(CultureInfo.CurrentCulture, $"{Run.Elapsed.TotalSeconds:0} s");
+}
