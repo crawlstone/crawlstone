@@ -1,3 +1,4 @@
+using Crawlstone.Common.Browser;
 using Crawlstone.Common.Navigation;
 using Crawlstone.Components.Layout;
 using Crawlstone.Ui;
@@ -93,7 +94,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_The_Single_Key_Switch_Turned_Off_The_Browser_Is_Told()
     {
         // Arrange
-        var module = JSInterop.SetupModule(CommandCenter.ModulePath);
+        var module = JSInterop.SetupModule(CommandKeysModule.ModulePath);
         module.Mode = JSRuntimeMode.Loose;
         module.Setup<bool>("singleKeysEnabled").SetResult(true);
         var cut = Render<CommandCenter>();

@@ -1,10 +1,8 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Proxies;
+namespace Crawlstone.Proxies.Browser;
 
 // The page's own focus moves, which need the DOM
 internal sealed class ProxiesScript(IJSRuntime js) : JsModule(js, ModulePath)

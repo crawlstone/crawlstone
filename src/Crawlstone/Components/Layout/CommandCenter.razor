@@ -1,5 +1,6 @@
 @* The command palette, the shortcut sheet and the keys that open them or jump to a page. The keys are read in the
    browser, which calls in only for a match. *@
+@using Crawlstone.Common.Browser
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
@@ -38,8 +39,6 @@
 </Dialog>
 
 @code {
-    public const string ModulePath = "./js/shortcuts.js";
-
     private DotNetObjectReference<CommandCenter>? _self;
 
     private bool _paletteOpen;

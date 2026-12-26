@@ -1,14 +1,17 @@
 using Crawlstone.Ui.Primitives;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Layout;
+namespace Crawlstone.Common.Browser;
 
 // shortcuts.js and the key listener it starts, which release stops, also one that was still starting
-internal sealed class CommandKeysModule(IJSRuntime js) : JsModule(js, CommandCenter.ModulePath)
+internal sealed class CommandKeysModule(IJSRuntime js) : JsModule(js, ModulePath)
 {
+    public const string ModulePath = "./js/shortcuts.js";
+
     private Task<(bool Ran, IJSObjectReference? Value)>? _listening;
 
-    public Task StartAsync(DotNetObjectReference<CommandCenter> center, IReadOnlyList<string> letters)
+    public Task StartAsync<TCenter>(DotNetObjectReference<TCenter> center, IReadOnlyList<string> letters)
+        where TCenter : class
     {
         _listening = InvokeAsync<IJSObjectReference>("start", center, letters);
         return _listening;

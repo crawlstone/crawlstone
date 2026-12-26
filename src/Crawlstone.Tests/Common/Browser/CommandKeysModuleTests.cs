@@ -1,8 +1,9 @@
+using Crawlstone.Common.Browser;
 using Crawlstone.Components.Layout;
 using Crawlstone.Tests.Testing.Design.Primitives;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Tests.Components.Layout;
+namespace Crawlstone.Tests.Common.Browser;
 
 public class CommandKeysModuleTests : UnitTestBase
 {

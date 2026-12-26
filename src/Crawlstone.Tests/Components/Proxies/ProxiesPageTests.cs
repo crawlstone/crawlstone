@@ -4,6 +4,7 @@ using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Live;
+using Crawlstone.Proxies.Browser;
 using Crawlstone.Tests.Components.Proxies.Support;
 using Crawlstone.Tests.Testing.Components;
 using Crawlstone.Ui.Forms.Filters;
