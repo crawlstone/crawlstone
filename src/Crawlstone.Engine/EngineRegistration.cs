@@ -12,7 +12,9 @@ public static class EngineRegistration
 {
     public static WebApplicationBuilder AddCrawlstoneEngine(this WebApplicationBuilder builder)
     {
-        // First, since its lifecycle services prepare what those of the features read
+        builder.AddEnvironmentNames();
+
+        // Before the rest, since its lifecycle services prepare what those of the features read
         builder.AddStoredConfiguration();
         builder.Services.AddValidatorsFromAssembly(
             typeof(EngineRegistration).Assembly, ServiceLifetime.Singleton, includeInternalTypes: true);
