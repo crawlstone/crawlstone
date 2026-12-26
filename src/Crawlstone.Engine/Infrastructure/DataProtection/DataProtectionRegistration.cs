@@ -1,6 +1,5 @@
 using System.Security.Cryptography.X509Certificates;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
@@ -22,7 +21,6 @@ public static class DataProtectionRegistration
             .GetSection(KeyProtectionOptions.Section)
             .Get<KeyProtectionOptions>() ?? new KeyProtectionOptions();
 
-        services.AddSingleton<IValidator<KeyProtectionOptions>, KeyProtectionOptionsValidator>();
         services.AddOptionsWithFluentValidation<KeyProtectionOptions>(KeyProtectionOptions.Section);
 
         // Ahead of the features, whose settings are the first to use the ring

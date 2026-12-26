@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Fetching.Browsing;
 using Crawlstone.Engine.Tests.Testing.Bases;
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -48,6 +49,7 @@ public class ChromeOptionsTests : UnitTestBase
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
+        services.AddValidatorsFromAssemblyContaining<ChromeOptions>(includeInternalTypes: true);
         services.AddFetching();
 
         using var provider = services.BuildServiceProvider();

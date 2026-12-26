@@ -1,5 +1,4 @@
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using JasperFx.Events.Projections;
 using Marten;
 
@@ -13,7 +12,6 @@ public static class SettingsRegistration
     // What the dashboard stores, on its way into the configuration
     public static IServiceCollection AddSettings(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<RetentionOptions>, RetentionOptionsValidator>();
         services.AddOptionsWithFluentValidation<RetentionOptions>(RetentionOptions.Section);
 
         services.AddSingleton<SettingSecrets>();

@@ -5,6 +5,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,23 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
         // Assert
         schemes.Select(scheme => scheme.Name).Should().Equal(AuthenticationSchemes.ApiKey);
         configuration.GetSection("Crawlstone:OpenIdConnect").Exists().Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_A_Validator_Of_The_Engine_The_Host_Resolves_It_Once()
+    {
+        // Arrange
+        var validators =
+            from type in typeof(EngineRegistration).Assembly.GetTypes()
+            where !type.IsAbstract
+            from service in type.GetInterfaces()
+            where service.IsGenericType && service.GetGenericTypeDefinition() == typeof(IValidator<>)
+            select (Service: service, Type: type);
+
+        // Act & Assert
+        validators.Should().NotBeEmpty();
+        foreach (var (service, type) in validators)
+            Host.Services.GetServices(service).Should().ContainSingle(type.Name).Which.Should().BeOfType(type);
     }
 
     [Fact]

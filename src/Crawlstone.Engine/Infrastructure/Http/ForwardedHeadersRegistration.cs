@@ -1,6 +1,5 @@
 using System.Net;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +13,6 @@ public static class ForwardedHeadersRegistration
     // Behind Traefik the browser's scheme and address arrive in headers, which only a trusted proxy may set
     public static IServiceCollection AddCrawlstoneForwardedHeaders(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<TrustedProxyOptions>, TrustedProxyOptionsValidator>();
         services.AddOptionsWithFluentValidation<TrustedProxyOptions>(TrustedProxyOptions.Section);
         services
             .AddOptions<ForwardedHeadersOptions>()

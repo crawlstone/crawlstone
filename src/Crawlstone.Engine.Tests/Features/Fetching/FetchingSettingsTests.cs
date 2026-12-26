@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Features.Fetching;
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -79,6 +80,7 @@ public class FetchingSettingsTests : UnitTestBase
 
         using var services = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuration)
+            .AddValidatorsFromAssemblyContaining<FetchingOptions>()
             .AddFetching()
             .BuildServiceProvider();
 

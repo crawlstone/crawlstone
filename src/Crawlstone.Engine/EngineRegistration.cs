@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Crawlstone.Engine.Infrastructure.Settings;
+using FluentValidation;
 
 namespace Crawlstone.Engine;
 
@@ -13,6 +14,8 @@ public static class EngineRegistration
     {
         // First, since its lifecycle services prepare what those of the features read
         builder.AddStoredConfiguration();
+        builder.Services.AddValidatorsFromAssembly(
+            typeof(EngineRegistration).Assembly, ServiceLifetime.Singleton, includeInternalTypes: true);
         builder.AddCrawlstoneInfrastructure();
         builder.Services.AddFeatures();
 

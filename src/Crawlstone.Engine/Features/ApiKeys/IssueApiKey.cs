@@ -12,7 +12,9 @@ public sealed record IssueApiKey(string Name, int? RequestsPerMinute = null, Dat
 
 public sealed class IssueApiKeyValidator : AbstractValidator<IssueApiKey>
 {
-    public IssueApiKeyValidator(DateTimeOffset now)
+    private const string Moment = "now";
+
+    public IssueApiKeyValidator()
     {
         RuleFor(request => request.Name).KeyName();
 
@@ -21,7 +23,24 @@ public sealed class IssueApiKeyValidator : AbstractValidator<IssueApiKey>
             .WithMessage("The limit must be between {From} and {To} requests per minute.");
 
         RuleFor(request => request.ExpiresAt)
-            .GreaterThan(now)
+            .Must((_, end, context) =>
+            {
+                // Read first, so that a missing moment throws even for a key without an end
+                var now = (DateTimeOffset)context.RootContextData[Moment];
+
+                return end is null || end > now;
+            })
             .WithMessage("The end must be in the future.");
+    }
+
+    /// <summary>
+    /// The request as of <paramref name="now"/>, which its end must lie after; validating without one throws.
+    /// </summary>
+    public static ValidationContext<IssueApiKey> AsOf(IssueApiKey request, DateTimeOffset now)
+    {
+        var context = new ValidationContext<IssueApiKey>(request);
+        context.RootContextData[Moment] = now;
+
+        return context;
     }
 }

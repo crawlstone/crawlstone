@@ -9,7 +9,6 @@ using Crawlstone.Engine.Features.Fetching.Robots;
 using Crawlstone.Engine.Features.Proxies.Checking;
 using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Fetching;
@@ -23,7 +22,6 @@ public static class FetchingRegistration
         // The legacy charsets pages still declare
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-        services.AddSingleton<IValidator<FetchingOptions>, FetchingOptionsValidator>();
         services.AddOptionsWithFluentValidation<FetchingOptions>(FetchingOptions.Section);
 
         services.AddEgressOptions();
@@ -49,7 +47,6 @@ public static class FetchingRegistration
 
     private static void AddEgressOptions(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<EgressOptions>, EgressOptionsValidator>();
         services.AddOptionsWithFluentValidation<EgressOptions>(EgressOptions.Section);
         services
             .AddOptions<EgressOptions>()
@@ -77,10 +74,8 @@ public static class FetchingRegistration
 
     private static void AddBrowser(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<BrowserSettings>, BrowserSettingsValidator>();
         services.AddOptionsWithFluentValidation<BrowserSettings>(BrowserSettings.Section);
 
-        services.AddSingleton<IValidator<ChromeOptions>, ChromeOptionsValidator>();
         services
             .AddOptions<ChromeOptions>()
             .Configure<IConfiguration>(TakeChrome)

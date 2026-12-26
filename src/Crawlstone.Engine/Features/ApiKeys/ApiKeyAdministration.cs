@@ -3,6 +3,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
@@ -14,7 +15,13 @@ namespace Crawlstone.Engine.Features.ApiKeys;
 /// </summary>
 // No Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear
 public sealed class ApiKeyAdministration(
-    ApiKeyStorage storage, Ids ids, TimeProvider time, ILiveFeed live, ILogger<ApiKeyAdministration> logger)
+    ApiKeyStorage storage,
+    Ids ids,
+    TimeProvider time,
+    ILiveFeed live,
+    IValidator<IssueApiKey> issueRules,
+    IValidator<RotateApiKey> rotateRules,
+    ILogger<ApiKeyAdministration> logger)
 {
     /// <summary>
     /// The live feed topic that tells of every saved change.
@@ -108,8 +115,8 @@ public sealed class ApiKeyAdministration(
     }
 
     // A changed field has the rules it had when the key was issued
-    private static void Check(IssueApiKey request, DateTimeOffset now) =>
-        new IssueApiKeyValidator(now).ValidateOrRefuse(request);
+    private void Check(IssueApiKey request, DateTimeOffset now) =>
+        issueRules.ValidateOrRefuse(IssueApiKeyValidator.AsOf(request, now));
 
     /// <summary>
     /// Gives the key a new secret while the old one works for <paramref name="grace"/> more.
@@ -118,7 +125,7 @@ public sealed class ApiKeyAdministration(
     public async Task<IssuedApiKey> RotateAsync(
         ApiKey seen, TimeSpan grace, Caller by, CancellationToken cancellationToken)
     {
-        ApiKeyRules.CheckGrace(grace);
+        rotateRules.ValidateOrRefuse(new RotateApiKey(grace));
 
         var id = seen.Id;
         await using var session = storage.OpenChange(by.Name);

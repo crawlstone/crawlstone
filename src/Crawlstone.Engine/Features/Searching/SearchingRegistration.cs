@@ -3,7 +3,6 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Searching.Pipeline;
 using Crawlstone.Engine.Features.Searching.Providers;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching;
@@ -12,7 +11,6 @@ public static class SearchingRegistration
 {
     public static IServiceCollection AddSearching(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<SearchOptions>, SearchOptionsValidator>();
         services.AddOptionsWithFluentValidation<SearchOptions>(SearchOptions.Section);
 
         services.AddSingleton<ISearcher, Searcher>();

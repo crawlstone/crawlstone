@@ -10,7 +10,6 @@ using Crawlstone.Security.Options;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Security.ValueObjects;
-using FluentValidation;
 using Marten;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -76,7 +75,6 @@ public static class SecurityConfiguration
             return;
         }
 
-        builder.Services.AddSingleton<IValidator<IdentityProviderOptions>, IdentityProviderOptionsValidator>();
         builder.Services.AddOptionsWithFluentValidation<IdentityProviderOptions>(IdentityProviderOptions.Section);
         builder.Services.AddEditableSection<IdentityProviderOptions>(
             IdentityProviderSettings.SectionFor(builder.Configuration));

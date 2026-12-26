@@ -5,7 +5,6 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Extraction;
@@ -35,7 +34,6 @@ public static class ExtractionRegistration
 
     public static IServiceCollection AddExtraction(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<LlmOptions>, LlmOptionsValidator>();
         services.AddOptionsWithFluentValidation<LlmOptions>(LlmOptions.Section);
         services.AddEditableSection<LlmOptions>(new(LlmOptions.Section, "Language model", EditableSettings));
 

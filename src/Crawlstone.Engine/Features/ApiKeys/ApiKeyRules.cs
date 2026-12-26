@@ -21,14 +21,6 @@ public static class ApiKeyRules
             .MaximumLength(MaxNameLength)
             .WithMessage("The name can have up to {MaxLength} characters.");
 
-    /// <summary>
-    /// Refuses a grace that is negative or longer than <see cref="MaxGrace"/>.
-    /// </summary>
-    public static void CheckGrace(TimeSpan grace)
-    {
-        if (!IsGrace(grace)) throw Refusal("grace", $"The old key can stay valid for up to {MaxGrace.Days} days.");
-    }
-
     public static CrawlstoneException NameTaken() => Refusal("name", "Another key has this name already.");
 
     private static CrawlstoneException Refusal(string field, string problem)
@@ -45,6 +37,4 @@ public static class ApiKeyRules
 
         return new CrawlstoneException(refusal);
     }
-
-    private static bool IsGrace(TimeSpan grace) => grace >= TimeSpan.Zero && grace <= MaxGrace;
 }

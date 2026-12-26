@@ -10,7 +10,6 @@ using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.DemoData;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Infrastructure.Validation;
-using FluentValidation;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
@@ -39,9 +38,7 @@ public static class JobsRegistration
 
     public static IServiceCollection AddJobs(this IServiceCollection services)
     {
-        services.AddSingleton<IValidator<JobsOptions>, JobsOptionsValidator>();
         services.AddOptionsWithFluentValidation<JobsOptions>(JobsOptions.Section);
-        services.AddSingleton<IValidator<WebhooksOptions>, WebhooksOptionsValidator>();
         services.AddOptionsWithFluentValidation<WebhooksOptions>(WebhooksOptions.Section);
         services.AddEditableSection<WebhooksOptions>(new(WebhooksOptions.Section, "Webhooks", EditableWebhookSettings));
 
