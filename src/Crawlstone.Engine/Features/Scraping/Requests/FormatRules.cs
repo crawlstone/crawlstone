@@ -1,24 +1,28 @@
 using Crawlstone.Engine.Features.Extraction;
 using Crawlstone.Engine.Features.Fetching;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 
-// Each answers what is wrong as a sentence for the caller, or null
 internal static class FormatRules
 {
     private const int MaxFormats = 10;
 
-    public static string? ProblemOf(IReadOnlyList<FormatRequest> formats)
-    {
-        if (formats.Count is 0 or > MaxFormats) return $"A request needs between 1 and {MaxFormats} formats.";
-        if (formats.Any(format => format is null)) return "A format can't be null.";
-        if (formats.DistinctBy(format => format.GetType()).Count() < formats.Count)
-            return "Each format can be asked for once.";
+    public static IRuleBuilderOptionsConditions<T, IReadOnlyList<FormatRequest>> Formats<T>(
+        this IRuleBuilder<T, IReadOnlyList<FormatRequest>> rule) =>
+        rule
+            .Must(formats => formats.Count is > 0 and <= MaxFormats)
+            .WithMessage($"A request needs between 1 and {MaxFormats} formats.")
+            .Must(formats => formats.All(format => format is not null))
+            .WithMessage("A format can't be null.")
+            .Must(formats => formats.DistinctBy(format => format.GetType()).Count() == formats.Count)
+            .WithMessage("Each format can be asked for once.")
+            .HasNoProblem(FirstProblemOf);
 
-        return formats
+    private static string? FirstProblemOf(IReadOnlyList<FormatRequest> formats) =>
+        formats
             .Select(ProblemOf)
             .FirstOrDefault(problem => problem is not null);
-    }
 
     private static string? ProblemOf(FormatRequest format) =>
         format switch

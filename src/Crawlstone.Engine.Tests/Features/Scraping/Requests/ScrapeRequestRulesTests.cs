@@ -116,6 +116,86 @@ public class ScrapeRequestRulesTests : UnitTestBase
         error.Details!.Keys.Should().Equal("formats", "request.timeoutMs");
     }
 
+    [Fact]
+    public void Given_Every_Field_Broken_The_Refusal_Names_Them_In_Order_With_One_Message_Each()
+    {
+        // Arrange
+        const string options =
+            """
+            {
+              "documents": { "maxPages": 0 },
+              "cache": { "maxAgeMs": -1, "minAgeMs": -1 },
+              "request": { "headers": { "Host": "a" }, "timeoutMs": 0, "country": "austria", "languages": [null] },
+              "browser": { "mode": "never", "waitForMs": -1, "waitForSelector": "", "actions": [null] },
+              "content": { "include": [null, "p["], "exclude": ["p["] },
+              "formats": []
+            }
+            """;
+
+        var request = RequestWith(options) with
+        {
+            Url = new Uri("docs", UriKind.Relative)
+        };
+
+        // Act
+        var error = RefusalOf(request);
+
+        // Assert
+        error.Message.Should().Be("The URL is not a web address.");
+        error.Details!.Select(field => $"{field.Key}: {string.Join('|', field.Value)}").Should().Equal(
+            "url: The URL is not a web address.",
+            "formats: A request needs between 1 and 10 formats.",
+            "content.include: A selector can't be null.",
+            "content.exclude: 'p[' is not a CSS selector Crawlstone supports.",
+            "browser.mode: Waits, actions and screenshots need the browser, which `never` turns off.",
+            "browser.waitForMs: The wait can't be negative.",
+            "browser.waitForSelector: The selector must have between 1 and 500 characters.",
+            "browser.actions: An action can't be null.",
+            "request.headers: Crawlstone sets `Host` itself.",
+            "request.timeoutMs: The timeout must be between 1000 and 300000 milliseconds.",
+            "request.country: The country must be a two-letter code, such as `at`.",
+            "request.languages: A language must be a tag such as `de` or `de-AT`.",
+            "cache.maxAgeMs: An age can't be negative.",
+            "cache.minAgeMs: An age can't be negative.",
+            "documents.maxPages: At least one page must be read.");
+    }
+
+    [Fact]
+    public void Given_Wrong_Actions_The_First_Is_Named_By_Its_Place()
+    {
+        // Arrange
+        var request = RequestWith(
+            """
+            {
+              "browser": {
+                "waitForMs": 60000,
+                "actions": [
+                  { "type": "wait", "milliseconds": 1 },
+                  { "type": "pdf", "scale": 3 },
+                  { "type": "wait" }
+                ]
+              }
+            }
+            """);
+
+        // Act
+        var error = RefusalOf(request);
+
+        // Assert
+        error.Details!.Keys.Should().Equal("browser.actions");
+        error.Details["browser.actions"].Should().Equal("actions[1]: The scale must be between 0.1 and 2.");
+    }
+
+    [Fact]
+    public void Given_A_Selector_That_Looks_Like_A_Placeholder_It_Is_Told_As_Written()
+    {
+        // Act
+        var error = RefusalOf(RequestWith("{ \"content\": { \"include\": [\"{PropertyValue}\"] } }"));
+
+        // Assert
+        error.Message.Should().Be("'{PropertyValue}' is not a CSS selector Crawlstone supports.");
+    }
+
     [Theory]
     [InlineData("not a url")]
     [InlineData("https://anna@example.org/")]

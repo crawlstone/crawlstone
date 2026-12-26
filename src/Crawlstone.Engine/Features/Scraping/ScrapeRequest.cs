@@ -1,4 +1,7 @@
 using System.Text.Json.Serialization;
+using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Features.Scraping.Requests;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
@@ -12,4 +15,93 @@ public sealed record ScrapeRequest : ScrapeOptions
     /// The address of the page.
     /// </summary>
     public required Uri Url { get; init; }
+}
+
+/// <summary>
+/// The rules of a request's fields; <see cref="ScrapeRequestRules"/> refuses an address that is no web address first.
+/// </summary>
+public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
+{
+    private const int MaxUrlLength = 4_096;
+
+    private const int MinTimeoutMs = 1_000;
+
+    private const int MaxTimeoutMs = 300_000;
+
+    private const int MaxWaitMs = 60_000;
+
+    private const int MaxLanguages = 10;
+
+    // The refusal names the fields in this order
+    public ScrapeRequestValidator()
+    {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(request => request.Url)
+            .Must(url => url.IsAbsoluteUri)
+            .WithMessage("The URL is not a web address.")
+            .Must(url => url.AbsoluteUri.Length <= MaxUrlLength)
+            .WithMessage($"The URL can have up to {MaxUrlLength} characters.")
+            .Must(url => url.UserInfo.Length == 0)
+            .WithMessage("The URL can't hold a user name or password. Send an Authorization header.");
+
+        RuleFor(request => request.Formats).Formats();
+        RuleFor(request => request.Content.Include).Selectors();
+        RuleFor(request => request.Content.Exclude).Selectors();
+
+        RuleFor(request => request.Browser.Mode)
+            .NotEqual(BrowserMode.Never)
+            .When(NeedsBrowser)
+            .WithMessage("Waits, actions and screenshots need the browser, which `never` turns off.");
+
+        RuleFor(request => request.Browser.WaitForMs)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("The wait can't be negative.");
+
+        RuleFor(request => request.Browser.WaitForSelector).HasNoProblem(SelectorRules.ProblemOf);
+
+        RuleFor(request => request.Browser.Actions)
+            .HasNoProblem(ActionRules.ProblemOf)
+            .Must((request, _) => WaitOf(request.Browser) <= MaxWaitMs)
+            .WithMessage($"All waits together, `waitForMs` included, can take up to {MaxWaitMs / 1_000} seconds.");
+
+        RuleFor(request => request.Request.Headers).HasNoProblem(HeaderRules.ProblemOf);
+
+        RuleFor(request => request.Request.TimeoutMs)
+            .InclusiveBetween(MinTimeoutMs, MaxTimeoutMs)
+            .WithMessage("The timeout must be between {From} and {To} milliseconds.");
+
+        RuleFor(request => request.Request.Country)
+            .Must(LocaleRules.IsCountry)
+            .WithMessage("The country must be a two-letter code, such as `at`.");
+
+        RuleFor(request => request.Request.Languages)
+            .Must(languages => languages.Count <= MaxLanguages)
+            .WithMessage($"There can be up to {MaxLanguages} languages.")
+            .Must(languages => languages.All(LocaleRules.IsLanguage))
+            .WithMessage("A language must be a tag such as `de` or `de-AT`.");
+
+        RuleFor(request => request.Cache.MaxAgeMs)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("An age can't be negative.");
+
+        RuleFor(request => request.Cache.MinAgeMs)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("An age can't be negative.");
+
+        RuleFor(request => request.Documents.MaxPages)
+            .GreaterThanOrEqualTo(1)
+            .WithMessage("At least one page must be read.");
+    }
+
+    private static bool NeedsBrowser(ScrapeRequest request) =>
+        request.Browser.WaitForMs > 0
+        || request.Browser.WaitForSelector is not null
+        || request.Browser.Actions.Count > 0
+        || request.Formats.OfType<ScreenshotFormat>().Any();
+
+    private static long WaitOf(BrowserOptions browser) =>
+        browser.WaitForMs + browser.Actions
+            .OfType<WaitAction>()
+            .Sum(wait => (long)(wait.Milliseconds ?? 0));
 }
