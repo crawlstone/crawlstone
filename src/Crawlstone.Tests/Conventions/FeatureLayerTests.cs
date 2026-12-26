@@ -59,6 +59,12 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData(
         "src/Crawlstone/Components/Jobs/Sample.razor",
         "@code {\n    private const string All = \"*/*\";\n    private string _text = Components.Playground.Sample.Text;\n}")]
+    [InlineData(
+        "src/Crawlstone.Engine/Fetch/Sample.cs",
+        "    public string Content { get; }\n    private Content.Results.PageContent _page;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Fetch/Sample.cs",
+        "    public string Content { get; }\n    private Content.IContentReader _reader;")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act
@@ -88,10 +94,13 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Components/Shared/Sample.razor", "@using Crawlstone.Jobs.Formats")]
     [InlineData("src/Crawlstone/Components/Gallery/Sample.razor", "@using Crawlstone.Playground.Runs")]
     [InlineData("src/Crawlstone/Program.cs", "using Crawlstone.Playground;")]
+    [InlineData(
+        "src/Crawlstone.Engine/Common/Blobs/Sample.cs",
+        "    public string Content { get; }\n    public int Size => Content.Length;")]
     public void Given_A_Lower_Feature_Named_Nothing_Is_Reported(string file, string line)
     {
         // Act
-        var violations = FeatureLayers.Violations(file, [line]);
+        var violations = FeatureLayers.Violations(file, line.Split('\n'));
 
         // Assert
         violations.Should().BeEmpty();

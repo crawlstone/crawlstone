@@ -90,11 +90,23 @@ public static partial class FeatureLayers
             .Concat(HostName().Matches(code))
             .Concat(ShortName()
                 .Matches(code)
-                // A property of the file, as Blob.Content, is not the namespace of that name
-                .Where(match => MayShorten(file) && !properties.Contains(match.Groups["name"].Value)))
+                .Where(match => MayShorten(file) && !IsProperty(match, properties)))
             .Select(match => match.Groups["name"].Value)
             .Where(Known.Contains)
             .Distinct();
+
+    // A property of the file, as Blob.Content, unless what follows is a folder or a type of the feature
+    private static bool IsProperty(Match match, HashSet<string> properties)
+    {
+        var name = match.Groups["name"].Value;
+        if (!properties.Contains(name)) return false;
+
+        var next = match.Groups["next"].Value;
+
+        return !new[] { Engine, Host, HostComponents }
+            .Select(root => Path.Combine(TestSources.RepositoryDirectory, root, name, next))
+            .Any(path => Directory.Exists(path) || File.Exists($"{path}.cs"));
+    }
 
     // What a feature or shared code may write for a sibling namespace
     private static bool MayShorten(string file) => OwnerOf(file) is not null || IsShared(file);
@@ -163,6 +175,6 @@ public static partial class FeatureLayers
     private static partial Regex PropertyName();
 
     // Not the span under way, whose type has the name of a feature
-    [GeneratedRegex(@"(?<![\w.])(?!Activity\.Current\b)(?<name>[A-Z]\w+)\.[A-Z]")]
+    [GeneratedRegex(@"(?<![\w.])(?!Activity\.Current\b)(?<name>[A-Z]\w+)\.(?<next>[A-Z]\w*)")]
     private static partial Regex ShortName();
 }
