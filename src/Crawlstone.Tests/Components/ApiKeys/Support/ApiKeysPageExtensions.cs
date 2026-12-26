@@ -22,7 +22,10 @@ public static class ApiKeysPageExtensions
                 .First(button => button.Find("button").TextContent.Trim() == text)
                 .ReferenceId;
 
-        public string FieldReference(int field) => cut.FindComponent<Dialog>().FindComponents<Input>()[field].ReferenceId;
+        // By their labels, the first of which takes the focus
+        public IEnumerable<string> InvalidFields() =>
+            cut.FindAll("dialog .form-field:has([aria-invalid=true]) .form-field-label")
+                .Select(label => label.TextContent.Trim().TrimEnd('*').Trim());
 
         public string Table() => cut.Find("table").TextContent;
 

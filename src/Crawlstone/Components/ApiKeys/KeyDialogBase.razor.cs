@@ -11,7 +11,7 @@ public partial class KeyDialogBase
     {
         if (!CanChange) return Task.CompletedTask;
 
-        ClearProblems();
+        Failure = null;
         return Keeper.RunAsync(() => TryAsync(async () =>
         {
             await change();
@@ -24,7 +24,7 @@ public partial class KeyDialogBase
     {
         if (!CanChange) return;
 
-        ClearProblems();
+        Failure = null;
         var isAnswered = await Keeper.MakeAsync(async () =>
         {
             await TryAsync(async () => Issued = await make());
@@ -47,48 +47,29 @@ public partial class KeyDialogBase
         catch (CrawlstoneException refusal)
         {
             Show(refusal.Error);
-            TellWhenGone();
+            TellWhenGone(refusal.Message);
             await RefusedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Failure = "Crawlstone couldn't save this. Check the key, then try again.";
-            TellWhenGone();
+            TellWhenGone(Failure);
         }
     }
 
     // It stays until dismissed: the person is busy with another page
-    private void TellWhenGone()
+    private void TellWhenGone(string reason)
     {
         if (!_isGone || FailureTitle is not { } title) return;
 
-        var reason = Failure ?? _problems.Values.First()[0];
         Toasts.ShowPersistent(title, $"{FailureSubject}: {reason}", Tone.Danger);
     }
 
-    protected void Refuse(string field, string message) =>
-        Refuse(new Dictionary<string, string[]>
-        {
-            [field] = [message]
-        });
-
-    private void Refuse(IReadOnlyDictionary<string, string[]> problems)
-    {
-        _problems = problems;
-        _isRefused = true;
-    }
-
+    // Beside the field it names, or below them all
     private void Show(CrawlstoneError error)
     {
-        if (error.Details is { } details)
-            Refuse(details);
-        else
-            Failure = error.Message;
-    }
+        if (error.Details is { } details && Form?.Show(details) is true) return;
 
-    private void ClearProblems()
-    {
-        Failure = null;
-        _problems = new Dictionary<string, string[]>();
+        Failure = error.Message;
     }
 }

@@ -6,10 +6,10 @@
 <Dialog Title="@($"Rename {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()" OnClosed="OnDialogClosedAsync"
         Dismissible="!IsBusy">
     <ChildContent>
-        <Form id="rename-key" Class="key-form" OnSubmit="RenameAsync" novalidate>
+        <Form @ref="Form" Model="_form" id="rename-key" Class="key-form" OnSubmit="RenameAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
-            <FormField Label="Name" Required="true" Error="@ProblemOf("name")">
-                <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
+            <FormField Label="Name" Required="true" For="() => _form.Name">
+                <Input @bind-Value="_form.Name" maxlength="@ApiKeyRules.MaxNameLength" autocomplete="off" />
             </FormField>
             @if (Failure is not null)
             {
@@ -26,9 +26,7 @@
 </Dialog>
 
 @code {
-    private string? _name;
-
-    private Input? _nameInput;
+    private readonly RenameKeyForm _form = new();
 
     private string? ChangedNote =>
         IsOwnChangeUnderWay || Key.Name == Opened.Name
@@ -38,20 +36,15 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        _name = Key.Name;
+        _form.Name = Key.Name;
     }
 
     protected override string? FailureTitle => "Couldn't rename the key";
 
-    protected override Input? RefusedInput =>
-        ProblemOf("name") is null
-            ? null
-            : _nameInput;
-
     private Task RenameAsync() =>
         RunAsync(async () =>
         {
-            await Keys.RenameAsync(Seen, _name ?? "", By, CancellationToken.None);
+            await Keys.RenameAsync(Seen, _form.Name ?? "", By, CancellationToken.None);
             Toasts.Show("Key renamed");
             Close();
         });

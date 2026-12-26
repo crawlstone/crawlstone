@@ -5,15 +5,15 @@
               QuestionTitle="Issue API key" Title="@NewKeyTitle" Description="@NewKeyDescription"
               Label="@NewKeyLabel" Noun="key" Hooks="key-secret">
     <Question>
-        <Form id="issue-key" Class="key-form" OnSubmit="IssueAsync" novalidate>
-            <FormField Label="Name" Required="true" Error="@ProblemOf("name")"
+        <Form @ref="Form" Model="_form" id="issue-key" Class="key-form" OnSubmit="IssueAsync" novalidate>
+            <FormField Label="Name" Required="true" For="() => _form.Name"
                        Description="What uses the key, such as the service's name.">
-                <Input @ref="_nameInput" @bind-Value="_name" maxlength="@ApiKeyRules.MaxNameLength"
+                <Input @bind-Value="_form.Name" maxlength="@ApiKeyRules.MaxNameLength"
                        autocomplete="off" />
             </FormField>
-            <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
+            <FormField Label="Requests per minute" For="() => _form.RequestsPerMinute"
                        Description="@DefaultHint">
-                <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
+                <Input @bind-Value="_form.RequestsPerMinute" inputmode="numeric" autocomplete="off" />
             </FormField>
             @if (Failure is not null)
             {
@@ -28,13 +28,7 @@
 </SecretDialog>
 
 @code {
-    private string? _name;
-
-    private string? _limit;
-
-    private Input? _nameInput;
-
-    private Input? _limitInput;
+    private readonly IssueKeyForm _form = new();
 
     [Inject]
     private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
@@ -43,23 +37,12 @@
 
     private string DefaultHint => $"Leave empty for the default of {KeyWords.PerMinute(Default)}.";
 
-    protected override Input? RefusedInput =>
-        ProblemOf("name") is not null ? _nameInput :
-        ProblemOf("requestsPerMinute") is not null ? _limitInput :
-        null;
-
     private Task IssueAsync()
     {
-        // Its field is gone with the form once the key was made, and takes no focus
         if (!CanChange) return Task.CompletedTask;
 
-        if (!KeyLimit.TryParse(_limit, out var limit))
-        {
-            Refuse("requestsPerMinute", KeyLimit.NotANumber);
-            return Task.CompletedTask;
-        }
-
-        var request = new IssueApiKey(_name ?? "", limit);
+        // Read now: the fields can change while the browser is asked
+        var request = _form.Entered();
         return MakeKeyAsync(() => Keys.IssueAsync(request, By, CancellationToken.None));
     }
 }

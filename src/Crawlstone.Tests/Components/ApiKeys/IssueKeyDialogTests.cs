@@ -109,7 +109,6 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     {
         // Arrange
         var cut = await OpenAsync();
-        var reference = cut.FieldReference(1);
         await cut.TypeAsync(0, Key.Name);
         await cut.TypeAsync(1, limit);
 
@@ -117,7 +116,8 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         await cut.SubmitAsync();
 
         // Assert
-        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(reference), Timeouts.Render);
+        await cut.WaitForAssertionAsync(() => JSInterop.VerifyInvoke("focusInvalid"), Timeouts.Render);
+        cut.InvalidFields().Should().Equal("Requests per minute");
     }
 
     [Fact]
@@ -155,14 +155,14 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         // Arrange
         await IssueAsync();
         var cut = await OpenAsync(withKeys: true);
-        var name = cut.FieldReference(0);
         await cut.TypeAsync(0, Key.Name);
 
         // Act
         await cut.SubmitAsync();
 
         // Assert
-        await cut.WaitForAssertionAsync(() => JSInterop.Assert.LastFocusOn(name), Timeouts.Render);
+        await cut.WaitForAssertionAsync(() => JSInterop.VerifyInvoke("focusInvalid"), Timeouts.Render);
+        cut.InvalidFields().Should().Equal("Name");
     }
 
     [Fact]

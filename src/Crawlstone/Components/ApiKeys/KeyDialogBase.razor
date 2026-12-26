@@ -14,10 +14,6 @@
 
     protected const string NewKeyLabel = "The new API key";
 
-    private IReadOnlyDictionary<string, string[]> _problems = new Dictionary<string, string[]>();
-
-    private bool _isRefused;
-
     // Somebody left the page under a running change, whose failure has no dialog to show in
     private bool _isGone;
 
@@ -59,19 +55,14 @@
     /// <summary>A refusal that names no field.</summary>
     protected string? Failure { get; private set; }
 
-    /// <summary>The first field the refusal names, to be put right.</summary>
-    protected virtual Input? RefusedInput => null;
+    /// <summary>The form the dialog asks with, which shows a refusal under the field it names.</summary>
+    protected Form? Form { get; set; }
 
     /// <summary>What says that the change failed once the dialog is gone; none where nobody can leave it.</summary>
     protected virtual string? FailureTitle => null;
 
     /// <summary>The name of the key the change is about, for a failure told without the dialog.</summary>
     protected virtual string? FailureSubject => null;
-
-    protected string? ProblemOf(string field) =>
-        _problems.TryGetValue(field, out var messages)
-            ? messages[0]
-            : null;
 
     /// <summary>Closes it once its change is done; one that made a key stays open until that was stored.</summary>
     protected void Close() => IsAsking = false;
@@ -97,15 +88,6 @@
 
     /// <summary>What to do after a refusal, once it shows.</summary>
     protected virtual Task RefusedAsync() => Task.CompletedTask;
-
-    // After the render that shows the errors, so the field is read with its own
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!_isRefused) return;
-
-        _isRefused = false;
-        if (RefusedInput is { } input) await input.FocusAsync();
-    }
 
     public void Dispose() => _isGone = true;
 }

@@ -8,11 +8,11 @@
 <Dialog Title="@($"Change the limit of {Opened.Name}")" Open="IsOpen" OpenChanged="_ => Cancel()"
         OnClosed="OnDialogClosedAsync" Dismissible="!IsBusy">
     <ChildContent>
-        <Form id="limit-key" Class="key-form" OnSubmit="ChangeAsync" novalidate>
+        <Form @ref="Form" Model="_form" id="limit-key" Class="key-form" OnSubmit="ChangeAsync" novalidate>
             <KeyChanged Revoked="IsRevokedMeanwhile" Note="@(Failure is null ? ChangedNote : null)" />
-            <FormField Label="Requests per minute" Error="@ProblemOf("requestsPerMinute")"
+            <FormField Label="Requests per minute" For="() => _form.RequestsPerMinute"
                        Description="@($"Leave empty for the default of {KeyWords.PerMinute(Default)}.")">
-                <Input @ref="_limitInput" @bind-Value="_limit" inputmode="numeric" autocomplete="off" />
+                <Input @bind-Value="_form.RequestsPerMinute" inputmode="numeric" autocomplete="off" />
             </FormField>
             @if (Failure is not null)
             {
@@ -29,9 +29,7 @@
 </Dialog>
 
 @code {
-    private string? _limit;
-
-    private Input? _limitInput;
+    private readonly KeyLimitForm _form = new();
 
     [Inject]
     private IOptionsMonitor<LimitsOptions> Limits { get; set; } = null!;
@@ -46,31 +44,17 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        _limit = Key.RequestsPerMinute?.ToString(CultureInfo.CurrentCulture);
+        _form.RequestsPerMinute = Key.RequestsPerMinute?.ToString(CultureInfo.CurrentCulture);
     }
 
     protected override string? FailureTitle => "Couldn't change the limit";
 
-    protected override Input? RefusedInput =>
-        ProblemOf("requestsPerMinute") is null
-            ? null
-            : _limitInput;
-
-    private async Task ChangeAsync()
-    {
-        if (!CanChange) return;
-
-        if (!KeyLimit.TryParse(_limit, out var limit))
+    private Task ChangeAsync() =>
+        RunAsync(async () =>
         {
-            Refuse("requestsPerMinute", KeyLimit.NotANumber);
-            return;
-        }
-
-        await RunAsync(async () =>
-        {
+            var limit = KeyLimit.Parse(_form.RequestsPerMinute);
             await Keys.ChangeLimitAsync(Seen, limit, By, CancellationToken.None);
             Toasts.Show("Limit changed");
             Close();
         });
-    }
 }

@@ -13,6 +13,7 @@ script in `tools/qa/` against the running app:
 | `data-table.js` | `table-end.js` |
 | `ActionGate`, `presses.js` | `twice.js` |
 | fields, filters | `typing.js`, `clear.js` |
+| `Form`, validation | `validation.js` |
 | live tables | `live.js`, `jobs-live.js` |
 | a secret shown once, the signing secret | `new-key.js`, `secret-conflict.js` |
 
@@ -22,6 +23,8 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 
 - Bind a field with `@bind:get`, `@bind:set` and `@bind:event="oninput"`. `value` beside `@oninput` loses letters on a
   slow line.
+- A text field is validated on submit and then with every letter while it is wrong, never on leaving: a message that
+  comes or goes then moves the button under the click.
 - A filter in the query string is a `FilterInput`, and the page keeps its filters with `FilterAddress`:
   `Navigation.Uri` is the old address until the browser answered.
 - A button that clears filters has `data-clears-filters`, or the server's answer wipes what was typed since.

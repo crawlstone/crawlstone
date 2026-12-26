@@ -83,6 +83,9 @@ Convention tests check most of these, and a failure says what to do.
 - **Settings** are an options class with an `<Options>Validator` beside it, registered with
   `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key. Add a line to
   `.env.example`.
+- **Validation** is FluentValidation. A rule that several validators share is an extension method, as `KeyName()` in
+  `ApiKeyRules`. A form's model lies in `<Slice>/Forms/` with its validator under it, which the dashboard finds by
+  itself; `Form Model` and `FormField For` do the rest. The Engine checks again and `Form.Show` shows its refusal.
 - **The dashboard edits** only sections registered with `AddEditableSection<T>`. Their stored values are a
   configuration source, so read them through `IOptionsMonitor<T>`: `IOptions<T>` keeps the value from the start.
 - **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.

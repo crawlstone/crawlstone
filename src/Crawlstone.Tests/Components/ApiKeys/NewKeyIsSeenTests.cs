@@ -156,6 +156,26 @@ public class NewKeyIsSeenTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Limit_Typed_After_The_Submit_The_Key_Takes_The_Submitted_One()
+    {
+        // Arrange
+        var answer = JSInterop.SetupVoid("Date.now");
+        var cut = await OpenAsync(rotates: false);
+        await cut.TypeAsync(1, $"{Key.Limit.Default}");
+
+        // Act
+        var change = cut.SubmitAsync();
+        await cut.TypeAsync(1, "many");
+        answer.SetVoidResult();
+        await change;
+        var keys = await Keys.ListAsync(Ct);
+
+        // Assert
+        keys.Should().ContainSingle();
+        keys[0].Key.RequestsPerMinute.Should().Be(Key.Limit.Default);
+    }
+
+    [Fact]
     public async Task Given_A_Browser_That_Never_Answers_The_Dialog_Says_So_And_No_Key_Is_Made()
     {
         // Arrange

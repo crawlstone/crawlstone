@@ -5,6 +5,7 @@ using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Ui;
+using FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -35,6 +36,7 @@ public static class DashboardConfiguration
         services.AddCascadingAuthenticationState();
         services.AddSingleton<IHostPages, DashboardPages>();
         services.AddUi();
+        services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton, includeInternalTypes: true);
         services.AddSecrets();
 
         return services;

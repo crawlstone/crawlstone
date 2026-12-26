@@ -3,6 +3,7 @@ using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Ui;
+using FluentValidation;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -19,6 +20,7 @@ public abstract class ApiKeysPageTestBase : ComponentTestBase, IClassFixture<Api
     {
         _fixture = fixture;
         Services.AddUi();
+        Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton, includeInternalTypes: true);
         Services.AddSingleton(Feed);
         Services.AddSingleton<TimeProvider>(fixture.Clock);
         Services.AddSingleton(fixture.Host.Services.GetRequiredService<IOptionsMonitor<LimitsOptions>>());
