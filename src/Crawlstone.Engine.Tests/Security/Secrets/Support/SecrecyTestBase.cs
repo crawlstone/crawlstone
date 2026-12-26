@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

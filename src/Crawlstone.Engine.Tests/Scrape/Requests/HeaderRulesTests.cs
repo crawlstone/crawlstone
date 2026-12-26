@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Secrets;
 using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape;

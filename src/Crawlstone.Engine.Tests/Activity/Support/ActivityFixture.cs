@@ -1,4 +1,4 @@
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Limits;
 using Microsoft.AspNetCore.Hosting;
 
 namespace Crawlstone.Engine.Tests.Activity.Support;

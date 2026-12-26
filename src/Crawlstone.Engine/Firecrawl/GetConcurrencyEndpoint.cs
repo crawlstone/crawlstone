@@ -1,4 +1,4 @@
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.Firecrawl.Responses;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Authorization;

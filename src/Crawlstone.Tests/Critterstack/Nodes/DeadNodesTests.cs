@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Critterstack.Nodes;
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Jobs;

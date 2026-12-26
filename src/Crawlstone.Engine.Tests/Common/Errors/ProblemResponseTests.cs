@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Security.Callers;

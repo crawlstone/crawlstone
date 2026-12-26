@@ -1,4 +1,9 @@
 using Crawlstone.Engine.ApiKeys.Demo;
+using Crawlstone.Engine.ApiKeys.Events;
+using Crawlstone.Engine.ApiKeys.Limits;
+using Crawlstone.Engine.ApiKeys.Projections;
+using Crawlstone.Engine.ApiKeys.Secrets;
+using Crawlstone.Engine.ApiKeys.Usage;
 using Crawlstone.Engine.Audit;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Common.Options;

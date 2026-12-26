@@ -1,4 +1,6 @@
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Projections;
+using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Tests.ApiKeys.Support;

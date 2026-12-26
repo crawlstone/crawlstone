@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;

@@ -1,5 +1,6 @@
 using System.Globalization;
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Projections;
+using Crawlstone.Engine.ApiKeys.Secrets;
 
 namespace Crawlstone.ApiKeys.Formats;
 

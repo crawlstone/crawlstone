@@ -1,4 +1,5 @@
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Secrets;
 using Crawlstone.Tests.Components.ApiKeys.Support;
 
 namespace Crawlstone.Tests.Components.ApiKeys;

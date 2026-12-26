@@ -1,4 +1,4 @@
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Requests;
 using FluentValidation;
 
 namespace Crawlstone.ApiKeys.Forms;

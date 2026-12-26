@@ -1,5 +1,5 @@
 using System.Text;
-using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape;
