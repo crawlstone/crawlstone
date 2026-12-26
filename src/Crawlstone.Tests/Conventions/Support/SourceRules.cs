@@ -51,16 +51,23 @@ public static partial class SourceRules
             .Where(line => Comment().IsMatch(line.Text) && Comment().IsMatch(lines[line.Number - 2]))
             .Select(line => $"{file}:{line.Number}: say it in one comment line");
 
-    // A type in the first column is top level, a nested one is indented; a partial's file may add .<Part>
+    // Top level is the first column. Beside the file's own type others start with its name; a partial may add .<Part>
     private static IEnumerable<string> MisplacedTypes(string file, IReadOnlyList<string> lines)
     {
         // A code-behind also holds the types of its component alone
         if (file.EndsWith(".razor.cs")) return [];
 
-        return Numbered(lines)
-            .Select(line => (line.Number, Type: TopLevelType().Match(line.Text).Groups["name"].Value))
-            .Where(line => line.Type.Length > 0 && line.Type != Path.GetFileName(file).Split('.')[0])
-            .Select(line => $"{file}:{line.Number}: move {line.Type} to a file named after it");
+        var own = Path.GetFileName(file).Split('.')[0];
+        var types = Numbered(lines)
+            .Select(line => (line.Number, Name: TopLevelType().Match(line.Text).Groups["name"].Value))
+            .Where(type => type.Name.Length > 0)
+            .ToList();
+
+        var hasOwn = types.Any(type => type.Name == own);
+
+        return types
+            .Where(type => type.Name != own && !(hasOwn && type.Name.StartsWith(own)))
+            .Select(type => $"{file}:{type.Number}: move {type.Name} to a file named after it");
     }
 
     private static IEnumerable<string> MisplacedNamespaces(string file, IReadOnlyList<string> lines) =>

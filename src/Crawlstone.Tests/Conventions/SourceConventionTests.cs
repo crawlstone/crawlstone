@@ -65,6 +65,7 @@ public class SourceConventionTests : UnitTestBase
     [InlineData("/// <summary>One line\n/// and a second one.</summary>")]
     [InlineData("// One comment\n\n// Another one")]
     [InlineData("public sealed partial class Sample;")]
+    [InlineData("public sealed class Sample;\n\npublic sealed class SampleValidator;")]
     [InlineData("    private sealed record Nested(int A, int B, int C, int D, int E);")]
     [InlineData("    public Sample(int a, int b, int c, int d, int e)")]
     [InlineData("namespace Crawlstone.Jobs;")]

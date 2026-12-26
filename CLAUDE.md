@@ -76,8 +76,8 @@ Convention tests check most of these, and a failure says what to do.
 - **Event-source** jobs, API keys and settings; plain documents elsewhere. Work that must survive a restart is a
   Wolverine message.
 - **Time and ids** come from `TimeProvider` and `Ids`.
-- **C#:** one top-level type per file, records for values, guards first, `is null`, 120 columns. A comment is one line
-  that says why.
+- **C#:** a second top-level type in a file starts with the file's name, as a validator under its model. Records for
+  values, guards first, `is null`, 120 columns. A comment is one line that says why.
 - **Extensions:** `extension` blocks for behavior on a type. Setup (`IServiceCollection`, `WebApplication`,
   `StoreOptions`) takes plain `this` methods.
 - **Settings** are an options class with an `<Options>Validator` beside it, registered with
