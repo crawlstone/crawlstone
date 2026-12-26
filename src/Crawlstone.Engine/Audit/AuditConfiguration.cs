@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Critterstack.Retention;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Options;
 using JasperFx.Events.Projections;
 using Marten;
 using Microsoft.Extensions.Options;

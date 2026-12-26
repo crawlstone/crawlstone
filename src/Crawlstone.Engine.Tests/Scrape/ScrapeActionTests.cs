@@ -9,7 +9,7 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;

@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 using Crawlstone.Engine.Security.DataProtection;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Storage;
 using Crawlstone.Engine.Tests.Security.DataProtection.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

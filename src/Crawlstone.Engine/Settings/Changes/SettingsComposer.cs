@@ -1,7 +1,8 @@
 using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Settings.Storage;
 using FluentValidation.Results;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 /// <summary>
 /// Puts stored values over the configured ones and checks them before anything is published.

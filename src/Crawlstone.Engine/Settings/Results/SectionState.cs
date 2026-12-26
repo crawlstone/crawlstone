@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Settings;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Results;
 
 /// <summary>
 /// A settings section as the dashboard shows it.

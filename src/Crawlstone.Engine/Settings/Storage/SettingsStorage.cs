@@ -1,7 +1,7 @@
 using Marten;
 using Npgsql;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 /// <summary>
 /// Keeps the settings in Postgres and tells every instance about changes.

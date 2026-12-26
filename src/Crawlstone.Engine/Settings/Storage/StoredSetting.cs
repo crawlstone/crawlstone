@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 /// <summary>
 /// The last change of a setting.

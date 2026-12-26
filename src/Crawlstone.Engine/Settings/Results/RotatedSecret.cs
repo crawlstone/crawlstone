@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Results;
 
 /// <summary>
 /// A secret that was just generated.

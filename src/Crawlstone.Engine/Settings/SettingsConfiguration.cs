@@ -1,4 +1,7 @@
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Settings.Changes;
+using Crawlstone.Engine.Settings.Options;
+using Crawlstone.Engine.Settings.Storage;
 using JasperFx.Events.Projections;
 using Marten;
 

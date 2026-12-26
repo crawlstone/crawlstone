@@ -1,7 +1,9 @@
 using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Settings.Results;
+using Crawlstone.Engine.Settings.Storage;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 /// <summary>
 /// Brings the stored settings into the configuration, whose options then reload.

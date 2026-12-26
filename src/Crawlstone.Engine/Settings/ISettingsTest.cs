@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Settings.Results;
+
 namespace Crawlstone.Engine.Settings;
 
 /// <summary>

@@ -9,7 +9,7 @@ using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape.Caching;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Tests.Common.Blobs.Support;
 using Crawlstone.Engine.Tests.Critterstack.Retention.Support;
 using Crawlstone.Engine.Tests.Testing.Extensions;

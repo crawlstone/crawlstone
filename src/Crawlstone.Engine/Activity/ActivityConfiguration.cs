@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Activity.Demo;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Critterstack.Retention;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Options;
 using Marten;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Trace;

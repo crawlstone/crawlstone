@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Events;
 
 /// <summary>
 /// A setting went back to its configured value.

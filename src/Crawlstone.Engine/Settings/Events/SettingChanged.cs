@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Events;
 
 /// <summary>
 /// The dashboard set a setting.

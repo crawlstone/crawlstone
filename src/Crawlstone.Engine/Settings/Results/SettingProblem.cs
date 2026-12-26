@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Results;
 
 /// <summary>
 /// Why a section's stored values are not in force, so that the configured ones apply.

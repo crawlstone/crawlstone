@@ -1,6 +1,8 @@
+using Crawlstone.Engine.Settings.Options;
+using Crawlstone.Engine.Settings.Storage;
 using Microsoft.Extensions.Options;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 /// <summary>
 /// Loads the settings before anything else starts, then follows the changes of every instance.

@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Settings;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Options;
 
 public sealed class RetentionOptionsValidator : SettingsValidator<RetentionOptions>
 {

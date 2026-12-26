@@ -1,7 +1,8 @@
+using Crawlstone.Engine.Settings.Events;
 using JasperFx.Events;
 using Marten.Events.Aggregation;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 public sealed class SettingOverridesProjection : SingleStreamProjection<SettingOverrides, Guid>
 {

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Events;
 using JasperFx.Events;
 using Marten;
 

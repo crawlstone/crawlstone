@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Changes;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Engine.Tests.Settings.Support;

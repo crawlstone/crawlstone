@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Settings.Storage;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 public sealed class LoadedSettings(int revision, IReadOnlyList<StoredSection> sections)
 {

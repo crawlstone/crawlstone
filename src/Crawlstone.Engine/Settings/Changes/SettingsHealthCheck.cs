@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 public sealed class SettingsHealthCheck(StoredSettings settings) : IHealthCheck
 {

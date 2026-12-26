@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Tests.Extraction.Support;
 
 namespace Crawlstone.Engine.Tests.Extraction;

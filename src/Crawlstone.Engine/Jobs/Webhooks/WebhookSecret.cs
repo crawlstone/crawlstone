@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Results;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;
 

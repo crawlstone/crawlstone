@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Changes;
+using Crawlstone.Engine.Settings.Results;
+using Crawlstone.Engine.Settings.Storage;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
@@ -8,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
-namespace Crawlstone.Engine.Tests.Settings;
+namespace Crawlstone.Engine.Tests.Settings.Changes;
 
 // What an instance does with the stored settings as it starts and runs
 public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fixture)

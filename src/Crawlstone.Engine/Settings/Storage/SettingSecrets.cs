@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 /// <summary>
 /// Encrypts the secrets among the settings, so the database never holds one in clear.

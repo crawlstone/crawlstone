@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Options;
 
 /// <summary>
 /// How long Crawlstone keeps disposable data.

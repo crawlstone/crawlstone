@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Results;
 
 namespace Crawlstone.Components.Settings;
 

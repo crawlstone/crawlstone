@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Options;
 
 /// <summary>
 /// Settings of <see cref="SettingsWatcher"/>.

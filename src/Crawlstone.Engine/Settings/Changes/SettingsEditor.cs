@@ -1,7 +1,11 @@
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Events;
+using Crawlstone.Engine.Settings.Results;
+using Crawlstone.Engine.Settings.Storage;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Changes;
 
 // No Wolverine command, since a queue or dead letter would store a secret in clear
 public sealed class SettingsEditor(

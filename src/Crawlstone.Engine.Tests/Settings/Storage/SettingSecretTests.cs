@@ -1,5 +1,8 @@
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Changes;
+using Crawlstone.Engine.Settings.Events;
+using Crawlstone.Engine.Settings.Results;
+using Crawlstone.Engine.Settings.Storage;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
@@ -8,7 +11,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
-namespace Crawlstone.Engine.Tests.Settings;
+namespace Crawlstone.Engine.Tests.Settings.Storage;
 
 public class SettingSecretTests(SettingsFixture fixture) : SettingsTestBase(fixture)
 {

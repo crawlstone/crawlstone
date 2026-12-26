@@ -2,7 +2,7 @@ using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
 using FluentValidation;

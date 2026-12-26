@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 // The count is not named Version, since Marten writes the stream version there and lacks it while projecting
 /// <summary>

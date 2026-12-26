@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Settings.Results;
 
-namespace Crawlstone.Engine.Settings;
+namespace Crawlstone.Engine.Settings.Storage;
 
 // A class, since a record would print the secrets
 /// <summary>

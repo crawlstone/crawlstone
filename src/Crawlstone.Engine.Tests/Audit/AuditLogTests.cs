@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Audit;
-using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Events;
+using Crawlstone.Engine.Settings.Storage;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 using JasperFx.Events.Projections;

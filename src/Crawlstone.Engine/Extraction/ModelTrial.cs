@@ -3,6 +3,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Results;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Extraction;
