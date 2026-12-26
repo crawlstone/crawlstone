@@ -1,3 +1,6 @@
+@using Microsoft.AspNetCore.Diagnostics
+@using Microsoft.AspNetCore.Http.Extensions
+
 <Document Title="Page failed to load" Text="The server hit an error. Try again, or check the logs if it stays.">
     <Action>
         <div class="document-actions">
@@ -9,3 +12,23 @@
         </div>
     </Action>
 </Document>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    // A link, so trying again is always a GET; null when nothing failed and the page was asked for itself
+    private string? FailedAddress =>
+        HttpContext.Features.Get<IExceptionHandlerPathFeature>() is { } failure
+            ? RootedAddress(failure.Path)
+            : null;
+
+    // Exactly one leading slash, as "//host" would send the reader to another site
+    private string RootedAddress(string path)
+    {
+        var request = HttpContext.Request;
+        var address = UriHelper.BuildRelative(request.PathBase, path, request.QueryString);
+
+        return "/" + address.TrimStart('/');
+    }
+}

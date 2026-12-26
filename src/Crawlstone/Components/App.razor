@@ -1,5 +1,7 @@
-@* The host page, rendered once on the server; Routes and the head's outlet run in the circuit alone, not prerendered *@
+@* The host page, with the theme of the browser's cookie on html for the first paint. It renders once on the server;
+   Routes and the head's outlet run in the circuit alone, not prerendered *@
 @using Crawlstone.Components.Pages
+
 <!DOCTYPE html>
 <html lang="en" data-theme="@Theme.DataTheme">
 
@@ -28,3 +30,13 @@
 </body>
 
 </html>
+
+@code {
+    // Prerendering would ask for every page's data twice, and show it, the skeleton and it again
+    private static readonly IComponentRenderMode Interactive = new InteractiveServerRenderMode(prerender: false);
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private Theme Theme => ThemeCookie.Read(HttpContext.Request);
+}

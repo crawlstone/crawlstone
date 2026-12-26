@@ -1,4 +1,6 @@
+@* The interactive root: the router, and the theme the page loaded with for the theme button. *@
 @using Crawlstone.Components.Pages
+
 <CascadingValue Value="Theme" IsFixed="true">
     <Router AppAssembly="typeof(Routes).Assembly" NotFoundPage="typeof(NotFoundPage)">
         <Found Context="routeData">
@@ -8,3 +10,8 @@
         </Found>
     </Router>
 </CascadingValue>
+
+@code {
+    [Parameter, EditorRequired]
+    public Theme Theme { get; set; }
+}

@@ -1,4 +1,6 @@
-@* The pages, once in the sidebar and once in the phone's navigation sheet; a line parts the configuration pages *@
+@* The sidebar items of the dashboard's pages, the one shown now marked as current. They stand once in the sidebar and
+   once in the phone's navigation sheet; a line parts the configuration pages *@
+
 @foreach (var group in NavEntries.All.GroupBy(entry => entry.IsConfiguration))
 {
     <SidebarGroup @key="group.Key" Class="@(group.Key ? "nav-configuration" : null)">
@@ -11,4 +13,10 @@
                          Active="entry.IsActiveAt(CurrentPath)" />
         }
     </SidebarGroup>
+}
+
+@code {
+    /// <summary>The path of the page shown now, without its query.</summary>
+    [Parameter, EditorRequired]
+    public string CurrentPath { get; set; } = "";
 }
