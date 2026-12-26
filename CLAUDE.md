@@ -22,6 +22,8 @@ them, read them in a checkout of Maxi10022/agent-skills. This file wins over any
 ## Rules
 
 - **Verify, then say so.** Name the commands you ran and their results. Never call unrun code working.
+- **Don't dig into failing tests you most likely didn't break.** Run a newly red test alone: green is a flake. Still
+  red, look briefly whether your change broke it, and fix that. Otherwise only name the test in your report.
 - **Nobody reviews their own work.** A fresh `crawlstone-reviewer` reviews code, `crawlstone-ux-reviewer` pages.
 - **Never read or copy Firecrawl's code**, it is AGPL. Its public docs are fine.
 - **No secrets** in code, tests, logs or commits.
