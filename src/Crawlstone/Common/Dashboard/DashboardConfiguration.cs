@@ -8,9 +8,9 @@ using Crawlstone.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Crawlstone.Infrastructure.Rendering;
+namespace Crawlstone.Common.Dashboard;
 
-public static class RenderingRegistration
+public static class DashboardConfiguration
 {
     // Longer than Blazor keeps the circuit of a closed tab: a call that fails before it is gone counts as a crash
     private static readonly TimeSpan LongestCall = TimeSpan.FromMinutes(5);
@@ -18,7 +18,7 @@ public static class RenderingRegistration
     // It names the address, and with it the page or the words somebody asked for; the circuit logs the failure too
     private const string NavigationLog = "Microsoft.AspNetCore.Components.Server.Circuits.RemoteNavigationManager";
 
-    public static IServiceCollection AddCrawlstoneRendering(this IServiceCollection services)
+    public static IServiceCollection AddDashboard(this IServiceCollection services)
     {
         services
             .AddRazorComponents()
@@ -40,7 +40,7 @@ public static class RenderingRegistration
         return services;
     }
 
-    public static WebApplication MapCrawlstoneRendering(this WebApplication app)
+    public static WebApplication MapDashboard(this WebApplication app)
     {
         // Styles, scripts and the logo only, which the documents without a session need too
         app

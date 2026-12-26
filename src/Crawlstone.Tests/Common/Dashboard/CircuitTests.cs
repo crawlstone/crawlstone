@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Crawlstone.Tests.Infrastructure.Rendering;
+namespace Crawlstone.Tests.Common.Dashboard;
 
 [Collection(nameof(AppTestCollection))]
 public class CircuitTests(AppFixture fixture) : TestBase(fixture)

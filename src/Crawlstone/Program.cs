@@ -1,18 +1,18 @@
+using Crawlstone.Common.Dashboard;
 using Crawlstone.Engine;
 using Crawlstone.Features.Playground;
-using Crawlstone.Infrastructure.Rendering;
 using Crawlstone.Security;
 using JasperFx;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCrawlstoneEngine();
 builder.AddSecurity();
-builder.Services.AddCrawlstoneRendering();
+builder.Services.AddDashboard();
 builder.Services.AddPlayground();
 
 var app = builder.Build();
 app.MapCrawlstoneEngine();
 app.MapSecurity();
-app.MapCrawlstoneRendering();
+app.MapDashboard();
 
 return await app.RunJasperFxCommands(args);

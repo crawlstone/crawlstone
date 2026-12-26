@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Crawlstone.Infrastructure.Hosting;
+namespace Crawlstone.Common.Dashboard;
 
 /// <summary>
 /// Ends the circuits as soon as the host stops. A tab connects again at once, and the port is open while requests and

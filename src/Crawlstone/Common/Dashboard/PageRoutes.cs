@@ -1,4 +1,4 @@
-namespace Crawlstone.Infrastructure.Rendering;
+namespace Crawlstone.Common.Dashboard;
 
 public static class PageRoutes
 {

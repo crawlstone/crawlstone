@@ -43,6 +43,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
     [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
+    [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act

@@ -1,6 +1,6 @@
 using Crawlstone.Components.Shell.Navigation;
 
-namespace Crawlstone.Tests.Infrastructure.Rendering;
+namespace Crawlstone.Tests.Common.Dashboard;
 
 [Collection(nameof(AppTestCollection))]
 public class PageTests(AppFixture fixture) : TestBase(fixture)

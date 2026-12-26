@@ -4,7 +4,7 @@ using Crawlstone.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Crawlstone.Tests.Infrastructure.Hosting;
+namespace Crawlstone.Tests.Common.Dashboard;
 
 // The dashboard's share of a drain: no new tab, and a page that says why
 public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncLifetime

@@ -1,8 +1,7 @@
 using Crawlstone.Engine.Infrastructure.Http;
-using Crawlstone.Infrastructure.Hosting;
 using Crawlstone.Security.Routes;
 
-namespace Crawlstone.Infrastructure.Rendering;
+namespace Crawlstone.Common.Dashboard;
 
 public sealed class DashboardPages : IHostPages
 {

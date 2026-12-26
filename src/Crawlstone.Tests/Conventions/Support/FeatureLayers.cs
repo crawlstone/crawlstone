@@ -14,8 +14,8 @@ public static partial class FeatureLayers
     private static readonly string[] Infrastructure =
     [
         "src/Crawlstone.Engine/Infrastructure/",
-        "src/Crawlstone/Infrastructure/",
-        "src/Crawlstone/Security/"
+        "src/Crawlstone/Security/",
+        "src/Crawlstone/Common/Dashboard/"
     ];
 
     // From the bottom up: a feature names those of the lines below its own
