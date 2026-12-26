@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Map;
-using Crawlstone.Engine.Map.Ranking;
+using Crawlstone.Engine.Map.Relevance;
+using Crawlstone.Engine.Map.Results;
 
-namespace Crawlstone.Engine.Tests.Map.Ranking;
+namespace Crawlstone.Engine.Tests.Map.Relevance;
 
 public class LinkRankingTests : UnitTestBase
 {

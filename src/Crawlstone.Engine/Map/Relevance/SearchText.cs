@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Crawlstone.Engine.Map.Ranking;
+namespace Crawlstone.Engine.Map.Relevance;
 
 // A text as a search compares it: words alone, without case, accents and what stands between them
 internal sealed class SearchText

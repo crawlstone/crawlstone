@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Crawlstone.Engine.Common.Errors;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Discovery;
 
 internal static class MapTelemetry
 {

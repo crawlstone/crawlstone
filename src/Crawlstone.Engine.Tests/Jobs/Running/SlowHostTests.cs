@@ -3,7 +3,7 @@ using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Running;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

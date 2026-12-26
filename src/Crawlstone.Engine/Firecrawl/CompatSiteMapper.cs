@@ -3,6 +3,7 @@ using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Responses;
 using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Firecrawl;

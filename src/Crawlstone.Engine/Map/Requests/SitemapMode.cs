@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Requests;
 
 /// <summary>
 /// How a map or a crawl uses the sitemaps.

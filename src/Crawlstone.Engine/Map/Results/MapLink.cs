@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Results;
 
 /// <summary>
 /// A page of a site as a map lists it.

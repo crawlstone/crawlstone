@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Map.Requests;
+using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Map;

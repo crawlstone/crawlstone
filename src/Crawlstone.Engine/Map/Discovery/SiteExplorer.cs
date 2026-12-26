@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Map.Requests;
+using Crawlstone.Engine.Map.Results;
 
 namespace Crawlstone.Engine.Map.Discovery;
 

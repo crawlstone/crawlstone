@@ -2,7 +2,7 @@ using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Events;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Jobs.Support;

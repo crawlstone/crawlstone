@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Scrape.Requests;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Requests;
 
 // What a map may ask for; the refusal names every field that breaks a rule
 internal static class MapRequestRules

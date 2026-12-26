@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Bases;
 using Microsoft.Extensions.DependencyInjection;

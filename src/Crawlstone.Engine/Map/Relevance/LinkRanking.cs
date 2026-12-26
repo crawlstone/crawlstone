@@ -1,4 +1,6 @@
-namespace Crawlstone.Engine.Map.Ranking;
+using Crawlstone.Engine.Map.Results;
+
+namespace Crawlstone.Engine.Map.Relevance;
 
 // Puts the links that fit a search first; none is left out, and equals keep their order
 internal static class LinkRanking

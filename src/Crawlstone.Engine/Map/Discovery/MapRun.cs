@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Map.Discovery;

@@ -1,10 +1,10 @@
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.Map.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 
-namespace Crawlstone.Engine.Tests.Map;
+namespace Crawlstone.Engine.Tests.Map.Endpoints;
 
 public class PostMapEndpointTests(MappingFixture fixture) : MappingTestBase(fixture)
 {

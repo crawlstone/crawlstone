@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Requests;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using FluentValidation;
 

@@ -2,6 +2,8 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Map.Requests;
+using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Formats;

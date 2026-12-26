@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Results;
 
 /// <summary>
 /// The answer to a map request.

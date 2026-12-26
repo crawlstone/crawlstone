@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Requests;
 
 /// <summary>
 /// What a map request asks for: the pages of the site at an address.

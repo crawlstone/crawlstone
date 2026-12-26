@@ -1,7 +1,7 @@
 using System.Text;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Fetch.Results;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Map.Sitemaps;
 using Crawlstone.Engine.Tests.Map.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

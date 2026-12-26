@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Map.Results;
+
 namespace Crawlstone.Engine.Map.Discovery;
 
 // Every page once, where it was found first, with what the other places know about it

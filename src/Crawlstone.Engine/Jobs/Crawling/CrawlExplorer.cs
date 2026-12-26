@@ -6,6 +6,7 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Map.Sitemaps;
 using Crawlstone.Engine.Scrape.Results;
 using Microsoft.Extensions.Options;

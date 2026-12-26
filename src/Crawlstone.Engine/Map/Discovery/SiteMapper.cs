@@ -2,11 +2,13 @@ using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Map.Discovery;
-using Crawlstone.Engine.Map.Ranking;
+using Crawlstone.Engine.Map.Relevance;
+using Crawlstone.Engine.Map.Requests;
+using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Discovery;
 
 // From an address to the pages of its site, the best ones for a search first, within the timeout
 internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, AddressRoom room, NetworkClock clock)

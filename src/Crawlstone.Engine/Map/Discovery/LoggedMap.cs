@@ -1,8 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Map.Requests;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Discovery;
 
 // The options of a map as the request log keeps them; the address is a field of the record
 internal static class LoggedMap

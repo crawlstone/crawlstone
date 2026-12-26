@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
-using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Map.Discovery;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Tests.Map.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
@@ -10,7 +10,7 @@ using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Crawlstone.Engine.Tests.Map;
+namespace Crawlstone.Engine.Tests.Map.Discovery;
 
 // Against real answers, so the fetcher, robots.txt, the readers and the cache have to fit together
 public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)

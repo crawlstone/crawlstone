@@ -1,13 +1,15 @@
 using System.Security.Claims;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Map.Requests;
+using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;
 
-namespace Crawlstone.Engine.Map;
+namespace Crawlstone.Engine.Map.Endpoints;
 
 /// <summary>
 /// Answers with the addresses of a site in the same request.

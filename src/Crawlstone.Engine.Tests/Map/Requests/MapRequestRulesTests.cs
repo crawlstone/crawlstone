@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 
-namespace Crawlstone.Engine.Tests.Map;
+namespace Crawlstone.Engine.Tests.Map.Requests;
 
 public class MapRequestRulesTests : UnitTestBase
 {

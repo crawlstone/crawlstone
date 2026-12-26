@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Requests;
-using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;

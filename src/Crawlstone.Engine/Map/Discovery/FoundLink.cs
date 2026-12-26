@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Map.Results;
+
 namespace Crawlstone.Engine.Map.Discovery;
 
 // A link with the key that tells its page from others; long addresses take their time to make one

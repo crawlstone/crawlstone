@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Map.Ranking;
+namespace Crawlstone.Engine.Map.Relevance;
 
 // How well a link fits a search: the phrase in the title, then in the path, then its words
 internal readonly record struct LinkFit(
