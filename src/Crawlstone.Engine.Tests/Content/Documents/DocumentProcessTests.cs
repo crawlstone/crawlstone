@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Content.Documents;
+using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Tests.Content.Documents.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 

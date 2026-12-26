@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Content.Options;
+using Crawlstone.Engine.Content.Pipeline;
 
 namespace Crawlstone.Engine.Content;
 

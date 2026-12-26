@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape;

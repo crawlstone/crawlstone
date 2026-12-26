@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Results;
 
 namespace Crawlstone.Engine.Scrape;
 

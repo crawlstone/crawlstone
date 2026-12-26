@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.IO.Packaging;
 using System.Xml;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Content.Results;
 using DocumentFormat.OpenXml.Packaging;
 
 namespace Crawlstone.Engine.Content.Documents.Word;

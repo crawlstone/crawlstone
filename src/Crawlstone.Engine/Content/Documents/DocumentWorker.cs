@@ -4,6 +4,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Documents.Pdf;
 using Crawlstone.Engine.Content.Documents.Word;
+using Crawlstone.Engine.Content.Encodings;
 
 namespace Crawlstone.Engine.Content.Documents;
 

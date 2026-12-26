@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Content.Results;
+
 namespace Crawlstone.Engine.Content.Documents;
 
 /// <summary>

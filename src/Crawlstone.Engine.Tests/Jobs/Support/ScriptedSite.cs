@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Scrape;

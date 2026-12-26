@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Content.Cleaning;
+using Crawlstone.Engine.Content.Cleanup;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Scrape.Requests;

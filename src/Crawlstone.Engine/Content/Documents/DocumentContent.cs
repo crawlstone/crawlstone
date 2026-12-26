@@ -1,5 +1,8 @@
 using Crawlstone.Engine.Content.Dom;
-using Crawlstone.Engine.Content.Reading;
+using Crawlstone.Engine.Content.Metadata;
+using Crawlstone.Engine.Content.Pipeline;
+using Crawlstone.Engine.Content.Requests;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Content.Documents;

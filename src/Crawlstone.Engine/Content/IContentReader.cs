@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Content.Options;
+using Crawlstone.Engine.Content.Requests;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Results;
 
 namespace Crawlstone.Engine.Content;

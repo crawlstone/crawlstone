@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Tests.Content.Support;

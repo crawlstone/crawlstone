@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Tests.Content.Support;
 using Microsoft.Extensions.Time.Testing;
 

@@ -1,7 +1,7 @@
 using System.Buffers;
 using System.Text;
 using AngleSharp.Dom;
-using Crawlstone.Engine.Content.Cleaning;
+using Crawlstone.Engine.Content.Cleanup;
 using Crawlstone.Engine.Content.Dom;
 
 namespace Crawlstone.Engine.Content.Markdown;

@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape;
 

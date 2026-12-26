@@ -3,7 +3,7 @@ using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;

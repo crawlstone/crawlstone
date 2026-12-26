@@ -4,7 +4,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Content.Reading;
+using Crawlstone.Engine.Content.Encodings;
+using Crawlstone.Engine.Content.Metadata;
 
 namespace Crawlstone.Engine.Content.Documents;
 

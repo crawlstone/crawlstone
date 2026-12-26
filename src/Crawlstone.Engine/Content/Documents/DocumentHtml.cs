@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Content.Pipeline;
 
 namespace Crawlstone.Engine.Content.Documents;
 

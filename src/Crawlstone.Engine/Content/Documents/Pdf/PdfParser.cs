@@ -1,5 +1,6 @@
 using System.Globalization;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Content.Results;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;

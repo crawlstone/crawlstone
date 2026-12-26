@@ -1,6 +1,6 @@
 using System.Text;
 using Crawlstone.Engine.Common.Blobs;
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Results;
 using Marten;

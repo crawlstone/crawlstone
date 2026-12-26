@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Tests.Content.Support;
 using Crawlstone.Engine.Tests.Testing.Corpus;
 using Microsoft.Extensions.Time.Testing;

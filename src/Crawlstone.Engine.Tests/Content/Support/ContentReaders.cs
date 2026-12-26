@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Pipeline;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crawlstone.Engine.Tests.Content.Support;

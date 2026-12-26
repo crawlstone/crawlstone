@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
