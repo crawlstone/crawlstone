@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Jobs.Formats;
 using FluentAssertions;
 

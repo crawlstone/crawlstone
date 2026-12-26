@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Jobs.ValueObjects;
+
 namespace Crawlstone.Engine.Jobs.Views;
 
 /// <summary>

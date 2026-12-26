@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Endpoints;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;

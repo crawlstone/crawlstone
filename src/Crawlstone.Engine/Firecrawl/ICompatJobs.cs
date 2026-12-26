@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Firecrawl.Responses;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Firecrawl;

@@ -5,6 +5,8 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Jobs.Events;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Scrape.Requests;
 using Microsoft.AspNetCore.DataProtection;
 

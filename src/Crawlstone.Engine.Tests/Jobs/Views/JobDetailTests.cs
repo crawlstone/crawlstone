@@ -4,7 +4,11 @@ using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Jobs.Views;
+using Crawlstone.Engine.Jobs.Options;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
@@ -63,7 +67,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         var id = await EndedBatchAsync(NewSite(), 2);
         await using (var session = NewSession())
         {
-            var stored = await session.LoadAsync<Crawlstone.Engine.Jobs.Job>(id, Ct);
+            var stored = await session.LoadAsync<Crawlstone.Engine.Jobs.Projections.Job>(id, Ct);
             session.Store(stored! with { WithoutActions = 1 });
             await session.SaveChangesAsync(Ct);
         }

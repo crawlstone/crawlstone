@@ -1,8 +1,9 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Jobs.Running;
+using Crawlstone.Engine.Jobs.Endpoints;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;

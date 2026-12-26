@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Jobs.ValueObjects;
+
 namespace Crawlstone.Engine.Jobs.Demo;
 
 // One job of the demo data: how it ended or stands, and how many of its pages are where

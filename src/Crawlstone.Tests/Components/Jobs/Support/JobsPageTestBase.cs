@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Jobs.Views;
+using Crawlstone.Engine.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

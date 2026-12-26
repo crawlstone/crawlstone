@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Firecrawl.Requests;
-using Crawlstone.Engine.Jobs.Webhooks;
+using Crawlstone.Engine.Jobs;
 
 namespace Crawlstone.Engine.Firecrawl;
 

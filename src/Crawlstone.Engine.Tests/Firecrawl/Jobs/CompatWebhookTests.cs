@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Firecrawl.Responses;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Tests.Firecrawl.Support;

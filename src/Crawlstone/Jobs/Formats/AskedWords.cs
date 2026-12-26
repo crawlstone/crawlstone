@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Common.Formats;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Jobs.Formats;
 

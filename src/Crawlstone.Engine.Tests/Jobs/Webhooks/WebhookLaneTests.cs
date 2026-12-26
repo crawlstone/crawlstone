@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Jobs.Running;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Tests.Jobs.Support;
@@ -141,7 +141,7 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         var id = await GivenAFailedStartAsync();
         var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
         await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1));
-        var job = await LoadAsync<Crawlstone.Engine.Jobs.Job>(id);
+        var job = await LoadAsync<Crawlstone.Engine.Jobs.Projections.Job>(id);
         var before = await DeliveriesOfAsync(id);
         var late = new WebhookBatch(Guid.Empty, job!, before);
 
@@ -185,7 +185,7 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         var id = await GivenAFailedStartAsync();
         var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
         await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1));
-        var job = await LoadAsync<Crawlstone.Engine.Jobs.Job>(id);
+        var job = await LoadAsync<Crawlstone.Engine.Jobs.Projections.Job>(id);
         var batch = new WebhookBatch(hold, job!, await DeliveriesOfAsync(id));
 
         // Act
@@ -268,7 +268,7 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         var id = await GivenAFailedStartAsync();
         await WaitForEndAsync(id);
         await using var session = NewSession();
-        session.Patch<Crawlstone.Engine.Jobs.Job>(id).Set(job => job.ProtectedRequest, "lost");
+        session.Patch<Crawlstone.Engine.Jobs.Projections.Job>(id).Set(job => job.ProtectedRequest, "lost");
         await session.SaveChangesAsync(Ct);
 
         // Act
@@ -331,7 +331,7 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
         var id = await GivenAFailedStartAsync();
         var hold = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
         await GivenHeldLaneAsync(id, hold, TimeSpan.FromHours(1), isCancelled: true);
-        var job = await LoadAsync<Crawlstone.Engine.Jobs.Job>(id);
+        var job = await LoadAsync<Crawlstone.Engine.Jobs.Projections.Job>(id);
         var batch = new WebhookBatch(hold, job!, await DeliveriesOfAsync(id));
 
         // Act

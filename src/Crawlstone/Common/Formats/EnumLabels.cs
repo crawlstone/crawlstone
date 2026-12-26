@@ -3,7 +3,8 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Results;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Security.Callers;
 

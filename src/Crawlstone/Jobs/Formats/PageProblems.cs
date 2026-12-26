@@ -1,7 +1,6 @@
 using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Jobs.Views;
+using Crawlstone.Engine.Jobs.Pages;
 
 namespace Crawlstone.Jobs.Formats;
 

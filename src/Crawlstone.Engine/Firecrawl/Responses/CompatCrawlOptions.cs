@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.Results;
 using Crawlstone.Engine.Map.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Responses;

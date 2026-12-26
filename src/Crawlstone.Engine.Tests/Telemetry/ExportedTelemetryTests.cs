@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;

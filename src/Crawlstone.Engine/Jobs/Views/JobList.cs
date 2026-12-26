@@ -1,4 +1,8 @@
 using Crawlstone.Engine.ApiKeys;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
+using Crawlstone.Engine.Jobs.Views;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Views;

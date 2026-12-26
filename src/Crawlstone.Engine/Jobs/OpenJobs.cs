@@ -1,3 +1,6 @@
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Results;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 

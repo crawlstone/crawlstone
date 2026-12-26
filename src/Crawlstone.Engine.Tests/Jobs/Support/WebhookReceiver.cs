@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Testing.Site;

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Jobs.Requests;

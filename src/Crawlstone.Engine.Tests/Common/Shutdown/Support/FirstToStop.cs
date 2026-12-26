@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Jobs.Running;
+using Crawlstone.Engine.Jobs.Runs;
 using Microsoft.Extensions.Hosting;
 
 namespace Crawlstone.Engine.Tests.Common.Shutdown.Support;

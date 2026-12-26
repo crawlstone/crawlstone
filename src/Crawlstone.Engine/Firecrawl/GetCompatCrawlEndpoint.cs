@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.Firecrawl.Responses;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;

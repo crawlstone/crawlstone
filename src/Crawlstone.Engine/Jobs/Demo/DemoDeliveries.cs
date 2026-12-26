@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Webhooks;
 
 namespace Crawlstone.Engine.Jobs.Demo;

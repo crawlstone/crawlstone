@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Jobs.Running;
+using Crawlstone.Engine.Jobs.Results;
+using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Security.Callers;
 

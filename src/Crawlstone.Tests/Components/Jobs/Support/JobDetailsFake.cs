@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Views;
 
 namespace Crawlstone.Tests.Components.Jobs.Support;

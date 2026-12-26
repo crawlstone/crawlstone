@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Runs;
 using Crawlstone.Engine.Tests.Settings.Support;

@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Events;
+using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;

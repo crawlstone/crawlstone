@@ -1,7 +1,8 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Requests;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;

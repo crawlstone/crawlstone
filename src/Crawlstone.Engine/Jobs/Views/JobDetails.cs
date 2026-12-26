@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Engine.Jobs.Views;
 

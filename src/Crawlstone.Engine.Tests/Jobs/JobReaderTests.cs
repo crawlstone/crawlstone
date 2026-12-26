@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Options;
+using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Marten;

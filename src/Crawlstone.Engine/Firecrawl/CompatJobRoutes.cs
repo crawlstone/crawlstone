@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Engine.Firecrawl;
 

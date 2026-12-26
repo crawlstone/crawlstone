@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.ApiKeys.Secrets;
 using Crawlstone.Engine.Firecrawl;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Endpoints;
 using Crawlstone.Engine.Scrape.Endpoints;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Endpoints;

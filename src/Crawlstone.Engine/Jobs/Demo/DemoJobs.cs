@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Jobs.ValueObjects;
+
 namespace Crawlstone.Engine.Jobs.Demo;
 
 // The jobs of the demo data from the oldest, one for each state and many that just went well

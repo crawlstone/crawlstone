@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Requests;
 

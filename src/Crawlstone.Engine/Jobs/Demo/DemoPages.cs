@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Engine.Jobs.Demo;
 

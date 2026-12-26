@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Requests;

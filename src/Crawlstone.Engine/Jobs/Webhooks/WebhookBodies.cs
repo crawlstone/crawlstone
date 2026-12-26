@@ -1,5 +1,10 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.Results;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;
