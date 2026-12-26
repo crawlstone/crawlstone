@@ -1,5 +1,8 @@
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Features.Scraping.Requests;
+using Crawlstone.Engine.Features.Searching.Pipeline;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Searching;
 
@@ -68,4 +71,98 @@ public sealed record SearchRequest
     /// How every hit is scraped, <c>null</c> to return the hits alone.
     /// </summary>
     public ScrapeOptions? Scrape { get; init; }
+}
+
+/// <summary>
+/// The rules of a search's fields, its query and location already trimmed as <see cref="SearchRequestRules"/> does.
+/// </summary>
+public sealed class SearchRequestValidator : AbstractValidator<SearchRequest>
+{
+    private const int MaxQueryLength = 500;
+
+    private const int MaxLocationLength = 200;
+
+    private const int MaxLimit = 100;
+
+    private const int MaxDomains = 20;
+
+    private const int MinTimeoutMs = 1_000;
+
+    private const int MaxTimeoutMs = 300_000;
+
+    private static readonly HashSet<string> Credentials =
+        new(["Authorization", "Cookie", "Proxy-Authorization"], StringComparer.OrdinalIgnoreCase);
+
+    // The refusal names the fields in this order
+    public SearchRequestValidator()
+    {
+        RuleFor(request => request.Query)
+            .Length(1, MaxQueryLength)
+            .WithMessage($"The query needs 1 to {MaxQueryLength} characters.");
+
+        RuleFor(request => request.Limit)
+            .InclusiveBetween(1, MaxLimit)
+            .WithMessage($"The limit must be between 1 and {MaxLimit}.");
+
+        RuleFor(request => request.Sources)
+            .Must(sources => sources.Count > 0 && sources.All(Enum.IsDefined))
+            .WithMessage("Name at least one source: web, news or images.");
+
+        RuleFor(request => request.TimeRange)
+            .Must(IsTimeRange)
+            .WithMessage("A time range is day, week, month, year, or `from` and `to` with `from` first.");
+
+        RuleFor(request => request.Country)
+            .Must(SearchRequestRules.IsCountry)
+            .WithMessage("The country must be a two-letter code, such as `at`.");
+
+        RuleFor(request => request.Language)
+            .Must(SearchRequestRules.IsLanguage)
+            .WithMessage("The language must be a code such as `de` or `de-AT`.");
+
+        RuleFor(request => request.Location)
+            .MaximumLength(MaxLocationLength)
+            .WithMessage($"The location can have up to {MaxLocationLength} characters.");
+
+        RuleFor(request => request.IncludeDomains).HasNoProblem(ProblemOfDomains);
+        RuleFor(request => request.ExcludeDomains).HasNoProblem(ProblemOfDomains);
+
+        RuleFor(request => request.TimeoutMs)
+            .InclusiveBetween(MinTimeoutMs, MaxTimeoutMs)
+            .WithMessage("The timeout must be between {From} and {To} milliseconds.");
+
+        // A form of one site is none of the next, and nobody chose the sites a search finds
+        RuleFor(request => request.Scrape)
+            .Must(scrape => scrape?.Browser is not { Actions.Count: > 0 })
+            .OverridePropertyName("scrape.browser.actions")
+            .WithMessage("A search takes no actions: they would run on every site it finds.");
+
+        // For the same reason: a password would go to whatever sites the search finds. Never quotes a value
+        RuleFor(request => request.Scrape)
+            .Must(HasNoCredentials)
+            .OverridePropertyName("scrape.request.headers")
+            .WithMessage(
+                "A search takes no `Authorization`, `Cookie` or `Proxy-Authorization`: "
+                + "they would go to every site it finds.");
+    }
+
+    private static bool IsTimeRange(TimeRange? range) =>
+        range switch
+        {
+            null or { Preset: not null } => true,
+            { From: { } from, To: { } to } => from <= to,
+            _ => false
+        };
+
+    private static string? ProblemOfDomains(IReadOnlyList<string> domains)
+    {
+        if (domains.Count > MaxDomains) return $"There can be up to {MaxDomains} domains.";
+
+        return domains.All(domain => Domains.HostOf(domain) is not null)
+            ? null
+            : "A domain is a host name such as `example.org`, without a scheme or a path.";
+    }
+
+    private static bool HasNoCredentials(ScrapeOptions? scrape) =>
+        scrape is not { Request.Headers: { } headers } || !headers.Keys.Any(Credentials.Contains);
 }
