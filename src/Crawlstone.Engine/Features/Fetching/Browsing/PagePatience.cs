@@ -1,10 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// How long Crawlstone waits for what may never come: a page's elements, or the next page. Of the caller's time half is
-/// kept to read the page that is there. Where the caller waits for an element, and of an action's own limit, it is a
-/// fifth. A time the caller has yet to wait is no page's: of the rest a fifth is kept, whatever comes.
-/// </summary>
+// Half the caller's time is kept to read the page; a fifth where an element is awaited or an action runs
 internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
 {
     private const double MostByItself = 0.5;
@@ -19,40 +15,33 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
 
     private volatile CallerWaits _pendingActions = CallerWaits.None;
 
-    /// <summary>What the caller has yet to wait for before the actions. Whoever begins a part says the rest.</summary>
+    // What the caller has yet to wait for before the actions; whoever begins a part states the rest
     public CallerWaits Pending
     {
         get => _pending;
         set => _pending = value;
     }
 
-    /// <summary>
-    /// What the actions have yet to wait for. Where none of them will run their times don't count, but an element of
-    /// theirs may still come with a page on the way home.
-    /// </summary>
+    // What the actions still wait for; if none will run their times drop, but an element may come on the way home
     public CallerWaits PendingActions
     {
         get => IsElsewhere() ? _pendingActions with { Time = TimeSpan.Zero } : _pendingActions;
         set => _pendingActions = value;
     }
 
-    /// <summary>Whether the page stands on a site where none of the actions to come will run.</summary>
+    // Whether the page stands on a site where none of the actions to come will run
     public Func<bool> IsElsewhere { get; set; } = () => false;
 
-    /// <summary>Whether an action is under way, whose own limit counts too.</summary>
+    // Whether an action is under way, whose own limit counts too
     public bool IsWithinAction => _action is not null;
 
-    /// <summary>
-    /// The longest wait that begins now, half of what the request and the running action have left for the page.
-    /// </summary>
+    // The longest wait that begins now, half of what the request and the running action have left for the page
     public TimeSpan Longest => Shorter(WithoutWaits(OfRequest), OfAction) * MostByItself;
 
-    /// <summary>The longest wait for the elements of the page.</summary>
+    // The longest wait for the elements of the page
     public TimeSpan LongestForElements => Shorter(ByItself(OfRequest), OfAction * MostForCaller);
 
-    /// <summary>
-    /// Whether it is the action's limit that ends such a wait: behind the action the page has the rest of its time.
-    /// </summary>
+    // Whether it is the action's limit that ends such a wait: behind the action the page has the rest of its time
     public bool IsShortOfAction => OfAction * MostForCaller < ByItself(OfRequest);
 
     private TimeSpan OfRequest
@@ -69,7 +58,7 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
 
     private TimeSpan OfAction => _action?.Remaining ?? TimeSpan.MaxValue / 2;
 
-    /// <summary>Whether the next page has had its time, and the rest is needed for the one before it.</summary>
+    // Whether the next page has had its time, and the rest is needed for the one before it
     public bool HasEnded(TimeSpan waited)
     {
         var ofRequest = waited + OfRequest;
@@ -80,10 +69,10 @@ internal sealed class PagePatience(TimeSpan timeout, NetworkClock clock)
         return waited >= most || waited >= (waited + OfAction) * MostForCaller;
     }
 
-    /// <summary>From here on the action's own limit counts too, until the next one's or none.</summary>
+    // From here on the action's own limit counts too, until the next one's or none
     public void KeepWithin(Deadline? action) => _action = action;
 
-    // What a page may take of so much time that nobody has asked it to
+    // The page's share of a time: the caller's own waits are none of it, and of the rest a fifth is kept
     private TimeSpan ByItself(TimeSpan time) => Shorter(time * MostByItself, WithoutWaits(time) * MostForCaller);
 
     private TimeSpan WithoutWaits(TimeSpan time)

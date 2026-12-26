@@ -3,8 +3,7 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Foundations.Brand;
 
 /// <summary>
-/// The Crawlstone mark: Ember alone, or Ember above the lettering. Its sizes are whole multiples of the pixel grid, so
-/// no pixel is ever blurred.
+/// The Crawlstone mark: Ember alone, or Ember above the lettering.
 /// </summary>
 public partial class Logo
 {
@@ -33,7 +32,9 @@ public partial class Logo
     [Parameter]
     public LogoSize Size { get; set; } = LogoSize.Default;
 
-    /// <summary>Hides the mark from assistive technology, for a logo inside a link or heading that names it.</summary>
+    /// <summary>
+    /// Hides the mark from assistive technology, for a logo inside a link or heading that names it.
+    /// </summary>
     [Parameter]
     public bool Decorative { get; set; }
 

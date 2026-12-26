@@ -115,11 +115,15 @@
     [Parameter, EditorRequired]
     public Caller Caller { get; set; } = null!;
 
-    /// <summary>Raised after every change of the draft.</summary>
+    /// <summary>
+    /// Raised after every change of the draft.
+    /// </summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    /// <summary>Raised with the address of a hit somebody wants to scrape.</summary>
+    /// <summary>
+    /// Raised with the address of a hit somebody wants to scrape.
+    /// </summary>
     [Parameter]
     public EventCallback<string> OnScrape { get; set; }
 

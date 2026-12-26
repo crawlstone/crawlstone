@@ -14,7 +14,8 @@ public static class RetentionRegistration
     }
 
     /// <summary>
-    /// Has the sweep delete documents once the moment they name has passed. Index it, and read none past it.
+    /// Has the sweep delete documents once the moment they name has passed.
+    /// Index that moment, and read no document past it.
     /// </summary>
     public static IServiceCollection AddRetention<TDocument>(
         this IServiceCollection services, Expression<Func<TDocument, DateTimeOffset>> expiresAt)
@@ -22,8 +23,8 @@ public static class RetentionRegistration
         services.AddRetention(expiresAt, _ => TimeSpan.Zero);
 
     /// <summary>
-    /// Has the sweep delete documents a while after a moment of theirs. The lifetime is asked for each time; null
-    /// keeps them for good.
+    /// Has the sweep delete documents a while after a moment of theirs.
+    /// The lifetime is asked for each time, <c>null</c> keeps them for good.
     /// </summary>
     public static IServiceCollection AddRetention<TDocument>(
         this IServiceCollection services,

@@ -5,7 +5,10 @@ using UglyToad.PdfPig.Core;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Tables whose cells have rules around them; the words come from the page, so links and spaces stay right
+/// <summary>
+/// Finds tables whose cells have rules around them.
+/// Their words come from the page, so links and spaces stay right.
+/// </summary>
 public static class PdfTables
 {
     // Tabula looks for the corners among all lines, and a drawing has thousands of them

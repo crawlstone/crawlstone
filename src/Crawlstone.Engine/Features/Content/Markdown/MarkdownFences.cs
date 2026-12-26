@@ -1,13 +1,17 @@
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Tells line by line whether a fenced code block is open, whose content is left as it is
+/// <summary>
+/// Tells line by line whether a fenced code block is open, whose content is left as it is.
+/// </summary>
 public sealed class MarkdownFences
 {
     private string? _open;
 
     public bool IsOpen => _open is not null;
 
-    /// <summary>Takes the next line; true when it belongs to a code block, its fences included.</summary>
+    /// <summary>
+    /// Takes the next line; true when it belongs to a code block, its fences included.
+    /// </summary>
     public bool Take(string line)
     {
         var text = line.AsSpan().TrimStart(" >");

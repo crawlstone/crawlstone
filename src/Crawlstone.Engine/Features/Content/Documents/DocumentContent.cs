@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 
-// A document goes the way of a page, except that nothing of it is clutter to be cleaned away
+/// <summary>
+/// Makes the parts of a page from a parsed document, without cleaning anything away as clutter.
+/// </summary>
 public static class DocumentContent
 {
     public static PageContent Read(

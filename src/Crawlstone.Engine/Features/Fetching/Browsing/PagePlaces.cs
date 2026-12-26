@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Lets in as many as there may be pages at once, first come first served.</summary>
+// Lets in as many as there may be pages at once, first come first served
 internal sealed class PagePlaces(Func<int> capacity)
 {
     private readonly Lock _lock = new();
@@ -50,7 +50,7 @@ internal sealed class PagePlaces(Func<int> capacity)
         }
     }
 
-    /// <summary>For a capacity that has grown.</summary>
+    // For a capacity that has grown
     public void Refresh()
     {
         lock (_lock) Admit();

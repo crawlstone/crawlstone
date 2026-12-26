@@ -5,10 +5,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Playground.Runs;
 
-/// <summary>
-/// Runs a request as the APIs do. Reading a page takes a processor for a while, so none of it runs on the circuit,
-/// which would neither render nor take a click meanwhile.
-/// </summary>
+// Runs requests as the APIs do, off the circuit, which reading a page would keep from rendering and taking clicks
 internal sealed class PlaygroundRunner(IScraper scraper, ISearcher searcher, FetchWatch watch)
 {
     public Task<ScrapeResult> ScrapeAsync(

@@ -3,7 +3,9 @@ using UglyToad.PdfPig.Core;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The rules a table leaves out at its left and right, where its first and last column stand between level rules alone
+/// <summary>
+/// Finds the upright rules a table leaves out at its left and right.
+/// </summary>
 public static class PdfOpenSides
 {
     // Rules this close, in points, meet
@@ -15,7 +17,9 @@ public static class PdfOpenSides
     // So many level rules end below each other only where a column does
     private const int MinRules = 4;
 
-    /// <summary>The upright rules that close a table, none when it is closed already.</summary>
+    /// <summary>
+    /// The upright rules that close a table, none when it is closed already.
+    /// </summary>
     public static IEnumerable<Ruling> Of(PdfRectangle table, IReadOnlyList<Ruling> rulings)
     {
         var level = rulings

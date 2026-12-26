@@ -5,9 +5,10 @@ namespace Crawlstone.Engine.Infrastructure.Authorization;
 
 public static class AuthorizationRegistration
 {
+    // A PostConfigure wins over these whichever of the two is registered first
     /// <summary>
-    /// Closes every endpoint to whoever has no key. A host with a sign-in puts its own default and fallback in a
-    /// PostConfigure, which wins whichever of the two is registered first.
+    /// Closes every endpoint to whoever has no key.
+    /// A host with a sign-in sets its own default and fallback policy in a <c>PostConfigure</c>.
     /// </summary>
     public static IServiceCollection AddCrawlstoneAuthorization(this IServiceCollection services) =>
         services.AddAuthorization(ConfigurePolicies);

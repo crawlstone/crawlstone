@@ -4,9 +4,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>
-/// One question to a model, repeated when the provider is only busy; failures are in Crawlstone's words.
-/// </summary>
+// One question to a model, repeated when the provider is only busy; failures are in Crawlstone's words
 internal sealed partial class ModelCalls(NetworkClock clock, ILogger<ModelCalls> logger)
 {
     // What `AnswerLimitHandler` ends an answer with
@@ -18,7 +16,7 @@ internal sealed partial class ModelCalls(NetworkClock clock, ILogger<ModelCalls>
     // Whoever asks for more than this is out of quota, and the page wouldn't wait for it
     private static readonly TimeSpan LongestPause = TimeSpan.FromSeconds(20);
 
-    /// <summary>Throws a `ModelRefusalException` for a 400, which may be about the form of the answer alone.</summary>
+    // Throws a `ModelRefusalException` for a 400, which may be about the form of the answer alone
     public async Task<ChatResponse> AskAsync(
         ModelConnection connection, IReadOnlyList<ChatMessage> messages, ChatOptions options, Deadline deadline)
     {

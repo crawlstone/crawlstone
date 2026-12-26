@@ -9,7 +9,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The pages of a crawl that could not be fetched.</summary>
+/// <summary>
+/// The pages of a crawl that could not be fetched.
+/// </summary>
 public static class GetCompatCrawlErrorsEndpoint
 {
     public const string Route = $"{GetCompatCrawlEndpoint.Route}/errors";

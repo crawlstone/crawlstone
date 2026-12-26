@@ -5,10 +5,10 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-/// <summary>What belongs in a field, in words that complete "`field` must be ...".</summary>
+// What belongs in a field, in words that complete "`field` must be ..."
 internal static class ExpectedValue
 {
-    /// <summary>Null for a type without words. The value sent only tells a number too large from none.</summary>
+    // Null for a type without words. The value sent only tells a number too large from none
     public static string? Of(JsonElement sent, JsonTypeInfo type)
     {
         if (type.Converter is IExplainedConverter converter) return converter.Expected;
@@ -28,7 +28,7 @@ internal static class ExpectedValue
         };
     }
 
-    /// <summary>`a`, `b` and `c`.</summary>
+    // `a`, `b` and `c`
     public static string ListOf(IEnumerable<string> names)
     {
         var quoted = names

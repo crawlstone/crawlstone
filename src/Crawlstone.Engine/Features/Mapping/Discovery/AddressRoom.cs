@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>
-/// The room all maps together have for addresses, so that sites with long ones can't fill the memory. A map that waits
-/// for a slow site keeps from the others only what it has found.
-/// </summary>
+// The room all maps together have for addresses, so sites with long ones can't fill the memory
 internal sealed class AddressRoom(long most)
 {
     // In characters. Some 600 MB, as an address, its key and their copies take six bytes for each

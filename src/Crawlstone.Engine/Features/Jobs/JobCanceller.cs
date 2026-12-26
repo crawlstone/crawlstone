@@ -4,10 +4,16 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Cancels jobs. What was fetched until then stays readable.</summary>
+/// <summary>
+/// Cancels jobs.
+/// What was fetched until then stays readable.
+/// </summary>
 public sealed class JobCanceller(JobReader reader, JobChanges changes, RunningPages running)
 {
-    /// <summary>Cancels the caller's job and answers how it ended; for one that has ended it changes nothing.</summary>
+    /// <summary>
+    /// Cancels the caller's job and returns how it ended.
+    /// A job that has ended stays as it is.
+    /// </summary>
     public async Task<JobSummary> CancelAsync(Guid id, Caller caller, CancellationToken cancellationToken)
     {
         await reader.GetAsync(id, caller, cancellationToken);

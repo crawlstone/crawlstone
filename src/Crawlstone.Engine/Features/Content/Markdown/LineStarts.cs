@@ -2,13 +2,18 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Every list and quote stands again in front of each line inside it, which a megabyte of blank code lines multiplies
+/// <summary>
+/// Counts what lists and quotes add in front of each Markdown line.
+/// Each level stands again before every line inside it, which many blank code lines multiply.
+/// </summary>
 public static class LineStarts
 {
     // What one level writes, such as the four spaces of a list
     private const int CharactersPerLevel = 4;
 
-    /// <summary>How many characters at most the Markdown of this body adds in front of its lines.</summary>
+    /// <summary>
+    /// How many characters at most the Markdown of this body adds in front of its lines.
+    /// </summary>
     public static long LengthOf(IElement body, CancellationToken cancellationToken)
     {
         var length = 0L;

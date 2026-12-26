@@ -86,7 +86,9 @@ def enum_source(names, version):
     members = ",\n".join(f"    {pascal(name)}" for name in names)
     return (
         header(version)
-        + "/// <summary>An icon of the Lucide subset Crawlstone ships, named as on lucide.dev.</summary>\n"
+        + "/// <summary>\n"
+        + "/// An icon of the Lucide subset Crawlstone ships, named as on lucide.dev.\n"
+        + "/// </summary>\n"
         + "public enum IconName\n{\n"
         + members
         + "\n}\n"

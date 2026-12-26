@@ -4,11 +4,11 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>Writes the body of a delivery in the shape of the facade that started its job.</summary>
+// Writes the body of a delivery in the shape of the facade that started its job
 internal sealed class WebhookBodies(
     IDocumentStore store, JobReader jobs, IEnumerable<IWebhookDocuments> documents)
 {
-    /// <summary>Null when the page it is about is gone.</summary>
+    // Null when the page it is about is gone
     public async Task<byte[]?> WriteAsync(
         Job job, JobWebhook webhook, WebhookDelivery delivery, CancellationToken cancellationToken)
     {

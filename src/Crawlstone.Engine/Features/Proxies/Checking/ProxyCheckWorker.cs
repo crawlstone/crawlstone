@@ -2,15 +2,21 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Proxies.Checking;
 
-/// <summary>Tests what waits for it, every proxy whose rest is over, and again those that failed a suspicion.</summary>
+/// <summary>
+/// Tests the queued proxies, each proxy whose rest is over, and again those that failed a suspicion.
+/// </summary>
 public sealed class ProxyCheckWorker(
     ProxyChecks checks, ProxyCatalog catalog, TimeProvider time, ILogger<ProxyCheckWorker> logger)
     : BackgroundService
 {
-    // How late a rested proxy comes back at most
+    /// <summary>
+    /// How often due tests are queued, so a rested proxy comes back about this much late.
+    /// </summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
-    /// <summary>Queues the test of every proxy owed one, or whose rest is over, or whose suspicion is open.</summary>
+    /// <summary>
+    /// Queues the test of every proxy that is owed one, has finished its rest or is still suspected.
+    /// </summary>
     public async Task WakeAsync(CancellationToken cancellationToken)
     {
         await checks.EnqueueRestedAsync(cancellationToken);

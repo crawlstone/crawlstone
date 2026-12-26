@@ -2,7 +2,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Every address becomes absolute once, here; a script's target is removed
+/// <summary>
+/// Makes every address of a page absolute and removes those that run a script.
+/// </summary>
 public static class UrlResolver
 {
     private static readonly string[] Attributes =

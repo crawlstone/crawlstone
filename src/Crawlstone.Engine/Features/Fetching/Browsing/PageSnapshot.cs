@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>The scripts that read a page, each a function Chrome calls in Crawlstone's own world.</summary>
+// The scripts that read a page, each a function Chrome calls in Crawlstone's own world
 internal static class PageSnapshot
 {
     public const string TextLength = "() => document.body?.innerText.length ?? 0";
@@ -9,10 +9,7 @@ internal static class PageSnapshot
 
     public const string Height = "() => (document.scrollingElement ?? document.documentElement).scrollHeight";
 
-    /// <summary>
-    /// The page as HTML, null when it is longer than the first argument. What open shadow roots show stands where
-    /// their host is, and frames of the same origin (at most as many and as long as the arguments say) in place.
-    /// </summary>
+    // Page as HTML, null if longer than the 1st arg; open shadow roots and same-origin frames (args 2, 3) are inlined
     public const string Html =
         """
         (longest, mostFrames, longestFrame) => {

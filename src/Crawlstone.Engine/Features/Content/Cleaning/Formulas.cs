@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// A formula reads as its TeX source when the page carries it, else as TeX written from its MathML
+/// <summary>
+/// Writes a formula as its TeX source when the page carries it, else as TeX made from its MathML.
+/// </summary>
 public sealed class Formulas(PageElements elements)
 {
     public const string ClassName = "crawlstone-formula";
@@ -15,7 +17,9 @@ public sealed class Formulas(PageElements elements)
 
     private readonly Descendants _sources = Descendants.Of(elements.Where(IsSource));
 
-    /// <summary>Whether the cleaning made this of a formula; `ReadingCopy` takes the name from all others.</summary>
+    /// <summary>
+    /// Whether the cleaning made this element of a formula.
+    /// </summary>
     public static bool IsFormula(IElement element) => element.GetAttribute("class") == ClassName;
 
     public string? TextOf(IElement element) =>

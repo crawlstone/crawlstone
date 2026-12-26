@@ -6,7 +6,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Translates both ways; the map itself is the same one the native API runs.</summary>
+// Translates both ways; the map itself is the same one the native API runs
 internal sealed class CompatSiteMapper(ISiteMapper mapper, RequestLog log) : ICompatSiteMapper
 {
     public async Task<CompatMapResponse> MapAsync(

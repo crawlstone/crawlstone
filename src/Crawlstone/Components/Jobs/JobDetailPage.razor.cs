@@ -158,7 +158,7 @@ public partial class JobDetailPage
     }
 }
 
-/// <summary>How far the page is with its job.</summary>
+// Whether the job page still loads, shows its job, or why it shows none
 internal enum LoadState
 {
     Loading,

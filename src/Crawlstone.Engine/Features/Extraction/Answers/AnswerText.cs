@@ -2,7 +2,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Answers;
 
-/// <summary>The words of an answer, without what models wrap around them.</summary>
+// The words of an answer, without what models wrap around them
 internal static class AnswerText
 {
     private const string Fence = "```";

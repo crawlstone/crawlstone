@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Ranking;
 
-/// <summary>Puts the links that fit a search first. None is left out, and equals keep their order.</summary>
+// Puts the links that fit a search first; none is left out, and equals keep their order
 internal static class LinkRanking
 {
     // A search of single letters would look through every link hundreds of times

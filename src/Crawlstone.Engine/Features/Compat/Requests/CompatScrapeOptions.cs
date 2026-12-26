@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>What Firecrawl's clients may ask of a scrape, under Firecrawl's names. What is null was not sent.</summary>
+// What Firecrawl's clients may ask of a scrape, under Firecrawl's names; what is null was not sent
 internal record CompatScrapeOptions
 {
     // Names and objects, mixed

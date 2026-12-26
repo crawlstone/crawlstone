@@ -4,19 +4,25 @@ using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Ui.Forms.TextInputs;
 
-/// <summary>A text field for several lines that grows with its content, like an Input in every other respect.</summary>
+/// <summary>
+/// A text field for several lines that grows with its content, like an Input in every other respect.
+/// </summary>
 public partial class Textarea
 {
     private ElementReference _control;
 
-    /// <summary>An example of the expected text, never a replacement for a label.</summary>
+    /// <summary>
+    /// An example of the expected text, never a replacement for a label.
+    /// </summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
     [Parameter]
     public bool ReadOnly { get; set; }
 
-    /// <summary>The lines the field shows at least, before it grows with its content.</summary>
+    /// <summary>
+    /// The lines the field shows at least, before it grows with its content.
+    /// </summary>
     [Parameter]
     public int? Rows { get; set; }
 
@@ -27,11 +33,13 @@ public partial class Textarea
             : null;
 
     /// <summary>
-    /// Moves focus to the field, as a form does to its first error on submit; before the field's first render it does
-    /// nothing, so a page calls it once the render that shows the field is done.
+    /// Moves focus to the field, and does nothing before its first render.
+    /// Call it once the render that shows the field is done.
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
 
-    /// <summary>For a focus that a script moves.</summary>
+    /// <summary>
+    /// The focusable element, for a script that moves the focus.
+    /// </summary>
     public ElementReference Element => _control;
 }

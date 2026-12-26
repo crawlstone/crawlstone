@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>What the request log keeps of a text from outside: no secrets, no end of storage.</summary>
+// What the request log keeps of a text from outside: no secrets, no end of storage
 internal static partial class LoggedText
 {
     private const int MaxLength = 4_096;
@@ -12,7 +12,7 @@ internal static partial class LoggedText
 
     private const string Redacted = "redacted";
 
-    /// <summary>The URL with its query, but no user info and no value of a parameter named like a secret.</summary>
+    // The URL with its query, but no user info and no value of a parameter named like a secret
     public static string? Of(Uri url)
     {
         var isWeb = url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
@@ -47,7 +47,7 @@ internal static partial class LoggedText
             : redacted;
     }
 
-    /// <summary>The text without file tokens, and without the secrets of any URL in it, also within JSON.</summary>
+    // The text without file tokens, and without the secrets of any URL in it, also within JSON
     public static string WithoutSecrets(string text)
     {
         var withoutUserInfo = UserInfo().Replace(FileTokens.Redact(text), "");

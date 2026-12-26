@@ -9,8 +9,8 @@ using Marten;
 namespace Crawlstone.Engine.Features.Jobs;
 
 /// <summary>
-/// Adds addresses to a batch that runs, under the options it was started with. One it has already is not added again,
-/// so a repeated call changes nothing.
+/// Adds addresses to a running batch, scraped with the options it was started with.
+/// An address the batch already has is not added again.
 /// </summary>
 public sealed class BatchAppender(JobReader reader, JobChanges changes, RequestLog log, Ids ids)
 {

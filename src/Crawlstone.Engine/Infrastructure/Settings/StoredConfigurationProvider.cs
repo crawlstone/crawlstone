@@ -1,8 +1,8 @@
 namespace Crawlstone.Engine.Infrastructure.Settings;
 
+// Empty at first, since decrypting the values takes the built host's services
 /// <summary>
-/// The configuration the dashboard stored. It starts empty, since decrypting the values takes the built host's
-/// services, and every publish reloads the options bound to it.
+/// The configuration the dashboard stored; it starts empty, and every publish reloads the bound options.
 /// </summary>
 public sealed class StoredConfigurationProvider : ConfigurationProvider, IConfigurationSource
 {

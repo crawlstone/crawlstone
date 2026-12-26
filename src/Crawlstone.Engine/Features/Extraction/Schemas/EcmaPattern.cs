@@ -2,10 +2,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>
-/// JSON Schema means JavaScript's patterns. In .NET, `$` also stands before a last line break, and `\d` and `\w` take
-/// the digits and letters of every script.
-/// </summary>
+// JSON Schema means JavaScript patterns: in .NET `$` also stands before a last line break, `\d` takes all scripts
 internal static class EcmaPattern
 {
     public static string ToDotNet(string pattern)

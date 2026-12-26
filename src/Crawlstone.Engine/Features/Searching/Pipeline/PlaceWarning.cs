@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Searching.Providers;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>The one sentence on what a provider did with the place and the country it was asked for.</summary>
+// The one sentence on what a provider did with the place and the country it was asked for
 internal static class PlaceWarning
 {
     public static string? Of(SearchProviderKind provider, ProviderQuery query, ProviderResult result)

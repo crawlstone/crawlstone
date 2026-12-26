@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
-/// <summary>Which links are worth a visit at all, whatever the crawl covers.</summary>
+// Which links are worth a visit at all, whatever the crawl covers
 internal static class LinkRules
 {
     private const int LongestUrl = 2_048;

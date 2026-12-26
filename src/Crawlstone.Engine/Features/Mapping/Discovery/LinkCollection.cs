@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>Every page once, where it was found first, with what the other places know about it.</summary>
+// Every page once, where it was found first, with what the other places know about it
 internal sealed class LinkCollection
 {
     private readonly Dictionary<string, int> _places = new(StringComparer.Ordinal);

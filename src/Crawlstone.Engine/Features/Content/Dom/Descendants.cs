@@ -2,16 +2,21 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Which elements hold a match below them: found once upwards from the matches, never by a search from each element
+/// <summary>
+/// Tells which elements hold a match below them.
+/// </summary>
 public sealed class Descendants
 {
+    // Found once upwards from the matches, never by a search from each element
     private readonly Dictionary<IElement, IElement> _first = [];
 
     private Descendants()
     {
     }
 
-    /// <summary>The matches come in document order.</summary>
+    /// <summary>
+    /// The matches come in document order.
+    /// </summary>
     public static Descendants Of(IEnumerable<IElement> matches)
     {
         var descendants = new Descendants();

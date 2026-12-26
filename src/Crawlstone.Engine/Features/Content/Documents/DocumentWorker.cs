@@ -7,7 +7,9 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 
-/// <summary>Reads one document in a process of its own, which `DocumentProcess` starts.</summary>
+/// <summary>
+/// Reads one document in a process of its own, which <c>DocumentProcess</c> starts.
+/// </summary>
 public static class DocumentWorker
 {
     public const string Command = "read-document";
@@ -21,7 +23,9 @@ public static class DocumentWorker
     // PdfPig leaves out what fails, and would take a page without its text for a scanned one
     private static CrawlstoneError? _limit;
 
-    /// <summary>Reads the input, writes the answer and ends the process, before it builds a host.</summary>
+    /// <summary>
+    /// Reads the input, writes the answer and ends the process, before it builds a host.
+    /// </summary>
     public static void Run()
     {
         if (Environment.GetCommandLineArgs() is not [_, Command, var kind, var maxPages]) return;

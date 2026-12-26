@@ -1,13 +1,13 @@
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>Keeps one client as long as address, key and model stay the same.</summary>
+// Keeps one client as long as address, key and model stay the same
 internal sealed class ModelConnections(IChatClientFactory clients, TimeProvider time)
 {
     private readonly Lock _gate = new();
 
     private ModelConnection? _current;
 
-    /// <summary>The connection for these settings, or a failure when they name no model.</summary>
+    // The connection for these settings, or a failure when they name no model
     public ModelConnection Get(LlmOptions settings)
     {
         if (!settings.NamesModel()) throw ModelFailures.NotConfigured();

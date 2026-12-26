@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The patterns of a caller, each of which may take only so long.</summary>
+// The patterns of a caller, each of which may take only so long
 internal sealed class SchemaPatterns
 {
     public const int MaxLength = 1_000;

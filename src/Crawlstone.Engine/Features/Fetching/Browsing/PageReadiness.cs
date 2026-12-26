@@ -1,22 +1,11 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// How much text a page shows, whether its script had yet to write it, and whether it may, which a page of one
-/// sentence leaves open. Beside content something can turn or hold a place, and a thin page has so little of its own
-/// that a script still at work may bring more.
-/// </summary>
+// Text a page shows, whether its script had yet to write it, and whether it may: one sentence leaves that open
 internal sealed record PageReadiness(int Text, bool IsUnwritten, bool MayBeUnwritten, bool HasOrnament, bool IsThin)
 {
     public bool IsWaiting => IsUnwritten || MayBeUnwritten || HasOrnament;
 
-    /// <summary>
-    /// Reads it from the page, where the first argument is as much text as needs no further question. What counts is
-    /// the page's own part: its `main` and the running text beside menus, header, footer and dialogs. A page with a
-    /// script is unwritten while that part shows nothing, a sign of loading, an empty app root, or next to a menu a
-    /// mere sentence without a heading, link, control or picture. It may be while the whole page is such a sentence,
-    /// which can ask for patience or be all there is, or while something turns there or grey boxes hold the place.
-    /// Words tell nothing, every site has its own.
-    /// </summary>
+    // Counts the page's own part, not menus, header, footer or dialogs, and never judges words: every site has its own
     public const string Script =
         """
         enough => {

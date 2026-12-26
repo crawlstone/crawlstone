@@ -5,7 +5,9 @@
 
 namespace Crawlstone.Ui.Foundations.Icons;
 
-/// <summary>An icon of the Lucide subset Crawlstone ships, named as on lucide.dev.</summary>
+/// <summary>
+/// An icon of the Lucide subset Crawlstone ships, named as on lucide.dev.
+/// </summary>
 public enum IconName
 {
     Activity,

@@ -5,7 +5,7 @@ using FluentValidation;
 
 namespace Crawlstone.ApiKeys.Formats;
 
-/// <summary>A limit as typed: empty for the default, or a whole number, grouped or not.</summary>
+// A limit as typed: empty for the default, or a whole number, grouped or not
 internal static class KeyLimit
 {
     private const string NotANumber = "Enter a whole number, or leave it empty.";
@@ -24,7 +24,7 @@ internal static class KeyLimit
         return isNumber;
     }
 
-    /// <summary>The limit of a text that was validated.</summary>
+    // The limit of a text that was validated
     public static int? Parse(string? text) =>
         TryParse(text, out var limit)
             ? limit

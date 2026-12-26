@@ -1,15 +1,24 @@
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-// The proxies whose X-Forwarded-For and X-Forwarded-Proto Crawlstone believes, Traefik's network in production
+/// <summary>
+/// The proxies whose <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c> headers Crawlstone believes.
+/// </summary>
 public sealed class TrustedProxyOptions
 {
     public const string Section = "Crawlstone:ForwardedHeaders";
 
-    // Single addresses, such as 10.0.1.7
+    /// <summary>
+    /// Single addresses of trusted proxies, such as <c>10.0.1.7</c>.
+    /// </summary>
     public string[] KnownProxies { get; set; } = [];
 
-    // Ranges in CIDR notation, such as 10.0.1.0/24
+    /// <summary>
+    /// Ranges of trusted proxies in CIDR notation, such as <c>10.0.1.0/24</c>.
+    /// </summary>
     public string[] KnownNetworks { get; set; } = [];
 
+    /// <summary>
+    /// Whether any proxy or network is named.
+    /// </summary>
     public bool TrustsAnyProxy => KnownProxies.Length > 0 || KnownNetworks.Length > 0;
 }

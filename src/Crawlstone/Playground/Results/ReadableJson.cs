@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features;
 
 namespace Crawlstone.Playground.Results;
 
-/// <summary>JSON as a person reads it: indented, and with letters of any language as they are.</summary>
+// JSON as a person reads it: indented, and with letters of any language as they are
 internal static class ReadableJson
 {
     private static readonly JsonSerializerOptions Options = new()

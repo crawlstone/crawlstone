@@ -9,14 +9,18 @@ using Wolverine.Runtime;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>Opens the changes of jobs: each a transaction no other change of the same job runs beside.</summary>
+/// <summary>
+/// Opens the changes of jobs: each a transaction no other change of the same job runs beside.
+/// </summary>
 public sealed class JobChanges(
     IDocumentStore store, IWolverineRuntime wolverine, IOptionsMonitor<JobsOptions> options, ILiveFeed live,
     WebhookCalls webhooks, Ids ids, TimeProvider time)
 {
     private const string TakeLock = "select pg_advisory_xact_lock(hashtextextended($1, 0))";
 
-    /// <summary>A session whose events name `by`, or nobody when Crawlstone itself is at work.</summary>
+    /// <summary>
+    /// A session whose events name <c>by</c>, or nobody when Crawlstone itself is at work.
+    /// </summary>
     public IDocumentSession Open(string? by = null)
     {
         var session = store.LightweightSession();
@@ -25,7 +29,9 @@ public sealed class JobChanges(
         return session;
     }
 
-    /// <summary>The change of a job that doesn't exist yet; its first event starts it.</summary>
+    /// <summary>
+    /// The change of a job that doesn't exist yet; its first event starts it.
+    /// </summary>
     public JobChange Start(IDocumentSession session, Guid jobId)
     {
         var progress = new JobProgress
@@ -37,7 +43,9 @@ public sealed class JobChanges(
         return New(session, progress);
     }
 
-    /// <summary>The job, which nobody else changes until the session ends; null when it doesn't run anymore.</summary>
+    /// <summary>
+    /// The job, which nobody else changes until the session ends; null when it doesn't run anymore.
+    /// </summary>
     public async Task<JobChange?> LockAsync(
         IDocumentSession session, Guid jobId, CancellationToken cancellationToken)
     {

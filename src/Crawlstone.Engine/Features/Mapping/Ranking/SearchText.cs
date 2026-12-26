@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Mapping.Ranking;
 
-/// <summary>A text as a search compares it: words alone, without case, accents and what stands between them.</summary>
+// A text as a search compares it: words alone, without case, accents and what stands between them
 internal sealed class SearchText
 {
     private static readonly SearchText Empty = new(" ");
@@ -39,7 +39,7 @@ internal sealed class SearchText
 
     public bool HasPhrase(SearchText phrase) => _text.Contains(phrase._text, StringComparison.Ordinal);
 
-    /// <summary>Also within a longer word, as in `Holz` and `Zirbenholz`.</summary>
+    // Also within a longer word, as in `Holz` and `Zirbenholz`
     public bool Has(string word) => _text.Contains(word, StringComparison.Ordinal);
 
     // Half a character, as a title can hold, has no decomposed form and becomes a mark of its own first

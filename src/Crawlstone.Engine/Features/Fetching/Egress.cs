@@ -1,8 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>
-/// How a connection leaves Crawlstone: directly, which includes the system proxy, or through a proxy.
-/// </summary>
+// How a connection leaves Crawlstone: directly, which includes the system proxy, or through a proxy
 internal sealed record Egress
 {
     public static Egress Direct { get; } = new();

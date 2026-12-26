@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>The countries and languages Brave's API reference lists; it refuses a request with any other.</summary>
+// The countries and languages Brave's API reference lists; it refuses a request with any other
 internal static class BraveLocales
 {
     private static readonly HashSet<string> Countries = new(

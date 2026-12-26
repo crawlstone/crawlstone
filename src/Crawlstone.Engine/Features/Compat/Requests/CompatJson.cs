@@ -4,9 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// Reads what Firecrawl's clients send. Unknown fields are no mistake, and a number or a boolean may be a string.
-/// </summary>
+// Unknown fields are no mistake, and a number or a boolean may be a string
 internal static class CompatJson
 {
     private static readonly JsonSerializerOptions Options = Create();
@@ -20,7 +18,7 @@ internal static class CompatJson
         return Read<T>(body, path: "");
     }
 
-    /// <summary>Reads a part of a body; the path is where it stands there.</summary>
+    // Reads a part of a body; the path is where it stands there
     public static T Read<T>(JsonElement json, string path)
     {
         try

@@ -2,10 +2,10 @@ using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Engine.Features.Compat.Responses;
 
-/// <summary>From a result of the scraper to Firecrawl's document, with files linked at the origin.</summary>
+// From a result of the scraper to Firecrawl's document, with files linked at the origin
 internal sealed class CompatDocuments(string origin)
 {
-    /// <summary>The source is the URL as the caller wrote it, by which clients find their pages again.</summary>
+    // The source is the URL as the caller wrote it, by which clients find their pages again
     public CompatDocument Of(ScrapeResult result, string sourceUrl, IReadOnlyList<string> warnings) =>
         new()
         {
@@ -22,7 +22,7 @@ internal sealed class CompatDocuments(string origin)
             Warning = Join([.. warnings, .. result.Warnings])
         };
 
-    /// <summary>A page that could not be fetched: Firecrawl tells its address and nothing else.</summary>
+    // A page that could not be fetched: Firecrawl tells its address and nothing else
     public static CompatDocument WithoutResult(string sourceUrl)
     {
         var metadata = new Dictionary<string, object>

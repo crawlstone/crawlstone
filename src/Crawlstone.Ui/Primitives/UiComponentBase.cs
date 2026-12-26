@@ -7,13 +7,15 @@ namespace Crawlstone.Ui.Primitives;
 /// </summary>
 public abstract class UiComponentBase : ComponentBase
 {
-    /// <summary>Classes added to the root element after the component's own.</summary>
+    /// <summary>
+    /// Classes added to the root element after the component's own.
+    /// </summary>
     [Parameter]
     public string? Class { get; set; }
 
     /// <summary>
-    /// Attributes the component does not declare, such as <c>aria-*</c>, <c>data-*</c> or <c>title</c>, all lowercase;
-    /// a name with a capital letter throws, since it is a misspelled parameter rather than an HTML attribute.
+    /// Attributes the component does not declare, such as <c>aria-*</c> or <c>title</c>, all in lowercase.
+    /// A name with a capital letter throws, as it is a misspelled parameter rather than an HTML attribute.
     /// </summary>
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }

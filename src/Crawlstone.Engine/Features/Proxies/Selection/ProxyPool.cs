@@ -6,7 +6,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Proxies.Selection;
 
-/// <summary>Gives pages their proxies and learns from what became of them.</summary>
+/// <summary>
+/// Gives pages their proxies and learns from what became of them.
+/// </summary>
 public sealed class ProxyPool(
     ProxyCatalog catalog, ProxySelector selector, ProxyActivity activity, ProxyHealthLog log, ProxyHealthWriter writer,
     ProxyChecks checks, IDocumentStore store, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
@@ -16,9 +18,18 @@ public sealed class ProxyPool(
     // Sites a proxy did not reach since it last worked; one site says nothing about the proxy
     private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, byte>> _unreached = new();
 
+    /// <summary>
+    /// When pages go through a proxy.
+    /// </summary>
     public ProxyPolicy Policy => options.CurrentValue.Use;
 
-    /// <summary>A proxy for the page, or null when none is left. Its user calls `Enter` and `ReportAsync`.</summary>
+    /// <summary>
+    /// Picks a proxy for the page.
+    /// Its user calls <see cref="Enter"/> and <see cref="ReportAsync"/>.
+    /// </summary>
+    /// <param name="wish">What the page asks of a proxy.</param>
+    /// <param name="cancellationToken">Cancels the pick.</param>
+    /// <returns>The proxy, or <c>null</c> when none is left or the settings say to use none.</returns>
     public async Task<ProxyEndpoint?> PickAsync(ProxyWish wish, CancellationToken cancellationToken)
     {
         if (Policy is ProxyPolicy.Never) return null;
@@ -34,10 +45,14 @@ public sealed class ProxyPool(
         return chosen;
     }
 
-    /// <summary>Counts a request through the proxy until it is disposed.</summary>
+    /// <summary>
+    /// Counts a request through the proxy until the result is disposed.
+    /// </summary>
     public IDisposable Enter(Guid id) => activity.Enter(id);
 
-    /// <summary>Notes what became of a request to the host; never throws.</summary>
+    /// <summary>
+    /// Notes what became of a request to the host; never throws.
+    /// </summary>
     public async Task ReportAsync(
         Guid id, string host, ProxyOutcome outcome, string? error, CancellationToken cancellationToken)
     {

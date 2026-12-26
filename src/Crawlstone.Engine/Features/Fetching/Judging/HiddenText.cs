@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>Counts the text inside elements with the `hidden` attribute, while the scanner goes through them.</summary>
+// Counts the text inside elements with the `hidden` attribute, while the scanner goes through them
 internal sealed class HiddenText
 {
     // They have no end tag, so nothing is inside them
@@ -22,7 +22,7 @@ internal sealed class HiddenText
 
     public bool IsOpen => _element is not null;
 
-    /// <summary>Goes into an element, where so many characters came before it.</summary>
+    // Goes into an element, where so many characters came before it
     public void Enter(string name, bool isHidden, int characters)
     {
         if (name == _element) _depth++;
@@ -40,16 +40,13 @@ internal sealed class HiddenText
         _element = null;
     }
 
-    /// <summary>How many of the characters so far are hidden.</summary>
+    // How many of the characters so far are hidden
     public int LengthAt(int characters) =>
         IsOpen
             ? _length + characters - _start
             : _length;
 
-    /// <summary>
-    /// How many of all characters count as shown. A hidden part that is most of the page does, as it does for the
-    /// content: a script shows it later.
-    /// </summary>
+    // A hidden part that is most of the page counts as shown, as for content: a script shows it later
     public int ShownOf(int characters)
     {
         var longest = IsOpen

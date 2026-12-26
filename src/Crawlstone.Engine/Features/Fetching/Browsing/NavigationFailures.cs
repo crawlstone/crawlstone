@@ -6,17 +6,14 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Turns Chrome's `net::ERR_...` into the codes both APIs know.</summary>
+// Turns Chrome's `net::ERR_...` into the codes both APIs know
 internal static partial class NavigationFailures
 {
     private const string OtherError = "ERR_FAILED";
 
     public static bool IsAborted(string message) => ErrorIn(message) is "ERR_ABORTED";
 
-    /// <summary>
-    /// Whether an answer that had begun ended too soon. With the others Chrome stays where it was, shows a page of its
-    /// own, or never got through to the site.
-    /// </summary>
+    // Whether an answer broke off midway; on other errors Chrome stays put, shows its own page or never connected
     public static bool IsBrokenOff(string message)
     {
         var error = ErrorIn(message);
@@ -26,13 +23,13 @@ internal static partial class NavigationFailures
             && !error.StartsWith("ERR_BLOCKED_BY_", StringComparison.Ordinal);
     }
 
-    /// <summary>As the HTTP rung says it.</summary>
+    // As the HTTP rung says it
     public static CrawlstoneException BrokenOff(string error, Uri url) =>
         Failure(
             ErrorCode.ConnectionFailed, $"The connection to {url.IdnHost} ended before the page was complete",
             new PlaywrightException(error));
 
-    /// <summary>Whether the gateway may have made no connection, which then knows better than Chrome why.</summary>
+    // Whether the gateway may have made no connection, which then knows better than Chrome why
     public static bool IsOfGateway(string message, Uri url) =>
         ErrorIn(message) switch
         {

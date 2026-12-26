@@ -6,7 +6,7 @@ using Marten.Linq.MatchesSql;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>The addresses of a site among the pages somebody scraped lately. A map never fails for them.</summary>
+// The addresses of a site among the pages somebody scraped lately; a map never fails for them
 internal sealed class CachedAddresses(
     IDocumentStore store, TimeProvider time, NetworkClock clock, ILogger<CachedAddresses> logger)
 {

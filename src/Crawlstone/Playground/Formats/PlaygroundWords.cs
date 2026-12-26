@@ -85,7 +85,7 @@ internal static class PlaygroundWords
             _ => string.Create(CultureInfo.CurrentCulture, $"{characters / 1_000_000.0:0.0} MB")
         };
 
-    /// <summary>A message of the API in the page's words, with the full stop some come without.</summary>
+    // A message of the API in the page's words, with the full stop some come without
     public static string Sentence(string? message)
     {
         if (string.IsNullOrEmpty(message)) return "";
@@ -97,7 +97,7 @@ internal static class PlaygroundWords
             : $"{text}.";
     }
 
-    /// <summary>A failure's message without what the heading above it says already.</summary>
+    // A failure's message without what the heading above it says already
     public static string MessageOf(CrawlstoneError error) =>
         error.Code is ErrorCode.SearchUnavailable
             ? WithoutOpening(error.Message, "Search is unavailable. ")
@@ -112,7 +112,7 @@ internal static class PlaygroundWords
             : rest;
     }
 
-    /// <summary>What to do about a failure, or null where its message says all there is.</summary>
+    // What to do about a failure, or null where its message says all there is
     public static string? AdviceOn(ErrorCode code) =>
         code switch
         {
@@ -130,7 +130,7 @@ internal static class PlaygroundWords
             _ => null
         };
 
-    /// <summary>The settings page where it can end the failure, or null.</summary>
+    // The settings page where it can end the failure, or null
     public static string? SettingsFor(ErrorCode code) =>
         code is ErrorCode.LlmUnavailable
             ? ModelSettings

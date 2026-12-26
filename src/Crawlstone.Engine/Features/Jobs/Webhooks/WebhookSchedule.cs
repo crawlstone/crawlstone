@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>When a delivery that failed is tried again.</summary>
+// When a delivery that failed is tried again
 internal static class WebhookSchedule
 {
     private static readonly TimeSpan[] Delays =
@@ -8,7 +8,7 @@ internal static class WebhookSchedule
 
     public static int MostTries => Delays.Length + 1;
 
-    /// <summary>Null when it was tried often enough.</summary>
+    // Null when it was tried often enough
     public static DateTimeOffset? NextAfter(int tries, DateTimeOffset now) =>
         tries < MostTries
             ? now + Delays[tries - 1]

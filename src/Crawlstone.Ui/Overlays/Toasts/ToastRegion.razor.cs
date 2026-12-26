@@ -4,10 +4,9 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Overlays.Toasts;
 
 /// <summary>
-/// The page's corner for the toasts <see cref="ToastService"/> puts up, newest at the bottom, three at most: a region
-/// named "Notifications" around a polite live list, in a manual popover that shows from the first render on. While the
-/// pointer or focus is on it, the toasts' time stands still. Place one in the app's layout; an open modal dialog adds
-/// one of its own, which shows the toasts while it is open.
+/// The page's corner for the toasts of <see cref="ToastService"/>: newest at the bottom, three at most.
+/// Place one in the app's layout; an open modal dialog adds its own.
+/// The toasts' time stands still while the pointer or focus is on it.
 /// </summary>
 public partial class ToastRegion : IAsyncDisposable
 {

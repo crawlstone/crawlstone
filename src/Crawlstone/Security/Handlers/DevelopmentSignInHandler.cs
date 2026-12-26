@@ -8,7 +8,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Security.Handlers;
 
-// Signs every request in as a fake admin, so the dashboard runs without a provider on a developer's machine
+/// <summary>
+/// Signs every request in as a fake admin, so the dashboard runs without a provider on a developer's machine.
+/// </summary>
 public sealed class DevelopmentSignInHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory loggers,

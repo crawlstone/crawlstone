@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>The screenshots and PDFs of a job's page, which live as long as its result.</summary>
+// The screenshots and PDFs of a job's page, which live as long as its result
 internal static class JobFiles
 {
     extension(ScrapeResult result)
@@ -19,7 +19,7 @@ internal static class JobFiles
             .. result.Actions?.Pdfs ?? []
         ];
 
-        /// <summary>The result with the time its files go, which the scrape couldn't know.</summary>
+        // The result with the time its files go, which the scrape couldn't know
         public ScrapeResult WithFilesUntil(DateTimeOffset expiresAt) =>
             result with
             {

@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Tests.Features.Fetching.Support;
 
-/// <summary>
-/// The real Chrome behind a script that decides about its sandbox, since what a machine allows differs. It notes how
-/// it was started.
-/// </summary>
+// The real Chrome behind a script that decides about its sandbox, which machines differ in, and notes each start
 internal sealed class ScriptedChrome : IDisposable
 {
     public const string Sandboxed = "sandboxed";
@@ -37,15 +34,15 @@ internal sealed class ScriptedChrome : IDisposable
 
     private string Starts => System.IO.Path.Combine(_folder.FullName, "starts");
 
-    /// <summary>As on a system without user namespaces, in Chrome's words.</summary>
+    // As on a system without user namespaces, in Chrome's words
     public static ScriptedChrome WithoutSandbox(string chrome) =>
         new(chrome, Refuse);
 
-    /// <summary>As on a system that allows it; the tests may run as root, whom Chrome refuses one.</summary>
+    // As on a system that allows it; the tests may run as root, whom Chrome refuses one
     public static ScriptedChrome WithSandbox(string chrome) =>
         new(chrome, $"exec \"{chrome}\" --no-sandbox \"$@\"");
 
-    /// <summary>As on a system that has no namespace left at the second start.</summary>
+    // As on a system that has no namespace left at the second start
     public static ScriptedChrome WithSandboxOnce(string chrome) =>
         new(chrome, $"""
             [ $(wc -l < "$(dirname "$0")/starts") = 1 ] && exec "{chrome}" --no-sandbox "$@"

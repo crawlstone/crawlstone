@@ -2,7 +2,10 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// "10" and a raised "6" would read 106, so numbers become the raised and lowered characters of Unicode
+// Without them "10" and a raised "6" would read 106
+/// <summary>
+/// Writes raised and lowered numbers as the Unicode characters for them.
+/// </summary>
 public static class RaisedText
 {
     private const int Longest = 20;
@@ -13,7 +16,9 @@ public static class RaisedText
 
     private const string Lowered = "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₙᵢ";
 
-    /// <summary>Null when the element holds more than such characters, a link or a word for example.</summary>
+    /// <summary>
+    /// The text as raised or lowered characters, <c>null</c> when it holds more, such as a link or a word.
+    /// </summary>
     public static string? Of(IElement element)
     {
         if (element.ChildNodes is not [IText { Data: { Length: > 0 and <= Longest } text }]) return null;

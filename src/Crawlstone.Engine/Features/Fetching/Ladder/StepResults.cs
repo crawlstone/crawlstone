@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>Reads the result of an attempt from its page or its failure.</summary>
+// Reads the result of an attempt from its page or its failure
 internal static class StepResults
 {
     public static StepResult Of(FetchedPage page, PageVerdict verdict) =>
@@ -38,7 +38,7 @@ internal static class StepResults
         };
     }
 
-    /// <summary>What an attempt says about its proxy, or null when it says nothing yet.</summary>
+    // What an attempt says about its proxy, or null when it says nothing yet
     public static ProxyOutcome? OutcomeOf(AttemptReport report) =>
         report.Step.Result switch
         {

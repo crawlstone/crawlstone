@@ -3,7 +3,9 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Infrastructure.Health;
 
-// Ready only while Postgres answers; the health check service reports a thrown exception as unhealthy
+/// <summary>
+/// Reports ready only while Postgres answers.
+/// </summary>
 public sealed class PostgresHealthCheck(NpgsqlDataSource database) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(

@@ -7,13 +7,14 @@ public static class ElementReferenceExtensions
     extension(ElementReference element)
     {
         /// <summary>
-        /// Moves focus to the element where it still is; before its first render, once it left the page, and when the
-        /// circuit is gone, it does nothing.
+        /// Moves focus to the element; does nothing before the first render or once element or circuit is gone.
         /// </summary>
         public async ValueTask FocusIfRenderedAsync(bool preventScroll = false) =>
             await element.TryFocusAsync(preventScroll);
 
-        /// <summary>The same, and true once the browser said that it was there to be focused.</summary>
+        /// <summary>
+        /// Like <see cref="FocusIfRenderedAsync"/>, and true when the browser had the element to focus.
+        /// </summary>
         public async ValueTask<bool> TryFocusAsync(bool preventScroll = false)
         {
             // A reference from no render yet has no context, and focusing it would throw instead of doing nothing

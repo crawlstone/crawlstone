@@ -4,8 +4,8 @@ using Npgsql;
 namespace Crawlstone.Engine.Infrastructure.Retention;
 
 /// <summary>
-/// Deletes what has expired, once at the start and then every hour. It runs on every instance, and two at once share
-/// the work.
+/// Deletes what has expired, once at the start and then every hour.
+/// It runs on every instance, and two at once share the work.
 /// </summary>
 public sealed class RetentionSweep(
     IEnumerable<IRetention> retentions, TimeProvider time, ILogger<RetentionSweep> logger)

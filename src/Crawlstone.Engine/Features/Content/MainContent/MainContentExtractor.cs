@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.MainContent;
 
-// Replaces the body of a cleaned page with its main content
+/// <summary>
+/// Replaces the body of a cleaned page with its main content.
+/// </summary>
 public static class MainContentExtractor
 {
     // More than that is a page inside a heading, and no title to compare

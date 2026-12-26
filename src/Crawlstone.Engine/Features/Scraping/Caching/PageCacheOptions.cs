@@ -1,21 +1,34 @@
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
+/// <summary>
+/// Settings of the page cache.
+/// </summary>
 public sealed class PageCacheOptions
 {
     public const string Section = "Crawlstone:Cache";
 
-    // Whether a page fetched a while ago may answer a new request for it
+    /// <summary>
+    /// Whether fetched pages are kept and may answer a later request.
+    /// </summary>
     public bool Enabled { get; set; } = true;
 
-    // How old a cached page may be when the request doesn't say, in hours
+    /// <summary>
+    /// How old a cached page may be when the request names no age, in hours.
+    /// </summary>
     public int DefaultMaxAgeHours { get; set; } = 48;
 
-    // A request that accepts older pages gets none older than this, in days
+    /// <summary>
+    /// How old a cached page may be for any request, in days.
+    /// </summary>
     public int MaxAgeDays { get; set; } = 7;
 
-    // How long a fetched page is kept, in days
+    /// <summary>
+    /// How long a fetched page is kept, in days.
+    /// </summary>
     public int RetentionDays { get; set; } = 7;
 
-    /// <summary>Whether a fetched page is kept for whoever asks next.</summary>
+    /// <summary>
+    /// Whether a fetched page is kept for whoever asks next.
+    /// </summary>
     public bool Stores(ScrapeRequest request) => Enabled && request.Cache.Store;
 }

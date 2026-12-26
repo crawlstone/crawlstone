@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Who the browser says it is, and how large its window is.</summary>
+// Who the browser says it is, and how large its window is
 internal sealed partial class ContextProfile(RequestHeaders headers)
 {
     private static readonly ViewportSize Desktop = new()

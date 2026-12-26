@@ -10,10 +10,9 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Forms.Selects;
 
 /// <summary>
-/// A choice of one item from a short list, the APG select-only combobox: Enter, Space, the arrows, Home, End, a click
-/// or typed letters open the list, the arrows and letters move through it, Enter, Space or Tab choose and Escape
-/// closes it with the value kept. Focus stays on the trigger, which points at the active option. Further attributes
-/// land on the trigger, the class on its wrapper.
+/// A choice of one item from a short list, with the keys of the APG select-only combobox.
+/// Focus stays on the trigger, which points at the active option.
+/// Further attributes land on the trigger, the class on its wrapper.
 /// </summary>
 public partial class Select<TValue> : IAsyncDisposable
 {
@@ -50,15 +49,21 @@ public partial class Select<TValue> : IAsyncDisposable
     [Parameter, EditorRequired]
     public IReadOnlyList<TValue> Items { get; set; } = [];
 
-    /// <summary>The text an item shows and is found by; its <c>ToString()</c> by default.</summary>
+    /// <summary>
+    /// The text an item shows and is found by; its <c>ToString()</c> by default.
+    /// </summary>
     [Parameter]
     public Func<TValue, string> ItemText { get; set; } = item => item?.ToString() ?? "";
 
-    /// <summary>A prompt ("Choose a district") shown while the value is none of the items, never a choice.</summary>
+    /// <summary>
+    /// A prompt ("Choose a district") shown while the value is none of the items, never a choice.
+    /// </summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
-    /// <summary>The name of the control and its list outside a FormField; inside one its label names both.</summary>
+    /// <summary>
+    /// The name of the control and its list outside a FormField; inside one its label names both.
+    /// </summary>
     [Parameter]
     public string? Label { get; set; }
 
@@ -125,12 +130,14 @@ public partial class Select<TValue> : IAsyncDisposable
     private TypeAhead TypeAhead => field ??= new(Time);
 
     /// <summary>
-    /// Moves focus to the select, as a page does whose focused control went away; before the select's first render
-    /// it does nothing, so a page calls it once the render that shows the select is done.
+    /// Moves focus to the select, and does nothing before its first render.
+    /// Call it once the render that shows the select is done.
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
 
-    /// <summary>For a focus that a script moves.</summary>
+    /// <summary>
+    /// The focusable element, for a script that moves the focus.
+    /// </summary>
     public ElementReference Element => _control;
 
     protected override void OnParametersSet()

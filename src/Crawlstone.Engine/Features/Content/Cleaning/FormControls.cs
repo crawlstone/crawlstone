@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Controls and their labels say nothing to a reader; a button that is a heading or a question does
+/// <summary>
+/// Removes form controls and their labels, except buttons that are headings or questions.
+/// </summary>
 public static class FormControls
 {
     private static readonly string[] Actions =

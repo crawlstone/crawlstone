@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
-/// <summary>Gets the page of a request: from the cache, from a fetch already under way, or from the site.</summary>
+// Gets the page of a request: from the cache, from a fetch already under way, or from the site
 internal sealed class PageSource(
     IPageFetcher fetcher, PageCache cache, PageFlights flights, IOptionsMonitor<PageCacheOptions> options,
     NetworkClock clock)
@@ -106,7 +106,7 @@ internal sealed class PageSource(
         }
     }
 
-    /// <summary>Takes a page out of the cache that turned out to hold less than it should.</summary>
+    // Takes a page out of the cache that turned out to hold less than it should
     public async Task ForgetAsync(ScrapeRequest request, ObtainedPage page, Deadline deadline)
     {
         if (PageQuery.Of(request, options.CurrentValue) is not { } query) return;

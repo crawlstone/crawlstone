@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>Tells an address of the public internet from every other one.</summary>
+// Tells an address of the public internet from every other one
 internal static class AddressRanges
 {
     // The last four bytes of an address below it are the IPv4 address a NAT64 gateway dials

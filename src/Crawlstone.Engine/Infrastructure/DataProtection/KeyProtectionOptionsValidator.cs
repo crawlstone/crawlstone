@@ -2,7 +2,9 @@ using FluentValidation;
 
 namespace Crawlstone.Engine.Infrastructure.DataProtection;
 
-// Outside Development the key ring is encrypted, and every configured certificate opens with its private key
+/// <summary>
+/// Requires encryption of the key ring outside Development and certificates that open with their keys.
+/// </summary>
 public sealed class KeyProtectionOptionsValidator : AbstractValidator<KeyProtectionOptions>
 {
     private const string Pkcs12Setting =

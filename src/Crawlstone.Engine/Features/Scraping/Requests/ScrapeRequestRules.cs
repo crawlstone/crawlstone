@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 
-/// <summary>What a request may ask for; the refusal names every field that breaks a rule.</summary>
+// What a request may ask for; the refusal names every field that breaks a rule
 internal static class ScrapeRequestRules
 {
     private const int MaxUrlLength = 4_096;

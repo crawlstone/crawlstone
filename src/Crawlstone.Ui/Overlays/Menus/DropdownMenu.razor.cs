@@ -9,11 +9,9 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Crawlstone.Ui.Overlays.Menus;
 
 /// <summary>
-/// A menu of actions beside its trigger, with Radix's keyboard map: Enter, Space or ArrowDown on the trigger open it on
-/// the first item and ArrowUp on the last; the arrows move with wrap, Home and End jump, a letter moves to the next
-/// item it starts, disabled items are skipped; Enter or Space selects and closes, Escape and Tab close. It shows its
-/// <see cref="Items"/> in the order of the list, which the keys follow. Until the browser closed it, a second click
-/// selects nothing, and an item whose action still runs only closes a menu opened again.
+/// A menu of actions beside its trigger, with Radix's keyboard map.
+/// It shows <see cref="Items"/> in the order of the list, which the keys follow.
+/// An item whose action still runs does not run again.
 /// </summary>
 public partial class DropdownMenu : PopoverBase
 {
@@ -53,7 +51,9 @@ public partial class DropdownMenu : PopoverBase
 
     public DropdownMenu() : base("dropdown-menu") => _gate = new ActionGate(StateHasChanged);
 
-    /// <summary>The menu's items, radio items, labels and separators, in the order it shows them.</summary>
+    /// <summary>
+    /// The menu's items, radio items, labels and separators, in the order it shows them.
+    /// </summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<DropdownMenuEntry> Items { get; set; } = [];
 

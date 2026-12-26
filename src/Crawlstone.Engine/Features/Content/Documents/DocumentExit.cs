@@ -2,7 +2,11 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 
-/// <summary>How a process ended that gave no answer, with the start of what it complained about.</summary>
+/// <summary>
+/// How a process ended that gave no answer.
+/// </summary>
+/// <param name="Code">Exit code of the process.</param>
+/// <param name="Complaint">Start of what it wrote to stderr, <c>null</c> when nothing.</param>
 public sealed record DocumentExit(int Code, string? Complaint)
 {
     // .NET ends itself with it, whether the document or the installation is at fault
@@ -15,7 +19,7 @@ public sealed record DocumentExit(int Code, string? Complaint)
         ["Out of memory", "Unhandled exception. System.OutOfMemoryException"];
 
     /// <summary>
-    /// Blames the document only for what one can do; a kill or a missing runtime is Crawlstone's fault.
+    /// The error for the caller; blames the document only for what one can do, else Crawlstone.
     /// </summary>
     public CrawlstoneError Error
     {
@@ -29,9 +33,15 @@ public sealed record DocumentExit(int Code, string? Complaint)
         }
     }
 
+    /// <summary>
+    /// The error for a document that is damaged.
+    /// </summary>
     public static CrawlstoneError Damaged { get; } =
         new(ErrorCode.Unprocessable, "The document is damaged and can't be read.");
 
+    /// <summary>
+    /// The error for a document that takes too much memory.
+    /// </summary>
     public static CrawlstoneError TooLarge { get; } =
         new(ErrorCode.TooLarge, "The document takes more memory than Crawlstone gives it.");
 

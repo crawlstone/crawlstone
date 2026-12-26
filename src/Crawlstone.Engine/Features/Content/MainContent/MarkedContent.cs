@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.MainContent;
 
-// What the page itself calls its content, the surest mark first; what stands in a menu or a banner is none
+/// <summary>
+/// Finds what the page itself calls its content, the surest mark first.
+/// </summary>
 public static class MarkedContent
 {
     private const int MaxCandidates = 8;

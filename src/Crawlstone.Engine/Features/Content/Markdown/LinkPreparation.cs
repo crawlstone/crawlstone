@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// A link needs text on one line: a link around blocks links one of them, an empty one takes its label
+/// <summary>
+/// Gives every link text on one line, as Markdown needs.
+/// </summary>
 public sealed class LinkPreparation
 {
     private static readonly string[] Headings = ["h1", "h2", "h3", "h4", "h5", "h6"];

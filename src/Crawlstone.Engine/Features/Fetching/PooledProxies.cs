@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Proxies.Selection;
 
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>The proxies of the pool, as a connection needs them.</summary>
+// The proxies of the pool, as a connection needs them
 internal sealed class PooledProxies(ProxyPool pool, ProxyConnections connections) : IEgressProxies
 {
     public ProxyUse UseFor(ProxyUse asked) =>

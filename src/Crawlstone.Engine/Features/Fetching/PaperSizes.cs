@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>The papers a PDF can have, by name and in inches, as Chrome wants them.</summary>
+// The papers a PDF can have, by name and in inches, as Chrome wants them
 internal static class PaperSizes
 {
     public const string Default = "Letter";

@@ -6,7 +6,9 @@ namespace Crawlstone.Engine.Infrastructure.Http;
 
 public static class HttpRegistration
 {
-    // Wolverine.HTTP endpoints, problem+json for every API error
+    /// <summary>
+    /// Adds Wolverine.HTTP endpoints, with problem+json for every API error.
+    /// </summary>
     public static IServiceCollection AddCrawlstoneHttp(this IServiceCollection services)
     {
         services.AddWolverineHttp();

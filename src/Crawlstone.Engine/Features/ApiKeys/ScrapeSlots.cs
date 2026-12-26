@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>Bounds the scrapes callers wait for: `Limits:ConcurrentScrapes` run, `Limits:QueuedScrapes` wait.</summary>
+/// <summary>
+/// Bounds the scrapes callers wait for: <c>Limits:ConcurrentScrapes</c> run, <c>Limits:QueuedScrapes</c> wait.
+/// </summary>
 public sealed class ScrapeSlots : IDisposable
 {
     // Nobody knows when a slot comes free; a direct scrape takes about this long
@@ -27,9 +29,10 @@ public sealed class ScrapeSlots : IDisposable
     }
 
     /// <summary>
-    /// Waits for a slot, the longest waiting first, and holds it until the result is disposed. The token carries the
-    /// request's own timeout, so waiting counts against it. Throws `rate_limited` when the queue is full.
+    /// Waits for a slot, the longest waiting first, and holds it until the result is disposed.
+    /// The token carries the request's own timeout, so waiting counts against it.
     /// </summary>
+    /// <exception cref="CrawlstoneException">The queue is full, <c>rate_limited</c>.</exception>
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

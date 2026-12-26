@@ -5,10 +5,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Crawlstone.Tests.Testing.Fixtures;
 
-/// <summary>
-/// Ends the timer of ASP.NET's rate limiting with its host. The framework never does, and the timer holds the pipeline
-/// and with it the host: nothing for the one host of a process, gigabytes for the hundreds of a test run.
-/// </summary>
+// ASP.NET never ends its rate limiter's timer, which holds the host: gigabytes for the hundreds of a test run
 public sealed class RateLimiterEnd : IStartupFilter, IDisposable
 {
     private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;

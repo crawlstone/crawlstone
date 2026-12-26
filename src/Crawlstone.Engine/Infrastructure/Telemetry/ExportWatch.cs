@@ -2,9 +2,9 @@ using System.Diagnostics.Tracing;
 
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
+// The exporter tells of this on its own event source alone
 /// <summary>
-/// Logs that nothing arrives at the collector, which the exporter tells its own event source alone: at the first
-/// failure and once an hour while they go on.
+/// Logs that nothing arrives at the collector, at the first failure and once an hour while they go on.
 /// </summary>
 public sealed partial class ExportWatch(TimeProvider time, ILogger<ExportWatch> logger) : IHostedService, IDisposable
 {

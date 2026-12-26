@@ -2,13 +2,17 @@ using UglyToad.PdfPig.Core;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The rows and columns the ruled cells of a table stand in; each place belongs to one cell or to none
+/// <summary>
+/// The rows and columns of the ruled cells of a table; each place belongs to one cell or none.
+/// </summary>
 public sealed class PdfGrid
 {
     // Rules this close, in points, are the two sides of one line
     private const double Tolerance = 3;
 
-    // A drawing has more places than this
+    /// <summary>
+    /// The most places a grid can have; a drawing has more.
+    /// </summary>
     public const int MaxPlaces = 10_000;
 
     // The cells of a table fill each of its rows from the first to the last, the boxes of a drawing stand apart
@@ -31,13 +35,17 @@ public sealed class PdfGrid
         _places = new PdfPlace?[rows.Length - 1, columns.Length - 1];
     }
 
-    /// <summary>Where the cells start.</summary>
+    /// <summary>
+    /// The places where cells start.
+    /// </summary>
     public IEnumerable<PdfPlace> Places => _places
         .Cast<PdfPlace?>()
         .OfType<PdfPlace>()
         .Distinct();
 
-    /// <summary>The grid of these cells, or null when there is none a reader could follow.</summary>
+    /// <summary>
+    /// The grid of these cells, or null when there is none a reader could follow.
+    /// </summary>
     public static PdfGrid? Of(IReadOnlyList<PdfRectangle> cells)
     {
         var columns = EdgesOf(cells.SelectMany(cell => new[] { cell.Left, cell.Right }));
@@ -62,7 +70,9 @@ public sealed class PdfGrid
             : null;
     }
 
-    /// <summary>Where the cell that holds a point starts, or null outside of all cells.</summary>
+    /// <summary>
+    /// Where the cell that holds a point starts, or null outside of all cells.
+    /// </summary>
     public PdfPlace? PlaceOf(PdfPoint point)
     {
         var (row, column) = (IndexOf(_rows, -point.Y), IndexOf(_columns, point.X));

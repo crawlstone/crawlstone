@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>Writes paths and patterns with the same escapes, so they compare character by character.</summary>
+// Writes paths and patterns with the same escapes, so they compare character by character
 internal static class RobotsPaths
 {
     private const string Unreserved = "-._~";

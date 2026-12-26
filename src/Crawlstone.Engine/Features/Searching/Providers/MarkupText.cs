@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>The words of a text that a provider may send with HTML in it. They are text, never safe markup.</summary>
+// The words of a text a provider may send with HTML in it; they are text, never safe markup
 internal static partial class MarkupText
 {
     // Past this a text is no title or snippet, and nothing more of it is read

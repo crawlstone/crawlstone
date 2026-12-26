@@ -58,7 +58,7 @@ internal static partial class DraftFields
         More(Text<SearchDraft>("timeout", draft => draft.TimeoutMs, (draft, text) => draft.TimeoutMs = text))
     ];
 
-    /// <summary>How many options behind "More options" are set.</summary>
+    // How many options behind "More options" are set
     public static int CountMore(ScrapeDraft draft)
     {
         var set = Scrape.Count(field => field.IsMore && field.Write(draft) is not null);

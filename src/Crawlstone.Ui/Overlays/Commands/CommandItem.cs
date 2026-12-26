@@ -4,21 +4,20 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Overlays.Commands;
 
 /// <summary>
-/// One command of a <see cref="CommandPalette"/>, shown while its text matches what was typed; running it by click or
-/// Enter closes the palette, then raises <see cref="OnSelect"/>. It takes no class or attributes: the palette styles
-/// its commands alike.
+/// One command of a <see cref="CommandPalette"/>, shown while its text matches what was typed.
+/// Running it by click or Enter closes the palette, then raises <see cref="OnSelect"/>.
 /// </summary>
 /// <param name="Text">The command as a verb and its object ("Open inbox"); the palette searches this text.</param>
 /// <param name="Icon">The icon before the text.</param>
 /// <param name="Shortcut">Keys pressed together, joined by "+" ("Ctrl+N"), as key caps; the palette binds none.</param>
 /// <param name="Disabled">Shown but skipped by the arrows, and never run.</param>
 /// <param name="Checked">
-/// For one choice of a set, such as a theme: true or false gives the command the menu's check slot before its icon,
-/// with the check and <c>aria-checked</c> on the choice in effect now; null, the default, for a plain command.
+/// Whether this choice of a set, such as a theme, is in effect now, <c>null</c> for a plain command.
+/// <c>true</c> or <c>false</c> gives the command a check slot before its icon, and <c>aria-checked</c>.
 /// </param>
 /// <param name="OnSelect">
-/// Raised once the palette closed. Create it with <c>EventCallback.Factory.Create(this, ...)</c>, so the page renders
-/// again after the command.
+/// Raised once the palette closed.
+/// Create it with <c>EventCallback.Factory.Create(this, ...)</c>, so the page renders again after the command.
 /// </param>
 public sealed record CommandItem(
     string Text,

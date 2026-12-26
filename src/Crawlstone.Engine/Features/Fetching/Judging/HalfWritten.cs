@@ -2,10 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>
-/// Finds what a server left for the script to write on a page that otherwise looks whole. A page that is all there
-/// brings its data too, but shows it, so only a multiple of what it shows is a sign.
-/// </summary>
+// A whole page brings its data too but shows it, so only a multiple of what it shows is a sign
 internal static partial class HalfWritten
 {
     private const int LeastData = 5_000;

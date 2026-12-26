@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>One map under way: what is asked for, by whom, and until when.</summary>
+// One map under way: what is asked for, by whom, and until when
 internal sealed record MapRun(
     MapRequest Request,
     Caller Caller,

@@ -4,12 +4,16 @@ using SessionOptions = Marten.Services.SessionOptions;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>Writes the use of keys every few seconds and once more as the host stops, after the last request.</summary>
+/// <summary>
+/// Writes the use of keys every few seconds and once more as the host stops, after the last request.
+/// </summary>
 public sealed class ApiKeyUsageWriter(
     ApiKeyUsageLog log, IDocumentStore store, TimeProvider time, ILogger<ApiKeyUsageWriter> logger)
     : BackgroundService
 {
-    // How late the dashboard sees a use, and how much of it a crash loses
+    /// <summary>
+    /// How often the use of keys is written: how late the dashboard sees it and how much a crash loses.
+    /// </summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
 
     // Ends before the container is killed, 15 s after a grace period that ran out

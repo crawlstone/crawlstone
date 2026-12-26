@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Infrastructure.Hosting;
 
-/// <summary>A start of the real Program that failed leaves nothing behind in the factory.</summary>
+// A start of the real Program that failed leaves nothing behind in the factory
 [Collection(nameof(AloneCollection))]
 public class EndedHostTests(PostgresServer server) : UnitTestBase
 {

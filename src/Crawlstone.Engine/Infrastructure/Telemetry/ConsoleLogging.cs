@@ -4,7 +4,9 @@ namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
 public static class ConsoleLogging
 {
-    /// <summary>One line of JSON for each message in production, plain text elsewhere.</summary>
+    /// <summary>
+    /// Writes one line of JSON for each log message in production, plain text elsewhere.
+    /// </summary>
     public static ILoggingBuilder AddCrawlstoneConsole(this ILoggingBuilder logging, bool isProduction) =>
         isProduction
             ? logging.AddJsonConsole(Describe)

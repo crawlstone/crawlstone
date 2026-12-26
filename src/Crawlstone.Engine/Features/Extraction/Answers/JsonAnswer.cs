@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Extraction.Schemas;
 
 namespace Crawlstone.Engine.Features.Extraction.Answers;
 
-/// <summary>A model's answer as JSON, or what is wrong with it.</summary>
+// A model's answer as JSON, or what is wrong with it
 internal sealed record JsonAnswer(JsonElement Value, IReadOnlyList<string> Problems)
 {
     // As deep as any reader of Crawlstone's own answer goes

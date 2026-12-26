@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>What the keywords of one schema may say; the schemas inside it are judged by themselves.</summary>
+// What the keywords of one schema may say; the schemas inside it are judged by themselves
 internal static class KeywordRules
 {
     private static readonly string[] Numbers =

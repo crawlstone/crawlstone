@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Extraction.Prompts;
 
-/// <summary>What Crawlstone itself tells a model. The caller's prompt is part of it, the page never is.</summary>
+// What Crawlstone tells a model; the caller's prompt is part of it, the page never is
 internal static class Instructions
 {
     private const string PageIsData =
@@ -27,7 +27,7 @@ internal static class Instructions
 
     public static string ForSummary { get; } = Join(Summarize, PageIsData);
 
-    /// <summary>`form` is the schema's text when the provider doesn't get it by itself.</summary>
+    // `form` is the schema's text when the provider doesn't get it by itself
     public static string ForJson(JsonQuery query, string? form)
     {
         var wish = string.IsNullOrWhiteSpace(query.Prompt)
@@ -37,7 +37,7 @@ internal static class Instructions
         return Join(Extract, FormOf(query, form), wish, PageIsData);
     }
 
-    /// <summary>Sent after an answer that did not fit.</summary>
+    // Sent after an answer that did not fit
     public static string ToCorrect(IReadOnlyList<string> problems, string? schema) =>
         Join(
             $"That answer does not fit:\n{string.Join('\n', problems.Select(problem => $"- {problem}"))}",

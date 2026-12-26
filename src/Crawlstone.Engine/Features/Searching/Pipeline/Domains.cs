@@ -2,12 +2,12 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>The domains a search is narrowed to or keeps out; one stands for its subdomains too.</summary>
+// The domains a search is narrowed to or keeps out; one stands for its subdomains too
 internal static class Domains
 {
     private static readonly IdnMapping Idn = new();
 
-    /// <summary>The host name as URLs hold it, or null when the text is none.</summary>
+    // The host name as URLs hold it, or null when the text is none
     public static string? HostOf(string? domain)
     {
         var text = domain?.Trim().TrimEnd('.');
@@ -23,7 +23,7 @@ internal static class Domains
         }
     }
 
-    /// <summary>The operators engines understand. They ignore them at times, so the hits are filtered too.</summary>
+    // Engines ignore these operators at times, so the hits are filtered too
     public static string Narrow(string query, IReadOnlyList<string> include, IReadOnlyList<string> exclude)
     {
         var sites = include.Select(domain => $"site:{domain}").ToList();

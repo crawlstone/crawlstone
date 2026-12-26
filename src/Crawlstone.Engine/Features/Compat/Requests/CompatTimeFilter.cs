@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>Firecrawl's `tbs`, which is Google's, and its `date` as a time range.</summary>
+// Firecrawl's `tbs`, which is Google's, and its `date` as a time range
 internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IReadOnlyList<string> Warnings)
 {
     private const string Tbs = "tbs";

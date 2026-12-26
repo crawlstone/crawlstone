@@ -8,7 +8,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>The jobs of the calling key, the newest first.</summary>
+/// <summary>
+/// The jobs of the calling key, the newest first.
+/// </summary>
 public static class GetJobsEndpoint
 {
     public const string Route = "/api/v1/jobs";

@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Infrastructure.Blobs;
 
-/// <summary>A stored file being read: its content streams from the database until the blob is disposed.</summary>
+/// <summary>
+/// A stored file being read: its content streams from the database until the blob is disposed.
+/// </summary>
 public sealed class Blob(Stream content, string contentType, long size, params IAsyncDisposable[] owned)
     : IAsyncDisposable
 {
@@ -8,7 +10,9 @@ public sealed class Blob(Stream content, string contentType, long size, params I
 
     public string ContentType { get; } = contentType;
 
-    // Of the content as it was saved, before any compression
+    /// <summary>
+    /// The size in bytes of the content as it was saved, before any compression.
+    /// </summary>
     public long Size { get; } = size;
 
     public async ValueTask DisposeAsync()

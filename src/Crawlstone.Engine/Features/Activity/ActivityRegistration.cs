@@ -10,7 +10,9 @@ namespace Crawlstone.Engine.Features.Activity;
 
 public static class ActivityRegistration
 {
-    // The request log; an endpoint takes part with [RecordedRequest]
+    /// <summary>
+    /// Adds the request log; an endpoint takes part with <see cref="RecordedRequestAttribute"/>.
+    /// </summary>
     public static IServiceCollection AddActivity(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();

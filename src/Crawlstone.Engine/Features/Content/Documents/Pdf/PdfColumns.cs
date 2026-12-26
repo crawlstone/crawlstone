@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Cuts a page at the gutters between its columns and above and below what runs across them
+/// <summary>
+/// Cuts a page at the gutters between its columns, and above and below what runs across them.
+/// </summary>
 public static class PdfColumns
 {
     // A gutter has lines on both sides of it

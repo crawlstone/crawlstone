@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.MainContent;
 
-// The sentences below each element: what a reader comes for, unlike links, labels and what stands in a certain frame
+/// <summary>
+/// The sentences below each element, which sets content apart from links and labels.
+/// </summary>
 public sealed class Prose
 {
     // A dozen words in one block, or fewer in a script that writes a word with one or two signs
@@ -21,7 +23,9 @@ public sealed class Prose
 
     private readonly Dictionary<IElement, int> _below = [];
 
-    /// <summary>The elements are all below the root, in document order; a frame's text is none.</summary>
+    /// <summary>
+    /// The elements are all below the root, in document order; a frame's text is none.
+    /// </summary>
     public Prose(IElement root, PageElements elements, Func<IElement, bool> isFrame)
     {
         var own = new Dictionary<IElement, (int Length, bool IsDense)>();

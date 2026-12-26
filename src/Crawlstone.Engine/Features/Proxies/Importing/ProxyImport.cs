@@ -1,8 +1,17 @@
 namespace Crawlstone.Engine.Features.Proxies.Importing;
 
-/// <summary>A list held against the proxies there are: what it adds and what is wrong with the other lines.</summary>
+/// <summary>
+/// A list of lines compared with the existing proxies.
+/// </summary>
+/// <param name="New">The lines that add a proxy.</param>
+/// <param name="Problems">The lines that add none, by line number, and why.</param>
 public sealed record ProxyImport(IReadOnlyList<ProxyLine> New, IReadOnlyList<ProxyLineProblem> Problems)
 {
+    /// <summary>
+    /// Compares a list with the existing proxies.
+    /// </summary>
+    /// <param name="list">The parsed list.</param>
+    /// <param name="known">The <see cref="ProxyDetails.Key"/> of each existing proxy.</param>
     public static ProxyImport Of(ProxyList list, IReadOnlySet<string> known)
     {
         var added = new List<ProxyLine>();

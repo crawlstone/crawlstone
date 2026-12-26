@@ -7,7 +7,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Searching;
 
-/// <summary>From a query to its hits, scraped when asked, all within the request's timeout.</summary>
+// From a query to its hits, scraped when asked, all within the request's timeout
 internal sealed class Searcher(
     RequestLog log, SourceSearch sources, HitScraper hits, ModelFormats models, NetworkClock clock) : ISearcher
 {

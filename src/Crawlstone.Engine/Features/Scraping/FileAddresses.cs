@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>Puts the address a caller reached Crawlstone at in front of the files of a result.</summary>
+// Puts the address a caller reached Crawlstone at in front of the files of a result
 internal static class FileAddresses
 {
     extension(HttpRequest request)

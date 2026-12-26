@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Spaces a reader sees and the converter does not: at a link's edges, and between neighbours a style sheet sets apart
+/// <summary>
+/// Adds the spaces a reader sees and the converter does not.
+/// </summary>
 public static class SpacingPreparation
 {
     private const int ShortestWord = 3;

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>What Chrome asks its proxy for: a tunnel, or a plain http request to pass on.</summary>
+// What Chrome asks its proxy for: a tunnel, or a plain http request to pass on
 internal sealed partial record GatewayRequest(
     string Method,
     Uri Target,
@@ -22,12 +22,12 @@ internal sealed partial record GatewayRequest(
 
     public bool IsTunnel => Method == Connect;
 
-    /// <summary>Whether a second time does no harm.</summary>
+    // Whether a second time does no harm
     public bool IsRepeatable => Method is "GET" or "HEAD";
 
     public string? Authorization => HeaderOrNull("Proxy-Authorization");
 
-    /// <summary>The length of the body, or null for one whose end the gateway couldn't tell.</summary>
+    // The length of the body, or null for one whose end the gateway couldn't tell
     public long? BodyLength
     {
         get
@@ -42,7 +42,7 @@ internal sealed partial record GatewayRequest(
         }
     }
 
-    /// <summary>Reads a request head; null when it is none a proxy is asked with.</summary>
+    // Reads a request head; null when it is none a proxy is asked with
     public static GatewayRequest? Parse(string head)
     {
         var lines = head.Split("\r\n");
@@ -54,7 +54,7 @@ internal sealed partial record GatewayRequest(
             : null;
     }
 
-    /// <summary>The head the site gets: its own path, its own name, and one request per connection.</summary>
+    // The head the site gets: its own path, its own name, and one request per connection
     public string ToSiteHead()
     {
         var headers = Headers.Where(header => !HopByHop.Contains(header.Key));

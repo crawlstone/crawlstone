@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>One request and its answer, whose connection is given back on every path.</summary>
+// One request and its answer, whose connection is given back on every path
 internal sealed class HttpExchange(
     HttpEgressPool pool, EgressNetwork network, RequestHeaders headers, BodyReader bodies, HostGate gate,
     RetryAfter retryAfter, NetworkClock clock)

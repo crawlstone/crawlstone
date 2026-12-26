@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace Crawlstone.ApiKeys.Forms;
 
-/// <summary>What the dialog for a key's new name asks.</summary>
+// What the dialog for a key's new name asks
 internal sealed class RenameKeyForm
 {
     public string? Name { get; set; }

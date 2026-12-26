@@ -7,7 +7,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
-/// <summary>From an address to the pages of its site, the best ones for a search first, within the timeout.</summary>
+// From an address to the pages of its site, the best ones for a search first, within the timeout
 internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, AddressRoom room, NetworkClock clock)
     : ISiteMapper
 {

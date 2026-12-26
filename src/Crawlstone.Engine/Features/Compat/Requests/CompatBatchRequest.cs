@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>The body of POST `/v2/batch/scrape`, with the options of a scrape at its top.</summary>
+// The body of POST `/v2/batch/scrape`, with the options of a scrape at its top
 internal sealed record CompatBatchRequest : CompatScrapeOptions
 {
     public IReadOnlyList<string>? Urls { get; init; }

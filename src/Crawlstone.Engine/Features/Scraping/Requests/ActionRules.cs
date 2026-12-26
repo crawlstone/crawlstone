@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 
-/// <summary>What each kind of action may hold.</summary>
+// What each kind of action may hold
 internal static class ActionRules
 {
     private const int MaxActions = 50;

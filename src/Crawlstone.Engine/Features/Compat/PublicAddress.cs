@@ -2,17 +2,17 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The address in front of a link to Crawlstone itself.</summary>
+// The address in front of a link to Crawlstone itself
 internal sealed class PublicAddress(IOptions<PublicAddressOptions> options)
 {
     private readonly string _configured = options.Value.PublicUrl.TrimEnd('/');
 
-    /// <summary>For a link that leaves without a request, as a webhook's does; null when none is configured.</summary>
+    // For a link that leaves without a request, as a webhook's does; null when none is configured
     public string? WithoutRequest => _configured.Length == 0
         ? null
         : _configured;
 
-    /// <summary>The one the caller used. The SDK follows a link to its own scheme, host and port alone.</summary>
+    // The address the caller used: the SDK follows a link to its own scheme, host and port alone
     public string For(HttpRequest request)
     {
         var isSameHost = WithoutRequest is { } configured

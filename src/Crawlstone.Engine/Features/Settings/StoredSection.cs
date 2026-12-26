@@ -2,24 +2,38 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Features.Settings;
 
+// A class, since a record would print the secrets
 /// <summary>
-/// The stored values of a section by path, secrets in clear, and the paths of those that can't be decrypted. A class,
-/// since a record would print the secrets.
+/// The stored values of a settings section, secrets decrypted.
 /// </summary>
 public sealed class StoredSection(
     EditableSection section, IReadOnlyDictionary<string, string> values, IReadOnlyList<string> unreadable)
 {
+    /// <summary>
+    /// The section the values belong to.
+    /// </summary>
     public EditableSection Section { get; } = section;
 
+    /// <summary>
+    /// The stored values by path, secrets in clear.
+    /// </summary>
     public IReadOnlyDictionary<string, string> Values { get; } = values;
 
+    /// <summary>
+    /// The paths of the secrets that can't be decrypted.
+    /// </summary>
     public IReadOnlyList<string> Unreadable { get; } = unreadable;
 
-    // What the validator says of the values, which nobody asks while one is missing
+    /// <summary>
+    /// What the validator says of the values, empty while a secret is unreadable.
+    /// </summary>
     public IReadOnlyList<string> Refusals { get; init; } = [];
 
-    // The section counts as a whole: half of a sign-in provider would be mixed with half of another
+    /// <summary>
+    /// Why the values are not in force, <c>null</c> when nothing is wrong with them.
+    /// </summary>
     public SettingProblem? Problem =>
+        // The section counts as a whole: half of a sign-in provider would be mixed with half of another
         this switch
         {
             { Unreadable.Count: > 0 } => SettingProblem.MustBeEnteredAgain,
@@ -27,5 +41,8 @@ public sealed class StoredSection(
             _ => null
         };
 
+    /// <summary>
+    /// Whether the stored values apply to the configuration.
+    /// </summary>
     public bool IsInForce => Problem is null && Section.IgnoredBy is null;
 }

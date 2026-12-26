@@ -2,14 +2,7 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Common.Secrets;
 
-/// <summary>
-/// Tells what a component's browser has shown for certain, and for as long as it takes to read. Blazor Server calls
-/// <c>OnAfterRender</c> once the browser acknowledged a render, and both sides keep their order, so every click made
-/// after the browser showed a render comes after its acknowledgement, and every one made before comes before it. The
-/// component calls <see cref="RenderBegins"/> first in its markup, with what this render holds, and
-/// <see cref="RenderShown"/> from <c>OnAfterRender</c>. Without a circuit nobody acknowledged anything, so the browser
-/// is asked instead.
-/// </summary>
+// Tells what the browser has shown for certain; a component calls RenderBegins in markup, RenderShown after render
 internal sealed class RenderWatch<T>(IServiceProvider services, Action<T> shown, TimeSpan readingTime = default)
     : IDisposable
 {
@@ -29,9 +22,10 @@ internal sealed class RenderWatch<T>(IServiceProvider services, Action<T> shown,
 
     public void RenderBegins(T content, bool isNews) => _built.Enqueue((content, isNews));
 
-    /// <summary>The oldest render was shown; one that held news is told about once it could be read.</summary>
+    // The oldest render was shown; one that held news is told about once it could be read
     public void RenderShown()
     {
+        // Both sides keep their order, so a click made after a render showed arrives after its acknowledgement
         if (!_built.TryDequeue(out var render) || !render.IsNews || _news.Contains(render.Content)) return;
 
         if (_news.Count > 1) _news.RemoveAt(1);

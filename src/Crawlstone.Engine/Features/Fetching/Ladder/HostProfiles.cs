@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>Remembers which rung a host needs, so its next page starts there.</summary>
+// Remembers which rung a host needs, so its next page starts there
 internal sealed class HostProfiles(IDocumentStore store, TimeProvider time, IOptionsMonitor<FetchingOptions> options)
 {
     // So a host that needs no browser any more is noticed
@@ -27,10 +27,7 @@ internal sealed class HostProfiles(IDocumentStore store, TimeProvider time, IOpt
         return new HostMemory(true, IsFreshStart(host) ? null : profile.Rung);
     }
 
-    /// <summary>
-    /// Learns from the attempts of a fetch that is over: which rung brought the page where a cheaper one was refused
-    /// or got nothing. A timeout teaches nothing, it may have been a slow moment or a long download.
-    /// </summary>
+    // A timeout teaches nothing: it may be a slow moment or a long download
     public async Task LearnAsync(
         Uri url, HostMemory memory, IReadOnlyList<LadderStep> steps, CancellationToken cancellationToken)
     {

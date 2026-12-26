@@ -9,10 +9,7 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Demo;
 
-/// <summary>
-/// Jobs in every state with their pages and webhook events, with the same ids every time. What would run out is dated
-/// ahead, so the sweep neither ends nor empties them for a while, and nothing is ever fetched or sent.
-/// </summary>
+// Ids are fixed, and expiry is dated ahead so the sweep leaves the jobs alone; nothing is fetched or sent
 internal sealed class JobsDemoData(
     IDocumentStore store, TimeProvider time, JobRequests requests, ApiKeyAdministration keys)
     : IDemoData

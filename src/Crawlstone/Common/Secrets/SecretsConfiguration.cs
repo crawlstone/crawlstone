@@ -4,7 +4,9 @@ namespace Crawlstone.Common.Secrets;
 
 public static class SecretsConfiguration
 {
-    /// <summary>Registers what tells <see cref="RenderWatch{T}"/> that a browser is there.</summary>
+    /// <summary>
+    /// Registers what tells <see cref="RenderWatch{T}"/> that a browser is there.
+    /// </summary>
     public static IServiceCollection AddSecrets(this IServiceCollection services)
     {
         services.AddScoped<BrowserLine>();

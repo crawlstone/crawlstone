@@ -1,15 +1,17 @@
 namespace Crawlstone.Engine.Infrastructure.Live;
 
+// A busy instance asks a page no more than a quiet one. A failure is retried: the missed update may be the last
 /// <summary>
-/// Calls `refresh` after updates of the topics, one call at a time with the interval before each, however many updates
-/// come: a busy instance asks a page for no more than a quiet one, and a slow answer is never joined by a second
-/// question. Updates that come during a call are answered together by the next one. The call's token ends it after
-/// <see cref="Limit"/> and when the page is gone. One that fails is asked again on its own, ever later and
-/// <see cref="MostRetries"/> times at most: the update it missed may have been the last.
+/// Calls a refresh after updates of its topics, one call at a time, with the interval before each.
+/// Updates that come during a call are answered together by the next one.
+/// The token of a call ends it after <see cref="Limit"/> and when the page is gone.
+/// A failed call is repeated, ever later and <see cref="MostRetries"/> times at most.
 /// </summary>
 public sealed class LiveRefresh : IDisposable
 {
-    /// <summary>How long one refresh may take, so no open page keeps the database busy.</summary>
+    /// <summary>
+    /// How long one refresh may take, so no open page keeps the database busy.
+    /// </summary>
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
 
     public const int MostRetries = 20;
@@ -58,7 +60,9 @@ public sealed class LiveRefresh : IDisposable
         return RequestAsync();
     }
 
-    /// <summary>Asks for a refresh as an update does, for one the page couldn't make use of when it came.</summary>
+    /// <summary>
+    /// Asks for a refresh as an update does, for one the page couldn't make use of when it came.
+    /// </summary>
     public async Task RequestAsync()
     {
         if (Interlocked.Increment(ref _unanswered) > 1) return;
@@ -75,7 +79,9 @@ public sealed class LiveRefresh : IDisposable
         }
     }
 
-    /// <summary>As <see cref="RequestAsync"/>, for a caller that waits for nothing: a failure is logged.</summary>
+    /// <summary>
+    /// Like <see cref="RequestAsync"/>, for a caller that waits for nothing: a failure is logged.
+    /// </summary>
     public void Request() => _feed.Watch(_topics, RequestAsync());
 
     // True while updates came that this refresh may have missed

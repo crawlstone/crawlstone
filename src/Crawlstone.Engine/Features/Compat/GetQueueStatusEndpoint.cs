@@ -10,7 +10,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The open pages of the calling key's jobs, which is what Firecrawl calls a job here.</summary>
+/// <summary>
+/// The open pages of the calling key's jobs, which is what Firecrawl calls a job here.
+/// </summary>
 public static class GetQueueStatusEndpoint
 {
     public const string Route = "/v2/team/queue-status";

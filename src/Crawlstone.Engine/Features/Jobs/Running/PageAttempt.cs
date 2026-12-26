@@ -5,10 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// One scrape of a page within its visit, and whether another one could run its actions a second time. The visit ends
-/// early when only a language model is still to come.
-/// </summary>
+// The visit ends early when only a language model is still to come
 internal sealed class PageAttempt(
     IScraper scraper, NetworkClock clock, ScrapeRequest request, Caller caller, Visit visit,
     CancellationToken stopping)
@@ -56,7 +53,7 @@ internal sealed class PageAttempt(
         }
     }
 
-    /// <summary>Asked once the scrape failed; one that is still under way then may yet begin them.</summary>
+    // Asked once the scrape failed; one that is still under way then may yet begin them
     public async Task<bool> MayHaveActedAsync()
     {
         if (!HasActions) return false;

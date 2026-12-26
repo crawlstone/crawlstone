@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.DataDisplay.Times;
 
 /// <summary>
-/// A moment as people say it ("2 h ago"), with the exact local time on hover; it rereads the clock every minute, so
-/// the wording stays true while it shows.
+/// A moment as people say it ("2 h ago"), with the exact local time on hover.
+/// It rereads the clock every minute, so the wording stays true while it shows.
 /// </summary>
 public partial class RelativeTime : IDisposable
 {
@@ -26,7 +26,9 @@ public partial class RelativeTime : IDisposable
     [CascadingParameter]
     private TimeZoneInfo? Zone { get; set; }
 
-    /// <summary>The moment, in the past or the future.</summary>
+    /// <summary>
+    /// The moment, in the past or the future.
+    /// </summary>
     [Parameter, EditorRequired]
     public DateTimeOffset At { get; set; }
 

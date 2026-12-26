@@ -13,7 +13,9 @@ public static class GetFileEndpoint
 
     private const string Binary = "application/octet-stream";
 
-    // A client that takes longer keeps its copy on the disk no more
+    /// <summary>
+    /// How long a download may take before it is cut off.
+    /// </summary>
     public static readonly TimeSpan LongestDownload = TimeSpan.FromMinutes(10);
 
     // The rest goes to a temporary file

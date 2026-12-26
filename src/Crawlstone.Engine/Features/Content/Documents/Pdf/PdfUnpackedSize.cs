@@ -5,7 +5,9 @@ using UglyToad.PdfPig.Util;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-/// <summary>How much a filter of PdfPig makes of a stream, counted without keeping it until it is enough.</summary>
+/// <summary>
+/// Counts what a PdfPig filter makes of a stream, without keeping it, until that is enough.
+/// </summary>
 public sealed class PdfUnpackedSize(long enough)
 {
     // What a single "z" stands for

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>One source of a search: the providers in their order until one answers, page by page.</summary>
+// One source of a search: the providers in their order until one answers, page by page
 internal sealed class SourceSearch(
     IEnumerable<ISearchProvider> providers, IOptionsMonitor<SearchOptions> options, ProviderCooldowns cooldowns,
     NetworkClock clock, ILogger<SourceSearch> logger)
@@ -16,7 +16,7 @@ internal sealed class SourceSearch(
 
     public bool HasProvider(SearchSource source) => ProvidersOf(source).Count > 0;
 
-    /// <summary>Never fails for a provider's sake; a caller that gave up is the only exception.</summary>
+    // Never fails for a provider's sake; a caller that gave up is the only exception
     public async Task<SourceOutcome> SearchAsync(SearchRequest request, SearchSource source, Deadline deadline)
     {
         var failures = new List<string>();

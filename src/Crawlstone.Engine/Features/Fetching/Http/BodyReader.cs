@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Reads a decompressed body, counting as it goes, so no compressed bomb gets past its limit.</summary>
+// Reads a decompressed body, counting as it goes, so no compressed bomb gets past its limit
 internal sealed class BodyReader(NetworkClock clock)
 {
     public static readonly TimeSpan IdleLimit = TimeSpan.FromSeconds(15);

@@ -3,7 +3,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Elements in document order, listed before anyone changes the page; whoever goes through them stops with the token
+/// <summary>
+/// The elements of a page in document order, listed before anyone changes it; a walk stops with the token.
+/// </summary>
 public sealed class PageElements(IReadOnlyList<IElement> elements, CancellationToken cancellationToken)
     : IReadOnlyList<IElement>
 {

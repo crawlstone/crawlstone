@@ -14,7 +14,10 @@ namespace Crawlstone.Engine.Features.ApiKeys;
 
 public static class ApiKeysRegistration
 {
-    // The keys, the scheme that reads them and the limits; HttpRegistration has the middleware
+    /// <summary>
+    /// Adds the keys, the authentication scheme that reads them and the limits.
+    /// </summary>
+    // HttpRegistration has the middleware
     public static IServiceCollection AddApiKeys(this IServiceCollection services)
     {
         services.AddSingleton<IValidator<LimitsOptions>, LimitsOptionsValidator>();

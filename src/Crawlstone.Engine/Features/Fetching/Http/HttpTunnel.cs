@@ -6,7 +6,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Talks to an HTTP proxy itself, above all to open a tunnel; then the stream is the target's.</summary>
+// Talks to an HTTP proxy itself, above all to open a tunnel; then the stream is the target's
 internal static class HttpTunnel
 {
     private const int LongestAnswer = 16 * 1024;
@@ -32,7 +32,7 @@ internal static class HttpTunnel
         };
     }
 
-    /// <summary>Whether the proxy wants a password, or another one, for a page that no site can answer for.</summary>
+    // Whether the proxy wants a password, or another one, for a page that no site can answer for
     public static async Task<bool> AsksForPasswordAsync(
         Stream proxy, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
@@ -41,7 +41,7 @@ internal static class HttpTunnel
         return status is (int)HttpStatusCode.ProxyAuthenticationRequired;
     }
 
-    /// <summary>What proves to a proxy whose request it is.</summary>
+    // What proves to a proxy whose request it is
     public static AuthenticationHeaderValue LoginOf(NetworkCredential credentials)
     {
         var pair = Encoding.UTF8.GetBytes($"{credentials.UserName}:{credentials.Password}");
@@ -58,7 +58,7 @@ internal static class HttpTunnel
     public static CrawlstoneException BrokenOff(Exception? cause) =>
         Suspect("The proxy took the connection and broke it off", cause);
 
-    /// <summary>For a proxy that broke off, let nothing through for a while and can't be tested.</summary>
+    // For a proxy that broke off, let nothing through for a while and can't be tested
     public static CrawlstoneException Broken(CrawlstoneException suspicion) =>
         Failure(new ProxyFaultException(ProxyFault.Unreachable, suspicion.Error.Message, suspicion));
 

@@ -21,7 +21,7 @@ internal static class PageProblems
             _ => Codes.TryGetValue(errorCode, out var code) ? code.Label : "Couldn't be scraped"
         };
 
-    /// <summary>The words and the sentence that goes with them, or null for a page without a problem.</summary>
+    // The words and the sentence that goes with them, or null for a page without a problem
     public static string? Of(JobPageRow page) =>
         (LabelOf(page.ErrorCode), page.Error is { } raw ? BrowserErrorCodes.Without(raw) : null) switch
         {

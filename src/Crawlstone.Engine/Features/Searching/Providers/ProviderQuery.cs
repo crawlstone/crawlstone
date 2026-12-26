@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>What one call asks a provider for; `Page` counts from 1.</summary>
+// What one call asks a provider for; `Page` counts from 1
 internal sealed record ProviderQuery(
     string Text,
     SearchSource Source,

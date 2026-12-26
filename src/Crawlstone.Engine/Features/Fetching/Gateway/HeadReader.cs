@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>Reads the head of an HTTP/1.1 message and keeps what came after it.</summary>
+// Reads the head of an HTTP/1.1 message and keeps what came after it
 internal sealed class HeadReader(Stream stream)
 {
     private const int LongestHead = 32 * 1024;
@@ -13,13 +13,13 @@ internal sealed class HeadReader(Stream stream)
 
     private int _end;
 
-    /// <summary>What was read behind the last head, which belongs to the body or the tunnel.</summary>
+    // What was read behind the last head, which belongs to the body or the tunnel
     public ReadOnlyMemory<byte> Rest => _buffer.AsMemory(_start, _end - _start);
 
-    /// <summary>Whether the other side closed before a head was whole.</summary>
+    // Whether the other side closed before a head was whole
     public bool HasEnded { get; private set; }
 
-    /// <summary>The next head with its empty line; null when the other side closed or sent one too long.</summary>
+    // The next head with its empty line; null when the other side closed or sent one too long
     public async Task<string?> ReadAsync(CancellationToken cancellationToken)
     {
         MoveToFront();

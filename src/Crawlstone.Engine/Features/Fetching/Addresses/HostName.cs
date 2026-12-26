@@ -2,10 +2,10 @@ using System.Net;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>A host in its one spelling, so `EXAMPLE.com.`, `0x7f.1` and `１２７.0.0.1` can't pass for another.</summary>
+// A host in its one spelling, so `EXAMPLE.com.`, `0x7f.1` and `１２７.0.0.1` can't pass for another
 internal sealed record HostName(string Name, IPAddress? Literal)
 {
-    /// <summary>The host of a URL, a connection or a setting; null when it is none.</summary>
+    // The host of a URL, a connection or a setting; null when it is none
     public static HostName? Parse(string host)
     {
         var bare = host.StartsWith('[') && host.EndsWith(']')

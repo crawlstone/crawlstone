@@ -3,7 +3,9 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Content.Reading;
 
-// Valid JSON that Postgres refuses all the same: an escaped U+0000, and half of a surrogate pair
+/// <summary>
+/// Removes from JSON what Postgres refuses: an escaped U+0000 and half of a surrogate pair.
+/// </summary>
 public static class JsonEscapes
 {
     // `\u0000`

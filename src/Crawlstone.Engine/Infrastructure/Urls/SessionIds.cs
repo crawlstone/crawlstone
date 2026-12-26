@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Infrastructure.Urls;
 
-/// <summary>Takes session ids out of an address: a site that writes a new one into each link never ends.</summary>
+// Takes session ids out of an address: a site that writes a new one into each link never ends
 internal static partial class SessionIds
 {
     public static Uri Without(Uri url)

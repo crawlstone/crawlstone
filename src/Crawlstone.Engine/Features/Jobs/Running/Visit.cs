@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// What a job holds while it asks a site for something, given back at the latest when it is disposed. Until then it
-/// counts as a start of its page. A scrape can give back its part while the one who began the visit disposes it.
-/// </summary>
+// A scrape may give back its part while whoever began the visit disposes it
 internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
 {
     private readonly Lock _leaving = new();
@@ -36,7 +33,7 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
         _isCounted = true;
     }
 
-    /// <summary>The end of the page is saved, which set its starts back.</summary>
+    // The end of the page is saved, which set its starts back
     public void Settle()
     {
         lock (_leaving)
@@ -45,17 +42,17 @@ internal sealed class Visit(Guid pageId, PageStarts starts) : IAsyncDisposable
         }
     }
 
-    /// <summary>Lets the next page have the host, while this one goes on with what it got there.</summary>
+    // Lets the next page have the host, while this one goes on with what it got there
     public void LeaveHost()
     {
         Turn?.Dispose();
         Share?.Dispose();
     }
 
-    /// <summary>The same for one that asked it for nothing after all.</summary>
+    // The same for one that asked it for nothing after all
     public void LeaveHostUnused() => Turn?.ReturnUnused();
 
-    /// <summary>Gives back all that another page needs, as nothing is asked of a site any more.</summary>
+    // Gives back all that another page needs, as nothing is asked of a site any more
     public async Task LeaveSiteAsync()
     {
         await UndoCountAsync();

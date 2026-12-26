@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features;
 
 namespace Crawlstone.Playground.Results;
 
-/// <summary>Collects text up to a length and throws an `OutputTooLongException` before it holds more.</summary>
+// Collects text up to a length and throws an `OutputTooLongException` before it holds more
 internal sealed class BoundedWriter(int maxLength) : StringWriter
 {
     public override void Write(char value)

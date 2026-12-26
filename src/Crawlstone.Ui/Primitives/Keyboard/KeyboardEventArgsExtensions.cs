@@ -6,16 +6,10 @@ internal static class KeyboardEventArgsExtensions
 {
     extension(KeyboardEventArgs args)
     {
-        /// <summary>
-        /// Whether Alt, Ctrl or Meta is held, which makes the key a browser or system shortcut a widget leaves alone,
-        /// as keyboard.js leaves its default; Shift is part of the key typed.
-        /// </summary>
+        // Alt, Ctrl or Meta make a browser or system shortcut a widget leaves alone; Shift is part of the typed key
         public bool IsShortcut => args.AltKey || args.CtrlKey || args.MetaKey;
 
-        /// <summary>
-        /// The key as keyboard.js names it: "ArrowDown" alone, "Alt+ArrowDown" with Alt held, the modifiers Control,
-        /// Alt and Meta in that order.
-        /// </summary>
+        // The key as keyboard.js names it: "ArrowDown", or "Alt+ArrowDown", modifiers in the order Control, Alt, Meta
         public string KeyChord =>
             Modifier(args.CtrlKey, "Control")
             + Modifier(args.AltKey, "Alt")

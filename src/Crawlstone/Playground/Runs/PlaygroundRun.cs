@@ -5,8 +5,8 @@ using Crawlstone.Engine.Infrastructure.Errors;
 namespace Crawlstone.Playground.Runs;
 
 /// <summary>
-/// The last run of one tab: under way, or with its result, its failure or that it was cancelled. It belongs to the
-/// page's circuit, whose `invoke` it uses for what arrives from other threads.
+/// The last run of one tab: under way, or with its result, its failure or that it was cancelled.
+/// It belongs to the page's circuit, whose <c>invoke</c> it uses for what arrives from other threads.
 /// </summary>
 public sealed partial class PlaygroundRun<TResult>(
     Func<Action, Task> invoke, Action changed, TimeProvider time, ILogger logger) : IDisposable
@@ -18,28 +18,49 @@ public sealed partial class PlaygroundRun<TResult>(
 
     private bool _disposed;
 
+    /// <summary>
+    /// What the last run returned, <c>null</c> without a result.
+    /// </summary>
     public TResult? Result { get; private set; }
 
+    /// <summary>
+    /// What the last run failed with, <c>null</c> when it did not fail.
+    /// </summary>
     public Exception? Failure { get; private set; }
 
+    /// <summary>
+    /// Whether <see cref="Cancel"/> ended the last run.
+    /// </summary>
     public bool IsCancelled { get; private set; }
 
+    /// <summary>
+    /// How long the last run that ended took, a cancelled one too.
+    /// <see cref="Clear"/> keeps it.
+    /// </summary>
     public TimeSpan Duration { get; private set; }
 
+    /// <summary>
+    /// Whether a run is under way.
+    /// </summary>
     [MemberNotNullWhen(true, nameof(_current))]
     public bool IsRunning => _current is not null;
 
-    /// <summary>What is being done, as long as that is known.</summary>
+    /// <summary>
+    /// What is being done, <c>null</c> while that is not known.
+    /// </summary>
     public RunStep? Step => _current?.Step;
 
+    /// <summary>
+    /// The time since the run under way started, otherwise <see cref="Duration"/>.
+    /// </summary>
     public TimeSpan Elapsed =>
         _current is { } current
             ? time.GetElapsedTime(current.Start)
             : Duration;
 
     /// <summary>
-    /// Starts the work and returns when it ended or was cancelled, also when the work doesn't listen; while another run
-    /// is under way it does nothing.
+    /// Starts the work and returns when it ended or was cancelled, also when the work doesn't listen.
+    /// While another run is under way it does nothing.
     /// </summary>
     public async Task StartAsync(Func<Action<RunStep>, CancellationToken, Task<TResult>> work)
     {
@@ -66,7 +87,9 @@ public sealed partial class PlaygroundRun<TResult>(
         if (!_disposed) changed();
     }
 
-    /// <summary>Shows the run as cancelled at once; the work behind it may take a moment to stop.</summary>
+    /// <summary>
+    /// Shows the run as cancelled at once; the work behind it may take a moment to stop.
+    /// </summary>
     public void Cancel()
     {
         if (_current is not { } attempt || !End(attempt)) return;
@@ -76,7 +99,9 @@ public sealed partial class PlaygroundRun<TResult>(
         changed();
     }
 
-    /// <summary>Forgets the last run, and gives up one under way: the page shows another request now.</summary>
+    /// <summary>
+    /// Forgets the last run, and gives up one under way: the page shows another request now.
+    /// </summary>
     public void Clear()
     {
         if (_current is { } attempt) Abandon(attempt);

@@ -2,7 +2,7 @@ using System.Diagnostics.Tracing;
 
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
-/// <summary>Hears each warning and error of the OTLP exporter.</summary>
+// Hears each warning and error of the OTLP exporter
 internal sealed class ExporterEvents(Action<EventWrittenEventArgs> tell) : EventListener
 {
     private const string Exporter = "OpenTelemetry-Exporter-OpenTelemetryProtocol";

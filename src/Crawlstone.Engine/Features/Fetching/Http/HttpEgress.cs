@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>A handler of the pool, borrowed until disposed.</summary>
+// A handler of the pool, borrowed until disposed
 internal sealed class HttpEgress(HttpMessageInvoker sender, Action release) : IDisposable
 {
     private int _released;

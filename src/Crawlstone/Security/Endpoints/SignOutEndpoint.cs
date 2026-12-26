@@ -8,7 +8,10 @@ namespace Crawlstone.Security.Endpoints;
 
 public static class SignOutEndpoint
 {
-    // Ends the session here and at the provider; a POST with the antiforgery token, so no other site signs anyone out
+    /// <summary>
+    /// Ends the session here and at the provider.
+    /// </summary>
+    // A POST with the antiforgery token, so no other site signs anyone out
     public static async Task<IResult> PostAsync(
         HttpContext context, IAntiforgery antiforgery, IAuthenticationSchemeProvider schemes)
     {

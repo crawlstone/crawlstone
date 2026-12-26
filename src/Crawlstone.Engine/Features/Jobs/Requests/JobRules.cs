@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-/// <summary>What crawls and batches may ask for alike; the refusal names the field.</summary>
+// What crawls and batches may ask for alike; the refusal names the field
 internal static partial class JobRules
 {
     private static readonly Uri AnyPage = new("https://example.org/");
@@ -19,7 +19,7 @@ internal static partial class JobRules
         Check(options);
     }
 
-    /// <summary>Postgres takes no null character, wherever in the request it stands.</summary>
+    // Postgres takes no null character, wherever in the request it stands
     public static void EnsureStorable(string json)
     {
         if (NullCharacter().IsMatch(json))

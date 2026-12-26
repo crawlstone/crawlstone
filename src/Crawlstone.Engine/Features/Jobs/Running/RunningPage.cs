@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>A page under way here; its token ends with the message's and with a cancel of the job.</summary>
+/// <summary>
+/// A page under way on this instance.
+/// </summary>
 public sealed class RunningPage(RunningPages all, ScrapeJobPage message, CancellationToken cancellationToken)
     : IDisposable
 {
@@ -17,11 +19,16 @@ public sealed class RunningPage(RunningPages all, ScrapeJobPage message, Cancell
 
     public Guid PageId { get; } = message.PageId;
 
+    /// <summary>
+    /// Ends with the message's token and with a cancel of the job.
+    /// </summary>
     public CancellationToken Token => _stopping.Token;
 
     public Task Ended => _ended.Task;
 
-    // The job's cancel, not the message's end
+    /// <summary>
+    /// Whether a cancel of the job stopped the page, not the end of its message.
+    /// </summary>
     public bool IsCancelled { get; private set; }
 
     public void Cancel()

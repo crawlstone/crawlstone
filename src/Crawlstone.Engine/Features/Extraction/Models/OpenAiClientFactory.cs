@@ -5,7 +5,7 @@ using OpenAI;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>Clients for whatever speaks OpenAI's chat completions.</summary>
+// Clients for whatever speaks OpenAI's chat completions
 internal sealed class OpenAiClientFactory(IHttpClientFactory clients) : IChatClientFactory
 {
     public const string ClientName = "Crawlstone.Llm";

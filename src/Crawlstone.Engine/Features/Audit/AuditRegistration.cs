@@ -19,7 +19,9 @@ public static class AuditRegistration
         return services;
     }
 
-    // For a feature above this one: its events, whose changes the audit log tells
+    /// <summary>
+    /// Registers the events of a feature that the audit log tells.
+    /// </summary>
     public static IServiceCollection AddAuditSource<TSource>(this IServiceCollection services)
         where TSource : class, IAuditSource =>
         services.AddSingleton<IAuditSource, TSource>();

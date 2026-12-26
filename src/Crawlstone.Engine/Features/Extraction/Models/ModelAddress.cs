@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>What tells one client from another.</summary>
+// What tells one client from another
 internal sealed record ModelAddress(
     Uri BaseUrl,
     string ApiKey,

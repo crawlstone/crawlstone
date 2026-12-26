@@ -22,7 +22,9 @@
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
-    /// <summary>The set the boxes change.</summary>
+    /// <summary>
+    /// The values of the checked boxes, which the boxes change.
+    /// </summary>
     [Parameter, EditorRequired]
     public ISet<TValue> Chosen { get; set; } = null!;
 

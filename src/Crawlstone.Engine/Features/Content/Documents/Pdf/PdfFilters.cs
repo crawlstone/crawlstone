@@ -4,9 +4,12 @@ using UglyToad.PdfPig.Tokens;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// PdfPig unpacks a stream however long it is, and takes one that fills the memory for an empty page
+/// <summary>
+/// PdfPig's filters with a limit on how much each unpacks.
+/// </summary>
 public sealed class PdfFilters : IFilterProvider
 {
+    // PdfPig unpacks a stream however long it is, and takes one that fills the memory for an empty page
     private const int MaxUnpackedMegabytes = 200;
 
     private const long MaxUnpackedBytes = MaxUnpackedMegabytes * 1024L * 1024;

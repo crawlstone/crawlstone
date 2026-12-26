@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace Crawlstone.ApiKeys.Forms;
 
-/// <summary>What the dialog for a new key asks, the limit as typed.</summary>
+// What the dialog for a new key asks, the limit as typed
 internal sealed class IssueKeyForm
 {
     public string? Name { get; set; }

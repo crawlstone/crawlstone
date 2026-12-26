@@ -3,10 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Starts Chrome with its sandbox. Under `Auto` the first start settles whether the system allows one: when it refuses,
-/// this one and all later ones do without, which the log and the health check tell.
-/// </summary>
+// Under Auto, a sandbox refused before any start had one is off for all later starts; log and health check say so
 internal sealed partial class ChromeStarter(
     IOptions<ChromeOptions> chrome, NetworkClock clock, ILogger<ChromeStarter> logger)
 {
@@ -17,7 +14,7 @@ internal sealed partial class ChromeStarter(
 
     private volatile bool _isAllowed;
 
-    /// <summary>Whether Chrome should have a sandbox and has none.</summary>
+    // Whether Chrome should have a sandbox and has none
     public bool IsRefused => _isRefused;
 
     public async Task<ChromeProcess> StartAsync()

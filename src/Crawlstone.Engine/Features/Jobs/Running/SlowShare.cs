@@ -2,10 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// Bounds the visits to slow hosts to half of the workers. Each keeps its worker through the gaps of its host, where a
-/// page redirects for example, and as many slow hosts as workers would leave none to the other jobs.
-/// </summary>
+// A visit to a slow host keeps its worker through the gaps, so as many slow hosts as workers would starve the rest
 internal sealed class SlowShare : IDisposable
 {
     private readonly Lock _changing = new();
@@ -25,7 +22,7 @@ internal sealed class SlowShare : IDisposable
         _listening = options.OnChange(Apply);
     }
 
-    /// <summary>How many visits have a place.</summary>
+    // How many visits have a place
     public int Held
     {
         get
@@ -37,7 +34,7 @@ internal sealed class SlowShare : IDisposable
         }
     }
 
-    /// <summary>Waits for a place, and holds it until the result is disposed.</summary>
+    // Waits for a place, and holds it until the result is disposed
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

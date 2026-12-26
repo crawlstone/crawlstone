@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Fetches a page with a plain request, as a browser's navigation would ask for it.</summary>
+// Fetches a page with a plain request, as a browser's navigation would ask for it
 internal sealed class HttpRung(
     RedirectFollower redirects, RobotsPolicy robots, HostGate gate, IOptionsMonitor<FetchingOptions> options)
     : IFetchRung

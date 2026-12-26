@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>The body of POST `/v2/scrape`.</summary>
+// The body of POST `/v2/scrape`
 internal sealed record CompatScrapeRequest : CompatScrapeOptions
 {
     public string? Url { get; init; }

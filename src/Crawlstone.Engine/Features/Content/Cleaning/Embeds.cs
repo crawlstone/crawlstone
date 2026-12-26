@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// A video or a known embed stays as a link to it, a drawing as its title
+/// <summary>
+/// Keeps a video or known embed as a link to it, and a drawing as its title.
+/// </summary>
 public sealed class Embeds(PageElements elements)
 {
     private static readonly string[] Hosts =
@@ -21,7 +23,9 @@ public sealed class Embeds(PageElements elements)
         ?? (drawing.GetAttribute("aria-hidden") == "true" ? null : drawing.GetAttribute("aria-label"))
         ?? "";
 
-    /// <summary>The address a frame or a video is a link to, null when it shows nothing to link.</summary>
+    /// <summary>
+    /// The address a frame or a video is a link to, null when it shows nothing to link.
+    /// </summary>
     public string? AddressOf(IElement element) =>
         element.LocalName switch
         {

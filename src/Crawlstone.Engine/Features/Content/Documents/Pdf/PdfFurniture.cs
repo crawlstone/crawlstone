@@ -2,7 +2,9 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Running heads, footers and page numbers: lines that come again at the same height on most pages
+/// <summary>
+/// Removes running heads, footers and page numbers, which recur at the same height on most pages.
+/// </summary>
 public static class PdfFurniture
 {
     private const double MinShare = 0.6;

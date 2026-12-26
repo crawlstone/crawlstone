@@ -4,20 +4,23 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Navigation.BreadcrumbTrails;
 
 /// <summary>
-/// One page of a <see cref="Breadcrumbs"/> trail. It only declares the page and renders nothing itself: the trail
-/// lays out every item in one list, and <see cref="UiComponentBase.Class"/> and further attributes land on the
-/// item's <c>li</c>.
+/// One page of a <see cref="Breadcrumbs"/> trail; it only declares the page and renders nothing itself.
+/// <see cref="UiComponentBase.Class"/> and further attributes land on the item's <c>li</c>.
 /// </summary>
 public class BreadcrumbItem : UiComponentBase
 {
     [CascadingParameter]
     private Breadcrumbs? Owner { get; set; }
 
-    /// <summary>The page's address; the trail's last item, the current page, shows no link.</summary>
+    /// <summary>
+    /// The page's address; the trail's last item, the current page, shows no link.
+    /// </summary>
     [Parameter]
     public string? Href { get; set; }
 
-    /// <summary>The page's name.</summary>
+    /// <summary>
+    /// The page's name.
+    /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment? ChildContent { get; set; }
 

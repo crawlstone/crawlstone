@@ -4,7 +4,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Crawlstone.Engine.Infrastructure.Persistence;
 
-// Puts RedactedMartenLogger in place of Marten's own, through the host's loggers
+/// <summary>
+/// Puts <see cref="RedactedMartenLogger"/> in place of Marten's own.
+/// </summary>
 public sealed class RedactedMartenLogging : IConfigureMarten
 {
     public void Configure(IServiceProvider services, StoreOptions options) =>

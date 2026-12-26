@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Lines put together to running text
+/// <summary>
+/// Puts lines together to running text.
+/// </summary>
 public sealed class PdfParagraph(PdfVocabulary vocabulary)
 {
     private readonly List<(string Text, string? Link)> _words = [];
@@ -29,7 +31,9 @@ public sealed class PdfParagraph(PdfVocabulary vocabulary)
 
     public void AddText(string text) => _words.Add((text, null));
 
-    /// <summary>Writes the words with a space between them, those of one link together, and starts anew.</summary>
+    /// <summary>
+    /// Writes the words with a space between them, those of one link together, and starts anew.
+    /// </summary>
     public void WriteTo(DocumentHtml html)
     {
         for (var index = 0; index < _words.Count;)

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The keywords about the properties of an object.</summary>
+// The keywords about the properties of an object
 internal static class ObjectKeywords
 {
     // Stands in a path for a name that only the model knows

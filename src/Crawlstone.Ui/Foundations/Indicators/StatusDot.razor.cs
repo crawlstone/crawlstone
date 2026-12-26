@@ -8,18 +8,24 @@ namespace Crawlstone.Ui.Foundations.Indicators;
 /// </summary>
 public partial class StatusDot
 {
-    /// <summary>The state's name shown beside the dot.</summary>
+    /// <summary>
+    /// The state's name shown beside the dot.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
     [Parameter]
     public Tone Tone { get; set; } = Tone.Neutral;
 
-    /// <summary>The state's name for screen readers, for a dot that stands without text.</summary>
+    /// <summary>
+    /// The state's name for screen readers, for a dot that stands without text.
+    /// </summary>
     [Parameter]
     public string? Label { get; set; }
 
-    /// <summary>A ring that widens and fades, for a state that is live right now.</summary>
+    /// <summary>
+    /// A ring that widens and fades, for a state that is live right now.
+    /// </summary>
     [Parameter]
     public bool Pulse { get; set; }
 

@@ -5,12 +5,19 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>The keys in Postgres.</summary>
+/// <summary>
+/// The keys in Postgres.
+/// </summary>
 public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeyStorage> logger)
 {
-    // Names compare without case among the keys that are not revoked
+    /// <summary>
+    /// The unique index on the names of keys that are not revoked, compared without case.
+    /// </summary>
     public const string NameIndex = "mt_doc_apikey_uidx_name";
 
+    /// <summary>
+    /// Finds the key whose current or previous secret this is, revoked and expired ones too.
+    /// </summary>
     public async Task<ApiKey?> FindAsync(ApiKeySecret secret, CancellationToken cancellationToken)
     {
         var hash = secret.Hash;
@@ -21,7 +28,9 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
             .FirstOrDefaultAsync(key => key.Hash == hash || key.PreviousHash == hash, cancellationToken);
     }
 
-    /// <summary>Every key with its use, the newest first.</summary>
+    /// <summary>
+    /// Lists every key with its use, the newest first.
+    /// </summary>
     public async Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
@@ -37,7 +46,9 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
         return [.. keys.Select(key => OverviewOf(key, usageOf.GetValueOrDefault(key.Id)))];
     }
 
-    /// <summary>A session whose events and audit entries name `changedBy`.</summary>
+    /// <summary>
+    /// Opens a session whose events and audit entries name <paramref name="changedBy"/>.
+    /// </summary>
     public IDocumentSession OpenChange(string changedBy)
     {
         var session = store.LightweightSession();
@@ -46,7 +57,9 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
         return session;
     }
 
-    /// <summary>The key's stream with the key, which nobody else changes until the session ends.</summary>
+    /// <summary>
+    /// Loads the key's stream with the key, which nobody else changes until the session ends.
+    /// </summary>
     public async Task<IEventStream<ApiKey>> LockAsync(
         IDocumentSession session, Guid id, CancellationToken cancellationToken)
     {
@@ -70,9 +83,9 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
     }
 
     /// <summary>
-    /// Saves a key with a new secret. When a failure comes after the save went through, the key is there with this very
-    /// secret, which nobody else will ever see: then it counts as saved.
+    /// Saves a key with a new secret, and counts it as saved when a failure comes after the save went through.
     /// </summary>
+    // Such a key is there with this very secret, which nobody else will ever see
     public async Task SaveAsync(
         IDocumentSession session, Guid id, ApiKeySecret secret, CancellationToken cancellationToken)
     {

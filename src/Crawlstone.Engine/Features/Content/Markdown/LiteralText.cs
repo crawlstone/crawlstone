@@ -6,7 +6,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Signs that mean nothing where they stand go past the converter, which would escape each, as characters no text holds
+/// <summary>
+/// Hides signs that need no escape from the converter, which would escape each, until <see cref="Restore"/>.
+/// </summary>
 public static class LiteralText
 {
     private const string Signs = "<>_*[]\\&";
@@ -48,7 +50,9 @@ public static class LiteralText
         bool IsInLink(IElement element) => element.LocalName == "a" || inLinks.Contains(element);
     }
 
-    /// <summary>The Markdown with its signs, escaped where they would make a tag, a quote or a link.</summary>
+    /// <summary>
+    /// The Markdown with its signs, escaped where they would make a tag, a quote or a link.
+    /// </summary>
     public static string Restore(string markdown)
     {
         if (markdown.AsSpan().IndexOfAny(AnyMark) < 0) return markdown;

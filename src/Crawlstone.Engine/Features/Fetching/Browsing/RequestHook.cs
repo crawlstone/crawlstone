@@ -6,10 +6,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Stops requests before Chrome sends them: every hop of the page itself, to check that Crawlstone may go there, and
-/// those to the caller's site, to add the caller's headers. Playwright's own way repeats a header on every redirect.
-/// </summary>
+// Checks every hop of the page and adds caller headers on their site: Playwright's own would repeat them on redirects
 internal sealed class RequestHook
 {
     // What Chrome does with the page that is there when the next one is refused
@@ -48,7 +45,7 @@ internal sealed class RequestHook
         _headers = RequestHeaders.ForBrowser(plan.Request.Headers);
     }
 
-    /// <summary>Why the last hop was not allowed, or null.</summary>
+    // Why the last hop was not allowed, or null
     public CrawlstoneException? Failure { get; private set; }
 
     public static async Task<RequestHook> AttachAsync(

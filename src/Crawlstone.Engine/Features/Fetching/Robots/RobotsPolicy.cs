@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>Whether a site lets Crawlstone fetch a page.</summary>
+// Whether a site lets Crawlstone fetch a page
 internal sealed class RobotsPolicy(
     EgressNetwork network,
     RedirectFollower redirects,
@@ -46,10 +46,7 @@ internal sealed class RobotsPolicy(
     // One request per file, however many pages of a site start together
     private readonly ConcurrentDictionary<(string Id, Egress Egress), Lazy<Task<KnownRobots>>> _pending = new();
 
-    /// <summary>
-    /// Allows everything while robots.txt is switched off, without asking for it. Throws what keeps the site itself
-    /// from being reached.
-    /// </summary>
+    // Allows all, unasked, when robots.txt is off; throws what keeps the site itself from being reached
     public async Task<RobotsVerdict> CheckAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
         if (!options.CurrentValue.RespectRobots) return RobotsVerdict.Allowed;
@@ -64,7 +61,7 @@ internal sealed class RobotsPolicy(
         return new RobotsVerdict(denial, robots.File.CrawlDelay);
     }
 
-    /// <summary>The file itself, for the sitemaps it names; one that can't be read names none.</summary>
+    // The file itself, for the sitemaps it names; one that can't be read names none
     public async Task<RobotsFile> ReadAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
         try

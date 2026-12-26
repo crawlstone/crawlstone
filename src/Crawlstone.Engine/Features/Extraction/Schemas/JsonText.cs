@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The parser takes half of a surrogate pair, and only whoever reads that string later fails on it.</summary>
+// The parser takes half of a surrogate pair, and only whoever reads that string later fails on it
 internal static class JsonText
 {
     extension(JsonElement value)

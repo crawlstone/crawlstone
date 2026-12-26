@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The keywords that judge the same value by further schemas.</summary>
+// The keywords that judge the same value by further schemas
 internal static class CombinedKeywords
 {
     public static bool Fit(SchemaCheck check, JsonElement schema, CheckedValue value)

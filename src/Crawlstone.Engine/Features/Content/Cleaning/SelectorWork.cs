@@ -6,11 +6,17 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// What the selectors of one request cost on this page, counted, so the answer doesn't depend on how busy the machine is
+/// <summary>
+/// Counts what the selectors of one request cost on a page, and throws once it is too much.
+/// The cost is counted, so the answer does not depend on how busy the machine is.
+/// </summary>
 public sealed partial class SelectorWork(
     IReadOnlyList<IReadOnlyList<SelectorStep>> chains, IElement root, CancellationToken cancellationToken)
 {
-    // Elements looked at, about two seconds: 14,000 neighbours of one kind with `:nth-of-type()`
+    /// <summary>
+    /// Most elements looked at before the selectors are refused.
+    /// </summary>
+    // About two seconds: 14,000 neighbours of one kind with `:nth-of-type()`
     public const long Max = 200_000_000;
 
     // To try one compound selector on an element, next to a look at one of its neighbours
@@ -39,7 +45,9 @@ public sealed partial class SelectorWork(
 
     private long _taken;
 
-    /// <summary>Counts what an element beside this many others costs; throws once the page costs too much.</summary>
+    /// <summary>
+    /// Counts what an element beside this many others costs; throws once the page costs too much.
+    /// </summary>
     public void Take(IElement element, int neighbours)
     {
         _taken += _perElement;

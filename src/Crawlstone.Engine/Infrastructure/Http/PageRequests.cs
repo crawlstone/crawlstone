@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Http;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-// A browser asking for a page, a GET or HEAD outside the APIs, where the host has pages: see IHostPages
+/// <summary>
+/// Tells a browser asking for a page, a <c>GET</c> or <c>HEAD</c> outside the APIs, from other requests.
+/// </summary>
 public static class PageRequests
 {
     // The native API, the compat facade and the files answer a program, not a browser

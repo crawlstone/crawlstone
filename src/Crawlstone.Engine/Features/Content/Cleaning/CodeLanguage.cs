@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// The many ways a page names the language of a code block; a wrapper of many blocks is read once
+/// <summary>
+/// Finds the language a page names for a code block.
+/// </summary>
 public sealed class CodeLanguage
 {
     private const int Wrappers = 3;

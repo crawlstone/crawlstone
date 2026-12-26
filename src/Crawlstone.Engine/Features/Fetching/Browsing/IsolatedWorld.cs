@@ -4,7 +4,7 @@ namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
 internal static class IsolatedWorld
 {
-    /// <summary>The context of a world beside the page's own in its main frame.</summary>
+    // The context of a world beside the page's own in its main frame
     public static async Task<int> CreateAsync(ICDPSession session, string name)
     {
         var tree = await session.SendAsync("Page.getFrameTree");
@@ -25,7 +25,7 @@ internal static class IsolatedWorld
         return world!.Value.GetProperty("executionContextId").GetInt32();
     }
 
-    /// <summary>Gives every world of the name a function that tells Crawlstone a text, unseen by the page.</summary>
+    // Gives every world of the name a function that tells Crawlstone a text, unseen by the page
     public static Task BindAsync(ICDPSession session, string name, string function) =>
         session.SendAsync("Runtime.addBinding", new Dictionary<string, object>
         {

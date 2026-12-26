@@ -8,7 +8,9 @@ public sealed class LoadedSettings(int revision, IReadOnlyList<StoredSection> se
 
     public IReadOnlyList<StoredSection> Sections { get; } = sections;
 
-    /// <summary>What goes into the configuration, by its keys.</summary>
+    /// <summary>
+    /// The values of the sections in force, by configuration key.
+    /// </summary>
     public IReadOnlyDictionary<string, string?> Published =>
         Sections
             .Where(section => section.IsInForce)

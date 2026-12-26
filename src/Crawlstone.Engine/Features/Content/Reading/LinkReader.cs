@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Reading;
 
-// The links and images of a DOM whose addresses are absolute
+/// <summary>
+/// Reads the links and images of a DOM whose addresses are absolute.
+/// </summary>
 public static class LinkReader
 {
     public const int MaxLinks = 100_000;
@@ -46,7 +48,9 @@ public static class LinkReader
         ];
     }
 
-    /// <summary>Where a crawl can go from here: web pages only, each once, without fragments.</summary>
+    /// <summary>
+    /// Where a crawl can go from here: web pages only, each once, without fragments.
+    /// </summary>
     public static IReadOnlyList<Uri> Discovered(INode root, CancellationToken cancellationToken) =>
     [
         .. root

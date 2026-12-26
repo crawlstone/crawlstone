@@ -14,7 +14,9 @@ public sealed class JobDetail(
     IDocumentStore store, JobReader reader, JobCanceller canceller, JobStarter starter, JobRequests requests,
     IOptionsMonitor<JobsOptions> options, TimeProvider time) : IJobDetail
 {
-    // Of one format, or of all links together, that go over the circuit
+    /// <summary>
+    /// The most characters of one format, or of all links together, that are sent to the browser.
+    /// </summary>
     public const int MostCharacters = 100_000;
 
     internal const int MostLinks = 500;

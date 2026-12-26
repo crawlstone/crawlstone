@@ -6,7 +6,7 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
-/// <summary>Everything that decides which page a request gets; requests with equal queries share a fetch.</summary>
+// Everything that decides which page a request gets; requests with equal queries share a fetch
 internal sealed record PageQuery
 {
     // Older than any page is kept, and short of what a TimeSpan can hold
@@ -37,9 +37,7 @@ internal sealed record PageQuery
 
     public bool ReadsCache => MaxAge > TimeSpan.Zero || MinAge is not null;
 
-    /// <summary>
-    /// Null for a request that brings headers, actions or a certificate nobody checks: its page is its caller's alone.
-    /// </summary>
+    // Null for a request that brings headers, actions or a certificate nobody checks: its page is its caller's alone
     public static PageQuery? Of(ScrapeRequest request, PageCacheOptions options)
     {
         var (browser, transport) = (request.Browser, request.Request);
@@ -64,7 +62,7 @@ internal sealed record PageQuery
         };
     }
 
-    /// <summary>Whether the page is young enough and was fetched at least the way this request asks for.</summary>
+    // Whether the page is young enough and was fetched at least the way this request asks for
     public bool IsSatisfiedBy(CachedPage page, DateTimeOffset now)
     {
         var age = now - page.FetchedAt;

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Asks a SOCKS5 proxy for a connection (RFC 1928, RFC 1929); afterwards the stream is the target's.</summary>
+// Asks a SOCKS5 proxy for a connection (RFC 1928, RFC 1929); afterwards the stream is the target's
 internal static class SocksTunnel
 {
     private const byte Version = 5;

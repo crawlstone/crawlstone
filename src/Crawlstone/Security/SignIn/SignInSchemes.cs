@@ -2,21 +2,33 @@ using Crawlstone.Engine.Infrastructure.Authentication;
 
 namespace Crawlstone.Security.SignIn;
 
-// Those of the dashboard, beside the API's own in AuthenticationSchemes
+/// <summary>
+/// The authentication schemes of the dashboard, beside those of the API.
+/// </summary>
 public static class SignInSchemes
 {
-    // The default: the key on an API path, the sign-in everywhere else, never both
+    /// <summary>
+    /// The default: the key on an API path, the sign-in everywhere else, never both.
+    /// </summary>
     public const string Caller = "Crawlstone.Caller";
 
-    // The session cookie
+    /// <summary>
+    /// The session cookie.
+    /// </summary>
     public const string Session = "Crawlstone.Session";
 
-    // The provider's authorization code flow with PKCE
+    /// <summary>
+    /// The provider's authorization code flow with PKCE.
+    /// </summary>
     public const string IdentityProvider = "Crawlstone.IdentityProvider";
 
-    // The provider for a page, a 401 for every other request
+    /// <summary>
+    /// The provider for a page, a 401 for every other request.
+    /// </summary>
     public const string Challenge = "Crawlstone.Challenge";
 
-    // The fake admin of a Development host without a provider
+    /// <summary>
+    /// The fake admin of a Development host without a provider.
+    /// </summary>
     public const string Development = "Crawlstone.Development";
 }

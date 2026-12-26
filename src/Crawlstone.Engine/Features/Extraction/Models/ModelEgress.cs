@@ -3,10 +3,7 @@ using System.Net.Sockets;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>
-/// The way to a provider: through the host's forward proxy when it is on the internet, directly when it stands in
-/// the private network, which that proxy doesn't reach.
-/// </summary>
+// A provider on the internet is reached through the forward proxy, one in the private network directly
 internal sealed class ModelEgress(IWebProxy proxy) : IWebProxy
 {
     public ICredentials? Credentials

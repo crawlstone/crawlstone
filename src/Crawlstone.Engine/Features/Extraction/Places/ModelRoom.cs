@@ -3,8 +3,8 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Features.Extraction.Places;
 
 /// <summary>
-/// Bounds the pages of jobs that are fetched for a language model before one is free for them, as each stays in memory
-/// until then. A page has its room from before its fetch until it has one of the `ModelPlaces`.
+/// Bounds the pages of jobs that are fetched before a language model is free for them, as each stays in memory.
+/// A page holds its room from before its fetch until it has one of the <see cref="ModelPlaces"/>.
 /// </summary>
 public sealed class ModelRoom : IDisposable
 {
@@ -26,24 +26,33 @@ public sealed class ModelRoom : IDisposable
         _listening = options.OnChange(Apply);
     }
 
-    /// <summary>How many pages have room.</summary>
+    /// <summary>
+    /// How many pages have room.
+    /// </summary>
     public int Held => _pages.Held + _pagesOfSlowHosts.Held;
 
-    /// <summary>Waits for room, and holds it until the result is disposed. Only with nothing in hand.</summary>
+    /// <summary>
+    /// Waits for room, and holds it until the result is disposed.
+    /// Call it with nothing in hand.
+    /// </summary>
     public Task<IDisposable> EnterAsync(CancellationToken cancellationToken) => _pages.EnterAsync(cancellationToken);
 
-    /// <summary>For a page with the turn at a slow host, which must not wait here; null without room.</summary>
+    /// <summary>
+    /// Room for a page that has the turn at a slow host and must not wait here, <c>null</c> when there is none.
+    /// </summary>
     public IDisposable? TryEnterFromSlowHost() => _pagesOfSlowHosts.TryEnter();
 
     /// <summary>
-    /// Waits until `TryEnterFromSlowHost` may have room, and takes none: the turn at the host can be far away.
+    /// Waits until <see cref="TryEnterFromSlowHost"/> may have room, and takes none.
     /// </summary>
     public async Task WaitForSlowHostAsync(CancellationToken cancellationToken)
     {
         using var room = await _pagesOfSlowHosts.EnterAsync(cancellationToken);
     }
 
-    /// <summary>For a page that must not wait, of which there are only ever a few.</summary>
+    /// <summary>
+    /// Room on top of the others, for a page that must not wait; only ever for a few.
+    /// </summary>
     public IDisposable EnterAnyway() => _pages.EnterAnyway();
 
     private void Apply(LlmOptions options)

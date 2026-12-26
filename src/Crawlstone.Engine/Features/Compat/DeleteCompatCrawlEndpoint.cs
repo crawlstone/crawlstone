@@ -8,7 +8,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Cancels a crawl that runs.</summary>
+/// <summary>
+/// Cancels a crawl that runs.
+/// </summary>
 public static class DeleteCompatCrawlEndpoint
 {
     [Authorize(Policies.Api)]

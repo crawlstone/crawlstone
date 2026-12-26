@@ -7,7 +7,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction;
 
-/// <summary>Asks for JSON, checks the answer, and shows the model its mistakes once.</summary>
+// Asks for JSON, checks the answer, and shows the model its mistakes once
 internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery query)
 {
     private const string SchemaName = "page";

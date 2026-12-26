@@ -2,10 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// The time a page has to settle and to fill. One that comes in place of another begins anew, however long the way to
-/// it took.
-/// </summary>
+// Time a page has to settle and fill; a page that replaces it begins anew, however long the way took
 internal sealed class PageTime(PageActivity activity, PagePatience patience, TimeSpan longest, NetworkClock clock)
 {
     // A page that keeps on going to the next one is taken where it is
@@ -27,7 +24,7 @@ internal sealed class PageTime(PageActivity activity, PagePatience patience, Tim
         Restart();
     }
 
-    /// <summary>Begins anew for another page that has come since; false while it is the same one.</summary>
+    // Begins anew for another page that has come since; false while it is the same one
     public bool TryRestart()
     {
         if (activity.Response == _page || _moves == MostMoves) return false;

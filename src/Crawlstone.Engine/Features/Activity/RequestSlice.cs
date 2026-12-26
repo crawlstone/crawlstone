@@ -1,4 +1,8 @@
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>Some requests, the newest first, and where the next ones start; null after the last.</summary>
+/// <summary>
+/// One load of rows from the request log.
+/// </summary>
+/// <param name="Records">The requests, the newest first.</param>
+/// <param name="NextCursor">The cursor for the requests before these, <c>null</c> after the last.</param>
 public sealed record RequestSlice(IReadOnlyList<RequestRecord> Records, string? NextCursor);

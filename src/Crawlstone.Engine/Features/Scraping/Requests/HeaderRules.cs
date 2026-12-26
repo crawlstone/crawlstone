@@ -34,7 +34,7 @@ internal static class HeaderRules
             ? $"The header name that begins with `{quoted}` can hold only ASCII letters, digits and signs such as `-`."
             : "A header needs a name of ASCII letters, digits and signs such as `-`.";
 
-    /// <summary>As much of a name as may be told or stored.</summary>
+    // As much of a name as may be told or stored
     public static string Quoted(string name) => CallerNames.Quoted(name);
 
     // Sites read other characters each in their own way, so what arrives is not what the caller wrote

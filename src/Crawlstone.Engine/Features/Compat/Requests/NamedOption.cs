@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>An entry of a list that mixes `"pdf"` and `{ "type": "pdf" }`.</summary>
+// An entry of a list that mixes `"pdf"` and `{ "type": "pdf" }`
 internal sealed record NamedOption(string Path, string Name, JsonElement Json)
 {
     public static IReadOnlyList<NamedOption> ListOf(string field, IReadOnlyList<JsonElement>? sent) =>

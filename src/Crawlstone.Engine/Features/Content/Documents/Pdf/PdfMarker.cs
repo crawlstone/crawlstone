@@ -3,13 +3,19 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// What a line of a list starts with: a bullet, a number or a letter
+/// <summary>
+/// What a line of a list starts with: a bullet, a number or a letter.
+/// </summary>
+/// <param name="Text">Number or letter as written, empty for a bullet.</param>
+/// <param name="Number">Value of a numbered item, else <c>null</c>.</param>
 public sealed partial record PdfMarker(string Text, int? Number)
 {
     // The last ones are those of Symbol and Wingdings, in a font whose name does not tell
     private const string Bullets = "•‣◦▪▫●○■□➢➤✓✔❖❑❒◆–—-*·∙\uf0b7\uf0a7\uf0d8\uf0fc\uf076";
 
-    /// <summary>The marker of a line, or null when it is no item.</summary>
+    /// <summary>
+    /// The marker of a line, or null when it is no item.
+    /// </summary>
     public static PdfMarker? Of(PdfLine line)
     {
         if (line.Words.Count < 2) return null;
@@ -23,6 +29,9 @@ public sealed partial record PdfMarker(string Text, int? Number)
             : null;
     }
 
+    /// <summary>
+    /// Whether the marker is a bullet.
+    /// </summary>
     public bool IsBullet => Text.Length == 0;
 
     // Word writes the bullet of its second level as an `o` of Courier

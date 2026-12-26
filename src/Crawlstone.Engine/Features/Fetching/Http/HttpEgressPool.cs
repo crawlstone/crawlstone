@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>One handler per way out, kept while used and closed after ten idle minutes.</summary>
+// One handler per way out, kept while used and closed after ten idle minutes
 internal sealed class HttpEgressPool : IDisposable
 {
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(10);
@@ -47,7 +47,7 @@ internal sealed class HttpEgressPool : IDisposable
         }
     }
 
-    /// <summary>A way out, which takes a new connection for each request when it `isSingleUse`.</summary>
+    // A way out, which takes a new connection for each request when it `isSingleUse`
     public HttpEgress Rent(Egress egress, bool skipTls, bool isSingleUse = false)
     {
         var timeout = TimeSpan.FromSeconds(_options.CurrentValue.ConnectTimeoutSeconds);

@@ -4,10 +4,10 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>Turns a stored proxy into what a connection needs.</summary>
+// Turns a stored proxy into what a connection needs
 internal sealed class ProxyConnections(ProxySecrets secrets, IOptionsMonitor<ProxiesOptions> options)
 {
-    /// <summary>The proxy with its password in clear, for as long as one page needs it.</summary>
+    // The proxy with its password in clear, for as long as one page needs it
     public EgressProxy To(ProxyEndpoint proxy)
     {
         var address = new UriBuilder(proxy.Scheme.ToString().ToLowerInvariant(), proxy.Host, proxy.Port).Uri;

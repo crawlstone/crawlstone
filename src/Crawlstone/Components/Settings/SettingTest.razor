@@ -34,11 +34,15 @@
     [Parameter, EditorRequired]
     public ISettingsTest Test { get; set; } = null!;
 
-    /// <summary>Changes with every setting the test may use: a result holds for those it was found with.</summary>
+    /// <summary>
+    /// A number that changes with every setting the test may use, so an older result no longer counts.
+    /// </summary>
     [Parameter, EditorRequired]
     public int Revision { get; set; }
 
-    /// <summary>While something typed in the section is not saved, since only saved settings are tried.</summary>
+    /// <summary>
+    /// Whether something typed in the section is not saved, since only saved settings are tried.
+    /// </summary>
     [Parameter]
     public bool HasUnsaved { get; set; }
 

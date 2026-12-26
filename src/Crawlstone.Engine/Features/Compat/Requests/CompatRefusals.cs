@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>Refusals of a `/v2` request, which name a field as the caller sent it.</summary>
+// Refusals of a `/v2` request, which name a field as the caller sent it
 internal static class CompatRefusals
 {
     // The scraper's names of the fields that can break one of its rules
@@ -46,10 +46,10 @@ internal static class CompatRefusals
         return new CrawlstoneException(error, inner);
     }
 
-    /// <summary>What the caller calls a field of the scraper.</summary>
+    // What the caller calls a field of the scraper
     public static string NameOf(string field) => Names.GetValueOrDefault(field, field);
 
-    /// <summary>A refusal of the scraper in the caller's own words.</summary>
+    // A refusal of the scraper in the caller's own words
     public static CrawlstoneException Translate(CrawlstoneException refusal)
     {
         var error = refusal.Error;
@@ -66,7 +66,7 @@ internal static class CompatRefusals
         return new CrawlstoneException(translated, refusal);
     }
 
-    /// <summary>Runs a step whose refusals name Crawlstone's fields.</summary>
+    // Runs a step whose refusals name Crawlstone's fields
     public static async Task<T> Translated<T>(Func<Task<T>> step)
     {
         try
@@ -79,7 +79,7 @@ internal static class CompatRefusals
         }
     }
 
-    /// <summary>Runs a step whose refusals name fields as if they were at the top of the request.</summary>
+    // Runs a step whose refusals name fields as if they were at the top of the request
     public static async Task<T> Within<T>(string parent, Func<Task<T>> step)
     {
         try
@@ -96,7 +96,7 @@ internal static class CompatRefusals
         }
     }
 
-    /// <summary>A name the caller sent, short enough to send back and without a secret behind it.</summary>
+    // A name the caller sent, short enough to send back and without a secret behind it
     public static string Quote(string name) => $"`{SentNames.Of(name)}`";
 
     private static string Translate(string message) =>

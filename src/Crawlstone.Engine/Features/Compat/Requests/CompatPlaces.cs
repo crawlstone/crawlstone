@@ -2,10 +2,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// The country of a `location` such as `Vienna,Austria` or `Wien, Österreich`: most of Crawlstone's providers take a
-/// country and no place.
-/// </summary>
+// Takes the country of a <c>location</c> such as <c>Vienna,Austria</c>: most providers take no place
 internal static class CompatPlaces
 {
     private static readonly Lazy<Dictionary<string, string>> Countries = new(NamesOfCountries);

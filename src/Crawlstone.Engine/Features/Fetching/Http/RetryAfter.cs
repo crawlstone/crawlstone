@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Reads how long a site asks to be left alone, as seconds or as a date.</summary>
+// Reads how long a site asks to be left alone, as seconds or as a date
 internal sealed class RetryAfter(NetworkClock clock)
 {
     private const string Header = "Retry-After";

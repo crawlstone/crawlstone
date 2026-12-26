@@ -2,14 +2,14 @@ using Crawlstone.Engine.Features;
 
 namespace Crawlstone.Playground.Results;
 
-/// <summary>How much of a long text a page shows, so that it holds up neither the circuit nor the browser.</summary>
+// How much of a long text a page shows, so that it holds up neither the circuit nor the browser
 internal static class ShownText
 {
     public const int MaxLength = 200_000;
 
     public static bool IsCut(string text) => text.Length > MaxLength;
 
-    /// <summary>The first part, up to the end of a line where there is one near.</summary>
+    // The first part, up to the end of a line where there is one near
     public static string Of(string text)
     {
         if (!IsCut(text)) return text;

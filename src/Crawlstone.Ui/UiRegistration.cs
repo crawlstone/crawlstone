@@ -7,8 +7,7 @@ namespace Crawlstone.Ui;
 public static class UiRegistration
 {
     /// <summary>
-    /// Registers what the UI components inject: the toast service, one per circuit, and the system clock where the
-    /// host registered no <see cref="TimeProvider"/> of its own.
+    /// Registers what the UI components inject: the toast service and, unless the host has one, the system clock.
     /// </summary>
     public static IServiceCollection AddUi(this IServiceCollection services)
     {

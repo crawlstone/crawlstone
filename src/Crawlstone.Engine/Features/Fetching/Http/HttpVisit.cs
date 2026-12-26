@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>One GET, or a chain of them once followed.</summary>
+// One GET, or a chain of them once followed
 internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 {
     // The caller's own, sent over the browser's
@@ -12,13 +12,13 @@ internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 
     public FetchPurpose Purpose { get; init; }
 
-    /// <summary>The proxy that takes the request itself, whose answers look like those of the site.</summary>
+    // The proxy that takes the request itself, whose answers look like those of the site
     public EgressProxy? Carrier =>
         Egress.Proxy is { } proxy && proxy.Carries(Url)
             ? proxy
             : null;
 
-    /// <summary>The same visit at the target of a redirect; the caller's own headers stay with their origin.</summary>
+    // The same visit at the target of a redirect; the caller's own headers stay with their origin
     public HttpVisit RedirectedTo(Uri target) =>
         this with
         {

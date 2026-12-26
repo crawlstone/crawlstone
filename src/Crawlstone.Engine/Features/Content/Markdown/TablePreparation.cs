@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Every data table gets one header row and full rows; a table used for layout is unwrapped
+/// <summary>
+/// Gives every data table one header row and full rows, and unwraps layout tables.
+/// </summary>
 public static class TablePreparation
 {
     private const string Blocks = "p,div,h1,h2,h3,h4,h5,h6,ul,ol,table,pre";

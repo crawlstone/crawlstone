@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Puts words that stand on one baseline and close together on a line
+/// <summary>
+/// Puts words that stand on one baseline and close together on a line.
+/// </summary>
 public static class PdfLines
 {
     // A raised or lowered character is this far from its line, in sizes of the larger font
@@ -29,7 +31,9 @@ public static class PdfLines
         return [.. ordered.SelectMany((row, index) => Split(row, word => starts.Contains((index, word))))];
     }
 
-    /// <summary>The lines of one baseline put together, such as the cells of a table without rules.</summary>
+    /// <summary>
+    /// The lines of one baseline put together, such as the cells of a table without rules.
+    /// </summary>
     public static IReadOnlyList<PdfLine> Joined(IEnumerable<PdfLine> lines)
     {
         var rows = new List<List<PdfWord>>();

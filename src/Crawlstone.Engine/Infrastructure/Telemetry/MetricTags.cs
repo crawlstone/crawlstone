@@ -4,8 +4,8 @@ using OpenTelemetry.Metrics;
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
 /// <summary>
-/// The tags of meters that would name each host Crawlstone asks: a secret of its callers, and a series per site. What
-/// is not listed is left out.
+/// Limits meter tags to those that name no host Crawlstone asks.
+/// A host would be a secret of the caller and a series per site.
 /// </summary>
 public static class MetricTags
 {

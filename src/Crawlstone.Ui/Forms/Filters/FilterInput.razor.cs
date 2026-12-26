@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Forms.Filters;
 
 /// <summary>
-/// The search field of a list filtered by what its URL or query holds. It hands the text on once the typing pauses or
-/// the field is left, so whatever is pressed next comes after it. A value coming back to it never overwrites newer
-/// typing, nor does a clear pressed before it; any other new value, as a link sets it, shows.
+/// The search field of a list filtered by what its URL or query holds.
+/// It hands the text on once typing pauses or the field is left, so what is pressed next comes after it.
+/// The field's own text coming back as <see cref="Value"/> never overwrites newer typing.
 /// Further attributes land on the input.
 /// </summary>
 public partial class FilterInput
@@ -27,7 +27,9 @@ public partial class FilterInput
     [Inject]
     private TimeProvider Time { get; set; } = null!;
 
-    /// <summary>What the list is filtered by; null and empty are the same.</summary>
+    /// <summary>
+    /// What the list is filtered by; null and empty are the same.
+    /// </summary>
     [Parameter]
     public string? Value { get; set; }
 
@@ -35,8 +37,7 @@ public partial class FilterInput
     public EventCallback<string?> ValueChanged { get; set; }
 
     /// <summary>
-    /// Filters by the text in place of <see cref="ValueChanged"/>, and says false when that was given up: the field
-    /// then shows its value again.
+    /// Filters instead of <see cref="ValueChanged"/>; false means dropped, and the field shows its value again.
     /// </summary>
     [Parameter]
     public Func<string?, Task<bool>>? Filter { get; set; }

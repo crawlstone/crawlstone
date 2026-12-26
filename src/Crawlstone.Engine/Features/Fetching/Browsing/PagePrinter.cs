@@ -4,9 +4,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Prints a page as a PDF and reads it piece by piece: Playwright hands out a PDF as a whole, however large it is.
-/// </summary>
+// Prints a page as a PDF and reads it piece by piece: Playwright hands out a PDF as a whole, however large it is
 internal sealed class PagePrinter(PageScripts scripts, ICDPSession session)
 {
     private const int PieceBytes = 256 * 1024;
@@ -14,7 +12,7 @@ internal sealed class PagePrinter(PageScripts scripts, ICDPSession session)
     // A page that keeps on leaving is not to be printed
     private const int Attempts = 5;
 
-    /// <summary>The PDF, or null when it has more bytes than allowed; what is left then never leaves Chrome.</summary>
+    // The PDF, or null when it has more bytes than allowed; what is left then never leaves Chrome
     public async Task<byte[]?> PrintAsync(PdfAction pdf, long mostBytes)
     {
         var stream = await StartOnPageAsync(pdf);

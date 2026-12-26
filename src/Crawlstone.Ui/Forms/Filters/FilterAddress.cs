@@ -6,10 +6,8 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Forms.Filters;
 
 /// <summary>
-/// The filters a page holds in the query of its address. <see cref="NavigationManager.Uri"/> tells of a change only
-/// once the browser answered it, so the next change builds on the address asked for last, and filters just cleared
-/// don't come back. The browser makes a change only while it still shows the address the change was made for, so
-/// nobody who has pressed a link is led back. A page makes one for itself and disposes it.
+/// The filters a page holds in the query of its address; each page makes its own and disposes it.
+/// A change is dropped when somebody has gone to another page meanwhile, so nobody is led back.
 /// </summary>
 public sealed class FilterAddress : IAsyncDisposable
 {
@@ -28,7 +26,7 @@ public sealed class FilterAddress : IAsyncDisposable
 
     private JsModule _browser;
 
-    // Asked for and not answered by the browser yet, oldest first
+    // Uri changes only once the browser answers, so each change builds on the last asked address; oldest first
     private readonly List<string> _asked = [];
 
     // Where the browser was last heard to be, from which what is asked for goes on
@@ -45,7 +43,9 @@ public sealed class FilterAddress : IAsyncDisposable
         _navigation.LocationChanged += Follow;
     }
 
-    /// <summary>Where the page is once the browser has heard of everything asked for.</summary>
+    /// <summary>
+    /// The address the page will be at once the browser has made every change asked for.
+    /// </summary>
     public string Latest =>
         _asked is [.., var last] && !HasLeft
             ? last
@@ -55,8 +55,8 @@ public sealed class FilterAddress : IAsyncDisposable
     private bool HasLeft => _navigation.Uri != _standing && !_asked.Contains(_navigation.Uri);
 
     /// <summary>
-    /// Filters by this value; an empty one takes the filter away. False when it was given up, as when somebody has
-    /// gone on.
+    /// Filters by this value, and an empty one takes the filter away.
+    /// False when the change was dropped, as when somebody has gone to another page.
     /// </summary>
     public Task<bool> SetAsync(string name, string? value) =>
         ChangeAsync(new Dictionary<string, object?>
@@ -68,8 +68,8 @@ public sealed class FilterAddress : IAsyncDisposable
         ChangeAsync(names.ToDictionary(name => name, object? (_) => null));
 
     /// <summary>
-    /// Goes to an address the page made itself, another page's too, as a step of its own unless it replaces this one.
-    /// False when somebody has gone on.
+    /// Goes to an address the page built, as a new history step unless <paramref name="replaces"/> is true.
+    /// False when somebody has gone to another page meanwhile.
     /// </summary>
     public async Task<bool> GoToAsync(string address, bool replaces = false)
     {

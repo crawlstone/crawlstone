@@ -9,10 +9,10 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Overlays.Comboboxes;
 
 /// <summary>
-/// A text field that suggests items as one types, the APG editable combobox with list autocomplete: typing, ArrowDown
-/// or the chevron open the list, the arrows move through it with wrap, Enter chooses, Escape closes it and a second
-/// Escape clears the field. Focus stays in the field, which points at the active option. Inside a FormField it takes
-/// the field's id, label, description and state. Further attributes land on the input, the class on its wrapper.
+/// A text field that suggests items as one types, as the APG editable combobox with list autocomplete.
+/// Focus stays in the field, which points at the active option.
+/// Inside a FormField it takes the field's id, label, description and state.
+/// Further attributes land on the input, the class on its wrapper.
 /// </summary>
 public partial class Combobox<TItem> : IAsyncDisposable
 {
@@ -48,36 +48,48 @@ public partial class Combobox<TItem> : IAsyncDisposable
     [Parameter, EditorRequired]
     public IReadOnlyList<TItem> Items { get; set; } = [];
 
-    /// <summary>The text an item shows and is found by; its <c>ToString()</c> by default.</summary>
+    /// <summary>
+    /// The text an item shows and is found by; its <c>ToString()</c> by default.
+    /// </summary>
     [Parameter]
     public Func<TItem, string> ItemText { get; set; } = item => item?.ToString() ?? "";
 
-    /// <summary>Whether an item matches the typed text; by default its text contains it, ignoring case.</summary>
+    /// <summary>
+    /// Whether an item matches the typed text; by default its text contains it, ignoring case.
+    /// </summary>
     [Parameter]
     public Func<TItem, string, bool>? Filter { get; set; }
 
-    /// <summary>An example of what to type, never a replacement for a label.</summary>
+    /// <summary>
+    /// An example of what to type, never a replacement for a label.
+    /// </summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
-    /// <summary>The name of the field and its list outside a FormField; inside one its label names both.</summary>
+    /// <summary>
+    /// The name of the field and its list outside a FormField; inside one its label names both.
+    /// </summary>
     [Parameter]
     public string? Label { get; set; }
 
-    /// <summary>Whether the list shows: typing, arrows and the chevron open it, Escape and leaving shut it.</summary>
+    /// <summary>
+    /// Whether the list shows: typing, arrows and the chevron open it, Escape and leaving shut it.
+    /// </summary>
     [Parameter]
     public bool Open { get; set; }
 
     [Parameter]
     public EventCallback<bool> OpenChanged { get; set; }
 
-    /// <summary>Raised once the browser shows the list, whether typing, a key, the chevron or code opened it.</summary>
+    /// <summary>
+    /// Raised once the browser shows the list, whether typing, a key, the chevron or code opened it.
+    /// </summary>
     [Parameter]
     public EventCallback OnOpened { get; set; }
 
     /// <summary>
-    /// The text typed since an item was last chosen, which filters the list; null while the field shows the chosen
-    /// item. Bound, it lets a page search elsewhere as one types.
+    /// The typed text that filters the list, <c>null</c> while the field shows the chosen item.
+    /// Bound, it lets a page search elsewhere as one types.
     /// </summary>
     [Parameter]
     public string? InputValue { get; set; }

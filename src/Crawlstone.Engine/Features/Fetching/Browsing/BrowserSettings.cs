@@ -1,30 +1,49 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
+/// <summary>
+/// How Crawlstone renders pages in Chrome.
+/// </summary>
 public sealed class BrowserSettings
 {
     public const string Section = "Crawlstone:Browser";
 
-    // Loads pages that need their scripts, a wait or a screenshot in Chrome
+    /// <summary>
+    /// Whether pages that need scripts, a wait or a screenshot are loaded in Chrome.
+    /// </summary>
     public bool Enabled { get; set; } = true;
 
-    // How many pages Chrome has open at the same time, each some 100 to 300 MB of memory
+    /// <summary>
+    /// How many pages Chrome has open at the same time, each some 100 to 300 MB of memory.
+    /// </summary>
     public int MaxPages { get; set; } = 4;
 
-    // How many pages one Chrome loads before a fresh one takes over
+    /// <summary>
+    /// How many pages one Chrome loads before a fresh one takes over.
+    /// </summary>
     public int RecycleAfterPages { get; set; } = 100;
 
-    // How long a page must load nothing new to count as complete, in ms
+    /// <summary>
+    /// How long a page must load nothing new to count as complete, in milliseconds.
+    /// </summary>
     public int SettleMs { get; set; } = 500;
 
-    // When a page that never rests is taken as it is, in ms
+    /// <summary>
+    /// After how many milliseconds a page that never rests is taken as it is.
+    /// </summary>
     public int MaxSettleMs { get; set; } = 5_000;
 
-    // How long one action of a request may take before the request fails, in s
+    /// <summary>
+    /// How long one action of a request may take before the request fails, in seconds; a timed wait has its own on top.
+    /// </summary>
     public int ActionTimeoutSeconds { get; set; } = 30;
 
-    // Leaves out video and sound, and images and fonts too when no picture is asked for
+    /// <summary>
+    /// Whether video and sound are left out, and images and fonts too when no picture is asked for.
+    /// </summary>
     public bool BlockMedia { get; set; } = true;
 
-    // Leaves out known hosts of ads, tracking and consent banners, unless a request wants them
+    /// <summary>
+    /// Whether known hosts of ads, tracking and consent banners are left out, unless a request wants them.
+    /// </summary>
     public bool BlockAds { get; set; } = true;
 }

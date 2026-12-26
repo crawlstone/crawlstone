@@ -4,9 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Infrastructure.Json;
 
+// The place of `type` is free, since Postgres reorders the keys of jsonb
 /// <summary>
-/// Reads and writes one of several records, told apart by a `type` member that may stand anywhere in the object,
-/// since Postgres reorders the keys of jsonb.
+/// Reads and writes one of several records, told apart by a <c>type</c> member.
+/// The member may stand anywhere in the object.
 /// </summary>
 public abstract class TaggedConverter<TBase>(IReadOnlyDictionary<string, Type> types)
     : JsonConverter<TBase>, ITaggedConverter

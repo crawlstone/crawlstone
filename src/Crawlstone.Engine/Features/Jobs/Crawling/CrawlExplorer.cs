@@ -12,14 +12,14 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>Finds out where a crawl goes on from a page. It changes nothing: the finisher adds what it found.</summary>
+// Changes nothing: the finisher adds what it found
 internal sealed class CrawlExplorer(
     JobRequests requests, SitemapReader sitemaps, CrawlPatterns patterns, Visits visits,
     IOptionsMonitor<JobsOptions> options, NetworkClock clock, ShutdownSignal shutdown)
 {
     private const string SlowPatterns = "The path patterns take too long to match.";
 
-    /// <summary>The outcome with its findings; a page that is none of the crawl after all is left out.</summary>
+    // The outcome with its findings; a page that is none of the crawl after all is left out
     public async Task<PageOutcome> ExploreAsync(
         PageWork work, PageOutcome outcome, CancellationToken cancellationToken)
     {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>The headers of a navigation in the order Chrome sends them, the caller's own over them.</summary>
+// The headers of a navigation in the order Chrome sends them, the caller's own over them
 internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
 {
     private const string UserAgent = "User-Agent";
@@ -36,23 +36,20 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             ],
             StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>What of the caller's headers another origin than the one they were meant for may see.</summary>
+    // What of the caller's headers another origin than the one they were meant for may see
     public static IReadOnlyDictionary<string, string> ForStrangers(IReadOnlyDictionary<string, string> headers) =>
         headers
             .Where(header => Harmless.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// What of the caller's headers a hook adds to Chrome's requests. Chrome sends cookies from its own jar, and the
-    /// user agent and the languages with every request of the page.
-    /// </summary>
+    // Without what Chrome sends itself: cookies from its jar, user agent and languages with every request
     public static IReadOnlyDictionary<string, string> ForBrowser(IReadOnlyDictionary<string, string> headers) =>
         headers
             .Where(IsSendable)
             .Where(header => !OfBrowser.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The caller's headers for a file a page led to, with the cookies the page had for it.</summary>
+    // The caller's headers for a file a page led to, with the cookies the page had for it
     public static IReadOnlyDictionary<string, string> ForDownload(FetchRequest request, Uri file, string? cookies)
     {
         var kept = Origins.KeepsHeaders(request.Url, file)
@@ -67,7 +64,7 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
         return headers;
     }
 
-    /// <summary>The caller's user agent or that of the settings; null for Crawlstone's own.</summary>
+    // The caller's user agent or that of the settings; null for Crawlstone's own
     public string? UserAgentOf(IReadOnlyDictionary<string, string> headers)
     {
         var chosen = ValueOf(headers, UserAgent) ?? options.CurrentValue.UserAgent;
@@ -77,7 +74,7 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             : null;
     }
 
-    /// <summary>The caller's languages, by header or by list, or those of the settings.</summary>
+    // The caller's languages, by header or by list, or those of the settings
     public string LanguagesOf(IReadOnlyDictionary<string, string> headers, IReadOnlyList<string> languages) =>
         ValueOf(headers, AcceptLanguage) ?? LanguagesOf(languages);
 

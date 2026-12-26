@@ -6,7 +6,9 @@ namespace Crawlstone.Components.ApiKeys;
 
 public partial class KeyDialogBase
 {
-    // Runs one change at a time and tells the page about it
+    /// <summary>
+    /// Runs one change at a time and tells the page about it.
+    /// </summary>
     protected Task RunAsync(Func<Task> change)
     {
         if (!CanChange) return Task.CompletedTask;
@@ -19,7 +21,9 @@ public partial class KeyDialogBase
         }));
     }
 
-    // Makes the one key of this dialog and shows it before the page hears of it
+    /// <summary>
+    /// Makes the one key of this dialog and shows it before the page hears of it.
+    /// </summary>
     protected async Task MakeKeyAsync(Func<Task<IssuedApiKey>> make)
     {
         if (!CanChange) return;

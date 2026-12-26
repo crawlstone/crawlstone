@@ -3,7 +3,10 @@ using System.Threading.RateLimiting;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>The limiter's answer: go on, or come back after `wait`. It holds nothing, so nothing can leak.</summary>
+/// <summary>
+/// The limiter's answer: go on, or come back after <c>wait</c>.
+/// </summary>
+// It holds nothing, so nothing can leak
 public sealed class RequestLease(TimeSpan wait) : RateLimitLease
 {
     public static readonly RequestLease Granted = new(TimeSpan.Zero);

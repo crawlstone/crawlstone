@@ -4,19 +4,33 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>What became of a page: its result, or why there is none.</summary>
+/// <summary>
+/// What became of a page: its result, or why there is none.
+/// </summary>
+/// <param name="Result">What was scraped, <c>null</c> when there is none; a duplicate left out keeps it.</param>
+/// <param name="Error">Why the page failed, <c>null</c> when it was scraped or is left out.</param>
+/// <param name="Duration">How long the scrape took.</param>
 public sealed record PageOutcome(ScrapeResult? Result, CrawlstoneError? Error, TimeSpan Duration)
 {
-    // Set for a page that is none of the crawl after all, which then has neither a result nor an error
+    /// <summary>
+    /// Why the page is left out of its crawl, <c>null</c> when it is part of it.
+    /// </summary>
     public PageOmission? Omission { get; init; }
 
-    // Of a crawl only
+    /// <summary>
+    /// What the page brought its crawl, <c>null</c> for a batch and for a page that ended without being explored.
+    /// </summary>
     public CrawlFindings? Findings { get; init; }
 
-    // Its cause is in the log
+    /// <summary>
+    /// The outcome of a page Crawlstone failed on; the cause is in the log.
+    /// </summary>
     public static PageOutcome Unexpected { get; } =
         new(null, new CrawlstoneError(ErrorCode.Internal, "Crawlstone failed on this page."), TimeSpan.Zero);
 
+    /// <summary>
+    /// The outcome of a page Crawlstone repeatedly ended on.
+    /// </summary>
     public static PageOutcome EndsCrawlstone { get; } =
         new(
             null,
@@ -24,6 +38,9 @@ public sealed record PageOutcome(ScrapeResult? Result, CrawlstoneError? Error, T
                 ErrorCode.Internal, $"Crawlstone ended {PageStarts.Most} times while it worked on this page."),
             TimeSpan.Zero);
 
+    /// <summary>
+    /// The outcome of a page whose actions may have run before Crawlstone ended.
+    /// </summary>
     public static PageOutcome MayHaveActed { get; } =
         new(
             null,
@@ -32,13 +49,19 @@ public sealed record PageOutcome(ScrapeResult? Result, CrawlstoneError? Error, T
                 "Crawlstone ended while it worked on this page. Its actions may have run, so they are not run again."),
             TimeSpan.Zero);
 
-    // Its actions may have run, and a form they sent must not be sent twice
+    /// <summary>
+    /// Whether the page must not be tried again, since its actions may have run.
+    /// </summary>
     public bool IsLast { get; init; }
 
-    // No action began and the page's mark is gone. One it has all the same is another instance's, which finishes it
+    /// <summary>
+    /// Whether no action began and the mark was removed; a mark found anyway is another instance's.
+    /// </summary>
     public bool IsReleased { get; init; }
 
-    // The ladder has tried its rungs, but the site may be back once the rest of the job is done
+    /// <summary>
+    /// Whether the error may be gone later, so that the page is tried again within the job.
+    /// </summary>
     public bool IsWorthAnotherTry =>
         !IsLast && Error?.Code is (ErrorCode.ConnectionFailed or ErrorCode.Timeout);
 }

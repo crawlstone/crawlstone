@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
-/// <summary>The options of a map as the request log keeps them; the address is a field of the record.</summary>
+// The options of a map as the request log keeps them; the address is a field of the record
 internal static class LoggedMap
 {
     public static string Of(MapRequest request)

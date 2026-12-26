@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Extraction.Prompts;
 
-/// <summary>As much of a page as fits, cut between two blocks where there is one near the limit.</summary>
+// As much of a page as fits, cut between two blocks where there is one near the limit
 internal sealed record PageExcerpt(string Text, bool IsCut)
 {
     // A cut further up would throw too much away

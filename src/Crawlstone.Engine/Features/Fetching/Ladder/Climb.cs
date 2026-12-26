@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>One fetch on its way up: what was tried, what came of it and what is asked for next.</summary>
+// One fetch on its way up: what was tried, what came of it and what is asked for next
 internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline deadline)
 {
     private const string Refused = "The site refused automated access.";
@@ -38,7 +38,7 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private FetchRequest? _next;
 
-    /// <summary>The page to ask for; another address once the first one led to a file.</summary>
+    // The page to ask for; another address once the first one led to a file
     public FetchRequest Request => _next ?? original;
 
     public Uri OriginalUrl => original.Url;
@@ -53,13 +53,13 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     public IReadOnlyList<EgressProxy> TriedProxies => _triedProxies;
 
-    /// <summary>The proxy the next proxied attempt takes, the same one until it did not help.</summary>
+    // The proxy the next proxied attempt takes, the same one until it did not help
     public EgressProxy? Proxy { get; set; }
 
-    /// <summary>The proxies a site turned away, and which no later attempt got through.</summary>
+    // The proxies a site turned away, and which no later attempt got through
     public IReadOnlyList<(EgressProxy Proxy, Uri Url)> RefusedProxies => _refusedProxies;
 
-    /// <summary>Whether that proxy can still help this page.</summary>
+    // Whether that proxy can still help this page
     public bool HasProxy => Proxy is not null && !_triedProxies.Contains(Proxy);
 
     public Egress EgressOf(FetchRung rung) =>
@@ -109,12 +109,12 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
             _ => false
         };
 
-    /// <summary>Keeps this page from the proxy of the last attempt.</summary>
+    // Keeps this page from the proxy of the last attempt
     public void SkipProxy() => _triedProxies.Add(Proxy!);
 
     public void ContinueWith(FetchRequest next) => _next = next;
 
-    /// <summary>The best page there is, or the last failure as a `FetchException`.</summary>
+    // The best page there is, or the last failure as a `FetchException`
     public FetchOutcome Finish()
     {
         if (_best is not var (page, step)) throw new FetchException(_failure ?? UnreadFile(), _attempts);

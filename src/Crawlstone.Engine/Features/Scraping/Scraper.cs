@@ -11,10 +11,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>
-/// From a request to its result within the request's timeout: a slot, the page and its content, then without the slot a
-/// place at the language model for the formats it writes.
-/// </summary>
+// Takes a slot for the page, then without it a place at the model, all within the request's timeout
 internal sealed partial class Scraper(
     RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
     ResultFiles files, ModelFormats models, ModelPlaces places, NetworkClock clock, ILogger<Scraper> logger)

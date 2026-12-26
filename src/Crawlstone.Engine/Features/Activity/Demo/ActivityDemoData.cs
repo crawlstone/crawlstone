@@ -8,10 +8,7 @@ using Weasel.Core;
 
 namespace Crawlstone.Engine.Features.Activity.Demo;
 
-/// <summary>
-/// Two keys and a week of requests (`--seed-demo-requests` sets how many). The same seed and ids every time, so another
-/// run moves the data to now and adds nothing twice.
-/// </summary>
+// --seed-demo-requests sets how many. Same seed and ids every time: another run moves them to now, adds nothing
 internal sealed class ActivityDemoData(
     IDocumentStore store, ApiKeyAdministration keys, IConfiguration configuration, TimeProvider time) : IDemoData
 {

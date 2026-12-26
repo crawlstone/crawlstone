@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Reading;
 
-// Read from the whole DOM, after its addresses are absolute
+/// <summary>
+/// Reads what a page says about itself from a DOM whose addresses are absolute.
+/// </summary>
 public static class MetadataReader
 {
     private const int MaxTags = 200;

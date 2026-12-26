@@ -19,11 +19,15 @@ public partial class FormField : IDisposable
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
-    /// <summary>One or two short sentences under the control that help to fill it in.</summary>
+    /// <summary>
+    /// One or two short sentences under the control that help to fill it in.
+    /// </summary>
     [Parameter]
     public string? Description { get; set; }
 
-    /// <summary>What is wrong with the value and what to do; it marks the control invalid.</summary>
+    /// <summary>
+    /// What is wrong with the value and what to do; it marks the control invalid.
+    /// </summary>
     [Parameter]
     public string? Error { get; set; }
 
@@ -33,15 +37,21 @@ public partial class FormField : IDisposable
     [Parameter]
     public bool Disabled { get; set; }
 
-    /// <summary>The control's id; a field makes its own by default.</summary>
+    /// <summary>
+    /// The control's id; a field makes its own by default.
+    /// </summary>
     [Parameter]
     public string? Id { get; set; }
 
-    /// <summary>The model field whose messages the cascading EditContext's validation shows here.</summary>
+    /// <summary>
+    /// The model field whose messages the cascading EditContext's validation shows here.
+    /// </summary>
     [Parameter]
     public Expression<Func<object?>>? For { get; set; }
 
-    /// <summary>The control: an Input, Textarea, Select, Checkbox, Switch or RadioGroup.</summary>
+    /// <summary>
+    /// The control: an Input, Textarea, Select, Checkbox, Switch or RadioGroup.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 

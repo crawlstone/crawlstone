@@ -21,12 +21,12 @@ internal static class JobsTelemetry
 
     public static System.Diagnostics.Activity? StartPage(Uri url) => Start("job.page", url);
 
-    /// <summary>One try to deliver to a webhook.</summary>
+    // One try to deliver to a webhook
     public static System.Diagnostics.Activity? StartWebhook(Uri url) => Start("job.webhook", url);
 
     public static void RecordActive(int count) => Active.Record(count);
 
-    /// <summary>Counts the tries to deliver; one that stays `pending` is tried again.</summary>
+    // Counts the tries to deliver; one that stays `pending` is tried again
     public static void Delivered(IReadOnlyList<WebhookDelivery> deliveries)
     {
         foreach (var delivery in deliveries)
@@ -35,13 +35,13 @@ internal static class JobsTelemetry
         }
     }
 
-    /// <summary>Counts events that were given up without another try.</summary>
+    // Counts events that were given up without another try
     public static void GivenUp(int count) => Count(WebhookDeliveryState.GivenUp, count);
 
     private static void Count(WebhookDeliveryState state, int count) =>
         Webhooks.Add(count, new KeyValuePair<string, object?>("state", state.ToString().ToLowerInvariant()));
 
-    /// <summary>Counts the pages that came to their end.</summary>
+    // Counts the pages that came to their end
     public static void Changed(JobChange change)
     {
         foreach (var page in change.Pages)

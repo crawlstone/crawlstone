@@ -4,11 +4,11 @@ using Crawlstone.Ui.DataDisplay.Tables;
 namespace Crawlstone.Common.LiveData;
 
 /// <summary>
-/// The rows of a <see cref="DataTable{TItem}"/> that others add to while someone reads them. News is counted and shown
-/// when asked for, so a row never moves on its own; only a table without rows shows it at once. A page gives the
-/// table <see cref="Provider"/>, calls <see cref="Show"/> for each new filter and offers <see cref="NewCount"/> with a
-/// <see cref="NewRowsButton"/>. With a <see cref="RowRefresh{TItem}"/>, and the table given these rows as its
-/// <c>Live</c>, the rows on screen also change where they stand: none moves, comes or goes.
+/// The rows of a <see cref="DataTable{TItem}"/> that others add to while someone reads them.
+/// New rows are counted and shown when asked for; only a table without rows shows them at once.
+/// Give the table <see cref="Provider"/> and call <see cref="Show"/> for each new filter.
+/// Offer <see cref="NewCount"/> with a <see cref="NewRowsButton"/>.
+/// With a <see cref="RowRefresh{TItem}"/>, and these rows as the table's <c>Live</c>, rows on screen change in place.
 /// </summary>
 public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
 {
@@ -24,7 +24,9 @@ public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
 
     private View? _view;
 
-    /// <summary>`invoke` and `render` are the page's own InvokeAsync and StateHasChanged.</summary>
+    /// <summary>
+    /// Takes the page's own InvokeAsync and StateHasChanged as <c>invoke</c> and <c>render</c>.
+    /// </summary>
     public LiveRows(
         ILiveFeed feed, TimeProvider time, string topic, Func<Func<Task>, Task> invoke, Action render,
         RowRefresh<TItem>? refresh = null)
@@ -42,10 +44,14 @@ public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
         _live = new LiveRefresh(feed, time, Interval, ct => invoke(() => FollowAsync(ct)), topic);
     }
 
-    /// <summary>Null until the first <see cref="Show"/>, while which the table loads.</summary>
+    /// <summary>
+    /// Loads the table's pages, <c>null</c> until the first <see cref="Show"/>, while which the table loads.
+    /// </summary>
     public DataTableItemsProvider<TItem>? Provider => _view?.Provider;
 
-    /// <summary>How many rows the first page is missing, up to <see cref="NewRowsButton.MaxCounted"/>.</summary>
+    /// <summary>
+    /// How many rows the first page is missing, up to <see cref="NewRowsButton.MaxCounted"/>.
+    /// </summary>
     public int NewCount => _view?.NewCount ?? 0;
 
     public RowRefresh<TItem>? Refresh { get; }
@@ -59,21 +65,23 @@ public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
     public void RequestRefresh() => _live.Request();
 
     /// <summary>
-    /// Shows the rows of another source from the first page on. `countNew` gets the first page shown and says how many
-    /// rows would join it, counted up to the number it is given.
+    /// Shows the rows of another source from the first page on.
+    /// <c>countNew</c> gets the first page shown and says how many rows would join it, up to the number it is given.
     /// </summary>
     public void Show(
         DataTableItemsProvider<TItem> load, Func<DataTablePage<TItem>, int, CancellationToken, Task<int>> countNew)
         => Use(new View(load, countNew));
 
     /// <summary>
-    /// Shows the rows of a source that only grows at its end, where new rows move none: they join by themselves.
-    /// `count` says how many rows it holds, and `load` states each page's <see cref="DataTablePage{TItem}.EndCursor"/>.
+    /// Shows the rows of a source that only grows at its end, where new rows join by themselves.
+    /// <c>count</c> counts its rows; <c>load</c> states each page's <see cref="DataTablePage{TItem}.EndCursor"/>.
     /// </summary>
     public void ShowGrowing(DataTableItemsProvider<TItem> load, Func<CancellationToken, Task<int>> count)
         => Use(new View(load, countNew: null) { Count = count });
 
-    /// <summary>Loads the rows again from the first page, with the new ones among them.</summary>
+    /// <summary>
+    /// Loads the rows again from the first page, with the new ones among them.
+    /// </summary>
     public void ShowNew()
     {
         if (_view is { } view) Use(new View(view.Load, view.CountNew) { Count = view.Count });

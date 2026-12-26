@@ -1,13 +1,22 @@
 namespace Crawlstone.Engine.Infrastructure.Json;
 
-/// <summary>What a `TaggedConverter` reads, for whoever explains to a caller why it could not.</summary>
+/// <summary>
+/// What a <see cref="TaggedConverter{TBase}"/> reads, for whoever explains to a caller why it could not.
+/// </summary>
 public interface ITaggedConverter
 {
+    /// <summary>
+    /// The record types by the name that tells them apart.
+    /// </summary>
     IReadOnlyDictionary<string, Type> Types { get; }
 
-    // Whether a bare string stands for `{ "type": ... }`
+    /// <summary>
+    /// Whether a bare string stands for <c>{ "type": ... }</c>.
+    /// </summary>
     bool AcceptsName { get; }
 
-    // The member that says which
+    /// <summary>
+    /// The member that names the type.
+    /// </summary>
     string Tag { get; }
 }

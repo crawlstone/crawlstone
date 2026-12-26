@@ -8,8 +8,8 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.DataDisplay.Tables;
 
 /// <summary>
-/// A table of rows, virtualized under a sticky header, from items in memory or a keyset-paged
-/// <see cref="ItemsProvider"/>. It scrolls inside itself, so a long list needs a height from a class or a layout.
+/// A virtualized table under a sticky header, fed by <see cref="Items"/> or <see cref="ItemsProvider"/>.
+/// It scrolls inside itself, so a long list needs a height from a class or a layout.
 /// </summary>
 public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
 {
@@ -50,43 +50,48 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     private DataTableSort? _loadedSort;
 
     /// <summary>
-    /// The table's <see cref="DataTableColumn{TItem}"/>s, in the order of the markup, an <c>@if</c> or
-    /// <c>@foreach</c> around one included. A column inside another component throws, since its place is unknown.
+    /// The table's <see cref="DataTableColumn{TItem}"/>s in markup order, <c>@if</c> and <c>@foreach</c> included.
+    /// A column inside another component throws, since its place is unknown.
     /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment? Columns { get; set; }
 
-    /// <summary>What the rows are, for screen readers ("Letters", "API keys").</summary>
+    /// <summary>
+    /// What the rows are, for screen readers ("Letters", "API keys").
+    /// </summary>
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
     /// <summary>
-    /// All rows in memory, in the order shown; the page sorts them on <see cref="SortChanged"/>. Null while they load.
+    /// All rows in memory, in the order shown, <c>null</c> while they load.
+    /// The page sorts them on <see cref="SortChanged"/>.
     /// </summary>
     [Parameter]
     public IReadOnlyList<TItem>? Items { get; set; }
 
-    /// <summary>Loads the rows page by page as the person scrolls, in the order of <see cref="Sort"/>.</summary>
+    /// <summary>
+    /// Loads the rows page by page as the person scrolls, in the order of <see cref="Sort"/>.
+    /// </summary>
     [Parameter]
     public DataTableItemsProvider<TItem>? ItemsProvider { get; set; }
 
     /// <summary>
-    /// The <see cref="ILiveRows{TItem}"/> the <see cref="ItemsProvider"/> is of, so their
-    /// <see cref="RowRefresh{TItem}"/> changes the rows on screen where they stand. It is read when the rows load, so
-    /// give both together.
+    /// Keeps the rows of <see cref="ItemsProvider"/> up to date, for rows that change or grow while someone reads them.
+    /// It is read when the rows load, so give both together.
     /// </summary>
     [Parameter]
     public ILiveRows<TItem>? Live { get; set; }
 
     /// <summary>
-    /// What a row is known by, such as an id: its cells, an open menu and the focus among them stay with it when rows
-    /// move, and while its data changes. Without it <see cref="Live"/>'s refresh says it, else the item itself is the
-    /// key, so a changed item gets new cells.
+    /// A row's identity, such as an id, so its cells, menu and focus stay with it as rows move or change.
+    /// Without it <see cref="Live"/>'s row id is the key, else the item itself, so a changed item gets new cells.
     /// </summary>
     [Parameter]
     public Func<TItem, object>? ItemKey { get; set; }
 
-    /// <summary>How many rows the provider is asked for at once.</summary>
+    /// <summary>
+    /// How many rows the provider is asked for at once.
+    /// </summary>
     [Parameter]
     public int PageSize { get; set; } = 50;
 
@@ -99,15 +104,21 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
     [Parameter]
     public DataTableDensity Density { get; set; } = DataTableDensity.Default;
 
-    /// <summary>Shows skeleton rows while the page loads <see cref="Items"/>, as a first page does.</summary>
+    /// <summary>
+    /// Shows skeleton rows while the page loads <see cref="Items"/>, as a first page does.
+    /// </summary>
     [Parameter]
     public bool Loading { get; set; }
 
-    /// <summary>What the table says without rows: an EmptyState with one sentence and one action.</summary>
+    /// <summary>
+    /// What the table says without rows: an EmptyState with one sentence and one action.
+    /// </summary>
     [Parameter]
     public RenderFragment? EmptyContent { get; set; }
 
-    /// <summary>What the table says when the provider failed: what happened and what to do.</summary>
+    /// <summary>
+    /// What the table says when the provider failed: what happened and what to do.
+    /// </summary>
     [Parameter]
     public RenderFragment? ErrorContent { get; set; }
 
@@ -148,7 +159,9 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
             _ => -1
         };
 
-    /// <summary>Loads the provider's rows again from the first page; rows in memory have nothing to load.</summary>
+    /// <summary>
+    /// Loads the provider's rows again from the first page; rows in memory have nothing to load.
+    /// </summary>
     public async Task RefreshDataAsync()
     {
         if (ItemsProvider is not { } provider) return;

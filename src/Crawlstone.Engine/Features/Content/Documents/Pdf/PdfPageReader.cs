@@ -8,7 +8,9 @@ using PigWord = UglyToad.PdfPig.Content.Word;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// One page as lines in reading order, with its ruled tables in their place
+/// <summary>
+/// Reads one page as lines in reading order, with its ruled tables in their place.
+/// </summary>
 public static class PdfPageReader
 {
     private static readonly string[] FixedFonts = ["mono", "courier", "consol", "menlo", "typewriter", "cmtt"];

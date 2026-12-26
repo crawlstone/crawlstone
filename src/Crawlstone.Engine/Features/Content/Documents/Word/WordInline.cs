@@ -7,7 +7,9 @@ using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// Collects the text of one paragraph as a reader sees it: with what was inserted, without what was deleted
+/// <summary>
+/// Collects the text of a paragraph as a reader sees it: with insertions, without deletions.
+/// </summary>
 public sealed partial class WordInline(MainDocumentPart main, WordStyles styles, WordNotes notes)
 {
     private readonly List<WordText> _texts = [];
@@ -17,7 +19,9 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
 
     public IReadOnlyList<WordText> Texts => _texts;
 
-    // Text boxes stand after the paragraph they are anchored in
+    /// <summary>
+    /// Text boxes of the paragraph, which are written after it.
+    /// </summary>
     public List<TextBoxContent> Boxes { get; } = [];
 
     public WordInline Read(OpenXmlElement parent)

@@ -1,45 +1,70 @@
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
+// While the receiver is silent all events wait and one is tried, or each would run into the timeout
 /// <summary>
-/// The way of a job's events to their receiver, there until the last one is done with. A receiver that is silent has
-/// all of them wait: one try shows whether it is back, where ten thousand would each run into the timeout.
+/// The queue of a job's events to their receiver, stored until the last one is done with.
 /// </summary>
 public sealed record WebhookLane
 {
-    /// <summary>How long the events rest that nothing can sign, before the next look for a secret.</summary>
+    /// <summary>
+    /// How long the events rest that nothing can sign, before the next look for a secret.
+    /// </summary>
     public static readonly TimeSpan UnsignedRest = TimeSpan.FromMinutes(1);
 
-    /// <summary>How old an event gets without a secret before it is given up, well before its job expires.</summary>
+    /// <summary>
+    /// How old an event gets without a secret before it is given up.
+    /// </summary>
     public static readonly TimeSpan LongestUnsigned = TimeSpan.FromHours(12);
 
-    // The job's
+    /// <summary>
+    /// The id of the job.
+    /// </summary>
     public required Guid Id { get; init; }
 
-    // Whose turn it is to deliver, on whichever instance
+    /// <summary>
+    /// Marks whose turn it is to deliver, on whichever instance; <c>null</c> once it was given back.
+    /// </summary>
     public Guid? Hold { get; init; }
 
-    // From then on whoever has the hold counts as gone
+    /// <summary>
+    /// From when on whoever has the hold counts as gone.
+    /// </summary>
     public DateTimeOffset? HeldUntil { get; init; }
 
-    // The first try that nobody answered since the last answer
+    /// <summary>
+    /// Since when the receiver is silent, counted anew after events were given up; <c>null</c> while it answers.
+    /// </summary>
     public DateTimeOffset? SilentSince { get; init; }
 
+    /// <summary>
+    /// How many rounds of tries in a row got no answer, counted anew after events were given up.
+    /// </summary>
     public int SilentTries { get; init; }
 
+    /// <summary>
+    /// Until when nothing is sent, <c>null</c> when the lane does not rest.
+    /// </summary>
     public DateTimeOffset? RestsUntil { get; init; }
 
-    // The last look found no secret, which every waiting event says
+    /// <summary>
+    /// Whether the last try found no secret to sign with.
+    /// </summary>
     public bool IsUnsigned { get; init; }
 
-    // Whoever takes the lane next gives up what waits instead of sending it, all but the job's end
+    /// <summary>
+    /// Whether whoever takes the lane next gives up all waiting events but the job's end.
+    /// </summary>
     public bool IsCancelled { get; init; }
 
     /// <summary>
-    /// What everyone takes who writes or deletes the lane or its deliveries, or one of them saves what the other took
-    /// away. Whoever needs the job's lock too takes that one first.
+    /// The name of the lock to take before writing or deleting a job's lane or deliveries.
+    /// Take the job's lock first when you need both.
     /// </summary>
     public static string LockOf(Guid jobId) => $"crawlstone_webhook:{jobId}";
 
+    /// <summary>
+    /// Whether nobody holds the lane and it does not rest.
+    /// </summary>
     public bool IsFree(DateTimeOffset now) => !(HeldUntil > now) && !(RestsUntil > now);
 
     public WebhookLane Taken(Guid hold, DateTimeOffset until) =>

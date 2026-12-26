@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>Scrapes the web and news hits of a search within its deadline; no hit fails the search.</summary>
+// Scrapes the web and news hits of a search within its deadline; no hit fails the search
 internal sealed class HitScraper(IScraper scraper, IOptionsMonitor<SearchOptions> options, ILogger<HitScraper> logger)
 {
     // What the answer needs after the last scrape, and the shortest timeout a scrape takes

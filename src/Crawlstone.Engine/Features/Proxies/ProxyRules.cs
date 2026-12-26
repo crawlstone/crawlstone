@@ -4,7 +4,9 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Proxies;
 
-/// <summary>What the fields of a proxy may hold; a problem never repeats what was entered.</summary>
+/// <summary>
+/// Checks and normalizes the fields of a proxy; a problem never repeats what was entered.
+/// </summary>
 public static class ProxyRules
 {
     public const int MaxLabelLength = 100;
@@ -16,7 +18,9 @@ public static class ProxyRules
 
     private static readonly IdnMapping Idn = new();
 
-    /// <summary>The same proxy the way it is stored: trimmed, the host in lower case, nothing empty.</summary>
+    /// <summary>
+    /// The same proxy the way it is stored: trimmed, the host in lower case, nothing empty.
+    /// </summary>
     public static ProxyDetails Normalize(ProxyDetails proxy) =>
         proxy with
         {
@@ -28,7 +32,9 @@ public static class ProxyRules
             Note = TextOrNull(proxy.Note)
         };
 
-    /// <summary>Throws an `invalid_request` that names every field with a problem.</summary>
+    /// <summary>
+    /// Throws an <c>invalid_request</c> that names every field with a problem.
+    /// </summary>
     public static void Check(ProxyDetails proxy)
     {
         var problems = ProblemsOf(proxy);

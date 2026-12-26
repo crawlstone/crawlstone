@@ -2,9 +2,12 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// A `srcset` as HTML reads it: an address may hold commas, so only whitespace ends it
+/// <summary>
+/// Reads a <c>srcset</c> as HTML does.
+/// </summary>
 public static class SourceSet
 {
+    // An address may hold commas, so only whitespace ends it
     public static IEnumerable<SourceCandidate> Parse(string value)
     {
         var position = 0;

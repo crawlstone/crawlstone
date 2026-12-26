@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// A page fetched without scripts may hold its content in <noscript> alone
+/// <summary>
+/// Keeps the content of &lt;noscript&gt; where a page fetched without scripts holds its text only there.
+/// </summary>
 public static class Noscripts
 {
     public static void Resolve(IElement body, bool isRendered, CancellationToken cancellationToken)

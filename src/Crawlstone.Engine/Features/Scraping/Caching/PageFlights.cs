@@ -1,16 +1,13 @@
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
-/// <summary>Lets equal queries that run at the same time share one fetch, so ten callers visit a site once.</summary>
+// Lets equal queries that run at the same time share one fetch, so ten callers visit a site once
 internal sealed class PageFlights(PageCache cache)
 {
     private readonly Lock _changing = new();
 
     private readonly Dictionary<PageQuery, PageFlight> _flights = [];
 
-    /// <summary>
-    /// Joins the flight of the query or starts it with `obtain`, whose token is cancelled once nobody waits any more.
-    /// The caller leaves the flight in any case.
-    /// </summary>
+    // obtain is cancelled once nobody waits; the caller must call Leave in any case
     public PageFlight Join(
         PageQuery query, bool isStored, Func<CancellationToken, Task<ObtainedPage>> obtain, out bool isStarted)
     {

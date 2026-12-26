@@ -2,7 +2,9 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Lines of a typewriter font with every character in its column
+/// <summary>
+/// Writes lines of a typewriter font as code, every character in its column.
+/// </summary>
 public static class PdfCode
 {
     // A word placed further out is no character of a line

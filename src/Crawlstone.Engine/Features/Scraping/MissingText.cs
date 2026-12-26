@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Scraping.Caching;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>Finds the page that came as a success but gave no text, which a caller takes for an empty one.</summary>
+// Finds the page that came as a success but gave no text, which a caller takes for an empty one
 internal static class MissingText
 {
     private const string Warning = "The page has content, but no text was found in it.";

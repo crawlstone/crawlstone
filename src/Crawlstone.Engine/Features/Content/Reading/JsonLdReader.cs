@@ -3,7 +3,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Reading;
 
-// The page's JSON-LD objects, at most 20 of them and 200 KB together
+/// <summary>
+/// Reads the page's JSON-LD objects, at most 20 of them and 200 KB together.
+/// </summary>
 public static class JsonLdReader
 {
     private const int MaxObjects = 20;

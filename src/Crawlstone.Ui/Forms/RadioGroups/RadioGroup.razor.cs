@@ -10,18 +10,22 @@ public partial class RadioGroup<TValue>
 {
     private readonly string _labelId = ElementIds.Next("radio-group-label");
 
-    /// <summary>The group's visible name; inside a FormField the field's label names it instead.</summary>
+    /// <summary>
+    /// The group's visible name; inside a FormField the field's label names it instead.
+    /// </summary>
     [Parameter]
     public string? Label { get; set; }
 
     [Parameter]
     public RadioGroupOrientation Orientation { get; set; } = RadioGroupOrientation.Vertical;
 
-    /// <summary>The group's <see cref="RadioGroupItem{TValue}"/> items.</summary>
+    /// <summary>
+    /// The group's <see cref="RadioGroupItem{TValue}"/> items.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The name every radio of the group carries, which makes the browser treat them as one choice.</summary>
+    // The name every radio of the group carries, which makes the browser treat them as one choice
     internal string Name { get; } = ElementIds.Next("radio-group");
 
     internal bool ItemsDisabled => IsDisabled;

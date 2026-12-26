@@ -2,12 +2,25 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Settings;
 
-/// <summary>A secret Crawlstone makes itself, which the feature that uses it registers.</summary>
+/// <summary>
+/// Rotates a secret that Crawlstone generates itself.
+/// The feature that uses the secret registers the implementation.
+/// </summary>
 public interface ISecretRotation
 {
-    /// <summary>The section that holds the secret and nothing else.</summary>
+    /// <summary>
+    /// The settings section that holds the secret and nothing else.
+    /// </summary>
     string Section { get; }
 
-    /// <summary>The new secret, shown this once; null when the section changed since `expectedRevision`.</summary>
+    /// <summary>
+    /// Generates and stores a new secret.
+    /// </summary>
+    /// <param name="expectedRevision">The revision of the section the caller saw.</param>
+    /// <param name="by">Who asked for the change.</param>
+    /// <param name="cancellationToken">Cancels the rotation.</param>
+    /// <returns>
+    /// The new secret, shown only this once, or <c>null</c> when the section changed since that revision.
+    /// </returns>
     Task<RotatedSecret?> RotateAsync(int expectedRevision, Caller by, CancellationToken cancellationToken);
 }

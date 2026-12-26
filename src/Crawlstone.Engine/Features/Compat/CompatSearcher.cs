@@ -7,7 +7,7 @@ using Crawlstone.Engine.Infrastructure.Persistence;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Translates both ways; the search itself is the same one the native API runs.</summary>
+// Translates both ways; the search itself is the same one the native API runs
 internal sealed class CompatSearcher(ISearcher searcher, CompatSearchMapper mapper, RequestLog log, Ids ids)
     : ICompatSearcher
 {

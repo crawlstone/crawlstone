@@ -3,10 +3,9 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Primitives;
 
 /// <summary>
-/// One isolated JavaScript module of a component: imported on first use, the import shared by every later call, and
-/// released with the component that owns it, also while the import is still under way. A browser that cannot run a
-/// call, or a circuit that is gone, never fails the caller. Calls that wait for the import run in the order they were
-/// made only where the caller's context orders them, as a circuit's does.
+/// One isolated JavaScript module of a component, imported on first use and released with its owner.
+/// A browser that cannot run a call, or a circuit that is gone, never fails the caller.
+/// Calls that wait for the import run in call order only where the caller's context orders them, as a circuit's does.
 /// </summary>
 public class JsModule(IJSRuntime js, string path) : IAsyncDisposable
 {
@@ -14,7 +13,9 @@ public class JsModule(IJSRuntime js, string path) : IAsyncDisposable
 
     private bool _disposed;
 
-    /// <summary>Calls a function of the module; false when it did not run.</summary>
+    /// <summary>
+    /// Calls a function of the module; false when it did not run.
+    /// </summary>
     public async Task<bool> InvokeVoidAsync(string identifier, params object?[] arguments)
     {
         if (_disposed) return false;
@@ -34,7 +35,9 @@ public class JsModule(IJSRuntime js, string path) : IAsyncDisposable
         }
     }
 
-    /// <summary>What a function of the module returned; <c>Ran</c> is false when it did not run.</summary>
+    /// <summary>
+    /// Calls a function of the module and returns its result; <c>Ran</c> is false when it did not run.
+    /// </summary>
     public async Task<(bool Ran, T? Value)> InvokeAsync<T>(string identifier, params object?[] arguments)
     {
         if (_disposed) return (false, default);
@@ -64,10 +67,14 @@ public class JsModule(IJSRuntime js, string path) : IAsyncDisposable
             : new ValueTask(ReleaseModuleAsync(_import));
     }
 
-    /// <summary>Releases what the module holds in the page, before the module itself goes.</summary>
+    /// <summary>
+    /// Releases what the module holds in the page, before the module itself goes.
+    /// </summary>
     protected virtual ValueTask ReleaseAsync(IJSObjectReference module) => ValueTask.CompletedTask;
 
-    /// <summary>A call during release, on the module or on what it returned.</summary>
+    /// <summary>
+    /// Calls a function during release, on the module or on what it returned.
+    /// </summary>
     protected static async Task CallOnReleaseAsync(
         IJSObjectReference reference, string identifier, params object?[] arguments)
     {
@@ -110,7 +117,7 @@ public class JsModule(IJSRuntime js, string path) : IAsyncDisposable
         }
     }
 
-    /// <summary>Whether a call failed because the element, the page or the circuit is no longer there.</summary>
+    // Whether a call failed because the element, the page or the circuit is no longer there
     internal static bool IsGone(Exception exception) =>
         exception is JSException or JSDisconnectedException or TaskCanceledException;
 }

@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The words of a document, which tell a hyphen at the end of a line that is the word's own from one of the break
+/// <summary>
+/// The words of a document, which tell whether a hyphen at a line end belongs to the word.
+/// </summary>
 public sealed class PdfVocabulary
 {
     // Shorter parts, such as the `in` of `log-in`, are syllables of too many words
@@ -27,7 +29,9 @@ public sealed class PdfVocabulary
         }
     }
 
-    /// <summary>Whether the hyphen a line ends with stays between the word there and the next one.</summary>
+    /// <summary>
+    /// Whether the hyphen a line ends with stays between the word there and the next one.
+    /// </summary>
     public bool KeepsHyphen(string word, string next)
     {
         var start = word[..^1];

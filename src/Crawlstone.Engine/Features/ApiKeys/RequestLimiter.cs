@@ -6,9 +6,9 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Features.ApiKeys;
 
 /// <summary>
-/// Limits each key's requests per minute on this instance. The rate limiting middleware asks it after the
-/// authorization, so only a valid key ever gets a bucket. The framework's own token bucket reads the real clock.
+/// Limits each key's requests per minute on this instance.
 /// </summary>
+// The middleware asks after authorization, so only a valid key gets a bucket
 public sealed class RequestLimiter(IOptionsMonitor<LimitsOptions> limits, TimeProvider time)
     : PartitionedRateLimiter<HttpContext>
 {
@@ -16,6 +16,7 @@ public sealed class RequestLimiter(IOptionsMonitor<LimitsOptions> limits, TimePr
 
     private readonly long _start = time.GetTimestamp();
 
+    // The framework's own token bucket reads the real clock
     private readonly Dictionary<(Guid KeyId, bool IsStatus), RequestBucket> _buckets = [];
 
     internal int BucketCount

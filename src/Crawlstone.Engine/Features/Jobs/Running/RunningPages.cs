@@ -1,13 +1,17 @@
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>The pages this instance works on, each of them once at a time, and how to stop those of a job.</summary>
+/// <summary>
+/// The pages this instance works on, each once at a time, and how to stop those of a job.
+/// </summary>
 public sealed class RunningPages
 {
     private readonly Lock _changing = new();
 
     private readonly Dictionary<Guid, RunningPage> _pages = [];
 
-    /// <summary>The jobs those pages belong to.</summary>
+    /// <summary>
+    /// The jobs those pages belong to.
+    /// </summary>
     public IReadOnlyCollection<Guid> Jobs
     {
         get
@@ -20,9 +24,8 @@ public sealed class RunningPages
     }
 
     /// <summary>
-    /// The page until the result is disposed. A second message for it waits until the first is done with: it may be the
-    /// page's next try, which is sent a moment before this one ends. Begin first and read the job's state then, or a
-    /// cancel in between is missed.
+    /// Registers the page as under way until the result is disposed, once an earlier run of it has ended.
+    /// Read the job's state only afterwards, or a cancel in between is missed.
     /// </summary>
     public async Task<RunningPage> BeginAsync(ScrapeJobPage message, CancellationToken cancellationToken)
     {
@@ -52,7 +55,9 @@ public sealed class RunningPages
         }
     }
 
-    /// <summary>Stops every fetch of the job.</summary>
+    /// <summary>
+    /// Stops every fetch of the job.
+    /// </summary>
     public void Cancel(Guid jobId)
     {
         List<RunningPage> pages;

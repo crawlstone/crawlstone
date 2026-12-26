@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>What a Content-Type means for a fetch.</summary>
+// What a Content-Type means for a fetch
 internal static class MediaTypes
 {
     private static readonly string[] RefusedKinds = ["image/", "audio/", "video/", "font/"];
@@ -23,7 +23,7 @@ internal static class MediaTypes
             ],
             StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The type without its parameters, in lower case.</summary>
+    // The type without its parameters, in lower case
     public static string? Of(string? contentType)
     {
         var type = contentType?.Split(';', 2)[0].Trim().ToLowerInvariant();
@@ -42,7 +42,7 @@ internal static class MediaTypes
             || type.EndsWith("+json", StringComparison.Ordinal)
             || type.EndsWith("+xml", StringComparison.Ordinal));
 
-    /// <summary>Throws for a type that is neither a page nor a document, before its body is read.</summary>
+    // Throws for a type that is neither a page nor a document, before its body is read
     public static void EnsureReadable(string? contentType)
     {
         if (Of(contentType) is not { } type || !IsRefused(type)) return;
@@ -55,7 +55,7 @@ internal static class MediaTypes
         RefusedTypes.Contains(type)
         || RefusedKinds.Any(kind => type.StartsWith(kind, StringComparison.Ordinal));
 
-    /// <summary>The charset the server declared, or null for none and for one nobody knows.</summary>
+    // The charset the server declared, or null for none and for one nobody knows
     public static Encoding? EncodingOf(string? contentType)
     {
         if (!MediaTypeHeaderValue.TryParse(contentType, out var parsed)) return null;

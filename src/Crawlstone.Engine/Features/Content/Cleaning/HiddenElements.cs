@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Content.MainContent;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Hidden by attribute or inline style, unless it is most of the page: a modal or a script-shown page hides that
+/// <summary>
+/// Removes what is hidden by attribute or inline style, unless that is most of the page.
+/// </summary>
 public static class HiddenElements
 {
     private const int ComparedStart = 500;
@@ -23,6 +25,7 @@ public static class HiddenElements
     // What a sentence may hold and still be one
     private static readonly string[] Marked = ["a", "abbr", "b", "strong", "i", "em"];
 
+    // A modal, or a page a script shows, hides most of itself: that stays
     public static void Remove(IElement body, CancellationToken cancellationToken)
     {
         SilenceSpoken(body, cancellationToken);

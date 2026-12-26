@@ -2,10 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// Options of Firecrawl that change the result and that Crawlstone does not have. Whoever sets one gets a warning. One
-/// that changes nothing a caller could see, such as `integration`, is ignored without a word.
-/// </summary>
+// An unsupported option that changes the result gets a warning; one that changes nothing visible is ignored
 internal static class UnsupportedOptions
 {
     private static readonly string[] Off = ["false"];
@@ -49,16 +46,16 @@ internal static class UnsupportedOptions
             ["scroll.maxScrolls"] = ["1"]
         };
 
-    /// <summary>Whether `WarningsOf` judges this option at the top of a request.</summary>
+    // Whether `WarningsOf` judges this option at the top of a request
     public static bool IsKnown(string option) => Harmless.ContainsKey(option);
 
-    /// <summary>Options at the top of a request.</summary>
+    // Options at the top of a request
     public static IEnumerable<string> WarningsOf(IReadOnlyDictionary<string, JsonElement> options) =>
         options
             .Where(option => IsUnsupported(option.Key, option.Value))
             .Select(option => WarningOf(option.Key));
 
-    /// <summary>Options of one format, parser or action, which its name tells apart from others.</summary>
+    // Options of one format, parser or action, which its name tells apart from others
     public static IEnumerable<string> WarningsOf(string owner, JsonElement options) =>
         options.ValueKind is JsonValueKind.Object
             ? options

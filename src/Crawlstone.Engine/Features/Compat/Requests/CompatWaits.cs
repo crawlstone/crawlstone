@@ -8,7 +8,7 @@ internal static class CompatWaits
 {
     private const string Field = "waitFor";
 
-    /// <summary>The options with the wait: a number of milliseconds, also as a string, or a selector.</summary>
+    // The options with the wait: a number of milliseconds, also as a string, or a selector
     public static BrowserOptions Apply(BrowserOptions options, JsonElement? waitFor)
     {
         if (waitFor is not { } sent) return options;

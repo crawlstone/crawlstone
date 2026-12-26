@@ -100,7 +100,9 @@
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
-    /// <summary>The job, which never changes: a page shows another job with a table of its own.</summary>
+    /// <summary>
+    /// The id of the job; it never changes, a page shows another job with a new table.
+    /// </summary>
     [Parameter, EditorRequired]
     public Guid JobId { get; set; }
 
@@ -110,7 +112,9 @@
     [Parameter]
     public bool IsRunning { get; set; }
 
-    /// <summary>The job's site, whose pages are named by their path: the start of an address says nothing.</summary>
+    /// <summary>
+    /// The job's site, whose pages are then named by their path alone.
+    /// </summary>
     [Parameter]
     public string? Host { get; set; }
 

@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>Every refusal the judge knows. A new row gets a row in BlockSignatureTests.</summary>
+// Every refusal the judge knows; a new row gets a row in BlockSignatureTests
 internal static class BlockSignatures
 {
     public static IReadOnlyList<BlockSignature> All { get; } =

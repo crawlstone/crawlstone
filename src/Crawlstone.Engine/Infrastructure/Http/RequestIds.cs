@@ -2,7 +2,9 @@ using Crawlstone.Engine.Infrastructure.Persistence;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-/// <summary>One id per request, sent as `X-Request-Id`; the request log stores its record under it.</summary>
+/// <summary>
+/// One id per request, sent as <c>X-Request-Id</c>; the request log stores its record under it.
+/// </summary>
 public static class RequestIds
 {
     public const string Header = "X-Request-Id";
@@ -11,7 +13,9 @@ public static class RequestIds
 
     extension(HttpContext context)
     {
-        // Made on first use, so whoever asks first decides it for the whole request
+        /// <summary>
+        /// The request's id, made when first asked for.
+        /// </summary>
         public Guid RequestId
         {
             get

@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Lazy images get their real source, tracking pixels go, inline data becomes its alt text on request
+/// <summary>
+/// Gives lazy images their real source, removes tracking pixels and turns inline data into its alt text on request.
+/// </summary>
 public static class Images
 {
     private static readonly string[] Placeholders =

@@ -2,11 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>
-/// The include and exclude patterns of a crawl, for any number of its pages at once. They come from a caller, so the
-/// engine is the one without backtracking and all matches of a page together have a limit; past it a
-/// `RegexMatchTimeoutException` ends the crawl.
-/// </summary>
+// Patterns are the caller's: no backtracking, and a page's matches share a time limit that ends the crawl
 internal sealed class PathPatterns(CrawlRequest request)
 {
     public const int MostPatterns = 100;
@@ -19,7 +15,7 @@ internal sealed class PathPatterns(CrawlRequest request)
 
     private readonly List<Regex> _excludes = [.. request.ExcludePaths.Select(Create)];
 
-    /// <summary>What is wrong with the pattern, or null.</summary>
+    // What is wrong with the pattern, or null
     public static string? ProblemOf(string? pattern)
     {
         if (string.IsNullOrEmpty(pattern)) return "A pattern can't be empty.";
@@ -40,7 +36,7 @@ internal sealed class PathPatterns(CrawlRequest request)
         }
     }
 
-    /// <summary>Whether the crawl may take the page: no exclude matches, and an include does if there is any.</summary>
+    // Whether the crawl may take the page: no exclude matches, and an include does if there is any
     public bool Allow(Uri url, MatchTime time)
     {
         if (_includes.Count == 0 && _excludes.Count == 0) return true;

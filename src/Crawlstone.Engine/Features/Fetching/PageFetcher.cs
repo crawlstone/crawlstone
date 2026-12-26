@@ -8,7 +8,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>Fetches a page over the cheapest rung that gets it, and climbs where a dearer one can help.</summary>
+// Fetches a page over the cheapest rung that gets it, and climbs where a dearer one can help
 internal sealed partial class PageFetcher(
     LadderRungs rungs, HostProfiles profiles, IEgressProxies proxies, EgressNetwork network, RobotsPolicy robots,
     RetryAfter retryAfter, NetworkClock clock, ILogger<PageFetcher> logger)

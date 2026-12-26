@@ -7,7 +7,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Translates both ways; the scrape itself is the same one the native API runs.</summary>
+// Translates both ways; the scrape itself is the same one the native API runs
 internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper options, RequestLog log) : ICompatScraper
 {
     private const string NoOptions = "{}";

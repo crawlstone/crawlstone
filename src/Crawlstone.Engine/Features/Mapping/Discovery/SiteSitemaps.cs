@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Mapping.Sitemaps;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>Reads the sitemaps of a site for a map. The gate of the host alone paces it: a caller waits.</summary>
+// The gate of the host alone paces the reading, since a caller waits
 internal sealed class SiteSitemaps(SitemapReader sitemaps)
 {
     public async Task<SitemapPages> ReadAsync(MapRun run, Uri site, MapScope scope)

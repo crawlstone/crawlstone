@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>A Cookie header as cookies of its host, the only form Chrome sends them in.</summary>
+// A Cookie header as cookies of its host, the only form Chrome sends them in
 internal static class CallerCookies
 {
     private const string Header = "Cookie";
@@ -25,7 +25,7 @@ internal static class CallerCookies
         }
     }
 
-    /// <summary>The cookies the page would send to the address, as a header.</summary>
+    // The cookies the page would send to the address, as a header
     public static async Task<string?> ReadAsync(IBrowserContext context, Uri url)
     {
         var cookies = await context.CookiesAsync([url.AbsoluteUri]);

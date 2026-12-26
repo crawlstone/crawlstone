@@ -3,23 +3,31 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>The formats a language model writes: `json` and `summary`.</summary>
+/// <summary>
+/// The formats a language model writes: <c>json</c> and <c>summary</c>.
+/// </summary>
 public sealed class ModelFormats(IPageExtractor extractor)
 {
-    /// <summary>Whether a model will be asked about the page.</summary>
+    /// <summary>
+    /// Whether a model will be asked about the page.
+    /// </summary>
     public bool AskModel(IReadOnlyList<FormatRequest> formats) => extractor.IsConfigured && formats.Any(IsOfModel);
 
-    /// <summary>Whether it writes all there is, so that a page without it is worth nothing.</summary>
+    /// <summary>
+    /// Whether a model writes every format asked for, so that a page without it is worth nothing.
+    /// </summary>
     public bool AskOnlyModel(IReadOnlyList<FormatRequest> formats) =>
         extractor.IsConfigured && formats.All(IsOfModel);
 
-    /// <summary>Fails when a model has to write every format and none is set up, before anybody waits.</summary>
+    /// <summary>
+    /// Fails when a model has to write every format and none is set up, before anybody waits.
+    /// </summary>
     public void EnsureServable(IReadOnlyList<FormatRequest> formats)
     {
         if (!extractor.IsConfigured && formats.All(IsOfModel)) throw ModelFailures.NotConfigured();
     }
 
-    /// <summary>Has all of them written at the same time. `Failure` is set when the page ends with nothing.</summary>
+    // Writes all of them at the same time; <c>Failure</c> is set when the page ends with nothing
     internal async Task<ModelOutputs> WriteAsync(
         IReadOnlyList<FormatRequest> formats, PageText page, TimeSpan within, CancellationToken cancellationToken)
     {
@@ -32,7 +40,7 @@ public sealed class ModelFormats(IPageExtractor extractor)
         return Together(formats, written);
     }
 
-    /// <summary>What there is of them when no model could be asked, for the same reason.</summary>
+    // What there is of them when no model could be asked, for the same reason
     internal static ModelOutputs Without(IReadOnlyList<FormatRequest> formats, CrawlstoneException reason)
     {
         var missing = formats

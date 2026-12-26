@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>On an API endpoint: every call by a valid key leaves a record, whatever becomes of it.</summary>
+/// <summary>
+/// Marks an API endpoint whose every call with a valid key is recorded in the request log.
+/// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class RecordedRequestAttribute(RequestKind kind) : Attribute
 {

@@ -4,14 +4,26 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Crawlstone.Engine.Infrastructure.DataProtection;
 
-// A PKCS#12 certificate with its private key, as base64 text so it fits an environment variable
+// Base64 text, so that it fits an environment variable
+/// <summary>
+/// A PKCS#12 certificate with its private key.
+/// </summary>
 public sealed class KeyCertificate
 {
+    /// <summary>
+    /// The certificate and its private key as base64 text.
+    /// </summary>
     public string Pkcs12 { get; set; } = "";
 
+    /// <summary>
+    /// The password of the certificate, <c>null</c> for none.
+    /// </summary>
     public string? Password { get; set; }
 
-    // Opens the certificate, or says why it does not open; no message quotes the certificate or the password
+    /// <summary>
+    /// Opens the certificate, or says why it does not open.
+    /// No message quotes the certificate or the password.
+    /// </summary>
     public bool TryOpen([NotNullWhen(true)] out X509Certificate2? certificate, [NotNullWhen(false)] out string? problem)
     {
         certificate = null;

@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>What came of one try: an answer, silence, or nothing that could be sent.</summary>
+// What came of one try: an answer, silence, or nothing that could be sent
 internal sealed record WebhookResult(int? StatusCode, string? Error, TimeSpan Duration)
 {
     public bool IsDelivered => StatusCode is >= 200 and < 300;
@@ -28,7 +28,7 @@ internal sealed record WebhookResult(int? StatusCode, string? Error, TimeSpan Du
             IsSilence = true
         };
 
-    /// <summary>Crawlstone's own fault, before anything was sent.</summary>
+    // Crawlstone's own fault, before anything was sent
     public static WebhookResult Unsent(string error) => new(null, error, TimeSpan.Zero);
 
     public static WebhookResult Unsigned(string error) =>

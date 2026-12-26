@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// The cleaned HTML keeps what carries meaning; styles, scripts and hooks of the page's own design go
+/// <summary>
+/// Cuts attributes down to those that carry meaning.
+/// </summary>
 public static class AttributeFilter
 {
     private static readonly string[] Kept =

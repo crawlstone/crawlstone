@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>
-/// A tunnel through a proxy that is reached over TLS. `SocketsHttpHandler` takes an `SslStream` from its connect
-/// callback for the secure connection to the site, and would send the request for an https page into it unencrypted.
-/// </summary>
+// Hides a TLS proxy's SslStream: SocketsHttpHandler would take it for the site's and send https unencrypted
 internal sealed class TunnelStream(Stream inner) : Stream
 {
     public override bool CanRead => inner.CanRead;

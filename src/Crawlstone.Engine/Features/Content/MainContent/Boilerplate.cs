@@ -3,7 +3,10 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.MainContent;
 
-// Headers, menus, sidebars and banners: markup is certain, a name is a suspicion that sentences outweigh
+// Markup is certain, a name is a suspicion that sentences outweigh
+/// <summary>
+/// Tells the headers, menus, sidebars and banners of a page from its content.
+/// </summary>
 public sealed class Boilerplate
 {
     private const double MostlyLinks = 0.5;
@@ -164,7 +167,9 @@ public sealed class Boilerplate
         _found = [.. elements.Where(IsBoilerplate)];
     }
 
-    /// <summary>The sizes are those of the root.</summary>
+    /// <summary>
+    /// Finds the boilerplate below the root; the sizes are those of the root.
+    /// </summary>
     public static Boilerplate In(IElement root, TextSizes sizes, CancellationToken cancellationToken) =>
         new(root, sizes, cancellationToken);
 
@@ -180,18 +185,26 @@ public sealed class Boilerplate
         }
     }
 
-    /// <summary>Whether the element stands in a header, a menu or a footer, whatever its size.</summary>
+    /// <summary>
+    /// Whether the element stands in a header, a menu or a footer, whatever its size.
+    /// </summary>
     public bool IsInHead(IElement element) => _inHead.Contains(element);
 
-    /// <summary>The text of an element that is no link.</summary>
+    /// <summary>
+    /// The text of an element that is no link.
+    /// </summary>
     public int BesideLinksIn(IElement element) => _links.BesideLinksIn(element);
 
     public bool IsHeadline(IElement element) => Headings.Contains(element.LocalName);
 
-    /// <summary>The prose of an element, that in its frame aside.</summary>
+    /// <summary>
+    /// The prose of an element, that in its frame aside.
+    /// </summary>
     public int ProseOf(IElement element) => _prose[element];
 
-    /// <summary>Whether the element is left out of the part it stands in.</summary>
+    /// <summary>
+    /// Whether the element is left out of the part it stands in.
+    /// </summary>
     public bool Goes(IElement element, IElement part) =>
         _found.Contains(element)
         && (_sizes[element] <= _sizes[part] / 2

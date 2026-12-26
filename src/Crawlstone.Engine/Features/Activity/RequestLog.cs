@@ -6,13 +6,14 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>Records what callers ask for: one record per API call, playground run and job page.</summary>
+/// <summary>
+/// Records what callers ask for: one record per API call, playground run and job page.
+/// </summary>
 public sealed class RequestLog(RequestQueue queue, IHttpContextAccessor http, Ids ids, TimeProvider time)
 {
     /// <summary>
-    /// Runs the work with the entry that describes it. Within an API call of that kind it is the call's own entry, and
-    /// within another one, the scrape of a search's hit for example, an entry nobody keeps. Everywhere else the entry
-    /// is written when the work ends, however it ends.
+    /// Runs the work and records it as a request of this kind, however it ends.
+    /// Within a recorded API call of this kind the call's record covers it; work of other kinds there gets none.
     /// </summary>
     public async Task<T> RecordAsync<T>(RequestKind kind, Caller caller, Func<RequestEntry, Task<T>> work)
     {
@@ -45,7 +46,9 @@ public sealed class RequestLog(RequestQueue queue, IHttpContextAccessor http, Id
         }
     }
 
-    /// <summary>Runs an API call and records it when its endpoint asks for that.</summary>
+    /// <summary>
+    /// Runs an API call and records it when its endpoint asks for that and its key is valid.
+    /// </summary>
     public async Task RecordAsync(HttpContext context, RequestDelegate next)
     {
         var entry = NewEntry(context.RequestId);

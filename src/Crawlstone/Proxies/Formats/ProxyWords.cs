@@ -53,7 +53,7 @@ internal static class ProxyWords
             _ => "SOCKS5"
         };
 
-    /// <summary>The fields somebody else changed, as they are now; of a password only that it is another one.</summary>
+    // The fields somebody else changed, as they are now; of a password only that it is another one
     public static IReadOnlyList<string> ChangesOf(ProxyEndpoint seen, ProxyEndpoint now)
     {
         var fields = new (string Label, string? Old, string? New)[]

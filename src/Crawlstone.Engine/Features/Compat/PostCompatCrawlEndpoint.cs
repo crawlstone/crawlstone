@@ -9,7 +9,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Firecrawl's start of a crawl. Its body is read by `CompatJson`, as that of a scrape.</summary>
+/// <summary>
+/// Firecrawl's start of a crawl.
+/// Its body is read by <c>CompatJson</c>, as that of a scrape.
+/// </summary>
 public static class PostCompatCrawlEndpoint
 {
     public const string Route = CompatJobRoutes.Crawls;

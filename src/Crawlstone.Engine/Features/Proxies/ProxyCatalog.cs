@@ -5,11 +5,13 @@ using Marten;
 namespace Crawlstone.Engine.Features.Proxies;
 
 /// <summary>
-/// All proxies with their health, read again when they changed here, and every two seconds for what other instances
-/// changed.
+/// All proxies with their health, cached until they change here or <see cref="MaxAge"/> passes.
 /// </summary>
 public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time, ILiveFeed feed) : IDisposable
 {
+    /// <summary>
+    /// How old the cached list may be, so that changes of other instances arrive.
+    /// </summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromSeconds(2);
 
     private readonly SemaphoreSlim _loading = new(1, 1);
@@ -34,7 +36,9 @@ public sealed class ProxyCatalog(IDocumentStore store, TimeProvider time, ILiveF
         }
     }
 
-    /// <summary>Makes the next reader load again, and tells the open pages.</summary>
+    /// <summary>
+    /// Makes the next reader load again, and tells the open pages.
+    /// </summary>
     public void Invalidate()
     {
         Interlocked.Increment(ref _version);

@@ -5,18 +5,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Crawlstone.Ui.Primitives.PartLists;
 
-/// <summary>
-/// The parts a parent's markup holds, in markup order. The parent renders <see cref="Region"/> inside the
-/// CascadingValue its parts find it by. When Blazor sets the parameters of the region's end marker, it has given every
-/// earlier frame of the region its component, so the region reads its parts from its own frames: the markup's order,
-/// an @if, an @foreach and a keyed move included, which the order Blazor sets parameters in is not after a keyed move.
-/// Nothing here renders the parent, so collecting cannot loop. A part declares itself when Blazor sets its
-/// parameters; one inside another component does so after the region ended, in no frame of it, and throws. Reading
-/// the frames leans on how Blazor fills them, so a part that declared itself but is missing from them throws
-/// <see cref="PartsUnreadableException"/> rather than vanish.
-/// </summary>
-/// <param name="parent">The parent's name, for the message a misplaced part fails with.</param>
-/// <param name="check">Checks the parts once collected, such as the tabs for two of one value.</param>
+// The parts a parent's markup holds, in markup order, read from the frames of its region
 internal sealed class DeclaredParts<TPart>(string parent, Action<IReadOnlyList<TPart>>? check = null)
     where TPart : class
 {
@@ -82,7 +71,7 @@ internal sealed class DeclaredParts<TPart>(string parent, Action<IReadOnlyList<T
         $"A {part.GetType().Name} sits inside another component, so its place among the others is unknown; put it "
         + $"directly inside {parent}. An @if or @foreach around it is fine.";
 
-    // The frames are the region's own render tree, read only and only while Blazor diffs it, as the end marker runs
+    // Set-parameter order is not markup order after a keyed move; these frames are read only while Blazor diffs them
     [SuppressMessage(
         "Usage",
         "BL0006:Do not use RenderTree types",

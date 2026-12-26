@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Engine.Features.Compat.Responses;
 
-/// <summary>From a result of the searcher to Firecrawl's answer.</summary>
+// From a result of the searcher to Firecrawl's answer
 internal sealed class CompatSearchResults(CompatDocuments documents)
 {
     public CompatSearchResponse Of(Guid id, SearchResult result, MappedSearch search)

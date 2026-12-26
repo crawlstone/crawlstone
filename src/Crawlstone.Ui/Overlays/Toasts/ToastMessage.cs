@@ -3,8 +3,8 @@ using Crawlstone.Ui.Primitives;
 namespace Crawlstone.Ui.Overlays.Toasts;
 
 /// <summary>
-/// One toast <see cref="ToastService.Show"/> put up; hand it to <see cref="ToastService.Dismiss"/> to take it back
-/// before its time is up. Each is a toast of its own, even with the same text as another.
+/// One toast on screen; hand it to <see cref="ToastService.Dismiss"/> to take it down before its time is up.
+/// Two toasts with the same text are two messages.
 /// </summary>
 public sealed class ToastMessage
 {

@@ -55,11 +55,15 @@
     [Parameter, EditorRequired]
     public Guid JobId { get; set; }
 
-    /// <summary>The row opened, null while the sheet is closed.</summary>
+    /// <summary>
+    /// The row opened, null while the sheet is closed.
+    /// </summary>
     [Parameter]
     public JobPageRow? Row { get; set; }
 
-    /// <summary>Grows whenever the job changed.</summary>
+    /// <summary>
+    /// A number that grows whenever the job changed.
+    /// </summary>
     [Parameter]
     public int Revision { get; set; }
 

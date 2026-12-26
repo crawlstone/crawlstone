@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Proxies.Importing;
 
-/// <summary>Reads one line of a list. A problem never quotes the line.</summary>
+// Reads one line of a list. A problem never quotes the line, which can hold a password
 internal static partial class ProxyLineParser
 {
     private static readonly char[] Separators = ['\t', ';', ',', ' '];

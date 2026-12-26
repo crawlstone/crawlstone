@@ -13,7 +13,9 @@ namespace Crawlstone.Engine.Infrastructure.Hosting;
 
 public static class InfrastructureRegistration
 {
-    // Everything but the features
+    /// <summary>
+    /// Adds everything but the features.
+    /// </summary>
     public static WebApplicationBuilder AddCrawlstoneInfrastructure(this WebApplicationBuilder builder)
     {
         var shutdown = ShutdownOptions.Read(builder.Configuration);

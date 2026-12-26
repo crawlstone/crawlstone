@@ -3,11 +3,7 @@ using System.Threading.Channels;
 
 namespace Crawlstone.Engine.Features.Proxies.Checking;
 
-/// <summary>
-/// The proxies that wait for a test, each of them once, those of an import behind all others. One that is handed out
-/// stays known until it is released, and one whose turn comes during a test waits for its end, so no second test of it
-/// runs beside the first.
-/// </summary>
+// Each waiting proxy once, imports behind all others, and no second test of a proxy beside one that runs
 internal sealed class ProxyCheckQueue
 {
     private readonly Lock _changing = new();
@@ -39,13 +35,13 @@ internal sealed class ProxyCheckQueue
         }
     }
 
-    /// <summary>How many wait ahead of every import.</summary>
+    // How many wait ahead of every import
     public int CountAhead()
     {
         lock (_changing) return _waiting.Values.Count(waiting => waiting.Lane == 0);
     }
 
-    /// <summary>The waiting proxies as they come in. Whoever takes one releases it, whatever became of it.</summary>
+    // Whoever takes one releases it, whatever became of it
     public async IAsyncEnumerable<WaitingCheck> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var (_, _, id) in _entries.Reader.ReadAllAsync(cancellationToken))
@@ -54,13 +50,13 @@ internal sealed class ProxyCheckQueue
         }
     }
 
-    /// <summary>Notes a test that did not wait here, until it is released like the others.</summary>
+    // Notes a test that did not wait here, until it is released like the others
     public void Begin(Guid id)
     {
         lock (_changing) CountIn(id);
     }
 
-    /// <summary>Lets the proxy be queued again, and queues it when it changed meanwhile.</summary>
+    // Lets the proxy be queued again, and queues it when it changed meanwhile
     public void Release(Guid id)
     {
         lock (_changing)

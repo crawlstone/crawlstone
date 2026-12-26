@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>Reads the dates of sitemaps, which may be a year alone, and those of feeds.</summary>
+// Reads the dates of sitemaps, which may be a year alone, and those of feeds
 internal static class SitemapDates
 {
     private static readonly string[] Formats =

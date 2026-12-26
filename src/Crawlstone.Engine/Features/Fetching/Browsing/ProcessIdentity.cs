@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>A process by its id and start, since the system gives an id to another one later.</summary>
+// A process by its id and start, since the system gives an id to another one later
 internal sealed record ProcessIdentity(int Id, DateTimeOffset StartedAt)
 {
     // Two readings of one start differ by what the clock was set by in between
@@ -28,7 +28,7 @@ internal sealed record ProcessIdentity(int Id, DateTimeOffset StartedAt)
         return new ProcessIdentity(id, process.StartTime);
     }
 
-    /// <summary>Ends the process and all it started, if it still runs.</summary>
+    // Ends the process and all it started, if it still runs
     public void Kill()
     {
         using var process = Find();

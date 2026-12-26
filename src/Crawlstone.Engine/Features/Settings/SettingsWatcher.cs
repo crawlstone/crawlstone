@@ -3,8 +3,7 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Features.Settings;
 
 /// <summary>
-/// Loads the settings before anything else starts, so no request or message runs without them, then follows the
-/// changes of every instance.
+/// Loads the settings before anything else starts, then follows the changes of every instance.
 /// </summary>
 public sealed class SettingsWatcher(
     SettingsStorage storage,
@@ -13,7 +12,9 @@ public sealed class SettingsWatcher(
     TimeProvider time,
     ILogger<SettingsWatcher> logger) : BackgroundService, IHostedLifecycleService
 {
-    // How late a change can be when its notification was lost
+    /// <summary>
+    /// How long a change can take to apply when its notification was lost.
+    /// </summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(30);
 
     public static readonly TimeSpan ReconnectDelay = TimeSpan.FromSeconds(5);
@@ -21,7 +22,7 @@ public sealed class SettingsWatcher(
     // One while the database can't be read, so an outage is one warning and not one per attempt
     private int _failing;
 
-    // Throws when the database is down: Crawlstone doesn't start on settings an administrator replaced
+    // Loads before any request or message; fails with the database down, or the replaced configured values would apply
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
         await storage.EnsureCreatedAsync(cancellationToken);

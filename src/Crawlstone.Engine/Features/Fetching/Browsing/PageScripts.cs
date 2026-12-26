@@ -3,10 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Runs Crawlstone's own scripts beside those of the page: they see its elements, but nothing of what its scripts
-/// changed in the language, which old libraries and hostile pages do.
-/// </summary>
+// Runs our scripts beside the page's: they see its elements but nothing its scripts changed in the language
 internal sealed class PageScripts(ICDPSession session, PagePatience patience)
 {
     private const string World = "crawlstone";
@@ -33,10 +30,10 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
         }
         """;
 
-    /// <summary>Whether the page a script ran on last had all its elements and was not taken as it was.</summary>
+    // Whether the page a script ran on last had all its elements and was not taken as it was
     public bool HadElements { get; private set; } = true;
 
-    /// <summary>Waits until the elements of the page are there, or have taken too long.</summary>
+    // Waits until the elements of the page are there, or have taken too long
     public Task WaitForElementsAsync() =>
         OnPageAsync(async () =>
         {
@@ -44,10 +41,10 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
             return true;
         });
 
-    /// <summary>Gives these scripts a function that tells Crawlstone a text.</summary>
+    // Gives these scripts a function that tells Crawlstone a text
     public Task BindAsync(string function) => IsolatedWorld.BindAsync(session, World, function);
 
-    /// <summary>Runs the function in every document to come, before the document's own scripts.</summary>
+    // Runs the function in every document to come, before the document's own scripts
     public Task AddAsync(string function) =>
         session.SendAsync("Page.addScriptToEvaluateOnNewDocument", new Dictionary<string, object>
         {
@@ -55,10 +52,7 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
             ["worldName"] = World
         });
 
-    /// <summary>
-    /// The function's result once the elements are there; one that a navigation interrupts runs again on the next
-    /// page.
-    /// </summary>
+    // The function's result once the elements are there; one that a navigation interrupts runs again on the next page
     public Task<T?> RunAsync<T>(string function, params object[] arguments) =>
         OnPageAsync(async () =>
         {
@@ -66,7 +60,7 @@ internal sealed class PageScripts(ICDPSession session, PagePatience patience)
             return await TryRunAsync<T>(function, arguments);
         });
 
-    /// <summary>The same on a page whose elements may still be on their way.</summary>
+    // The same on a page whose elements may still be on their way
     public Task<T?> RunNowAsync<T>(string function) => OnPageAsync(() => TryRunAsync<T>(function, []));
 
     private static async Task<T> OnPageAsync<T>(Func<Task<T>> work)

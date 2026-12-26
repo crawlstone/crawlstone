@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>What the caller of a job should know about its pages, in a sentence each.</summary>
+// What the caller of a job should know about its pages, in a sentence each
 internal static class JobWarnings
 {
     private const string Where =

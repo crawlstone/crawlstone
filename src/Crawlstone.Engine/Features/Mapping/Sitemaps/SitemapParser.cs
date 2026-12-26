@@ -4,11 +4,7 @@ using System.Xml;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>
-/// Reads the forms a sitemap comes in: url sets and indexes, RSS and Atom, lists of plain text, each also packed with
-/// gzip. A broken file counts as far as it can be read, and so does one that is made to fill the memory: a few packed
-/// kilobytes can hold millions of elements, attributes or names.
-/// </summary>
+// A few packed kilobytes can hold millions of names, so every read is bounded and a broken file counts up to the break
 internal sealed class SitemapParser(Uri address)
 {
     // Twice what the protocol allows
@@ -44,7 +40,7 @@ internal sealed class SitemapParser(Uri address)
 
     private bool IsFull => _pages.Count + _files.Count >= MostEntries || _urlCharacters >= MostUrlCharacters;
 
-    /// <summary>`address` is that of the file, which the ones it lists can be relative to.</summary>
+    // `address` is that of the file, which the ones it lists can be relative to
     public static SitemapFile Parse(byte[] body, Uri address) => new SitemapParser(address).Parse(body);
 
     private SitemapFile Parse(byte[] body)

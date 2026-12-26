@@ -11,7 +11,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Starts a crawl. The same `X-Idempotency-Key` gets the same job for a day.</summary>
+/// <summary>
+/// Starts a crawl.
+/// The same <c>X-Idempotency-Key</c> gets the same job for a day.
+/// </summary>
 public static class PostCrawlEndpoint
 {
     public const string Route = "/api/v1/crawls";

@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>
-/// Counts the running text in the data a page brings for its script: the JSON of Nuxt and the like. Each
-/// sentence counts once. It reads the page from start to end in linear time.
-/// </summary>
+// Counts each sentence of a script's data (Nuxt JSON and the like) once, in linear time
 internal static class DataText
 {
     // Shorter ones are labels, longer ones whole documents or code

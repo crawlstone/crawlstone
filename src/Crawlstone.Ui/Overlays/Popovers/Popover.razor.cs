@@ -1,9 +1,9 @@
 namespace Crawlstone.Ui.Overlays.Popovers;
 
 /// <summary>
-/// A non-modal panel beside its trigger, for details or a few controls on demand. Opening it moves focus into it, to
-/// an <c>autofocus</c> element, its first control or the panel itself, as Radix does; closing returns focus to the
-/// trigger, and focus moving out of it closes it.
+/// A non-modal panel beside its trigger, for details or a few controls on demand.
+/// Opening moves focus into it, and closing returns focus to the trigger.
+/// Focus moving out of it closes it.
 /// </summary>
 public partial class Popover() : PopoverBase("popover")
 {

@@ -7,11 +7,8 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Overlays.Dialogs;
 
 /// <summary>
-/// What <see cref="Dialog"/> and <see cref="Sheet"/> share: a <c>dialog</c> element opened modally while
-/// <see cref="Open"/> is true, named by its title and described by its description. Escape and the close button close
-/// it in the browser, which raises <see cref="OpenChanged"/>; focus returns to the opener natively. While it is open
-/// and the page has a <see cref="ToastRegion"/>, toasts show in a region inside it: Chromium makes a popover above a
-/// modal dialog inert, so toasts there could be neither hovered nor dismissed.
+/// Base of <see cref="Dialog"/> and <see cref="Sheet"/>: a modal <c>dialog</c>, open while <see cref="Open"/> is true.
+/// Escape and the close button close it, which raises <see cref="OpenChanged"/> and returns focus to the opener.
 /// </summary>
 public abstract class ModalBase : UiComponentBase, IAsyncDisposable
 {
@@ -38,18 +35,22 @@ public abstract class ModalBase : UiComponentBase, IAsyncDisposable
     [Parameter]
     public EventCallback<bool> OpenChanged { get; set; }
 
-    /// <summary>Raised once the browser shows the dialog, after <see cref="Open"/> turned true.</summary>
+    /// <summary>
+    /// Raised once the browser shows the dialog, after <see cref="Open"/> turned true.
+    /// </summary>
     [Parameter]
     public EventCallback OnOpened { get; set; }
 
     /// <summary>
-    /// Raised once the browser closed the dialog, however it closed, false <see cref="Open"/> included, with focus back
-    /// on what had it before; a page that moves focus elsewhere after a close does it here.
+    /// Raised once the browser closed the dialog, however it closed, with focus back on what had it before.
+    /// A page that moves focus elsewhere after a close does it here.
     /// </summary>
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
-    /// <summary>What the dialog is about, in a few words; its accessible name.</summary>
+    /// <summary>
+    /// What the dialog is about, in a few words; its accessible name.
+    /// </summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
@@ -62,7 +63,9 @@ public abstract class ModalBase : UiComponentBase, IAsyncDisposable
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The actions, at the end of the dialog: a cancel button first, the confirming one last.</summary>
+    /// <summary>
+    /// The actions, at the end of the dialog: a cancel button first, the confirming one last.
+    /// </summary>
     [Parameter]
     public RenderFragment? Footer { get; set; }
 
@@ -87,7 +90,9 @@ public abstract class ModalBase : UiComponentBase, IAsyncDisposable
             ? "open"
             : "closed";
 
-    /// <summary>The region the dialog's markup places inside it, rendered while the browser shows the dialog.</summary>
+    /// <summary>
+    /// The region the dialog's markup places inside it, rendered while the browser shows the dialog.
+    /// </summary>
     protected RenderFragment ToastHost =>
         builder =>
         {
@@ -97,7 +102,7 @@ public abstract class ModalBase : UiComponentBase, IAsyncDisposable
             builder.CloseComponent();
         };
 
-    // Rendered after showModal, so the region's popover goes into the top layer above the dialog
+    // Chromium makes a popover above a modal inert, so toasts get a region inside the dialog, rendered after showModal
     private bool HostsToasts => _shown && Services.GetService<ToastService>() is { HasRegion: true };
 
     private OverlayModule Overlay => field ??= new(JS);

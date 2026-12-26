@@ -2,10 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Ui.Primitives.PartLists;
 
-/// <summary>
-/// Marks the end of a region's parts: Blazor sets its parameters after those of the children before it, on every
-/// render, since it takes a delegate, and it ends the collecting there. It renders nothing.
-/// </summary>
+// Ends the collecting of parts: its delegate parameter makes Blazor set it on every render, after its earlier siblings
 internal sealed class PartsEnd : IComponent
 {
     internal const string EndParameter = "End";

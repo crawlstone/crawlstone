@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.DataProtection.Repositories;
 
 namespace Crawlstone.Engine.Infrastructure.DataProtection;
 
-// The Data Protection key ring in Postgres, so sessions and secrets outlive a deploy and every instance shares them
+/// <summary>
+/// Keeps the Data Protection key ring in Postgres, so sessions and secrets outlive a deploy.
+/// </summary>
 public sealed class MartenXmlRepository(IDocumentStore store) : IXmlRepository
 {
     public IReadOnlyCollection<XElement> GetAllElements()

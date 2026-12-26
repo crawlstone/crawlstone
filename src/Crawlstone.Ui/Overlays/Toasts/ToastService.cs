@@ -3,12 +3,14 @@ using Crawlstone.Ui.Primitives;
 namespace Crawlstone.Ui.Overlays.Toasts;
 
 /// <summary>
-/// Puts short notifications up in the page's <see cref="ToastRegion"/>. Each leaves by itself after five seconds, a
-/// time that stands still while the pointer or keyboard focus is on the toasts. <c>AddUi()</c> registers it.
+/// Puts short notifications up in the page's <see cref="ToastRegion"/>; <c>AddUi()</c> registers it.
+/// Each leaves after five seconds, not counting the time the pointer or keyboard focus is on the toasts.
 /// </summary>
 public sealed class ToastService(TimeProvider time) : IDisposable
 {
-    /// <summary>The longest title a toast takes, in characters (ui-rules §4).</summary>
+    /// <summary>
+    /// The longest title a toast takes, in characters.
+    /// </summary>
     public const int MaxTitleLength = 80;
 
     // Sonner shows a toast for four seconds; one more leaves time for the reason under the title
@@ -23,10 +25,14 @@ public sealed class ToastService(TimeProvider time) : IDisposable
 
     private bool _paused;
 
-    /// <summary>Raised after a toast came or went, on whatever thread its timer ran.</summary>
+    /// <summary>
+    /// Raised after a toast came or went, on whatever thread its timer ran.
+    /// </summary>
     public event Action? Changed;
 
-    /// <summary>The toasts up now, the oldest first.</summary>
+    /// <summary>
+    /// The toasts up now, the oldest first.
+    /// </summary>
     public IReadOnlyList<ToastMessage> Toasts
     {
         get
@@ -39,8 +45,8 @@ public sealed class ToastService(TimeProvider time) : IDisposable
     }
 
     /// <summary>
-    /// Puts a toast up: a title of at most <see cref="MaxTitleLength"/> characters, throwing on a longer one, and an
-    /// optional one-line reason, tone and action.
+    /// Puts a toast up with a title, and optionally a one-line reason, a tone and an action.
+    /// A title longer than <see cref="MaxTitleLength"/> characters throws.
     /// </summary>
     public ToastMessage Show(
         string title,
@@ -56,7 +62,9 @@ public sealed class ToastService(TimeProvider time) : IDisposable
         return toast;
     }
 
-    /// <summary>Puts a toast up as <see cref="Show"/> does, which stays until it is dismissed.</summary>
+    /// <summary>
+    /// Puts a toast up as <see cref="Show"/> does, which stays until it is dismissed.
+    /// </summary>
     public ToastMessage ShowPersistent(
         string title,
         string? description = null,
@@ -82,7 +90,9 @@ public sealed class ToastService(TimeProvider time) : IDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>Takes a toast down before its time is up; one that is gone already stays gone.</summary>
+    /// <summary>
+    /// Takes a toast down before its time is up; one that is gone already stays gone.
+    /// </summary>
     public void Dismiss(ToastMessage toast)
     {
         lock (_lock)
@@ -97,7 +107,7 @@ public sealed class ToastService(TimeProvider time) : IDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>Whether a region is on the page; an open modal dialog hosts a region of its own only then.</summary>
+    // Whether a region is on the page; an open modal dialog hosts a region of its own only then
     internal bool HasRegion
     {
         get
@@ -129,10 +139,7 @@ public sealed class ToastService(TimeProvider time) : IDisposable
         Changed?.Invoke();
     }
 
-    /// <summary>
-    /// Whether the region shows the toasts: the one that came last does, the region inside the newest open modal
-    /// dialog, since a modal makes everything outside it inert, a popover above it included, else the page's own.
-    /// </summary>
+    // Only one region shows the toasts: the newest open modal's, since a modal makes the rest inert, else the page's
     internal bool Shows(ToastRegion region)
     {
         lock (_lock)

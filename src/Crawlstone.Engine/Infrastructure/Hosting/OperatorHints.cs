@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
-/// <summary>Warns at start of what is no mistake for sure, but mostly one.</summary>
+/// <summary>
+/// Warns at start of what is no mistake for sure, but mostly one.
+/// </summary>
 public sealed partial class OperatorHints(
     IHostEnvironment environment, IOptions<TrustedProxyOptions> proxies, ILogger<OperatorHints> logger) : IHostedService
 {
@@ -22,7 +24,9 @@ public sealed partial class OperatorHints(
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    // With some room, since a machine of 4 GB shows a little less
+    /// <summary>
+    /// Whether the memory in bytes is too little for the pages Chrome opens.
+    /// </summary>
     public static bool IsShort(long memory) => memory < LeastMemory * 9 / 10;
 
     [LoggerMessage(

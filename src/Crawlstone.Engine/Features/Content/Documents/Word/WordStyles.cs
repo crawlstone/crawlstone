@@ -4,7 +4,10 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// What a style says, or the one it is based on. Its id is written in the language of Word, its name is not
+/// <summary>
+/// What a style of a Word document says, itself or through the style it is based on.
+/// A style is told by its name, since its id is written in the language of Word.
+/// </summary>
 public sealed class WordStyles(Styles? styles)
 {
     // Styles may be based on each other in a circle
@@ -23,7 +26,9 @@ public sealed class WordStyles(Styles? styles)
         .FirstOrDefault(style => style.Type?.Value == StyleValues.Paragraph && style.Default?.Value == true)
         ?.StyleId?.Value;
 
-    /// <summary>The level of a heading from 1 to 6, or null for text.</summary>
+    /// <summary>
+    /// The level of a heading from 1 to 6, or null for text.
+    /// </summary>
     public int? HeadingLevelOf(Paragraph paragraph)
     {
         var properties = paragraph.ParagraphProperties;
@@ -38,7 +43,9 @@ public sealed class WordStyles(Styles? styles)
             : null;
     }
 
-    /// <summary>The list a paragraph is an item of, by itself or by its style.</summary>
+    /// <summary>
+    /// The list a paragraph is an item of, by itself or by its style.
+    /// </summary>
     public NumberingProperties? NumberingOf(Paragraph paragraph)
     {
         var properties = paragraph.ParagraphProperties;

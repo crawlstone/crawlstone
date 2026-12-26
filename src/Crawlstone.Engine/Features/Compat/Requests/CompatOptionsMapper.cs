@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>From Firecrawl's options to those of the scraper, whose defaults hold for what was not sent.</summary>
+// From Firecrawl's options to those of the scraper, whose defaults hold for what was not sent
 internal sealed class CompatOptionsMapper(CompatProxies proxies)
 {
     public async Task<MappedOptions> MapAsync(

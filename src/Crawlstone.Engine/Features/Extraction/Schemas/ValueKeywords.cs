@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The keywords about a single value: its type, its choices, numbers and strings.</summary>
+// The keywords about a single value: its type, its choices, numbers and strings
 internal static class ValueKeywords
 {
     private const int MaxNamedChoices = 300;

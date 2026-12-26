@@ -3,9 +3,13 @@ using Crawlstone.Engine.Features.Fetching;
 namespace Crawlstone.Engine.Features.Activity;
 
 /// <summary>
-/// How the page of a request was got; `Cache` is `hit`, `miss` or `bypass`. When no rung got it there are only the
-/// attempts.
+/// How the page of a request was fetched.
+/// When no rung got the page, only <c>Attempts</c> is set.
 /// </summary>
+/// <param name="StatusCode">The HTTP status code of the page.</param>
+/// <param name="Rung">The rung that got the page.</param>
+/// <param name="Cache"><c>hit</c>, <c>miss</c> or <c>bypass</c>.</param>
+/// <param name="Attempts">The tries of the rungs, in order.</param>
 public sealed record RequestFetch(
     int? StatusCode,
     FetchRung? Rung,

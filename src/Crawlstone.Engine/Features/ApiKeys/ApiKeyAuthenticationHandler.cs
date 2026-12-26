@@ -8,8 +8,8 @@ using Microsoft.Net.Http.Headers;
 namespace Crawlstone.Engine.Features.ApiKeys;
 
 /// <summary>
-/// The scheme `Crawlstone.ApiKey`. It asks Postgres on every request instead of a cache, so a revoked key is refused at
-/// once on every instance; a mistyped one is refused by its checksum.
+/// Authenticates a request by its API key, the scheme <c>Crawlstone.ApiKey</c>.
+/// A revoked key is refused at once on every instance.
 /// </summary>
 public sealed class ApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory loggers, UrlEncoder encoder,
@@ -24,6 +24,7 @@ public sealed class ApiKeyAuthenticationHandler(
         if (ApiKeyHeaders.ReadFrom(Request) is not { } text) return AuthenticateResult.NoResult();
         if (ApiKeySecret.Parse(text) is not { } secret) return Refused;
 
+        // Postgres on every request instead of a cache; a mistyped key is refused by its checksum before
         var stored = await storage.FindAsync(secret, Context.RequestAborted);
         if (stored?.Open(secret, TimeProvider.GetUtcNow()) is not { } key) return Refused;
 

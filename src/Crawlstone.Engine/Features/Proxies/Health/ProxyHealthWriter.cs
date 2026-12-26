@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Proxies.Health;
 
-/// <summary>Writes the health of proxies every few seconds, at once after a failure, and as the host stops.</summary>
+/// <summary>
+/// Writes the health of proxies every few seconds, at once after a failure and as the host stops.
+/// </summary>
 public sealed class ProxyHealthWriter(
     ProxyHealthLog log, ProxyHealthStorage storage, TimeProvider time, ILogger<ProxyHealthWriter> logger)
     : BackgroundService
@@ -11,8 +13,8 @@ public sealed class ProxyHealthWriter(
     private readonly SemaphoreSlim _writing = new(1, 1);
 
     /// <summary>
-    /// Writes what is pending once no other flush runs, or keeps it for the next time; never throws. A caller that
-    /// gives up stops waiting, the write goes on.
+    /// Writes what is pending once no other flush runs, or keeps it for the next time; never throws.
+    /// A caller that cancels stops waiting, the write goes on.
     /// </summary>
     public async Task FlushAsync(CancellationToken cancellationToken)
     {
@@ -73,7 +75,9 @@ public sealed class ProxyHealthWriter(
         }
     }
 
-    /// <summary>Keeps the proxy from one site for a while; never throws.</summary>
+    /// <summary>
+    /// Keeps the proxy from one site for a while; never throws.
+    /// </summary>
     public async Task RestAtHostAsync(ProxyHostRest rest, CancellationToken cancellationToken)
     {
         try

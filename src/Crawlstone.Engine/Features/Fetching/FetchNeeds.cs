@@ -1,6 +1,18 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>What the caller wants done with the page, which decides whether a browser has to load it.</summary>
+/// <summary>
+/// What the caller wants done with the page, which decides whether a browser has to load it.
+/// </summary>
+/// <param name="Mode">When a browser is used.</param>
+/// <param name="Wait">How long to wait after the page is ready.</param>
+/// <param name="WaitSelector">CSS selector of an element to wait for, or <c>null</c>.</param>
+/// <param name="Mobile">Whether the page is loaded as on a phone.</param>
+/// <param name="BlockAds">Whether ads, tracking and consent banners are left out.</param>
+/// <param name="Actions">The steps to run on the page, in order.</param>
+/// <param name="Screenshot">The picture to take, or <c>null</c> for none.</param>
+/// <param name="HostDelay">
+/// The least time between two fetches at the host, or <c>null</c> for the settings' own.
+/// </param>
 public sealed record FetchNeeds(
     BrowserMode Mode,
     TimeSpan Wait,
@@ -11,7 +23,9 @@ public sealed record FetchNeeds(
     ScreenshotSpec? Screenshot,
     TimeSpan? HostDelay)
 {
-    /// <summary>A page as it comes, over the cheapest rung that gets it.</summary>
+    /// <summary>
+    /// A page as it comes, over the cheapest way of fetching that gets it, such as plain HTTP.
+    /// </summary>
     public static FetchNeeds Plain { get; } =
         new(
             Mode: BrowserMode.Auto,
@@ -24,6 +38,9 @@ public sealed record FetchNeeds(
             HostDelay: null
         );
 
+    /// <summary>
+    /// Whether only a browser can do this.
+    /// </summary>
     public bool RequiresBrowser =>
         Mode is BrowserMode.Always
         || Wait > TimeSpan.Zero

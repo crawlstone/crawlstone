@@ -5,10 +5,7 @@ using AIChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>
-/// Sends a schema as the caller wrote it. The library makes every property required and turns limits into words, so a
-/// model would have to invent values, and it fails on a list under `items`.
-/// </summary>
+// Sends a schema as written: the library makes every property required, drops limits and fails on a list in `items`
 internal sealed class VerbatimSchemaClient(IChatClient inner) : DelegatingChatClient(inner)
 {
     public override Task<ChatResponse> GetResponseAsync(

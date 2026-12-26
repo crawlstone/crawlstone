@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>What a page loads, and the request and answer of the page itself.</summary>
+// What a page loads, and the request and answer of the page itself
 internal sealed class PageActivity
 {
     // A picture that is slow keeps no text away
@@ -36,35 +36,32 @@ internal sealed class PageActivity
         page.RequestFinished += (_, request) => OnEnded(request);
     }
 
-    /// <summary>Whether the page is gone, with its Chrome or by itself, so that nothing comes of it any more.</summary>
+    // Whether the page is gone, with its Chrome or by itself, so that nothing comes of it any more
     public bool IsClosed => _page.IsClosed;
 
     public int Started => Volatile.Read(ref _started);
 
     public bool IsLoading => !_loading.IsEmpty;
 
-    /// <summary>Completes when an address the page went to turned out to be a file.</summary>
+    // Completes when an address the page went to turned out to be a file
     public Task Download => _download.Task;
 
-    /// <summary>
-    /// Completes when the answer for the page ended before it was complete. Chrome shows what came, and never says that
-    /// its elements are there.
-    /// </summary>
+    // Completes when the answer for the page broke off: Chrome shows what came and never says its elements are there
     public Task BreakOff => _breakOff.Task;
 
-    /// <summary>The last request for the page itself, also one that brought no answer.</summary>
+    // The last request for the page itself, also one that brought no answer
     public IRequest? Request { get; private set; }
 
-    /// <summary>The last answer for the page itself that was no redirect.</summary>
+    // The last answer for the page itself that was no redirect
     public IResponse? Response { get; private set; }
 
-    /// <summary>The answer of the page Chrome shows, also while the next one's is there already.</summary>
+    // The answer of the page Chrome shows, also while the next one's is there already
     public IResponse? Shown => _shown;
 
-    /// <summary>Whether the page has asked for another one since it came, whatever became of that.</summary>
+    // Whether the page has asked for another one since it came, whatever became of that
     public bool HasGone => Request != Response?.Request;
 
-    /// <summary>Whether the page stayed where it was when it last went there.</summary>
+    // Whether the page stayed where it was when it last went there
     public bool HasStayedFrom(Uri address) => _idle.ContainsKey(KeyOf(address));
 
     private void OnStarted(IRequest request)
@@ -110,7 +107,7 @@ internal sealed class PageActivity
         if (HasBrokenOff(request.Failure)) _breakOff.TrySetResult();
     }
 
-    /// <summary>Whether the error met the answer for the page and not the way to it.</summary>
+    // Whether the error met the answer for the page and not the way to it
     public bool HasBrokenOff(string? error) =>
         !HasGone
         && error is not null

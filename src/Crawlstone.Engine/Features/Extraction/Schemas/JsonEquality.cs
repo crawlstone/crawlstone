@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>Values as JSON Schema tells them apart: `1` is `1.0`, and the order of properties means nothing.</summary>
+// Values as JSON Schema tells them apart: `1` is `1.0`, and the order of properties means nothing
 internal static class JsonEquality
 {
     public static IEqualityComparer<JsonElement> Comparer { get; } =

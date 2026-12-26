@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>What a caller's JSON Schema may look like, so that a check against it always comes to an end.</summary>
+// What a caller's JSON Schema may look like, so that a check against it always comes to an end
 internal sealed class SchemaRules
 {
     private const int MaxBytes = 64 * 1_024;
@@ -28,7 +28,7 @@ internal sealed class SchemaRules
 
     private SchemaRules(JsonElement root) => _root = root;
 
-    /// <summary>What is wrong with a schema as a sentence for the caller, or null.</summary>
+    // What is wrong with a schema as a sentence for the caller, or null
     public static string? ProblemOf(JsonElement schema)
     {
         if (schema.ValueKind is not JsonValueKind.Object) return "The schema of `json` must be an object.";

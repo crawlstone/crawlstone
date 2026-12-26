@@ -5,7 +5,10 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Common.Formats;
 
-/// <summary>JSON as a person reads it: indented, with its own letters. To be shown as text alone.</summary>
+/// <summary>
+/// JSON as a person reads it: indented, with its own letters.
+/// To be shown as text alone.
+/// </summary>
 public static partial class JsonLines
 {
     private static readonly JsonSerializerOptions Indented =
@@ -13,7 +16,9 @@ public static partial class JsonLines
 
     public static string Of(JsonElement json) => WithEmoji(JsonSerializer.Serialize(json, Indented));
 
-    /// <summary>What is no JSON, such as a text the log cut, stays as it is.</summary>
+    /// <summary>
+    /// Indents a JSON text, and leaves what is no JSON, such as a text the log cut, as it is.
+    /// </summary>
     public static string Of(string text)
     {
         try

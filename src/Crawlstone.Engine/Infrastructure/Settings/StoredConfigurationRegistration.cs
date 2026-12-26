@@ -4,7 +4,9 @@ namespace Crawlstone.Engine.Infrastructure.Settings;
 
 public static class StoredConfigurationRegistration
 {
-    // Added last, so what the dashboard stored wins over the files and the environment
+    /// <summary>
+    /// Adds the stored settings as the last source, so they win over files and the environment.
+    /// </summary>
     public static WebApplicationBuilder AddStoredConfiguration(this WebApplicationBuilder builder)
     {
         var stored = new StoredConfigurationProvider();
@@ -14,7 +16,10 @@ public static class StoredConfigurationRegistration
         return builder;
     }
 
-    // Beside the options' own registration; read them through `IOptionsMonitor`, or a change waits for a restart
+    /// <summary>
+    /// Lets the dashboard edit a section, called beside the registration of its options and their validator.
+    /// Read its options through <c>IOptionsMonitor</c>, or a change waits for a restart.
+    /// </summary>
     public static IServiceCollection AddEditableSection<TOptions>(
         this IServiceCollection services, EditableSection section)
         where TOptions : class, new() =>

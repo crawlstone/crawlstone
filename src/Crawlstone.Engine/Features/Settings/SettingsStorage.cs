@@ -3,7 +3,9 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Features.Settings;
 
-/// <summary>The settings in Postgres, and what instances tell each other about them there.</summary>
+/// <summary>
+/// Keeps the settings in Postgres and tells every instance about changes.
+/// </summary>
 public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, NpgsqlDataSource database)
 {
     private const string Channel = "crawlstone_settings";
@@ -14,13 +16,13 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
     private const string LockChanges = $"select pg_advisory_xact_lock(hashtextextended('{Channel}', 0))";
 
     /// <summary>
-    /// Creates the table where a first start or a new release needs it. The settings load before Marten's own startup
-    /// does that, so this takes the same lock against another instance starting now.
+    /// Creates the settings table where a first start or a new release needs it.
     /// </summary>
     public async Task EnsureCreatedAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        // Settings load before Marten's own startup, so this takes its lock against an instance starting now
         await using var command = new NpgsqlCommand("select pg_advisory_xact_lock($1)", connection, transaction);
         command.Parameters.Add(new() { Value = (long)options.ApplyChangesLockId });
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -36,7 +38,8 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
     }
 
     /// <summary>
-    /// Opens a transaction no other change runs beside, on any instance, so what it reads holds until it saves.
+    /// Opens a transaction that no other change runs beside, on any instance.
+    /// What it reads holds until it saves.
     /// </summary>
     public async Task<IDocumentSession> OpenChangeAsync(string changedBy, CancellationToken cancellationToken)
     {
@@ -62,7 +65,9 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
         await session.LoadAsync<SettingOverrides>(SettingOverrides.StreamId, cancellationToken)
         ?? SettingOverrides.None;
 
-    /// <summary>Saves the events, the overrides and the audit entries, and tells every instance.</summary>
+    /// <summary>
+    /// Saves the events, the overrides and the audit entries, and tells every instance.
+    /// </summary>
     public async Task SaveAsync(
         IDocumentSession session, IReadOnlyList<object> changes, CancellationToken cancellationToken)
     {
@@ -72,9 +77,8 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
     }
 
     /// <summary>
-    /// Calls `changed` once it listens and after every change since, until the connection breaks. After a `heartbeat`
-    /// without one it asks the database for a sign of life, since a connection can die without a word, and calls
-    /// `changed` then too.
+    /// Calls <paramref name="changed"/> once it listens and after every change, until the connection breaks.
+    /// It also calls it after each <paramref name="heartbeat"/> without a change.
     /// </summary>
     public async Task ListenAsync(
         Func<CancellationToken, Task> changed, TimeSpan heartbeat, CancellationToken cancellationToken)
@@ -87,6 +91,7 @@ public sealed class SettingsStorage(IDocumentStore store, StoreOptions options, 
         {
             await changed(cancellationToken);
 
+            // A connection can die without a word, so a silent heartbeat asks the database for a sign of life
             if (!await connection.WaitAsync(heartbeat, cancellationToken))
                 await CheckAsync(connection, cancellationToken);
         }

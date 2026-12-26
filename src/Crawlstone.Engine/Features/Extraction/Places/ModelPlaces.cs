@@ -4,9 +4,8 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Features.Extraction.Places;
 
 /// <summary>
-/// Bounds the pages a language model reads at once: `Llm:ConcurrentPages`, of which those of jobs get half. A model can
-/// take minutes, so nobody waits here with anything in hand that another page needs, and whoever has a place waits for
-/// nothing but the model.
+/// Bounds the pages a model reads at once to <c>Llm:ConcurrentPages</c>; jobs get at most half, but at least one.
+/// Wait for a place with nothing in hand that another page needs, and wait only for the model while holding one.
 /// </summary>
 public sealed class ModelPlaces : IDisposable
 {
@@ -34,22 +33,32 @@ public sealed class ModelPlaces : IDisposable
         _listening = options.OnChange(Apply);
     }
 
-    /// <summary>How many pages have a place.</summary>
+    /// <summary>
+    /// How many pages have a place.
+    /// </summary>
     public int Held => _places.Held;
 
-    /// <summary>How many pages of jobs have a place or are next to get one.</summary>
+    /// <summary>
+    /// How many pages of jobs have a place or are next to get one.
+    /// </summary>
     public int HeldByJobs => _shareOfJobs.Held;
 
-    /// <summary>How many scrapes that callers wait for have none yet.</summary>
+    /// <summary>
+    /// How many scrapes that callers wait for have no place yet.
+    /// </summary>
     public int CallersWaiting => Volatile.Read(ref _callersWaiting);
 
-    /// <summary>Throws `rate_limited` when so many callers wait for a model that one more would wait in vain.</summary>
+    /// <summary>
+    /// Throws <c>rate_limited</c> when so many callers wait for a model that one more would wait in vain.
+    /// </summary>
     public void EnsureRoom()
     {
         if (FindRefusal() is { } refusal) throw refusal;
     }
 
-    /// <summary>The same as an answer; null while there is room.</summary>
+    /// <summary>
+    /// The exception <see cref="EnsureRoom"/> would throw, <c>null</c> while there is room.
+    /// </summary>
     public CrawlstoneException? FindRefusal()
     {
         if (CallersWaiting < WaitingPerPlace * _options.CurrentValue.ConcurrentPages) return null;
@@ -61,7 +70,9 @@ public sealed class ModelPlaces : IDisposable
         });
     }
 
-    /// <summary>Waits for a place, the longest waiting first, and holds it until the result is disposed.</summary>
+    /// <summary>
+    /// Waits for a place, the longest waiting first, and holds it until the result is disposed.
+    /// </summary>
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _callersWaiting);
@@ -76,7 +87,9 @@ public sealed class ModelPlaces : IDisposable
         }
     }
 
-    /// <summary>The same for a page of a job, which waits among those of jobs first.</summary>
+    /// <summary>
+    /// Waits for a place for a page of a job, which queues among the jobs first, and holds it until disposed.
+    /// </summary>
     public async Task<IDisposable> EnterForJobAsync(CancellationToken cancellationToken)
     {
         var share = await _shareOfJobs.EnterAsync(cancellationToken);

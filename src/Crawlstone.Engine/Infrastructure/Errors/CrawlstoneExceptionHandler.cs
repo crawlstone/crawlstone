@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
-// Answers a CrawlstoneException or a request Kestrel refused; anything else stays the framework's bare 500
+/// <summary>
+/// Answers a <see cref="CrawlstoneException"/> or a request Kestrel refused; anything else stays a bare 500.
+/// </summary>
 public sealed class CrawlstoneExceptionHandler(IHostPages? pages = null) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(

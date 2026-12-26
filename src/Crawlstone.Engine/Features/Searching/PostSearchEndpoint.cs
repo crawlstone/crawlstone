@@ -11,7 +11,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Searching;
 
-/// <summary>A web search, synchronous. A caller that disconnects cancels it.</summary>
+/// <summary>
+/// A web search, synchronous.
+/// A caller that disconnects cancels it.
+/// </summary>
 public static class PostSearchEndpoint
 {
     public const string Route = "/api/v1/search";

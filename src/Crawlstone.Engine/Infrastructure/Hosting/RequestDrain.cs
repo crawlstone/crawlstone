@@ -4,8 +4,8 @@ using Crawlstone.Engine.Infrastructure.Errors;
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
 /// <summary>
-/// Refuses new work of the API while the host stops, and cuts off what is still under way when the grace period ends.
-/// Reading goes on, so that a client can still look after its jobs.
+/// Refuses new POST requests of the APIs while the host stops and cuts off what runs past the grace period.
+/// Other requests are still answered, so that a client can look after its jobs.
 /// </summary>
 public sealed class RequestDrain(RequestDelegate next, RunningRequests running, ShutdownSignal shutdown)
 {

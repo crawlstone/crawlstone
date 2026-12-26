@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Plain text for what Markdown has no sign for, one mark for neighbouring emphasis, headings on one line
+/// <summary>
+/// Prepares inline text: plain text for what Markdown has no sign for, headings on one line.
+/// </summary>
 public static class InlinePreparation
 {
     public static void Prepare(IElement body, CancellationToken cancellationToken)

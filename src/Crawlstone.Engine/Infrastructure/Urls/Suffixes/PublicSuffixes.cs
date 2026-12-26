@@ -3,10 +3,7 @@ using System.Resources;
 
 namespace Crawlstone.Engine.Infrastructure.Urls.Suffixes;
 
-/// <summary>
-/// Which hosts belong to one owner, by the public suffix list of https://publicsuffix.org (MPL 2.0), whose file lies
-/// beside this one unchanged; a newer one replaces it.
-/// </summary>
+// Owners of hosts by the list of https://publicsuffix.org (MPL 2.0) beside this file, unchanged; replace to update
 internal static class PublicSuffixes
 {
     private const string Wildcard = "*.";
@@ -15,7 +12,7 @@ internal static class PublicSuffixes
 
     private static readonly Lazy<HashSet<string>> Rules = new(Read);
 
-    /// <summary>`example.co.uk` for `www.example.co.uk`; null for a suffix, an address and a lone name.</summary>
+    // `example.co.uk` for `www.example.co.uk`; null for a suffix, an address and a lone name
     public static string? RegistrableDomainOf(Uri url)
     {
         if (url.HostNameType is not UriHostNameType.Dns) return null;

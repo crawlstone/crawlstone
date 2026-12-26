@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>An allow or disallow line. `*` stands for any run of characters, a trailing `$` for the end.</summary>
+// An allow or disallow line: * is any run of characters, a trailing $ the end
 internal sealed record RobotsRule(bool Allows, string Pattern)
 {
     // Without a regular expression, which a hostile pattern would send into backtracking

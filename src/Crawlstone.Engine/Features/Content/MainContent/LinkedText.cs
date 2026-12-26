@@ -3,14 +3,18 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.MainContent;
 
-// How much of an element's text is links: a menu is little else, prose has a few
+/// <summary>
+/// How much of the text of each element is links: a menu is little else.
+/// </summary>
 public sealed class LinkedText
 {
     private readonly TextSizes _sizes;
 
     private readonly Dictionary<IElement, int> _linked = [];
 
-    /// <summary>The elements are all below one root, in document order, with their sizes.</summary>
+    /// <summary>
+    /// The elements are all below one root, in document order, with their sizes.
+    /// </summary>
     public LinkedText(PageElements elements, TextSizes sizes)
     {
         _sizes = sizes;
@@ -26,7 +30,9 @@ public sealed class LinkedText
         }
     }
 
-    /// <summary>The text of an element that is no link.</summary>
+    /// <summary>
+    /// The text of an element that is no link.
+    /// </summary>
     public int BesideLinksIn(IElement element) =>
         element.LocalName == "a"
             ? 0

@@ -2,9 +2,9 @@ using Wolverine.Runtime;
 
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
+// The host stops its services one after the other, and Chrome would go before the pages open in it
 /// <summary>
-/// Lets requests and messages end before any service stops. The host stops its services one after the other, and Chrome
-/// would go before the pages that are open in it.
+/// Lets requests and messages end before any service stops.
 /// </summary>
 public sealed class GracefulShutdown(
     IHostApplicationLifetime lifetime, ShutdownSignal shutdown, ShutdownOptions options, RunningRequests requests,

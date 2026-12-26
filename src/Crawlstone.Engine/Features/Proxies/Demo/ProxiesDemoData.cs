@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.DemoData;
 
 namespace Crawlstone.Engine.Features.Proxies.Demo;
 
-/// <summary>A handful of made-up proxies for the dashboard; none of their names resolves.</summary>
+// A handful of made-up proxies for the dashboard; none of their names resolves
 internal sealed class ProxiesDemoData(ProxyAdministration proxies) : IDemoData
 {
     private static readonly Caller Seeder = new(CallerKind.User, null, "Demo data");

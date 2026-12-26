@@ -7,19 +7,17 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Proxies;
 
+// No Wolverine commands: they carry a password, which a queue would store in clear
 /// <summary>
-/// The one way to change proxies. A refusal is a `CrawlstoneException`. No Wolverine commands: they carry a password,
-/// which a queue would store in clear.
+/// The one way to change proxies.
 /// </summary>
 public sealed class ProxyAdministration(
     ProxyStorage storage, ProxyCatalog catalog, ProxySecrets secrets, ProxyChecks checks,
     ProxyHealthStorage health, Ids ids, ILogger<ProxyAdministration> logger) : IProxyAdministration
 {
-    /// <summary>Every proxy with its health, the oldest first.</summary>
     public Task<IReadOnlyList<ProxyState>> ListAsync(CancellationToken cancellationToken) =>
         catalog.ListAsync(cancellationToken);
 
-    /// <summary>Adds a proxy, which is used from now on and tested soon.</summary>
     public async Task<Guid> AddAsync(ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
     {
         var details = ProxyRules.Normalize(proxy);
@@ -38,11 +36,9 @@ public sealed class ProxyAdministration(
         return id;
     }
 
-    /// <summary>What an import of the list would do; adds nothing.</summary>
     public async Task<ProxyImport> PreviewAsync(ProxyList list, CancellationToken cancellationToken) =>
         ProxyImport.Of(list, await storage.KeysAsync(cancellationToken));
 
-    /// <summary>Adds every proxy of the list that is right and new, all of them or, when that fails, none.</summary>
     public async Task<ProxyImport> ImportAsync(ProxyList list, Caller by, CancellationToken cancellationToken)
     {
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
@@ -64,11 +60,6 @@ public sealed class ProxyAdministration(
         return import;
     }
 
-    /// <summary>
-    /// Changes the fields of a proxy. Without a password it keeps its own, but only for the same address and user:
-    /// nobody learns a password by sending it to a proxy of their own. When it isn't as `seen` any more, somebody else
-    /// changed it: nothing is saved, and the answer is the proxy as it is now, else null.
-    /// </summary>
     public async Task<ProxyEndpoint?> ChangeAsync(
         ProxyEndpoint seen, ProxyDetails proxy, Caller by, CancellationToken cancellationToken)
     {
@@ -99,11 +90,9 @@ public sealed class ProxyAdministration(
         checks.Enqueue(id);
     }
 
-    /// <summary>Keeps the proxy, but no page goes through it from now on.</summary>
     public Task DisableAsync(Guid id, Caller by, CancellationToken cancellationToken) =>
         SwitchAsync(id, isEnabled: false, by, cancellationToken);
 
-    /// <summary>Removes the proxy with its health for good.</summary>
     public async Task RemoveAsync(Guid id, Caller by, CancellationToken cancellationToken)
     {
         await using var session = await storage.OpenChangeAsync(by.Name, cancellationToken);
@@ -115,7 +104,6 @@ public sealed class ProxyAdministration(
         logger.LogInformation("Removed the proxy {ProxyId}", id);
     }
 
-    /// <summary>Tests the proxy now; its outcome counts like that of any other use.</summary>
     public Task<ProxyTest> TestAsync(Guid id, CancellationToken cancellationToken) =>
         checks.RunAsync(id, cancellationToken);
 
@@ -135,6 +123,7 @@ public sealed class ProxyAdministration(
         if (details.Password is not null) return ProtectedPassword(details.Password, known);
         if (known.PasswordProtected is null || details.User is null) return null;
 
+        // Only for the same address and user: nobody learns a password by sending it to a proxy of their own
         return details.Key == known.Key && details.Scheme == known.Scheme
             ? known.PasswordProtected
             : throw ProxyRules.PasswordMissing();

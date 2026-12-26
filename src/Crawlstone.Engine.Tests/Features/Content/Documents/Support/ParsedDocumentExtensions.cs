@@ -19,7 +19,7 @@ public static partial class ParsedDocumentExtensions
 
         public string Markdown => document.ToContent().Markdown!;
 
-        /// <summary>The words of the HTML, each as often as it stands there.</summary>
+        // The words of the HTML, each as often as it stands there
         public IReadOnlyList<string> Words =>
             WebUtility
                 .HtmlDecode(Markup().Replace(document.Html, " "))

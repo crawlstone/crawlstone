@@ -4,9 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>
-/// A plain text as Crawlstone hands it on: of one line and of bounded length. A `&lt;T&gt;` in it stays.
-/// </summary>
+// Plain text as handed on: one line, bounded length; a <c>&lt;T&gt;</c> in it stays
 internal static partial class HitText
 {
     // Past this a text is no title or snippet, and nothing more of it is read
@@ -27,7 +25,7 @@ internal static partial class HitText
             : Cut(line, maxLength);
     }
 
-    /// <summary>Control characters become spaces; the marks that turn text around go.</summary>
+    // Control characters become spaces; the marks that turn text around go
     public static string WithoutControls(string text)
     {
         var result = new StringBuilder(text.Length);

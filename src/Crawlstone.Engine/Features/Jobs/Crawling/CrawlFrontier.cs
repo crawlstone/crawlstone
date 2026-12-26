@@ -3,12 +3,12 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>The pages a crawl knows, within a change of it: under the lock nobody else adds one.</summary>
+// The pages a crawl knows, within a change of it: under the lock nobody else adds one
 internal sealed class CrawlFrontier(IDocumentSession session, JobChange change)
 {
     private const int PagesAtOnce = 1_000;
 
-    /// <summary>Whether another page stands for the address this one led to, or is about to.</summary>
+    // Whether another page stands for the address this one led to, or is about to
     public async Task<bool> HasAnotherAsync(
         JobPage page, CrawlFindings? findings, CancellationToken cancellationToken)
     {
@@ -25,7 +25,7 @@ internal sealed class CrawlFrontier(IDocumentSession session, JobChange change)
             .AnyAsync(cancellationToken);
     }
 
-    /// <summary>Adds what the page found and the crawl doesn't know yet, up to the limit of its pages.</summary>
+    // Adds what the page found and the crawl doesn't know yet, up to the limit of its pages
     public async Task AddAsync(JobPage page, CrawlFindings findings, CancellationToken cancellationToken)
     {
         if (findings.LandedAt is { } landedAt) change.Land(landedAt);

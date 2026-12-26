@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>Serper's answer: `organic`, `news` or `images`, by the endpoint.</summary>
+// Serper's answer: `organic`, `news` or `images`, by the endpoint
 internal sealed record SerperAnswer
 {
     // Every answer repeats what was asked, also one without a hit

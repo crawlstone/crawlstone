@@ -4,7 +4,9 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Ui.DataDisplay.Code;
 
-/// <summary>Code in JetBrains Mono with line numbers and a button that copies it, without highlighting.</summary>
+/// <summary>
+/// Code in JetBrains Mono with line numbers and a button that copies it, without highlighting.
+/// </summary>
 public partial class CodeBlock : IAsyncDisposable
 {
     // shadcn/ui's copy button shows its check for two seconds
@@ -23,14 +25,18 @@ public partial class CodeBlock : IAsyncDisposable
     [Parameter, EditorRequired]
     public string Code { get; set; } = "";
 
-    /// <summary>The language or file name shown above the code ("C#", "letter.html").</summary>
+    /// <summary>
+    /// The language or file name shown above the code ("C#", "letter.html").
+    /// </summary>
     [Parameter]
     public string? Language { get; set; }
 
     [Parameter]
     public bool LineNumbers { get; set; } = true;
 
-    /// <summary>Breaks a line wider than the block instead of scrolling it, for code that reads either way.</summary>
+    /// <summary>
+    /// Breaks a line wider than the block instead of scrolling it, for code that reads either way.
+    /// </summary>
     [Parameter]
     public bool Wrap { get; set; }
 

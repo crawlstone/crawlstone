@@ -1,9 +1,9 @@
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>The header lines of an HTTP/1.1 message.</summary>
+// The header lines of an HTTP/1.1 message
 internal static class HeaderLines
 {
-    /// <summary>Null for a line that is no header, which two readers could take for different things.</summary>
+    // Null for a line that is no header, which two readers could take for different things
     public static IReadOnlyList<KeyValuePair<string, string>>? Parse(IEnumerable<string> lines)
     {
         var headers = new List<KeyValuePair<string, string>>();

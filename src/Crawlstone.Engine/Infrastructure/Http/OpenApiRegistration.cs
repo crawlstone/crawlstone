@@ -5,10 +5,14 @@ using Microsoft.OpenApi;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-/// <summary>The native API described at `/openapi/v1.json`, for whoever has a key to it.</summary>
+/// <summary>
+/// The native API described at <c>/openapi/v1.json</c>, for whoever has a key to it.
+/// </summary>
 public static class OpenApiRegistration
 {
-    // Also the name of the options a feature configures to describe its types
+    /// <summary>
+    /// The name of the OpenAPI document, and of the options a feature configures to describe its types.
+    /// </summary>
     public const string Document = "v1";
 
     public const string Route = $"/openapi/{Document}.json";

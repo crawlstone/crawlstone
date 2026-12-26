@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Ranking;
 
-/// <summary>How well a link fits a search: the phrase in the title, then in the path, then its words.</summary>
+// How well a link fits a search: the phrase in the title, then in the path, then its words
 internal readonly record struct LinkFit(
     bool InTitle,
     bool InPath,

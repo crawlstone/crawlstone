@@ -5,9 +5,9 @@ using Weasel.Core;
 
 namespace Crawlstone.Engine.Infrastructure.Persistence;
 
+// Indexes on millions of rows take minutes, and an index that is cut off begins anew with each restart
 /// <summary>
-/// Brings the schema up to date before Marten looks at it at start, on a connection without a time limit. The indexes
-/// an upgrade adds to millions of rows take minutes, and one that is cut off begins anew with each restart.
+/// Brings the schema up to date at start, before Marten looks at it, on a connection without a time limit.
 /// </summary>
 public sealed partial class SchemaUpdate(
     IDocumentStore store, IConfiguration configuration, ILogger<SchemaUpdate> logger) : IHostedService

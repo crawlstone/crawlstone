@@ -4,7 +4,9 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 
-// Everything a document says goes through Encoded, so none of it is ever markup
+/// <summary>
+/// Builds the HTML of a document; all text is encoded, so none of it is markup.
+/// </summary>
 public sealed class DocumentHtml
 {
     private readonly StringBuilder _html = new();

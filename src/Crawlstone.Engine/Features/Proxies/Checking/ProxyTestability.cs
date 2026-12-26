@@ -4,15 +4,18 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Features.Proxies.Checking;
 
 /// <summary>
-/// Knows whose test can tell a dead proxy from a dead site: there is a test page, and it did not stay away from the
-/// last test of the proxy even without it. That holds for ten minutes, since the page can be back without a test.
+/// Knows whether the test of a proxy can tell a dead proxy from a dead site.
 /// </summary>
 public sealed class ProxyTestability(IOptionsMonitor<ProxiesOptions> options, TimeProvider time)
 {
+    // An unreachable test page is remembered this long only, since it can be back without a test
     private static readonly TimeSpan Memory = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentDictionary<Guid, (Uri Page, long At)> _missing = new();
 
+    /// <summary>
+    /// Whether there is a test page that was not out of reach at the last test of this proxy.
+    /// </summary>
     public bool CanTell(Guid id) =>
         options.CurrentValue.FindTestPage() is { } page && !WasMissing(id, page);
 

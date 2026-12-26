@@ -9,7 +9,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The pages of a batch scrape that could not be fetched.</summary>
+/// <summary>
+/// The pages of a batch scrape that could not be fetched.
+/// </summary>
 public static class GetCompatBatchErrorsEndpoint
 {
     public const string Route = $"{GetCompatBatchEndpoint.Route}/errors";

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>The providers that rest on this instance after a rate limit or a refused key.</summary>
+// The providers that rest on this instance after a rate limit or a refused key
 internal sealed class ProviderCooldowns : IDisposable
 {
     // For a 429 that doesn't say how long
@@ -27,10 +27,10 @@ internal sealed class ProviderCooldowns : IDisposable
         _changes = options.OnChange((_, _) => Interlocked.Increment(ref _settings));
     }
 
-    /// <summary>Which settings are in force; a call takes it before it starts.</summary>
+    // Which settings are in force; a call takes it before it starts
     public int Settings => Volatile.Read(ref _settings);
 
-    /// <summary>Rests the provider, unless the call was made with settings that are gone.</summary>
+    // Rests the provider, unless the call was made with settings that are gone
     public void Note(SearchProviderKind provider, SearchProviderException failure, int settings)
     {
         var pause = PauseAfter(failure);
@@ -39,7 +39,7 @@ internal sealed class ProviderCooldowns : IDisposable
         _rests[provider] = new(_time.GetUtcNow() + pause, failure.Message, settings);
     }
 
-    /// <summary>Why the provider rests, or null when it may be asked.</summary>
+    // Why the provider rests, or null when it may be asked
     public string? FindRest(SearchProviderKind provider) =>
         _rests.TryGetValue(provider, out var rest) && rest.Settings == Settings && rest.Until > _time.GetUtcNow()
             ? rest.Why

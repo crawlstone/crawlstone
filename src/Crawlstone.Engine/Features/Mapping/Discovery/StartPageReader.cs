@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>Reads the start page of a map as any scrape would, with its robots.txt, limits and cache.</summary>
+// Reads the start page of a map as any scrape would, with its robots.txt, limits and cache
 internal sealed class StartPageReader(IScraper scraper)
 {
     // A menu is what a map is after
@@ -54,7 +54,7 @@ internal sealed class StartPageReader(IScraper scraper)
         };
     }
 
-    /// <summary>The page itself, then its links, with the texts that lead to them.</summary>
+    // The page itself, then its links, with the texts that lead to them
     public static IEnumerable<MapLink> LinksOf(ScrapeResult page, MapScope scope)
     {
         var (title, description) = (page.Metadata.Title, page.Metadata.Description);

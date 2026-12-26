@@ -5,10 +5,7 @@ using Crawlstone.Engine.Infrastructure.Hosting;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>
-/// Delivers the events of all jobs. The rows are the truth, so a restart or another instance goes on where this one
-/// ended; at worst the receiver gets the same `id` twice.
-/// </summary>
+// The rows are the truth, so a restart or another instance goes on; at worst the receiver gets an id twice
 internal sealed class WebhookSender(
     WebhookLanes lanes, WebhookCalls calls, WebhookBodies bodies, WebhookClient client, JobRequests requests,
     NetworkClock clock, ShutdownSignal shutdown, TimeProvider time, ILogger<WebhookSender> logger)

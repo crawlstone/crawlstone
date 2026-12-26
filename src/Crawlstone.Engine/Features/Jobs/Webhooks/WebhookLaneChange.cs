@@ -4,7 +4,7 @@ using Marten.Patching;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>One transaction on one job's lane and deliveries, under the lane's lock.</summary>
+// One transaction on one job's lane and deliveries, under the lane's lock
 internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane lane, DateTimeOffset now)
 {
     private const int AtOnce = 4;
@@ -15,16 +15,13 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
 
     public WebhookLane Lane { get; private set; } = lane;
 
-    /// <summary>What this change gave up beside the deliveries it settled.</summary>
+    // What this change gave up beside the deliveries it settled
     public WebhookLoss? Loss { get; private set; }
 
-    /// <summary>Whether the events began to wait for a secret with this change.</summary>
+    // Whether the events began to wait for a secret with this change
     public bool IsHeldUp { get; private set; }
 
-    /// <summary>
-    /// What is due, all of one kind: the start arrives before the first page, and the end after the last one. Those
-    /// that were tried less go first, so one the receiver never answers doesn't keep the others waiting.
-    /// </summary>
+    // One kind at a time, so the start comes first and the end last; fewer tries first, so one bad event blocks none
     public async Task<IReadOnlyList<WebhookDelivery>> FindDueAsync(CancellationToken cancellationToken)
     {
         var due = await session
@@ -43,7 +40,7 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         ];
     }
 
-    /// <summary>Removes the lane, unless something still waits for its next try.</summary>
+    // Removes the lane, unless something still waits for its next try
     public async Task CloseAsync(CancellationToken cancellationToken)
     {
         var isWaiting = await session
@@ -57,10 +54,7 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Gives up what waits but the end, which only a job of Firecrawl's facade tells of a cancel. Without one the lane
-    /// goes too. Whether there is one.
-    /// </summary>
+    // Gives up all but a Firecrawl job's end event; without one the lane goes too. True when the end still waits
     public async Task<bool> DropAsync(CancellationToken cancellationToken)
     {
         await GiveUpAsync(
@@ -91,7 +85,7 @@ internal sealed class WebhookLaneChange(IDocumentSession session, WebhookLane la
         await session.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Records what came of the deliveries, and gives them back as they are now.</summary>
+    // Records what came of the deliveries, and gives them back as they are now
     public async Task<IReadOnlyList<WebhookDelivery>> SettleAsync(
         IReadOnlyList<WebhookDelivery> deliveries, IReadOnlyList<WebhookResult> results,
         CancellationToken cancellationToken)

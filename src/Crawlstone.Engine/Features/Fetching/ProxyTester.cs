@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>Tests a proxy the way a page uses it, and looks without it whether the test page is there.</summary>
+// Tests a proxy the way a page uses it, and looks without it whether the test page is there
 internal sealed class ProxyTester(ProxyConnections connections, RedirectFollower redirects, NetworkClock clock)
     : IProxyTester
 {

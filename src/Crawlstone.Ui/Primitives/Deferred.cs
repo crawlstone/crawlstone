@@ -3,10 +3,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Crawlstone.Ui.Primitives;
 
-/// <summary>
-/// Renders its content after the components before it in the same render, so a parent can lay out what its child
-/// parts declared in this pass, in their document order (QuickGrid collects its columns the same way).
-/// </summary>
+// Renders after the components before it in the same render, so a parent lays out what its parts just declared
 internal sealed class Deferred : ComponentBase
 {
     [Parameter]

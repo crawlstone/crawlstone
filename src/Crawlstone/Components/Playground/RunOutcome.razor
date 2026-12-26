@@ -37,11 +37,15 @@
     [Parameter, EditorRequired]
     public PlaygroundRun<TResult> Run { get; set; } = null!;
 
-    /// <summary>What is being done right now, as a few words without a full stop.</summary>
+    /// <summary>
+    /// What is being done right now, as a few words without a full stop.
+    /// </summary>
     [Parameter, EditorRequired]
     public string Doing { get; set; } = "";
 
-    /// <summary>What a cancelled run leaves behind, if anything.</summary>
+    /// <summary>
+    /// What a cancelled run leaves behind, if anything.
+    /// </summary>
     [Parameter]
     public string? AfterCancel { get; set; }
 
@@ -54,7 +58,9 @@
     [Parameter, EditorRequired]
     public RenderFragment<TResult> ChildContent { get; set; } = null!;
 
-    /// <summary>What stands here before the first run.</summary>
+    /// <summary>
+    /// What stands here before the first run.
+    /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment Empty { get; set; } = null!;
 

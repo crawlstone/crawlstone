@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Extraction;
 
-/// <summary>Has the model read a line of text into JSON: address, key, model and structured output in one.</summary>
+// Has the model read a line of text into JSON: address, key, model and structured output in one
 internal sealed partial class ModelTrial(
     IPageExtractor extractor, IOptionsMonitor<LlmOptions> options, NetworkClock clock, ILogger<ModelTrial> logger)
     : ISettingsTest

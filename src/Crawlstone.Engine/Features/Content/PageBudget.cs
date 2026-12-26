@@ -2,29 +2,44 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content;
 
-// What reading one page may cost: too many nodes are refused, any other part past its limit is left out with a warning
+/// <summary>
+/// Bounds what reading one page may cost.
+/// Too many nodes are refused, any other part past its limit is left out with a warning.
+/// </summary>
 public sealed class PageBudget(CancellationToken cancellationToken)
 {
-    // Elements, texts and comments of the page as it was sent; an element that costs more to read counts for several
+    /// <summary>
+    /// Most nodes of a page as it was sent; an element that costs more to read counts as several.
+    /// </summary>
     public const int MaxNodes = 600_000;
 
     public const int AttributesPerNode = 8;
 
-    // Elements opened again in each block since their tag was left open, with their attributes: real pages have few
+    /// <summary>
+    /// Most elements the parser may open again in later blocks, their attributes counted.
+    /// </summary>
     public const int MaxReopened = 200_000;
 
-    // Characters AngleSharp goes through again, all of the page for each `<meta>`
+    /// <summary>
+    /// Most characters AngleSharp may go through again, all of the page for each <c>&lt;meta&gt;</c>.
+    /// </summary>
     public const long MaxSearched = 100_000_000_000;
 
-    // What tables and code in their cells add to make every row a full line
+    /// <summary>
+    /// Most nodes tables and code in cells may add to make every row a full line.
+    /// </summary>
     public const int MaxAddedNodes = 500_000;
 
     public const int MaxAddress = 16_384;
 
-    // Characters of all addresses once they are absolute, as many as the largest body has
+    /// <summary>
+    /// Most characters of all addresses once they are absolute.
+    /// </summary>
     public const int MaxAddresses = 20_000_000;
 
-    // Characters of one part of the answer
+    /// <summary>
+    /// Most characters of one part of the answer.
+    /// </summary>
     public const int MaxWritten = 40_000_000;
 
     private readonly List<string> _warnings = [];
@@ -50,10 +65,14 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         if (_nodes > MaxNodes) throw TooLarge($"The page holds more than {MaxNodes} elements, texts and comments.");
     }
 
-    /// <summary>Few attributes come with their element, many count as nodes.</summary>
+    /// <summary>
+    /// Counts the attributes of an element as nodes; a few come free with their element.
+    /// </summary>
     public void TakeAttributes(int attributes) => TakeNode(attributes / AttributesPerNode);
 
-    /// <summary>An element that is in the page once and that the parser opened again in a later block.</summary>
+    /// <summary>
+    /// Counts an element of the page that the parser opened again in a later block.
+    /// </summary>
     public void TakeReopened(int attributes)
     {
         _reopened += 1 + attributes;
@@ -67,7 +86,9 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         if (_searched > MaxSearched) throw TooLarge("The page holds too many <meta> tags for its length.");
     }
 
-    /// <summary>Whether a table may add this many nodes; the warning says what became of one that may not.</summary>
+    /// <summary>
+    /// Whether a table may add this many nodes; the warning says what became of one that may not.
+    /// </summary>
     public bool TryAddNodes(long nodes, string warning)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -82,7 +103,9 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         return true;
     }
 
-    /// <summary>The address `resolve` makes of a reference, or null when it has none or it is past a limit.</summary>
+    /// <summary>
+    /// The address <c>resolve</c> makes of a reference, or null when it has none or it is past a limit.
+    /// </summary>
     public string? Address(string reference, Func<string, Uri?> resolve)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -98,7 +121,9 @@ public sealed class PageBudget(CancellationToken cancellationToken)
         return null;
     }
 
-    /// <summary>What is written, or null when it is longer than one part may be.</summary>
+    /// <summary>
+    /// What is written, or null when it is longer than one part may be.
+    /// </summary>
     public string? Written(string part, Action<TextWriter> write)
     {
         using var writer = new LimitedWriter(MaxWritten);
@@ -110,7 +135,9 @@ public sealed class PageBudget(CancellationToken cancellationToken)
             : null;
     }
 
-    /// <summary>Whether a part of this many characters may be written; one that may not is left out.</summary>
+    /// <summary>
+    /// Whether a part of this many characters may be written; one that may not is left out.
+    /// </summary>
     public bool Fits(string part, long characters)
     {
         if (characters <= MaxWritten) return true;

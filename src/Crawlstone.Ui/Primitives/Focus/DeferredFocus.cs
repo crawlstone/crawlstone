@@ -1,10 +1,9 @@
 namespace Crawlstone.Ui.Primitives.Focus;
 
 /// <summary>
-/// Focus that waits until the browser shows its target. An <c>OnAfterRender</c> alone does not say so: over a slow line
-/// it answers an older render, and Blazor holds further ones back while many are on their way. The component calls
-/// <see cref="RenderBegins"/> first in its markup, <see cref="RenderShown"/> from <c>OnAfterRender</c>, and
-/// <see cref="ApplyAsync"/> after that.
+/// Focus that waits until the browser shows its target.
+/// Call <see cref="RenderBegins"/> first in the markup, <see cref="RenderShown"/> from <c>OnAfterRender</c>.
+/// Then call <see cref="ApplyAsync"/>.
 /// </summary>
 public sealed class DeferredFocus
 {
@@ -17,13 +16,16 @@ public sealed class DeferredFocus
 
     private Func<ValueTask>? _focus;
 
-    /// <summary>Moves the focus by this once a render that begins from here on is shown.</summary>
+    /// <summary>
+    /// Moves the focus by this once a render that begins from here on is shown.
+    /// </summary>
     public void Ask(Func<ValueTask> focus)
     {
         _focus = focus;
         _before = _begun;
     }
 
+    // OnAfterRender alone does not say the target shows: over a slow line it answers an older render
     public void RenderBegins() => _begun++;
 
     public void RenderShown() => _shown++;

@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>A value of an answer and where it stands there.</summary>
+// A value of an answer and where it stands there
 internal readonly record struct CheckedValue(JsonElement Json, string Path)
 {
     private const int MaxPathLength = 200;

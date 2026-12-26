@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Infrastructure.DemoData;
 
-/// <summary>
-/// Seeds every feature's demo data once the app has started, when it was asked to with `--seed-demo` and runs in
-/// Development. Anywhere else the ask is logged and ignored.
-/// </summary>
+// Seeds all demo data after start, on --seed-demo and only in Development; elsewhere the ask is logged and ignored
 internal sealed class DemoDataSeeder(
     IEnumerable<IDemoData> data, IHostEnvironment environment, IConfiguration configuration,
     ILogger<DemoDataSeeder> logger)

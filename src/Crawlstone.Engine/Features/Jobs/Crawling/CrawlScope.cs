@@ -2,10 +2,7 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>
-/// Where a crawl may go. A start address that led elsewhere counts at both places, so `example.com` covers
-/// `www.example.org` once it has moved there.
-/// </summary>
+// A start that led elsewhere counts at both places, so example.com covers www.example.org once it moved there
 internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, PathPatterns patterns, MatchTime time)
 {
     // Where the crawl starts, and where that led to
@@ -14,13 +11,13 @@ internal sealed class CrawlScope(CrawlRequest request, Uri? landedAt, PathPatter
             ? [RootAt(request.Url)]
             : [RootAt(request.Url), RootAt(landedAt)];
 
-    /// <summary>Where the site is, for the files it keeps at its root.</summary>
+    // Where the site is, for the files it keeps at its root
     public Uri Site { get; } = landedAt ?? request.Url;
 
-    /// <summary>Whether the address belongs to the site, so that its links are worth following.</summary>
+    // Whether the address belongs to the site, so that its links are worth following
     public bool Covers(Uri url) => _roots.Exists(root => root.Covers(url, request.Subdomains));
 
-    /// <summary>Whether a page at this address is one of the crawl.</summary>
+    // Whether a page at this address is one of the crawl
     public bool Takes(Uri url)
     {
         var roots = _roots.FindAll(root => root.Covers(url, request.Subdomains));

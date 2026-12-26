@@ -8,7 +8,9 @@ public static class ValidatorExtensions
 {
     extension<T>(IValidator<T> validator)
     {
-        /// <summary>Throws an `invalid_request` that names every field with a problem, as the API writes it.</summary>
+        /// <summary>
+        /// Throws an <c>invalid_request</c> that names every field with a problem, as the API writes it.
+        /// </summary>
         public void ValidateOrRefuse(T request)
         {
             var result = validator.Validate(request);

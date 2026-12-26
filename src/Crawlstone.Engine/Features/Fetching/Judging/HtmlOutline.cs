@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>What the judge needs to know of a page's markup.</summary>
+// What the judge needs to know of a page's markup
 internal sealed record HtmlOutline
 {
     // Runs of white space count once; counting stops once HtmlScanner.EnoughText is shown

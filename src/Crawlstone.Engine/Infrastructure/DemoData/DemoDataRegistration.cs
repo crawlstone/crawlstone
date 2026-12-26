@@ -4,7 +4,9 @@ namespace Crawlstone.Engine.Infrastructure.DemoData;
 
 public static class DemoDataRegistration
 {
-    /// <summary>Adds one feature's demo data; `--seed-demo` in Development writes all of them.</summary>
+    /// <summary>
+    /// Adds one feature's demo data; <c>--seed-demo</c> in Development writes all of them.
+    /// </summary>
     public static IServiceCollection AddDemoData<T>(this IServiceCollection services)
         where T : class, IDemoData
     {

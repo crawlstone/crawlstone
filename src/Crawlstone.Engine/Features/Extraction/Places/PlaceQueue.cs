@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Extraction.Places;
 
-/// <summary>Some places, each held by one at a time; whoever finds none waits, the longest waiting first.</summary>
+// Some places, each held by one at a time; whoever finds none waits, the longest waiting first
 internal sealed class PlaceQueue(int most)
 {
     private readonly Lock _changing = new();
@@ -34,7 +34,7 @@ internal sealed class PlaceQueue(int most)
         }
     }
 
-    /// <summary>Waits for a place, and holds it until the result is disposed.</summary>
+    // Waits for a place, and holds it until the result is disposed
     public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -55,7 +55,7 @@ internal sealed class PlaceQueue(int most)
         return new Place(this);
     }
 
-    /// <summary>A place if one is free right now, else null.</summary>
+    // A place if one is free right now, else null
     public IDisposable? TryEnter()
     {
         lock (_changing)
@@ -68,7 +68,7 @@ internal sealed class PlaceQueue(int most)
         return new Place(this);
     }
 
-    /// <summary>A place on top of the others when none is free, for who must not wait.</summary>
+    // A place on top of the others when none is free, for who must not wait
     public IDisposable EnterAnyway()
     {
         lock (_changing)
@@ -79,7 +79,7 @@ internal sealed class PlaceQueue(int most)
         return new Place(this);
     }
 
-    /// <summary>Whoever has a place keeps it, also when there are fewer from now on.</summary>
+    // Whoever has a place keeps it, also when there are fewer from now on
     public void Resize(int most)
     {
         lock (_changing)

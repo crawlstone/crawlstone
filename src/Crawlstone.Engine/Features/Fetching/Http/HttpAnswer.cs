@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>What a server sent back; a redirect's body is never read.</summary>
+// What a server sent back; a redirect's body is never read
 internal sealed record HttpAnswer(Uri Url, int StatusCode, IReadOnlyDictionary<string, string> Headers, byte[] Body)
 {
     // Where a redirect points, as the server wrote it

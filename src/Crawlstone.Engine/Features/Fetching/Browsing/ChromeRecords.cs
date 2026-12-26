@@ -3,10 +3,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Notes which Chromes run, so the next start ends those a killed Crawlstone left behind and removes their profiles. A
-/// note that can't be written costs that only, never a page.
-/// </summary>
+// Lets the next start end Chromes a killed host left behind; a note that fails to write costs that, never a page
 internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logger)
 {
     private const string ProfilePrefix = "playwright_chromiumdev_profile-";
@@ -24,11 +21,11 @@ internal partial class ChromeRecords(string folder, ILogger<ChromeRecords> logge
         });
     }
 
-    /// <summary>Forgets a Chrome that ended, with the profile a killed one leaves.</summary>
+    // Forgets a Chrome that ended, with the profile a killed one leaves
     public void Remove(ProcessIdentity chrome, string? profile) =>
         TryFiles(() => Forget(PathOf(chrome), profile));
 
-    /// <summary>Ends each Chrome whose Crawlstone is gone and tells how many there were.</summary>
+    // Ends each Chrome whose Crawlstone is gone and tells how many there were
     public int KillLeftBehind()
     {
         var killed = 0;

@@ -4,7 +4,10 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Proxies;
 
-// Every change of a proxy; of its user and password an entry only says that they changed
+// Of its user and password an entry only says that they changed
+/// <summary>
+/// Writes an audit entry for every change of a proxy.
+/// </summary>
 public sealed class ProxiesAuditSource : IAuditSource
 {
     public string Area => "Proxies";

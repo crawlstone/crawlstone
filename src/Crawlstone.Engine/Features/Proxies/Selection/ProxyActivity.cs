@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Proxies.Selection;
 
-/// <summary>What this instance does with its proxies right now, and which site stays with which.</summary>
+/// <summary>
+/// What this instance does with its proxies right now, and which site stays with which.
+/// </summary>
 public sealed class ProxyActivity(TimeProvider time)
 {
     // Sites beyond it are rare and only lose their proxy, not their page
@@ -21,7 +23,9 @@ public sealed class ProxyActivity(TimeProvider time)
         lock (_changing) return _running.GetValueOrDefault(id);
     }
 
-    /// <summary>Counts up with every choice, so the proxy chosen longest ago has the lowest.</summary>
+    /// <summary>
+    /// Counts up with every choice, so the proxy chosen longest ago has the lowest.
+    /// </summary>
     public long TurnOf(Guid id)
     {
         lock (_changing) return _turns.GetValueOrDefault(id);
@@ -32,7 +36,9 @@ public sealed class ProxyActivity(TimeProvider time)
         lock (_changing) _turns[id] = ++_turn;
     }
 
-    /// <summary>The proxy the site was fetched through within `lifetime`.</summary>
+    /// <summary>
+    /// The proxy the site was fetched through within <paramref name="lifetime"/>, <c>null</c> for none.
+    /// </summary>
     public Guid? StickyOf(string host, TimeSpan lifetime)
     {
         lock (_changing)
@@ -43,7 +49,9 @@ public sealed class ProxyActivity(TimeProvider time)
         }
     }
 
-    /// <summary>A request that runs until it is disposed.</summary>
+    /// <summary>
+    /// Counts a request through the proxy as running until the result is disposed.
+    /// </summary>
     public IDisposable Enter(Guid id)
     {
         lock (_changing) _running[id] = _running.GetValueOrDefault(id) + 1;

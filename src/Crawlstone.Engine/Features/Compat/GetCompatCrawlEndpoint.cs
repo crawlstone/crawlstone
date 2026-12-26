@@ -9,7 +9,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>How a crawl is doing, with its documents, a part at a time.</summary>
+/// <summary>
+/// How a crawl is doing, with its documents, a part at a time.
+/// </summary>
 public static class GetCompatCrawlEndpoint
 {
     public const string Route = $"{CompatJobRoutes.Crawls}/{{id:guid}}";

@@ -3,17 +3,14 @@ using Crawlstone.Engine.Infrastructure.Http;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// Names a caller made up, as much of them as may be told or stored: a whole header line in the place of one brings
-/// its secret along.
-/// </summary>
+// Names a caller made up are cut before they are told or stored: a whole header line, secret and all, may be one
 internal static partial class SentNames
 {
     private const string Cut = "…";
 
     public static string Of(string name) => CallerNames.Told(name);
 
-    /// <summary>The same for each name in a path of the JSON reader: `headers['X.Y: z']` is `headers.X.Y…`.</summary>
+    // The same for each name in a path of the JSON reader: `headers['X.Y: z']` is `headers.X.Y…`
     public static string InPath(string path)
     {
         var steps = Steps()

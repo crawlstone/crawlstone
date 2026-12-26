@@ -2,10 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Extraction;
 
-/// <summary>
-/// Every way a model lets a page down, in words for the caller. None quotes the provider, whose messages can repeat
-/// the key or the prompt, and none carries its exception along.
-/// </summary>
+// No failure quotes the provider or carries its exception, whose messages can repeat the key or the prompt
 internal static class ModelFailures
 {
     private const string DoesNotFit = "The language model's answer does not fit what was asked for:";
@@ -61,7 +58,7 @@ internal static class ModelFailures
     public static CrawlstoneException Unfitting(IReadOnlyList<string> problems) =>
         Unprocessable($"{DoesNotFit} {string.Join(" ", problems)}");
 
-    /// <summary>Whether the model answered, but not in the form of the schema.</summary>
+    // Whether the model answered, but not in the form of the schema
     public static bool IsUnfitting(CrawlstoneError error) =>
         error.Message.StartsWith(DoesNotFit, StringComparison.Ordinal);
 

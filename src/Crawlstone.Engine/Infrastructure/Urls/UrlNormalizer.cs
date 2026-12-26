@@ -3,7 +3,9 @@ using System.Text;
 
 namespace Crawlstone.Engine.Infrastructure.Urls;
 
-/// <summary>One spelling per page, for jobs, map results and the cache.</summary>
+/// <summary>
+/// Writes each page in one spelling, for jobs, map results and the cache.
+/// </summary>
 public static class UrlNormalizer
 {
     private const string Unreserved = "-._~";
@@ -14,7 +16,11 @@ public static class UrlNormalizer
     private static readonly HashSet<string> TrackingParameters =
         new(["gclid", "fbclid", "msclkid", "mc_eid"], StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The normalized form of an absolute http or https URL; normalizing it again changes nothing.</summary>
+    /// <summary>
+    /// The normalized form of an absolute http or https URL; normalizing it again changes nothing.
+    /// </summary>
+    /// <param name="url">The URL.</param>
+    /// <exception cref="ArgumentException">The URL is relative or of another scheme.</exception>
     public static string Normalize(Uri url)
     {
         ThrowUnlessWeb(url);
@@ -34,8 +40,8 @@ public static class UrlNormalizer
         $"{url.Scheme}://{UserInfoOf(url)}{AuthorityOf(url)}{PathOf(url)}{QueryOf(url)}{FragmentOf(url)}";
 
     /// <summary>
-    /// What counts as the same page within one job and in map results: `http` and `https`, `www.` and the bare host,
-    /// and one trailing slash don't tell two URLs apart.
+    /// What counts as the same page within one job and in map results.
+    /// <c>http</c> and <c>https</c>, <c>www.</c> and the bare host, and one trailing slash don't tell two URLs apart.
     /// </summary>
     public static string SamePageKey(Uri url)
     {

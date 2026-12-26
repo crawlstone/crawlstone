@@ -3,13 +3,10 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>
-/// Tells what a site said from what the proxy said that carried the request, since without a tunnel both arrive the
-/// same way. Whether a tunnel opens is up to the proxy alone, so a site can't put a fault of its own on it.
-/// </summary>
+// Tells the site's word from the carrying proxy's; only the proxy decides whether a tunnel opens
 internal sealed class CarriedAnswers(EgressNetwork network)
 {
-    /// <summary>Throws when the answer is the proxy's own, except for a 407, which `ProxyLogins` settles.</summary>
+    // Throws when the answer is the proxy's own, except for a 407, which `ProxyLogins` settles
     public async Task EnsureOfSiteAsync(HttpVisit visit, HttpAnswer answer, CancellationToken cancellationToken)
     {
         if (visit.Carrier is not { } proxy) return;
@@ -20,7 +17,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
             network.NoteCarried(proxy);
     }
 
-    /// <summary>Throws when the proxy rather than the site ended a connection without an answer.</summary>
+    // Throws when the proxy rather than the site ended a connection without an answer
     public async Task EnsureBrokenBySiteAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
         if (visit.Carrier is null) return;

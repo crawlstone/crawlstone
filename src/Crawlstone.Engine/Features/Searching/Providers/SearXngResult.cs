@@ -41,7 +41,7 @@ internal sealed record SearXngResult
     [JsonPropertyName("resolution")]
     public string? Resolution { get; init; }
 
-    /// <summary>When the page came out: a date, else the engine's own words for it.</summary>
+    // When the page came out: a date, else the engine's own words for it
     [JsonIgnore]
     public string? Date => PublishedDate ?? TextOf(DateInWords) ?? BingDate;
 

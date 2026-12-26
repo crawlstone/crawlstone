@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.DataDisplay.Tables;
 
 /// <summary>
-/// One column of a <see cref="DataTable{TItem}"/>: a title and each row's value or template. It only declares the
-/// column and renders nothing itself: <see cref="UiComponentBase.Class"/> and further attributes land on its header
-/// cell, the <c>th</c>, and <see cref="CellClass"/> on each of its cells.
+/// One column of a <see cref="DataTable{TItem}"/>: a title and each row's value or template.
+/// It renders nothing itself: <see cref="UiComponentBase.Class"/> and further attributes land on its <c>th</c>.
+/// <see cref="CellClass"/> lands on each of its cells.
 /// </summary>
 public class DataTableColumn<TItem> : UiComponentBase
 {
@@ -17,34 +17,48 @@ public class DataTableColumn<TItem> : UiComponentBase
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
-    /// <summary>The cell's value, written with <see cref="Format"/> in the current culture.</summary>
+    /// <summary>
+    /// The cell's value, written with <see cref="Format"/> in the current culture.
+    /// </summary>
     [Parameter]
     public Func<TItem, object?>? Value { get; set; }
 
-    /// <summary>A .NET format for the value ("N0" for counts, "d" for dates).</summary>
+    /// <summary>
+    /// A .NET format for the value ("N0" for counts, "d" for dates).
+    /// </summary>
     [Parameter]
     public string? Format { get; set; }
 
-    /// <summary>The cell's content, for anything more than a value: a link, a StatusDot, a RelativeTime.</summary>
+    /// <summary>
+    /// The cell's content, for anything more than a value: a link, a StatusDot, a RelativeTime.
+    /// </summary>
     [Parameter]
     public RenderFragment<TItem>? Template { get; set; }
 
     [Parameter]
     public DataTableAlign Align { get; set; } = DataTableAlign.Start;
 
-    /// <summary>Makes the title a button that sorts by this column; the table raises SortChanged.</summary>
+    /// <summary>
+    /// Makes the title a button that sorts by this column; the table raises SortChanged.
+    /// </summary>
     [Parameter]
     public bool Sortable { get; set; }
 
-    /// <summary>The field a sort by this column names, which the source orders by; the title by default.</summary>
+    /// <summary>
+    /// The field a sort by this column names, which the source orders by; the title by default.
+    /// </summary>
     [Parameter]
     public string? SortKey { get; set; }
 
-    /// <summary>The column's share of the table's width, in percent; columns without one share what is left.</summary>
+    /// <summary>
+    /// The column's share of the table's width, in percent; columns without one share what is left.
+    /// </summary>
     [Parameter]
     public double? Width { get; set; }
 
-    /// <summary>Classes added to each of the column's cells, such as <c>mono</c> for a reference.</summary>
+    /// <summary>
+    /// Classes added to each of the column's cells, such as <c>mono</c> for a reference.
+    /// </summary>
     [Parameter]
     public string? CellClass { get; set; }
 

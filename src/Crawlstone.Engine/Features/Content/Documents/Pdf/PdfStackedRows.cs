@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Rows of figures that share one ruled row, since the table has a rule after every third of them or so
+/// <summary>
+/// Splits a ruled row that holds several rows of figures.
+/// </summary>
 public static class PdfStackedRows
 {
     private const string Figures = "0123456789.,$€£%()+-–−* ";
@@ -11,7 +13,9 @@ public static class PdfStackedRows
     // In sizes of the font
     private const double MaxShift = 0.4;
 
-    /// <summary>The rows a ruled row holds, which is itself unless names and figures stand line by line.</summary>
+    /// <summary>
+    /// The rows a ruled row holds, which is itself unless names and figures stand line by line.
+    /// </summary>
     public static IEnumerable<IReadOnlyList<IReadOnlyList<PdfLine>>> Of(IReadOnlyList<IReadOnlyList<PdfLine>> row)
     {
         var names = row[0];

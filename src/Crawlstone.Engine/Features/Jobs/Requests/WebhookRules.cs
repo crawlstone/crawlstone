@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-/// <summary>What a webhook may look like. No problem quotes a value, which may be a secret.</summary>
+// No problem quotes a value, which may be a secret
 internal static class WebhookRules
 {
     private const int MaxUrlLength = 4_096;

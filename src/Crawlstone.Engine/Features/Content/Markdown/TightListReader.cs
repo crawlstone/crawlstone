@@ -4,9 +4,12 @@ using ReverseMarkdown.Readers;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// A list with blank lines between its items reads as paragraphs, and the converter's own makes one of any with a `<p>`
+/// <summary>
+/// Reads a list for the converter without blank lines between its items.
+/// </summary>
 public sealed class TightListReader(bool isOrdered) : IMdReader
 {
+    // The converter's own reader makes paragraphs of any list with a `<p>`
     public void Read(IElement element, ReaderContext ctx)
     {
         var list = new MdList

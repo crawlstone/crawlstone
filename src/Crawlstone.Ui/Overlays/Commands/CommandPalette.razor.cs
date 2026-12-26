@@ -8,12 +8,10 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Crawlstone.Ui.Overlays.Commands;
 
 /// <summary>
-/// A modal search over commands, after Linear, Raycast and Vercel: a field on top and the commands that contain the
-/// typed text below it, loose or in groups, in the order of <see cref="Items"/>. The arrows move the active command
-/// with wrap, Enter runs it and closes the palette, Escape or a click outside closes it. Focus stays in the field,
-/// which points at the active command. The title names the palette for screen readers only; opening it by a shortcut
-/// is the app's. Until the browser closed it, a second press runs nothing, and a command whose action still runs only
-/// closes a palette opened again.
+/// A modal search over commands: a field, and below it the matching commands in the order of <see cref="Items"/>.
+/// Enter runs the active command and closes the palette, Escape or a click outside closes it.
+/// The title names the palette for screen readers only, and opening it by a shortcut is the app's job.
+/// A command whose action still runs does not run again.
 /// </summary>
 public partial class CommandPalette : ModalBase
 {
@@ -42,13 +40,15 @@ public partial class CommandPalette : ModalBase
 
     public CommandPalette() : base("command-palette") => _gate = new ActionGate(StateHasChanged);
 
-    /// <summary>The commands and groups of commands, in the order the palette shows them.</summary>
+    /// <summary>
+    /// The commands and groups of commands, in the order the palette shows them.
+    /// </summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<CommandEntry> Items { get; set; } = [];
 
     /// <summary>
-    /// The typed text, which filters <see cref="Items"/>. Bound, it lets a page search elsewhere as one types and pass
-    /// the results as new items, even ones that arrive later; the palette points at the first that matches.
+    /// The typed text, which filters <see cref="Items"/>.
+    /// Bound, it lets a page search elsewhere as one types and pass the results as new items, even late ones.
     /// </summary>
     [Parameter]
     public string Query { get; set; } = "";
@@ -57,13 +57,15 @@ public partial class CommandPalette : ModalBase
     public EventCallback<string> QueryChanged { get; set; }
 
     /// <summary>
-    /// Whether a command matches the typed text; by default its text contains it, ignoring case. A page whose items
-    /// already answer the query passes one that keeps every command.
+    /// Whether a command matches the typed text; by default its text contains it, ignoring case.
+    /// A page whose items already answer the query passes one that keeps every command.
     /// </summary>
     [Parameter]
     public Func<CommandItem, string, bool>? Filter { get; set; }
 
-    /// <summary>The prompt in the empty field; "Search or run" by default.</summary>
+    /// <summary>
+    /// The prompt in the empty field; "Search or run" by default.
+    /// </summary>
     [Parameter]
     public string? Placeholder { get; set; }
 

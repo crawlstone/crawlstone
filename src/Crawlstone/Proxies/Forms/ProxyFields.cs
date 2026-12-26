@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Proxies;
 
 namespace Crawlstone.Proxies.Forms;
 
-/// <summary>What the fields of the sheet hold, the port as typed; never the password the proxy has.</summary>
+// What the fields of the sheet hold, the port as typed; never the password the proxy has
 internal sealed class ProxyFields
 {
     // Kept from change to change: somebody may set what was entered here, too, and then something else
@@ -38,10 +38,7 @@ internal sealed class ProxyFields
             Note = proxy?.Note
         };
 
-    /// <summary>
-    /// A field nobody touched here follows the proxy from what it was `before` to `now`; what was entered stays, and a
-    /// password with the address and user it was entered for.
-    /// </summary>
+    // Untouched fields take the proxy's new values; a password keeps the address and user it was entered for
     public void Follow(ProxyEndpoint before, ProxyEndpoint now)
     {
         var (old, latest) = (Of(before), Of(now));

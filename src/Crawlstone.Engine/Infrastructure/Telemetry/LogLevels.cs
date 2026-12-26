@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
-/// <summary>Checks the levels of the log, whose own error names neither the setting nor a word that is one.</summary>
+/// <summary>
+/// Checks the log levels at start, since .NET's own error names neither the setting nor a valid word.
+/// </summary>
 public static class LogLevels
 {
     private const string Section = "Logging:LogLevel";

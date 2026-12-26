@@ -24,7 +24,7 @@ public static class TestCertificates
         return Convert.ToBase64String(certificate.Export(X509ContentType.Pkcs12, Password));
     }
 
-    /// <summary>One whose key can sign, but not encrypt.</summary>
+    // One whose key can sign, but not encrypt
     public static string CreateSigningPkcs12()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);

@@ -3,14 +3,16 @@ using Crawlstone.Engine.Infrastructure.Errors;
 namespace Crawlstone.Engine.Features.Fetching;
 
 /// <summary>
-/// How far the actions of one request came. Once the first has begun, whatever fetches the page does it for the last
-/// time: a form may have been sent. The ladder, the browser and the answer to the caller all ask here.
+/// How far the actions of one request came.
 /// </summary>
 public sealed class ActionProgress
 {
     // Replaced as a whole, since an action can still run while its request already fails
     private volatile Step? _step;
 
+    /// <summary>
+    /// Whether an action has begun, after which the page must not be fetched again: a form may be sent.
+    /// </summary>
     public bool HasBegun => _step is not null;
 
     public void Begin(string action, int done, int count) => _step = new Step(action, done, count);
@@ -18,8 +20,7 @@ public sealed class ActionProgress
     public void Finish(int done, int count) => _step = new Step(null, done, count);
 
     /// <summary>
-    /// The failure as the caller gets it: it tells what had been done, and no client takes its status for a reason to
-    /// send the request again.
+    /// The failure as the caller gets it: it tells what had been done, with a status that invites no retry.
     /// </summary>
     public CrawlstoneException EndWith(Exception failure)
     {

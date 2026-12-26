@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>From Firecrawl's search to Crawlstone's. No parameter is dropped without a warning.</summary>
+// No parameter is dropped without a warning
 internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvider time)
 {
     private const int MaxQueryLength = 500;

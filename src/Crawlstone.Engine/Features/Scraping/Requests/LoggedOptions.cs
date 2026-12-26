@@ -6,11 +6,7 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 
-/// <summary>
-/// The options of a request as the request log keeps them: to try it again, but without its secrets. They are written
-/// before anybody has checked them, so a whole header line may stand in the place of its name, of a country or of a
-/// name in a schema.
-/// </summary>
+// Without secrets; written before any check, so a whole header line may stand where a name or a country belongs
 internal static partial class LoggedOptions
 {
     private const string Redacted = "redacted";

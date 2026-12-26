@@ -2,7 +2,7 @@ using System.Xml;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>The names in one file. A reader keeps each of them, so a file with too many is broken off.</summary>
+// A reader keeps each name of a file, so a file with too many is broken off
 internal sealed class FewNames : NameTable
 {
     // A sitemap has a dozen names, a feed with whole pages in it some hundred

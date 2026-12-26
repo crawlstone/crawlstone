@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>The hits of one source over its pages: cleaned, filtered by domain, each once, to the limit.</summary>
+// The hits of one source over its pages: cleaned, filtered by domain, each once, to the limit
 internal sealed class HitCollector(SearchRequest request, SearchSource source)
 {
     private const int MaxUrlLength = 4_096;
@@ -20,7 +20,7 @@ internal sealed class HitCollector(SearchRequest request, SearchSource source)
 
     public bool IsFull => _hits.Count >= request.Limit;
 
-    /// <summary>Takes what a page brought and tells how many of them are new.</summary>
+    // Takes what a page brought and tells how many of them are new
     public int Add(IReadOnlyList<ProviderHit> found)
     {
         var before = _hits.Count;

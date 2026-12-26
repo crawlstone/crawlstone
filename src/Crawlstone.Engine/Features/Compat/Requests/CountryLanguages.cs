@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// The language most sites of a country are written in. Firecrawl's search has no field for one, and SearXNG searches a
-/// country only together with a language.
-/// </summary>
+// The main language per country: Firecrawl names none, and SearXNG needs one to search a country
 internal static class CountryLanguages
 {
     // A variant only where the providers tell it apart from the plain language
@@ -82,9 +79,7 @@ internal static class CountryLanguages
 
     private static readonly Dictionary<string, string> Several = CountriesOf(OfSeveral);
 
-    /// <summary>
-    /// Null for a country Crawlstone knows no language of; `IsOneOfSeveral` when others would do as well.
-    /// </summary>
+    // Null for a country Crawlstone knows no language of; `IsOneOfSeveral` when others would do as well
     public static (string Language, bool IsOneOfSeveral)? Of(string country)
     {
         if (Single.TryGetValue(country, out var only)) return (only, false);

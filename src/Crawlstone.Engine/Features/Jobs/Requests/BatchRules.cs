@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-/// <summary>What a batch may ask for, apart from its addresses; the refusal names the field.</summary>
+// What a batch may ask for, apart from its addresses; the refusal names the field
 internal static class BatchRules
 {
     public const int MaxUrls = 10_000;

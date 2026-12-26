@@ -2,10 +2,7 @@ using System.Buffers;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-/// <summary>
-/// Names a caller made up, as much of them as may be told or stored. A whole header line in the place of a name brings
-/// its secret along, so a name ends with the first character that no header's name can hold.
-/// </summary>
+// A made-up name ends at the first character no header name holds, so a pasted header line leaks no secret
 internal static class CallerNames
 {
     private const int MaxLength = 50;
@@ -14,7 +11,7 @@ internal static class CallerNames
     private static readonly SearchValues<char> Characters =
         SearchValues.Create("!#$%&'*+-.^_`|~0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
-    /// <summary>What of the name may be told, and nothing that says whether there was more.</summary>
+    // What of the name may be told, and nothing that says whether there was more
     public static string Quoted(string name)
     {
         var end = name.AsSpan().IndexOfAnyExcept(Characters);
@@ -23,7 +20,7 @@ internal static class CallerNames
         return quoted[..Math.Min(quoted.Length, MaxLength)];
     }
 
-    /// <summary>The same with a sign where the name was cut.</summary>
+    // The same with a sign where the name was cut
     public static string Told(string name)
     {
         var quoted = Quoted(name);
@@ -33,6 +30,6 @@ internal static class CallerNames
             : $"{quoted}…";
     }
 
-    /// <summary>Whether a header can have the name.</summary>
+    // Whether a header can have the name
     public static bool IsOfHeader(string name) => name.Length > 0 && !name.AsSpan().ContainsAnyExcept(Characters);
 }

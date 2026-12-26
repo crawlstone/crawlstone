@@ -5,7 +5,9 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Content.Decoding;
 
-// BOM, then the header's charset, then <meta> within 1,024 bytes, then UTF-8 when valid, then windows-1252
+/// <summary>
+/// Decodes a body by its BOM, header charset or meta tag, else as UTF-8 if valid, else windows-1252.
+/// </summary>
 public static class TextDecoder
 {
     private const int MetaBytes = 1_024;

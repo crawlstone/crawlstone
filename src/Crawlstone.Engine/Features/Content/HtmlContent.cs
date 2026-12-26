@@ -8,7 +8,9 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Content;
 
-// The HTML pipeline, run on one thread and stopped by its token
+/// <summary>
+/// The HTML pipeline, which runs on one thread and is stopped by its token.
+/// </summary>
 public static class HtmlContent
 {
     private const ContentNeeds OfCleanedPage =
@@ -41,7 +43,9 @@ public static class HtmlContent
         return Write(cleaned.Body!, content, request.Needs, budget);
     }
 
-    /// <summary>Whether the caller's selectors say what of the page is kept.</summary>
+    /// <summary>
+    /// Whether the caller's selectors say what of the page is kept.
+    /// </summary>
     public static bool TrySelect(IElement body, ContentOptions options, PageBudget budget)
     {
         SelectorFilter.Exclude(body, options.Exclude, budget.Token);
@@ -52,7 +56,9 @@ public static class HtmlContent
         return true;
     }
 
-    /// <summary>The parts that were asked for, of what is left of the page.</summary>
+    /// <summary>
+    /// The parts that were asked for, of what is left of the page.
+    /// </summary>
     public static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
         content with
         {

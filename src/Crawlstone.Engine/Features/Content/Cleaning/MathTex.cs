@@ -3,7 +3,10 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Fractions, powers, roots and matrices of MathML as TeX: as plain text `1/|a|` would read `1|a|`
+// TeX, since as plain text `1/|a|` would read `1|a|`
+/// <summary>
+/// Writes fractions, powers, roots and matrices of MathML as TeX.
+/// </summary>
 public static class MathTex
 {
     private static readonly Dictionary<string, string> Accents = new()
@@ -15,7 +18,7 @@ public static class MathTex
         ["˙"] = @"\dot"
     };
 
-    // A page nests its elements within 512 levels, so this goes no deeper
+    // A page nests its elements within 512 levels, so the recursion goes no deeper
     public static string Of(IElement math)
     {
         var tex = new StringBuilder();

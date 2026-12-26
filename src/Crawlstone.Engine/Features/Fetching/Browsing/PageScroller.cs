@@ -1,12 +1,9 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>What scrolls on a page, which is a box in it for many apps, and scripts that move it.</summary>
+// What scrolls on a page, which is a box in it for many apps, and scripts that move it
 internal static class PageScroller
 {
-    /// <summary>
-    /// A function that finds what scrolls up and down: the page, or where that stands still, the box in its middle
-    /// that takes most of the window.
-    /// </summary>
+    // Finds what scrolls up and down: the page or, if that stands still, the big box in its middle
     public const string Find =
         """
         () => {
@@ -20,7 +17,7 @@ internal static class PageScroller
         }
         """;
 
-    /// <summary>How much of a box that scrolls in place of the page is out of sight.</summary>
+    // How much of a box that scrolls in place of the page is out of sight
     public const string HiddenHeight =
         $$"""
         () => {
@@ -30,10 +27,7 @@ internal static class PageScroller
         }
         """;
 
-    /// <summary>
-    /// Shows every part of the page once, so what loads on sight does. It stops at the height of the first argument
-    /// and rests at each step for the second (ms).
-    /// </summary>
+    // Shows every part once so what loads on sight does; takes the height to stop at and the pause per step in ms
     public const string ScrollThrough =
         $$"""
         async (highest, pause) => {

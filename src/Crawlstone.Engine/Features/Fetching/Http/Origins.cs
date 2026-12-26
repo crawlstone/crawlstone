@@ -2,7 +2,7 @@ namespace Crawlstone.Engine.Features.Fetching.Http;
 
 internal static class Origins
 {
-    /// <summary>Scheme, host and port, the scope of a robots.txt.</summary>
+    // Scheme, host and port, the scope of a robots.txt
     public static string Of(Uri url)
     {
         var host = url.HostNameType is UriHostNameType.IPv6
@@ -12,7 +12,7 @@ internal static class Origins
         return $"{url.Scheme}://{host}:{url.Port}";
     }
 
-    /// <summary>Whether the caller's headers follow a redirect: to the same origin, or its upgrade to https.</summary>
+    // Whether the caller's headers follow a redirect: to the same origin, or its upgrade to https
     public static bool KeepsHeaders(Uri from, Uri to) => Of(from) == Of(to) || IsUpgrade(from, to);
 
     private static bool IsUpgrade(Uri from, Uri to) =>

@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Searching;
 
 namespace Crawlstone.Playground.Results;
 
-/// <summary>A hit of any source as the page lists it.</summary>
+// A hit of any source as the page lists it
 internal sealed record SearchHit(string Title, string Url, string? Description, string? Note, ScrapeResult? Page)
 {
     public static SearchHit Of(WebHit hit) =>

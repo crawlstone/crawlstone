@@ -2,10 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Politeness;
 
-/// <summary>
-/// Limits how many fetches run at a host and how close they start, first come first served. Never enter it while
-/// holding a slot: two fetches that redirect to each other's host would wait forever.
-/// </summary>
+// Never enter it while holding a slot: two fetches redirecting to each other's host would wait forever
 internal sealed class HostGate : IDisposable
 {
     private static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(10);
@@ -39,7 +36,7 @@ internal sealed class HostGate : IDisposable
         }
     }
 
-    /// <summary>Waits for a place at the host, at least `delay` or the setting's delay after the last start.</summary>
+    // Waits for a place at the host, at least `delay` or the setting's delay after the last start
     public async Task<HostSlot> EnterAsync(string host, TimeSpan delay, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -51,7 +48,7 @@ internal sealed class HostGate : IDisposable
         return await waiter.Entry.Task;
     }
 
-    /// <summary>Starts nothing at the host for the time it asked for, a minute at most.</summary>
+    // Starts nothing at the host for the time it asked for, a minute at most
     public void Close(string host, TimeSpan duration)
     {
         if (duration <= TimeSpan.Zero) return;

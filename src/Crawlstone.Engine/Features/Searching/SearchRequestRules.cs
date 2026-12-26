@@ -7,7 +7,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Searching;
 
-/// <summary>What a search may ask for; the refusal names every field that breaks a rule.</summary>
+// What a search may ask for; the refusal names every field that breaks a rule
 internal static partial class SearchRequestRules
 {
     private const int MaxQueryLength = 500;
@@ -27,7 +27,7 @@ internal static partial class SearchRequestRules
 
     private static readonly Uri AnyPage = new("https://example.org/");
 
-    /// <summary>The request as searched: one line of query, each source once, domains as URLs hold them.</summary>
+    // The request as searched: one line of query, each source once, domains as URLs hold them
     public static SearchRequest Check(SearchRequest request)
     {
         var query = HitText.WithoutControls(request.Query).Trim();
@@ -60,10 +60,10 @@ internal static partial class SearchRequestRules
         };
     }
 
-    /// <summary>Whether a search takes this country. It needs none.</summary>
+    // null passes: a search needs no country
     public static bool IsCountry(string? country) => country is null || Country().IsMatch(country);
 
-    /// <summary>Whether a search takes this language. It needs none.</summary>
+    // null passes: a search needs no language
     public static bool IsLanguage(string? language) => language is null || Language().IsMatch(language);
 
     // Once before the search, or every hit would fail for the same reason

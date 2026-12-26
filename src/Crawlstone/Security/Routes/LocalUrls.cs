@@ -2,7 +2,9 @@ using Crawlstone.Engine.Infrastructure.Authentication;
 
 namespace Crawlstone.Security.Routes;
 
-// Where a sign-in may send the browser back to: a path on this host, never one a browser reads as another host
+/// <summary>
+/// Where a sign-in may send the browser back to: a path on this host.
+/// </summary>
 public static class LocalUrls
 {
     public const string Home = "/";

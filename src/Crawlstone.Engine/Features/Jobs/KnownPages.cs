@@ -3,12 +3,12 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>The pages a batch has already.</summary>
+// The pages a batch has already
 internal sealed class KnownPages(IQuerySession session, Guid jobId)
 {
     private const int KeysAtOnce = 1_000;
 
-    /// <summary>The keys of those among these addresses.</summary>
+    // The keys of those among these addresses
     public async Task<HashSet<string>> FindAsync(
         IReadOnlyList<JobAddress> pages, CancellationToken cancellationToken)
     {

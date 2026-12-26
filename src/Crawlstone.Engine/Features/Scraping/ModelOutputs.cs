@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>What a language model wrote about a page; whatever it couldn't is a warning.</summary>
+// What a language model wrote about a page; whatever it couldn't is a warning
 internal sealed record ModelOutputs
 {
     public static ModelOutputs Nothing { get; } = new();

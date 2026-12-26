@@ -2,7 +2,9 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Content.Decoding;
 
-// Magic bytes first, then the content type, then a look at the text
+/// <summary>
+/// Tells the kind of a body from its magic bytes, else its content type, else its text.
+/// </summary>
 public static class ContentSniffer
 {
     private const int LookedAt = 1_024;

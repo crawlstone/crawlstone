@@ -3,10 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// A browser context of its own, with nothing of an earlier page and the gateway as its only way out. Disposing
-/// closes both and returns at once; the place is free when Chrome has closed the context.
-/// </summary>
+// Its own context with the gateway as only way out; disposing returns at once, the place frees when Chrome closed it
 internal sealed class BrowserLease(
     IBrowserContext context, GatewaySession session, ChromeProcess chrome, Action<BrowserLease> release) : IDisposable
 {

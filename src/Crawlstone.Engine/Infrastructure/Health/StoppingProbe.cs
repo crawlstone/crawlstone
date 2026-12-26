@@ -2,9 +2,9 @@ using Crawlstone.Engine.Infrastructure.Hosting;
 
 namespace Crawlstone.Engine.Infrastructure.Health;
 
+// No health check, since each failed one logs an error and a page waiting for the next start asks every second
 /// <summary>
-/// Answers the readiness probe while the host stops, so a proxy in front sends the next request elsewhere. No health
-/// check, since each failed one is an error in the log and a page that waits for the next start asks every second.
+/// Answers the readiness probe with 503 while the host stops, so a proxy sends requests elsewhere.
 /// </summary>
 public sealed class StoppingProbe(RequestDelegate next, ShutdownSignal shutdown)
 {

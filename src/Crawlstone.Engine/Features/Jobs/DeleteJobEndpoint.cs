@@ -6,7 +6,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Cancels a job; repeating it changes nothing.</summary>
+/// <summary>
+/// Cancels a job; repeating it changes nothing.
+/// </summary>
 public static class DeleteJobEndpoint
 {
     [Authorize(Policies.Api)]

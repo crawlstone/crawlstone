@@ -7,10 +7,10 @@ using Microsoft.Extensions.Hosting;
 
 namespace Crawlstone.Tests.Testing.Fixtures;
 
-/// <summary>Starts a host that is gone from memory once it ended, or once its start failed.</summary>
+// Starts a host that is gone from memory once it ended, or once its start failed
 public static class TestHost
 {
-    /// <summary>The real Program.</summary>
+    // The real Program
     public static Task<IAlbaHost> StartAsync(Action<IWebHostBuilder> configure) =>
         StartAsync(built => AlbaHost.For<Program>(builder =>
         {
@@ -18,7 +18,7 @@ public static class TestHost
             builder.ConfigureServices(services => AddEnd(services, built));
         }));
 
-    /// <summary>The Engine alone, in Production and with no settings but these.</summary>
+    // The Engine alone, in Production and with no settings but these
     public static Task<IAlbaHost> StartEngineAsync(
         Action<IWebHostBuilder> configureSettings, Action<IServiceCollection> configureServices) =>
         StartAsync(built =>

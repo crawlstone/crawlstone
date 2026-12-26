@@ -38,7 +38,9 @@
     [Parameter]
     public EventCallback<bool> OpenChanged { get; set; }
 
-    /// <summary>Cancels and reports how it went.</summary>
+    /// <summary>
+    /// Cancels the job and reports how it went.
+    /// </summary>
     [Parameter, EditorRequired]
     public Func<Task> Confirmed { get; set; } = null!;
 

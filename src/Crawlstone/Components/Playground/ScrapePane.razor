@@ -51,7 +51,9 @@
     [Parameter, EditorRequired]
     public Caller Caller { get; set; } = null!;
 
-    /// <summary>Raised after every change of the draft.</summary>
+    /// <summary>
+    /// Raised after every change of the draft.
+    /// </summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 

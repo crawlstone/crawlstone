@@ -4,10 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>
-/// Knows whose a 407 is where a proxy carries the request, since a site can send one as well. Only a clear word of the
-/// proxy itself counts: it asks when it answers 407 for a page nobody has, the site does once a tunnel to it opens.
-/// </summary>
+// A site can send a 407 too: only the proxy's own for a page nobody has counts, the site's comes once a tunnel opens
 internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
 {
     // Asking again costs an idle proxy two requests more
@@ -26,15 +23,11 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
     // One question at a time, however many pages wait for its answer
     private readonly ConcurrentDictionary<EgressProxy, Lazy<Task<bool>>> _pending = new();
 
-    /// <summary>Whether the visit's proxy asked for the password it is stored with a while ago.</summary>
+    // Whether the visit's proxy asked for the password it is stored with a while ago
     public bool HasAsked(HttpVisit visit) =>
         visit.Carrier is { Credentials: not null } proxy && HasAskedWithin(Memory, proxy);
 
-    /// <summary>
-    /// Whether the 407 a carried visit got is its proxy asking for the password, which it has not seen yet unless
-    /// `isLoggedIn`; otherwise the site said it. Throws when the proxy refuses the password, and a suspicion when it
-    /// does not say whose the 407 is.
-    /// </summary>
+    // True when it is the proxy asking; throws when it refuses the password or does not say whose the 407 is
     public async Task<bool> IsAskedForAsync(
         HttpVisit visit, EgressProxy proxy, bool isLoggedIn, CancellationToken cancellationToken)
     {

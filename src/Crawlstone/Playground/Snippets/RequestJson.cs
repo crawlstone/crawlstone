@@ -8,7 +8,7 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Playground.Snippets;
 
-/// <summary>The body of a request as a person would write it: only what differs from the defaults.</summary>
+// The body of a request as a person would write it: only what differs from the defaults
 internal static class RequestJson
 {
     private static readonly JsonSerializerOptions Readable = new(CrawlstoneJson.Options)

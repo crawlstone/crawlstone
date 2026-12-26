@@ -4,10 +4,7 @@ using Crawlstone.Engine.Features;
 
 namespace Crawlstone.Playground.Runs;
 
-/// <summary>
-/// Tells a run what is being done for it right now, read off the spans that fetching and the model leave in the run's
-/// own trace. A run that joins a fetch somebody else started hears nothing.
-/// </summary>
+// Reads what a run does now off the spans of its trace; a run that joins another's fetch hears nothing
 internal sealed class FetchWatch : IDisposable
 {
     public const string FetchingSource = "Crawlstone.Fetching";
@@ -36,7 +33,7 @@ internal sealed class FetchWatch : IDisposable
         ActivitySource.AddActivityListener(_listener);
     }
 
-    /// <summary>Runs the work in a trace of its own; `onStep` is called on any thread.</summary>
+    // Runs the work in a trace of its own; `onStep` is called on any thread
     public async Task<T> RunAsync<T>(string name, Action<RunStep> onStep, Func<Task<T>> work)
     {
         // The circuit's own span would be the parent of every run in it

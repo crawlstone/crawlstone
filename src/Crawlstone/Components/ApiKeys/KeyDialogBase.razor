@@ -23,57 +23,85 @@
     [Inject]
     protected ToastService Toasts { get; set; } = null!;
 
-    /// <summary>What the page's lock and this dialog know of its change and of the key it makes.</summary>
+    /// <summary>
+    /// Holds the change of this dialog and the key it makes, shared with the page's <c>SecretLock</c>.
+    /// </summary>
     [Parameter, EditorRequired]
     public SecretKeeper Keeper { get; set; } = null!;
 
-    /// <summary>Who is signed in, whom the audit log names.</summary>
+    /// <summary>
+    /// Who is signed in, whom the audit log names.
+    /// </summary>
     [Parameter, EditorRequired]
     public Caller By { get; set; } = null!;
 
-    /// <summary>Raised after a change, so the list shows it.</summary>
+    /// <summary>
+    /// Raised after a change, so the list shows it.
+    /// </summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
-    /// <summary>Raised once the dialog is closed.</summary>
+    /// <summary>
+    /// Raised once the dialog is closed.
+    /// </summary>
     [Parameter]
     public EventCallback OnDone { get; set; }
 
-    /// <summary>False once it was cancelled or is done, before the browser has closed it.</summary>
+    /// <summary>
+    /// Whether the dialog still asks or shows its key; <c>false</c> before the browser has closed it.
+    /// </summary>
     public bool IsOpen => IsAsking || Keeper.IsShowing;
 
-    /// <summary>What the dialog asks can still be answered: it made no key yet and was not cancelled.</summary>
+    /// <summary>
+    /// Whether the dialog's question can still be answered: it made no key and was not cancelled.
+    /// </summary>
     protected bool IsAsking { get; private set; } = true;
 
-    /// <summary>The key this dialog made, which nobody can show again.</summary>
+    /// <summary>
+    /// The key this dialog made, which nobody can show again.
+    /// </summary>
     protected IssuedApiKey? Issued { get; private set; }
 
     protected bool IsBusy => Keeper.IsUnderWay;
 
     protected bool CanChange => IsAsking && !IsBusy;
 
-    /// <summary>A refusal that names no field.</summary>
+    /// <summary>
+    /// A refusal that names no field.
+    /// </summary>
     protected string? Failure { get; private set; }
 
-    /// <summary>The form the dialog asks with, which shows a refusal under the field it names.</summary>
+    /// <summary>
+    /// The form the dialog asks with, which shows a refusal under the field it names.
+    /// </summary>
     protected Form? Form { get; set; }
 
-    /// <summary>What says that the change failed once the dialog is gone; none where nobody can leave it.</summary>
+    /// <summary>
+    /// The title of a failure told after the dialog is gone, <c>null</c> where nobody can leave it.
+    /// </summary>
     protected virtual string? FailureTitle => null;
 
-    /// <summary>The name of the key the change is about, for a failure told without the dialog.</summary>
+    /// <summary>
+    /// The name of the key the change is about, for a failure told without the dialog.
+    /// </summary>
     protected virtual string? FailureSubject => null;
 
-    /// <summary>Closes it once its change is done; one that made a key stays open until that was stored.</summary>
+    /// <summary>
+    /// Closes the dialog once its change is done; one that made a key stays open until the key was stored.
+    /// </summary>
     protected void Close() => IsAsking = false;
 
-    /// <summary>Closes it for somebody who changed their mind, which is too late once the change runs.</summary>
+    /// <summary>
+    /// Closes the dialog for somebody who changed their mind, unless the change already runs.
+    /// </summary>
     protected void Cancel()
     {
         if (!IsBusy) Close();
     }
 
-    /// <summary>Takes the question back for somebody who leaves the page.</summary>
+    /// <summary>
+    /// Takes the question back for somebody who leaves the page.
+    /// </summary>
     public void Leave()
     {
         Cancel();
@@ -86,7 +114,9 @@
             ? Task.CompletedTask
             : OnDone.InvokeAsync();
 
-    /// <summary>What to do after a refusal, once it shows.</summary>
+    /// <summary>
+    /// Runs after a refusal shows, for a dialog that has something to do then.
+    /// </summary>
     protected virtual Task RefusedAsync() => Task.CompletedTask;
 
     public void Dispose() => _isGone = true;

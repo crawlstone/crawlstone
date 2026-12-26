@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Loads one page in a context of its own and reads what it became.</summary>
+// Loads one page in a context of its own and reads what it became
 internal sealed class PageVisit
 {
     // Chrome paints no higher picture reliably, and it takes 90 MB uncompressed
@@ -37,7 +37,7 @@ internal sealed class PageVisit
 
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(100);
 
-    // With less a page that stands still may just wait for its data
+    // With less a page that stands still may just wait for data; also the argument of PageReadiness.Script
     private const int EnoughText = 200;
 
     private readonly TaskCompletionSource _crash = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -102,13 +102,13 @@ internal sealed class PageVisit
         page.Crash += (_, _) => _crash.TrySetResult();
     }
 
-    /// <summary>Completes when the page takes its tab down; what still runs then may never return.</summary>
+    // Completes when the page takes its tab down; what still runs then may never return
     public Task Crash => _crash.Task;
 
-    /// <summary>Completes when the page's answer ends before it is complete.</summary>
+    // Completes when the page's answer ends before it is complete
     public Task BreakOff => _activity.BreakOff;
 
-    /// <summary>What to say then; over plain HTTP such an answer is no page either.</summary>
+    // What to say then; over plain HTTP such an answer is no page either
     public CrawlstoneException BrokenOff() => FailureOf(_activity.Request?.Failure ?? "", null);
 
     public static async Task<PageVisit> CreateAsync(BrowserLease lease, VisitPlan plan, NetworkClock clock)
@@ -308,17 +308,17 @@ internal sealed class PageVisit
         }
     }
 
-    /// <summary>Whether the page has started a download, which the browser refuses.</summary>
+    // Whether the page has started a download, which the browser refuses
     public bool HasStartedDownload => _activity.Download.IsCompleted;
 
     public ActionBounds Bounds { get; }
 
     public PagePatience Patience { get; }
 
-    /// <summary>Fails when the page stands on an address Crawlstone refused or never reached.</summary>
+    // Fails when the page stands on an address Crawlstone refused or never reached
     public void EnsureArrived() => Arrived();
 
-    /// <summary>The address the page stands on, as a caller can use it.</summary>
+    // The address the page stands on, as a caller can use it
     public Uri CurrentUrl => FinalUrl(Arrived());
 
     // Of the page that is there now, whatever became of those before it
@@ -425,7 +425,7 @@ internal sealed class PageVisit
             || string.IsNullOrWhiteSpace(type)
             || MediaTypes.IsHtml(type));
 
-    /// <summary>Waits until the page rests, false when it never did in the time it has.</summary>
+    // Waits until the page rests, false when it never did in the time it has
     public async Task<bool> SettleAsync(CancellationToken cancellationToken)
     {
         var length = -1;
@@ -447,9 +447,7 @@ internal sealed class PageVisit
         return false;
     }
 
-    /// <summary>
-    /// Rests like `SettleAsync`, but not before the page an action has begun to load is there, however slow it is.
-    /// </summary>
+    // Rests like `SettleAsync`, but not before the page an action has begun to load is there, however slow it is
     public async Task ArriveAsync(CancellationToken cancellationToken)
     {
         await SettleAsync(cancellationToken);

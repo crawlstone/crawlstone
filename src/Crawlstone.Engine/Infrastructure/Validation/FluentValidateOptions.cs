@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Infrastructure.Validation;
 
-/// <summary>Checks options with their `IValidator`, and throws where none is registered.</summary>
+/// <summary>
+/// Checks options with their <c>IValidator</c>, and throws where none is registered.
+/// </summary>
 public sealed class FluentValidateOptions<TOptions>(IServiceProvider services, string? optionsName)
     : IValidateOptions<TOptions>
     where TOptions : class

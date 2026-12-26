@@ -5,11 +5,14 @@ using System.Text;
 namespace Crawlstone.Engine.Features.ApiKeys;
 
 /// <summary>
-/// A key as a caller sends it: `crawlstone_`, 256 random bits in 43 characters and a checksum of 6. Only its hash is
-/// stored, and nothing but `Reveal()` gives the text away, so it can't slip into a log or a JSON body.
+/// A key as a caller sends it: <c>crawlstone_</c>, 256 random bits in 43 characters and a checksum of 6.
+/// Only <see cref="Reveal"/> gives the text away, so it can't slip into a log or a JSON body.
 /// </summary>
 public sealed class ApiKeySecret
 {
+    /// <summary>
+    /// What every key starts with.
+    /// </summary>
     public const string Prefix = "crawlstone_";
 
     private const string Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -32,9 +35,15 @@ public sealed class ApiKeySecret
         Hash = Convert.ToHexStringLower(HashOf(text));
     }
 
+    /// <summary>
+    /// The SHA-256 hash of the key, the only form that is stored.
+    /// </summary>
     // SHA-256 is enough: there is no guessing 256 random bits, so a slow hash would only cost time per request
     public string Hash { get; }
 
+    /// <summary>
+    /// The last four characters of the key.
+    /// </summary>
     public string LastFour => _text[^4..];
 
     public static ApiKeySecret Create()
@@ -45,7 +54,9 @@ public sealed class ApiKeySecret
         return new ApiKeySecret(body + ChecksumOf(body));
     }
 
-    /// <summary>Null for a text that never was a key, which its checksum tells without asking the database.</summary>
+    /// <summary>
+    /// Reads a key, or <c>null</c> for a text that never was one, which its checksum tells without the database.
+    /// </summary>
     public static ApiKeySecret? Parse(string text)
     {
         if (text.Length != Length || !text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
@@ -62,7 +73,9 @@ public sealed class ApiKeySecret
     public bool Matches(string hash) =>
         CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash), Encoding.ASCII.GetBytes(hash));
 
-    /// <summary>The key itself, to show it once to whoever made it.</summary>
+    /// <summary>
+    /// The key itself, to show it once to whoever made it.
+    /// </summary>
     public string Reveal() => _text;
 
     public override string ToString() => $"{Prefix}…{LastFour}";

@@ -82,7 +82,9 @@
     [Parameter, EditorRequired]
     public EventCallback OnCancel { get; set; }
 
-    /// <summary>The request as code, or null when it isn't one yet, which the tab then shows at its fields.</summary>
+    /// <summary>
+    /// Builds the request as code, <c>null</c> when it can't be sent yet; the tab then marks the fields.
+    /// </summary>
     [Parameter, EditorRequired]
     public Func<RequestSnippet?> Snippet { get; set; } = null!;
 

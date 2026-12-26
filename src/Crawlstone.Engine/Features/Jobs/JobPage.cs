@@ -2,62 +2,119 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>One address of a job. Its state is the truth, a message only carries the work.</summary>
+/// <summary>
+/// One address of a job, and how far it got.
+/// The stored page holds the state; a message only carries the work.
+/// </summary>
 public sealed record JobPage
 {
+    /// <summary>
+    /// Unique identifier of the page.
+    /// </summary>
     public required Guid Id { get; init; }
 
+    /// <summary>
+    /// The job the page belongs to.
+    /// </summary>
     public required Guid JobId { get; init; }
 
-    // In order of discovery, from 1
+    /// <summary>
+    /// The position in order of discovery, from 1.
+    /// </summary>
     public required int Ordinal { get; init; }
 
-    // Among the completed ones, from 1 without gaps in the order they came to it; null for every other page
+    /// <summary>
+    /// The position among the completed pages, from 1 without gaps; <c>null</c> for a page that is not completed.
+    /// </summary>
     public int? Place { get; init; }
 
+    /// <summary>
+    /// The address to scrape.
+    /// </summary>
     public required Uri Url { get; init; }
 
-    // What makes two addresses of a job the same page, see `PageKey`
+    /// <summary>
+    /// What makes two addresses of a job the same page, see <see cref="PageKey"/>.
+    /// </summary>
     public required string UrlKey { get; init; }
 
-    // The key of the address it led to, where that is another one
+    /// <summary>
+    /// The <see cref="PageKey"/> of the address the page led to, <c>null</c> unless a crawl saw it lead elsewhere.
+    /// </summary>
     public string? FinalKey { get; init; }
 
-    // Links from the start of a crawl
+    /// <summary>
+    /// How many links lead from the start of a crawl to the page, 0 for the start, sitemap pages and batches.
+    /// </summary>
     public int Depth { get; init; }
 
+    /// <summary>
+    /// Where the page stands.
+    /// </summary>
     public JobPageState State { get; init; }
 
-    // How often it was tried and failed
+    /// <summary>
+    /// How often the page was tried and failed.
+    /// </summary>
     public int Attempts { get; init; }
 
-    // How often it was begun without coming to any end since, see `PageStarts`
+    /// <summary>
+    /// How often the page was begun without coming to an end since.
+    /// </summary>
     public int Starts { get; init; }
 
-    // Whether its actions may have run, which they must not twice, see `PageActions`
+    /// <summary>
+    /// Whether the page's actions may have run, so that they are not run again.
+    /// </summary>
     public bool MayHaveActed { get; init; }
 
+    /// <summary>
+    /// The HTTP status the site answered with, <c>null</c> without a result.
+    /// </summary>
     public int? StatusCode { get; init; }
 
+    /// <summary>
+    /// The title of the fetched page, <c>null</c> without one.
+    /// </summary>
     public string? Title { get; init; }
 
+    /// <summary>
+    /// The fetching step that brought the result, <c>null</c> without one.
+    /// </summary>
     public FetchRung? Rung { get; init; }
 
+    /// <summary>
+    /// How long the last try took, in milliseconds.
+    /// </summary>
     public long? DurationMs { get; init; }
 
+    /// <summary>
+    /// Why the last try failed or the page was skipped, <c>null</c> otherwise.
+    /// </summary>
     public string? Error { get; init; }
 
-    // As the APIs write it
+    /// <summary>
+    /// The code of <see cref="Error"/> as the APIs write it.
+    /// </summary>
     public string? ErrorCode { get; init; }
 
-    // The token of the `ScrapeResult` as JSON
+    /// <summary>
+    /// The blob token of the <c>ScrapeResult</c> as JSON, <c>null</c> without a result.
+    /// </summary>
     public string? ResultBlob { get; init; }
 
-    // The tokens of its screenshots and PDFs
+    /// <summary>
+    /// The blob tokens of the screenshots and PDFs of the result.
+    /// </summary>
     public IReadOnlyList<string> Files { get; init; } = [];
 
+    /// <summary>
+    /// When the last try ended, <c>null</c> before the first.
+    /// </summary>
     public DateTimeOffset? FetchedAt { get; init; }
 
-    /// <summary>Whether the crawl starts here.</summary>
+    /// <summary>
+    /// Whether the crawl starts here.
+    /// </summary>
     public bool IsStartOf(Job job) => job.Kind is JobKind.Crawl && Ordinal == 1;
 }

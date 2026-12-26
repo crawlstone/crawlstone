@@ -6,10 +6,7 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Features.Searching;
 
-/// <summary>
-/// A search as the request log keeps it: the query, and the options without their secrets. It is written before anybody
-/// has checked the request, so a login may stand in the place of a domain or of a code.
-/// </summary>
+// Without secrets; written before any check, so a login may stand in the place of a domain or a code
 internal static class LoggedSearch
 {
     private const string Redacted = "redacted";

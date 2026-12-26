@@ -3,12 +3,16 @@ using FluentValidation.Results;
 
 namespace Crawlstone.Engine.Features.Settings;
 
-/// <summary>Puts stored values over the configured ones and has them checked, before anything is published.</summary>
+/// <summary>
+/// Puts stored values over the configured ones and checks them before anything is published.
+/// </summary>
 public sealed class SettingsComposer(
     IConfiguration configuration, StoredConfigurationProvider published, IEnumerable<ISectionOptions> options,
     SettingSecrets secrets)
 {
-    /// <summary>The section's stored values, decrypted and checked.</summary>
+    /// <summary>
+    /// Reads the section's stored values, decrypted and checked.
+    /// </summary>
     public StoredSection Read(EditableSection section, SettingOverrides stored)
     {
         var values = new Dictionary<string, string>();
@@ -65,7 +69,9 @@ public sealed class SettingsComposer(
             .Where(secret => !string.IsNullOrEmpty(secret))
             .Aggregate(message, (text, secret) => text.Replace(secret!, "***"));
 
-    /// <summary>What applies without the stored value: the configured one, or else the options' own.</summary>
+    /// <summary>
+    /// The value that applies without a stored one: the configured one, or else the options' own.
+    /// </summary>
     public string DefaultOf(EditableSection section, EditableSetting setting) =>
         ConfiguredAt(EditableSection.KeyOf(section.PathOf(setting))) ?? OptionsOf(section).DefaultOf(setting);
 

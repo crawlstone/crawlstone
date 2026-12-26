@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>Turns the pictures and PDFs of a page into files a caller can fetch for a while.</summary>
+// Turns the pictures and PDFs of a page into files a caller can fetch for a while
 internal sealed class ResultFiles(
     IDocumentStore store, IBlobStore blobs, IOptionsMonitor<RetentionOptions> retention, TimeProvider time)
 {

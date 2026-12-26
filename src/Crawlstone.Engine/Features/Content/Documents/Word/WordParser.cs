@@ -7,7 +7,10 @@ using DocumentFormat.OpenXml.Packaging;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-/// <summary>Reads a Word document. Nothing it names outside of itself is ever fetched.</summary>
+/// <summary>
+/// Reads a Word document.
+/// Nothing it names outside of itself is ever fetched.
+/// </summary>
 public static class WordParser
 {
     // The parts of a document, its images included, once they are unpacked

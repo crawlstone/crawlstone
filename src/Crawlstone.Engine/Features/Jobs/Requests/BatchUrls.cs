@@ -5,7 +5,11 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-/// <summary>The addresses of a batch: each page once, in the order sent, and those that are none.</summary>
+/// <summary>
+/// The addresses of a batch, sorted into those to scrape and those that cannot be.
+/// </summary>
+/// <param name="Pages">Each page once, in the order sent.</param>
+/// <param name="Invalid">The addresses that cannot be scraped, in the order sent.</param>
 public sealed record BatchUrls(IReadOnlyList<JobAddress> Pages, IReadOnlyList<InvalidUrl> Invalid)
 {
     // Enough to see what is wrong, and an answer nobody has to scroll through

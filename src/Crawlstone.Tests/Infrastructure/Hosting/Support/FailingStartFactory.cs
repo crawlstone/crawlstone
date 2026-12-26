@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Crawlstone.Tests.Infrastructure.Hosting.Support;
 
-/// <summary>Ends a host that did not start: the framework's own factory leaves it, its exporters included.</summary>
+// Ends a host that did not start: the framework's own factory leaves it, its exporters included
 public sealed class FailingStartFactory : WebApplicationFactory<Program>
 {
     protected override IHost CreateHost(IHostBuilder builder)

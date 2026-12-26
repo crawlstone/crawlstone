@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>
-/// Follows what a page has of its own while the scanner goes through it: the text and the elements of its `main`, and
-/// the running text beside menus, header and footer. Without a `main` the elements beside them count.
-/// </summary>
+// Follows the text and elements of main, or without one those beside menus, header and footer
 internal sealed class MainPart(bool hasMain)
 {
     // With more a sentence is no placeholder
@@ -37,13 +34,13 @@ internal sealed class MainPart(bool hasMain)
 
     private bool IsInMain => _open.GetValueOrDefault("main") > 0;
 
-    /// <summary>Whether the rest of the page can change nothing about it.</summary>
+    // Whether the rest of the page can change nothing about it
     public bool IsDecided => _hasOffer || _text >= MostOfPlaceholder;
 
-    /// <summary>Whether the page has a frame, and of its own a mere sentence, if anything.</summary>
+    // Whether the page has a frame, and of its own a mere sentence, if anything
     public bool IsPlaceholder(int characters) => !IsDecided && (hasMain || characters >= LeastFrame);
 
-    /// <summary>Goes into an element; a picture that is part of the page itself only holds a place.</summary>
+    // Goes into an element; a picture that is part of the page itself only holds a place
     public void Enter(string name, bool isPlace)
     {
         if (!isPlace && IsOffer(name)) _hasOffer = true;

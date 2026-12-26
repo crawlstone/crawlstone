@@ -4,10 +4,10 @@ using Crawlstone.Engine.Infrastructure.Http;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>Follows a `$ref` inside its own document. Any other leads to nothing and is never fetched.</summary>
+// Follows a `$ref` inside its own document; any other leads to nothing and is never fetched
 internal static class SchemaPointer
 {
-    /// <summary>`path` is the one spelling of the place, whatever escapes the reference uses.</summary>
+    // `path` is the one spelling of the place, whatever escapes the reference uses
     public static bool TryResolve(JsonElement root, string reference, out string path, out JsonElement target)
     {
         target = root;
@@ -30,7 +30,7 @@ internal static class SchemaPointer
 
     private static string Unescape(string name) => name.Replace("~1", "/").Replace("~0", "~");
 
-    /// <summary>The path as a message may name it: the caller made up the names in it.</summary>
+    // The path as a message may name it: the caller made up the names in it
     public static string Told(string path)
     {
         var names = path

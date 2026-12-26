@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
-/// <summary>What the exporter reads from the environment by itself, and ignores in silence when it is wrong.</summary>
+/// <summary>
+/// Checks the OTLP export settings at start, since the exporter ignores wrong ones in silence.
+/// </summary>
 public static class ExportSettings
 {
     private const string Prefix = "OTEL_EXPORTER_OTLP";

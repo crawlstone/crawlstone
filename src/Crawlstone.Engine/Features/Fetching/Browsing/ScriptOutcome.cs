@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Reads what became of a caller's script: a word of the page's, or its result as `type:JSON`.</summary>
+// Reads what became of a caller's script: a word of the page's, or its result as `type:JSON`
 internal static class ScriptOutcome
 {
     public const int MostCharacters = 1_000_000;
@@ -30,7 +30,7 @@ internal static class ScriptOutcome
         "NotAllowedError", "NotSupportedError", "SecurityError", "NetworkError", "AbortError", "TimeoutError"
     ];
 
-    /// <summary>The script's result, or a `ActionFailedException` when it has none that can be passed on.</summary>
+    // The script's result, or a `ActionFailedException` when it has none that can be passed on
     public static ScriptOutput Read(JsonElement outcome)
     {
         try

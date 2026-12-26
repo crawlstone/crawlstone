@@ -4,11 +4,16 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Proxies.Health;
 
-/// <summary>The health of all proxies in Postgres, where the instances count together.</summary>
+/// <summary>
+/// Keeps the health of all proxies in Postgres, where the instances count together.
+/// </summary>
 public sealed class ProxyHealthStorage(
     IDocumentStore store, ProxyCatalog catalog, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
 {
-    // A test takes no longer, so two instances never run one each, and pages that fail all the time cost two a minute
+    // A test takes no longer, so two instances never run one each, and pages that keep failing cost two a minute
+    /// <summary>
+    /// The shortest time between two tests of one proxy that only a suspicion asks for.
+    /// </summary>
     public static readonly TimeSpan TimeBetweenSuspicions = TimeSpan.FromSeconds(30);
 
     // From the claim to the end of the test; should this instance die over it, another one takes the test up after that
@@ -43,8 +48,9 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// Notes with the session's changes that the proxies are to be tested, which outlives this instance and its queue.
-    /// Only after the time they take here does another one look at them.
+    /// Notes with the session's changes that the proxies are to be tested, which outlives this instance.
+    /// Another instance takes a test over once it is overdue.
+    /// Nothing is noted while the settings name no test page.
     /// </summary>
     public async Task OweTestsAsync(
         IDocumentSession session, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
@@ -63,7 +69,9 @@ public sealed class ProxyHealthStorage(
         }));
     }
 
-    /// <summary>Whether nobody has tested the proxy since it became new or different.</summary>
+    /// <summary>
+    /// Whether nobody has tested the proxy since it became new or different.
+    /// </summary>
     public async Task<bool> IsOwedAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
@@ -73,9 +81,11 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// The proxies, `most` of them, whose test nobody has run in time, such as after the end of the instance that was
-    /// to. Only this instance takes them for the next two minutes.
+    /// Claims overdue owed tests for this instance for the next two minutes.
     /// </summary>
+    /// <param name="most">How many proxies to take at most.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <returns>The ids of the claimed proxies, empty while the settings name no test page.</returns>
     public async Task<IReadOnlyList<Guid>> TakeOwedAsync(int most, CancellationToken cancellationToken)
     {
         if (options.CurrentValue.FindTestPage() is null) return [];
@@ -96,9 +106,14 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// The proxies whose rest is over, `most` of them, which only this instance tests now. The caller takes no more
-    /// than it tests within two minutes, when others may take them. Without a test page all of them are simply back.
+    /// Claims proxies whose rest is over for this instance.
+    /// Without a test page, every one of them is simply back.
     /// </summary>
+    /// <param name="most">
+    /// How many proxies to take at most, no more than the caller tests within two minutes.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <returns>The ids of the proxies to test, empty while the settings name no test page.</returns>
     public async Task<IReadOnlyList<Guid>> TakeRestedAsync(int most, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
@@ -135,8 +150,8 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// Whether this instance tests a proxy that is only suspected: not while it rests, nor soon after another such
-    /// test, whichever instance ran it.
+    /// Whether this instance may test a proxy that is only suspected.
+    /// It may not while the proxy rests, nor soon after another such test on any instance.
     /// </summary>
     public async Task<bool> TryTakeSuspectedAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -160,9 +175,11 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// The proxies, `most` of them, that failed the test of a suspicion and neither worked nor rested since, once
-    /// another such test may run.
+    /// Lists proxies that failed a suspicion test, have neither worked nor rested since and are due again.
     /// </summary>
+    /// <param name="most">How many proxies to list at most.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The ids of the proxies.</returns>
     public async Task<IReadOnlyList<Guid>> ListSuspectedAsync(int most, CancellationToken cancellationToken)
     {
         var due = time.GetUtcNow() - TimeBetweenSuspicions;
@@ -179,8 +196,8 @@ public sealed class ProxyHealthStorage(
     }
 
     /// <summary>
-    /// Ends a rest whose test said nothing about the proxy, but not one that began after `start`, the test's own; the
-    /// next pages will show.
+    /// Ends a rest whose test said nothing about the proxy, so that the next pages show how it does.
+    /// A rest that began after <paramref name="start"/>, when the test began, stays.
     /// </summary>
     public async Task EndRestAsync(
         Guid id, ProxyCheck check, DateTimeOffset start, CancellationToken cancellationToken)
@@ -201,7 +218,9 @@ public sealed class ProxyHealthStorage(
         catalog.Invalidate();
     }
 
-    /// <summary>Drops the health of a proxy with the session's changes, and lets no write run beside them.</summary>
+    /// <summary>
+    /// Deletes the health of a proxy with the session's changes, while no other write runs.
+    /// </summary>
     public async Task DeleteAsync(IDocumentSession session, Guid id, CancellationToken cancellationToken)
     {
         await session.LockHealthAsync(cancellationToken);

@@ -5,7 +5,7 @@ using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The pages in the webhooks of a compat job, as its status shows them.</summary>
+// The pages in the webhooks of a compat job, as its status shows them
 internal sealed class CompatWebhookDocuments(PublicAddress address) : IWebhookDocuments
 {
     private const string NoAddress =

@@ -3,10 +3,7 @@ using Crawlstone.Engine.Infrastructure.DemoData;
 
 namespace Crawlstone.Engine.Features.ApiKeys.Demo;
 
-/// <summary>
-/// Three keys in the states only time or a change brings about: rotated with the old secret still working, revoked and
-/// expired. Their secrets are dropped where they are made, so nobody can call with one.
-/// </summary>
+// Keys rotated, revoked and expired; their secrets are dropped where they are made, so nobody can call with one
 internal sealed class ApiKeysDemoData(ApiKeyAdministration keys, TimeProvider time) : IDemoData
 {
     public const string Rotated = "Weekly report";

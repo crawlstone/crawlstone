@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>How one vendor's refusal looks.</summary>
+// How one vendor's refusal looks
 internal sealed record BlockSignature(string Vendor)
 {
     private const string SetCookie = "Set-Cookie";
@@ -25,7 +25,7 @@ internal sealed record BlockSignature(string Vendor)
     public bool HasChallengeHeader(IReadOnlyDictionary<string, string> headers) =>
         ChallengeHeaders.Any(header => HasHeader(headers, header));
 
-    /// <summary>Whether a page of that status and so many visible characters is a challenge page.</summary>
+    // Whether a page of that status and so many visible characters is a challenge page
     public bool IsChallenge(int status, int characters, string text) =>
         status switch
         {

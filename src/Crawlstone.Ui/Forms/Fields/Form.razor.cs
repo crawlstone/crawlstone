@@ -10,10 +10,10 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Forms.Fields;
 
 /// <summary>
-/// A form whose submit runs once: another one, by a click, Enter or a double click, does nothing while it runs or
-/// before the browser showed its outcome. A submit button may stand outside it and name it by <c>form</c>. Further
-/// attributes, such as <c>id</c>, <c>novalidate</c> or <c>aria-label</c>, land on the form element. With a
-/// <see cref="Model"/> it submits only what the model's registered validator accepts.
+/// A form that submits once: another submit does nothing while one runs or before the browser showed its outcome.
+/// With a <see cref="Model"/> it submits only what the model's registered validator accepts.
+/// A submit button may stand outside it and name it by <c>form</c>.
+/// Further attributes, such as <c>id</c> or <c>aria-label</c>, land on the form element.
 /// </summary>
 public partial class Form
 {
@@ -37,11 +37,15 @@ public partial class Form
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>What the fields are bound to; its validator is the <c>IValidator</c> registered for its type.</summary>
+    /// <summary>
+    /// What the fields are bound to; its validator is the <c>IValidator</c> registered for its type.
+    /// </summary>
     [Parameter]
     public object? Model { get; set; }
 
-    /// <summary>What the form does; its task lasts as long as the action does.</summary>
+    /// <summary>
+    /// What the form does; its task lasts as long as the action does.
+    /// </summary>
     [Parameter, EditorRequired]
     public EventCallback<EventArgs> OnSubmit { get; set; }
 
@@ -88,7 +92,8 @@ public partial class Form
     }
 
     /// <summary>
-    /// Shows what the server refused under the fields it names, in any case; false when one is not in the model.
+    /// Shows the server's refusals under the fields they name, matched in any casing.
+    /// False, showing none of them, when one is not a property of the model.
     /// </summary>
     public bool Show(IReadOnlyDictionary<string, string[]> problems)
     {

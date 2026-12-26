@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>What the action was meant for is not there: the page, or its focus, is with another site.</summary>
+// What the action was meant for is not there: the page, or its focus, is with another site
 internal sealed class PageStrayedException(string why = PageStrayedException.LeftBySelf) : Exception(why)
 {
     public const string LeftBySelf = "The page left its site by itself";

@@ -2,10 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>
-/// Looks for the pages of a site in its sitemaps, on its start page and in the page cache, side by side. What one of
-/// them can't tell is a warning, and an error only when none knows a page.
-/// </summary>
+// What one source can't tell is a warning, and an error only when none knows a page
 internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startPages, CachedAddresses cache)
 {
     // What had the rest of the time can end that much before the deadline's own timer, and would be told as a gap

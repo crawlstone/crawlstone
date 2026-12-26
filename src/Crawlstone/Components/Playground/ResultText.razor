@@ -48,7 +48,9 @@
     [Parameter, EditorRequired]
     public string Text { get; set; } = "";
 
-    /// <summary>What the text is, for screen readers ("Markdown").</summary>
+    /// <summary>
+    /// What the text is, for screen readers ("Markdown").
+    /// </summary>
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
@@ -56,12 +58,14 @@
     public string FileName { get; set; } = "";
 
     /// <summary>
-    /// The text's first part as HTML of Crawlstone's own making (`SafeMarkdown`), shown in its place.
+    /// The text's first part as HTML of Crawlstone's own making (<c>SafeMarkdown</c>), shown in its place.
     /// </summary>
     [Parameter]
     public string? Rendered { get; set; }
 
-    /// <summary>What else can be done with the text, before "Copy".</summary>
+    /// <summary>
+    /// What else can be done with the text, before "Copy".
+    /// </summary>
     [Parameter]
     public RenderFragment? Actions { get; set; }
 

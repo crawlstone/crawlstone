@@ -5,7 +5,7 @@ using Crawlstone.Playground.Drafts;
 
 namespace Crawlstone.Playground.Formats;
 
-/// <summary>Words a message of the API the way the page names things: `actions[1] (click)` is step 2, click.</summary>
+// Words a message of the API the way the page names things: `actions[1] (click)` is step 2, click
 internal static partial class StepWords
 {
     public static string Of(string message)

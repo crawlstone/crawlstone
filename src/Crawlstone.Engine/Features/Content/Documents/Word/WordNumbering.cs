@@ -4,7 +4,9 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// Counts the items of numbered lists, whose numbers Word does not store
+/// <summary>
+/// Counts the items of numbered lists, whose numbers Word does not store.
+/// </summary>
 public sealed partial class WordNumbering
 {
     private const int Levels = 9;
@@ -30,7 +32,9 @@ public sealed partial class WordNumbering
             .ToDictionary(kind => kind.AbstractNumberId!.Value);
     }
 
-    /// <summary>The label of the next item of a list, or null when the paragraph is no item.</summary>
+    /// <summary>
+    /// The label of the next item of a list, or null when the paragraph is no item.
+    /// </summary>
     public WordLabel? Next(NumberingProperties? properties)
     {
         // The list 0 takes away the one of the style

@@ -3,13 +3,10 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>
-/// Walks markup once from start to end without building a tree, so a hostile page of a million nested tags costs no
-/// more than any other of its size.
-/// </summary>
+// One pass without a tree, so a hostile page of a million nested tags costs no more than any of its size
 internal sealed partial class HtmlScanner(string html, int enough)
 {
-    /// <summary>As much visible text as any rule asks about.</summary>
+    // As much visible text as any rule asks about
     public const int EnoughText = 2_000;
 
     private static readonly HashSet<string> AppRoots = new(["root", "app", "__next", "__nuxt"], StringComparer.Ordinal);

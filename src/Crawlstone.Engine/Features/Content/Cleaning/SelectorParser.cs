@@ -5,7 +5,10 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Splits a caller's selector into steps: AngleSharp's own matching of combinators is exponential in the depth
+// Own steps, since AngleSharp's matching of combinators is exponential in the depth
+/// <summary>
+/// Splits a caller's selector into steps.
+/// </summary>
 public static class SelectorParser
 {
     private const int MaxLength = 500;

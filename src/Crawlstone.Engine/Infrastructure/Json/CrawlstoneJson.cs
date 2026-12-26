@@ -3,7 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Infrastructure.Json;
 
-/// <summary>Crawlstone's JSON: camelCase, enums as strings, nulls omitted, dictionary keys as sent.</summary>
+/// <summary>
+/// Crawlstone's JSON: camelCase, enums as strings, nulls omitted, dictionary keys as sent.
+/// </summary>
 public static class CrawlstoneJson
 {
     public static JsonSerializerOptions Options { get; } = Create();

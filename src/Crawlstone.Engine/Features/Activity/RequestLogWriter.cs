@@ -4,7 +4,9 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>Writes the queued records as they come, and what is left once every service has stopped.</summary>
+/// <summary>
+/// Writes the queued records as they come, and what is left once every service has stopped.
+/// </summary>
 public sealed class RequestLogWriter(
     RequestQueue queue, IDocumentStore store, ILiveFeed live, TimeProvider time, ILogger<RequestLogWriter> logger)
     : BackgroundService, IHostedLifecycleService

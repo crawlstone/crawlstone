@@ -4,7 +4,9 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// The blocks of a document as HTML: headings, paragraphs, lists and tables
+/// <summary>
+/// Writes the blocks of a Word document as HTML: headings, paragraphs, lists and tables.
+/// </summary>
 public sealed class WordWriter
 {
     private readonly DocumentHtml _html;

@@ -4,9 +4,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>
-/// From Firecrawl's `webhook` to Crawlstone's. No refusal quotes the address, which may be a password.
-/// </summary>
+// No refusal quotes the address, which may be a password
 internal static class CompatWebhooks
 {
     private const string Field = "webhook";

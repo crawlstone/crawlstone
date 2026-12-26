@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>SearXNG's JSON API. The query goes in the body, so no address anyone logs holds it.</summary>
+// The query goes in the body, so no logged address holds it
 internal sealed class SearXngProvider(
     IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, TimeProvider time)
     : ISearchProvider

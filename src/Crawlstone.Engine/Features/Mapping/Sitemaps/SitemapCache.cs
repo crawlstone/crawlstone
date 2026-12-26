@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>Sitemaps in Postgres, for a day. A map never fails for it: what can't be read is asked for again.</summary>
+// Sitemaps in Postgres, for a day; a map never fails for it, since what can't be read is asked for again
 internal sealed class SitemapCache(
     IDocumentStore store, IBlobStore blobs, IOptionsMonitor<PageCacheOptions> options, TimeProvider time,
     NetworkClock clock, ILogger<SitemapCache> logger)
@@ -38,7 +38,7 @@ internal sealed class SitemapCache(
         }
     }
 
-    /// <summary>Keeps a sitemap of a common size that was read to its end.</summary>
+    // Keeps a sitemap of a common size that was read to its end
     public async Task StoreAsync(
         Uri file, FetchedPage page, SitemapFile content, SitemapCaching caching, CancellationToken cancellationToken)
     {

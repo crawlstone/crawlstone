@@ -8,7 +8,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Translates both ways; the jobs are those of the native API.</summary>
+// Translates both ways; the jobs are those of the native API
 internal sealed class CompatJobStarter(
     JobStarter jobs, BatchAppender batches, CompatJobMapper mapper, PublicAddress address, RequestLog log)
     : ICompatJobStarter

@@ -1,13 +1,6 @@
 namespace Crawlstone.Ui.Primitives;
 
-/// <summary>
-/// Lets an action of a component start once: closed while the action runs, and after it until the browser showed the
-/// component's render that followed. Blazor Server calls <c>OnAfterRender</c> once the browser acknowledged a render,
-/// and both directions keep their order, so what was clicked before the outcome showed has arrived by then and is
-/// dropped. An action that throws opens it at once. A component with several actions names each by a key. The
-/// component calls <see cref="RenderBegins"/> first in its markup, <see cref="RenderShown"/> from
-/// <c>OnAfterRender</c>, and disposes the gate with itself, after which nothing starts.
-/// </summary>
+// Lets an action start once: closed while it runs and until the browser showed the component's render after it
 internal sealed class ActionGate(Action render) : IDisposable
 {
     private static readonly object OnlyAction = new();
@@ -21,10 +14,10 @@ internal sealed class ActionGate(Action render) : IDisposable
 
     private bool _disposed;
 
-    /// <summary>Runs the component's only action, unless it runs or its outcome doesn't show yet.</summary>
+    // Runs the component's only action, unless it runs or its outcome doesn't show yet
     public Task RunAsync(Func<Task> action) => RunAsync(OnlyAction, action);
 
-    /// <summary>Runs the action of this key, unless it runs or its outcome doesn't show yet.</summary>
+    // Runs the action of this key, unless it runs or its outcome doesn't show yet
     public async Task RunAsync(object key, Func<Task> action)
     {
         if (_disposed || !_closed.TryAdd(key, null)) return;
@@ -44,6 +37,7 @@ internal sealed class ActionGate(Action render) : IDisposable
         render();
     }
 
+    // Call this first in the markup, and RenderShown from OnAfterRender: by then clicks from before have arrived
     public void RenderBegins() => _begun++;
 
     public void RenderShown()
@@ -57,5 +51,6 @@ internal sealed class ActionGate(Action render) : IDisposable
         seen.ForEach(key => _closed.Remove(key));
     }
 
+    // The component calls it as it is disposed
     public void Dispose() => _disposed = true;
 }

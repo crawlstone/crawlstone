@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>For as long as it lasts, the page doesn't leave by itself for another site.</summary>
+// For as long as it lasts, the page doesn't leave by itself for another site
 internal sealed class PageHold : IDisposable
 {
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -9,13 +9,10 @@ internal sealed class PageHold : IDisposable
 
     public Task Ended => _ended.Task;
 
-    /// <summary>
-    /// Completes once it keeps the page from leaving. From then until it ends Chrome answers no call to the page, so
-    /// whoever waits for one within a hold waits for this too.
-    /// </summary>
+    // Completes once it holds the page: Chrome then answers no call, so await this along with any call in a hold
     public Task Used => _used.Task;
 
-    /// <summary>Whether the work came to its end before the page wanted to leave.</summary>
+    // Whether the work came to its end before the page wanted to leave
     public async Task<bool> FinishesAsync(Task work)
     {
         await Task.WhenAny(work, Used);

@@ -1,8 +1,13 @@
 namespace Crawlstone.Common.Themes;
 
-// The color theme a browser asked for; System follows the operating system's setting
+/// <summary>
+/// The color theme a browser asked for.
+/// </summary>
 public enum Theme
 {
+    /// <summary>
+    /// Follows the operating system's setting.
+    /// </summary>
     System,
     Light,
     Dark

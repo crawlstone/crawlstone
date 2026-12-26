@@ -3,13 +3,17 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Text on one line, every run of whitespace one space
+/// <summary>
+/// Reads text as one line, every run of whitespace one space.
+/// </summary>
 public static class SpacedText
 {
     public static string Of(string? text) =>
         string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>The same with a space at an end where the text has some, since other text stands beside it.</summary>
+    /// <summary>
+    /// The text on one line as <see cref="Of"/> makes it, keeping a space at an end that had whitespace.
+    /// </summary>
     public static string WithEdges(string text)
     {
         var spaced = Of(text);
@@ -20,7 +24,9 @@ public static class SpacedText
         return start + spaced + end;
     }
 
-    /// <summary>The first text of the element, so elements around the same text cost little.</summary>
+    /// <summary>
+    /// The first characters of the element's text, read no further, so nested elements cost little.
+    /// </summary>
     public static string StartOf(IElement element, int length, CancellationToken cancellationToken)
     {
         var start = new StringBuilder();

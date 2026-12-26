@@ -1,10 +1,15 @@
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
-/// <summary>The one place a status is chosen: each code's name on the wire and what both APIs answer.</summary>
+/// <summary>
+/// The one place a status is chosen: each code's name on the wire and what both APIs answer.
+/// </summary>
 public static class ErrorCatalog
 {
     private const string TypePrefix = "https://crawlstone/errors/";
 
+    /// <summary>
+    /// How both APIs answer the code.
+    /// </summary>
     public static ErrorMapping Of(ErrorCode code) =>
         code switch
         {
@@ -54,14 +59,22 @@ public static class ErrorCatalog
             _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
         };
 
+    /// <summary>
+    /// The <c>/v2</c> status of the error, 400 when a provider is not set up.
+    /// </summary>
     public static int CompatStatusOf(CrawlstoneError error) =>
         error.NotConfigured
             ? StatusCodes.Status400BadRequest
             : Of(error.Code).CompatStatus;
 
+    /// <summary>
+    /// The <c>type</c> of the code's problem+json.
+    /// </summary>
     public static string TypeOf(ErrorCode code) => TypePrefix + Of(code).Code;
 
-    // The code of an answer that carries a status but no CrawlstoneError, such as the sign-in's 401
+    /// <summary>
+    /// The code of an answer that carries a status but no <see cref="CrawlstoneError"/>, <c>null</c> for none.
+    /// </summary>
     public static ErrorCode? ForStatus(int status) =>
         status switch
         {

@@ -2,10 +2,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>
-/// Counts what a script holds to be read by people: the text of its string literals, without markup, code, addresses
-/// and keys. It reads the script from start to end in linear time, whatever it is.
-/// </summary>
+// Counts the string literals a person would read, in linear time, whatever the script is
 internal ref struct ScriptText(ReadOnlySpan<char> script)
 {
     private const int LettersOfEscape = 4;

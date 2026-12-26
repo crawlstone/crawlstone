@@ -1,9 +1,13 @@
 namespace Crawlstone.Engine.Features.Content;
 
-// Drops what goes past its limit, so a part that turns out too long never takes the memory for all of it
+/// <summary>
+/// A writer that drops what goes past its limit.
+/// </summary>
 public sealed class LimitedWriter(int maxCharacters) : StringWriter
 {
-    /// <summary>What was written in all, also when it was dropped.</summary>
+    /// <summary>
+    /// What was written in all, also when it was dropped.
+    /// </summary>
     public long Length { get; private set; }
 
     public override void Write(char value) => Write([value]);
@@ -15,6 +19,7 @@ public sealed class LimitedWriter(int maxCharacters) : StringWriter
     public override void Write(ReadOnlySpan<char> buffer)
     {
         Length += buffer.Length;
+        // A part that turns out too long never takes the memory for all of it
         if (Length <= maxCharacters) GetStringBuilder().Append(buffer);
     }
 }

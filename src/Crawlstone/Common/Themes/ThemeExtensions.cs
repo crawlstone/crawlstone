@@ -6,7 +6,9 @@ public static class ThemeExtensions
 {
     extension(Theme theme)
     {
-        // The value of data-theme, which fixes the tokens' scheme; without one it follows the system
+        /// <summary>
+        /// The value of <c>data-theme</c>, <c>null</c> to follow the system.
+        /// </summary>
         public string? DataTheme =>
             theme is Theme.System
                 ? null

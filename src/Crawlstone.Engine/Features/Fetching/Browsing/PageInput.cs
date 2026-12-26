@@ -2,10 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Clicks and types for the caller, on the site it is meant for. While an input is under way the page can't leave for
-/// another site by itself, so nothing comes between a check and the key it allowed.
-/// </summary>
+// Clicks and types for the caller; the page can't leave for another site between a check and the key it allowed
 internal sealed class PageInput(
     PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts,
     NetworkClock clock)

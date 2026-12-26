@@ -10,7 +10,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>One page, synchronous. A caller that disconnects cancels it.</summary>
+/// <summary>
+/// One page, synchronous.
+/// A caller that disconnects cancels it.
+/// </summary>
 public static class PostScrapeEndpoint
 {
     public const string Route = "/api/v1/scrape";

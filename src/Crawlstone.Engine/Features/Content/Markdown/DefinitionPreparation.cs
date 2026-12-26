@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Definition lists and disclosure widgets: the term or summary in bold, what belongs to it as blocks below
+/// <summary>
+/// Prepares definition lists and disclosures: the term in bold, its content as blocks below.
+/// </summary>
 public static class DefinitionPreparation
 {
     private static readonly string[] Blocks =

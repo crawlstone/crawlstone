@@ -5,7 +5,9 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Features.Proxies;
 
-/// <summary>The proxies in Postgres.</summary>
+/// <summary>
+/// Keeps the proxies in Postgres.
+/// </summary>
 public sealed class ProxyStorage(IDocumentStore store, ProxyCatalog catalog)
 {
     // One change at a time on all instances, so nobody adds what another one just did
@@ -20,7 +22,9 @@ public sealed class ProxyStorage(IDocumentStore store, ProxyCatalog catalog)
         return await session.LoadAsync<ProxyEndpoint>(id, cancellationToken);
     }
 
-    /// <summary>A session whose events name `changedBy`, and which no other change runs beside.</summary>
+    /// <summary>
+    /// Opens a session whose events name <paramref name="changedBy"/> and which no other change runs beside.
+    /// </summary>
     public async Task<IDocumentSession> OpenChangeAsync(string changedBy, CancellationToken cancellationToken)
     {
         var session = store.LightweightSession();
@@ -51,7 +55,9 @@ public sealed class ProxyStorage(IDocumentStore store, ProxyCatalog catalog)
             : stream;
     }
 
-    /// <summary>The key of every proxy there is.</summary>
+    /// <summary>
+    /// The <see cref="ProxyEndpoint.Key"/> of every proxy there is.
+    /// </summary>
     public async Task<IReadOnlySet<string>> KeysAsync(IQuerySession session, CancellationToken cancellationToken)
     {
         var keys = await session

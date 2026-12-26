@@ -6,15 +6,20 @@ using Microsoft.Net.Http.Headers;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
+// Without it the dashboard's own catch-all, a GET, makes an unknown POST a 405
 /// <summary>
-/// Takes every request under an API's prefix that no other endpoint takes. Without it the dashboard's own catch-all,
-/// a GET, makes an unknown POST a 405.
+/// Takes every request under an API's prefix that no other endpoint takes.
 /// </summary>
 public static class UnknownRoutes
 {
     private const string CatchAll = "/{**path}";
 
-    /// <summary>The prefix is one segment, such as `api`.</summary>
+    /// <summary>
+    /// Maps the catch-all of one API.
+    /// </summary>
+    /// <param name="endpoints">Where to map it.</param>
+    /// <param name="prefix">The first path segment of the API, such as <c>api</c>.</param>
+    /// <returns>The builder of the mapped endpoint.</returns>
     public static IEndpointConventionBuilder MapUnknownRoutes(this IEndpointRouteBuilder endpoints, string prefix)
     {
         Func<HttpContext, EndpointDataSource, StatusCodeHttpResult> answer =

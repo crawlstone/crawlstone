@@ -2,7 +2,15 @@ using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Engine.Features.Compat.Responses;
 
-/// <summary>What tells two crawls apart; headers and actions, which can be secrets, are not among it.</summary>
+/// <summary>
+/// The scrape options of a crawl that tell two crawls apart.
+/// Headers and actions, which can be secrets, are not among them.
+/// </summary>
+/// <param name="Formats">What is returned of each page.</param>
+/// <param name="OnlyMainContent">Whether only the main content of a page is kept.</param>
+/// <param name="IncludeTags">CSS selectors of what is kept of a page, empty when none were chosen.</param>
+/// <param name="ExcludeTags">CSS selectors of what is left out of a page.</param>
+/// <param name="Timeout">The time a page may take, in milliseconds.</param>
 public sealed record CompatCrawlScrapeOptions(
     IReadOnlyList<FormatRequest> Formats,
     bool OnlyMainContent,

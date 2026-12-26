@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Playground.Browser;
 
-/// <summary>Puts the focus on an element that the next render brings.</summary>
+// Puts the focus on an element that the next render brings
 internal sealed class PageFocus(IJSRuntime js) : JsModule(js, ModulePath)
 {
     public const string ModulePath = "./Components/Playground/PlaygroundPage.razor.js";
@@ -20,7 +20,7 @@ internal sealed class PageFocus(IJSRuntime js) : JsModule(js, ModulePath)
 
     public void Request(string selector) => _next = selector;
 
-    /// <summary>To be called after each render.</summary>
+    // To be called after each render
     public async Task ApplyAsync()
     {
         if (_next is not { } selector) return;

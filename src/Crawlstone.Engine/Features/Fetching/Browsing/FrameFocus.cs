@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Whether what is typed now goes to the site of the page, or into a frame of another one.</summary>
+// Whether what is typed now goes to the site of the page, or into a frame of another one
 internal static class FrameFocus
 {
     // Its root knows, also one that is closed to the page's scripts
@@ -11,7 +11,7 @@ internal static class FrameFocus
     // An `embed` has no such property
     private const string IsOpen = "element => (element.contentDocument ?? null) !== null";
 
-    /// <summary>Follows the focus from the page down into each frame that has it.</summary>
+    // Follows the focus from the page down into each frame that has it
     public static async Task<bool> IsAtHomeAsync(IPage page)
     {
         var site = new NamedSite(new Uri(page.Url));

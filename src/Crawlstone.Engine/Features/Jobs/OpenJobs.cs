@@ -3,10 +3,12 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>The jobs of a key that run.</summary>
 public sealed class OpenJobs(IDocumentStore store)
 {
-    /// <summary>The oldest first. A caller without a key has none.</summary>
+    /// <summary>
+    /// The running jobs of the caller's key, the oldest first.
+    /// Empty for a caller without a key.
+    /// </summary>
     public async Task<IReadOnlyList<OpenJob>> ListAsync(Caller caller, CancellationToken cancellationToken)
     {
         if (caller.KeyId is not { } key) return [];

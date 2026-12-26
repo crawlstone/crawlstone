@@ -6,10 +6,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Shares one Chrome among the pages of all requests. It starts with the first page and is replaced after a number
-/// of pages, a while, a crash or a page it could not close; the old one ends with its last page.
-/// </summary>
+// One Chrome for all requests, replaced after many pages, a while, a crash or a page it could not close
 internal sealed partial class BrowserPool : IHostedService, IDisposable
 {
     private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(10);
@@ -73,10 +70,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Waits for a place and opens a context there. Throws a `BrowserLostException` when Chrome ends meanwhile, a
-    /// `CrawlstoneException` when none can be had.
-    /// </summary>
+    // Throws BrowserLostException when Chrome ends meanwhile, CrawlstoneException when no context can be had
     public async Task<BrowserLease> LeaseAsync(
         Egress egress, BrowserNewContextOptions options, CancellationToken cancellationToken)
     {

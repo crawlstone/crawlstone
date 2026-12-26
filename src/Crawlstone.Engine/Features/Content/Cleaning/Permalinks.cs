@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// "¶" beside a heading and "[edit]" behind it are controls, not text
+/// <summary>
+/// Removes heading anchors and edit links, which are controls and not text.
+/// </summary>
 public static class Permalinks
 {
     private const int LongestMark = 2;

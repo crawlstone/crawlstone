@@ -6,7 +6,9 @@ public static class MetadataText
 {
     public const int MaxLength = 2_000;
 
-    /// <summary>The value without control characters, trimmed and cut, or null when nothing is left.</summary>
+    /// <summary>
+    /// The value without control characters, trimmed and cut, or null when nothing is left.
+    /// </summary>
     public static string? Clean(string? value)
     {
         var trimmed = Readable(value)?.Trim();

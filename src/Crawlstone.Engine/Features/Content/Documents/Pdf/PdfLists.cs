@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The lists that are open where a page is written, each further in than the one before it
+/// <summary>
+/// Writes the lists open on a page, each nested in the one before it.
+/// </summary>
 public sealed class PdfLists(DocumentHtml html)
 {
     // Items this close, in points, are of the same list
@@ -10,10 +12,14 @@ public sealed class PdfLists(DocumentHtml html)
 
     public bool IsOpen => _open.Count > 0;
 
-    // Where the text of the last item starts
+    /// <summary>
+    /// Where the text of the last item starts.
+    /// </summary>
     public double TextLeft { get; private set; }
 
-    /// <summary>Opens the item of a line, in the list that stands as far in as the line does.</summary>
+    /// <summary>
+    /// Opens the item of a line, in the list that stands as far in as the line does.
+    /// </summary>
     public void Item(PdfLine line, PdfMarker marker)
     {
         while (_open.TryPeek(out var inner) && inner.Left > line.Left + Tolerance)

@@ -120,11 +120,15 @@
     [Parameter, EditorRequired]
     public Caller By { get; set; } = null!;
 
-    /// <summary>Tries what the section names, where its feature has a test.</summary>
+    /// <summary>
+    /// Tries what the section names, <c>null</c> where its feature has no test.
+    /// </summary>
     [Parameter]
     public ISettingsTest? Test { get; set; }
 
-    /// <summary>Raised after a change, so the page reads every section again.</summary>
+    /// <summary>
+    /// Raised after a change, so the page reads every section again.
+    /// </summary>
     [Parameter]
     public EventCallback Changed { get; set; }
 

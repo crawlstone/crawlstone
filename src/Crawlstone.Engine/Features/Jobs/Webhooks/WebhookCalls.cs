@@ -2,7 +2,10 @@ using System.Threading.Channels;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>Tells this instance at once that a job has something to deliver. A lost call only makes it late.</summary>
+/// <summary>
+/// Tells this instance at once that a job has something to deliver.
+/// A lost call only makes the delivery late.
+/// </summary>
 public sealed class WebhookCalls
 {
     private const int MostWaiting = 10_000;

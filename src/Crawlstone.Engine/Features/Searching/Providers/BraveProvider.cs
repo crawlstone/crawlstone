@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>Brave's Search API (api-dashboard.search.brave.com), tested on the shapes of its reference.</summary>
+// Brave's Search API (api-dashboard.search.brave.com), tested on the shapes of its reference
 internal sealed class BraveProvider(
     IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, IOptions<SearchEndpoints> endpoints)
     : ISearchProvider

@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Crawlstone.Security.Handlers;
 
-// The session answers 401 and 403 itself; a person without the group gets a page that says so
+/// <summary>
+/// Answers 401 and 403 of the session; a person without the group gets a page that says so.
+/// </summary>
 public sealed class SessionCookieEvents : CookieAuthenticationEvents
 {
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)

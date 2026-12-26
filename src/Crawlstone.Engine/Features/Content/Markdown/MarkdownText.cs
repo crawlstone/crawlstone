@@ -4,7 +4,9 @@ namespace Crawlstone.Engine.Features.Content.Markdown;
 
 public static class MarkdownText
 {
-    /// <summary>`\n` line ends, at most one blank line between blocks, no trailing spaces, one final break.</summary>
+    /// <summary>
+    /// Gives markdown <c>\n</c> line ends, single blank lines, no trailing spaces and one final break.
+    /// </summary>
     public static string Tidy(string markdown)
     {
         var tidy = new StringBuilder(markdown.Length);
@@ -40,7 +42,9 @@ public static class MarkdownText
     private static bool IsImage(string line) =>
         line.StartsWith("![", StringComparison.Ordinal) || line.StartsWith("[![", StringComparison.Ordinal);
 
-    /// <summary>The longest run of whole blocks within the size in UTF-8 bytes.</summary>
+    /// <summary>
+    /// The longest run of whole blocks within the size in UTF-8 bytes.
+    /// </summary>
     public static string Cut(string markdown, int maxBytes)
     {
         if (Encoding.UTF8.GetByteCount(markdown) <= maxBytes) return markdown;

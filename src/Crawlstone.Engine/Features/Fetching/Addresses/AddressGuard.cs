@@ -5,7 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>Keeps every server-side request on the public internet.</summary>
+// Keeps every server-side request on the public internet
 internal sealed class AddressGuard(
     IHostResolver resolver, IMachineAddresses machine, IOptionsMonitor<FetchingOptions> options)
 {
@@ -14,9 +14,7 @@ internal sealed class AddressGuard(
     // Databases and caches that answer anyone who reaches them
     private static readonly HashSet<int> ServicePorts = [3306, 5432, 6379, 9200, 11211, 27017];
 
-    /// <summary>
-    /// The addresses of a host that may be dialed. Dial these and never the name, or a second DNS answer decides.
-    /// </summary>
+    // Dial these addresses and never the name, or a second DNS answer decides
     public async Task<IReadOnlyList<IPAddress>> ResolveAsync(
         string host, int port, CancellationToken cancellationToken)
     {
@@ -35,10 +33,7 @@ internal sealed class AddressGuard(
             : throw NotPublic(name);
     }
 
-    /// <summary>
-    /// The check for a proxy, which resolves the name itself: any private answer from here is refused, and a name
-    /// unknown here is the proxy's to judge.
-    /// </summary>
+    // A proxy resolves the name itself: a private answer here is refused, an unknown name is the proxy's to judge
     public async Task EnsureProxiedAsync(string host, int port, CancellationToken cancellationToken)
     {
         var name = ParseHost(host);
@@ -49,10 +44,7 @@ internal sealed class AddressGuard(
         if (addresses.Any(address => !IsOpen(address))) throw NotPublic(name);
     }
 
-    /// <summary>
-    /// The addresses of a proxy, none when its name is unknown here. Its port is the owner's choice, and so is a
-    /// private address where that one is allowed.
-    /// </summary>
+    // Empty when the name is unknown here; a proxy's port is the owner's choice, and private only where allowed
     public async Task<IReadOnlyList<IPAddress>> ResolveProxyAsync(
         string host, bool mayBePrivate, CancellationToken cancellationToken)
     {
@@ -64,10 +56,7 @@ internal sealed class AddressGuard(
             : throw NotPublic(name);
     }
 
-    /// <summary>
-    /// Whether an address is public. Crawlstone's own server is on the internet too, and what listens there takes a
-    /// call from inside for a trusted one.
-    /// </summary>
+    // Public and not this server's own, which would take a call from inside for a trusted one
     public bool IsOpen(IPAddress address)
     {
         var dialed = AddressRanges.Unwrap(address);

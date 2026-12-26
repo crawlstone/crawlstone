@@ -7,8 +7,8 @@ using Marten.Patching;
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
 /// <summary>
-/// Brings back jobs whose messages got lost, and deletes the pages of those that have expired. It runs on every
-/// instance, and twice does no harm.
+/// Brings back jobs whose messages got lost, and deletes the pages of those that have expired.
+/// It runs on every instance, and twice does no harm.
 /// </summary>
 public sealed class JobSweep(
     IDocumentStore store, JobChanges changes, RunningPages running, IBlobStore blobs, TimeProvider time,

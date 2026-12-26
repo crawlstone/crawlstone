@@ -9,7 +9,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Crawlstone.Engine.Tests.Testing.Fixtures;
 
-/// <summary>Starts a host that is gone from memory once it ended, or once its start failed.</summary>
+// Starts a host that is gone from memory once it ended, or once its start failed
 public static class TestHost
 {
     private const string Certificate = $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}";
@@ -17,7 +17,7 @@ public static class TestHost
     // One for the run, or a second host could not read the key ring of the first
     private static readonly string Pkcs12 = TestCertificates.CreatePkcs12();
 
-    /// <summary>The Engine alone, in Production unless the test says otherwise, with no settings but the test's.</summary>
+    // The Engine alone, in Production unless the test says otherwise, with no settings but the test's
     public static Task<IAlbaHost> StartAsync(Action<IWebHostBuilder> configure) =>
         StartAsync(built =>
         {

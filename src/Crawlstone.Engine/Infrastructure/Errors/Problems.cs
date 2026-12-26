@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
-/// <summary>The native API's problem+json, with `code`, `requestId` and `errors`.</summary>
+/// <summary>
+/// Builds the native API's problem+json, with <c>code</c>, <c>requestId</c> and <c>errors</c>.
+/// </summary>
 public static class Problems
 {
     private const string CodeKey = "code";
@@ -34,7 +36,9 @@ public static class Problems
         return problem;
     }
 
-    // Gives every problem the request id, and one the framework wrote for a bare status its code as well
+    /// <summary>
+    /// Gives every problem the request id, and one the framework wrote for a bare status its code as well.
+    /// </summary>
     public static void Complete(ProblemDetailsContext context)
     {
         var problem = context.ProblemDetails;

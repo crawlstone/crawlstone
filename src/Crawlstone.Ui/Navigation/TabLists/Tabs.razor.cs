@@ -8,8 +8,8 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Navigation.TabLists;
 
 /// <summary>
-/// Tabs that switch between panels. Arrow keys move to the next enabled tab and select it, Home and End to the first
-/// and last, as in Radix's automatic activation.
+/// Tabs that switch between panels.
+/// Arrow keys move to the next enabled tab and select it, Home and End to the first and last.
 /// </summary>
 public partial class Tabs : IAsyncDisposable
 {
@@ -18,14 +18,15 @@ public partial class Tabs : IAsyncDisposable
     private ElementReference _tablist;
 
     /// <summary>
-    /// The <see cref="TabItem"/>s, which the tab list shows in the order of the markup, an <c>@if</c> or
-    /// <c>@foreach</c> around one included. A tab inside another component throws, since its place is unknown
-    ///.
+    /// The <see cref="TabItem"/>s, listed in the order of the markup, <c>@if</c> and <c>@foreach</c> included.
+    /// A tab inside another component throws, since its place is unknown.
     /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The selected tab's <see cref="TabItem.Value"/>; by default the first enabled tab.</summary>
+    /// <summary>
+    /// The selected tab's <see cref="TabItem.Value"/>; by default the first enabled tab.
+    /// </summary>
     [Parameter]
     public string? Value { get; set; }
 
@@ -38,7 +39,9 @@ public partial class Tabs : IAsyncDisposable
     [Parameter]
     public TabsVariant Variant { get; set; } = TabsVariant.Default;
 
-    /// <summary>What the tabs switch between, for screen readers ("Campaign details").</summary>
+    /// <summary>
+    /// What the tabs switch between, for screen readers ("Campaign details").
+    /// </summary>
     [Parameter]
     public string? Label { get; set; }
 

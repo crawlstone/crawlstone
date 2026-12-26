@@ -2,7 +2,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>Builds the client of a provider; `ModelConnections` keeps it. Tests put a scripted one here.</summary>
+// Builds the client of a provider, which `ModelConnections` keeps; tests put a scripted one here
 internal interface IChatClientFactory
 {
     IChatClient Create(ModelAddress address);

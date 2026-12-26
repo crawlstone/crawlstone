@@ -2,22 +2,32 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Proxies.Importing;
 
+// Behind a scheme the address follows the last @. A line whose login could be the address is refused
 /// <summary>
-/// A pasted list, a proxy per line, in any of the forms sellers hand out: `host:port`, `host:port:user:password`,
-/// `user:password:host:port`, `user:password@host:port` or `host:port@user:password`, also with commas, semicolons or
-/// tabs between the fields. Behind `http://`, `https://` or `socks5://` the address follows the last `@`. A line whose
-/// login could be the address is refused. Empty lines and those that start with `#` don't count.
+/// A pasted list with one proxy per line: <c>host:port</c>, with <c>user:password</c> before or after it.
+/// Fields are split by colons, <c>@</c>, spaces, tabs, commas or semicolons, and a line may start with a scheme.
+/// Empty lines and lines that start with <c>#</c> don't count.
 /// </summary>
+/// <param name="Lines">The lines that hold a proxy.</param>
+/// <param name="Problems">The lines that could not be read, and why.</param>
 public sealed record ProxyList(IReadOnlyList<ProxyLine> Lines, IReadOnlyList<ProxyLineProblem> Problems)
 {
     public const int MaxLines = 10_000;
 
     public const int MaxLength = 2_000_000;
 
-    /// <summary>More than the longest host, user and password take, even with every letter as its code.</summary>
+    /// <summary>
+    /// The longest line, more than the longest host, user and password take, even percent encoded.
+    /// </summary>
     public const int MaxLineLength = 2_000;
 
-    /// <summary>Reads the list; `scheme` and `country` are those of lines that name none.</summary>
+    /// <summary>
+    /// Reads a pasted list.
+    /// </summary>
+    /// <param name="text">The pasted text.</param>
+    /// <param name="scheme">The scheme of lines that name none.</param>
+    /// <param name="country">The country of lines that name none.</param>
+    /// <returns>The proxies and the problems, line by line.</returns>
     public static ProxyList Parse(string text, ProxyScheme scheme = ProxyScheme.Http, string? country = null)
     {
         if (text.Length > MaxLength) throw TooLong();

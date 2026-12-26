@@ -58,7 +58,9 @@
     [Parameter, EditorRequired]
     public TimeSpan Duration { get; set; }
 
-    /// <summary>Raised with the address of a hit somebody wants to scrape.</summary>
+    /// <summary>
+    /// Raised with the address of a hit somebody wants to scrape.
+    /// </summary>
     [Parameter]
     public EventCallback<string> OnScrape { get; set; }
 

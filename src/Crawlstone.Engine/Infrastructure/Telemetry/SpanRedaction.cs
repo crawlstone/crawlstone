@@ -4,9 +4,9 @@ using OpenTelemetry;
 
 namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
+// Nothing is lost: the request log knows it, under the request id
 /// <summary>
-/// Takes out of every span what tells which site, address or account it was about, whichever library wrote it. The
-/// request log knows, under the request's id.
+/// Takes out of every span what tells which site, address or account it was about.
 /// </summary>
 public sealed class SpanRedaction : BaseProcessor<Activity>
 {

@@ -2,7 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Tells the lines of a region that go on with the paragraph before them from those that start one
+/// <summary>
+/// Tells the lines of a region that continue a paragraph from those that start one.
+/// </summary>
 public sealed partial class PdfFlow
 {
     // A larger gap than the usual one between lines ends a paragraph
@@ -46,7 +48,9 @@ public sealed partial class PdfFlow
         _leading = gaps.Count > 0 ? gaps[gaps.Count / 3] : 1.2;
     }
 
-    /// <summary>Whether a line belongs to the paragraph of the one before it.</summary>
+    /// <summary>
+    /// Whether a line belongs to the paragraph of the one before it.
+    /// </summary>
     public bool Continues(int index)
     {
         var isEnded = EndsSentence(index - 1) && _lines[index - 1].Right < _left + ShortLine * (_right - _left);
@@ -68,7 +72,9 @@ public sealed partial class PdfFlow
         return room > word.Right - word.Left + MinRoom * before.Size && !before.Text.EndsWith('-');
     }
 
-    /// <summary>Whether a line stands right below the one before it, in the same size.</summary>
+    /// <summary>
+    /// Whether a line stands right below the one before it, in the same size.
+    /// </summary>
     public bool IsClose(int index)
     {
         var (line, before) = (_lines[index], _lines[index - 1]);

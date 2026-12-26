@@ -2,9 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Tells whether a page's scripts are at work, which the network doesn't show: they compute, or the machine is slow.
-/// </summary>
+// Tells whether a page's scripts are at work, which the network doesn't show: they compute, or the machine is slow
 internal sealed class PageWork(ICDPSession session)
 {
     // What animates or ticks takes less of the time
@@ -14,7 +12,7 @@ internal sealed class PageWork(ICDPSession session)
 
     private bool _isEnabled;
 
-    /// <summary>Whether the page worked for much of the time since it was asked last.</summary>
+    // Whether the page worked for much of the time since it was asked last
     public async Task<bool> ReadAsync()
     {
         var before = _mark;

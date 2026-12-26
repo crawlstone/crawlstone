@@ -3,7 +3,9 @@ using Crawlstone.Security.SignIn;
 
 namespace Crawlstone.Security.Options;
 
-/// <summary>The sign-in as the dashboard's settings show it.</summary>
+/// <summary>
+/// The sign-in as the dashboard's settings show it.
+/// </summary>
 public static class IdentityProviderSettings
 {
     private static readonly EditableSetting[] Settings =

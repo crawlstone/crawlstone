@@ -14,7 +14,10 @@ namespace Crawlstone.Engine.Features.Proxies;
 
 public static class ProxiesRegistration
 {
-    // The feature that fetches brings the `IProxyTester`
+    /// <summary>
+    /// Adds the proxies.
+    /// The feature that fetches brings the <c>IProxyTester</c>.
+    /// </summary>
     public static IServiceCollection AddProxies(this IServiceCollection services)
     {
         services.AddSingleton<IValidator<ProxiesOptions>, ProxiesOptionsValidator>();

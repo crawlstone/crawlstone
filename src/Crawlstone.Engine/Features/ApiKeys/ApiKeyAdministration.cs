@@ -8,25 +8,33 @@ using Marten;
 namespace Crawlstone.Engine.Features.ApiKeys;
 
 /// <summary>
-/// The one way to change keys, in force for the next request on every instance. A refusal is a `CrawlstoneException`.
-/// No Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear. A
-/// change takes the key as whoever asks saw it, and is refused when somebody else changed the same meanwhile: they may
-/// hold a new secret that nobody could show them again. Every change that was saved is told on the live feed.
+/// The one way to change keys, in force for the next request on every instance.
+/// A change takes the key as the caller saw it, and is refused when somebody else changed that part meanwhile.
+/// A refusal is a <c>CrawlstoneException</c>.
 /// </summary>
+// No Wolverine commands: what issuing and rotating answer holds the secret, which a queue would store in clear
 public sealed class ApiKeyAdministration(
     ApiKeyStorage storage, Ids ids, TimeProvider time, ILiveFeed live, ILogger<ApiKeyAdministration> logger)
 {
-    // What the open pages that show keys follow
+    /// <summary>
+    /// The live feed topic that tells of every saved change.
+    /// </summary>
     public const string LiveTopic = "api-keys";
 
-    // How long the old secret works after a rotation, unless the member picks another time
+    /// <summary>
+    /// How long the old secret works after a rotation, unless the member picks another time.
+    /// </summary>
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromHours(24);
 
-    /// <summary>Every key with its use, the newest first.</summary>
+    /// <summary>
+    /// Lists every key with its use, the newest first.
+    /// </summary>
     public Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken) =>
         storage.ListAsync(cancellationToken);
 
-    /// <summary>Makes a key. Its secret is in the result and nowhere else.</summary>
+    /// <summary>
+    /// Makes a key; its secret is in the result and nowhere else.
+    /// </summary>
     public Task<IssuedApiKey> IssueAsync(IssueApiKey request, Caller by, CancellationToken cancellationToken) =>
         IssueAsync(request, by, backdatedTo: null, cancellationToken);
 
@@ -78,7 +86,9 @@ public sealed class ApiKeyAdministration(
         await SaveAndTellAsync(session, cancellationToken);
     }
 
-    /// <summary>Requests per minute, or null for the setting's.</summary>
+    /// <summary>
+    /// Sets the requests per minute of a key, <c>null</c> for the setting's.
+    /// </summary>
     public async Task ChangeLimitAsync(ApiKey seen, int? limit, Caller by, CancellationToken cancellationToken)
     {
         Check(new IssueApiKey(seen.Name, limit), time.GetUtcNow());
@@ -102,8 +112,8 @@ public sealed class ApiKeyAdministration(
         new IssueApiKeyValidator(now).ValidateOrRefuse(request);
 
     /// <summary>
-    /// Gives the key a new secret while the old one works for `grace` more. One that an earlier rotation left working
-    /// stops at once.
+    /// Gives the key a new secret while the old one works for <paramref name="grace"/> more.
+    /// An old secret that an earlier rotation left working stops at once.
     /// </summary>
     public async Task<IssuedApiKey> RotateAsync(
         ApiKey seen, TimeSpan grace, Caller by, CancellationToken cancellationToken)
@@ -114,6 +124,7 @@ public sealed class ApiKeyAdministration(
         await using var session = storage.OpenChange(by.Name);
         var stream = await storage.LockAsync(session, id, cancellationToken);
         var key = Unrevoked(stream.Aggregate!);
+        // The other one may hold a new secret that nobody could show them again
         if (key.Hash != seen.Hash)
             throw Refused("Someone rotated this key in the meantime. Rotate it again to replace their new key.");
 
@@ -130,7 +141,10 @@ public sealed class ApiKeyAdministration(
         return new IssuedApiKey(id, key.Name, secret, oldExpiresAt);
     }
 
-    /// <summary>Ends the key for good, with both its secrets during a rotation. Repeating it is fine.</summary>
+    /// <summary>
+    /// Ends the key for good, with both its secrets during a rotation.
+    /// Repeating it is fine.
+    /// </summary>
     public async Task RevokeAsync(ApiKey seen, Caller by, CancellationToken cancellationToken)
     {
         var id = seen.Id;

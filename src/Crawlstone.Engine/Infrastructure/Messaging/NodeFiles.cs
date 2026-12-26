@@ -2,11 +2,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Infrastructure.Messaging;
 
-/// <summary>
-/// A file per node of Wolverine on this machine, which its process holds locked. The system lets go of the lock when
-/// the process is gone, however it ended, and never before: not while it is paused, nor for anything that becomes of
-/// the network or the database. So whoever gets the lock has the proof that nobody works for that node any more.
-/// </summary>
+// The system drops a node file's lock only once its process is gone, so getting the lock proves the node is dead
 internal class NodeFiles(string folder, TimeProvider time)
 {
     private const string Suffix = ".node";
@@ -16,10 +12,7 @@ internal class NodeFiles(string folder, TimeProvider time)
 
     private static readonly TimeSpan LongestStart = TimeSpan.FromMinutes(1);
 
-    /// <summary>
-    /// Locks the file of this process, whose holder must not let go of it before the process ends. Null where a lock
-    /// keeps nobody out, as on some network drives: there nothing can be proven.
-    /// </summary>
+    // Hold it until the process ends. Null where a lock keeps nobody out, as on some network drives
     public virtual NodeFile? Hold(Guid nodeId)
     {
         Directory.CreateDirectory(folder);
@@ -49,7 +42,7 @@ internal class NodeFiles(string folder, TimeProvider time)
         return null;
     }
 
-    /// <summary>The files whose processes are gone, each locked until it is disposed.</summary>
+    // The files whose processes are gone, each locked until it is disposed
     public IEnumerable<NodeFile> TakeLeftBehind()
     {
         foreach (var path in FilesWith(Suffix))
@@ -61,7 +54,7 @@ internal class NodeFiles(string folder, TimeProvider time)
         }
     }
 
-    /// <summary>Deletes what is left of processes that ended before they had their file.</summary>
+    // Deletes what is left of processes that ended before they had their file
     public void RemoveUnfinished()
     {
         var latest = time.GetUtcNow().UtcDateTime - LongestStart;

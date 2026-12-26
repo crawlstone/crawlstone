@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>What a robots.txt asks of one agent, after RFC 9309.</summary>
+// What a robots.txt asks of one agent, after RFC 9309
 internal sealed record RobotsFile(
     IReadOnlyList<RobotsRule> Rules,
     IReadOnlyList<string> Sitemaps,
@@ -12,7 +12,7 @@ internal sealed record RobotsFile(
 
     public static RobotsFile Parse(string content, string agent) => new RobotsParser(agent).Parse(content);
 
-    /// <summary>The longest matching rule wins, and allow wins a tie.</summary>
+    // The longest matching rule wins, and allow wins a tie
     public bool Allows(Uri url)
     {
         if (url.AbsolutePath == OwnPath) return true;

@@ -13,7 +13,9 @@ namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
 public static class TelemetryRegistration
 {
-    // The standard variable that switches the export on; the exporter reads it and the other OTEL_* ones itself
+    /// <summary>
+    /// The standard variable that switches the export on.
+    /// </summary>
     public const string OtlpEndpointVariable = "OTEL_EXPORTER_OTLP_ENDPOINT";
 
     public const string ServiceName = "crawlstone";
@@ -34,7 +36,9 @@ public static class TelemetryRegistration
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
         .InformationalVersion;
 
-    // Traces, metrics and logs of the host and its libraries, exported over OTLP once an endpoint is configured
+    /// <summary>
+    /// Adds traces, metrics and logs, exported over OTLP once an endpoint is configured.
+    /// </summary>
     public static WebApplicationBuilder AddCrawlstoneTelemetry(this WebApplicationBuilder builder)
     {
         LogLevels.Check(builder.Configuration);
@@ -54,7 +58,9 @@ public static class TelemetryRegistration
         return builder;
     }
 
-    // Without an endpoint nothing leaves the process, so a run without a collector logs no failed exports
+    /// <summary>
+    /// Whether an endpoint is configured; without one nothing leaves the process.
+    /// </summary>
     public static bool IsExportConfigured(IConfiguration configuration) =>
         !string.IsNullOrWhiteSpace(configuration[OtlpEndpointVariable]);
 

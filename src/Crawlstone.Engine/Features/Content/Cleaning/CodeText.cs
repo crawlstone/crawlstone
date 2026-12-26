@@ -3,7 +3,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// The text of a code block as it shows: `<br>`, one element per line and one table row per line are line breaks
+/// <summary>
+/// Reads the text of a code block as it shows, with line breaks from &lt;br&gt;, line elements and table rows.
+/// </summary>
 public static class CodeText
 {
     public static string Of(IElement block, CancellationToken cancellationToken)

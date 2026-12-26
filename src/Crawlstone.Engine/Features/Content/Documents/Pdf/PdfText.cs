@@ -7,7 +7,9 @@ public static class PdfText
 {
     private const char SoftHyphen = '\u00ad';
 
-    /// <summary>The word its letters make in reading order, without ligatures.</summary>
+    /// <summary>
+    /// The word its letters make in reading order, without ligatures.
+    /// </summary>
     public static string Of(IReadOnlyList<Letter> letters, PdfAxes axes)
     {
         // Letters stand from left to right on the page, whichever way they are read
@@ -44,7 +46,9 @@ public static class PdfText
             : word;
     }
 
-    /// <summary>A word as it is looked up, without the marks around it.</summary>
+    /// <summary>
+    /// A word as it is looked up, without the marks around it.
+    /// </summary>
     public static string Plain(string word) =>
         word
             .Trim([.. word.Where(character => char.IsPunctuation(character) && character != '-').Distinct()])

@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Components.Web;
 namespace Crawlstone.Ui.Foundations.Buttons;
 
 /// <summary>
-/// A button, or a link that looks like one when it has an <see cref="Href"/>. A press starts its action once: another
-/// one does nothing while the action runs or before the browser showed its outcome, unless it <see cref="Repeats"/>.
+/// A button, or a link that looks like one when it has an <see cref="Href"/>.
+/// More presses do nothing while the action runs or before its outcome shows, unless it <see cref="Repeats"/>.
 /// </summary>
 public partial class Button
 {
@@ -38,7 +38,9 @@ public partial class Button
     [Parameter]
     public bool Loading { get; set; }
 
-    /// <summary>Renders a link to this address instead of a button element.</summary>
+    /// <summary>
+    /// Renders a link to this address instead of a button element.
+    /// </summary>
     [Parameter]
     public string? Href { get; set; }
 
@@ -48,7 +50,9 @@ public partial class Button
     [Parameter]
     public bool Repeats { get; set; }
 
-    /// <summary>A submit button only tells of the press here; what it submits is the form's to do once.</summary>
+    /// <summary>
+    /// A submit button only tells of the press here; what it submits is the form's to do once.
+    /// </summary>
     [Parameter]
     public EventCallback<MouseEventArgs> OnClick { get; set; }
 
@@ -63,10 +67,14 @@ public partial class Button
     // Its form is gated instead, and a click that carries no action needs no gate
     private bool IsGated => !Repeats && Type != ButtonType.Submit && OnClick.HasDelegate;
 
-    /// <summary>Moves focus to the button or link; before its first render it does nothing.</summary>
+    /// <summary>
+    /// Moves focus to the button or link; before its first render it does nothing.
+    /// </summary>
     public ValueTask FocusAsync() => _element.FocusIfRenderedAsync();
 
-    /// <summary>For a focus that a script moves.</summary>
+    /// <summary>
+    /// The button or link element, for a script that moves the focus.
+    /// </summary>
     public ElementReference Element => _element;
 
     protected override void OnAfterRender(bool firstRender) => _gate.RenderShown();

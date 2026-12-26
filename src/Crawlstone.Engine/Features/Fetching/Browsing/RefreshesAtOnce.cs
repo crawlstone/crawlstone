@@ -1,23 +1,20 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Counts the refreshes of 0 s, which Chrome follows before anybody can read the page. A page waits for its site that
-/// way, so a few may follow each other, to whatever address; those behind them would come for ever.
-/// </summary>
+// Refreshes of 0 s run before anybody reads the page; a site may wait that way, so only a few follow each other
 internal sealed class RefreshesAtOnce
 {
-    /// <summary>How many of them Chrome may follow in a row.</summary>
+    // How many of them Chrome may follow in a row
     public const int Most = 5;
 
     private int _count;
 
-    /// <summary>How many pages had come when Chrome was to follow the last one, or null.</summary>
+    // How many pages had come when Chrome was to follow the last one, or null
     public int? Last { get; private set; }
 
-    /// <summary>How many pages had come when one was too many, so that the page stayed, or null.</summary>
+    // How many pages had come when one was too many, so that the page stayed, or null
     public int? Ended { get; private set; }
 
-    /// <summary>Counts the one of the page that is there; false when it is one too many.</summary>
+    // Counts the one of the page that is there; false when it is one too many
     public bool TryFollow(int arrivals)
     {
         Last = arrivals;
@@ -27,6 +24,6 @@ internal sealed class RefreshesAtOnce
         return Ended != arrivals;
     }
 
-    /// <summary>Counts from the beginning, for a page an action of the caller led to.</summary>
+    // Counts from the beginning, for a page an action of the caller led to
     public void Restart() => _count = 0;
 }

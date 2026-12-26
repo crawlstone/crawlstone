@@ -3,7 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Infrastructure.Json;
 
-// A duration that both APIs give in whole milliseconds, as `durationMs`
+/// <summary>
+/// Writes a duration in whole milliseconds, as both APIs give <c>durationMs</c>.
+/// </summary>
 public sealed class MillisecondsConverter : JsonConverter<TimeSpan>
 {
     public override TimeSpan Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

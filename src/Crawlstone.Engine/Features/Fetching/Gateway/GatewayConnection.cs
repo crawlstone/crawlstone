@@ -5,10 +5,10 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>One connection of Chrome: it proves its session, then becomes a tunnel or carries one request.</summary>
+// One connection of Chrome: it proves its session, then becomes a tunnel or carries one request
 internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
 {
-    /// <summary>Marks an answer of the gateway itself, which a site never can: it is removed from theirs.</summary>
+    // Marks an answer of the gateway itself, which a site never can: it is removed from theirs
     public const string Mark = "Crawlstone-Gateway";
 
     private const int BufferSize = 64 * 1024;

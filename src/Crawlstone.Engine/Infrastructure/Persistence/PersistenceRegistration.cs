@@ -12,7 +12,9 @@ public static class PersistenceRegistration
 {
     public const string ConnectionStringName = "Crawlstone";
 
-    // One Marten store on ConnectionStrings:Crawlstone, its schema brought up to date on every startup
+    /// <summary>
+    /// Adds the one Marten store on <c>ConnectionStrings:Crawlstone</c>, its schema updated at every start.
+    /// </summary>
     public static IServiceCollection AddCrawlstonePersistence(
         this IServiceCollection services, IConfiguration configuration)
     {

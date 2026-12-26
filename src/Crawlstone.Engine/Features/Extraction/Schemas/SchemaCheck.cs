@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>One answer under check: what was found, and how much work is left before it gives up.</summary>
+// One answer under check: what was found, and how much work is left before it gives up
 internal sealed class SchemaCheck(JsonElement root, CancellationToken cancellationToken)
 {
     // A second or so; alternatives within alternatives would double it with every level
@@ -50,7 +50,7 @@ internal sealed class SchemaCheck(JsonElement root, CancellationToken cancellati
         return fits;
     }
 
-    /// <summary>Judges without a word about what is wrong.</summary>
+    // Judges without a word about what is wrong
     public bool Fits(JsonElement schema, CheckedValue value)
     {
         _quiet++;

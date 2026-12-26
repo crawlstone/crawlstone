@@ -3,7 +3,7 @@ using System.Buffers.Text;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>How long a part of a list is, and the cursors between two parts, which mean nothing to a caller.</summary>
+// How long a part of a list is, and the cursors between two parts, which mean nothing to a caller
 internal static class ListRules
 {
     private const int DefaultLimit = 50;

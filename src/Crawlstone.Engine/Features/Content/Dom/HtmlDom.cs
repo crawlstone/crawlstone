@@ -5,9 +5,12 @@ using AngleSharp.Html.Parser;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Parses without scripting or loading anything; AngleSharp itself keeps a DOM within 512 levels (HtmlDomTests)
+/// <summary>
+/// Parses a page without running scripts or loading anything.
+/// </summary>
 public static class HtmlDom
 {
+    // AngleSharp itself keeps a DOM within 512 levels (HtmlDomTests)
     private static readonly string TooDeep =
         $"The page nests more than {HtmlParserOptions.DefaultMaximumDepth} levels, what stands deeper may be missing.";
 

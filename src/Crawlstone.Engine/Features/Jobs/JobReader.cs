@@ -9,14 +9,19 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Reads jobs for whoever may see them: a key its own, a member of the dashboard all.</summary>
+/// <summary>
+/// Reads jobs for a caller: an API key sees its own, a member of the dashboard all.
+/// </summary>
 public sealed class JobReader(
     IDocumentStore store, IBlobStore blobs, IOptionsMonitor<JobsOptions> options, TimeProvider time)
 {
     // Of results in one answer, before compression
     private const long MaxContentBytes = 10_000_000;
 
-    /// <summary>The caller's job; another one's is `not_found` too, so nobody learns that it exists.</summary>
+    /// <summary>
+    /// The caller's job.
+    /// Another caller's job is <c>not_found</c> too, so nobody learns that it exists.
+    /// </summary>
     public async Task<JobSummary> GetAsync(Guid id, Caller caller, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
@@ -27,7 +32,9 @@ public sealed class JobReader(
         return SummaryOf(job, progress);
     }
 
-    /// <summary>The caller's jobs, the newest first.</summary>
+    /// <summary>
+    /// The caller's jobs, the newest first.
+    /// </summary>
     public async Task<ItemPage<JobSummary>> ListAsync(
         JobFilter filter, Caller caller, CancellationToken cancellationToken)
     {
@@ -55,9 +62,8 @@ public sealed class JobReader(
     }
 
     /// <summary>
-    /// The pages of the caller's job in order of discovery, or the completed ones alone in the order they were
-    /// completed: while the job runs, that list grows at its end only. `not_found` once they have expired: an
-    /// empty list would say that there were none.
+    /// The pages of the caller's job in order of discovery, or the completed ones in the order they were completed.
+    /// Fails with <c>not_found</c> once the pages have expired, since an empty list would say that there were none.
     /// </summary>
     public async Task<ItemPage<JobPageResult>> ListPagesAsync(
         Guid id, JobPageFilter filter, Caller caller, CancellationToken cancellationToken)
@@ -89,7 +95,9 @@ public sealed class JobReader(
         return new ItemPage<JobPageResult>(items, next);
     }
 
-    /// <summary>What the page brought; null when it failed or has expired.</summary>
+    /// <summary>
+    /// The scrape result of the page, <c>null</c> when it has none or it has expired.
+    /// </summary>
     public async Task<ScrapeResult?> ReadResultAsync(JobPage page, CancellationToken cancellationToken)
     {
         await using var blob = page.ResultBlob is { } token

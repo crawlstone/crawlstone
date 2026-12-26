@@ -4,11 +4,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Stops the scripts of all frames of other sites until it is disposed. Without a script none of them can take the
-/// focus or hear a key, also not through a child that runs no script and so has no `FrameGuard`. It works from
-/// outside, on their processes, of which `ChromeLaunch` gives each origin its own.
-/// </summary>
+// Stops the scripts of other sites' frames from outside, so none takes focus or keys; needs a process per origin
 internal sealed class FramePause : IAsyncDisposable
 {
     // A frame that is just going to another page can't be stopped at that moment
@@ -23,6 +19,7 @@ internal sealed class FramePause : IAsyncDisposable
     // A frame that goes to another page gets one more, and stands until all of its own have ended
     private readonly ConcurrentBag<ICDPSession> _sessions = [];
 
+    // FrameGuard misses a child frame that runs no script, so this covers it
     private readonly IPage _page;
 
     private readonly NetworkClock _clock;
@@ -36,7 +33,7 @@ internal sealed class FramePause : IAsyncDisposable
         page.FrameNavigated += OnNavigated;
     }
 
-    /// <summary>Stops those that run by now; false when one can't be stopped.</summary>
+    // Stops those that run by now; false when one can't be stopped
     public async Task<bool> StopAsync()
     {
         for (var attempt = 0; attempt < Attempts; attempt++)

@@ -2,10 +2,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>
-/// What the sitemaps of one site brought so far: the pages that `admit` lets through, each once, and `most` of them;
-/// and the files that are still to be read.
-/// </summary>
+// `most` bounds the pages that `admit` lets through, each counted once
 internal sealed class SitemapReading(
     SitemapOwner owner, Func<IEnumerable<ListedPage>, IEnumerable<SitemapPage>> admit, int most)
 {
@@ -31,10 +28,10 @@ internal sealed class SitemapReading(
 
     public SitemapOwner Owner { get; } = owner;
 
-    /// <summary>What a file waits for before it is asked for, held until the result is disposed.</summary>
+    // What a file waits for before it is asked for, held until the result is disposed
     public required Func<Uri, CancellationToken, Task<IAsyncDisposable>> Enter { get; init; }
 
-    /// <summary>For all files together, without what they wait before they are asked for.</summary>
+    // For all files together, without what they wait before they are asked for
     public TimeSpan Limit { get; init; } = TimeSpan.FromSeconds(60);
 
     public SitemapCaching Caching { get; init; }
@@ -45,14 +42,14 @@ internal sealed class SitemapReading(
 
     public int WaitingFiles => _waiting.Count;
 
-    /// <summary>Whether a file was left out, or read in part.</summary>
+    // Whether a file was left out, or read in part
     public bool HasGaps { get; private set; }
 
     public TimeSpan TimeLeft => Limit - _spent;
 
     private bool IsFull => _pages.Count >= most;
 
-    /// <summary>Starts with these files, unless they were read before. A site that names them has them.</summary>
+    // Files read before are skipped; a file the site names should exist, any other is a guess
     public void Start(IEnumerable<Uri> files, bool areNamed)
     {
         _areGuesses = !areNamed;
@@ -61,7 +58,7 @@ internal sealed class SitemapReading(
 
     public void Spend(TimeSpan time) => _spent += time;
 
-    /// <summary>The next file to read; null when none or no time is left, or there are enough pages.</summary>
+    // The next file to read; null when none or no time is left, or there are enough pages
     public Uri? TakeFile()
     {
         if (IsFull || TimeLeft <= TimeSpan.Zero || !_waiting.TryDequeue(out var next)) return null;
@@ -70,13 +67,13 @@ internal sealed class SitemapReading(
         return next.File;
     }
 
-    /// <summary>Whether the site never named the file taken last.</summary>
+    // Whether the site never named the file taken last
     public bool IsGuess => _areGuesses && _depth == 0;
 
-    /// <summary>The file taken last can't be read, though the site may have it.</summary>
+    // The file taken last can't be read, though the site may have it
     public void Miss() => HasGaps = true;
 
-    /// <summary>What the file taken last holds.</summary>
+    // What the file taken last holds
     public void Add(SitemapFile content, CancellationToken cancellationToken)
     {
         var pages = UntilCancelled(content.Pages, cancellationToken);

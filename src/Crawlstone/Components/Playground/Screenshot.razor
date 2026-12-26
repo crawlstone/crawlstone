@@ -16,7 +16,9 @@
     [Parameter, EditorRequired]
     public string Alt { get; set; } = "";
 
-    /// <summary>What a download is called, without a dot: the browser then adds the picture's ending.</summary>
+    /// <summary>
+    /// The name of a download without an ending; the browser adds the picture's.
+    /// </summary>
     [Parameter, EditorRequired]
     public string FileName { get; set; } = "";
 }

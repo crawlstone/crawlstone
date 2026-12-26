@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>The Chrome the image ships, whose requests the HTTP rung copies. A test reads the Dockerfile.</summary>
+// The Chrome the image ships, whose requests the HTTP rung copies; a test reads the Dockerfile
 internal static class ChromeIdentity
 {
     public const string MajorVersion = "159";

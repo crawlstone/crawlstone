@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Politeness;
 
-/// <summary>Who runs at a host and who waits for it, in order. The gate calls every member under its lock.</summary>
+// The gate calls every member under its lock
 internal sealed class HostLine : IDisposable
 {
     private readonly NetworkClock _clock;

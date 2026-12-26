@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Mapping;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>From Firecrawl's map to Crawlstone's, whose defaults are the same.</summary>
+// From Firecrawl's map to Crawlstone's, whose defaults are the same
 internal static class CompatMapMapper
 {
     private static readonly HashSet<string> OfCrawls = new(StringComparer.Ordinal)

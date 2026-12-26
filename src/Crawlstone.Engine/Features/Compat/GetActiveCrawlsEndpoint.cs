@@ -9,7 +9,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>The crawls of the calling key that run.</summary>
+/// <summary>
+/// The crawls of the calling key that run.
+/// </summary>
 public static class GetActiveCrawlsEndpoint
 {
     public const string Route = $"{CompatJobRoutes.Crawls}/active";

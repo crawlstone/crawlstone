@@ -2,16 +2,13 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Tells what a click or a key of Crawlstone begins to load apart from what the page loads by itself. Only a script
-/// beside the page's own can: handlers and links run in the same task as the input, and the task it posts then comes
-/// right behind, ahead of any timer. A form is sent in a later one, but asks for its data in this one. A click that
-/// only puts the cursor into a field leads nowhere, whatever the page makes of it.
-/// </summary>
+// Tells what a click or key of ours begins to load from what the page loads itself, from a script beside the page's
 internal sealed class LedNavigations
 {
+    // `formdata` is listened to because a form is sent in a later task, but asks for its data in the input's own
     private const string Leading = "crawlstoneLeads";
 
+    // A task posted from a handler runs right behind the input, ahead of timers; a mere focusing click leads nowhere
     private const string Listen =
         $$"""
         () => {
@@ -74,13 +71,10 @@ internal sealed class LedNavigations
         };
     }
 
-    /// <summary>Listens on every page to come before a script of the page's own does.</summary>
+    // Listens on every page to come before a script of the page's own does
     public Task AttachAsync() => _scripts.AddAsync(Listen);
 
-    /// <summary>
-    /// Performs an input on the page that stands there now: until it is over, the page goes to no other site but the
-    /// one the input leads to. `check` is asked once nothing can come in between any more.
-    /// </summary>
+    // Until the input is over the page goes only to its target; check runs when nothing can come between any more
     public async Task PerformAsync(Func<PageHold, Task> check, Func<Task> input)
     {
         using var hold = _way.Hold();

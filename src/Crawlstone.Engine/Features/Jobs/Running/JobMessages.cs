@@ -4,7 +4,7 @@ using Wolverine.Util;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>Whether a message about a page of a job still waits or is worked on, on whichever instance.</summary>
+// Whether a message about a page of a job still waits or is worked on, on whichever instance
 internal static class JobMessages
 {
     // The body holds the message as JSON, and with it the job's id as text; what is done stays there for a while

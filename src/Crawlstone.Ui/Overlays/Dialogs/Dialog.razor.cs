@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Overlays.Dialogs;
 
 /// <summary>
-/// A modal dialog centered over the page, for a short task or a confirm; a destructive confirm names the effect in
-/// its title and confirms with a <c>ButtonVariant.Destructive</c> button that says the same.
+/// A modal dialog centered over the page, for a short task or a confirm.
+/// A destructive confirm names the effect in its title and on a <c>ButtonVariant.Destructive</c> button.
 /// </summary>
 public partial class Dialog() : ModalBase("dialog")
 {
@@ -12,23 +12,21 @@ public partial class Dialog() : ModalBase("dialog")
     public DialogSize Size { get; set; } = DialogSize.Default;
 
     /// <summary>
-    /// Opens with the focus on the close button, for a dialog that only informs, where a key pressed right away must
-    /// not work a control in the body.
+    /// Opens with focus on the close button, for a dialog that only informs: an early key press triggers nothing else.
     /// </summary>
     [Parameter]
     public bool FocusClose { get; set; }
 
     /// <summary>
-    /// False while the dialog's action runs: the close button is disabled and overlay.js holds Escape, so a pending
-    /// destructive action keeps its dialog, as its cancel button is disabled meanwhile. A browser that closes it anyway
-    /// raises <see cref="ModalBase.OpenChanged"/>, which the page may decline by keeping <see cref="ModalBase.Open"/>.
+    /// Whether Escape and the close button can close the dialog; set it <c>false</c> while the dialog's action runs.
+    /// If the browser closes it anyway, keeping <see cref="ModalBase.Open"/> declines the close.
     /// </summary>
     [Parameter]
     public bool Dismissible { get; set; } = true;
 
     /// <summary>
-    /// Set for a form whose changes closing would lose: Escape and the close button raise it and leave the dialog open,
-    /// and the page closes it by turning <see cref="ModalBase.Open"/> false, after asking first when it has changes.
+    /// Raised by Escape and the close button, which leave the dialog open; for a form with changes to keep.
+    /// The page closes it by turning <see cref="ModalBase.Open"/> false, after asking first when it has changes.
     /// </summary>
     [Parameter]
     public EventCallback OnDismiss { get; set; }

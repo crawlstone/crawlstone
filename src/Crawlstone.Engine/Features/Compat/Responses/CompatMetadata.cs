@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crawlstone.Engine.Features.Compat.Responses;
 
-/// <summary>What Firecrawl tells about a page, in one flat object with the page's own meta tags.</summary>
+// What Firecrawl tells about a page, in one flat object with the page's own meta tags
 internal static class CompatMetadata
 {
     // Crawlstone has no credits, but clients add these up

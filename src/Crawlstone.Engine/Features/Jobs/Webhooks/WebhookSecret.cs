@@ -5,7 +5,9 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>Makes the secret that signs the deliveries: the first one when Crawlstone starts without any.</summary>
+/// <summary>
+/// Makes the secret that signs the deliveries: the first one when Crawlstone starts without any.
+/// </summary>
 public sealed class WebhookSecret(ISettingsEditor settings, ILogger<WebhookSecret> logger)
     : IHostedService, ISecretRotation
 {

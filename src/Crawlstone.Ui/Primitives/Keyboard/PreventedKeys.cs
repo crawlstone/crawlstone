@@ -3,11 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Ui.Primitives.Keyboard;
 
-/// <summary>
-/// Keeps the page from scrolling on the keys a widget handles itself (Home, End, arrows), through the isolated module
-/// keyboard.js: Blazor's <c>@onkeydown:preventDefault</c> cannot depend on the key. A component calls
-/// <see cref="SetAsync"/> after rendering and disposes this with itself.
-/// </summary>
+// Keeps the page from scrolling on a widget's own keys, as Blazor's preventDefault cannot depend on the key
 internal sealed class PreventedKeys(IJSRuntime js) : JsModule(js, ModulePath)
 {
     public const string ModulePath = "./_content/Crawlstone.Ui/js/keyboard.js";

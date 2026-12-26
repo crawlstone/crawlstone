@@ -4,17 +4,14 @@ using Crawlstone.Playground.Drafts;
 
 namespace Crawlstone.Playground.Formats;
 
-/// <summary>What is wrong with a tab's request, by field: found here or by whoever refused it.</summary>
+// What is wrong with a tab's request, by field: found here or by whoever refused it
 internal static class PlaygroundErrors
 {
     public static IReadOnlyDictionary<string, string> None { get; } = new Dictionary<string, string>();
 
     private const string Formats = "formats";
 
-    /// <summary>
-    /// The messages of a scrape's refusal by the field on the page: what the API says of all formats is about the
-    /// prompt or the schema of `json`, since the page offers nothing else that can be wrong there.
-    /// </summary>
+    // Keys by page field: an API message about all formats is shown at json's prompt or schema, which caused it
     public static IReadOnlyDictionary<string, string> Of(Exception? failure, ScrapeDraft draft)
     {
         var errors = Of(failure);
@@ -30,7 +27,7 @@ internal static class PlaygroundErrors
         return new Dictionary<string, string>(moved);
     }
 
-    /// <summary>The refusal's messages by field, none for a failure of another kind.</summary>
+    // The refusal's messages by field, none for a failure of another kind
     public static IReadOnlyDictionary<string, string> Of(Exception? failure) =>
         failure is CrawlstoneException { Error: { Code: ErrorCode.InvalidRequest, Details: { } details } }
             ? details.ToDictionary(field => field.Key, field => PlaygroundWords.Sentence(string.Join(' ', field.Value)))

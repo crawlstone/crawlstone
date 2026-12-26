@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>The `url` of a request.</summary>
+// The `url` of a request
 internal static class CompatUrls
 {
     private const string Field = "url";

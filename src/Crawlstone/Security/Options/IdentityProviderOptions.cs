@@ -2,26 +2,44 @@ using Crawlstone.Security.SignIn;
 
 namespace Crawlstone.Security.Options;
 
-// The OpenID Connect provider that signs people in to the dashboard
+/// <summary>
+/// The OpenID Connect provider that signs people in to the dashboard, the settings <c>Crawlstone:OpenIdConnect</c>.
+/// </summary>
 public sealed class IdentityProviderOptions
 {
+    /// <summary>
+    /// The configuration section of these options.
+    /// </summary>
     public const string Section = "Crawlstone:OpenIdConnect";
 
-    // The issuer URL, whose `.well-known/openid-configuration` describes the provider
+    /// <summary>
+    /// The issuer URL, whose <c>.well-known/openid-configuration</c> describes the provider.
+    /// </summary>
     public string Authority { get; set; } = "";
 
+    /// <summary>
+    /// The ID the provider gave Crawlstone.
+    /// </summary>
     public string ClientId { get; set; } = "";
 
-    // Comes from an environment variable and is never logged
+    /// <summary>
+    /// The secret of the client, from an environment variable and never logged.
+    /// </summary>
     public string ClientSecret { get; set; } = "";
 
-    // Only members of this group may open the dashboard
+    /// <summary>
+    /// The group whose members alone may open the dashboard.
+    /// </summary>
     public string RequiredGroup { get; set; } = "";
 
-    // The id token claim that lists the groups
+    /// <summary>
+    /// The ID token claim that lists the groups.
+    /// </summary>
     public string GroupsClaim { get; set; } = IdentityClaims.Groups;
 
-    // Space-separated, as OpenID Connect writes them
+    /// <summary>
+    /// The scopes to ask for, separated by spaces.
+    /// </summary>
     public string Scope { get; set; } = "openid profile email";
 
     public static IdentityProviderOptions From(IConfiguration configuration) =>
@@ -29,6 +47,8 @@ public sealed class IdentityProviderOptions
             .GetSection(Section)
             .Get<IdentityProviderOptions>() ?? new IdentityProviderOptions();
 
-    // The group, its claim and the scope have defaults, so they alone don't make a provider
+    /// <summary>
+    /// Whether a provider is set up: an issuer, a client ID or a secret is filled in.
+    /// </summary>
     public bool HasProvider => Authority.Length > 0 || ClientId.Length > 0 || ClientSecret.Length > 0;
 }

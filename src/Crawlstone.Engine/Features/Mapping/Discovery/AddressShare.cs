@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>
-/// What one map takes of the room for addresses, given back when it ends. The steps that run side by side must not
-/// take at the same time.
-/// </summary>
+// One map's share of the room for addresses; steps that run side by side must not take at the same time
 internal sealed class AddressShare(AddressRoom room, long most) : IDisposable
 {
     // In characters: a hundred thousand addresses of a common length take half of it
@@ -22,15 +19,15 @@ internal sealed class AddressShare(AddressRoom room, long most) : IDisposable
     {
     }
 
-    /// <summary>Cancelled once no room is left, so that nothing more is read.</summary>
+    // Cancelled once no room is left, so that nothing more is read
     public CancellationToken Used => _ending.Token;
 
     public bool IsUsed => _ending.IsCancellationRequested;
 
-    /// <summary>Whether it was the other maps that left no room.</summary>
+    // Whether it was the other maps that left no room
     public bool IsCrowdedOut { get; private set; }
 
-    /// <summary>A page that is known already takes nothing: what else is found of it may tell its title.</summary>
+    // A page that is known already takes nothing: what else is found of it may tell its title
     public bool TryTake(string key, Uri url)
     {
         if (_keys.Contains(key)) return true;

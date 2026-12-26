@@ -1,8 +1,14 @@
 namespace Crawlstone.Engine.Features.Proxies.Health;
 
-/// <summary>How a proxy does, counted by all instances together.</summary>
+/// <summary>
+/// How a proxy does, counted by all instances together.
+/// </summary>
+/// <param name="Id">The id of the proxy.</param>
 public sealed record ProxyHealth(Guid Id)
 {
+    /// <summary>
+    /// The message of a proxy that refused its user name or password.
+    /// </summary>
     public const string WrongPassword = "Rejected the credentials";
 
     private static readonly TimeSpan LongestRest = TimeSpan.FromHours(2);
@@ -12,43 +18,85 @@ public sealed record ProxyHealth(Guid Id)
 
     private static readonly TimeSpan Memory = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// How many uses of the proxy succeeded.
+    /// </summary>
     public long Successes { get; init; }
 
+    /// <summary>
+    /// How many uses of the proxy failed.
+    /// </summary>
     public long Failures { get; init; }
 
+    /// <summary>
+    /// How many uses failed since the last one that succeeded.
+    /// </summary>
     public int FailuresInARow { get; init; }
 
-    /// <summary>Rests since the proxy last worked.</summary>
+    /// <summary>
+    /// How many rests the proxy had since it last worked.
+    /// </summary>
     public int Rests { get; init; }
 
+    /// <summary>
+    /// When the latest rest began, <c>null</c> when it never rested since it last worked.
+    /// </summary>
     public DateTimeOffset? RestingSince { get; init; }
 
-    /// <summary>Set while the proxy rests, and after that until a test has shown that it works.</summary>
+    /// <summary>
+    /// When the rest ends, <c>null</c> for a proxy that does not rest.
+    /// A time in the past means that the rest is over but nothing has ended it yet.
+    /// </summary>
     public DateTimeOffset? RestUntil { get; init; }
 
-    /// <summary>When its last test began that only a suspicion asked for.</summary>
+    /// <summary>
+    /// When the last test began that only a suspicion asked for, <c>null</c> when there was none.
+    /// </summary>
     public DateTimeOffset? SuspectedAt { get; init; }
 
-    /// <summary>When it became new or different, until a test that began later has ended.</summary>
+    /// <summary>
+    /// Since when a test of the new, changed or switched on proxy is owed, <c>null</c> when none is.
+    /// </summary>
     public DateTimeOffset? TestOwedSince { get; init; }
 
-    /// <summary>When whichever instance looks then takes the test it is owed, as nobody has run it by now.</summary>
+    /// <summary>
+    /// When any instance may take over the owed test, <c>null</c> when none is owed.
+    /// </summary>
     public DateTimeOffset? TestDueAt { get; init; }
 
+    /// <summary>
+    /// When the proxy was last used, <c>null</c> when never.
+    /// </summary>
     public DateTimeOffset? LastUsedAt { get; init; }
 
+    /// <summary>
+    /// When a use of the proxy last failed, <c>null</c> when none did.
+    /// </summary>
     public DateTimeOffset? LastFailureAt { get; init; }
 
+    /// <summary>
+    /// The message of the last failure, <c>null</c> when none happened since the proxy last worked.
+    /// </summary>
     public string? LastError { get; init; }
 
+    /// <summary>
+    /// The last test, <c>null</c> when the proxy was never tested.
+    /// </summary>
     public ProxyCheck? LastCheck { get; init; }
 
-    /// <summary>The last day, the newest hour last.</summary>
+    /// <summary>
+    /// The uses of the last day per hour, the newest hour last.
+    /// </summary>
     public IReadOnlyList<ProxyHour> Hours { get; init; } = [];
 
+    /// <summary>
+    /// Whether the proxy rests or still waits for the test that ends its rest.
+    /// </summary>
     public bool IsResting => RestUntil is not null;
 
-    /// <summary>With what happened since, wherever it did, and the rest it earns.</summary>
+    /// <summary>
+    /// The health with a change added, and with the rest that it earns.
+    /// </summary>
     public ProxyHealth Plus(ProxyHealthChange change, ProxiesOptions options, DateTimeOffset now)
     {
         var known = HasWorkedSince(change) ? Recovered() : this;
@@ -73,7 +121,10 @@ public sealed record ProxyHealth(Guid Id)
             : tested;
     }
 
-    /// <summary>Owes the proxy no test any more, unless it changed after this one began.</summary>
+    /// <summary>
+    /// The health after a test that began at <paramref name="start"/>.
+    /// An owed test stays owed when the proxy changed after that time.
+    /// </summary>
     public ProxyHealth TestedFrom(DateTimeOffset start) =>
         start < TestOwedSince
             ? this
@@ -83,6 +134,9 @@ public sealed record ProxyHealth(Guid Id)
                 TestDueAt = null
             };
 
+    /// <summary>
+    /// The health of a proxy that works again: no rests, no failures in a row and no error.
+    /// </summary>
     public ProxyHealth Recovered() =>
         this with
         {
@@ -93,6 +147,9 @@ public sealed record ProxyHealth(Guid Id)
             RestingSince = null
         };
 
+    /// <summary>
+    /// Adds up two lists of hours, the oldest hour first.
+    /// </summary>
     public static IEnumerable<ProxyHour> Merge(IEnumerable<ProxyHour> hours, IEnumerable<ProxyHour> more) =>
         hours
             .Concat(more)

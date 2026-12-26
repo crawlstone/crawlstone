@@ -5,7 +5,9 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// Footnotes and endnotes in the order the text names them
+/// <summary>
+/// Footnotes and endnotes in the order the text names them.
+/// </summary>
 public sealed class WordNotes(MainDocumentPart main)
 {
     private readonly Dictionary<long, FootnoteEndnoteType> _footnotes = ById(main.FootnotesPart?.Footnotes);

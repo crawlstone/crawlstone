@@ -10,14 +10,18 @@ namespace Crawlstone.Ui.Forms.Fields;
 /// </summary>
 public abstract class FormControlBase : UiComponentBase
 {
-    /// <summary>The id a label's <c>for</c> names outside a FormField; inside one the field's id wins.</summary>
+    /// <summary>
+    /// The id a label's <c>for</c> names outside a FormField; inside one the field's id wins.
+    /// </summary>
     [Parameter]
     public string? Id { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }
 
-    /// <summary>Marks the value as wrong; inside a FormField an error marks it too.</summary>
+    /// <summary>
+    /// Marks the value as wrong; inside a FormField an error marks it too.
+    /// </summary>
     [Parameter]
     public bool Invalid { get; set; }
 
@@ -48,7 +52,9 @@ public abstract class FormControlBase : UiComponentBase
 
     private string OwnId => field ??= ElementIds.Next("control");
 
-    /// <summary>Tells the cascading EditContext, if any, that the bound field changed, so it validates it.</summary>
+    /// <summary>
+    /// Tells the cascading EditContext, if any, that the bound field changed, so it validates it.
+    /// </summary>
     protected void NotifyFieldChanged<TValue>(Expression<Func<TValue>>? valueExpression)
     {
         if (EditContext is null || valueExpression is null) return;

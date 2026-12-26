@@ -8,10 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>
-/// Sends one delivery on the way pages take, so every address it dials is checked. It follows no redirect and reads no
-/// answer beyond its status.
-/// </summary>
+// Sends the way pages go, so every address is checked; follows no redirect and reads only the status
 internal sealed class WebhookClient(
     HttpEgressPool pool, EgressNetwork network, NetworkClock clock, IOptionsMonitor<WebhooksOptions> options)
     : IWebhookAddresses

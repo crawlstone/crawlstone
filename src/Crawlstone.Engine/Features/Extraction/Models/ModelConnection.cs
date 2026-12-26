@@ -2,7 +2,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>The client in use, and what was learned about its provider.</summary>
+// The client in use, and what was learned about its provider
 internal sealed class ModelConnection(ModelAddress address, IChatClient client, TimeProvider time)
 {
     // One odd schema right after the start may have been to blame, so a refusal is not for good
@@ -26,7 +26,7 @@ internal sealed class ModelConnection(ModelAddress address, IChatClient client, 
         Interlocked.Exchange(ref _refusedAt, 0);
     }
 
-    /// <summary>Counts only for a provider that never took one: another refuses this schema, not all of them.</summary>
+    // Counts only for a provider that never took one: another refuses this schema, not all of them
     public void SchemaRefused()
     {
         if (!_hasTakenSchemas) Interlocked.Exchange(ref _refusedAt, time.GetTimestamp());

@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Navigation.Sidebars;
 
 /// <summary>
-/// A list of <see cref="SidebarItem"/>s under a heading that names it; in a collapsed sidebar only screen readers
-/// read the heading.
+/// A list of <see cref="SidebarItem"/>s under a heading; in a collapsed sidebar only screen readers read the heading.
 /// </summary>
 public partial class SidebarGroup
 {
@@ -14,11 +13,15 @@ public partial class SidebarGroup
     [CascadingParameter]
     private Sidebar? Owner { get; set; }
 
-    /// <summary>The group's name ("Workspace"), shown above it and naming its list.</summary>
+    /// <summary>
+    /// The group's name ("Workspace"), shown above it and naming its list.
+    /// </summary>
     [Parameter]
     public string? Heading { get; set; }
 
-    /// <summary>The <see cref="SidebarItem"/>s.</summary>
+    /// <summary>
+    /// The <see cref="SidebarItem"/>s.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 

@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Politeness;
 
-/// <summary>A place at a host, given back once when disposed.</summary>
+// A place at a host, given back once when disposed
 internal sealed class HostSlot(Action release) : IDisposable
 {
     private int _released;

@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-/// <summary>What a crawl may ask for; the refusal names the field.</summary>
+// What a crawl may ask for; the refusal names the field
 internal static class CrawlRules
 {
     public const int MaxPages = 10_000;

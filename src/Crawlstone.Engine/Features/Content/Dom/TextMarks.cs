@@ -2,7 +2,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Zero-width and direction marks belong to running text, never to a link's label
+/// <summary>
+/// Removes zero-width and direction marks, which never belong to the label of a link.
+/// </summary>
 public static class TextMarks
 {
     private static readonly char[] Marks =

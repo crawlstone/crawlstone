@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Markdown;
 
 namespace Crawlstone.Engine.Features.Content;
 
-// A body that is not HTML: JSON and XML in a fenced block, plain text and Markdown as they are
+/// <summary>
+/// Makes the parts of a body that is not HTML: JSON and XML fenced, text and Markdown as they are.
+/// </summary>
 public static class TextContent
 {
     public static string MarkdownOf(DocumentKind kind, string text) =>

@@ -1,17 +1,29 @@
 namespace Crawlstone.Engine.Features.Settings;
 
-/// <summary>Tries out what a section names, which the feature that uses it registers.</summary>
+/// <summary>
+/// Tests the service that a settings section names.
+/// The feature that uses the section registers the implementation.
+/// </summary>
 public interface ISettingsTest
 {
-    /// <summary>The section whose form offers the test.</summary>
+    /// <summary>
+    /// The settings section whose form offers the test.
+    /// </summary>
     string Section { get; }
 
-    /// <summary>What is tried, as the button names it ("model").</summary>
+    /// <summary>
+    /// What is tested, as the button names it, such as <c>model</c>.
+    /// </summary>
     string Name { get; }
 
-    /// <summary>Whether the saved settings name enough to try.</summary>
+    /// <summary>
+    /// Whether the saved settings name enough to run the test.
+    /// </summary>
     bool IsReady { get; }
 
-    /// <summary>Tries the saved settings; only a cancelled token throws.</summary>
+    /// <summary>
+    /// Tests the saved settings.
+    /// It throws only when <paramref name="cancellationToken"/> is cancelled.
+    /// </summary>
     Task<SettingsTestResult> RunAsync(CancellationToken cancellationToken);
 }

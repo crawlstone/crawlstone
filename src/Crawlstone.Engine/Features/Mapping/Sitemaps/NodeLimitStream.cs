@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>
-/// Breaks off a file whose reader takes too much at once: it holds every attribute of an element, or a whole CDATA
-/// section, before it tells of the first one.
-/// </summary>
+// A reader takes a whole element's attributes or CDATA section before telling, so a huge one is broken off
 internal sealed class NodeLimitStream(Stream content) : Stream
 {
     // An article with its pictures in it, as some feeds have
@@ -25,7 +22,7 @@ internal sealed class NodeLimitStream(Stream content) : Stream
         set => throw new NotSupportedException();
     }
 
-    /// <summary>The reader has come to the next node.</summary>
+    // The reader has come to the next node
     public void StartNode() => _taken = 0;
 
     public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));

@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// An image whose author left its text empty is decoration, unless a title or a caption says something about it
+/// <summary>
+/// Removes images with an empty alt text that no title or caption says anything about.
+/// </summary>
 public static class DecorationPreparation
 {
     public static void Prepare(IElement body, CancellationToken cancellationToken)

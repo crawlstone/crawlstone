@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
-/// <summary>Counts the API requests under way, which a stop waits for.</summary>
+/// <summary>
+/// Counts the API requests under way, which a stop waits for.
+/// </summary>
 public sealed class RunningRequests
 {
     private readonly Lock _changing = new();
@@ -11,7 +13,10 @@ public sealed class RunningRequests
 
     private bool _isStopping;
 
-    /// <summary>Counts one more until the result is disposed; null once the host stops.</summary>
+    /// <summary>
+    /// Counts one more request until the result is disposed.
+    /// </summary>
+    /// <returns>The handle that ends the count, or <c>null</c> once the host stops.</returns>
     public IDisposable? TryBegin()
     {
         lock (_changing)
@@ -24,7 +29,9 @@ public sealed class RunningRequests
         return new Request(this);
     }
 
-    /// <summary>Counts no further request and ends with the last that is under way.</summary>
+    /// <summary>
+    /// Counts no further request; the task ends with the last one that is under way.
+    /// </summary>
     public Task DrainAsync()
     {
         lock (_changing)

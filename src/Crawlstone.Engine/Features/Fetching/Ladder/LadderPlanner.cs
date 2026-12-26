@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>
-/// Chooses the way a page is fetched, from the cheapest up. It goes on only where
-/// another way can change the answer.
-/// </summary>
+// From the cheapest rung up, and on only where another way can change the answer
 internal static class LadderPlanner
 {
     // Less brings no page from another rung
@@ -15,7 +12,7 @@ internal static class LadderPlanner
     // Proxies that work, but don't get the page either
     private const int MostProxies = 2;
 
-    /// <summary>The next rung, or null when nothing further can help or is allowed.</summary>
+    // The next rung, or null when nothing further can help or is allowed
     public static FetchRung? Next(LadderSituation situation)
     {
         if (situation.Request.Progress.HasBegun) return null;
@@ -29,7 +26,7 @@ internal static class LadderPlanner
             : null;
     }
 
-    /// <summary>Whether another rung could follow if this one, chosen but not tried yet, broke off.</summary>
+    // Whether another rung could follow if this one, chosen but not tried yet, broke off
     public static bool CanGoOnAfter(LadderSituation situation, FetchRung rung) =>
         Next(situation with { Steps = [.. situation.Steps, new LadderStep(rung, StepResult.Broken)] }) is not null;
 

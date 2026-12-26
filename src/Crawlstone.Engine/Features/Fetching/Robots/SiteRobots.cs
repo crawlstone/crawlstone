@@ -4,11 +4,11 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>What the robots.txt of a site asks of a job, apart from which pages it closes.</summary>
+// What the robots.txt of a site asks of a job, apart from which pages it closes
 internal sealed class SiteRobots(
     RobotsPolicy robots, IEgressProxies proxies, IDocumentStore store, IOptionsMonitor<FetchingOptions> options)
 {
-    /// <summary>The file; one that can't be read, or isn't known yet and needs a proxy, asks nothing.</summary>
+    // The file; one that can't be read, or isn't known yet and needs a proxy, asks nothing
     public async Task<RobotsFile> ReadAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
         // Asking directly would show the site the address the proxy is there to hide
@@ -19,7 +19,7 @@ internal sealed class SiteRobots(
         return await robots.ReadAsync(url, access, cancellationToken);
     }
 
-    /// <summary>How far apart the site wants two requests, as far as the settings heed it.</summary>
+    // How far apart the site wants two requests, as far as the settings heed it
     public async Task<TimeSpan> FindDelayAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
         if (!options.CurrentValue.RespectRobots) return TimeSpan.Zero;

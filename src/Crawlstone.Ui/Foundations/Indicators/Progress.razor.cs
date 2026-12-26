@@ -8,19 +8,27 @@ namespace Crawlstone.Ui.Foundations.Indicators;
 /// </summary>
 public partial class Progress
 {
-    /// <summary>What progresses, for screen readers ("Letters sent").</summary>
+    /// <summary>
+    /// What progresses, for screen readers ("Letters sent").
+    /// </summary>
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
-    /// <summary>The amount done, from 0 to <see cref="Max"/>; null for an indeterminate bar.</summary>
+    /// <summary>
+    /// The amount done, from 0 to <see cref="Max"/>; null for an indeterminate bar.
+    /// </summary>
     [Parameter]
     public double? Value { get; set; }
 
-    /// <summary>The total; zero or less means nothing is left to do, so the bar shows complete.</summary>
+    /// <summary>
+    /// The total; zero or less means nothing is left to do, so the bar shows complete.
+    /// </summary>
     [Parameter]
     public double Max { get; set; } = 100;
 
-    /// <summary>The value as a person says it ("40 of 120 letters"), read instead of a percentage.</summary>
+    /// <summary>
+    /// The value as a person says it ("40 of 120 letters"), read instead of a percentage.
+    /// </summary>
     [Parameter]
     public string? ValueText { get; set; }
 

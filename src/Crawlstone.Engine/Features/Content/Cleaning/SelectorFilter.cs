@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// What a caller cuts out, then what alone they want: every match of any include, in document order
+/// <summary>
+/// Cuts out what a caller excludes, then keeps only what they include, in document order.
+/// </summary>
 public static class SelectorFilter
 {
     public static void Exclude(IElement body, IReadOnlyList<string> selectors, CancellationToken cancellationToken)
@@ -14,7 +16,9 @@ public static class SelectorFilter
         }
     }
 
-    /// <summary>Keeps only the matches in the body; false when there is none, which leaves it empty.</summary>
+    /// <summary>
+    /// Keeps only the matches in the body; false when there is none, which leaves it empty.
+    /// </summary>
     public static bool Include(IElement body, IReadOnlyList<string> selectors, CancellationToken cancellationToken)
     {
         var matches = SelectorMatcher.Select(body.Owner!.DocumentElement, selectors, cancellationToken);

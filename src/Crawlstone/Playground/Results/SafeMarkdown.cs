@@ -5,10 +5,7 @@ using Markdig.Syntax;
 
 namespace Crawlstone.Playground.Results;
 
-/// <summary>
-/// Markdown of a fetched page as HTML of Crawlstone's own making: no element or attribute of the page gets through, no
-/// address but a web or mail address becomes a link, and nothing is loaded from the page's site.
-/// </summary>
+// Writes HTML of our own: no element of the page gets through, only web and mail links, nothing loads from its site
 internal static class SafeMarkdown
 {
     // Below the page's own headings
@@ -30,7 +27,7 @@ internal static class SafeMarkdown
         .DisableHtml()
         .Build();
 
-    /// <summary>The HTML, or null for markdown that is nested too deep or would grow too large.</summary>
+    // The HTML, or null for markdown that is nested too deep or would grow too large
     public static string? Render(string markdown)
     {
         if (CellsOf(markdown) > MaxTableCells || CopiesOf(markdown) > MaxCopiedLength) return null;

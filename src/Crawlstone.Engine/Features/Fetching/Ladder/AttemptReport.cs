@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>What one attempt brought: a page, or why there is none.</summary>
+// What one attempt brought: a page, or why there is none
 internal sealed record AttemptReport(
     LadderStep Step,
     FetchAttempt Attempt,

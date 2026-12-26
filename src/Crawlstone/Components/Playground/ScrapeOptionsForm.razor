@@ -124,7 +124,9 @@
     [Parameter, EditorRequired]
     public ScrapeDraft Draft { get; set; } = null!;
 
-    /// <summary>What is wrong, by the field of the API.</summary>
+    /// <summary>
+    /// What is wrong, by the field of the API.
+    /// </summary>
     [Parameter, EditorRequired]
     public IReadOnlyDictionary<string, string> Errors { get; set; } = null!;
 

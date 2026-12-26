@@ -1,8 +1,12 @@
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>The jobs the activity page shows, which the feature that runs them answers.</summary>
+/// <summary>
+/// The running jobs for the activity page; the feature that runs jobs implements it.
+/// </summary>
 public interface IRunningJobs
 {
-    /// <summary>The newest of them.</summary>
+    /// <summary>
+    /// The newest running jobs, at most <paramref name="most"/> of them.
+    /// </summary>
     Task<IReadOnlyList<RunningJob>> ListAsync(int most, CancellationToken cancellationToken);
 }

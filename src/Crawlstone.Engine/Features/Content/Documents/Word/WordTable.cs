@@ -3,7 +3,9 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Word;
 
-// A cell that goes on below stands in every row in Word, and once with its height in HTML
+/// <summary>
+/// Reads the cells of a Word table with the columns and rows each takes.
+/// </summary>
 public static class WordTable
 {
     // Word itself has no more columns

@@ -3,7 +3,10 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// A table's cells in their columns: a column span leaves empty cells, a row span repeats its value
+// A column span leaves empty cells, a row span repeats its value
+/// <summary>
+/// The cells of a table in their columns.
+/// </summary>
 public sealed class TableGrid
 {
     private const int MaxColumnSpan = 100;
@@ -26,7 +29,9 @@ public sealed class TableGrid
         _taken = [.. Enumerable.Range(0, rows).Select(_ => new List<ColumnSpan>())];
     }
 
-    /// <summary>Every row filled up to the last column that holds a cell; null when that is past the budget.</summary>
+    /// <summary>
+    /// Every row filled up to the last column that holds a cell; null when that is past the budget.
+    /// </summary>
     public static IReadOnlyList<IReadOnlyList<INode?>>? Of(IReadOnlyList<IElement> rows, PageBudget budget)
     {
         var grid = new TableGrid(rows.Count);

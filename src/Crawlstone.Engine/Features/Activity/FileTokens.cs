@@ -2,9 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>Whoever knows the token of a `/files` link can open the file, so neither logs nor spans keep one.</summary>
+/// <summary>
+/// Takes the tokens of <c>/files</c> links out of text.
+/// </summary>
 public static partial class FileTokens
 {
+    // Whoever knows the token of a link can open the file, so neither logs nor spans keep one
     public static string Redact(string text) =>
         text.Contains("/files/", StringComparison.OrdinalIgnoreCase)
             ? Token().Replace(text, "redacted")

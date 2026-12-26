@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Jobs;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>From Firecrawl's crawls and batches to Crawlstone's. The rules of a job stay with the job.</summary>
+// From Firecrawl's crawls and batches to Crawlstone's; the rules of a job stay with the job
 internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
 {
     public const string ScrapeOptionsField = "scrapeOptions";

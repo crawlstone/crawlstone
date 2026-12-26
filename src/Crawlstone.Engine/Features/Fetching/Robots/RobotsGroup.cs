@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>Everything the file's groups for one agent say, merged.</summary>
+// Everything the file's groups for one agent say, merged
 internal sealed class RobotsGroup
 {
     public List<RobotsRule> Rules { get; } = [];

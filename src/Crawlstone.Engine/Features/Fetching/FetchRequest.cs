@@ -1,5 +1,17 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
+/// <summary>
+/// A page to fetch and how to ask for it.
+/// </summary>
+/// <param name="Url">Address of the page.</param>
+/// <param name="Needs">What is to be done with the page.</param>
+/// <param name="Headers">The caller's own request headers.</param>
+/// <param name="SkipTls">Whether the site's certificate goes unchecked.</param>
+/// <param name="Proxy">Whether a proxy of the pool is used.</param>
+/// <param name="Country">Country the proxy should be in, or <c>null</c> for any.</param>
+/// <param name="Languages">Languages the page is asked for, empty for the default of the settings.</param>
+/// <param name="Timeout">How long the whole fetch may take.</param>
+/// <param name="Purpose">What the fetch is for.</param>
 public sealed record FetchRequest(
     Uri Url,
     FetchNeeds Needs,
@@ -11,6 +23,8 @@ public sealed record FetchRequest(
     TimeSpan Timeout,
     FetchPurpose Purpose)
 {
-    /// <summary>Shared by every copy of the request, and by whoever asks for the page.</summary>
+    /// <summary>
+    /// How far the actions came; every copy of the request shares it.
+    /// </summary>
     public ActionProgress Progress { get; init; } = new();
 }

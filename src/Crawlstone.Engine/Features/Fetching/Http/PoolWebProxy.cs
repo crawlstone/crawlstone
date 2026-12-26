@@ -2,11 +2,7 @@ using System.Net;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>
-/// A proxy of the pool as a handler sees it: an `http` one carries plain requests, for all others Crawlstone opens the
-/// tunnel itself, whose failures it can tell apart. A handler would give the password for every 407, also one of the
-/// site, so it never gets it.
-/// </summary>
+// Holds back the password, or the handler would answer a site's 407 with it; https tunnels we open ourselves
 internal sealed class PoolWebProxy(EgressProxy proxy) : IWebProxy
 {
     public ICredentials? Credentials

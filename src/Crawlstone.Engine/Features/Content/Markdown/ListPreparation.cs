@@ -3,9 +3,12 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Every level indents every line below it, so lists nested past a dozen levels join their parent
+/// <summary>
+/// Prepares lists for Markdown.
+/// </summary>
 public static class ListPreparation
 {
+    // Every level indents every line below it, so lists nested past a dozen levels join their parent
     private const int MaxLevels = 12;
 
     public static void Prepare(IElement body, CancellationToken cancellationToken)

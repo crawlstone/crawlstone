@@ -12,7 +12,9 @@ public static class DataProtectionRegistration
     // Fixed, so every deploy reads the same keys whatever its content root
     private const string ApplicationName = "Crawlstone";
 
-    // Keys for the session cookie and antiforgery, and for the secrets entered in the dashboard
+    /// <summary>
+    /// Adds the keys for session cookies, antiforgery and the secrets entered in the dashboard.
+    /// </summary>
     public static IServiceCollection AddCrawlstoneDataProtection(
         this IServiceCollection services, IConfiguration configuration)
     {

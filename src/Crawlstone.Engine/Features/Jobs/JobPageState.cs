@@ -1,17 +1,38 @@
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Where a page of a job stands. The database keeps the number, so a new state goes at the end.</summary>
+// The database keeps the number, so a new state goes at the end
+/// <summary>
+/// Where a page of a job stands.
+/// </summary>
 public enum JobPageState
 {
-    // Waits for its turn within the job
+    /// <summary>
+    /// Waits for its turn within the job.
+    /// </summary>
     Pending,
 
-    // A message carries it to a worker
+    /// <summary>
+    /// A message carries the page to a worker.
+    /// </summary>
     Dispatched,
+
+    /// <summary>
+    /// The page was scraped.
+    /// </summary>
     Completed,
+
+    /// <summary>
+    /// Scraping the page failed.
+    /// </summary>
     Failed,
 
-    // Left out on purpose, by robots.txt for example
+    /// <summary>
+    /// Left out on purpose, because of robots.txt for example.
+    /// </summary>
     Skipped,
+
+    /// <summary>
+    /// The job ended before the page was done.
+    /// </summary>
     Cancelled
 }

@@ -3,7 +3,7 @@ using System.Net.NetworkInformation;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>Read again after a minute, since a container joins networks while it runs.</summary>
+// Read again after a minute, since a container joins networks while it runs
 internal sealed class MachineAddresses(NetworkClock clock) : IMachineAddresses
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(1);

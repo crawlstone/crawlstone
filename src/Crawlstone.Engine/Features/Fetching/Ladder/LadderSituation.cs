@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>All that decides which rung is next. `HasProxy` speaks of one that was not tried for this page.</summary>
+// HasProxy speaks of a proxy not yet tried for this page
 internal sealed record LadderSituation(FetchRequest Request, bool HasBrowser, bool HasProxy)
 {
     public FetchRung? Remembered { get; init; }

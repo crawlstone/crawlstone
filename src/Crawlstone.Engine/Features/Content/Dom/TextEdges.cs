@@ -2,12 +2,16 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// The first and the last character of each element's text, spaces included, found once for a whole tree
+/// <summary>
+/// The first and the last character of the text of each element, spaces included.
+/// </summary>
 public sealed class TextEdges
 {
     private readonly Dictionary<IElement, (char First, char Last)> _edges = [];
 
-    /// <summary>The elements come in document order.</summary>
+    /// <summary>
+    /// The elements come in document order.
+    /// </summary>
     public TextEdges(PageElements elements)
     {
         // Last first, so every child is known before its parent

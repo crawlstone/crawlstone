@@ -3,7 +3,9 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Views;
 
-/// <summary>What the dashboard's pages of jobs read through.</summary>
+/// <summary>
+/// Registers what the dashboard's pages of jobs read through.
+/// </summary>
 public static class JobPagesRegistration
 {
     public static IServiceCollection AddJobPages(this IServiceCollection services)

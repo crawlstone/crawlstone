@@ -77,7 +77,7 @@ public partial class ApiKeysPage
     private sealed record PageDialog(KeyAction Action, Guid KeyId, int Number, SecretKeeper Keeper);
 }
 
-/// <summary>What a dialog of the page does.</summary>
+// What the open dialog of the page does
 internal enum KeyAction
 {
     Issue,

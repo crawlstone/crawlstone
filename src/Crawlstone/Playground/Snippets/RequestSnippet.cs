@@ -8,8 +8,14 @@ namespace Crawlstone.Playground.Snippets;
 /// <summary>
 /// A request as code somebody can run against this Crawlstone, with a placeholder in place of the key.
 /// </summary>
+/// <param name="Address">The URL of the API endpoint.</param>
+/// <param name="Json">The request body as JSON.</param>
+/// <param name="TimeoutMs">The timeout the request asks for, in milliseconds.</param>
 public sealed record RequestSnippet(Uri Address, string Json, int TimeoutMs)
 {
+    /// <summary>
+    /// What stands in the code where the API key belongs.
+    /// </summary>
     public const string KeyPlaceholder = "YOUR_API_KEY";
 
     // The answer still has to arrive after the page's own time is up
@@ -21,6 +27,9 @@ public sealed record RequestSnippet(Uri Address, string Json, int TimeoutMs)
     public static RequestSnippet Of(SearchRequest request, Uri crawlstone) =>
         new(new Uri(crawlstone, PostSearchEndpoint.Route), RequestJson.Of(request), request.TimeoutMs);
 
+    /// <summary>
+    /// The request as a curl command.
+    /// </summary>
     public string Curl =>
         $"""
         curl -X POST {Quoted(Address.AbsoluteUri)} \
@@ -29,6 +38,9 @@ public sealed record RequestSnippet(Uri Address, string Json, int TimeoutMs)
           -d {Quoted(Json)}
         """;
 
+    /// <summary>
+    /// The request as C# code.
+    /// </summary>
     public string CSharp
     {
         get

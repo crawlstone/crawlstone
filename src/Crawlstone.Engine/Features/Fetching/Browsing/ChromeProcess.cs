@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>One running Chrome with the Playwright driver that steers it.</summary>
+// One running Chrome with the Playwright driver that steers it
 internal sealed class ChromeProcess
 {
     // Playwright takes a picture only once every font has come, however long a site holds one back
@@ -53,10 +53,10 @@ internal sealed class ChromeProcess
 
     public ProcessIdentity Identity { get; }
 
-    /// <summary>The folder Playwright made for it, which stays when Chrome is killed.</summary>
+    // The folder Playwright made for it, which stays when Chrome is killed
     public string? Profile { get; }
 
-    /// <summary>Completes when it is retired and its last page is gone.</summary>
+    // Completes when it is retired and its last page is gone
     public Task Left => _left.Task;
 
     public static async Task<ChromeProcess> StartAsync(string path, bool isSandboxed, NetworkClock clock)
@@ -110,7 +110,7 @@ internal sealed class ChromeProcess
         static bool IsBrowser(JsonElement process) => process.GetProperty("type").GetString() == "browser";
     }
 
-    /// <summary>Whether Chrome is gone, whoever ended it, asked after an error it may have caused.</summary>
+    // Whether Chrome is gone, whoever ended it, asked after an error it may have caused
     public async Task<bool> HasEndedAsync()
     {
         try
@@ -135,7 +135,7 @@ internal sealed class ChromeProcess
         }
     }
 
-    /// <summary>Counts a page in; false once it is retired.</summary>
+    // Counts a page in; false once it is retired
     public bool TryEnter()
     {
         lock (_lock)
@@ -157,7 +157,7 @@ internal sealed class ChromeProcess
         }
     }
 
-    /// <summary>Takes no further page; false when it was retired before.</summary>
+    // Takes no further page; false when it was retired before
     public bool Retire()
     {
         lock (_lock)

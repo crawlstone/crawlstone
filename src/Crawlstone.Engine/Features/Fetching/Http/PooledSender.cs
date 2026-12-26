@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>A handler and who uses it; the pool changes both numbers under its lock.</summary>
+// A handler and who uses it; the pool changes both numbers under its lock
 internal sealed class PooledSender(HttpMessageInvoker sender)
 {
     public HttpMessageInvoker Sender { get; } = sender;

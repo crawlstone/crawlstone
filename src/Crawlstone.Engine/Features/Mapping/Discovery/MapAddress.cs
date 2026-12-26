@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Mapping.Discovery;
 
-/// <summary>How a map writes an address, and what makes two of them the same page.</summary>
+// How a map writes an address, and what makes two of them the same page
 internal static class MapAddress
 {
     public static Uri Of(Uri url, bool ignoreQuery)
@@ -14,7 +14,7 @@ internal static class MapAddress
             : address;
     }
 
-    /// <summary>Of an address `Of` wrote. The order of the parameters doesn't tell two pages apart.</summary>
+    // Takes an address `Of` wrote; the order of the parameters doesn't tell two pages apart
     public static string KeyOf(Uri address)
     {
         if (!address.Query.Contains('&')) return UrlNormalizer.SamePageKey(address);

@@ -36,7 +36,7 @@ public sealed class PdfSources
         Page();
     }
 
-    /// <summary>Every word written so far, however often.</summary>
+    // Every word written so far, however often
     public IReadOnlyList<string> Words => _words;
 
     public PdfSources Page()
@@ -59,7 +59,7 @@ public sealed class PdfSources
 
     public PdfSources Code(string text, double top, double left = Left) => Write(text, top, left, Body, _fixed);
 
-    /// <summary>Lines below each other, as far apart as those of a paragraph.</summary>
+    // Lines below each other, as far apart as those of a paragraph
     public PdfSources Lines(double top, double left, params string[] lines)
     {
         for (var index = 0; index < lines.Length; index++)

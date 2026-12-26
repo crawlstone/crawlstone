@@ -6,10 +6,10 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Overlays.Popovers;
 
 /// <summary>
-/// What <see cref="Popover"/> and <see cref="DropdownMenu"/> share: a popup in the top layer, anchored to its trigger
-/// with CSS anchor positioning. The trigger opens and closes it natively through <c>popovertarget</c>, light dismiss
-/// and Escape close it, and each change raises <see cref="OpenChanged"/>; an <see cref="Open"/> set from code shows
-/// or hides it.
+/// What <see cref="Popover"/> and <see cref="DropdownMenu"/> share: a popup in the top layer, anchored to its trigger.
+/// The trigger opens and closes it, and an outside click or Escape closes it.
+/// Each such change raises <see cref="OpenChanged"/>.
+/// Setting <see cref="Open"/> from code shows or hides it.
 /// </summary>
 public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
 {
@@ -29,8 +29,8 @@ public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
     private protected IJSRuntime JS { get; set; } = null!;
 
     /// <summary>
-    /// The control that opens the popup, given the attributes that connect it to the popup; it spreads them on its
-    /// element: <c>&lt;Button @attributes="context"&gt;</c>.
+    /// The control that opens the popup, given the attributes that connect the two, which it spreads on its element.
+    /// Written as <c>&lt;Button @attributes="context"&gt;</c>.
     /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment<IReadOnlyDictionary<string, object>>? Trigger { get; set; }
@@ -44,15 +44,21 @@ public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
     [Parameter]
     public EventCallback<bool> OpenChanged { get; set; }
 
-    /// <summary>Raised once the browser shows the popup, whether its trigger, code or a key opened it.</summary>
+    /// <summary>
+    /// Raised once the browser shows the popup, whether its trigger, code or a key opened it.
+    /// </summary>
     [Parameter]
     public EventCallback OnOpened { get; set; }
 
-    /// <summary>The side of the trigger the popup opens on; it flips to the other side where it does not fit.</summary>
+    /// <summary>
+    /// The side of the trigger the popup opens on; it flips to the other side where it does not fit.
+    /// </summary>
     [Parameter]
     public PopoverSide Side { get; set; } = PopoverSide.Bottom;
 
-    /// <summary>How the popup lines up with the trigger along that side.</summary>
+    /// <summary>
+    /// How the popup lines up with the trigger along that side.
+    /// </summary>
     [Parameter]
     public PopoverAlign Align { get; set; } = PopoverAlign.Center;
 
@@ -62,7 +68,9 @@ public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
 
     protected ElementReference Popup { get; set; }
 
-    /// <summary>The kind of popup the trigger announces: <c>dialog</c> or <c>menu</c>.</summary>
+    /// <summary>
+    /// The kind of popup the trigger announces: <c>dialog</c> or <c>menu</c>.
+    /// </summary>
     protected abstract string PopupRole { get; }
 
     protected IReadOnlyDictionary<string, object> TriggerAttributes =>
@@ -138,16 +146,24 @@ public abstract class PopoverBase : UiComponentBase, IAsyncDisposable
         await AfterToggleAsync(open);
     }
 
-    /// <summary>Runs after the popup opened or closed, by the browser or by this component.</summary>
+    /// <summary>
+    /// Runs after the popup opened or closed, by the browser or by this component.
+    /// </summary>
     protected virtual Task OnPopupToggledAsync(bool open) => Task.CompletedTask;
 
-    /// <summary>Moves focus into the open popup, to its first control or else the popup itself.</summary>
+    /// <summary>
+    /// Moves focus into the open popup, to its first control or else the popup itself.
+    /// </summary>
     protected Task FocusInsidePopupAsync() => Overlay.FocusInsideAsync(Popup);
 
-    /// <summary>Lets the arrows on the trigger inside this element open the popup in the browser, at once.</summary>
+    /// <summary>
+    /// Lets the arrows on the trigger inside this element open the popup in the browser, at once.
+    /// </summary>
     protected Task OpenOnArrowsAsync(ElementReference root) => Overlay.OpenOnArrowsAsync(root, Popup);
 
-    /// <summary>Closes the popup once focus moves to an element outside it.</summary>
+    /// <summary>
+    /// Closes the popup once focus moves to an element outside it.
+    /// </summary>
     protected Task CloseOnFocusOutAsync() => Overlay.CloseOnFocusOutAsync(Popup);
 
     // The toggle event carries no state, so the browser is asked; when it cannot answer, the state stays as it is

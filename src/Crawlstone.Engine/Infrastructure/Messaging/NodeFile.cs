@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Infrastructure.Messaging;
 
-/// <summary>The locked file of one node. Its lock goes with this, the file itself only when it is deleted.</summary>
+// The locked file of one node. Its lock goes with this, the file itself only when it is deleted
 internal sealed class NodeFile(Guid nodeId, string path, FileStream locked) : IDisposable
 {
     public Guid NodeId { get; } = nodeId;

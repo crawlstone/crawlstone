@@ -11,7 +11,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Starts a batch. The same `X-Idempotency-Key` gets the same job for a day.</summary>
+/// <summary>
+/// Starts a batch.
+/// The same <c>X-Idempotency-Key</c> gets the same job for a day.
+/// </summary>
 public static class PostBatchEndpoint
 {
     public const string Route = "/api/v1/batches";

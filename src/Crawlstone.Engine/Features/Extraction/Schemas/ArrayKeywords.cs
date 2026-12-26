@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>The keywords about the items of an array.</summary>
+// The keywords about the items of an array
 internal static class ArrayKeywords
 {
     public static bool Fit(SchemaCheck check, JsonElement schema, CheckedValue value)

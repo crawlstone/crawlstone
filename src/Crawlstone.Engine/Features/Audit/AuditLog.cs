@@ -2,10 +2,14 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Audit;
 
-/// <summary>Reads the audit log, the newest entry first.</summary>
+/// <summary>
+/// Reads the audit log, the newest entry first.
+/// </summary>
 public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sources) : IAuditReader
 {
-    // However many a caller asks for, one page is all it gets
+    /// <summary>
+    /// The most entries one call of <see cref="ListAsync"/> returns.
+    /// </summary>
     public const int MostEntries = 200;
 
     // The actors a filter offers; past that, a name is still found by its link
@@ -32,9 +36,6 @@ public sealed class AuditLog(IDocumentStore store, IEnumerable<IAuditSource> sou
         return [.. names];
     }
 
-    /// <summary>
-    /// The first `count` entries after `after`, the last one of the page before, or from the newest without one.
-    /// </summary>
     public async Task<IReadOnlyList<AuditEntry>> ListAsync(
         AuditFilter filter, AuditEntry? after, int count, CancellationToken cancellationToken)
     {

@@ -2,7 +2,9 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
-// How long a stopping host lets the requests and messages under way go on
+/// <summary>
+/// How long a stopping host lets the requests and messages under way go on.
+/// </summary>
 public sealed class ShutdownOptions
 {
     public const string Section = "Crawlstone:Shutdown";
@@ -18,18 +20,32 @@ public sealed class ShutdownOptions
     // A little more than Unwinding and Rest
     private static readonly TimeSpan Margin = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// How long requests and messages under way may go on when the host stops.
+    /// </summary>
     public TimeSpan GracePeriod { get; init; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>What was cut off at the end of the grace period gets this long to clean up behind itself.</summary>
+    /// <summary>
+    /// What was cut off at the end of the grace period gets this long to clean up.
+    /// </summary>
     public static TimeSpan Unwinding { get; } = TimeSpan.FromSeconds(5);
 
     // For what stops after the work: Chrome, the last webhooks, the logs
     private static readonly TimeSpan Rest = TimeSpan.FromSeconds(7);
 
-    /// <summary>The longest a stop may take, which `stop_grace_period` of the container has to exceed.</summary>
+    /// <summary>
+    /// The longest a stop may take, which the container's <c>stop_grace_period</c> has to exceed.
+    /// </summary>
     public TimeSpan Limit => GracePeriod + Unwinding + Rest;
 
-    /// <summary>Reads the settings, or throws with what to write. The binder would take `30` for 30 days.</summary>
+    /// <summary>
+    /// Reads the settings.
+    /// </summary>
+    /// <param name="configuration">The configuration to read.</param>
+    /// <returns>The settings.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// A setting is wrong; the message says what to write.
+    /// </exception>
     public static ShutdownOptions Read(IConfiguration configuration)
     {
         var options = new ShutdownOptions();
@@ -49,6 +65,7 @@ public sealed class ShutdownOptions
 
     private static TimeSpan Parse(string text)
     {
+        // Read by hand, since the binder would take 30 for 30 days
         var isTime = TimeSpan.TryParseExact(text.Trim(), Formats, CultureInfo.InvariantCulture, out var time);
         if (isTime && time <= LongestGracePeriod) return time;
 

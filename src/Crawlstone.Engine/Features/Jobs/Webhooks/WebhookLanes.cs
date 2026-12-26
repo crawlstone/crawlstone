@@ -5,18 +5,15 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Webhooks;
 
-/// <summary>
-/// Hands out what a job has to deliver and records what came of it, each in a transaction under the lane's lock. None
-/// is open while something is sent.
-/// </summary>
+// Each step is a transaction under the lane's lock, and none is open while something is sent
 internal sealed class WebhookLanes(
     IDocumentStore store, JobChanges changes, ILiveFeed live, Ids ids, TimeProvider time,
     ILogger<WebhookLanes> logger)
 {
-    /// <summary>How long a batch may take before another instance takes it for lost and sends it again.</summary>
+    // How long a batch may take before another instance takes it for lost and sends it again
     public static readonly TimeSpan LongestHold = TimeSpan.FromSeconds(30);
 
-    /// <summary>The jobs whose lane nobody holds and that doesn't rest.</summary>
+    // The jobs whose lane nobody holds and that doesn't rest
     public async Task<IReadOnlyList<Guid>> ListFreeAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
@@ -33,7 +30,7 @@ internal sealed class WebhookLanes(
         ];
     }
 
-    /// <summary>What is due now, for the caller alone; null when there is nothing for it.</summary>
+    // What is due now, for the caller alone; null when there is nothing for it
     public async Task<WebhookBatch?> TakeAsync(Guid jobId, CancellationToken cancellationToken)
     {
         await using var session = store.LightweightSession();
@@ -68,7 +65,7 @@ internal sealed class WebhookLanes(
         return batch;
     }
 
-    /// <summary>Records the results of a batch, unless someone else has the lane by now, and frees it.</summary>
+    // Records the results of a batch, unless someone else has the lane by now, and frees it
     public async Task SettleAsync(
         WebhookBatch batch, IReadOnlyList<WebhookResult> results, CancellationToken cancellationToken)
     {

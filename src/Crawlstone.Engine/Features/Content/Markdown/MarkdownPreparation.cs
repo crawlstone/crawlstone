@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// Rewrites what the converter would get wrong; works on a copy, the cleaned HTML stays as it is
+/// <summary>
+/// Rewrites in a copy of the page what the Markdown converter would get wrong.
+/// </summary>
 public static class MarkdownPreparation
 {
     public static void Prepare(IElement body, PageBudget budget)

@@ -4,7 +4,9 @@ using Weasel.Postgresql.Tables;
 
 namespace Crawlstone.Engine.Infrastructure.Blobs;
 
-// The table of the blobs in Marten's schema, and the statements on it
+/// <summary>
+/// The table of the blobs in Marten's schema, and the statements on it.
+/// </summary>
 public sealed class BlobTable(string schema)
 {
     private const string Name = "crawlstone_blobs";

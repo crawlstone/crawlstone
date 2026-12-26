@@ -2,10 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Counts what a page makes Playwright's process keep, which has no bound of its own: messages, from frames and
-/// workers too, and requests with their addresses and bodies, of any length. All pages of a Chrome share that process.
-/// </summary>
+// Counts the messages and requests a page piles up in Playwright's process, unbounded and shared by all pages
 internal sealed class PageFlood
 {
     // Far more than pages do that log for their developers or load without an end
@@ -27,7 +24,7 @@ internal sealed class PageFlood
     {
     }
 
-    /// <summary>Completes when the page has gone past one of the limits.</summary>
+    // Completes when the page has gone past one of the limits
     public Task Passed => _passed.Task;
 
     public static PageFlood Watch(IBrowserContext context)

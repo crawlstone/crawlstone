@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Content;
 
-/// <summary>Bounds what is read at once to `Content:ParallelDocuments`, since one page can take 1.5 GB.</summary>
+/// <summary>
+/// Bounds what is read at once to <c>Content:ParallelDocuments</c>, since one page can take 1.5 GB.
+/// </summary>
 public sealed partial class ReadingPlaces : IDisposable
 {
     private readonly Lock _changing = new();
@@ -29,7 +31,10 @@ public sealed partial class ReadingPlaces : IDisposable
         _listening = limits.OnChange(Apply);
     }
 
-    /// <summary>Runs the work once a place is free. The time starts with it, and so does the place it holds.</summary>
+    /// <summary>
+    /// Runs the work once a place is free, and counts the time limit from then.
+    /// Work that runs on after its time is over keeps its place until it ends.
+    /// </summary>
     public async Task<T> RunAsync<T>(
         Func<CancellationToken, Task<T>> read, TimeSpan timeLimit, CancellationToken cancellationToken)
     {

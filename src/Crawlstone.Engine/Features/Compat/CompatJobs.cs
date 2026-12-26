@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Shows the native jobs in Firecrawl's shapes.</summary>
+// Shows the native jobs in Firecrawl's shapes
 internal sealed class CompatJobs(
     JobReader jobs, JobCanceller canceller, PublicAddress address, IOptionsMonitor<JobsOptions> options,
     TimeProvider time) : ICompatJobs

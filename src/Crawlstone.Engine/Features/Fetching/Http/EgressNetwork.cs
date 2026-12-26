@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Opens every connection of a fetch, and only to what the guard let through.</summary>
+// Opens every connection of a fetch, and only to what the guard let through
 internal sealed class EgressNetwork(
     AddressGuard guard, NetworkClock clock, IOptions<EgressOptions> egressOptions,
     IOptionsMonitor<FetchingOptions> options, ProxyTestability testability)
@@ -22,7 +22,7 @@ internal sealed class EgressNetwork(
 
     private readonly Uri? _systemProxy = egressOptions.Value.SystemProxyAddress;
 
-    /// <summary>Refuses a URL before anything is asked of its host.</summary>
+    // Refuses a URL before anything is asked of its host
     public async Task EnsureAllowedAsync(Uri url, Egress egress, CancellationToken cancellationToken)
     {
         if (url.Scheme != Uri.UriSchemeHttp && url.Scheme != Uri.UriSchemeHttps)
@@ -35,10 +35,7 @@ internal sealed class EgressNetwork(
             await guard.EnsureProxiedAsync(url.IdnHost, url.Port, cancellationToken);
     }
 
-    /// <summary>
-    /// A connection to a site as its egress says: the ways of `DialSiteAsync`, or through a proxy. Each step has the
-    /// connect timeout, or the shorter `limit`, for itself, so it shows whether the proxy or the site did not answer.
-    /// </summary>
+    // Each step gets the connect timeout or limit of its own, so it shows whether proxy or site did not answer
     public async Task<Stream> DialAsync(
         DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
@@ -70,7 +67,7 @@ internal sealed class EgressNetwork(
         }
     }
 
-    /// <summary>What keeps a connection to a site from opening, or null when it opened.</summary>
+    // What keeps a connection to a site from opening, or null when it opened
     public async Task<CrawlstoneException?> FindFailureAsync(
         DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
@@ -85,15 +82,12 @@ internal sealed class EgressNetwork(
         }
     }
 
-    /// <summary>
-    /// The same for the port of https, for a proxy with a rule against others. The site may have none there, so only
-    /// what the proxy says of itself counts.
-    /// </summary>
+    // Tries port 443, for a proxy that refuses others: the site may not listen there, so only the proxy's word counts
     public Task<CrawlstoneException?> FindSecureFailureAsync(
         string host, Egress egress, TimeSpan limit, CancellationToken cancellationToken) =>
         FindFailureAsync(new DnsEndPoint(host, SecurePort), egress, cancellationToken, limit);
 
-    /// <summary>A connection to a site: to an address just checked, or through the system proxy.</summary>
+    // A connection to a site: to an address just checked, or through the system proxy
     public Task<Stream> DialSiteAsync(
         DnsEndPoint site, CancellationToken cancellationToken, TimeSpan? limit = null) =>
         WithinLimitAsync(ct => ConnectToSiteAsync(site, ct), limit, cancellationToken);
@@ -111,13 +105,10 @@ internal sealed class EgressNetwork(
         return await ConnectAsync(addresses, site.Port, cancellationToken);
     }
 
-    /// <summary>Notes that the proxy took a request and brought an answer, which tells as much as a tunnel.</summary>
+    // Notes that the proxy took a request and brought an answer, which tells as much as a tunnel
     public void NoteCarried(EgressProxy proxy) => _contacts.Note(proxy, isLetIn: true);
 
-    /// <summary>
-    /// A connection to a proxy of the pool, which may be private only where the owner said so. One on the internet is
-    /// reached through the system proxy as well.
-    /// </summary>
+    // A pool proxy may be private only where the owner said so; a public one is reached through the system proxy too
     public async Task<Stream> DialProxyAsync(
         EgressProxy proxy, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
@@ -134,10 +125,7 @@ internal sealed class EgressNetwork(
         }
     }
 
-    /// <summary>
-    /// Whether a proxy that carries requests asks for a password, or for another one than its own. When it does not,
-    /// that says nothing: it may only be too busy to ask.
-    /// </summary>
+    // False says nothing: a proxy may only be too busy to ask
     public async Task<bool> AsksForPasswordAsync(EgressProxy proxy, CancellationToken cancellationToken)
     {
         try
@@ -153,7 +141,7 @@ internal sealed class EgressNetwork(
         }
     }
 
-    /// <summary>The failure of a proxy that wants another password than its own, or one it does not have.</summary>
+    // The failure of a proxy that wants another password than its own, or one it does not have
     public CrawlstoneException RefusalOf(EgressProxy proxy) =>
         _contacts.Judge(proxy, isLetIn: true, HttpTunnel.WrongPassword());
 

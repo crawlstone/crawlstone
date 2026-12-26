@@ -4,16 +4,13 @@ using Marten.Patching;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// Keeps the actions of a page from running twice, whoever works on it: a mark on the page says that they may have
-/// begun, from before its scrape until it is sure that they did not.
-/// </summary>
+// A mark says actions may have begun, from before the scrape until it is sure they did not, so none runs twice
 internal sealed class PageActions(
     IDocumentStore store, JobChanges changes, NetworkClock clock, ILogger<PageActions> logger)
 {
     private static readonly TimeSpan LongestUndo = TimeSpan.FromSeconds(2);
 
-    /// <summary>Whether the caller may run them; false when another one has the mark.</summary>
+    // Whether the caller may run them; false when another one has the mark
     public async Task<bool> TryClaimAsync(Guid pageId, CancellationToken cancellationToken)
     {
         await using var session = store.LightweightSession();
@@ -28,7 +25,7 @@ internal sealed class PageActions(
         return true;
     }
 
-    /// <summary>For a scrape that ended before its first action; false when the mark is still there.</summary>
+    // For a scrape that ended before its first action; false when the mark is still there
     public async Task<bool> ReleaseAsync(Guid pageId)
     {
         using var limit = new Deadline(LongestUndo, clock, CancellationToken.None);

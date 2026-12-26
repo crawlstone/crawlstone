@@ -2,11 +2,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Calls a page back that leaves by itself for an address that doesn't answer. Until the next page is there Chrome
-/// answers no call to this one, whoever makes it: a script of Crawlstone's, a click, a picture. Where an action of the
-/// caller may have led, the page is left alone, and the limit of the action tells.
-/// </summary>
+// Calls back a page leaving for a dead address (Chrome answers no call meanwhile), never one an action may have led
 internal sealed class PageRecall(
     IPage page, PageWay way, ActionBounds bounds, PagePatience patience, ICDPSession session, NetworkClock clock)
 {
@@ -20,16 +16,16 @@ internal sealed class PageRecall(
 
     private volatile Task _rest = Task.CompletedTask;
 
-    /// <summary>Whether the page that is there now was called back.</summary>
+    // Whether the page that is there now was called back
     public bool HasStopped => _stopped == way.Arrivals;
 
-    /// <summary>Whether the page that is there now came just as the one before it was called back.</summary>
+    // Whether the page that is there now came just as the one before it was called back
     public bool HasCutShort => _cutShort == way.Arrivals;
 
-    /// <summary>Completes when no page is being called back, and so it is clear which one is there.</summary>
+    // Completes when no page is being called back, and so it is clear which one is there
     public Task Rest => _rest;
 
-    /// <summary>Looks after the page until it is read.</summary>
+    // Looks after the page until it is read
     public async Task WatchAsync(CancellationToken cancellationToken)
     {
         var arrivals = 0;

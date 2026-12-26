@@ -2,20 +2,13 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Crawlstone.Ui.DataDisplay.Tables;
 
-/// <summary>
-/// A keyset source's pages, walked in order, so Virtualize's index ranges map onto whole pages. A keyset source only
-/// walks forward, so one request walks at most <see cref="MaxWalk"/> new pages and the table asks again for rows
-/// still short, unless a newer request cancelled it. The cache keeps every walked page's cursor and size, but the rows
-/// of about <see cref="MaxLoadedRows"/> only, the first page and those nearest the rows asked for last; a dropped page
-/// comes back from its cursor. With a <see cref="RowRefresh{TItem}"/>, rows change in place by their id, and a
-/// dropped page comes back by its ids, so a filtered source whose rows changed meanwhile moves none of them.
-/// </summary>
+// A keyset source's pages by row index, walked forward only; rows beyond MaxLoadedRows are dropped and read again
 internal sealed class KeysetPageCache<TItem> : IDisposable
 {
-    /// <summary>The most new pages one request walks, so a jump to the end of a long source loads in steps.</summary>
+    // The most new pages one request walks, so a jump to the end of a long source loads in steps
     public const int MaxWalk = 20;
 
-    /// <summary>The rows the cache holds before it drops the pages farthest from the rows asked for last.</summary>
+    // The rows the cache holds before it drops the pages farthest from the rows asked for last
     public const int MaxLoadedRows = 2_000;
 
     private readonly CancellationTokenSource _lifetime = new();
@@ -63,25 +56,19 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         _next = first;
     }
 
-    /// <summary>The rows walked so far, whether the cache still holds them or dropped them.</summary>
+    // The rows walked so far, whether the cache still holds them or dropped them
     public int Count { get; private set; }
 
-    /// <summary>True once the source returned its last page.</summary>
+    // True once the source returned its last page
     public bool IsComplete => _next is null;
 
-    /// <summary>
-    /// True once a page failed to load, or a dropped page came back with fewer rows than it had; the cache fetches
-    /// nothing more.
-    /// </summary>
+    // True once a page failed to load or a dropped page came back short; the cache then fetches nothing more
     public bool Failed { get; private set; }
 
-    /// <summary>The source's count as its latest page stated it, or null while no page stated one.</summary>
+    // The source's count as its latest page stated it, or null while no page stated one
     public int? TotalCount { get; private set; }
 
-    /// <summary>
-    /// Says that a source which only grows at its end holds this many rows by now: the walked rows stay, and a
-    /// finished walk goes on after its last one. True when that is more than the cache knew of.
-    /// </summary>
+    // A source that only grows at its end holds this many rows by now; true when the cache knew of fewer
     public bool Grow(int total)
     {
         if (total <= Math.Max(Math.Max(Count, _grownTo), TotalCount ?? 0)) return false;
@@ -92,11 +79,7 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         return true;
     }
 
-    /// <summary>
-    /// Fetches what the rows from start need: the dropped pages among them, and new pages up to their end, at most
-    /// <see cref="MaxWalk"/>. It ends early when the source ends or fails or the cache is disposed, and throws when
-    /// ct is cancelled, leaving the page in flight to finish for the next caller.
-    /// </summary>
+    // Fetches the pages of the rows from start; cancelling throws and leaves the page in flight to the next caller
     public async Task EnsureAsync(int start, int count, CancellationToken ct)
     {
         var end = start + count;
@@ -277,11 +260,11 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
 
     private static bool IsDropped(Page page) => page.Items is null;
 
-    /// <summary>True for a row of a restored page that the source no longer has.</summary>
+    // True for a row of a restored page that the source no longer has
     public bool IsGone(int index) =>
         PagesIn(index, index + 1).FirstOrDefault() is { } page && page.Gone.Contains(index - page.Start);
 
-    /// <summary>The ids of the rows held from start on, up to count, that were loaded before this version.</summary>
+    // The ids of the rows held from start on, up to count, that were loaded before this version
     public IReadOnlyList<Guid> StaleIds(int start, int count, long version)
     {
         var ids = new List<Guid>();
@@ -302,10 +285,7 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         return ids;
     }
 
-    /// <summary>
-    /// Puts the rows read for these ids in their places, as of the version they were asked at; a row that wasn't
-    /// returned stays as it was. True when a row changed.
-    /// </summary>
+    // Puts the rows read for these ids in place as of that version; a missing row stays as it was, true on a change
     public bool Update(IReadOnlyList<Guid> ids, IReadOnlyList<TItem> rows, long version)
     {
         if (_refresh is not { } refresh) return false;
@@ -331,7 +311,7 @@ internal sealed class KeysetPageCache<TItem> : IDisposable
         return changed;
     }
 
-    /// <summary>The rows held from start on, up to count or the first row dropped or not walked yet.</summary>
+    // The rows held from start on, up to count or the first row dropped or not walked yet
     public IReadOnlyList<TItem> Slice(int start, int count)
     {
         var rows = new List<TItem>();

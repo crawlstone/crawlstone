@@ -2,7 +2,10 @@ using System.Security.Claims;
 
 namespace Crawlstone.Engine.Infrastructure.Authentication;
 
-/// <summary>A caller of the API; the key scheme alone creates one, so no cookie can hold it.</summary>
+/// <summary>
+/// The identity of an API caller.
+/// Only the key scheme creates one, so no cookie can hold it.
+/// </summary>
 public sealed class ApiKeyIdentity(PresentedKey key) : ClaimsIdentity(
     claims: [new Claim(NameClaim, key.Name)],
     authenticationType: AuthenticationSchemes.ApiKey,

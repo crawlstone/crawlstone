@@ -2,12 +2,14 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Scraping.Requests;
 
-/// <summary>The URL of a request as callers write it: without its scheme, or with a fragment no server sees.</summary>
+/// <summary>
+/// The URL of a request as callers write it: without its scheme, or with a fragment no server sees.
+/// </summary>
 public static partial class TargetUrl
 {
     /// <summary>
-    /// Adds a missing `https://` and drops the fragment, except one an app routes by (`#!` and `#/`). What is no web
-    /// address stays as it is.
+    /// Adds a missing <c>https://</c> and drops the fragment, except one an app routes by (<c>#!</c> and <c>#/</c>).
+    /// What is no web address stays as it is.
     /// </summary>
     public static Uri Complete(Uri url)
     {

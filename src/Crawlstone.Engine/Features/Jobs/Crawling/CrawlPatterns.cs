@@ -2,10 +2,7 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>
-/// The path patterns of the crawls at work here, each built once: for every page anew, a hundred of them would take
-/// longer than the page itself.
-/// </summary>
+// Each crawl's patterns are built once: anew for every page, a hundred of them take longer than the page
 internal sealed class CrawlPatterns : IDisposable
 {
     // They hold what they learned about the addresses, half a megabyte per pattern; a crawl can have this many

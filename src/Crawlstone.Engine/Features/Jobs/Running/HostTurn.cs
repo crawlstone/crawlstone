@@ -2,10 +2,7 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// The turn at one host, which one page has at a time, the longest waiting first. It is free again a gap after the last
-/// one ended, since a page may ask the host up to its end.
-/// </summary>
+// Free again a gap after the last one ended, since a page may ask the host up to its end; longest waiting first
 internal sealed class HostTurn(NetworkClock clock)
 {
     // A timer counts in whole ones
@@ -23,7 +20,7 @@ internal sealed class HostTurn(NetworkClock clock)
 
     public void Touch() => Interlocked.Exchange(ref _lastUsed, clock.Now);
 
-    /// <summary>Waits for the turn, and holds it until the result is disposed.</summary>
+    // Waits for the turn, and holds it until the result is disposed
     public async Task<Held> TakeAsync(TimeSpan gap, CancellationToken cancellationToken)
     {
         await _free.WaitAsync(cancellationToken);
@@ -65,7 +62,7 @@ internal sealed class HostTurn(NetworkClock clock)
 
         public void Dispose() => GiveBack(isUsed: true);
 
-        /// <summary>For a page that asked the host for nothing: the next one doesn't wait a gap for it.</summary>
+        // For a page that asked the host for nothing: the next one doesn't wait a gap for it
         public void ReturnUnused() => GiveBack(isUsed: false);
 
         private void GiveBack(bool isUsed)

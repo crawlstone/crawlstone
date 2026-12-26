@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Every code block becomes <pre><code class="language-x">plain text, without line numbers or copy buttons
+/// <summary>
+/// Rewrites every code block to plain text with its language, without line numbers or copy buttons.
+/// </summary>
 public static class CodeBlocks
 {
     private static readonly string[] Gutters =

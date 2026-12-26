@@ -6,7 +6,7 @@ using Wolverine;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.DataProtection.Support;
 
-/// <summary>Starts Crawlstone again and again on one database, each time with other certificates.</summary>
+// Starts Crawlstone again and again on one database, each time with other certificates
 public static class CertifiedHosts
 {
     public static async Task<IAlbaHost> StartAsync(

@@ -16,13 +16,13 @@ public static class RawPdf
 
     private const string Font = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
 
-    /// <summary>One page, whose resources and further objects from the number 6 on are the caller's.</summary>
+    // One page, whose resources and further objects from the number 6 on are the caller's
     public static byte[] OnePage(string content, string resources = "", params string[] more) =>
         Of(
             "",
             [Catalog, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", $"{Page}{resources} >> >>", Stream(content), Font, .. more]);
 
-    /// <summary>One page with this font in place of Helvetica.</summary>
+    // One page with this font in place of Helvetica
     public static byte[] WithFont(string font, string content, params string[] more) =>
         Of(
             "",
@@ -40,7 +40,7 @@ public static class RawPdf
             [Catalog, $"<< /Type /Pages /Kids [{string.Join(' ', kids)}] /Count {count} >>", "null", Stream(Text), Font, .. pages]);
     }
 
-    /// <summary>A page for each of the contents.</summary>
+    // A page for each of the contents
     public static byte[] Pages(params string[] contents)
     {
         var kids = contents.Select((_, index) => $"{6 + 2 * index} 0 R");
@@ -58,7 +58,7 @@ public static class RawPdf
             ]);
     }
 
-    /// <summary>Nodes of the page tree, each of which holds the next and the last the first.</summary>
+    // Nodes of the page tree, each of which holds the next and the last the first
     public static byte[] LoopingPageTree(int nodes)
     {
         var tree = Enumerable
@@ -86,7 +86,7 @@ public static class RawPdf
     public static string Stream(byte[] packed, string filters, string entries = "") =>
         Stream(Encoding.Latin1.GetString(packed), $"/Filter [{filters}] {entries}");
 
-    /// <summary>A stream of so many megabytes of spaces, a thousandth of it once it is packed.</summary>
+    // A stream of so many megabytes of spaces, a thousandth of it once it is packed
     public static string PackedStream(string content, int megabytes, string entries = "")
     {
         using var packed = new MemoryStream();

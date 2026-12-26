@@ -9,7 +9,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>How a batch scrape is doing, with its documents, a part at a time.</summary>
+/// <summary>
+/// How a batch scrape is doing, with its documents, a part at a time.
+/// </summary>
 public static class GetCompatBatchEndpoint
 {
     public const string Route = $"{CompatJobRoutes.Batches}/{{id:guid}}";

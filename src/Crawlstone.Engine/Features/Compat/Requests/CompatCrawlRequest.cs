@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Mapping;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>The body of POST `/v2/crawl`. What is null was not sent.</summary>
+// The body of POST <c>/v2/crawl</c>; what is null was not sent
 internal sealed record CompatCrawlRequest
 {
     public string? Url { get; init; }

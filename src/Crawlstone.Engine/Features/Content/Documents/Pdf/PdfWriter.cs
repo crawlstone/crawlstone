@@ -2,7 +2,9 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Pages as HTML: headings, paragraphs, lists, code and tables
+/// <summary>
+/// Writes pages as HTML headings, paragraphs, lists, code and tables.
+/// </summary>
 public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
 {
     // Longer than this, or a sentence, is no heading
@@ -37,7 +39,9 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
         _asides.AddRange(page.Regions.Where(region => region.IsAside));
     }
 
-    /// <summary>Ends what the last page left open.</summary>
+    /// <summary>
+    /// Ends what the last page left open.
+    /// </summary>
     public void End() => EndText();
 
     private void WriteText(IReadOnlyList<PdfLine> lines)

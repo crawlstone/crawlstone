@@ -3,10 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Tests.Testing.Components;
 
-/// <summary>
-/// A browser over a slow line, with the script of FilterAddress: what is asked of it and what it tells stay on their
-/// way until <see cref="DeliverAll"/>.
-/// </summary>
+// A browser over a slow line, with the script of FilterAddress: nothing arrives either way until `DeliverAll`
 public sealed class SlowNavigation : NavigationManager
 {
     private const string Host = "http://localhost";
@@ -21,20 +18,20 @@ public sealed class SlowNavigation : NavigationManager
         Initialize($"{Host}/", Host + path);
     }
 
-    /// <summary>Where the browser stands, whether the page knows it yet or not.</summary>
+    // Where the browser stands, whether the page knows it yet or not
     public string Shown { get; private set; }
 
     public IJSRuntime Scripts => new Script(this);
 
-    /// <summary>How often the script says no, wherever the browser is.</summary>
+    // How often the script says no, wherever the browser is
     public int Refusals { get; set; }
 
-    /// <summary>Whether the script itself takes a round trip too.</summary>
+    // Whether the script itself takes a round trip too
     public bool IsScriptSlow { get; set; }
 
     public bool IsQuiet => _toBrowser.Count == 0 && _toServer.Count == 0;
 
-    /// <summary>A link, or the way back, pressed now.</summary>
+    // A link, or the way back, pressed now
     public void PressLink(string path)
     {
         Shown = path;
@@ -45,14 +42,14 @@ public sealed class SlowNavigation : NavigationManager
         });
     }
 
-    /// <summary>What was asked reaches the browser, and what it tells the page.</summary>
+    // What was asked reaches the browser, and what it tells the page
     public void Deliver()
     {
         Run(_toBrowser);
         Run(_toServer);
     }
 
-    /// <summary>The line breaks: what is on its way never comes, and nobody hears of it.</summary>
+    // The line breaks: what is on its way never comes, and nobody hears of it
     public void LoseEverything()
     {
         _toBrowser.Clear();

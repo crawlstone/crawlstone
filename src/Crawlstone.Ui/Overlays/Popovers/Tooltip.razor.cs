@@ -6,8 +6,8 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.Overlays.Popovers;
 
 /// <summary>
-/// A short hint beside its trigger, shown by CSS on hover and keyboard focus after <c>--tooltip-delay</c>; it stays
-/// while the pointer is on it, and Escape hides it, wherever focus is. The trigger is described by the hint.
+/// A short hint beside its trigger, shown on hover and keyboard focus after <c>--tooltip-delay</c>.
+/// Escape hides it wherever focus is, and the trigger is described by the hint.
 /// </summary>
 public partial class Tooltip : IAsyncDisposable
 {
@@ -19,21 +19,27 @@ public partial class Tooltip : IAsyncDisposable
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
 
-    /// <summary>The hint, a few words that add to what the trigger says.</summary>
+    /// <summary>
+    /// The hint, a few words that add to what the trigger says.
+    /// </summary>
     [Parameter, EditorRequired]
     public string Text { get; set; } = "";
 
-    /// <summary>The side of the trigger the hint shows on; it flips to the other side where it does not fit.</summary>
+    /// <summary>
+    /// The side of the trigger the hint shows on; it flips to the other side where it does not fit.
+    /// </summary>
     [Parameter]
     public TooltipSide Side { get; set; } = TooltipSide.Top;
 
-    /// <summary>Shows the hint without hover or focus, for a hint the page points at.</summary>
+    /// <summary>
+    /// Shows the hint without hover or focus, for a hint the page points at.
+    /// </summary>
     [Parameter]
     public bool Open { get; set; }
 
     /// <summary>
-    /// The trigger, given the attribute that makes the hint its description; it spreads it on its focusable element:
-    /// <c>&lt;IconButton @attributes="context"&gt;</c>.
+    /// The trigger, given the attribute that makes the hint its description, which it spreads on its focusable element.
+    /// Written as <c>&lt;IconButton @attributes="context"&gt;</c>.
     /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment<IReadOnlyDictionary<string, object>>? ChildContent { get; set; }

@@ -7,7 +7,9 @@ public static class DomExtensions
 {
     extension(INode node)
     {
-        /// <summary>This node and all below it in document order, read as the caller goes on.</summary>
+        /// <summary>
+        /// This node and all below it in document order, read as the caller goes on.
+        /// </summary>
         public IEnumerable<INode> Nodes(CancellationToken cancellationToken)
         {
             var pending = new Stack<INode>();
@@ -25,7 +27,9 @@ public static class DomExtensions
             }
         }
 
-        /// <summary>The elements below this node in document order, listed before the caller changes any.</summary>
+        /// <summary>
+        /// The elements below this node in document order, listed before the caller changes any.
+        /// </summary>
         public PageElements Elements(CancellationToken cancellationToken)
         {
             var found = node
@@ -40,7 +44,9 @@ public static class DomExtensions
 
     extension(IEnumerable<IElement> elements)
     {
-        /// <summary>Those that stand in none of the others; the elements come in document order.</summary>
+        /// <summary>
+        /// Those that stand in none of the others; the elements come in document order.
+        /// </summary>
         public IReadOnlyList<IElement> Outermost()
         {
             var outermost = new List<IElement>();
@@ -53,7 +59,9 @@ public static class DomExtensions
             return outermost;
         }
 
-        /// <summary>Those with one of these tags above them; the elements come in document order.</summary>
+        /// <summary>
+        /// Those with one of these tags above them; the elements come in document order.
+        /// </summary>
         public IReadOnlySet<IElement> Within(params string[] tags)
         {
             var within = new HashSet<IElement>();
@@ -70,7 +78,9 @@ public static class DomExtensions
 
     extension(IElement element)
     {
-        /// <summary>Puts the element's children where it stands.</summary>
+        /// <summary>
+        /// Replaces the element with its children.
+        /// </summary>
         public void Unwrap()
         {
             if (element.Parent is not { } parent) return;
@@ -83,7 +93,9 @@ public static class DomExtensions
             parent.RemoveChild(element);
         }
 
-        /// <summary>A new element of this name with the children and nothing else, in the element's place.</summary>
+        /// <summary>
+        /// Replaces the element with a new one of this name that has its children and nothing else.
+        /// </summary>
         public IElement Rename(string name)
         {
             var renamed = element.Owner!.CreateElement(name);

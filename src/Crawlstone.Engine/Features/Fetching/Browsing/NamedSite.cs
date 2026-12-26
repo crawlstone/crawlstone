@@ -2,10 +2,7 @@ using Crawlstone.Engine.Features.Fetching.Http;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// The site of the address a caller named, where what its actions type may go. That is where its headers may go too,
-/// and the same host with or without `www.`, as for a crawl.
-/// </summary>
+// The caller's named site, with or without www as for a crawl: actions type and headers go only there
 internal sealed class NamedSite(Uri url)
 {
     private const string Www = "www.";

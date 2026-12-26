@@ -1,15 +1,27 @@
 namespace Crawlstone.Engine.Features.Settings;
 
+/// <summary>
+/// What became of a change to a settings section.
+/// </summary>
 public enum SettingOutcome
 {
+    /// <summary>
+    /// The change was stored.
+    /// </summary>
     Saved,
 
-    // It had these values already, so nothing was stored
+    /// <summary>
+    /// The section had these values already, so nothing was stored.
+    /// </summary>
     Unchanged,
 
-    // Someone else changed the section since the revision the caller saw
+    /// <summary>
+    /// Someone else changed the section since the revision the caller saw.
+    /// </summary>
     Conflict,
 
-    // The section doesn't accept the values
+    /// <summary>
+    /// The section does not accept the values.
+    /// </summary>
     Refused
 }

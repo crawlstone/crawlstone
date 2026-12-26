@@ -7,9 +7,9 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
+// Wolverine would answer without a reason and log the caller's typo as an error of Crawlstone's
 /// <summary>
-/// Refuses a JSON body its endpoint can't take, and says why. Wolverine would answer without a reason and log the
-/// caller's typo as an error of Crawlstone's.
+/// Refuses a JSON body that its endpoint can't take, and says why.
 /// </summary>
 public sealed class JsonBodyMiddleware(RequestDelegate next, IOptions<JsonOptions> json)
 {

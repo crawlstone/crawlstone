@@ -2,9 +2,12 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Matches in one walk over the tree: each element carries which steps it and its ancestors have met
+/// <summary>
+/// Matches a caller's selectors in one walk over the tree.
+/// </summary>
 public static class SelectorMatcher
 {
+    // Each element carries which steps it and its ancestors have met
     public static IReadOnlyList<IElement> Select(
         IElement root, IEnumerable<string> selectors, CancellationToken cancellationToken)
     {

@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Proxies.Health;
 
-/// <summary>What became of proxies since the last write, so a page never waits for one that worked.</summary>
+/// <summary>
+/// Collects what became of proxies since the last write, so a page never waits for that write.
+/// </summary>
 public sealed class ProxyHealthLog
 {
     private readonly Lock _changing = new();
@@ -17,7 +19,10 @@ public sealed class ProxyHealthLog
         }
     }
 
-    /// <summary>Hands over what is pending. Whoever can't write it gives it back with `Return`.</summary>
+    /// <summary>
+    /// Hands over what is pending.
+    /// Whoever can't write it gives it back with <see cref="Return"/>.
+    /// </summary>
     public IReadOnlyCollection<ProxyHealthChange> Take()
     {
         lock (_changing)

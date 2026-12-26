@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// Finds the spaces between narrow columns, which are no wider than a stretched space but stand below each other
+/// <summary>
+/// Finds the spaces between narrow columns: no wider than a stretched space, but below each other.
+/// </summary>
 public static class PdfGutters
 {
     // So many lines in a row leave the same place free only between columns
@@ -15,7 +17,9 @@ public static class PdfGutters
     // A page of more rows is a drawing
     private const int MaxRows = 1_000;
 
-    /// <summary>The words of each row, by their place in it, that start a new column.</summary>
+    /// <summary>
+    /// The words of each row, by their place in it, that start a new column.
+    /// </summary>
     public static IReadOnlySet<(int Row, int Word)> Of(IReadOnlyList<List<PdfWord>> rows)
     {
         var starts = new HashSet<(int, int)>();

@@ -3,14 +3,10 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>What a job waits for before it asks a site for anything: the turn at the host, where that
-/// is slow a place among those, then a worker.</summary>
+// The order: turn at the host, a place among the slow ones, then a worker
 internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, ModelRoom room, PageStarts starts)
 {
-    /// <summary>
-    /// Never enter while another visit lasts: it may be the one this one waits for. `isAlone` is for a page that may
-    /// have ended Crawlstone: no other runs beside it for a while.
-    /// </summary>
+    // Never enter during another visit, which this may wait for; isAlone: for a page that may have ended Crawlstone
     public async Task<Visit> EnterAsync(
         PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
@@ -30,7 +26,7 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
         }
     }
 
-    /// <summary>The same for a page a language model is to read, once there is room for one more of them.</summary>
+    // The same for a page a language model is to read, once there is room for one more of them
     public async Task<Visit> EnterForModelAsync(
         PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {

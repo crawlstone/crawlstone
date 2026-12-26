@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>A kind of page a search can be narrowed to, by its sites or by an operator of the engines.</summary>
+// A kind of page a search can be narrowed to, by its sites or by an operator of the engines
 internal sealed record CompatCategory(string Name, IReadOnlyList<string> Sites, string? Operator = null)
 {
     public static readonly CompatCategory GitHub = new("github", ["github.com"]);

@@ -4,10 +4,18 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>What makes two addresses the same page of a job, at one length for the unique index.</summary>
+/// <summary>
+/// Builds the key that tells the pages of a job apart, of one length for the unique index.
+/// </summary>
 public static class PageKey
 {
-    /// <summary>`ignoreQuery` makes `/list?page=1` and `/list?page=2` the same page.</summary>
+    /// <summary>
+    /// Builds the key of an address.
+    /// </summary>
+    /// <param name="url">The address of the page.</param>
+    /// <param name="ignoreQuery">
+    /// Whether to leave the query out, so that <c>/list?page=1</c> and <c>/list?page=2</c> are one page.
+    /// </param>
     public static string Of(Uri url, bool ignoreQuery) => Of(ignoreQuery ? WithoutQuery(url) : url);
 
     public static string Of(Uri url)

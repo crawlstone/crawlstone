@@ -4,7 +4,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// React sends the late parts of a page hidden at its end, and a script puts each in the place of its placeholder
+/// <summary>
+/// Puts the late parts of a React page back in the place of their placeholders.
+/// </summary>
 public sealed partial class StreamedParts
 {
     // A boundary with a fallback stands between these comments
@@ -55,7 +57,9 @@ public sealed partial class StreamedParts
 
     public bool AnyWaits => _waiting.Count > 0;
 
-    /// <summary>The parts whose placeholder has not come up yet, each once and read as the caller goes on.</summary>
+    /// <summary>
+    /// The parts whose placeholder has not come up yet, each once and read as the caller goes on.
+    /// </summary>
     public IEnumerable<IElement> TakeLeft()
     {
         // The list grows while its parts are read, one may hold another
@@ -65,7 +69,9 @@ public sealed partial class StreamedParts
         }
     }
 
-    /// <summary>Whether the element is a part that goes to its placeholder instead.</summary>
+    /// <summary>
+    /// Whether the element is a part that goes to its placeholder instead.
+    /// </summary>
     public bool Skips(IElement element)
     {
         if (!_moving.Contains(element)) return false;
@@ -74,10 +80,14 @@ public sealed partial class StreamedParts
         return true;
     }
 
-    /// <summary>The part that stands in the place of this placeholder.</summary>
+    /// <summary>
+    /// The part that stands in the place of this placeholder.
+    /// </summary>
     public IElement? PartFor(IElement placeholder) => _filled.GetValueOrDefault(placeholder);
 
-    /// <summary>The children of an element, without what a boundary shows until its part is there.</summary>
+    /// <summary>
+    /// The children of an element, without what a boundary shows until its part is there.
+    /// </summary>
     public IReadOnlyList<INode> ChildrenOf(INode node)
     {
         // One in the head was meant for the body, whose start the page left out

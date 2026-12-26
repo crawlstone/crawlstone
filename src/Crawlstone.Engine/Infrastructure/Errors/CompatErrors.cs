@@ -3,7 +3,9 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
-/// <summary>The only writer of an error under `/v2`, whoever refused the request.</summary>
+/// <summary>
+/// The only writer of an error under <c>/v2</c>, whoever refused the request.
+/// </summary>
 public static class CompatErrors
 {
     public static bool IsCompat(HttpRequest request) => request.Path.StartsWithSegments(ApiRoutes.Compat);
@@ -15,7 +17,9 @@ public static class CompatErrors
         return WriteBodyAsync(context, error, cancellationToken);
     }
 
-    /// <summary>Writes the body of an answer that has a status alone, and keeps the status.</summary>
+    /// <summary>
+    /// Writes the body of an answer that has a status alone, and keeps the status.
+    /// </summary>
     public static Task WriteBareAsync(HttpContext context, CancellationToken cancellationToken)
     {
         var status = context.Response.StatusCode;

@@ -1,8 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Services of ads, tracking and consent banners, written for Crawlstone from what is publicly known.
-/// </summary>
+// Services of ads, tracking and consent banners, written for Crawlstone from what is publicly known
 internal static class AdHosts
 {
     private static readonly HashSet<string> Domains =
@@ -52,7 +50,7 @@ internal static class AdHosts
             ],
             StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Whether the host is one of them or below one.</summary>
+    // Whether the host is one of them or below one
     public static bool Contains(string host) => IsIn(Domains, host) || IsConsentService(host);
 
     public static bool IsConsentService(string host) => IsIn(ConsentDomains, host);

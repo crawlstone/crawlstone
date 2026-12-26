@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>Reads the sitemaps of a site: those its robots.txt names, or else the ones at the usual places.</summary>
+// Reads the sitemaps of a site: those its robots.txt names, or else the ones at the usual places
 internal sealed class SitemapReader(
     IPageFetcher fetcher, SiteRobots robots, SitemapCache cache, NetworkClock clock)
 {
@@ -14,9 +14,7 @@ internal sealed class SitemapReader(
 
     private static readonly string[] UsualPlaces = ["/sitemap.xml", "/sitemap_index.xml"];
 
-    /// <summary>
-    /// Reads until the reading is full or its time is over. What can't be read is left out.
-    /// </summary>
+    // Reads until the reading is full or its time is over; what can't be read is left out
     public async Task ReadAsync(Uri site, SitemapReading reading, CancellationToken cancellationToken)
     {
         using var deadline = new Deadline(Limit, clock, cancellationToken);

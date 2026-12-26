@@ -5,10 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>
-/// What one browser context may do through the gateway. Its password opens the gateway until it is disposed, which
-/// also closes every connection it still has.
-/// </summary>
+// One browser context's password for the gateway; disposing ends it and every connection still open
 internal sealed class GatewaySession : IDisposable
 {
     public const string User = "crawlstone";
@@ -55,7 +52,7 @@ internal sealed class GatewaySession : IDisposable
 
     public bool HasUsedUp => Interlocked.Read(ref _bytes) > MostBytes;
 
-    /// <summary>Counts a connection in, and out again when disposed; null when there are too many.</summary>
+    // Counts a connection in, and out again when disposed; null when there are too many
     public IDisposable? TryEnter()
     {
         if (HasUsedUp) return null;
@@ -65,7 +62,7 @@ internal sealed class GatewaySession : IDisposable
         return null;
     }
 
-    /// <summary>Counts a tunnel to the target among those `Renew` ends, until it is disposed.</summary>
+    // Counts a tunnel to the target among those `Renew` ends, until it is disposed
     public IDisposable Add(Uri target, Action end)
     {
         var tunnel = new Tunnel(this, target.Authority, end);
@@ -74,10 +71,7 @@ internal sealed class GatewaySession : IDisposable
         return tunnel;
     }
 
-    /// <summary>
-    /// Ends the tunnels to the URL's host, so that the next request there takes a connection of its own. When one
-    /// that was used before breaks off without an answer, Chrome sends its request again by itself, a form too.
-    /// </summary>
+    // Ends tunnels to the host: Chrome resends a request, forms too, when a reused one breaks without an answer
     public void Renew(Uri url)
     {
         var authority = AuthorityOf(url);
@@ -88,7 +82,7 @@ internal sealed class GatewaySession : IDisposable
         }
     }
 
-    /// <summary>Ends the session's connections once it moved more than a page may.</summary>
+    // Ends the session's connections once it moved more than a page may
     public void Count(int bytes)
     {
         if (Interlocked.Add(ref _bytes, bytes) > MostBytes) _ending.Cancel();
@@ -102,7 +96,7 @@ internal sealed class GatewaySession : IDisposable
             _failures[target.Authority] = failure;
     }
 
-    /// <summary>Why the last connection to the URL's host did not come about, or null.</summary>
+    // Why the last connection to the URL's host did not come about, or null
     public CrawlstoneException? FailureAt(Uri url) => _failures.GetValueOrDefault(AuthorityOf(url));
 
     // As the gateway sees it, which knows no https

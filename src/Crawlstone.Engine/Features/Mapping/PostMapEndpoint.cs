@@ -9,7 +9,10 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
-/// <summary>The addresses of a site, synchronous. A caller that disconnects cancels it.</summary>
+/// <summary>
+/// Answers with the addresses of a site in the same request.
+/// A caller that disconnects cancels the map.
+/// </summary>
 public static class PostMapEndpoint
 {
     public const string Route = "/api/v1/map";

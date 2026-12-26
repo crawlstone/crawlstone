@@ -5,10 +5,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Performs a request's actions in order, each within its own limit, and stops where the page strays from the caller's
-/// site.
-/// </summary>
+// Performs actions in order, each within its own limit, and stops where the page strays from the caller's site
 internal sealed class ActionRunner(
     PageVisit visit, PageWay way, LedNavigations navigations, IPage page, PageScripts scripts, ICDPSession session,
     NetworkClock clock, PageLimits limits, ActionProgress progress)
@@ -342,7 +339,7 @@ internal sealed class ActionRunner(
             : $"actions[{index}] ({type} `{selector[..Math.Min(selector.Length, MostQuoted)]}`)";
     }
 
-    /// <summary>The element an action waits for, or null.</summary>
+    // The element an action waits for, or null
     public static string? SelectorOf(PageAction action) =>
         action switch
         {

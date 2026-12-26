@@ -8,7 +8,10 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Common.Formats;
 
-// The words a person reads for every status, rung and error code, so no page prints an enum name (ui-rules §4)
+/// <summary>
+/// The words a person reads for every status, rung and error code.
+/// </summary>
+// So no page prints an enum name
 public static class EnumLabels
 {
     extension(FetchRung rung)

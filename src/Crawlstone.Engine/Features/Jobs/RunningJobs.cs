@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Tells the activity page which jobs run.</summary>
+// Tells the activity page which jobs run
 internal sealed class RunningJobs(JobReader jobs) : IRunningJobs
 {
     private static readonly Caller Dashboard = new(CallerKind.User, null, "Dashboard");

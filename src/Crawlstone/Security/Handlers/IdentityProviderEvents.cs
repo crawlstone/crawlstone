@@ -6,7 +6,9 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Crawlstone.Security.Handlers;
 
-// Keeps only the id token, sends the browser back to this host alone, and signs out without an end session too
+/// <summary>
+/// Keeps only the ID token, sends the browser back to this host alone and signs out without an end session too.
+/// </summary>
 public sealed class IdentityProviderEvents(ILogger<IdentityProviderEvents> logger) : OpenIdConnectEvents
 {
     public override Task TicketReceived(TicketReceivedContext context)

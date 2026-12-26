@@ -5,7 +5,9 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-// Every change of a key; neither a secret nor its hash gets into an entry
+/// <summary>
+/// Tells the audit log every change of a key, never a secret or its hash.
+/// </summary>
 public sealed class ApiKeysAuditSource : IAuditSource
 {
     public string Area => "API keys";

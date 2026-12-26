@@ -20,7 +20,7 @@ public sealed class StubScraper : IScraper
 
     public Task Cancelled => _cancelled.Task;
 
-    /// <summary>Goes on after a cancel, as a scrape near its end does.</summary>
+    // Goes on after a cancel, as a scrape near its end does
     public bool IsDeaf { get; set; }
 
     public void Answer(ScrapeResult result) => _answer.TrySetResult(result);

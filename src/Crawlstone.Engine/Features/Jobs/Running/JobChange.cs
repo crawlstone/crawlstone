@@ -7,9 +7,10 @@ using Wolverine.Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
+// Page moves, counts and the job's end all go through here, so exactly one change sees the last page end
 /// <summary>
-/// One transaction on one job, under its lock. Every page that moves, every count and the end of a job go through it,
-/// so the counts match the pages and exactly one change sees the last page end.
+/// One transaction on one job, under its lock.
+/// Every page move, count and end of a job goes through it, so that the counts always match the pages.
 /// </summary>
 public sealed class JobChange(
     IDocumentSession session, MartenOutbox outbox, JobProgress progress, JobsOptions options, Ids ids)
@@ -29,10 +30,14 @@ public sealed class JobChange(
 
     public IReadOnlyCollection<JobPage> Pages => _pages.Values;
 
-    /// <summary>Whether it leaves something to do for whoever delivers the job's events.</summary>
+    /// <summary>
+    /// Whether it leaves something to do for whoever delivers the job's events.
+    /// </summary>
     public bool CallsSender => _dropsDeliveries || _deliveries.Count > 0;
 
-    /// <summary>Tells the webhook of these events from now on, the start first.</summary>
+    /// <summary>
+    /// Has the webhook told of the job's events from now on, the start first.
+    /// </summary>
     public void ReportTo(JobWebhook webhook, JobFacade facade)
     {
         Progress = Progress with
@@ -50,7 +55,9 @@ public sealed class JobChange(
         Tell(WebhookEvent.Started);
     }
 
-    /// <summary>A page the job didn't know, with its state.</summary>
+    /// <summary>
+    /// Adds a page the job did not know, counted in its state.
+    /// </summary>
     public void Add(JobPage page)
     {
         _pages.Add(page.Id, page);
@@ -58,13 +65,16 @@ public sealed class JobChange(
     }
 
     /// <summary>
-    /// The page as it is now, on its way from the state it still has to another one. A completed one stays that, and
-    /// gets the next place among them: the lock goes after the commit, so whoever sees a place sees all before it.
+    /// Moves a page from the state it has to another one.
+    /// A completed page gets the next place among the completed ones.
     /// </summary>
+    /// <param name="page">The page with its old state.</param>
+    /// <param name="state">The state it moves to.</param>
     public void Move(JobPage page, JobPageState state)
     {
         Progress = Progress.Moved(page.State, state);
 
+        // The lock ends after the commit, so whoever sees a place sees all before it
         _pages[page.Id] = page with
         {
             State = state,
@@ -74,24 +84,32 @@ public sealed class JobChange(
         if (state is JobPageState.Completed or JobPageState.Failed) Tell(WebhookEvent.Page, page.Id);
     }
 
-    /// <summary>The page as it is now, where it is.</summary>
+    /// <summary>
+    /// Changes a page without moving it to another state.
+    /// </summary>
     public void Replace(JobPage page) => _pages[page.Id] = page;
 
-    /// <summary>For a page that was completed without the job's actions, as it is on another site.</summary>
+    /// <summary>
+    /// For a page that was completed without the job's actions, as it is on another site.
+    /// </summary>
     public void CountWithoutActions() =>
         Progress = Progress with
         {
             WithoutActions = Progress.WithoutActions + 1
         };
 
-    /// <summary>Where the start of a crawl led to.</summary>
+    /// <summary>
+    /// Where the start of a crawl led to.
+    /// </summary>
     public void Land(Uri url) =>
         Progress = Progress with
         {
             LandedAt = url
         };
 
-    /// <summary>Sends pages on their way while the window has room, and ends the job once none is left.</summary>
+    /// <summary>
+    /// Sends pages on their way while the window has room, and ends the job once none is left.
+    /// </summary>
     public async Task AdvanceAsync(int? concurrency, CancellationToken cancellationToken)
     {
         var room = options.WindowOf(concurrency) - Progress.Dispatched;
@@ -108,10 +126,14 @@ public sealed class JobChange(
         if (Progress.IsDone) Complete();
     }
 
-    /// <summary>Sends a page that is `Dispatched`, also when it was sent before.</summary>
+    /// <summary>
+    /// Sends a page that is <c>Dispatched</c>, also when it was sent before.
+    /// </summary>
     public ValueTask SendAsync(JobPage page) => outbox.PublishAsync(new ScrapeJobPage(JobId, page.Id));
 
-    /// <summary>Gives up the job for a reason that holds for all of its pages.</summary>
+    /// <summary>
+    /// Gives up the job for a reason that holds for all of its pages.
+    /// </summary>
     public void Fail(string reason)
     {
         CancelOpenPages();
@@ -128,8 +150,8 @@ public sealed class JobChange(
     }
 
     /// <summary>
-    /// The webhook hears nothing more of what waits: it may be the wrong receiver. Nor of the cancel, since whoever
-    /// cancels knows, unless the job came through Firecrawl's facade. Takes the lock of the job's lane too.
+    /// Cancels the job and gives up its waiting webhook events; only a Firecrawl job's webhook hears of the cancel.
+    /// Hold the lock of the job's webhook lane too, taken after the job's lock.
     /// </summary>
     public void Cancel(string by)
     {

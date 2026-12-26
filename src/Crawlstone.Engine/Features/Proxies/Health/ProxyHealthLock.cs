@@ -9,10 +9,7 @@ internal static class ProxyHealthLock
 
     extension(IDocumentSession session)
     {
-        /// <summary>
-        /// Lets no other write of any health run until the session's transaction ends: two instances that add to one
-        /// count would lose one of the two.
-        /// </summary>
+        // Held until the transaction ends: two instances that add to one count would lose one of the two
         public async Task LockHealthAsync(CancellationToken cancellationToken)
         {
             await using var command = new NpgsqlCommand(LockHealth, session.Connection);

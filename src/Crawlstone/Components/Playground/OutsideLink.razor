@@ -15,7 +15,9 @@ else
     [Parameter, EditorRequired]
     public string Address { get; set; } = "";
 
-    /// <summary>What stands for the address, by default the address itself.</summary>
+    /// <summary>
+    /// The content of the link, by default the address itself.
+    /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 

@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Fetching.Judging;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>The redirect a page declares in its markup.</summary>
+// The redirect a page declares in its markup
 internal static class MetaRefresh
 {
     private const string Url = "url";
@@ -11,29 +11,26 @@ internal static class MetaRefresh
     // A longer one is a page that reloads itself or a notice meant to be read
     private const int LongestSeconds = 5;
 
-    /// <summary>Longer than any refresh that is followed takes, and the page's own load ahead of it.</summary>
+    // Longer than any refresh that is followed takes, and the page's own load ahead of it
     public static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(LongestSeconds + 3);
 
-    /// <summary>The target of a refresh within five seconds, as the page wrote it, or null.</summary>
+    // The target of a refresh within five seconds, as the page wrote it, or null
     public static string? Read(string html) =>
         HtmlOutline.Read(html).Refresh is { } content
             ? TargetIn(content)
             : null;
 
-    /// <summary>The same from the `content` of its element.</summary>
+    // The same from the `content` of its element
     public static string? TargetIn(string content) => TargetOf(content.AsSpan().Trim());
 
-    /// <summary>Whether the page makes room within five seconds for another one.</summary>
+    // Whether the page makes room within five seconds for another one
     public static bool LeadsOn(string content, Uri start, Uri page) =>
         TargetIn(content) is { } target
         && Uri.TryCreate(start, target, out var url)
         && IsWeb(url)
         && !IsSame(url, page);
 
-    /// <summary>
-    /// Whether the page makes room at once, before anybody can read it, for another one or for itself. A place within
-    /// it brings no page, nor does an app's own scheme.
-    /// </summary>
+    // Makes room before anybody can read it; a place within the page or an app's own scheme brings no new page
     public static bool LeavesAtOnce(string content, Uri start, Uri page)
     {
         if (SecondsIn(content.AsSpan().Trim()) is not 0) return false;

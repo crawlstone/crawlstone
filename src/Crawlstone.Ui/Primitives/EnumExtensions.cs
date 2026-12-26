@@ -7,8 +7,8 @@ public static class EnumExtensions
     extension(Enum value)
     {
         /// <summary>
-        /// The kebab-case name stylesheets select on: <c>ButtonSize.ExtraSmall</c> is "extra-small", and a number is a
-        /// word of its own, so <c>Rotate3d</c> is "rotate-3d" as Lucide spells it.
+        /// The kebab-case name stylesheets select on: <c>ButtonSize.ExtraSmall</c> is "extra-small".
+        /// A number is a word of its own, so <c>Rotate3d</c> is "rotate-3d".
         /// </summary>
         public string DataValue => Kebab(value.ToString());
     }

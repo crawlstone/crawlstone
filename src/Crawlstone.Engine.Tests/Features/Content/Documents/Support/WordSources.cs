@@ -25,7 +25,7 @@ public static class WordSources
 
     public static byte[] Of(params OpenXmlElement[] blocks) => Of(_ => { }, blocks);
 
-    /// <summary>A document with these blocks, whose other parts the caller adds first.</summary>
+    // A document with these blocks, whose other parts the caller adds first
     public static byte[] Of(Action<MainDocumentPart> prepare, params OpenXmlElement[] blocks)
     {
         using var file = new MemoryStream();

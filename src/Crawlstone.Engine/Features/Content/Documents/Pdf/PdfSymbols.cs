@@ -3,7 +3,9 @@ using UglyToad.PdfPig.Content;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The characters of fonts that hold pictures, which a document names by their place in the font alone
+/// <summary>
+/// Turns characters of picture fonts, such as Symbol and Wingdings, into Unicode.
+/// </summary>
 public static class PdfSymbols
 {
     // Where a font has its own characters; the last two digits are the place
@@ -49,7 +51,9 @@ public static class PdfSymbols
 
     private static readonly FrozenDictionary<char, char> Open = Paired(OpenPairs);
 
-    /// <summary>What a letter shows; one of an unknown font or place stays, so nothing is lost.</summary>
+    /// <summary>
+    /// What a letter shows; one of an unknown font or place stays, so nothing is lost.
+    /// </summary>
     public static string TextOf(Letter letter)
     {
         if (letter.Value is not [var character]) return letter.Value;

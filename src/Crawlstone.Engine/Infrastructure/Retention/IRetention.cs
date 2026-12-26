@@ -1,14 +1,21 @@
 namespace Crawlstone.Engine.Infrastructure.Retention;
 
-/// <summary>A kind of row that has its time.</summary>
+/// <summary>
+/// A kind of row that expires.
+/// </summary>
 public interface IRetention
 {
-    /// <summary>What the log calls these rows.</summary>
+    /// <summary>
+    /// What the log calls these rows.
+    /// </summary>
     string Name { get; }
 
     /// <summary>
-    /// Deletes the longest expired rows, `most` of them in one short transaction, and returns how many. It passes over
-    /// a row someone else holds.
+    /// Deletes the longest expired rows in one short transaction.
+    /// It passes over a row someone else holds.
     /// </summary>
+    /// <param name="most">How many rows to delete at most.</param>
+    /// <param name="cancellationToken">Cancels the deletion.</param>
+    /// <returns>How many rows were deleted.</returns>
     Task<int> DeleteNextAsync(int most, CancellationToken cancellationToken);
 }

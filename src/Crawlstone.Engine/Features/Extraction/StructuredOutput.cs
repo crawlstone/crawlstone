@@ -1,13 +1,22 @@
 namespace Crawlstone.Engine.Features.Extraction;
 
-/// <summary>How a provider is told the shape of an answer; Crawlstone checks the answer either way.</summary>
+/// <summary>
+/// How a provider is told the shape of an answer; Crawlstone checks the answer either way.
+/// </summary>
 public enum StructuredOutput
 {
-    // The schema, and JSON mode once the provider refused one
+    /// <summary>
+    /// The provider gets the schema, and is only asked for JSON once it has refused one.
+    /// </summary>
     Auto,
 
+    /// <summary>
+    /// The provider gets the schema as the format of the answer.
+    /// </summary>
     Schema,
 
-    // Any JSON, with the schema in the prompt
+    /// <summary>
+    /// The provider is asked for any JSON, with the schema in the prompt.
+    /// </summary>
     Json
 }

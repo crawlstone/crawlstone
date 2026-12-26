@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Fetching.Http;
 
 namespace Crawlstone.Engine.Features.Fetching.Ladder;
 
-/// <summary>What carries out each rung; a proxied one differs by its egress only.</summary>
+// What carries out each rung; a proxied one differs by its egress only
 internal sealed class LadderRungs(HttpRung http, BrowserRung browser, BrowserPool pool)
 {
     public bool HasBrowser => pool.IsAvailable;

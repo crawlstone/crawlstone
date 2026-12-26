@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Fetching.Http;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>Tells a page from a refusal, a shell and nothing at all.</summary>
+// Tells a page from a refusal, a shell and nothing at all
 internal static class PageJudge
 {
     // Below it an app's shell is more likely than a short page
@@ -53,7 +53,7 @@ internal static class PageJudge
             : PageVerdict.Ok;
     }
 
-    /// <summary>Whether a site that was asked for one page showed the one that asks for consent instead.</summary>
+    // Whether a site that was asked for one page showed the one that asks for consent instead
     public static bool IsConsent(Uri asked, FetchedPage page) =>
         IsHtml(page)
         && page.StatusCode is >= 200 and < 300
@@ -65,7 +65,7 @@ internal static class PageJudge
     private static bool HasLittleText(FetchedPage page) =>
         HtmlOutline.Read(PageText.Decode(page.Body, page.DeclaredEncoding)).VisibleCharacters < HtmlScanner.EnoughText;
 
-    /// <summary>Whether the markup of a page has text, whatever the content makes of it.</summary>
+    // Whether the markup of a page has text, whatever the content makes of it
     public static bool HasText(FetchedPage page) =>
         IsHtml(page) && HtmlOutline.Read(PageText.Decode(page.Body, page.DeclaredEncoding)).VisibleCharacters > 0;
 

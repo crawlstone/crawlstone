@@ -5,7 +5,9 @@ using Marten.Events.Projections;
 
 namespace Crawlstone.Engine.Features.Audit;
 
-/// <summary>Writes an `AuditEntry` for every event a source names, in the transaction that appends it.</summary>
+/// <summary>
+/// Writes an <see cref="AuditEntry"/> for every event a source names, in the transaction that appends it.
+/// </summary>
 public sealed partial class AuditProjection : EventProjection
 {
     private readonly Dictionary<Type, IAuditSource> _sources = [];

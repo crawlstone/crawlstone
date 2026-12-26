@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>The body of POST `/v2/search`, under Firecrawl's names. What is null was not sent.</summary>
+// The body of POST <c>/v2/search</c>, under Firecrawl's names; what is null was not sent
 internal sealed record CompatSearchRequest
 {
     public string? Query { get; init; }

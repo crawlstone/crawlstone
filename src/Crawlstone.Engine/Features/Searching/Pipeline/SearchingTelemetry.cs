@@ -4,7 +4,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>Spans and counts of searches. Neither a query nor an address of a hit is ever a tag.</summary>
+// Neither a query nor the address of a hit is ever a tag
 internal static class SearchingTelemetry
 {
     private const string Name = "Crawlstone.Searching";

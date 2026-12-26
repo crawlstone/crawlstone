@@ -3,7 +3,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Prompts;
 
-/// <summary>The two messages every talk starts with: what to do, and the page.</summary>
+// The two messages every talk starts with: what to do, and the page
 internal static class PageMessages
 {
     private const string Shortened = "The page is longer than the language model may read, so its end was left out.";

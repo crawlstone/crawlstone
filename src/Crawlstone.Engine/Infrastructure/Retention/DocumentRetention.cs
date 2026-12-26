@@ -5,9 +5,7 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Infrastructure.Retention;
 
-/// <summary>
-/// Documents that go a while after a moment of theirs; a lifetime of null keeps them. The moment needs an index.
-/// </summary>
+// Documents that go a while after a moment of theirs, which needs an index; a null lifetime keeps them
 internal sealed class DocumentRetention<TDocument>(
     IDocumentStore store, TimeProvider time, Expression<Func<TDocument, DateTimeOffset>> moment,
     Func<TimeSpan?> lifetime)

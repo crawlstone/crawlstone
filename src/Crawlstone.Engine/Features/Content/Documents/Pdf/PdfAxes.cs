@@ -4,7 +4,9 @@ using PigWord = UglyToad.PdfPig.Content.Word;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The directions text runs and stacks in, so text at any angle is read like any other
+/// <summary>
+/// The directions the text of a page runs and stacks in, so text at any angle reads like level text.
+/// </summary>
 public sealed class PdfAxes
 {
     // In degrees; words that differ by less stand on one line
@@ -30,7 +32,9 @@ public sealed class PdfAxes
 
     public double Height { get; }
 
-    /// <summary>The angle a word runs at, in degrees from 0 to below 360.</summary>
+    /// <summary>
+    /// The angle a word runs at, in degrees from 0 to below 360.
+    /// </summary>
     public static double AngleOf(PigWord word)
     {
         var (start, end) = (word.Letters[0].StartBaseLine, word.Letters[^1].EndBaseLine);

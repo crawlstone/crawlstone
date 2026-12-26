@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>A hit's normalized address with its host as people write it: `müller.at`, not `xn--mller-kva.at`.</summary>
+// A hit's normalized address with its host as people write it: `müller.at`, not `xn--mller-kva.at`
 internal static class ShownAddress
 {
     private const string Punycode = "xn--";

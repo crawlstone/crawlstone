@@ -8,7 +8,9 @@ namespace Crawlstone.Engine.Infrastructure.Messaging;
 
 public static class MessagingRegistration
 {
-    // Wolverine on Marten's database: transactions, durable local queues and the outbox
+    /// <summary>
+    /// Adds Wolverine on Marten's database: transactions, durable local queues and the outbox.
+    /// </summary>
     public static WebApplicationBuilder AddCrawlstoneMessaging(
         this WebApplicationBuilder builder, TimeSpan drainTimeout)
     {

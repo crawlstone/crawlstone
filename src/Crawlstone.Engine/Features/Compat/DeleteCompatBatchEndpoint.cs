@@ -8,7 +8,9 @@ using Wolverine.Http;
 
 namespace Crawlstone.Engine.Features.Compat;
 
-/// <summary>Cancels a batch scrape that runs.</summary>
+/// <summary>
+/// Cancels a batch scrape that runs.
+/// </summary>
 public static class DeleteCompatBatchEndpoint
 {
     [Authorize(Policies.Api)]

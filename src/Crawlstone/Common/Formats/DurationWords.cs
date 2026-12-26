@@ -2,7 +2,9 @@ using System.Globalization;
 
 namespace Crawlstone.Common.Formats;
 
-// How long something took, as a person says it
+/// <summary>
+/// Says how long something took, as a person says it.
+/// </summary>
 public static class DurationWords
 {
     public static string Of(long milliseconds) => Of(TimeSpan.FromMilliseconds(milliseconds));

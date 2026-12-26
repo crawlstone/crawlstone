@@ -3,7 +3,7 @@ using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>Everything said about one page: with which settings, to whom, and what it has cost.</summary>
+// Everything said about one page: with which settings, to whom, and what it has cost
 internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings, ModelCalls calls, Deadline deadline)
 {
     public ModelConnection Connection { get; } = connection;
@@ -14,7 +14,7 @@ internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings,
 
     public List<string> Warnings { get; } = [];
 
-    /// <summary>The model gets no tools, so a page that talks it into something reaches nothing.</summary>
+    // The model gets no tools, so a page that talks it into something reaches nothing
     public async Task<ChatResponse> AskAsync(IReadOnlyList<ChatMessage> messages, ChatResponseFormat format)
     {
         var options = new ChatOptions

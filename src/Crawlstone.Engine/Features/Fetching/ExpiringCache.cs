@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>Keeps values until their time is over. At the limit the one that ends first leaves.</summary>
+// At capacity the entry that ends first leaves
 internal sealed class ExpiringCache<T>(int capacity, TimeProvider time) where T : class
 {
     private readonly Lock _lock = new();

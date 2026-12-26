@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;
 
-/// <summary>The date of a news hit: ISO where it reads as one in a single way, else what the provider wrote.</summary>
+// The date of a news hit: ISO where it reads as one in a single way, else what the provider wrote
 internal static partial class HitDate
 {
     private const int MaxLength = 100;

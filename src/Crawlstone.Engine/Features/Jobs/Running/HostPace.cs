@@ -4,11 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// Where the pages of all jobs wait for a host that wants a long gap between two fetches, to be scraped there one after
-/// the other. At the fetch the wait would count against their timeout and keep a worker, and a page that redirects asks
-/// the host more than once. Each instance keeps the pace for itself, as the fetches do.
-/// </summary>
+// Waits for slow hosts here, not at the fetch: that counts against the timeout and keeps a worker; per instance
 internal sealed class HostPace(SiteRobots robots, NetworkClock clock, IOptionsMonitor<FetchingOptions> options)
 {
     // As many pages as there are workers can wait out a shorter one within their timeouts
@@ -21,14 +17,11 @@ internal sealed class HostPace(SiteRobots robots, NetworkClock clock, IOptionsMo
 
     private readonly Dictionary<string, HostTurn> _turns = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Whether the pages of the host are scraped one after the other.</summary>
+    // Whether the pages of the host are scraped one after the other
     public async Task<bool> IsSlowAsync(Uri url, RequestOptions request, CancellationToken cancellationToken) =>
         await FindGapAsync(url, request, cancellationToken) >= ShortestGap;
 
-    /// <summary>
-    /// Waits for the turn at a slow host, and holds it until the result is disposed; null for any other host. Never
-    /// wait here with a worker or another turn in hand.
-    /// </summary>
+    // Never wait here with a worker or another turn in hand; null for a host that is not slow
     public async Task<HostTurn.Held?> EnterAsync(
         Uri url, RequestOptions request, CancellationToken cancellationToken)
     {

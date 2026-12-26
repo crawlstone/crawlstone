@@ -3,26 +3,46 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Playground.Drafts;
 
-/// <summary>One action as its fields stand on the page; a kind reads only those it has.</summary>
+/// <summary>
+/// One action as its fields stand on the page; a kind reads only those it has.
+/// </summary>
 public sealed class ActionDraft(ActionKind kind)
 {
     private const string DefaultWait = "1000";
 
+    /// <summary>
+    /// What the action does.
+    /// </summary>
     public ActionKind Kind { get; } = kind;
 
+    /// <summary>
+    /// CSS selector of what to wait for, click, type into or scroll; empty types or scrolls without one.
+    /// </summary>
     public string Selector { get; set; } = "";
 
-    // Typed text, a script's source or the name of a key
+    /// <summary>
+    /// The typed text, a script's source or the name of a key.
+    /// </summary>
     public string Text { get; set; } = "";
 
+    /// <summary>
+    /// How long a wait takes, in milliseconds, as typed.
+    /// </summary>
     public string Milliseconds { get; set; } = DefaultWait;
 
+    /// <summary>
+    /// Which way a scroll goes.
+    /// </summary>
     public ScrollDirection Direction { get; set; } = ScrollDirection.Down;
 
-    // Every match of a click's selector, a whole page's screenshot, a scroll to the end, a PDF in landscape
+    /// <summary>
+    /// Whether a click hits every match, a screenshot is full page, a scroll goes to the end or a PDF is landscape.
+    /// </summary>
     public bool Whole { get; set; }
 
-    /// <summary>The action as asked for, what is missing in it noted under `field`.</summary>
+    /// <summary>
+    /// The action as asked for; what is missing in it is noted under <c>field</c>.
+    /// </summary>
     public PageAction Read(DraftProblems problems, string field) =>
         Kind switch
         {
@@ -69,7 +89,9 @@ public sealed class ActionDraft(ActionKind kind)
             _ => new ScrapeAction()
         };
 
-    /// <summary>The action for an address, which others see: no typed text and no script, as in the log.</summary>
+    /// <summary>
+    /// The action for an address, which others see: no typed text and no script, as in the log.
+    /// </summary>
     public PageAction WithoutSecrets() =>
         Read(new DraftProblems(), "") switch
         {
@@ -84,7 +106,9 @@ public sealed class ActionDraft(ActionKind kind)
             var action => action
         };
 
-    /// <summary>Null for what the page has no fields for.</summary>
+    /// <summary>
+    /// The draft of an action, or <c>null</c> for one the page has no fields for.
+    /// </summary>
     public static ActionDraft? Of(PageAction action) =>
         action switch
         {

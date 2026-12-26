@@ -2,16 +2,16 @@ using Microsoft.JSInterop;
 
 namespace Crawlstone.Ui.Primitives.Pointer;
 
-/// <summary>What wwwroot/js/pointer.js calls on a list whose options the pointer highlights.</summary>
+// What wwwroot/js/pointer.js calls on a list whose options the pointer highlights
 internal sealed class PointerTarget
 {
-    /// <summary>The pointer is on another option, or on one something else moved the highlight from.</summary>
+    // The pointer is on another option, or on one something else moved the highlight from
     public Func<int, string, Task> Over { get; init; } = (_, _) => Task.CompletedTask;
 
-    /// <summary>The pointer left an option for no other one; null when the list keeps its highlight.</summary>
+    // The pointer left an option for no other one; null when the list keeps its highlight
     public Func<int, Task>? Left { get; init; }
 
-    /// <summary>The wheel turned over a list whose last move came from the keyboard.</summary>
+    // The wheel turned over a list whose last move came from the keyboard
     public Func<Task> Wheeled { get; init; } = () => Task.CompletedTask;
 
     [JSInvokable]

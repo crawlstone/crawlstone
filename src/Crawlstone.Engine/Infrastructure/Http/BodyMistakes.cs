@@ -5,11 +5,7 @@ using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Infrastructure.Http;
 
-/// <summary>
-/// Compares a JSON body with the record it stands for and tells of each field that doesn't fit: where it is and what
-/// belongs there. What was sent is never repeated, only the names of its fields, as far as
-/// `CallerNames` tells them.
-/// </summary>
+// Tells of each field of a JSON body that does not fit its record. Never repeats what was sent, only field names
 internal sealed class BodyMistakes
 {
     private const int MaxMistakes = 10;
@@ -23,7 +19,7 @@ internal sealed class BodyMistakes
 
     private bool IsFull => _found.Count >= MaxMistakes;
 
-    /// <summary>Field to message, in the order of the body. A text that is no Unicode may throw.</summary>
+    // Field to message, in the order of the body. A text that is no Unicode may throw
     public static IReadOnlyDictionary<string, string[]> Find(
         JsonElement body, Type type, JsonSerializerOptions options)
     {

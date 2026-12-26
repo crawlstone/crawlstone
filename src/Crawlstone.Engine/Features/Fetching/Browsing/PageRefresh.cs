@@ -3,11 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Waits for the page that another one declares in a `meta http-equiv=refresh`. As over plain HTTP, that is one that
-/// comes within seconds, and only the first; behind it those at once count too. Chrome goes there by itself, one of 0 s
-/// before anybody looks.
-/// </summary>
+// Waits for a meta refresh's target as over plain HTTP: the first within seconds, after it only those at once
 internal sealed class PageRefresh(
     PageActivity activity, PageWay way, PageScripts scripts, PagePatience patience, NetworkClock clock)
 {
@@ -28,7 +24,7 @@ internal sealed class PageRefresh(
 
     private bool _hasFollowed;
 
-    /// <summary>Whether the page that is there now still means to make room for the next one.</summary>
+    // Whether the page that is there now still means to make room for the next one
     public bool IsPending => _pending == way.Arrivals;
 
     private bool HasBegun => way.FirstRefresh == way.Arrivals || way.HasRefreshedAtOnce;
@@ -39,7 +35,7 @@ internal sealed class PageRefresh(
     // Behind it only those at once are waited for
     private bool IsFirst => !_hasFollowed && way.FirstRefresh is null;
 
-    /// <summary>Whether the page has made room for the next one.</summary>
+    // Whether the page has made room for the next one
     public async Task<bool> FollowAsync(IResponse response, CancellationToken cancellationToken)
     {
         var arrivals = way.Arrivals;
@@ -78,7 +74,7 @@ internal sealed class PageRefresh(
         bool IsDone() => arrivals != way.Arrivals || (HasBegun && IsOver);
     }
 
-    /// <summary>Notes whether the page that is about to be read has yet to make room at once.</summary>
+    // Notes whether the page that is about to be read has yet to make room at once
     public async Task LookAsync(IResponse response)
     {
         var arrivals = way.Arrivals;

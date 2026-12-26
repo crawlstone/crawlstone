@@ -6,66 +6,146 @@ using Crawlstone.Engine.Features.Scraping;
 
 namespace Crawlstone.Playground.Drafts;
 
-/// <summary>A scrape as its fields stand on the page; a new one asks for what the API does by default.</summary>
+/// <summary>
+/// A scrape as its fields stand on the page; a new one asks for what the API does by default.
+/// </summary>
 public sealed class ScrapeDraft
 {
-    // No fields of the API, which knows them as parts of a format
+    /// <summary>
+    /// The field name for problems with the JSON prompt, which the API knows only as part of a format.
+    /// </summary>
     public const string PromptField = "json.prompt";
 
+    /// <summary>
+    /// The field name for problems with the JSON schema.
+    /// </summary>
     public const string SchemaField = "json.schema";
 
     private const string AnyAddress = "https://example.com";
 
+    /// <summary>
+    /// The address to scrape, as typed.
+    /// </summary>
     public string Url { get; set; } = "";
 
+    /// <summary>
+    /// What to return of the page; a request needs at least one.
+    /// </summary>
     public SortedSet<ResultFormat> Formats { get; } = [ResultFormat.Markdown];
 
+    /// <summary>
+    /// Whether the screenshot format shows the whole page.
+    /// </summary>
     public bool FullPage { get; set; }
 
-    // What a model shall read out of the page, in words, as a JSON Schema or both
+    /// <summary>
+    /// What a model shall read out of the page, in words.
+    /// </summary>
     public string JsonPrompt { get; set; } = "";
 
+    /// <summary>
+    /// The JSON schema the answer of the model follows, as typed, empty for none.
+    /// </summary>
     public string JsonSchema { get; set; } = "";
 
+    /// <summary>
+    /// Whether only the main content is kept, without headers, menus and sidebars.
+    /// </summary>
     public bool MainOnly { get; set; } = true;
 
+    /// <summary>
+    /// How long to wait after the page is ready, in milliseconds, as typed, empty for no wait.
+    /// </summary>
     public string WaitMs { get; set; } = "";
 
+    /// <summary>
+    /// Whether the page is loaded as on a phone.
+    /// </summary>
     public bool Mobile { get; set; }
 
+    /// <summary>
+    /// Whether no cached page is taken.
+    /// </summary>
     public bool Fresh { get; set; }
 
+    /// <summary>
+    /// When the page is loaded in a browser.
+    /// </summary>
     public BrowserMode Mode { get; set; }
 
+    /// <summary>
+    /// CSS selector of an element to wait for, empty for none.
+    /// </summary>
     public string WaitFor { get; set; } = "";
 
+    /// <summary>
+    /// Whether requests to known hosts of ads, tracking and consent banners are left out.
+    /// </summary>
     public bool BlockAds { get; set; } = true;
 
+    /// <summary>
+    /// Whether a proxy of the pool is used.
+    /// </summary>
     public ProxyUse Proxy { get; set; }
 
+    /// <summary>
+    /// The country the proxy should be in, empty for any.
+    /// </summary>
     public string Country { get; set; } = "";
 
+    /// <summary>
+    /// The languages to ask for, one per line or with commas, empty for the default of the settings.
+    /// </summary>
     public string Languages { get; set; } = "";
 
+    /// <summary>
+    /// CSS selectors of the parts to keep, one per line, empty for the whole page.
+    /// </summary>
     public string Include { get; set; } = "";
 
+    /// <summary>
+    /// CSS selectors of the parts to leave out, one per line.
+    /// </summary>
     public string Exclude { get; set; } = "";
 
+    /// <summary>
+    /// Extra request headers, one per line as <c>Name: value</c>.
+    /// </summary>
     public string Headers { get; set; } = "";
 
+    /// <summary>
+    /// How long the request may take, in milliseconds, as typed, empty for the default.
+    /// </summary>
     public string TimeoutMs { get; set; } = "";
 
+    /// <summary>
+    /// Whether the site's certificate goes unchecked.
+    /// </summary>
     public bool SkipTls { get; set; }
 
+    /// <summary>
+    /// Whether PDFs and office documents are read; one that is not fails the page.
+    /// </summary>
     public bool ParseDocuments { get; set; } = true;
 
+    /// <summary>
+    /// The most pages of a document to read, as typed, empty for the limit of the settings.
+    /// </summary>
     public string MaxPages { get; set; } = "";
 
+    /// <summary>
+    /// Whether the fetched page is kept in the cache for a later request.
+    /// </summary>
     public bool Store { get; set; } = true;
 
+    /// <summary>
+    /// The steps to run on the page, in order.
+    /// </summary>
     public List<ActionDraft> Actions { get; } = [];
 
-    /// <summary>The request, only to be sent when nothing was added to the problems.</summary>
+    /// <summary>
+    /// The request, only to be sent when nothing was added to the problems.
+    /// </summary>
     public ScrapeRequest Read(DraftProblems problems) =>
         new()
         {

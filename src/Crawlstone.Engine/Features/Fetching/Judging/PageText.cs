@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Crawlstone.Engine.Features.Fetching.Judging;
 
-/// <summary>A body as text, good enough to look for markup in. What the page says is decoded elsewhere.</summary>
+// Good enough to look for markup in; the page's text is decoded elsewhere
 internal static class PageText
 {
     // A challenge, a shell and a refresh are small, so the rest of a huge page changes nothing

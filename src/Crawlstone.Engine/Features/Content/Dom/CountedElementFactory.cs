@@ -4,7 +4,10 @@ using AngleSharp.Html.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Also asked for the copies of `<b>` and the like that the parser opens again in each block, which no event tells of
+// A factory, since it is also asked for the copies of `<b>` the parser opens again, which no event tells of
+/// <summary>
+/// Makes the elements of a page and counts each in its <see cref="PageBudget"/>.
+/// </summary>
 public sealed class CountedElementFactory(PageBudget budget, int pageLength) : IElementFactory<Document, HtmlElement>
 {
     private static readonly IElementFactory<Document, HtmlElement> Elements =
@@ -33,7 +36,9 @@ public sealed class CountedElementFactory(PageBudget budget, int pageLength) : I
         return element;
     }
 
-    /// <summary>Counts an element of the parser's own making, such as `<meta>` or `<svg>`.</summary>
+    /// <summary>
+    /// Counts an element of the parser's own making, such as <c>&lt;meta&gt;</c> or <c>&lt;svg&gt;</c>.
+    /// </summary>
     public void Created(IElement element)
     {
         if (element == _last)

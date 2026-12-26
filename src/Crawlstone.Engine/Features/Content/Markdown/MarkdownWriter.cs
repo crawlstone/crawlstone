@@ -4,7 +4,9 @@ using ReverseMarkdown;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// GitHub flavored Markdown from a cleaned DOM
+/// <summary>
+/// Writes a cleaned DOM as GitHub flavored Markdown.
+/// </summary>
 public static class MarkdownWriter
 {
     private const string Part = "Markdown";

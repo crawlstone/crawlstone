@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>How far a request came before it failed, which tells whether another way could bring the page.</summary>
+// How far a request came before it failed, which tells whether another way could bring the page
 internal enum FailureStage
 {
     // Decided, by Crawlstone or by an answer: the next way ends the same

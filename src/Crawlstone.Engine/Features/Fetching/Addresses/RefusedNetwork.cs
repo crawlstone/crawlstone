@@ -2,7 +2,7 @@ using System.Net;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>An entry of `RefusedAddresses`: one address, or a network as `203.0.113.0/24`.</summary>
+// An entry of `RefusedAddresses`: one address, or a network as `203.0.113.0/24`
 internal static class RefusedNetwork
 {
     public static IPNetwork? Parse(string entry)

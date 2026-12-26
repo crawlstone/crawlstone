@@ -3,10 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Runs a caller's scripts in a world of their own: they see the page's elements, not its variables. A script can
-/// change everything in that world, so what brings its result to Crawlstone was made there before the first one ran.
-/// </summary>
+// Caller scripts run in their own world and can change it, so what returns the result is built before they run
 internal sealed class CallerScript
 {
     private const string World = "caller";
@@ -161,16 +158,16 @@ internal sealed class CallerScript
         }
     }
 
-    /// <summary>Asked on each page right before a script starts there; it throws when the script must not.</summary>
+    // Asked on each page right before a script starts there; it throws when the script must not
     public Action<CancellationToken> Check { private get; init; } = token => token.ThrowIfCancellationRequested();
 
-    /// <summary>Told each address a script begins to load, in the page itself.</summary>
+    // Told each address a script begins to load, in the page itself
     public Action<string> Lead { private get; init; } = _ => { };
 
     // Told ahead of whatever becomes of the call that started it
     private bool HasBegun => _begun == $"{_run}";
 
-    /// <summary>The script's result, or a `ActionFailedException` when it has none that can be passed on.</summary>
+    // The script's result, or a `ActionFailedException` when it has none that can be passed on
     public async Task<ScriptOutput> RunAsync(string source, CancellationToken cancellationToken)
     {
         _run++;

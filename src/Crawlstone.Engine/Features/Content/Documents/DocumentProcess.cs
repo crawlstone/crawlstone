@@ -8,9 +8,9 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Content.Documents;
 
+// A process of its own, since a hostile document overflows the stack or loops where no token is asked
 /// <summary>
-/// Reads a document in a process of its own: one made to break its reader overflows the stack or loops where no token
-/// is asked, which nothing in this process could stop.
+/// Reads a document in a process of its own, so one made to break its reader can be stopped.
 /// </summary>
 public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger logger)
 {

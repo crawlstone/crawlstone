@@ -1,8 +1,8 @@
 namespace Crawlstone.Ui.Overlays.Commands;
 
 /// <summary>
-/// One entry of a <see cref="CommandPalette"/>'s items: a <see cref="CommandItem"/>, or a <see cref="CommandGroup"/>
-/// of them under a heading. The palette takes them as a list, so its arrows follow the order the list gives.
+/// One entry of a <see cref="CommandPalette"/>: a <see cref="CommandItem"/>, or a <see cref="CommandGroup"/> of them.
+/// The palette's arrows follow the order of the list it is given.
 /// </summary>
 public abstract record CommandEntry
 {

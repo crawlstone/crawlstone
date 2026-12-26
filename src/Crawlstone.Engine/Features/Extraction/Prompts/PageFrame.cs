@@ -2,9 +2,7 @@ using System.Security.Cryptography;
 
 namespace Crawlstone.Engine.Features.Extraction.Prompts;
 
-/// <summary>
-/// Puts a page between marks it can't know, so it can't pretend to end early and go on as an instruction.
-/// </summary>
+// Puts a page between marks it can't know, so it can't pretend to end early and go on as an instruction
 internal static class PageFrame
 {
     private const int MarkBytes = 8;

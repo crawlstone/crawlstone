@@ -4,8 +4,9 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.DataDisplay.Tables;
 
 /// <summary>
-/// What a table row is named by, as a button that opens it: it reads as text, takes the row's place for the arrow
-/// keys (<c>data-row-action</c>) and opens once, however often it is pressed before the browser showed that.
+/// The name of a table row, as a button that reads as text and opens the row.
+/// It carries <c>data-row-action</c>, so it takes the row's place for the arrow keys.
+/// It opens once, however often it is pressed before the browser shows that.
 /// </summary>
 public partial class RowButton
 {

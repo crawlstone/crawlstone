@@ -13,9 +13,10 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
+// No Wolverine command: a request can hold secrets, which a queue would store in clear
 /// <summary>
-/// Starts jobs for both APIs and the dashboard. A refusal is a `CrawlstoneException`. No Wolverine command: a request
-/// can hold secrets, which a queue would store in clear.
+/// Starts jobs for both APIs and the dashboard.
+/// A refusal is a <c>CrawlstoneException</c>.
 /// </summary>
 public sealed class JobStarter(
     JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
@@ -23,7 +24,9 @@ public sealed class JobStarter(
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
 
-    /// <summary>Starts a batch, or finds the one the same caller started under this key.</summary>
+    /// <summary>
+    /// Starts a batch, or finds the one the same caller started under this key.
+    /// </summary>
     public Task<JobReference> StartBatchAsync(
         BatchRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>
@@ -49,7 +52,9 @@ public sealed class JobStarter(
             };
         });
 
-    /// <summary>Starts a crawl, or finds the one the same caller started under this key.</summary>
+    /// <summary>
+    /// Starts a crawl, or finds the one the same caller started under this key.
+    /// </summary>
     public Task<JobReference> StartCrawlAsync(
         CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>

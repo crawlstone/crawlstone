@@ -3,7 +3,9 @@ using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Features.Settings;
 
-/// <summary>Brings the stored settings into the configuration, whose options then reload.</summary>
+/// <summary>
+/// Brings the stored settings into the configuration, whose options then reload.
+/// </summary>
 public sealed class StoredSettings(
     SettingsStorage storage, SettingsComposer composer, StoredConfigurationProvider configuration,
     IEnumerable<EditableSection> sections, ILiveFeed feed, ILogger<StoredSettings> logger)
@@ -18,11 +20,11 @@ public sealed class StoredSettings(
     public bool IsLoaded => _loaded is not null;
 
     /// <summary>
-    /// Reads the settings and publishes them when they changed. One reload at a time, each reading only when it has
-    /// its turn, so an older state never replaces a newer one.
+    /// Reads the settings and publishes them when they changed.
     /// </summary>
     public async Task ReloadAsync(CancellationToken cancellationToken)
     {
+        // One reload at a time, each reading on its turn, so an older state never replaces a newer one
         await _reloading.WaitAsync(cancellationToken);
         try
         {

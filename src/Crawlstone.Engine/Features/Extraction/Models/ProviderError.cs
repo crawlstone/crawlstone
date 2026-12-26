@@ -4,9 +4,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Extraction.Models;
 
-/// <summary>
-/// What Crawlstone reads of a provider's error. Not its message, which can repeat the key or the prompt.
-/// </summary>
+// A provider's error without its message, which can repeat the key or the prompt
 internal sealed record ProviderError(int Status, TimeSpan? RetryAfter)
 {
     private const string RetryAfterHeader = "Retry-After";

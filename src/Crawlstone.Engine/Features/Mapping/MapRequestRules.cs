@@ -5,7 +5,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
-/// <summary>What a map may ask for; the refusal names every field that breaks a rule.</summary>
+// What a map may ask for; the refusal names every field that breaks a rule
 internal static class MapRequestRules
 {
     public const int MaxLimit = 100_000;

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Hosting;
 
-/// <summary>What a host held goes with it: a run starts hundreds, and each that stays costs megabytes.</summary>
+// What a host held goes with it: a run starts hundreds, and each that stays costs megabytes
 [Collection(nameof(AloneCollection))]
 public class EndedHostTests(PostgresServer server) : UnitTestBase
 {

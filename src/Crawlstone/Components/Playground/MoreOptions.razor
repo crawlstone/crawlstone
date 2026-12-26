@@ -23,11 +23,15 @@
 
     private bool _wasWrong;
 
-    /// <summary>How many of these options differ from their default.</summary>
+    /// <summary>
+    /// How many of these options differ from their default.
+    /// </summary>
     [Parameter, EditorRequired]
     public int SetCount { get; set; }
 
-    /// <summary>One of the options was refused, so it has to be seen.</summary>
+    /// <summary>
+    /// Whether one of the options was refused, so they have to be seen.
+    /// </summary>
     [Parameter]
     public bool IsWrong { get; set; }
 

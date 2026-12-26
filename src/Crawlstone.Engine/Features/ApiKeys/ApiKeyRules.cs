@@ -3,7 +3,9 @@ using FluentValidation;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>What a key's fields may hold; a broken rule is an `invalid_request` that names its field.</summary>
+/// <summary>
+/// What a key's fields may hold; a broken rule is an <c>invalid_request</c> that names its field.
+/// </summary>
 public static class ApiKeyRules
 {
     public const int MaxNameLength = 100;
@@ -19,6 +21,9 @@ public static class ApiKeyRules
             .MaximumLength(MaxNameLength)
             .WithMessage("The name can have up to {MaxLength} characters.");
 
+    /// <summary>
+    /// Refuses a grace that is negative or longer than <see cref="MaxGrace"/>.
+    /// </summary>
     public static void CheckGrace(TimeSpan grace)
     {
         if (!IsGrace(grace)) throw Refusal("grace", $"The old key can stay valid for up to {MaxGrace.Days} days.");

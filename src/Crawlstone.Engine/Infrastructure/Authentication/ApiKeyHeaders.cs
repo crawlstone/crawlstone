@@ -2,14 +2,18 @@ using Microsoft.Extensions.Primitives;
 
 namespace Crawlstone.Engine.Infrastructure.Authentication;
 
-// Where a request carries its key: `Authorization: Bearer`, or `X-Api-Key` outside the compat facade
+/// <summary>
+/// Where a request carries its key: <c>Authorization: Bearer</c>, or <c>X-Api-Key</c> outside <c>/v2</c>.
+/// </summary>
 public static class ApiKeyHeaders
 {
     public const string Name = "X-Api-Key";
 
     public const string BearerPrefix = "Bearer ";
 
-    // The text as it was sent, whatever it holds
+    /// <summary>
+    /// The key as it was sent, whatever it holds, <c>null</c> without one.
+    /// </summary>
     public static string? ReadFrom(HttpRequest request)
     {
         var bearer = SingleOf(request.Headers.Authorization);

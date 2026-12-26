@@ -3,7 +3,10 @@ using Crawlstone.Security.ValueObjects;
 
 namespace Crawlstone.Security.SignIn;
 
-// Decides who signs people in: the fake admin only in Development, with its switch on and no provider settings
+/// <summary>
+/// Decides who signs people in.
+/// The fake admin only in Development, with its switch on and no provider settings.
+/// </summary>
 public static class SignInModes
 {
     public const string DevelopmentSwitch = "Crawlstone:DevelopmentSignIn";
@@ -23,7 +26,9 @@ public static class SignInModes
             : SignInMode.Development;
     }
 
-    /// <summary>Whether the configured provider signs in, whatever the dashboard stored: the way back in.</summary>
+    /// <summary>
+    /// Whether the configured provider signs in, whatever the dashboard stored: the way back in.
+    /// </summary>
     public static bool IgnoresStored(IConfiguration configuration) => IsOn(configuration, IgnoreStoredSwitch);
 
     private static bool IsOn(IConfiguration configuration, string key)

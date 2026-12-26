@@ -2,15 +2,27 @@ using System.Text.Json.Serialization;
 
 namespace Crawlstone.Engine.Features.Scraping;
 
-/// <summary>How the page cache is used.</summary>
+/// <summary>
+/// How the page cache is used.
+/// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CacheOptions
 {
-    // Null for the setting `Cache:DefaultMaxAgeHours`; 0 fetches in any case
+    /// <summary>
+    /// The oldest cached page to take, in milliseconds; 0 takes none.
+    /// <c>null</c> takes the setting <c>Crawlstone:Cache:DefaultMaxAgeHours</c>.
+    /// The setting <c>Crawlstone:Cache:MaxAgeDays</c> bounds it.
+    /// </summary>
     public long? MaxAgeMs { get; init; }
 
-    // Set, only a cached page at least this old is taken and nothing is fetched
+    /// <summary>
+    /// The age a cached page has to have at least, in milliseconds, <c>null</c> for none.
+    /// When set, only the cache answers and nothing is fetched.
+    /// </summary>
     public long? MinAgeMs { get; init; }
 
+    /// <summary>
+    /// Whether the fetched page is kept in the cache for a later request.
+    /// </summary>
     public bool Store { get; init; } = true;
 }

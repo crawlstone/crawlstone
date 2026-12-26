@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// What most of the text looks like, which says what stands out of it
+/// <summary>
+/// What most of the text of a document looks like, which tells what stands out of it.
+/// </summary>
 public sealed class PdfStyle
 {
     private const double First = 1.6;
@@ -31,12 +33,16 @@ public sealed class PdfStyle
         Vocabulary = new PdfVocabulary(pages.SelectMany(page => page.Lines));
     }
 
-    // A document in a typewriter font holds prose, not code
+    /// <summary>
+    /// Whether most text is in a typewriter font, which then holds prose and not code.
+    /// </summary>
     public bool IsFixed { get; }
 
     public PdfVocabulary Vocabulary { get; }
 
-    /// <summary>The level of the heading a line may belong to, or null.</summary>
+    /// <summary>
+    /// The level of the heading a line may belong to, or null.
+    /// </summary>
     public int? HeadingLevelOf(PdfLine line)
     {
         if (!line.Text.Any(char.IsLetter)) return null;

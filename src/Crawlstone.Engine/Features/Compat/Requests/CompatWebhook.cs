@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>A webhook that is more than an address. What is null was not sent.</summary>
+// A webhook that is more than an address; what is null was not sent
 internal sealed record CompatWebhook
 {
     public string? Url { get; init; }

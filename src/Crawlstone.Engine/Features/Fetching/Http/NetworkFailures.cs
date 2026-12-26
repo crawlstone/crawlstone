@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Turns what the network stack throws into the codes both APIs know, without quoting it.</summary>
+// Turns what the network stack throws into the codes both APIs know, without quoting it
 internal static class NetworkFailures
 {
     public static bool IsHttp2Failure(Exception exception) => Chain(exception).OfType<HttpProtocolException>().Any();
@@ -20,7 +20,7 @@ internal static class NetworkFailures
         return new CrawlstoneException(new CrawlstoneError(code, message), exception);
     }
 
-    /// <summary>For a connection that never came about, whatever the socket threw.</summary>
+    // For a connection that never came about, whatever the socket threw
     public static CrawlstoneException TranslateDial(Exception exception, Uri url) =>
         Translate(new HttpRequestException(HttpRequestError.ConnectionError, exception.Message, exception), url);
 
@@ -33,31 +33,31 @@ internal static class NetworkFailures
             _ => FailureStage.Final
         };
 
-    /// <summary>What the proxy did wrong, or null when it is not to blame.</summary>
+    // What the proxy did wrong, or null when it is not to blame
     public static ProxyFault? FaultOf(CrawlstoneException failure) =>
         Chain(failure).OfType<ProxyFaultException>().FirstOrDefault()?.Fault;
 
-    /// <summary>What the proxy itself said, also where that only made it suspect.</summary>
+    // What the proxy itself said, also where that only made it suspect
     public static ProxyFault? FaultBehind(CrawlstoneException failure) =>
         Chain(failure).OfType<ProxyFaultException>().LastOrDefault()?.Fault;
 
-    /// <summary>Whether another proxy would have reached the site for all we know.</summary>
+    // Whether another proxy would have reached the site for all we know
     public static bool IsOfProxy(CrawlstoneException failure) =>
         FaultOf(failure) is ProxyFault.Unreachable or ProxyFault.WrongPassword;
 
-    /// <summary>Whether the proxy failed and most likely not over the site, so that another one may bring it.</summary>
+    // Whether the proxy failed and most likely not over the site, so that another one may bring it
     public static bool IsLikelyOfProxy(CrawlstoneException failure) =>
         IsOfProxy(failure) || FaultOf(failure) is ProxyFault.Suspect;
 
-    /// <summary>Whether a connection that had come about ended before an answer.</summary>
+    // Whether a connection that had come about ended before an answer
     public static bool IsBrokenOff(Exception exception) =>
         exception is HttpRequestException && !Chain(exception).OfType<CrawlstoneException>().Any();
 
-    /// <summary>Whether the proxy has a rule against the connection, which says nothing about the site.</summary>
+    // Whether the proxy has a rule against the connection, which says nothing about the site
     public static bool IsForbidden(CrawlstoneException failure) =>
         Chain(failure).OfType<ProxyFaultException>().Any(exception => exception.IsForbidden);
 
-    /// <summary>Whether the proxy says itself that it has too many requests.</summary>
+    // Whether the proxy says itself that it has too many requests
     public static bool IsBusy(CrawlstoneException failure) =>
         Chain(failure).OfType<ProxyFaultException>().Any(exception => exception.IsBusy);
 

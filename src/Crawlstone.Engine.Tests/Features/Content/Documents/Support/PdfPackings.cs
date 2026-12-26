@@ -28,7 +28,7 @@ public static class PdfPackings
         return packed.ToArray();
     }
 
-    /// <summary>The text as it is, then so many megabytes of spaces in runs of 128.</summary>
+    // The text as it is, then so many megabytes of spaces in runs of 128
     public static byte[] RunLength(string text, int megabytes = 0)
     {
         var literals = Encoding.Latin1
@@ -42,10 +42,10 @@ public static class PdfPackings
         return [.. literals, .. runs, 128];
     }
 
-    /// <summary>Late codes grow one entry later than usual, as `EarlyChange 0` says.</summary>
+    // Late codes grow one entry later than usual, as `EarlyChange 0` says
     public static byte[] Lzw(string text, bool isLate = false) => Packed([Clear, .. CodesOf(text), End], isLate);
 
-    /// <summary>So many megabytes of spaces, each code of which stands for one more than the last.</summary>
+    // So many megabytes of spaces, each code of which stands for one more than the last
     public static byte[] LzwSpaces(int megabytes)
     {
         var longest = LastOwn - FirstOwn + 2;
@@ -59,7 +59,7 @@ public static class PdfPackings
         return Packed([.. Enumerable.Repeat(table, tables).SelectMany(codes => codes), End]);
     }
 
-    /// <summary>Single spaces that never clear the table, which PdfPig lets grow without an end.</summary>
+    // Single spaces that never clear the table, which PdfPig lets grow without an end
     public static byte[] LzwWithoutClear(int codes) => Packed([.. Enumerable.Repeat((int)' ', codes), End]);
 
     private static List<int> CodesOf(string text)

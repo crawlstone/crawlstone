@@ -9,7 +9,9 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>Records what became of a page and lets the job go on, once per page however often it is told.</summary>
+/// <summary>
+/// Records what became of a page and lets the job go on, once per page however often it is told.
+/// </summary>
 public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvider time)
 {
     private const string ResultType = "application/json";

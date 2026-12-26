@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching;
 
-/// <summary>One limit over everything a fetch does: waits, headers and body of every attempt.</summary>
+// One limit over everything a fetch does: waits, headers and body of every attempt
 internal sealed class Deadline : IDisposable
 {
     private readonly long _start;

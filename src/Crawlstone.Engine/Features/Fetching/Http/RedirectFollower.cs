@@ -3,7 +3,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Http;
 
-/// <summary>Follows redirects by hand, so that every hop is checked before it is made.</summary>
+// Follows redirects by hand, so that every hop is checked before it is made
 internal sealed class RedirectFollower(EgressNetwork network, HttpExchange exchange)
 {
     private const int MostRedirects = 10;
@@ -30,7 +30,7 @@ internal sealed class RedirectFollower(EgressNetwork network, HttpExchange excha
         }
     }
 
-    /// <summary>Follows a page's own `meta refresh` once, unless it leads back to a page of the chain.</summary>
+    // Follows a page's own `meta refresh` once, unless it leads back to a page of the chain
     public async Task<HttpAnswer> FollowRefreshAsync(
         HttpVisit visit, HttpAnswer answer, HopEntry enter, CancellationToken cancellationToken)
     {

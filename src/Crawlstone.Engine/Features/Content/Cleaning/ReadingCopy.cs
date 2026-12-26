@@ -4,12 +4,15 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Cleaning;
 
-// Copied without scripts and frames, since AngleSharp goes through all of a document's whenever a node leaves it
+/// <summary>
+/// A copy of a page without its scripts and frames.
+/// </summary>
 public sealed class ReadingCopy
 {
     // As deep as a page is parsed: parts put into each other would go deeper, and converters recurse
     private const int MaxLevels = 512;
 
+    // AngleSharp goes through all scripts and frames of a document whenever a node leaves it
     private static readonly string[] Unread =
         ["script", "style", "template", "iframe", "frame", "object", "embed", "canvas", "base"];
 
@@ -102,6 +105,7 @@ public sealed class ReadingCopy
         }
     }
 
+    // The class marks what the cleaning made a formula, so the page's own elements lose it
     private INode CopyOf(IElement element)
     {
         var copy = (IElement)_copy.Import(element, deep: false);

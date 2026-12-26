@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Extraction.Schemas;
 
-/// <summary>Where a JSON Schema holds further ones, and what Crawlstone can't check.</summary>
+// Where a JSON Schema holds further ones, and what Crawlstone can't check
 internal static class SchemaKeywords
 {
     public static readonly string[] Types =
@@ -27,7 +27,7 @@ internal static class SchemaKeywords
     public static string? FindUnsupported(JsonElement schema) =>
         Unsupported.FirstOrDefault(name => schema.TryGetProperty(name, out _));
 
-    /// <summary>The schemas right inside this one. A keyword of the wrong form is left to the rules.</summary>
+    // The schemas right inside this one; a keyword of the wrong form is left to the rules
     public static IEnumerable<SubSchema> InsideOf(JsonElement schema)
     {
         foreach (var part in ByName(schema, Definitions.Concat(Members), isSamePlace: false)) yield return part;
@@ -44,7 +44,7 @@ internal static class SchemaKeywords
             yield return new SubSchema("/items", items, IsSamePlace: false);
     }
 
-    /// <summary>What is wrong with the form of a keyword that holds schemas.</summary>
+    // What is wrong with the form of a keyword that holds schemas
     public static string? FindMalformed(JsonElement schema)
     {
         var maps = Definitions

@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Forms.TextInputs;
 
 /// <summary>
-/// A one-line text field: its value follows every keystroke. An EditContext validates it on submit, then with every
-/// letter until it is right.
+/// A one-line text field whose value follows every keystroke.
+/// An EditContext validates it on submit, then with every letter until it is right.
 /// </summary>
 public partial class Input
 {
@@ -14,20 +14,26 @@ public partial class Input
     [Parameter]
     public InputType Type { get; set; } = InputType.Text;
 
-    /// <summary>An example of the expected value, never a replacement for a label.</summary>
+    /// <summary>
+    /// An example of the expected value, never a replacement for a label.
+    /// </summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
-    /// <summary>Shows the value and lets it be selected and copied, but not changed.</summary>
+    /// <summary>
+    /// Shows the value and lets it be selected and copied, but not changed.
+    /// </summary>
     [Parameter]
     public bool ReadOnly { get; set; }
 
     /// <summary>
-    /// Moves focus to the field, as a form does to its first error on submit; before the field's first render it does
-    /// nothing, so a page calls it once the render that shows the field is done.
+    /// Moves focus to the field, and does nothing before its first render.
+    /// Call it once the render that shows the field is done.
     /// </summary>
     public ValueTask FocusAsync() => _control.FocusIfRenderedAsync();
 
-    /// <summary>For a focus that a script moves.</summary>
+    /// <summary>
+    /// The focusable element, for a script that moves the focus.
+    /// </summary>
     public ElementReference Element => _control;
 }

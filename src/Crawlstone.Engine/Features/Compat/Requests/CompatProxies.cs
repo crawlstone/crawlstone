@@ -2,12 +2,12 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>What Firecrawl's `proxy` means here.</summary>
+// What Firecrawl's `proxy` means here
 internal sealed class CompatProxies(IEgressProxies proxies)
 {
     private const string Field = "proxy";
 
-    /// <summary>What was asked for, before it is known whether there is a proxy to serve it.</summary>
+    // What was asked for, before it is known whether there is a proxy to serve it
     public static ProxyUse AskedFor(CompatScrapeOptions sent) =>
         sent.Proxy switch
         {

@@ -7,7 +7,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Fetches a page in Chrome: its scripts run, and a caller can wait for them or see a picture.</summary>
+// Fetches a page in Chrome: its scripts run, and a caller can wait for them or see a picture
 internal sealed class BrowserRung(
     BrowserPool pool, ContextProfile profile, EgressNetwork network, HostGate gate, RobotsPolicy robots,
     RetryAfter retryAfter, NetworkClock clock, IOptionsMonitor<FetchingOptions> options,

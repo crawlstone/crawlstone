@@ -9,7 +9,9 @@ using NpgsqlTypes;
 
 namespace Crawlstone.Engine.Infrastructure.Blobs;
 
-/// <summary>Blobs as bytea rows of `crawlstone_blobs`, streamed both ways; textual content is stored brotli.</summary>
+/// <summary>
+/// Keeps blobs as <c>bytea</c> rows of <c>crawlstone_blobs</c>, streamed both ways, textual content as brotli.
+/// </summary>
 public sealed class BlobStore(NpgsqlDataSource database, Ids ids, TimeProvider time, BlobTable table) : IBlobStore
 {
     private const int TokenBytes = 32;

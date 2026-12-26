@@ -5,7 +5,9 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Infrastructure.Persistence;
 
-// Logs a command's SQL and failure, never its parameter values, which may be a person's data
+/// <summary>
+/// Logs a command's SQL and failure, never its parameter values, which may be a person's data.
+/// </summary>
 public sealed partial class RedactedMartenLogger(ILogger<IDocumentStore> logger) : IMartenLogger, IMartenSessionLogger
 {
     public IMartenSessionLogger StartSession(IQuerySession session) => this;

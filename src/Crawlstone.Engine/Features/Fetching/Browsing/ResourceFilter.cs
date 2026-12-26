@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Leaves out what a page does without: media, ads and trackers, for its text also images and fonts.</summary>
+// Leaves out what a page does without: media, ads and trackers, for its text also images and fonts
 internal sealed class ResourceFilter(FetchNeeds needs, BrowserSettings settings)
 {
     private readonly bool _blocksAds = settings.BlockAds && needs.BlockAds;

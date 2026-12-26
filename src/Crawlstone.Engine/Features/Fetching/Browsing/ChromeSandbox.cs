@@ -1,12 +1,12 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>Whether Chrome locks up what a page runs.</summary>
+// Whether Chrome locks up what a page runs
 internal enum ChromeSandbox
 {
-    /// <summary>Where the system allows it, and without one elsewhere.</summary>
+    // Where the system allows it, and without one elsewhere
     Auto,
 
-    /// <summary>Always: without one no page is loaded in Chrome.</summary>
+    // Always: without one no page is loaded in Chrome
     On,
 
     Off

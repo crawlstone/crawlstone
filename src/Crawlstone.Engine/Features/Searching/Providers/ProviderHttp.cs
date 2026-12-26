@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>What every adapter does alike: send, tell the failure apart, read the JSON.</summary>
+// What every adapter does alike: send, tell the failure apart, read the JSON
 internal sealed class ProviderHttp(HttpClient client)
 {
     // A page of hits is some hundred kilobytes

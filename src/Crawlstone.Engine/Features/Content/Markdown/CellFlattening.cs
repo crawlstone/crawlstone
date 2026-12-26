@@ -3,7 +3,9 @@ using Crawlstone.Engine.Features.Content.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Markdown;
 
-// A table cell is one line: blocks become their text with line breaks between them, code blocks inline code
+/// <summary>
+/// Makes every table cell one line: blocks become text with line breaks, code blocks inline code.
+/// </summary>
 public static class CellFlattening
 {
     // The line break, the code and its text

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Crawlstone.Engine.Features.Fetching.Addresses;
 
-/// <summary>An entry of `AllowedPrivateHosts`: a host, or a host at one port.</summary>
+// An entry of `AllowedPrivateHosts`: a host, or a host at one port
 internal sealed partial record AllowedHost(HostName Host, int? Port)
 {
     public static AllowedHost? Parse(string entry)

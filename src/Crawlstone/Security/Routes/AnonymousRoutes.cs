@@ -2,7 +2,9 @@ using Crawlstone.Engine.Infrastructure.Authorization;
 
 namespace Crawlstone.Security.Routes;
 
-// The sign-in's own routes, which answer without a session
+/// <summary>
+/// The sign-in's own routes, which answer without a session.
+/// </summary>
 public static class AnonymousRoutes
 {
     // The OpenID Connect handler answers these two inside the authentication middleware, so no endpoint maps them

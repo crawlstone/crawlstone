@@ -209,7 +209,7 @@
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
-    /// <summary>`issue` opens the dialog for a new key, which the command palette asks for.</summary>
+    // `issue` opens the dialog for a new key, which the command palette asks for
     [SupplyParameterFromQuery]
     private string? Action { get; set; }
 

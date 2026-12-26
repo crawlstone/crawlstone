@@ -3,11 +3,11 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Common.Secrets;
 
 /// <summary>
-/// Keeps a secret that is shown once from getting lost, from the moment it is made until it was stored. Over a slow
-/// line clicks arrive that were meant for what the browser showed before, so every rule is checked here, never by a
-/// disabled button alone. Whoever makes the secret holds one keeper for it and hands it to <see cref="SecretDialog"/>
-/// and <see cref="SecretLock"/>. The secret stands in <see cref="Secret"/> alone: never log it or put it in a message.
+/// Keeps a secret that is shown once from getting lost, from its making until it was stored.
+/// Whoever makes the secret holds one keeper for it and hands it to <c>SecretDialog</c> and <c>SecretLock</c>.
+/// The secret stands in <see cref="Secret"/> alone: never log it or put it in a message.
 /// </summary>
+// Over a slow line clicks arrive meant for an older screen, so every rule is checked here, not by a disabled button
 public sealed class SecretKeeper(IJSRuntime js)
 {
     private readonly BrowserEcho _browser = new(js);
@@ -19,34 +19,54 @@ public sealed class SecretKeeper(IJSRuntime js)
     // The browser has shown for certain that the secret on screen is dead
     private bool _isReplacementSeen;
 
-    /// <summary>Raised after each change of what the keeper tells.</summary>
+    /// <summary>
+    /// Raised after each change of the keeper's state.
+    /// </summary>
     public event Action? Changed;
 
-    /// <summary>The secret from its making until its dialog has closed.</summary>
+    /// <summary>
+    /// The secret from its making until its dialog has closed, otherwise <c>null</c>.
+    /// </summary>
     public string? Secret { get; private set; }
 
-    /// <summary>While a change runs, whose outcome is still to be told.</summary>
+    /// <summary>
+    /// Whether a change runs whose outcome is still to be told.
+    /// </summary>
     public bool IsUnderWay { get; private set; }
 
-    /// <summary>Set once a copy was tried, whether it worked or not.</summary>
+    /// <summary>
+    /// Whether a copy was tried, successful or not.
+    /// </summary>
     public bool IsCopyTried { get; private set; }
 
-    /// <summary>Set once somebody tried to leave the secret, until they tried a copy.</summary>
+    /// <summary>
+    /// Whether somebody tried to leave the secret and has not tried a copy since.
+    /// </summary>
     public bool IsHeldBack { get; private set; }
 
-    /// <summary>Somebody else ended the secret while it was on screen, so nothing is lost with it.</summary>
+    /// <summary>
+    /// Whether somebody else ended the secret while it was on screen, so nothing is lost with it.
+    /// </summary>
     public bool IsReplaced { get; private set; }
 
-    /// <summary>The secret is on screen and was not put away yet.</summary>
+    /// <summary>
+    /// Whether the secret is on screen and was not put away yet.
+    /// </summary>
     public bool IsShowing => Secret is not null && !_isPutAway;
 
-    /// <summary>Leaving now would lose a secret, or what became of a change.</summary>
+    /// <summary>
+    /// Whether leaving now would lose a secret or the outcome of a change.
+    /// </summary>
     public bool MustStay => IsUnderWay || MustBeStored;
 
-    /// <summary>The secret on screen still counts, as far as the person can know.</summary>
+    /// <summary>
+    /// Whether the secret on screen still counts, as far as the person can know.
+    /// </summary>
     public bool MustBeStored => IsShowing && !_isReplacementSeen;
 
-    /// <summary>Runs one change at a time and none beside a secret on screen, which it could replace.</summary>
+    /// <summary>
+    /// Runs the change, unless another one runs or a secret is on screen, which it could replace.
+    /// </summary>
     public async Task RunAsync(Func<Task> change)
     {
         if (_isGone || IsUnderWay || IsShowing) return;
@@ -66,8 +86,8 @@ public sealed class SecretKeeper(IJSRuntime js)
     }
 
     /// <summary>
-    /// Makes the secret and shows it, unless <paramref name="make"/> returns null for a refusal. False when the
-    /// browser didn't answer, so nothing was made that nobody would have seen.
+    /// Makes the secret with <paramref name="make"/> and shows it; <c>null</c> from it is a refusal.
+    /// Returns <c>false</c> when the browser didn't answer, so nothing was made that nobody would have seen.
     /// </summary>
     public async Task<bool> MakeAsync(Func<Task<string?>> make)
     {
@@ -85,7 +105,9 @@ public sealed class SecretKeeper(IJSRuntime js)
         return isAnswered;
     }
 
-    /// <summary>Takes note of a copy by the button, whether it worked or not, or by hand.</summary>
+    /// <summary>
+    /// Takes note of a copy by the button, whether it worked or not, or by hand.
+    /// </summary>
     public void CopyTried()
     {
         IsCopyTried = true;
@@ -93,17 +115,23 @@ public sealed class SecretKeeper(IJSRuntime js)
         Tell();
     }
 
-    /// <summary>The page is gone: a click that was still on its way makes nothing any more.</summary>
+    /// <summary>
+    /// Stops the keeper for a page that is gone, so a click still on its way makes nothing.
+    /// </summary>
     public void Leave() => _isGone = true;
 
-    /// <summary>Tells whoever tries to leave what to do with the secret first.</summary>
+    /// <summary>
+    /// Tells whoever tries to leave to store the secret first.
+    /// </summary>
     public void HoldBack()
     {
         IsHeldBack = MustBeStored;
         Tell();
     }
 
-    /// <summary>Says whether somebody else has ended the secret on screen.</summary>
+    /// <summary>
+    /// Notes whether somebody else has ended the secret on screen.
+    /// </summary>
     public void Replaced(bool isReplaced)
     {
         if (isReplaced == IsReplaced) return;
@@ -114,7 +142,7 @@ public sealed class SecretKeeper(IJSRuntime js)
     }
 
     /// <summary>
-    /// The browser has shown for certain that the secret is dead: a click from before would put it away unnoticed.
+    /// Notes that the browser has shown for certain that the secret is dead.
     /// </summary>
     public void ReplacementShown()
     {
@@ -124,9 +152,12 @@ public sealed class SecretKeeper(IJSRuntime js)
         Tell();
     }
 
-    /// <summary>Puts a secret away that was copied, or that was replaced and is known to be.</summary>
+    /// <summary>
+    /// Puts away a secret that was copied, or that was replaced and is known to be.
+    /// </summary>
     public void PutAway()
     {
+        // A click from before the replacement showed would put the secret away unnoticed
         var mayGo = IsReplaced
             ? _isReplacementSeen
             : IsCopyTried;
@@ -137,7 +168,9 @@ public sealed class SecretKeeper(IJSRuntime js)
         Tell();
     }
 
-    /// <summary>Lets go of a secret that was put away, once the browser shows it no more.</summary>
+    /// <summary>
+    /// Lets go of a secret that was put away, once the browser shows it no more.
+    /// </summary>
     public void Forget()
     {
         if (IsShowing) return;

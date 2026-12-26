@@ -7,9 +7,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace Crawlstone.Common.Dashboard;
 
 /// <summary>
-/// Ends the circuits as soon as the host stops. A tab connects again at once, and the port is open while requests and
-/// jobs end: a circuit let in then would hold the whole stop up.
+/// Ends the circuits as soon as the host stops, and lets none start until the next start.
 /// </summary>
+// A tab connects again at once, while requests and jobs still end: a circuit let in then would hold the stop up
 public sealed class DashboardDrain(RequestDelegate next, ShutdownSignal shutdown)
 {
     private const string Circuits = "/_blazor";

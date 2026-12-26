@@ -3,16 +3,10 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// Bounds the pages of all jobs that are scraped at once on this instance: `Jobs:Workers`. A page that may have ended
-/// Crawlstone has them all for itself, so that no other counts with it when it does so again.
-/// </summary>
+// Bounds pages scraped at once (Jobs:Workers); one that may have ended Crawlstone runs alone, to be counted alone
 internal sealed class PageSlots : IDisposable
 {
-    /// <summary>
-    /// What the other pages give one that runs alone, once until they have ended and once for itself. After it they go
-    /// on beside it, since it may take minutes or hang.
-    /// </summary>
+    // How long a lone page waits for the others to end, and then how long they wait for it, as it may hang
     public static readonly TimeSpan LongestAlone = TimeSpan.FromSeconds(30);
 
     // A timer counts in whole ones
@@ -65,7 +59,7 @@ internal sealed class PageSlots : IDisposable
         Joined
     }
 
-    /// <summary>How many pages have a slot.</summary>
+    // How many pages have a slot
     public int Running
     {
         get
@@ -77,14 +71,11 @@ internal sealed class PageSlots : IDisposable
         }
     }
 
-    /// <summary>Waits for a slot, the longest waiting first, and holds it until the result is disposed.</summary>
+    // Waits for a slot, the longest waiting first, and holds it until the result is disposed
     public Task<IDisposable> EnterAsync(CancellationToken cancellationToken) =>
         EnterAsync(isAlone: false, cancellationToken);
 
-    /// <summary>
-    /// Waits until no other page wants to run alone, which can take long and keeps nobody out. Hold it until the slot
-    /// is given back.
-    /// </summary>
+    // Can take long but keeps nobody out; hold it until the slot is given back
     public async Task<IDisposable> ReserveAloneAsync(CancellationToken cancellationToken)
     {
         await _alone.WaitAsync(cancellationToken);
@@ -92,9 +83,7 @@ internal sealed class PageSlots : IDisposable
         return new Reservation(_alone);
     }
 
-    /// <summary>
-    /// Waits until no other page runs and keeps them out, both for a while at most. Only with a reservation.
-    /// </summary>
+    // Only with a reservation; waits for the others and keeps them out, both for LongestAlone at most
     public Task<IDisposable> EnterAloneAsync(CancellationToken cancellationToken) =>
         EnterAsync(isAlone: true, cancellationToken);
 

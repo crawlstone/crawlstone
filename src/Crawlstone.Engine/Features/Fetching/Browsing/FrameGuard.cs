@@ -2,16 +2,10 @@ using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Keeps every key out of the frames of other sites, also where `FramePause` doesn't reach. Any of them can take the
-/// focus at any moment, so the frame itself lets no key in: its first listener takes each away before a script or a
-/// field there gets it. Playwright adds it to every frame before the frame's own scripts. Writing a document anew
-/// takes all listeners off, so what does that puts this one back. Only Tab passes: it is no text, and the way out of
-/// the frame.
-/// </summary>
+// Runs first in every frame and takes all keys but Tab in those of other sites, also where FramePause does not reach
 internal static class FrameGuard
 {
-    // It may take every key, since all of them come from Crawlstone
+    // All keys come from Crawlstone, so all are taken; writing a document anew drops listeners, so they go back on
     private const string TakeKeys =
         """
         const isForeign = () => {

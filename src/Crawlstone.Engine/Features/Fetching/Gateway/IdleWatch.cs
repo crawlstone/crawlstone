@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>Cancels its token once nothing has moved for a while, or with the token it was given.</summary>
+// Cancels its token once nothing has moved for a while, or with the token it was given
 internal sealed class IdleWatch : IDisposable
 {
     private readonly TimeSpan _limit;

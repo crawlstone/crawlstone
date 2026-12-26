@@ -7,7 +7,9 @@ using UglyToad.PdfPig.Tokens;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-/// <summary>Reads a PDF with PdfPig, which a hostile file can crash: only `DocumentWorker` calls it.</summary>
+/// <summary>
+/// Reads a PDF with PdfPig, which a hostile file can crash: only <c>DocumentWorker</c> calls it.
+/// </summary>
 public static class PdfParser
 {
     public static ParsedDocument Parse(byte[] body, int maxPages)

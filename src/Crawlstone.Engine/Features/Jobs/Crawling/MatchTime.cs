@@ -2,10 +2,7 @@ using Crawlstone.Engine.Features.Fetching;
 
 namespace Crawlstone.Engine.Features.Jobs.Crawling;
 
-/// <summary>
-/// How long the path patterns of a crawl may take for the addresses of one page together. More addresses may take
-/// longer, so that it is always the patterns that are too slow and never the page that is too large.
-/// </summary>
+// The patterns' time limit grows with the addresses, so only slow patterns run out, never a large page
 internal sealed class MatchTime(NetworkClock clock)
 {
     private static readonly TimeSpan Start = TimeSpan.FromSeconds(5);

@@ -5,7 +5,9 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Activity;
 
-/// <summary>The record of a request that still runs; the feature that serves it adds what it learns.</summary>
+/// <summary>
+/// The record of a request that still runs; the feature that serves it adds what it learns.
+/// </summary>
 public sealed class RequestEntry(Guid id, DateTimeOffset at)
 {
     // Larger options, a long schema or script for example, are left out as a whole: half of a JSON is none
@@ -31,7 +33,10 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
 
     public Guid Id { get; } = id;
 
-    /// <summary>What was asked for. The caller of this has taken every secret out of the options.</summary>
+    /// <summary>
+    /// Notes the URL and the options asked for.
+    /// The caller must have taken every secret out of <c>options</c>.
+    /// </summary>
     public void Describe(Uri url, string options)
     {
         _host = LoggedText.HostOf(url);
@@ -39,7 +44,10 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
         Keep(options);
     }
 
-    /// <summary>A search has a query in place of an address. The options as for an address.</summary>
+    /// <summary>
+    /// Notes the query and the options of a search.
+    /// The caller must have taken every secret out of <c>options</c>.
+    /// </summary>
     public void DescribeSearch(string? query, string options)
     {
         _host = null;
@@ -78,7 +86,9 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
             _ => FindFetch(exception.InnerException)
         };
 
-    /// <summary>What never reached the feature, or failed after it, shows in the answer's status alone.</summary>
+    /// <summary>
+    /// Ends the entry by the answer's status, for a failure that never reached the feature or came after it.
+    /// </summary>
     public void Answered(int status)
     {
         if (_outcome is RequestOutcome.Failed) return;

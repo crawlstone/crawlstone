@@ -7,10 +7,10 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Infrastructure.DataProtection;
 
+// Every secret of the dashboard hangs on these keys, also on those that expired
 /// <summary>
-/// Encrypts the keys a replaced certificate encrypted with the current one at start, so that the old one is needed for
-/// that start alone. Every secret of the dashboard hangs on these keys, also on those that expired. Crawlstone doesn't
-/// start without the certificate of one, unless it was given up.
+/// Encrypts at start the keys of a replaced certificate with the current one, so the old one is needed once.
+/// Crawlstone doesn't start without the certificate of a key, unless it was given up.
 /// </summary>
 public sealed partial class KeyRingRotation(
     IDocumentStore store, IOptions<KeyProtectionOptions> options, IServiceProvider services,

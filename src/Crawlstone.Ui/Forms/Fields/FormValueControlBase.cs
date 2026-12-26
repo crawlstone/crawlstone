@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Ui.Forms.Fields;
 
-/// <summary>The base of a form control with a value that <c>@bind-Value</c> keeps in sync with its parent.</summary>
+/// <summary>
+/// The base of a form control with a value that <c>@bind-Value</c> keeps in sync with its parent.
+/// </summary>
 public abstract class FormValueControlBase<TValue> : FormControlBase
 {
     [Parameter]
@@ -12,7 +14,9 @@ public abstract class FormValueControlBase<TValue> : FormControlBase
     [Parameter]
     public EventCallback<TValue> ValueChanged { get; set; }
 
-    /// <summary>The bound field, which <c>@bind-Value</c> sets, so a cascading EditContext validates it.</summary>
+    /// <summary>
+    /// The bound field, which <c>@bind-Value</c> sets, so a cascading EditContext validates it.
+    /// </summary>
     [Parameter]
     public Expression<Func<TValue>>? ValueExpression { get; set; }
 

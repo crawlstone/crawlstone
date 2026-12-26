@@ -2,7 +2,9 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>Stops what this instance fetches for a job that ended on another one.</summary>
+/// <summary>
+/// Stops what this instance fetches for a job that ended on another one.
+/// </summary>
 public sealed class JobWatch(
     IDocumentStore store, RunningPages running, TimeProvider time, ILogger<JobWatch> logger)
     : BackgroundService

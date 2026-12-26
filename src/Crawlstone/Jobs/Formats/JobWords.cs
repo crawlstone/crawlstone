@@ -16,7 +16,7 @@ internal static class JobWords
             _ => Tone.Neutral
         };
 
-    /// <summary>What a job is about: where a crawl starts, or the site of a batch's first page.</summary>
+    // What a job is about: where a crawl starts, or the site of a batch's first page
     public static string NameOf(JobKind kind, Uri? url, string? host) =>
         (kind, url) switch
         {

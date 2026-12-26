@@ -5,24 +5,31 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Overlays.Toasts;
 
 /// <summary>
-/// One notification: a title, an optional one-line reason, an icon for its tone, an optional action and a dismiss
-/// button. <see cref="ToastRegion"/> renders the ones <see cref="ToastService"/> puts up.
+/// One notification: a title, an optional reason, a tone icon, an optional action and a dismiss button.
 /// </summary>
 public partial class Toast
 {
-    /// <summary>What happened, in at most 80 characters (ui-rules §4).</summary>
+    /// <summary>
+    /// What happened, in at most 80 characters.
+    /// </summary>
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
 
-    /// <summary>The reason or what to do next, in one line.</summary>
+    /// <summary>
+    /// The reason or what to do next, in one line.
+    /// </summary>
     [Parameter]
     public string? Description { get; set; }
 
-    /// <summary>The meaning, shown by an icon beside the title; Neutral and Signal show none.</summary>
+    /// <summary>
+    /// The meaning, shown by an icon beside the title; Neutral and Signal show none.
+    /// </summary>
     [Parameter]
     public Tone Tone { get; set; } = Tone.Neutral;
 
-    /// <summary>The one action the toast offers; choosing it runs the action, then dismisses the toast.</summary>
+    /// <summary>
+    /// The one action the toast offers; choosing it runs the action, then dismisses the toast.
+    /// </summary>
     [Parameter]
     public ToastAction? Action { get; set; }
 

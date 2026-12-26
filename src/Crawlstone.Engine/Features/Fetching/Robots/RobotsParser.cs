@@ -2,10 +2,7 @@ using System.Globalization;
 
 namespace Crawlstone.Engine.Features.Fetching.Robots;
 
-/// <summary>
-/// Reads the groups of one agent and those of `*`, and no others, so a file with thousands of both agents and rules
-/// takes no more room than its text.
-/// </summary>
+// Reads one agent and * only, so a file with thousands of agents and rules takes no more room than its text
 internal sealed class RobotsParser(string agent)
 {
     private const string EveryAgent = "*";

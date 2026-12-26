@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Providers;
 
-/// <summary>Serper's API (serper.dev), tested on shapes of a third party's description of it.</summary>
+// Serper's API (serper.dev), tested on shapes of a third party's description of it
 internal sealed class SerperProvider(
     IHttpClientFactory clients, IOptionsMonitor<SearchOptions> options, IOptions<SearchEndpoints> endpoints)
     : ISearchProvider

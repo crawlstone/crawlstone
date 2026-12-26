@@ -2,7 +2,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Compat.Requests;
 
-/// <summary>Refusals of a job, whose fields have other names in Firecrawl's requests.</summary>
+// Refusals of a job, whose fields have other names in Firecrawl's requests
 internal static class CompatJobRefusals
 {
     private const string Scrape = "scrape.";
@@ -18,7 +18,7 @@ internal static class CompatJobRefusals
     public static CrawlstoneException OfDelay(Exception? inner = null) =>
         CompatRefusals.Of("delay", "The delay must be between 0 and 600 seconds.", inner);
 
-    /// <summary>Runs a start; `scrapeOptions` is where the request holds those, or null at its top.</summary>
+    // Runs a start; `scrapeOptions` is where the request holds those, or null at its top
     public static async Task<T> Translated<T>(string? scrapeOptions, Func<Task<T>> start)
     {
         try

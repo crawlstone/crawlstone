@@ -5,7 +5,9 @@ using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
-/// <summary>Who started and stopped which job, and how it ended, which nobody did.</summary>
+/// <summary>
+/// Describes the starts and ends of jobs for the audit log.
+/// </summary>
 public sealed class JobsAuditSource : IAuditSource
 {
     public string Area => "Jobs";

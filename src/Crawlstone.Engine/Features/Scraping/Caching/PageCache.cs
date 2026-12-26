@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
-/// <summary>Fetched pages in Postgres. A scrape never fails for it: what can't be read is a miss.</summary>
+// Fetched pages in Postgres; a scrape never fails for it, since what can't be read is a miss
 internal sealed class PageCache(
     IDocumentStore store, IBlobStore blobs, IOptionsMonitor<PageCacheOptions> options, TimeProvider time,
     NetworkClock clock, ILogger<PageCache> logger)
@@ -48,7 +48,7 @@ internal sealed class PageCache(
         }
     }
 
-    /// <summary>Keeps the page when it is worth it, never throwing.</summary>
+    // Keeps the page when it is worth it, never throwing
     public async Task StoreAsync(PageQuery query, FetchOutcome outcome)
     {
         if (!IsWorthKeeping(outcome)) return;
@@ -65,7 +65,7 @@ internal sealed class PageCache(
         }
     }
 
-    /// <summary>Drops this very page, not one another request has stored in its place; never throwing.</summary>
+    // Drops this very page, not one another request has stored in its place; never throwing
     public async Task RemoveAsync(PageQuery query, FetchedPage page)
     {
         using var limit = new CancellationTokenSource(WriteLimit, clock.Provider);

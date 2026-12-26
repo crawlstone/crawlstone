@@ -11,7 +11,8 @@ using Wolverine.Http;
 namespace Crawlstone.Engine.Features.Compat;
 
 /// <summary>
-/// Firecrawl's `search`. Its body is read by `CompatJson`, since clients send more than Crawlstone knows.
+/// Firecrawl's <c>search</c>.
+/// Its body is read by <c>CompatJson</c>, since clients send more than Crawlstone knows.
 /// </summary>
 public static class PostCompatSearchEndpoint
 {

@@ -6,7 +6,7 @@ internal static class ContentTelemetry
 {
     private static readonly ActivitySource Source = new("Crawlstone.Content");
 
-    /// <summary>The reading of a page, from its bytes to its formats, the wait for a place included.</summary>
+    // Covers the wait for a place too
     public static System.Diagnostics.Activity? Start(bool isDocument)
     {
         var span = Source.StartActivity("extract.content");

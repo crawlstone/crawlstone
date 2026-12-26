@@ -1,9 +1,8 @@
 namespace Crawlstone.Ui.Overlays.Menus;
 
 /// <summary>
-/// One entry of a <see cref="DropdownMenu"/>'s items: a <see cref="DropdownMenuItem"/>, a
-/// <see cref="DropdownMenuLabel"/> or a <see cref="DropdownMenuSeparator"/>. The menu takes them as a list, so its
-/// keys follow the order the list gives, whatever markup builds it.
+/// One entry of a <see cref="DropdownMenu"/>: an item, a radio item, a label or a separator.
+/// The menu's keys follow the order of the list it is given.
 /// </summary>
 public abstract record DropdownMenuEntry
 {

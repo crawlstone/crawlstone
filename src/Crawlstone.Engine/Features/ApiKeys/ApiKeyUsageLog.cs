@@ -1,6 +1,8 @@
 namespace Crawlstone.Engine.Features.ApiKeys;
 
-/// <summary>The use of keys since the last write, in memory, so a request never waits for one.</summary>
+/// <summary>
+/// The use of keys since the last write, in memory, so a request never waits for one.
+/// </summary>
 public sealed class ApiKeyUsageLog(TimeProvider time)
 {
     private readonly Lock _changing = new();
@@ -10,7 +12,10 @@ public sealed class ApiKeyUsageLog(TimeProvider time)
 
     public void Record(Guid keyId) => Add([new ApiKeyUsage(keyId, time.GetUtcNow(), 1)]);
 
-    /// <summary>Hands over what is pending. Whoever can't write it gives it back with `Add`.</summary>
+    /// <summary>
+    /// Hands over what is pending.
+    /// Whoever can't write it gives it back with <see cref="Add"/>.
+    /// </summary>
     public IReadOnlyCollection<ApiKeyUsage> Take()
     {
         lock (_changing)

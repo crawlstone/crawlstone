@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace Crawlstone.ApiKeys.Forms;
 
-/// <summary>What the dialog for a key's limit asks, as typed.</summary>
+// What the dialog for a key's limit asks, as typed
 internal sealed class KeyLimitForm
 {
     public string? RequestsPerMinute { get; set; }

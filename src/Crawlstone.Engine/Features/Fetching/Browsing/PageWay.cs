@@ -1,10 +1,6 @@
 namespace Crawlstone.Engine.Features.Fetching.Browsing;
 
-/// <summary>
-/// Where the page stands and where it is going, and whether the caller led it there. What actions type may go to the
-/// site the caller named and to the one an action of theirs led to last, and to no site the page chose by itself.
-/// `HasStayedFrom` tells whether an address the page went to brought it nothing.
-/// </summary>
+// Where the page is and goes; actions type only on the named site or the one their own action led to last
 internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
 {
     private readonly Lock _changing = new();
@@ -38,7 +34,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
     // The last one, whatever keeps the page where it is
     private PageHold? _hold;
 
-    /// <summary>How often an action has led the page to another site.</summary>
+    // How often an action has led the page to another site
     public int Moves
     {
         get
@@ -47,7 +43,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>How many pages have come so far.</summary>
+    // How many pages have come so far
     public int Arrivals
     {
         get
@@ -56,7 +52,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>How many pages had come when Chrome followed the first refresh that one declares, or null.</summary>
+    // How many pages had come when Chrome followed the first refresh that one declares, or null
     public int? FirstRefresh
     {
         get
@@ -65,7 +61,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether the page that is there has refreshed at once, whatever became of it.</summary>
+    // Whether the page that is there has refreshed at once, whatever became of it
     public bool HasRefreshedAtOnce
     {
         get
@@ -74,7 +70,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether the page that is there refreshed at once once too often and was made to stay.</summary>
+    // Whether the page that is there refreshed at once once too often and was made to stay
     public bool IsEndless
     {
         get
@@ -83,7 +79,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether the page stands where actions may run and is not on its way to anywhere else.</summary>
+    // Whether the page stands where actions may run and is not on its way to anywhere else
     public bool IsAtHome
     {
         get
@@ -92,7 +88,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether the page stands where no action may run and doesn't leave for where one may.</summary>
+    // Whether the page stands where no action may run and doesn't leave for where one may
     public bool IsElsewhere
     {
         get
@@ -101,7 +97,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether a page of the same site, or one an action leads to, is on its way.</summary>
+    // Whether a page of the same site, or one an action leads to, is on its way
     public bool IsLeaving
     {
         get
@@ -110,7 +106,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>The way on which the page that is there leaves, or null; it answers nothing until then.</summary>
+    // The way on which the page that is there leaves, or null; it answers nothing until then
     public PageTrip? Departure
     {
         get
@@ -124,7 +120,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Whether an action has begun to load a page that isn't there yet.</summary>
+    // Whether an action has begun to load a page that isn't there yet
     public bool IsLed
     {
         get
@@ -133,7 +129,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Keeps the page from leaving by itself for another site until the result is disposed.</summary>
+    // Keeps the page from leaving by itself for another site until the result is disposed
     public PageHold Hold()
     {
         var hold = new PageHold();
@@ -142,7 +138,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         return hold;
     }
 
-    /// <summary>From here on what an action begins to load is the caller's way.</summary>
+    // From here on what an action begins to load is the caller's way
     public void Listen()
     {
         lock (_changing)
@@ -152,13 +148,13 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>What is begun from here on is the page's own doing; what was begun before still counts.</summary>
+    // What is begun from here on is the page's own doing; what was begun before still counts
     public void StopListening()
     {
         lock (_changing) _isListening = false;
     }
 
-    /// <summary>What a former input began and Chrome hasn't asked for by now is no way any more.</summary>
+    // What a former input began and Chrome hasn't asked for by now is no way any more
     public void Forget()
     {
         lock (_changing)
@@ -168,7 +164,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>An action has begun to load the address, told before or after Chrome asks for it.</summary>
+    // An action has begun to load the address, told before or after Chrome asks for it
     public void Lead(string address)
     {
         if (!Uri.TryCreate(address, UriKind.Absolute, out var url)) return;
@@ -184,7 +180,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Chrome wants to load the address; the trip goes on with each redirect.</summary>
+    // Chrome wants to load the address; the trip goes on with each redirect
     public void Begin(string id, Uri url)
     {
         lock (_changing)
@@ -201,10 +197,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>
-    /// Whether Chrome may ask for the address now, or a task to wait for before it is asked again. In one step, so
-    /// whoever holds the page either sees where it goes or has it wait.
-    /// </summary>
+    // Answers and gives what to await in one step, so whoever holds the page sees where it goes or has it wait
     public bool TryLeave(string id, Uri url, out Task held)
     {
         lock (_changing)
@@ -224,9 +217,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>
-    /// Whether a frame may load the address now: while the page is held none of them turns into one of another site.
-    /// </summary>
+    // Whether a frame may load the address now: while the page is held none of them turns into one of another site
     public bool MayFrameLoad(Uri url, out Task held)
     {
         lock (_changing)
@@ -236,22 +227,19 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Chrome goes where the page's `meta http-equiv=refresh` or its header says.</summary>
+    // Chrome goes where the page's `meta http-equiv=refresh` or its header says
     public void Refresh()
     {
         lock (_changing) _firstRefresh ??= _arrivals;
     }
 
-    /// <summary>It does so before anybody can read the page, and asks for the address next.</summary>
+    // It does so before anybody can read the page, and asks for the address next
     public void RefreshAtOnce(string address)
     {
         lock (_changing) Uri.TryCreate(address, UriKind.Absolute, out _refresh);
     }
 
-    /// <summary>
-    /// Whether Chrome may ask for the address. Not for that of a refresh at once behind too many others since the last
-    /// page an action led to.
-    /// </summary>
+    // False once too many 0 s refreshes have followed each other since the last page an action led to
     public bool MayAskFor(Uri url)
     {
         lock (_changing)
@@ -263,15 +251,13 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>The address was refused, so the page shows an error of Chrome's own.</summary>
+    // The address was refused, so the page shows an error of Chrome's own
     public void Refuse(string id)
     {
         lock (_changing) _trips.RemoveAll(trip => trip.Id == id);
     }
 
-    /// <summary>
-    /// Forgets the way, for whoever stops the page then; false when it is over already or the caller's own.
-    /// </summary>
+    // Forgets the way, for whoever stops the page then; false when it is over already or the caller's own
     public bool TryGiveUp(PageTrip trip)
     {
         lock (_changing)
@@ -284,7 +270,7 @@ internal sealed class PageWay(Uri named, Func<Uri, bool> hasStayedFrom)
         }
     }
 
-    /// <summary>Another page is there, and every trip before it has ended.</summary>
+    // Another page is there, and every trip before it has ended
     public void Arrive(string id, Uri url)
     {
         lock (_changing)

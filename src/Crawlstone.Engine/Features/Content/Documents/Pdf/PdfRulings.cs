@@ -5,7 +5,9 @@ using UglyToad.PdfPig.Graphics;
 
 namespace Crawlstone.Engine.Features.Content.Documents.Pdf;
 
-// The lines drawn on a page; the edges of a colored background are none of them
+/// <summary>
+/// Reads the lines drawn on a page, without the edges of colored backgrounds.
+/// </summary>
 public static class PdfRulings
 {
     // A filled shape no thicker than this, in points, was meant as a line

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Crawlstone.Playground.Addresses;
 
-/// <summary>What the page's address holds: the tab and what differs from the defaults, but no secrets.</summary>
+// What the page's address holds: the tab and what differs from the defaults, but no secrets
 internal sealed record PlaygroundAddress(PlaygroundTab Tab, ScrapeDraft Scrape, SearchDraft Search)
 {
     public const string Path = "/playground";
@@ -14,7 +14,7 @@ internal sealed record PlaygroundAddress(PlaygroundTab Tab, ScrapeDraft Scrape, 
 
     private const string TabName = "tab";
 
-    /// <summary>The address, without the drafts when they don't fit into one.</summary>
+    // The address, without the drafts when they don't fit into one
     public string Write(out bool isComplete)
     {
         var fields = Tab is PlaygroundTab.Search

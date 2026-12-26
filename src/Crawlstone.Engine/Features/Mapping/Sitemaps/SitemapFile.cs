@@ -1,9 +1,6 @@
 namespace Crawlstone.Engine.Features.Mapping.Sitemaps;
 
-/// <summary>
-/// What a sitemap lists: pages, and other sitemaps when it is an index. It is not whole when it was too long or broke
-/// off.
-/// </summary>
+// Pages, and other sitemaps for an index; not whole when the file was too long or broke off
 internal sealed record SitemapFile(
     IReadOnlyList<ListedPage> Pages,
     IReadOnlyList<Uri> Files,

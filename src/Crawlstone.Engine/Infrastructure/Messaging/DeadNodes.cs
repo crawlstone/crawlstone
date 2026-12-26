@@ -5,11 +5,7 @@ using Wolverine.Runtime.Agents;
 
 namespace Crawlstone.Engine.Infrastructure.Messaging;
 
-/// <summary>
-/// Frees the messages of a Crawlstone that was killed on this machine, so that its jobs go on at once. Wolverine alone
-/// waits more than a minute, since it can only guess from missing heartbeats; that stays as it is for any node without
-/// proof.
-/// </summary>
+// Frees the messages of a Crawlstone killed on this machine at once; Wolverine alone waits over a minute
 internal sealed partial class DeadNodes(
     NodeFiles files, IWolverineRuntime runtime, TimeProvider time, ILogger<DeadNodes> logger)
     : BackgroundService, IHostedLifecycleService
@@ -81,7 +77,7 @@ internal sealed partial class DeadNodes(
         }
     }
 
-    /// <summary>One round: whoever died since the last one is forgotten, and its messages are free.</summary>
+    // One round: whoever died since the last one is forgotten, and its messages are free
     public async Task LookAsync(CancellationToken cancellationToken)
     {
         // Where the own lock proves nothing, neither does another

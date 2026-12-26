@@ -1,20 +1,32 @@
 namespace Crawlstone.Engine.Features.Proxies.Checking;
 
-/// <summary>Why a proxy waits for its test in the background.</summary>
+/// <summary>
+/// Why a proxy waits for its test in the background.
+/// </summary>
 public enum ProxyCheckReason
 {
-    // It is new, was switched on or has other fields than before
+    /// <summary>
+    /// It is new, was switched on or has other fields than before.
+    /// </summary>
     Changed,
 
-    // It is new, one of thousands maybe
+    /// <summary>
+    /// It is new from an import, which can bring thousands.
+    /// </summary>
     Imported,
 
-    // It is new or different, and the instance that was to test it ended
+    /// <summary>
+    /// It is new or different, and no instance has tested it in time.
+    /// </summary>
     Owed,
 
-    // Its rest is over, and this instance claimed the test
+    /// <summary>
+    /// Its rest is over, and this instance claimed the test.
+    /// </summary>
     Rested,
 
-    // Pages failed behind it, and a site can have brought that about
+    /// <summary>
+    /// Pages failed behind it, which the site can have caused.
+    /// </summary>
     Suspected
 }

@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Crawlstone.Tests.Infrastructure.Hosting;
 
-/// <summary>A wrong bootstrap setting stops the start with a sentence that names it, before the database is asked.</summary>
+// A wrong bootstrap setting stops the start with a sentence that names it, before the database is asked
 public class WrongSettingTests : UnitTestBase
 {
     [Theory]

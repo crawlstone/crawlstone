@@ -2,7 +2,9 @@ using AngleSharp.Dom;
 
 namespace Crawlstone.Engine.Features.Content.Dom;
 
-// Visible characters below each element, counted once for a whole tree
+/// <summary>
+/// The number of visible characters below each element.
+/// </summary>
 public sealed class TextSizes
 {
     private readonly Dictionary<IElement, int> _sizes;

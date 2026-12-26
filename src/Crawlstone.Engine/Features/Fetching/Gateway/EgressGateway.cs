@@ -6,10 +6,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Fetching.Gateway;
 
-/// <summary>
-/// The proxy on the loopback address that is Chrome's only way out, so every connection of a page is dialed as
-/// Crawlstone dials its own.
-/// </summary>
+// Loopback proxy that is Chrome's only way out, so a page's connections are dialed as Crawlstone's own
 internal sealed partial class EgressGateway(
     EgressNetwork network, NetworkClock clock, ILogger<EgressGateway> logger)
     : IHostedService, IDisposable
@@ -42,7 +39,7 @@ internal sealed partial class EgressGateway(
         return Task.CompletedTask;
     }
 
-    /// <summary>Lets whoever has the session's password out through its egress, until it is disposed.</summary>
+    // Lets whoever has the session's password out through its egress, until it is disposed
     public GatewaySession Open(Egress egress)
     {
         var session = new GatewaySession(egress, Close);
@@ -56,7 +53,7 @@ internal sealed partial class EgressGateway(
             ? null
             : _sessions.GetValueOrDefault(authorization);
 
-    /// <summary>Connects to a site for a session, or throws the `CrawlstoneException` that says why not.</summary>
+    // Connects to a site for a session, or throws the `CrawlstoneException` that says why not
     public async Task<Stream> DialAsync(Uri target, Egress egress, CancellationToken cancellationToken)
     {
         // Whatever the name: a page that reaches the gateway through itself would do so again and again

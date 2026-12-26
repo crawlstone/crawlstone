@@ -4,9 +4,7 @@ using Marten.Patching;
 
 namespace Crawlstone.Engine.Features.Jobs.Running;
 
-/// <summary>
-/// Counts how often a page was begun and came to no end, which only an instance that died over it leaves behind.
-/// </summary>
+// Counts how often a page was begun and came to no end, which only an instance that died over it leaves behind
 internal sealed class PageStarts(IDocumentStore store, NetworkClock clock, ILogger<PageStarts> logger)
 {
     // A page that takes Crawlstone down each time must not do it for good
@@ -16,7 +14,7 @@ internal sealed class PageStarts(IDocumentStore store, NetworkClock clock, ILogg
 
     public Task CountAsync(Guid pageId, CancellationToken cancellationToken) => AddAsync(pageId, 1, cancellationToken);
 
-    /// <summary>For a page that ended without a result but in order, since the host stops for example.</summary>
+    // For a page that ended without a result but in order, since the host stops for example
     public async Task UndoAsync(Guid pageId)
     {
         using var limit = new Deadline(LongestUndo, clock, CancellationToken.None);

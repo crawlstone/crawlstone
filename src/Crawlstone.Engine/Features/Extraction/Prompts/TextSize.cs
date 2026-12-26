@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Extraction.Prompts;
 
-/// <summary>An estimate of tokens in quarters, since no provider tells which tokenizer its model has.</summary>
+// An estimate of tokens in quarters, since no provider tells which tokenizer its model has
 internal static class TextSize
 {
     private const int QuartersPerToken = 4;
@@ -11,7 +11,7 @@ internal static class TextSize
     public static int TokensOf(string text) =>
         (int)(text.Sum(character => (long)QuartersOf(character)) / QuartersPerToken);
 
-    /// <summary>How many characters from the start fit into that many tokens.</summary>
+    // How many characters from the start fit into that many tokens
     public static int FittingLength(string text, int tokens)
     {
         var left = (long)tokens * QuartersPerToken;

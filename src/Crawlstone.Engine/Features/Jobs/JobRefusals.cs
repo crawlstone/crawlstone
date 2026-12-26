@@ -4,7 +4,7 @@ namespace Crawlstone.Engine.Features.Jobs;
 
 internal static class JobRefusals
 {
-    /// <summary>`invalid_request` for one field.</summary>
+    // `invalid_request` for one field
     public static CrawlstoneException Of(string field, string problem)
     {
         var details = new Dictionary<string, string[]>

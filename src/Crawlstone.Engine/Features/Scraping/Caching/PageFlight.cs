@@ -1,6 +1,6 @@
 namespace Crawlstone.Engine.Features.Scraping.Caching;
 
-/// <summary>One fetch and everyone who waits for it; it is stopped when the last of them has left.</summary>
+// One fetch and everyone who waits for it; it is stopped when the last of them has left
 internal sealed class PageFlight
 {
     private readonly CancellationTokenSource _abandoned = new();
@@ -11,7 +11,7 @@ internal sealed class PageFlight
 
     public Task<ObtainedPage> Page { get; private set; } = null!;
 
-    /// <summary>Ends once the page is in the cache too, never failing.</summary>
+    // Ends once the page is in the cache too, never failing
     public Task Settled { get; private set; } = null!;
 
     // Whether one of its callers lets the page be stored
