@@ -35,31 +35,32 @@
                 Last test <RelativeTime At="check.At" />: @check.Message
             </p>
         }
-        <Form id="proxy-form" OnSubmit="SaveAsync" novalidate>
+        @* A form of its own for each filling: Blazilla refuses another model in the same one *@
+        <Form @key="_fields" @ref="_form" Model="_fields" id="proxy-form" OnSubmit="SaveAsync" novalidate>
         <div class="proxy-form">
             <FormField Label="Type">
                 <Select TValue="ProxyScheme" @bind-Value="_fields.Scheme" Items="Schemes" ItemText="ProxyWords.SchemeOf" />
             </FormField>
-            <FormField Label="Host" Required="true" Error="@ProblemOf("host")">
-                <Input @ref="_hostInput" @bind-Value="_fields.Host" autocomplete="off" />
+            <FormField Label="Host" Required="true" For="() => _fields.Host">
+                <Input @bind-Value="_fields.Host" autocomplete="off" />
             </FormField>
-            <FormField Label="Port" Required="true" Error="@ProblemOf("port")">
-                <Input @ref="_portInput" @bind-Value="_fields.Port" inputmode="numeric" autocomplete="off" />
+            <FormField Label="Port" Required="true" For="() => _fields.Port">
+                <Input @bind-Value="_fields.Port" inputmode="numeric" autocomplete="off" />
             </FormField>
-            <FormField Label="User" Error="@ProblemOf("user")">
-                <Input @ref="_userInput" @bind-Value="_fields.User" autocomplete="off" />
+            <FormField Label="User" For="() => _fields.User">
+                <Input @bind-Value="_fields.User" autocomplete="off" />
             </FormField>
-            <FormField Label="Password" Error="@ProblemOf("password")" Description="@PasswordHint">
-                <Input @ref="_passwordInput" @bind-Value="_fields.Password" Type="InputType.Password" autocomplete="new-password" />
+            <FormField Label="Password" For="() => _fields.Password" Description="@PasswordHint">
+                <Input @bind-Value="_fields.Password" Type="InputType.Password" autocomplete="new-password" />
             </FormField>
-            <FormField Label="Country" Error="@ProblemOf("country")" Description="Two letters, such as AT">
-                <Input @ref="_countryInput" @bind-Value="_fields.Country" autocomplete="off" />
+            <FormField Label="Country" For="() => _fields.Country" Description="Two letters, such as AT">
+                <Input @bind-Value="_fields.Country" autocomplete="off" />
             </FormField>
-            <FormField Label="Name" Error="@ProblemOf("label")" Description="Shown in place of the address">
-                <Input @ref="_labelInput" @bind-Value="_fields.Label" autocomplete="off" />
+            <FormField Label="Name" For="() => _fields.Label" Description="Shown in place of the address">
+                <Input @bind-Value="_fields.Label" autocomplete="off" />
             </FormField>
-            <FormField Label="Note" Error="@ProblemOf("note")">
-                <Textarea @ref="_noteInput" @bind-Value="_fields.Note" Rows="3" />
+            <FormField Label="Note" For="() => _fields.Note">
+                <Textarea @bind-Value="_fields.Note" Rows="3" />
             </FormField>
         </div>
         </Form>
@@ -90,8 +91,6 @@
 
     private readonly CancellationTokenSource _left = new();
 
-    private IReadOnlyDictionary<string, string[]> _problems = new Dictionary<string, string[]>();
-
     private bool _wasOpen;
 
     private bool _wasRemoved;
@@ -101,23 +100,9 @@
     // Focus goes there once the next render shows it
     private bool _focusNotice;
 
-    private bool _focusProblem;
-
     private ElementReference _notice;
 
-    private Input _hostInput = null!;
-
-    private Input _portInput = null!;
-
-    private Input _userInput = null!;
-
-    private Input _passwordInput = null!;
-
-    private Input _countryInput = null!;
-
-    private Input _labelInput = null!;
-
-    private Textarea _noteInput = null!;
+    private Form _form = null!;
 
     private bool _saving;
 
@@ -238,18 +223,10 @@
             var warnedOf = _base;
             if (await FocusNoticeAsync() && warnedOf == _base) _isShown = true;
         }
-
-        if (_focusProblem)
-        {
-            _focusProblem = false;
-            await FocusFirstProblemAsync();
-        }
     }
 
     // Both sides keep their order, so with the browser's answer the notice is on screen and every earlier click is here
     private async Task<bool> FocusNoticeAsync() => await _notice.TryFocusAsync();
-
-    private string? ProblemOf(string field) => _problems.GetValueOrDefault(field)?.FirstOrDefault();
 
     private async Task SaveAsync()
     {
@@ -266,7 +243,6 @@
         var seen = _base;
 
         _saving = true;
-        _problems = new Dictionary<string, string[]>();
         _failure = null;
 
         await TrySaveAsync(sheet, seen);

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Proxies;
+using FluentValidation;
 
 namespace Crawlstone.Proxies.Forms;
 
@@ -83,4 +84,26 @@ internal sealed class ProxyFields
             Label = Label,
             Note = Note
         };
+}
+
+// What needs a second field, such as a password without a user, the Engine says when the sheet saves
+internal sealed class ProxyFieldsValidator : AbstractValidator<ProxyFields>
+{
+    public ProxyFieldsValidator()
+    {
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(fields => Stored(fields).Host).ProxyHost().OverridePropertyName(nameof(ProxyFields.Host));
+        RuleFor(fields => Stored(fields).Port).ProxyPort().OverridePropertyName(nameof(ProxyFields.Port));
+        RuleFor(fields => Stored(fields).User).ProxyCredential("user").OverridePropertyName(nameof(ProxyFields.User));
+        RuleFor(fields => Stored(fields).Password)
+            .ProxyCredential("password")
+            .OverridePropertyName(nameof(ProxyFields.Password));
+        RuleFor(fields => Stored(fields).Label).ProxyName().OverridePropertyName(nameof(ProxyFields.Label));
+        RuleFor(fields => Stored(fields).Country).CountryCode().OverridePropertyName(nameof(ProxyFields.Country));
+        RuleFor(fields => Stored(fields).Note).ProxyNote().OverridePropertyName(nameof(ProxyFields.Note));
+    }
+
+    // As the Engine would store it, so the form takes all the Engine does
+    private static ProxyDetails Stored(ProxyFields fields) => ProxyRules.Normalize(fields.Entered());
 }

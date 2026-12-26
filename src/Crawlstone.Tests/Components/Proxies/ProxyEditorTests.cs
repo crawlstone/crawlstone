@@ -4,9 +4,9 @@ using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Tests.Components.Proxies.Support;
+using Crawlstone.Tests.Testing;
 using Crawlstone.Tests.Testing.Extensions;
 using Crawlstone.Ui.Forms.Selects;
-using Crawlstone.Ui.Forms.TextInputs;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Crawlstone.Tests.Components.Proxies;
@@ -46,6 +46,90 @@ public class ProxyEditorTests : ProxyPageTestBase
         // Assert
         cut.Markup.Should().Contain("The host must be a name or an IP address.");
         cut.Markup.Should().Contain("The port must be between 1 and 65535.");
+    }
+
+    [Fact]
+    public async Task Given_A_Wrong_Host_It_Shows_On_Submit_And_The_Engine_Is_Not_Asked()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await TypeAsync(cut, "Host", "no host");
+        await TypeAsync(cut, "Port", "8080");
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Markup.Should().Contain("The host must be a name or an IP address.");
+        Proxies.Asked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Wrong_Field_Its_Message_Goes_Once_It_Is_Corrected()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await cut.Find("form").SubmitAsync();
+
+        // Act
+        await TypeAsync(cut, "Host", "proxy.example");
+
+        // Assert
+        InvalidFields(cut).Should().Equal("Port");
+    }
+
+    [Fact]
+    public async Task Given_A_Password_Without_A_User_The_Engine_Says_So_At_The_User()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await TypeAsync(cut, "Host", "proxy.example");
+        await TypeAsync(cut, "Port", "8080");
+        await TypeAsync(cut, "Password", "word");
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Markup.Should().Contain("A password needs a user.");
+        InvalidFields(cut).Should().Equal("User");
+    }
+
+    [Fact]
+    public async Task Given_A_Refusal_Of_A_Field_The_Form_Lacks_It_Is_Still_Told()
+    {
+        // Arrange
+        var cut = RenderOf(Proxy(1));
+        var details = new Dictionary<string, string[]>
+        {
+            ["proxies"] = ["There are too many."]
+        };
+        var refusal = new CrawlstoneError(ErrorCode.InvalidRequest, "There are too many.")
+        {
+            Details = details
+        };
+        Proxies.Failure = new CrawlstoneException(refusal);
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        cut.Find("[role=alert]").TextContent.Should().Contain("The proxy wasn't saved. There are too many.");
+    }
+
+    [Fact]
+    public async Task Given_A_Sheet_Opened_Again_No_Old_Message_Is_Left()
+    {
+        // Arrange
+        var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await cut.Find("form").SubmitAsync();
+        cut.Render(editor => editor.Add(sheet => sheet.Open, false));
+
+        // Act
+        cut.Render(editor => editor.Add(sheet => sheet.Open, true).Add(sheet => sheet.Proxy, Proxy(1)));
+
+        // Assert
+        InvalidFields(cut).Should().BeEmpty();
     }
 
     [Fact]
@@ -413,7 +497,7 @@ public class ProxyEditorTests : ProxyPageTestBase
     [Theory]
     [InlineData("8080", "Host")]
     [InlineData("none", "Port")]
-    public async Task Given_A_Refused_Save_The_First_Wrong_Field_Takes_The_Focus(string port, string field)
+    public async Task Given_A_Refused_Submit_The_First_Wrong_Field_Takes_The_Focus(string port, string field)
     {
         // Arrange
         var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
@@ -424,11 +508,8 @@ public class ProxyEditorTests : ProxyPageTestBase
         await cut.Find("form").SubmitAsync();
 
         // Assert
-        var focused = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
-        var expected = cut.FindComponents<Input>().Single(input => input.Find("input").Id == InputOf(cut, field).Id);
-        await cut.InvokeAsync(() => expected.Instance.FocusAsync().AsTask());
-
-        JSInterop.VerifyFocusAsyncInvoke(calledTimes: 2)[1].Arguments[0].Should().Be(focused);
+        await cut.WaitForAssertionAsync(() => JSInterop.VerifyInvoke("focusInvalid"), Timeouts.Render);
+        InvalidFields(cut).First().Should().Be(field);
     }
 
     [Fact]
@@ -490,6 +571,9 @@ public class ProxyEditorTests : ProxyPageTestBase
         // Arrange
         var answer = new TaskCompletionSource();
         var cut = Render<ProxyEditor>(editor => editor.Add(sheet => sheet.Open, true));
+        await TypeAsync(cut, "Host", "proxy.example");
+        await TypeAsync(cut, "Port", "8080");
+        await TypeAsync(cut, "Password", "word");
         Proxies.Held = answer.Task;
         var submitted = cut.Find("form").SubmitAsync();
         cut.Render(editor => editor.Add(sheet => sheet.Open, false));
@@ -520,6 +604,11 @@ public class ProxyEditorTests : ProxyPageTestBase
         // Assert
         tested.Should().Be(1);
     }
+
+    // By their labels, in the order of the form, the first of which takes the focus
+    private static IEnumerable<string> InvalidFields(IRenderedComponent<ProxyEditor> cut) =>
+        cut.FindAll(".form-field:has([aria-invalid=true]) .form-field-label")
+            .Select(label => label.TextContent.Trim().TrimEnd('*').Trim());
 
     private IRenderedComponent<ProxyEditor> RenderOf(ProxyState proxy) =>
         Render<ProxyEditor>(editor => editor

@@ -5,6 +5,7 @@ using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Tests.Security.Secrets.Support;
 using Crawlstone.Tests.Testing.Options;
 using Crawlstone.Ui.Overlays.Toasts;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,7 @@ public abstract class ProxyPageTestBase : ComponentTestBase
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<IOptionsMonitor<ProxiesOptions>>(new FixedOptions<ProxiesOptions>(Settings));
         Services.AddSingleton<ToastService>();
+        Services.AddValidatorsFromAssemblyContaining<Program>(ServiceLifetime.Singleton, includeInternalTypes: true);
         Logs.Register(Services);
         AddAuthorization().SetAuthorized(Member);
     }

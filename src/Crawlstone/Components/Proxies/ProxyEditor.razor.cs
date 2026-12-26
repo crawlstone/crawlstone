@@ -9,22 +9,9 @@ namespace Crawlstone.Components.Proxies;
 
 public partial class ProxyEditor
 {
-    // In the order of the form
-    private IReadOnlyList<(string Field, Func<ValueTask> Focus)> Fields =>
-    [
-        ("host", _hostInput.FocusAsync),
-        ("port", _portInput.FocusAsync),
-        ("user", _userInput.FocusAsync),
-        ("password", _passwordInput.FocusAsync),
-        ("country", _countryInput.FocusAsync),
-        ("label", _labelInput.FocusAsync),
-        ("note", _noteInput.FocusAsync)
-    ];
-
     private void Fill(ProxyEndpoint? proxy)
     {
         _fields = ProxyFields.Of(proxy);
-        _problems = new Dictionary<string, string[]>();
         _failure = null;
         _base = proxy;
         _listed = proxy;
@@ -35,12 +22,6 @@ public partial class ProxyEditor
         _saving = false;
         _saved = false;
         _opened++;
-    }
-
-    private async Task FocusFirstProblemAsync()
-    {
-        var wrong = Fields.FirstOrDefault(field => _problems.ContainsKey(field.Field));
-        if (wrong.Focus is { } focus) await focus();
     }
 
     private async Task TrySaveAsync(int sheet, ProxyEndpoint? seen)
@@ -57,8 +38,8 @@ public partial class ProxyEditor
         catch (CrawlstoneException exception)
             when (IsStill(sheet) && exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
         {
-            _problems = details;
-            _focusProblem = true;
+            // One that names no field of the form is told as any other
+            if (!_form.Show(details)) Tell(sheet, seen, exception.Message);
         }
         catch (CrawlstoneException exception) when (exception.Error.Code is ErrorCode.NotFound)
         {

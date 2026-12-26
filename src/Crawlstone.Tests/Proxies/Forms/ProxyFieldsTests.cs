@@ -13,6 +13,27 @@ public class ProxyFieldsTests : UnitTestBase
         Guid.Empty, "Two", ProxyScheme.Socks5, "two.example", 1080, "bert", "ciphertext", "AT", "Theirs", true,
         DateTimeOffset.UnixEpoch);
 
+    [Theory]
+    [InlineData(" [2001:db8::1] ", null)]
+    [InlineData(" Proxy.Example ", "at")]
+    [InlineData("bücher.example", " at ")]
+    public void Given_What_The_Engine_Normalizes_The_Form_Takes_It(string host, string? country)
+    {
+        // Arrange
+        var fields = new ProxyFields
+        {
+            Host = host,
+            Port = " 8080 ",
+            Country = country
+        };
+
+        // Act
+        var result = new ProxyFieldsValidator().Validate(fields);
+
+        // Assert
+        result.Errors.Should().BeEmpty();
+    }
+
     [Fact]
     public void Given_Untouched_Fields_All_Of_Them_Follow()
     {
