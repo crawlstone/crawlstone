@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;
 

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

@@ -19,10 +19,10 @@ public static partial class WaysOut
         "src/Crawlstone.Engine/Fetch/Gateway/EgressGateway.cs",
 
         // Starts Chrome with the gateway as its only way out
-        "src/Crawlstone.Engine/Fetch/Browsing/ChromeProcess.cs",
+        "src/Crawlstone.Engine/Fetch/Chrome/ChromeProcess.cs",
 
         // Finds the Chromes of an earlier run
-        "src/Crawlstone.Engine/Fetch/Browsing/ProcessIdentity.cs",
+        "src/Crawlstone.Engine/Fetch/Chrome/ProcessIdentity.cs",
 
         // Starts the app itself to read a document, and ends that one in time
         "src/Crawlstone.Engine/Content/Documents/DocumentProcess.cs",

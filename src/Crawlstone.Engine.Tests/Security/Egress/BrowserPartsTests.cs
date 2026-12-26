@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

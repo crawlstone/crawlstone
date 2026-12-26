@@ -1,5 +1,4 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetch.Browsing;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Outbound;
@@ -7,6 +6,7 @@ using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Fetch.Verdicts;
+using Crawlstone.Engine.Fetch.Visits;
 using Crawlstone.Engine.Proxies.Selection;
 
 namespace Crawlstone.Engine.Fetch.Ladder;

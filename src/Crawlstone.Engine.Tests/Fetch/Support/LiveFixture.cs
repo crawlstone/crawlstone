@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Fetch.Addresses;
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Tests.Testing.Site;

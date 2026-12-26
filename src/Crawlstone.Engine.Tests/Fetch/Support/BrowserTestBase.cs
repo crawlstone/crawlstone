@@ -1,8 +1,9 @@
 using System.Text;
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
+using Crawlstone.Engine.Fetch.Visits;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 

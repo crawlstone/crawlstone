@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetch.Browsing;
+using Crawlstone.Engine.Fetch.Chrome;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crawlstone.Engine.Tests.Fetch.Support;
