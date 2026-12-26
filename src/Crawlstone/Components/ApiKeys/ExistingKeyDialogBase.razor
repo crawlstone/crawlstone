@@ -1,16 +1,9 @@
-using Crawlstone.Common.Secrets;
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.ApiKeys;
-using Microsoft.AspNetCore.Components;
+@* A dialog about one key. The page hands it the key as it is now, so what changed elsewhere while it was open is told
+   without touching what was typed. *@
+@using Crawlstone.Engine.Features
+@inherits KeyDialogBase
 
-namespace Crawlstone.Components.ApiKeys;
-
-/// <summary>
-/// A dialog about one key. The page hands it the key as it is now, so what changed elsewhere while it was open is told
-/// without touching what was typed.
-/// </summary>
-public abstract class ExistingKeyDialogBase : KeyDialogBase
-{
+@code {
     [Inject]
     private IServiceProvider Services { get; set; } = null!;
 

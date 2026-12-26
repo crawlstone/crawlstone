@@ -1,24 +1,14 @@
-using Crawlstone.Common.Secrets;
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Callers;
-using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Ui.Forms.TextInputs;
-using Crawlstone.Ui.Overlays.Toasts;
-using Crawlstone.Ui.Primitives;
-using Microsoft.AspNetCore.Components;
+@* What the dialogs of the page share: each is made when it opens, closes itself, and tells the page to remove it once
+   the browser has closed it. A refusal shows in the dialog, beside the field it names, and keeps what was typed.
+   Over a slow line clicks arrive that were meant for what the browser showed before, so nothing closes the dialog
+   while its change runs or before its new key was stored, and nothing changes a second time: see
+   SecretKeeper. *@
+@using Crawlstone.Engine.Features
+@using Crawlstone.Engine.Infrastructure.Callers
+@using Crawlstone.Engine.Infrastructure.Errors
+@implements IDisposable
 
-namespace Crawlstone.Components.ApiKeys;
-
-/// <summary>
-/// What the dialogs of the page share: each is made when it opens, closes itself, and tells the page to remove it once
-/// the browser has closed it. A refusal shows in the dialog, beside the field it names, and keeps what was typed.
-/// Over a slow line clicks arrive that were meant for what the browser showed before, so nothing closes the dialog
-/// while its change runs or before its new key was stored, and nothing changes a second time: see
-/// <see cref="SecretKeeper"/>.
-/// </summary>
-public abstract class KeyDialogBase : ComponentBase, IDisposable
-{
+@code {
     protected const string NewKeyTitle = "Copy your new key";
 
     protected const string NewKeyDescription = "Crawlstone shows this key only once. Store it before you close this.";
