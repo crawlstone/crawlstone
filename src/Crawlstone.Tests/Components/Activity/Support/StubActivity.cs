@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Summary;
 
 namespace Crawlstone.Tests.Components.Activity.Support;
 

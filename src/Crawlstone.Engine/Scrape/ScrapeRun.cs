@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Security.Callers;
 

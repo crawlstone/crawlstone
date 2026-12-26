@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Scrape.Caching;

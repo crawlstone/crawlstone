@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Activity.Queries;
 using Crawlstone.Ui.DataDisplay.Tables;
 
 namespace Crawlstone.Components.Activity;

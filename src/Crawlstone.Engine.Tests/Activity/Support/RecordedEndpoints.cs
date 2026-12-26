@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Authorization;

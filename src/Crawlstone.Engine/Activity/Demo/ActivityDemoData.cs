@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Activity.Queries;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Common.DemoData;

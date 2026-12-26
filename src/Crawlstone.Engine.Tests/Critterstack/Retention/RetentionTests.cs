@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Common.Blobs;

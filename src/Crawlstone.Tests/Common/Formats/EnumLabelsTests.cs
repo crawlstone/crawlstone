@@ -1,5 +1,5 @@
 using Crawlstone.Common.Formats;
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;

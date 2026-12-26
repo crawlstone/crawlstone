@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.Common.Errors.Support;

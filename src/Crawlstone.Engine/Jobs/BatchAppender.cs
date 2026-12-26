@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Critterstack.Persistence;

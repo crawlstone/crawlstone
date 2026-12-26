@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Security.Authentication;

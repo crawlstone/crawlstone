@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Playground.Runs;

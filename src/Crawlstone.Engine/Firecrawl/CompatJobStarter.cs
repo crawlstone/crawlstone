@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Responses;
 using Crawlstone.Engine.Jobs;

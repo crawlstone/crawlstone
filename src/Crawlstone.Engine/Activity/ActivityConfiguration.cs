@@ -1,4 +1,7 @@
 using Crawlstone.Engine.Activity.Demo;
+using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Activity.Queries;
+using Crawlstone.Engine.Activity.Summary;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Settings.Options;

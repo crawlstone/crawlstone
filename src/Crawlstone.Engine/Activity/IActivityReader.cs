@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Activity.Summary;
+
 namespace Crawlstone.Engine.Activity;
 
 /// <summary>
