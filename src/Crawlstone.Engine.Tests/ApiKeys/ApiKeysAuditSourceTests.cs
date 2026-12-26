@@ -1,5 +1,6 @@
 using Crawlstone.Engine.ApiKeys;
-using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
+using Crawlstone.Engine.Audit.Log;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Audit.Entries;
 using JasperFx.Events;
 using Marten;
 

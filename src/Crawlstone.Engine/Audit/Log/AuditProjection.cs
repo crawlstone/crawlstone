@@ -1,9 +1,11 @@
+using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Critterstack.Persistence;
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
 
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Log;
 
 /// <summary>
 /// Writes an <see cref="AuditEntry"/> for every event a source names, in the transaction that appends it.

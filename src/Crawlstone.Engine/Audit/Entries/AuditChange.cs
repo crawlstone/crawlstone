@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Entries;
 
 /// <summary>
 /// A value that changed.

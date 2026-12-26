@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 
 namespace Crawlstone.Components.Audit;
 

@@ -1,9 +1,11 @@
+using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Settings.Events;
 using JasperFx.Events;
 using Marten;
 
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Log;
 
 // Here and not in Settings, which every feature may name and which therefore names none
 public sealed class SettingsAuditSource(IEnumerable<EditableSection> sections) : IAuditSource

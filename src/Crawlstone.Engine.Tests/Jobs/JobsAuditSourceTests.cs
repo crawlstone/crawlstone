@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
+using Crawlstone.Engine.Audit.Log;
 using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Jobs;

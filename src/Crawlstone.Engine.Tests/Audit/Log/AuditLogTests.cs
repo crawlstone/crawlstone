@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
+using Crawlstone.Engine.Audit.Log;
 using Crawlstone.Engine.Settings.Events;
 using Crawlstone.Engine.Settings.Storage;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
@@ -7,7 +9,7 @@ using JasperFx.Events.Projections;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Engine.Tests.Audit;
+namespace Crawlstone.Engine.Tests.Audit.Log;
 
 public class AuditLogTests(SettingsFixture fixture) : SettingsTestBase(fixture)
 {

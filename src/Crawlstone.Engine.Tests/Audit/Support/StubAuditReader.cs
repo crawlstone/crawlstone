@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 
 namespace Crawlstone.Engine.Tests.Audit.Support;
 

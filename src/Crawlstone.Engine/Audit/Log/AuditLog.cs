@@ -1,6 +1,8 @@
+using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 using Marten;
 
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Log;
 
 /// <summary>
 /// Reads the audit log, the newest entry first.

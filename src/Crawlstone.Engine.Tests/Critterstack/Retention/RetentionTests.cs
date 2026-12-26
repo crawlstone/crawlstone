@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.ApiKeys;
-using Crawlstone.Engine.Audit;
+using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Fetch;

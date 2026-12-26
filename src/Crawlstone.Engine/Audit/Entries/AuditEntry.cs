@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Entries;
 
 /// <summary>
 /// One audited event in the audit log.

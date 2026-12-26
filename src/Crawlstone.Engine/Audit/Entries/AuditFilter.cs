@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Entries;
 
 /// <summary>
 /// Which audit entries to list; a property that is <c>null</c> narrows nothing.

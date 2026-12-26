@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Audit.Entries;
+
 namespace Crawlstone.Engine.Audit;
 
 /// <summary>

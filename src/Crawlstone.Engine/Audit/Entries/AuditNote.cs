@@ -1,4 +1,4 @@
-namespace Crawlstone.Engine.Audit;
+namespace Crawlstone.Engine.Audit.Entries;
 
 /// <summary>
 /// What an event means to the audit log.
