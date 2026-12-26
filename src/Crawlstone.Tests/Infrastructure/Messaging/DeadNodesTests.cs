@@ -5,14 +5,14 @@ using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Tests.Critterstack.Nodes.Support;
+using Crawlstone.Tests.Infrastructure.Messaging.Support;
 using Crawlstone.Tests.Testing.Site;
 using Marten;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Tests.Critterstack.Nodes;
+namespace Crawlstone.Tests.Infrastructure.Messaging;
 
 // Two or three of the real app on one database, since only a process of its own can die without a word
 public sealed class DeadNodesTests(PostgresServer server) : UnitTestBase, IAsyncLifetime

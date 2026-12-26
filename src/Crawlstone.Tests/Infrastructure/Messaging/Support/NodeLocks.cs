@@ -1,4 +1,4 @@
-namespace Crawlstone.Tests.Critterstack.Nodes.Support;
+namespace Crawlstone.Tests.Infrastructure.Messaging.Support;
 
 // A node holds its file locked for as long as its process is there, so what can be locked was left behind
 public static class NodeLocks

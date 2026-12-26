@@ -4,7 +4,7 @@ using Crawlstone.Engine.Security.DataProtection;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
-using Crawlstone.Tests.Security.DataProtection.Support;
+using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
