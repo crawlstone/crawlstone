@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Scrape;
 
 internal static class ScrapeTelemetry
 {
-    private const string Name = "Crawlstone.Scraping";
+    private const string Name = "Crawlstone.Scrape";
 
     private static readonly Meter Meter = new(Name);
 

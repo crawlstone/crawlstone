@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Search.Pipeline;
 // Neither a query nor the address of a hit is ever a tag
 internal static class SearchTelemetry
 {
-    private const string Name = "Crawlstone.Searching";
+    private const string Name = "Crawlstone.Search";
 
     private static readonly Meter Meter = new(Name);
 

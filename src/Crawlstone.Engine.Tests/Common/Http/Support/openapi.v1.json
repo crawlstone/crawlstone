@@ -35,7 +35,7 @@
     "/api/v1/search": {
       "post": {
         "tags": [
-          "Searching"
+          "Search"
         ],
         "operationId": "search",
         "requestBody": {
@@ -70,7 +70,7 @@
     "/api/v1/scrape": {
       "post": {
         "tags": [
-          "Scraping"
+          "Scrape"
         ],
         "operationId": "scrape",
         "requestBody": {
@@ -105,7 +105,7 @@
     "/api/v1/map": {
       "post": {
         "tags": [
-          "Mapping"
+          "Map"
         ],
         "operationId": "map",
         "requestBody": {

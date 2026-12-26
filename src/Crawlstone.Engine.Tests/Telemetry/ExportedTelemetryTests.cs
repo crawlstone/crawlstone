@@ -74,7 +74,7 @@ public class ExportedTelemetryTests(TelemetryFixture fixture) : TestBase(fixture
 
         // Assert
         var metrics = string.Join('\n', fixture.Metrics.Series);
-        metrics.Should().Contain("Crawlstone.Scraping/crawlstone.scrapes");
+        metrics.Should().Contain("Crawlstone.Scrape/crawlstone.scrapes");
         metrics.Should().Contain("System.Net.Http/http.client.request.duration");
         metrics.Should().NotContainAny(site.Name, Secret, "Host=", "Username=");
         fixture.Spans.Text.Should().Contain("Crawlstone.Jobs: job.page");

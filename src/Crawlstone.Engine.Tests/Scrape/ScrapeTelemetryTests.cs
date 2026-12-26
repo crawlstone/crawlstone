@@ -6,7 +6,7 @@ using Crawlstone.Engine.Tests.Testing.Site;
 
 namespace Crawlstone.Engine.Tests.Scrape;
 
-public class ScrapingTelemetryTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
+public class ScrapeTelemetryTests(ScrapingFixture fixture) : ScrapingTestBase(fixture)
 {
     [Fact]
     public async Task Given_A_Scrape_Its_Span_Has_The_Outcome_But_Neither_The_Host_Nor_The_Path()
@@ -16,7 +16,7 @@ public class ScrapingTelemetryTests(ScrapingFixture fixture) : ScrapingTestBase(
         var spans = new ConcurrentQueue<System.Diagnostics.Activity>();
         using var listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "Crawlstone.Scraping",
+            ShouldListenTo = source => source.Name == "Crawlstone.Scrape",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = spans.Enqueue
         };

@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Map;
 
 internal static class MapTelemetry
 {
-    private const string Name = "Crawlstone.Mapping";
+    private const string Name = "Crawlstone.Map";
 
     private static readonly Meter Meter = new(Name);
 

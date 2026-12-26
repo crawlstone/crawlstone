@@ -6,7 +6,7 @@ namespace Crawlstone.Playground.Runs;
 // Reads what a run does now off the spans of its trace; a run that joins another's fetch hears nothing
 internal sealed class FetchWatch : IDisposable
 {
-    public const string FetchingSource = "Crawlstone.Fetching";
+    public const string FetchingSource = "Crawlstone.Fetch";
 
     public const string ModelSource = "Crawlstone.Extraction";
 

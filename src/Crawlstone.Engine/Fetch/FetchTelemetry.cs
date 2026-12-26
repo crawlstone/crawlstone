@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Fetch;
 
 internal static class FetchTelemetry
 {
-    private const string Name = "Crawlstone.Fetching";
+    private const string Name = "Crawlstone.Fetch";
 
     private static readonly Meter Meter = new(Name);
 
