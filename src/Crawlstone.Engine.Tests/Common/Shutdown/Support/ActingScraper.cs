@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Scraping;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Features.Jobs.Support;
+using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Common.Shutdown.Support;
 

@@ -1,6 +1,5 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Engine.Features.Jobs.Views;
+using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Jobs.Formats;

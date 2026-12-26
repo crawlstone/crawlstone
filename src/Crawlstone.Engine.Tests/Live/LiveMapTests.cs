@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Mapping;
-using Crawlstone.Engine.Tests.Features.Fetching.Support;
+using Crawlstone.Engine.Mapping;
+using Crawlstone.Engine.Tests.Fetching.Support;
 using Crawlstone.Engine.Tests.Live.Support;
 using Microsoft.Extensions.DependencyInjection;
 

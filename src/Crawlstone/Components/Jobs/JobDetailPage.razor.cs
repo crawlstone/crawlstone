@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Crawlstone.Engine.Features.Jobs.Views;
+using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Jobs.Formats;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;

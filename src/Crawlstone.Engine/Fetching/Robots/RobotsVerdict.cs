@@ -1,0 +1,15 @@
+using Crawlstone.Engine.Common.Errors;
+
+namespace Crawlstone.Engine.Fetching.Robots;
+
+internal sealed record RobotsVerdict(string? Denial, TimeSpan CrawlDelay)
+{
+    public static RobotsVerdict Allowed { get; } = new(null, TimeSpan.Zero);
+
+    public bool IsAllowed => Denial is null;
+
+    public void ThrowIfDenied()
+    {
+        if (Denial is not null) throw new CrawlstoneException(new CrawlstoneError(ErrorCode.RobotsDenied, Denial));
+    }
+}

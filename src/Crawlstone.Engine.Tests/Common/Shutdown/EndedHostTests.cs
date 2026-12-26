@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Tests.Common.Shutdown.Support;
-using Crawlstone.Engine.Tests.Features.Content.Support;
+using Crawlstone.Engine.Tests.Content.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 

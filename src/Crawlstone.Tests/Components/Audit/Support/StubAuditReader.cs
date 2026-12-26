@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Audit;
+using Crawlstone.Engine.Audit;
 
 namespace Crawlstone.Tests.Components.Audit.Support;
 

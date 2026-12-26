@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Features.Fetching.Support;
+using Crawlstone.Engine.Tests.Fetching.Support;
 
 namespace Crawlstone.Engine.Tests.Live.Support;
 

@@ -14,7 +14,7 @@ public class FeatureRegistrationTests : UnitTestBase
 
         // Act
         var dashboardOnly = FeatureLayers.Folders
-            .Where(feature => !Directory.Exists(Path.Combine(engine, "Features", feature)))
+            .Where(feature => !Directory.Exists(Path.Combine(engine, feature)))
             .ToList();
 
         var missing = dashboardOnly

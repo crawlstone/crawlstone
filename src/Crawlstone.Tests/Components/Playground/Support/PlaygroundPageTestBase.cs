@@ -1,7 +1,7 @@
 using Crawlstone.Components.Playground;
-using Crawlstone.Engine.Features.Extraction;
-using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Searching;
 using Crawlstone.Playground;
 using Crawlstone.Ui.Overlays.Toasts;
 using FluentValidation;

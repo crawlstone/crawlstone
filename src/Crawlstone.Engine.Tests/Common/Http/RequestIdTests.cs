@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Features.Status;
+using Crawlstone.Engine.Status;
 
 namespace Crawlstone.Engine.Tests.Common.Http;
 

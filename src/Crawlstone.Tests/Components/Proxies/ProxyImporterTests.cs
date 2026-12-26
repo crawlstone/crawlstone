@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Crawlstone.Components.Proxies;
-using Crawlstone.Engine.Features.Proxies.Importing;
+using Crawlstone.Engine.Proxies.Importing;
 using Crawlstone.Tests.Components.Proxies.Support;
 using Microsoft.JSInterop;
 

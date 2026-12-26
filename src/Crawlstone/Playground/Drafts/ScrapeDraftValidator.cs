@@ -1,5 +1,4 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Fetching;
+using Crawlstone.Engine.Fetching;
 using FluentValidation;
 
 namespace Crawlstone.Playground.Drafts;

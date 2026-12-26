@@ -38,14 +38,14 @@ dotnet format Crawlstone.slnx --verify-no-changes
 ```
 
 All three pass before a commit. While you work, run one class after a build, with `-method` for one test:
-`src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Features.Status.*'`.
+`src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Status.*'`.
 
 ## Where things go
 
 ```
 src/Crawlstone.Engine/         the backend, a library
-  Features/<Feature>/          a vertical slice: endpoints, messages, events, documents
-  Infrastructure/              what features share
+  <Feature>/                   a vertical slice: endpoints, messages, events, documents
+  Common/, Security/, ...      what features share, with Critterstack/ and Telemetry/
 src/Crawlstone/                the one host: the Engine plus the dashboard
   Components/<Slice>/          a slice's pages and components, flat
   Components/Layout/           the shell; Pages/ documents and not-found, Shared/ what pages share
@@ -60,7 +60,7 @@ tools/qa/                      scripts that check the running app in a browser; 
 - **The dashboard's folders:** a slice's root holds only its `<Slice>Configuration.cs`; the rest goes into folders by
   kind (`Options`, `ValueObjects`, `Formats`). No folder name ends in "-ing" or abbreviates ("Auth").
 - **A new feature** of the Engine has a `<Feature>Registration.cs` with an `Add<Feature>()` that registers its own
-  Marten types and Wolverine rules, and a line in the Engine's `FeatureRegistration.cs`. Copy `Features/Status`.
+  Marten types and Wolverine rules, and a line in the Engine's `FeatureRegistration.cs`. Copy `Status`.
 - **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
   the sidebar shows it.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to
@@ -130,10 +130,10 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 | You change | Read |
 |---|---|
 | host, Marten, indexes, audit, shutdown | `CLAUDE.md` in `src/Crawlstone.Engine/Common/Http`, `Common/Settings`, `Common/Shutdown` and `Critterstack` |
-| fetching, Chrome, actions | `src/Crawlstone.Engine/Features/Fetching/CLAUDE.md` |
-| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone.Engine/Features/Proxies/CLAUDE.md` |
-| markdown, main content, PDF, Word | `src/Crawlstone.Engine/Features/Content/CLAUDE.md` |
-| jobs, crawls, webhooks | `src/Crawlstone.Engine/Features/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
+| fetching, Chrome, actions | `src/Crawlstone.Engine/Fetching/CLAUDE.md` |
+| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone.Engine/Proxies/CLAUDE.md` |
+| markdown, main content, PDF, Word | `src/Crawlstone.Engine/Content/CLAUDE.md` |
+| jobs, crawls, webhooks | `src/Crawlstone.Engine/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
 | `/v2`, search, the language model, settings | `CLAUDE.md` in `Compat`, `Searching`, `Extraction`, `Settings` |
 | pages, components | `src/Crawlstone/Components/CLAUDE.md`, `src/Crawlstone.Ui/CLAUDE.md` |
 

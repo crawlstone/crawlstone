@@ -1,9 +1,8 @@
 using System.Globalization;
 using Crawlstone.Common.Formats;
+using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Activity;
-using Crawlstone.Engine.Features.Extraction;
+using Crawlstone.Engine.Extraction;
 
 namespace Crawlstone.Activity.Formats;
 

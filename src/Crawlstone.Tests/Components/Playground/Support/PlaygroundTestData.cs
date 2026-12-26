@@ -1,8 +1,8 @@
 using Bogus;
-using Crawlstone.Engine.Features.Content;
-using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Searching;
 
 namespace Crawlstone.Tests.Components.Playground.Support;
 

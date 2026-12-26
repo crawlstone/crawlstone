@@ -1,5 +1,5 @@
 using Crawlstone.Components.Audit;
-using Crawlstone.Engine.Features.Audit;
+using Crawlstone.Engine.Audit;
 using Crawlstone.Tests.Components.Audit.Support;
 using Crawlstone.Tests.Testing.Components;
 using Crawlstone.Tests.Testing.Extensions;

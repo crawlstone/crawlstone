@@ -1,0 +1,80 @@
+using Crawlstone.Engine.Common.Shutdown;
+using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetching.Addresses;
+using Crawlstone.Engine.Fetching.Browsing;
+using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Telemetry;
+using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Testing.Site;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
+
+namespace Crawlstone.Engine.Tests.Proxies.Support;
+
+// Two instances on one database that may use the proxies of the tests; the first one records everything it logs
+public sealed class ProxiesFixture(PostgresServer server) : FixtureBase(server)
+{
+    public FullLog Logs { get; } = new();
+
+    // Answers the tests of proxies
+    public SiteHost TestPage { get; private set; } = null!;
+
+    public IAlbaHost Other { get; private set; } = null!;
+
+    public override async ValueTask InitializeAsync()
+    {
+        await base.InitializeAsync();
+        Other = await StartOtherAsync();
+    }
+
+    protected override void Configure(IWebHostBuilder builder)
+    {
+        TestPage = Site.NewHost().Answer("/ip", SiteAnswers.Text("203.0.113.7"));
+        Allow(builder);
+        builder.ConfigureServices(Logs.Register);
+        builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
+    }
+
+    private void Allow(IWebHostBuilder builder)
+    {
+        builder.UseSetting(KeyOf(nameof(ProxiesOptions.TestUrl)), "");
+        builder.UseSetting(KeyOf($"{nameof(ProxiesOptions.AllowedPrivateHosts)}:0"), "127.0.0.1");
+    }
+
+    private async Task<IAlbaHost> StartOtherAsync()
+    {
+        var connectionString = Host.Services
+            .GetRequiredService<IConfiguration>()
+            .GetValue<string>(PersistenceConfiguration.ConnectionStringKey);
+
+        return await TestHost.StartAsync(builder =>
+        {
+            builder.UseSetting(PersistenceConfiguration.ConnectionStringKey, connectionString);
+            builder.UseSetting(ShutdownOptions.GracePeriodKey, "00:00:02");
+            builder.UseSetting("Logging:LogLevel:Default", "Warning");
+            builder.UseSetting(TelemetryConfiguration.OtlpEndpointVariable, "");
+            builder.UseSetting(EgressOptions.EnvironmentVariable, "");
+            builder.UseSetting(ChromeOptions.EnvironmentVariable, "");
+            Allow(builder);
+
+            builder.ConfigureServices(services =>
+            {
+                services.RunWolverineInSoloMode();
+                services.AddSingleton<TimeProvider>(Clock);
+                services.AddSingleton<IHostResolver>(Site.Resolver);
+                services.Configure<FetchingOptions>(options => options.AllowedPrivateHosts = [.. SiteHosts.All]);
+            });
+        });
+    }
+
+    private static string KeyOf(string setting) => $"Proxies:{setting}";
+
+    public override async ValueTask DisposeAsync()
+    {
+        await Other.DisposeAsync();
+        await base.DisposeAsync();
+    }
+}

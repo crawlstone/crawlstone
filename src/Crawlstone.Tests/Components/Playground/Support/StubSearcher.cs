@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Searching;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Components.Playground.Support;

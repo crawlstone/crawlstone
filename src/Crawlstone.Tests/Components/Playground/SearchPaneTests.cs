@@ -1,6 +1,6 @@
 using Bunit.TestDoubles;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Searching;
 using Crawlstone.Tests.Components.Playground.Support;
 using Microsoft.Extensions.DependencyInjection;
 

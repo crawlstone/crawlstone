@@ -1,5 +1,4 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Proxies;
 
 namespace Crawlstone.Proxies.ValueObjects;
 

@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Features.Extraction;
-using Crawlstone.Engine.Tests.Features.Jobs.Support;
+using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Common.Settings;
 

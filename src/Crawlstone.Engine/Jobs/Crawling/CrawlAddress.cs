@@ -1,0 +1,10 @@
+using Crawlstone.Engine.Common.Urls;
+
+namespace Crawlstone.Engine.Jobs.Crawling;
+
+// What makes two addresses of a crawl the same page
+internal static class CrawlAddress
+{
+    public static string KeyOf(Uri url, CrawlRequest request) =>
+        PageKey.Of(PageAddress.Of(url), request.IgnoreQueryParameters);
+}

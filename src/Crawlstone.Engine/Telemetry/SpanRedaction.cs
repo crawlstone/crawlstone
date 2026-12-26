@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Telemetry;
 /// <summary>
 /// Takes out of every span what tells which site, address or account it was about.
 /// </summary>
-public sealed class SpanRedaction : BaseProcessor<Activity>
+public sealed class SpanRedaction : BaseProcessor<System.Diagnostics.Activity>
 {
     private const string ExceptionEvent = "exception";
 
@@ -16,7 +16,7 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
 
     // .NET has no other way to take an event back
     private static readonly FieldInfo? Events =
-        typeof(Activity).GetField("_events", BindingFlags.Instance | BindingFlags.NonPublic);
+        typeof(System.Diagnostics.Activity).GetField("_events", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly string[] Private =
     [
@@ -35,7 +35,7 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
     ];
 
     // Runs before the exporters' processors; setting a tag to null removes it
-    public override void OnEnd(Activity data)
+    public override void OnEnd(System.Diagnostics.Activity data)
     {
         foreach (var name in Private)
         {
@@ -48,7 +48,7 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
     }
 
     // Their messages quote hosts and the values Postgres refuses. An event can't be changed, only replaced
-    private static void HideExceptions(Activity data)
+    private static void HideExceptions(System.Diagnostics.Activity data)
     {
         var types = data.Events
             .Where(happened => happened.Name == ExceptionEvent)
@@ -65,7 +65,7 @@ public sealed class SpanRedaction : BaseProcessor<Activity>
         }
     }
 
-    private static void Clear(Activity data)
+    private static void Clear(System.Diagnostics.Activity data)
     {
         // Without the field no exporter gets the span
         if (Events is null) data.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;

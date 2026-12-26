@@ -1,0 +1,106 @@
+using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scraping.Requests;
+
+namespace Crawlstone.Engine.Compat.Requests;
+
+// From Firecrawl's options to those of the scraper, whose defaults hold for what was not sent
+internal sealed class CompatOptionsMapper(CompatProxies proxies)
+{
+    public async Task<MappedOptions> MapAsync(
+        CompatScrapeOptions sent, Uri site, CancellationToken cancellationToken)
+    {
+        var formats = NamedOption.ListOf("formats", sent.Formats);
+        var actions = NamedOption.ListOf("actions", sent.Actions);
+        var parsers = NamedOption.ListOf("parsers", sent.Parsers);
+        var asked = CompatProxies.AskedFor(sent);
+
+        var options = new ScrapeOptions
+        {
+            Formats = CompatFormats.Of(formats),
+            Content = ContentOf(sent),
+            Browser = BrowserOf(sent, CompatActions.Of(actions)),
+            Request = RequestOf(sent, asked),
+            Cache = CacheOf(sent),
+            Documents = CompatParsers.Of(sent.Parsers is null ? null : parsers)
+        };
+
+        // Before any proxy is picked, so a request that is refused costs none
+        ScrapeRequestRules.Check(options.For(site));
+        var proxy = await proxies.ChooseAsync(sent, site, cancellationToken);
+        var chosen = options with
+        {
+            Request = options.Request with { Proxy = proxy }
+        };
+
+        var warnings = UnsupportedOptions
+            .WarningsOf(sent.Others)
+            .Concat(RetentionWarningsOf(sent))
+            .Concat(CompatProxies.WarningsOf(sent, proxy))
+            .Concat(formats.Concat(actions).Concat(parsers).SelectMany(option => option.Warnings))
+            .Distinct()
+            .ToList();
+
+        return new MappedOptions(chosen, warnings);
+    }
+
+    private static IEnumerable<string> RetentionWarningsOf(CompatScrapeOptions sent) =>
+        sent.ZeroDataRetention is true
+            ? ["`zeroDataRetention` keeps the page out of the cache, but the request log keeps the URL."]
+            : [];
+
+    private static ContentOptions ContentOf(CompatScrapeOptions sent)
+    {
+        var defaults = new ContentOptions();
+
+        return new ContentOptions
+        {
+            MainOnly = sent.OnlyMainContent ?? defaults.MainOnly,
+            Include = sent.IncludeTags ?? defaults.Include,
+            Exclude = sent.ExcludeTags ?? defaults.Exclude,
+            RemoveBase64Images = sent.RemoveBase64Images ?? defaults.RemoveBase64Images
+        };
+    }
+
+    private static BrowserOptions BrowserOf(CompatScrapeOptions sent, IReadOnlyList<PageAction> actions)
+    {
+        var defaults = new BrowserOptions();
+        var options = new BrowserOptions
+        {
+            Mobile = sent.Mobile ?? defaults.Mobile,
+            BlockAds = sent.BlockAds ?? defaults.BlockAds,
+            Actions = actions
+        };
+
+        return CompatWaits.Apply(options, sent.WaitFor);
+    }
+
+    private static RequestOptions RequestOf(CompatScrapeOptions sent, ProxyUse proxy)
+    {
+        var defaults = new RequestOptions();
+
+        return new RequestOptions
+        {
+            Headers = sent.Headers ?? defaults.Headers,
+            TimeoutMs = sent.Timeout ?? defaults.TimeoutMs,
+            SkipTlsVerification = sent.SkipTlsVerification ?? defaults.SkipTlsVerification,
+            Proxy = proxy,
+            Country = sent.Location?.Country,
+            Languages = sent.Location?.Languages ?? defaults.Languages
+        };
+    }
+
+    private static CacheOptions CacheOf(CompatScrapeOptions sent)
+    {
+        var defaults = new CacheOptions();
+
+        return new CacheOptions
+        {
+            MaxAgeMs = sent.MaxAge,
+            MinAgeMs = sent.MinAge,
+            // A wish for privacy is never dropped in silence: nothing is cached
+            Store = sent.ZeroDataRetention is not true && (sent.StoreInCache ?? defaults.Store)
+        };
+    }
+}

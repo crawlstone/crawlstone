@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Common.Http;
 // What Wolverine tells the API explorer, made fit for a reader
 internal static class OpenApiOperations
 {
-    private const string FeaturesPrefix = "Crawlstone.Engine.Features.";
+    private const string EnginePrefix = "Crawlstone.Engine.";
 
     private const string ProblemType = "application/problem+json";
 
@@ -25,13 +25,13 @@ internal static class OpenApiOperations
         return Task.CompletedTask;
     }
 
-    // `Crawlstone.Engine.Features.Scraping.PostScrapeEndpoint` becomes `Scraping`
+    // `Crawlstone.Engine.Scraping.PostScrapeEndpoint` becomes `Scraping`
     private static void DescribeFeature(OpenApiOperation operation, OpenApiOperationTransformerContext context)
     {
         var tag = operation.Tags?.FirstOrDefault()?.Name;
-        if (tag?.StartsWith(FeaturesPrefix, StringComparison.Ordinal) is not true) return;
+        if (tag?.StartsWith(EnginePrefix, StringComparison.Ordinal) is not true) return;
 
-        var feature = tag[FeaturesPrefix.Length..].Split('.')[0];
+        var feature = tag[EnginePrefix.Length..].Split('.')[0];
         operation.Tags = new HashSet<OpenApiTagReference>
         {
             new(feature, context.Document)

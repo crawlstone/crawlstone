@@ -1,9 +1,9 @@
 using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Fetching.Addresses;
-using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetching.Addresses;
+using Crawlstone.Engine.Fetching.Browsing;
+using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;

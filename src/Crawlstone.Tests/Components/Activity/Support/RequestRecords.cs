@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Components.Activity.Support;

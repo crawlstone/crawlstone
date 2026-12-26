@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using Crawlstone.Engine.Features.ApiKeys;
+using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
-using Crawlstone.Engine.Tests.Features.Searching.Support;
+using Crawlstone.Engine.Tests.ApiKeys.Support;
+using Crawlstone.Engine.Tests.Searching.Support;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;

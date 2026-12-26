@@ -17,4 +17,4 @@ Read the `CLAUDE.md` beside the feature's code too.
 - A type a test appends as an event is no document any more for that host.
 - `TrustedCertificate` needs libc's `setenv`: OpenSSL doesn't see `Environment.SetEnvironmentVariable`.
 - `FixtureBase` empties `Proxies:TestUrl`. With a test page, a made-up proxy fails its first test and rests.
-- In `Features.Activity` write `System.Diagnostics.Activity` in full.
+- In `Activity` write `System.Diagnostics.Activity` in full.

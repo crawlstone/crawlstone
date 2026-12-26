@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Extraction;
+using Crawlstone.Engine.Extraction;
 
 namespace Crawlstone.Tests.Components.Playground.Support;
 

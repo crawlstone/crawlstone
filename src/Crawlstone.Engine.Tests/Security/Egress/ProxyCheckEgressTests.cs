@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Proxies.Checking;
-using Crawlstone.Engine.Tests.Features.Proxies.Support;
+using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Tests.Proxies.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Security;
 using Crawlstone.Engine.Tests.Testing.Site;

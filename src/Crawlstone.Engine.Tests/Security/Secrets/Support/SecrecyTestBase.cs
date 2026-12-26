@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Crawlstone.Engine.Features.Activity;
-using Crawlstone.Engine.Features.ApiKeys;
+using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Features.Activity.Support;
-using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
+using Crawlstone.Engine.Tests.Activity.Support;
+using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

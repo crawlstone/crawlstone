@@ -5,13 +5,13 @@ using OpenTelemetry;
 
 namespace Crawlstone.Engine.Tests.Telemetry.Support;
 
-public sealed class ExportedSpans : BaseProcessor<Activity>
+public sealed class ExportedSpans : BaseProcessor<System.Diagnostics.Activity>
 {
-    private readonly ConcurrentQueue<Activity> _spans = new();
+    private readonly ConcurrentQueue<System.Diagnostics.Activity> _spans = new();
 
-    public IReadOnlyList<Activity> All => [.. _spans];
+    public IReadOnlyList<System.Diagnostics.Activity> All => [.. _spans];
 
     public string Text => string.Join('\n', _spans.Select(span => $"{span.Source.Name}: {SpanText.Of(span)}"));
 
-    public override void OnEnd(Activity data) => _spans.Enqueue(data);
+    public override void OnEnd(System.Diagnostics.Activity data) => _spans.Enqueue(data);
 }

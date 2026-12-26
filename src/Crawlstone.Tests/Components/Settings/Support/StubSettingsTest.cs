@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Settings;
+using Crawlstone.Engine.Settings;
 
 namespace Crawlstone.Tests.Components.Settings.Support;
 

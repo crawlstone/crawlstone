@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Common.Shutdown;
-using Crawlstone.Engine.Features;
 using FluentValidation;
 
 namespace Crawlstone.Engine;

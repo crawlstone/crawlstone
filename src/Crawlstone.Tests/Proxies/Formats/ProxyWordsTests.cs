@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Proxies;
-using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Proxies.Formats;
 using Crawlstone.Proxies.ValueObjects;
 using Crawlstone.Tests.Components.Proxies.Support;

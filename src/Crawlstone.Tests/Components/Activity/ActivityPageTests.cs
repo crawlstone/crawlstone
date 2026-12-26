@@ -1,6 +1,6 @@
 using Crawlstone.Components.Activity;
+using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Tests.Components.Activity.Support;
 
 namespace Crawlstone.Tests.Components.Activity;

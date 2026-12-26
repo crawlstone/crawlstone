@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Features.Activity;
+using Crawlstone.Engine.Activity;
 using Crawlstone.Ui.DataDisplay.Tables;
 
 namespace Crawlstone.Components.Activity;

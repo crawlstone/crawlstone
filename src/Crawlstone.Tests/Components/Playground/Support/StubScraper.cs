@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Scraping;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Components.Playground.Support;

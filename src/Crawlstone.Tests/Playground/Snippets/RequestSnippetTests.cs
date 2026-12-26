@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Features.Searching;
+using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Searching;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Playground.Snippets;
 using Crawlstone.Tests.Components.Playground.Support;

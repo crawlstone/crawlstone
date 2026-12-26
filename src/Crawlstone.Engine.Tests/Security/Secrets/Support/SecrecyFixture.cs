@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Fetching.Browsing;
-using Crawlstone.Engine.Features.Proxies;
+using Crawlstone.Engine.Fetching.Browsing;
+using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

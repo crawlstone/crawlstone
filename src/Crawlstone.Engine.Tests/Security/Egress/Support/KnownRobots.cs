@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Features.Fetching.Http;
-using Crawlstone.Engine.Features.Fetching.Robots;
+using Crawlstone.Engine.Fetching.Http;
+using Crawlstone.Engine.Fetching.Robots;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Scraping;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Telemetry.Support;
@@ -26,7 +26,7 @@ public class ExportedTelemetryTests(TelemetryFixture fixture) : TestBase(fixture
     {
         // Arrange
         var site = NewSite();
-        using var root = new Activity("test") { ActivityTraceFlags = ActivityTraceFlags.Recorded };
+        using var root = new System.Diagnostics.Activity("test") { ActivityTraceFlags = ActivityTraceFlags.Recorded };
         root.Start();
 
         // Act

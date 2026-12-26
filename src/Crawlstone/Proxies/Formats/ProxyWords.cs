@@ -1,6 +1,5 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Proxies;
-using Crawlstone.Engine.Features.Proxies.Health;
+using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Proxies.ValueObjects;
 using Crawlstone.Ui.Primitives;
 

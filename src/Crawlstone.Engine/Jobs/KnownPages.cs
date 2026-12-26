@@ -1,0 +1,31 @@
+using Crawlstone.Engine.Jobs.Requests;
+using Marten;
+
+namespace Crawlstone.Engine.Jobs;
+
+// The pages a batch has already
+internal sealed class KnownPages(IQuerySession session, Guid jobId)
+{
+    private const int KeysAtOnce = 1_000;
+
+    // The keys of those among these addresses
+    public async Task<HashSet<string>> FindAsync(
+        IReadOnlyList<JobAddress> pages, CancellationToken cancellationToken)
+    {
+        var known = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var part in pages.Chunk(KeysAtOnce))
+        {
+            string[] keys = [.. part.Select(page => page.Key)];
+            var found = await session
+                .Query<JobPage>()
+                .Where(page => page.JobId == jobId && page.UrlKey.IsOneOf(keys))
+                .Select(page => page.UrlKey)
+                .ToListAsync(cancellationToken);
+
+            known.UnionWith(found);
+        }
+
+        return known;
+    }
+}

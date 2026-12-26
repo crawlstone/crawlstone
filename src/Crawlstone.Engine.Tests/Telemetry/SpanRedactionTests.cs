@@ -13,7 +13,7 @@ public class SpanRedactionTests : UnitTestBase
     public void Given_A_Tag_That_Names_A_Site_Or_An_Account_It_Is_Gone(string name)
     {
         // Arrange
-        using var span = new Activity("GET");
+        using var span = new System.Diagnostics.Activity("GET");
         span.SetTag(name, "https://intranet.example/private");
         span.SetTag("http.request.method", "GET");
 
@@ -29,7 +29,7 @@ public class SpanRedactionTests : UnitTestBase
     public void Given_An_Exception_Only_Its_Type_Stays()
     {
         // Arrange
-        using var span = new Activity("crawlstone");
+        using var span = new System.Diagnostics.Activity("crawlstone");
         var written = new ActivityTagsCollection
         {
             ["exception.type"] = "PostgresException",
@@ -49,7 +49,7 @@ public class SpanRedactionTests : UnitTestBase
     public void Given_A_Failure_It_Stays_One_Without_Its_Text()
     {
         // Arrange
-        using var span = new Activity("GET");
+        using var span = new System.Diagnostics.Activity("GET");
         span.SetStatus(ActivityStatusCode.Error, "intranet.example refused the connection");
 
         // Act
