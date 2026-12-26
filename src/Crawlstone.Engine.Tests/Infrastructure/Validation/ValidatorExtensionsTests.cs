@@ -17,11 +17,10 @@ public class ValidatorExtensionsTests
         var request = new Request(new Browser(""), ["a", "b", ""], new Webhook(""));
 
         // Act
-        var exception = Record.Exception(() => validator.ValidateOrRefuse(request));
+        var refusal = Assert.Throws<CrawlstoneException>(() => validator.ValidateOrRefuse(request));
 
         // Assert
-        var error = exception.Should().BeOfType<CrawlstoneException>().Which.Error;
-        error.Details!.Keys.Should().Equal("browser.waitForSelector", "includePaths[2]", "webhook.url");
+        refusal.Error.Details!.Keys.Should().Equal("browser.waitForSelector", "includePaths[2]", "webhook.url");
     }
 
     private sealed record Request(Browser Browser, string[] IncludePaths, Webhook Webhook);

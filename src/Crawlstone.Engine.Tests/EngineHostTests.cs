@@ -47,7 +47,10 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
         // Act & Assert
         validators.Should().NotBeEmpty();
         foreach (var (service, type) in validators)
-            Host.Services.GetServices(service).Should().ContainSingle(type.Name).Which.Should().BeOfType(type);
+        {
+            var resolved = Host.Services.GetServices(service).Select(validator => validator!.GetType());
+            resolved.Should().Equal(type);
+        }
     }
 
     [Fact]
