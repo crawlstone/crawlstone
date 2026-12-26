@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Infrastructure.Errors;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
 
@@ -11,50 +12,34 @@ public static class ApiKeyRules
 
     public static readonly TimeSpan MaxGrace = TimeSpan.FromDays(30);
 
-    public static void Check(IssueApiKey request, DateTimeOffset now) =>
-        Refuse(
-            ("name", NameProblemOf(request.Name)),
-            ("requestsPerMinute", LimitProblemOf(request.RequestsPerMinute)),
-            ("expiresAt", request.ExpiresAt <= now ? "The end must be in the future." : null)
-        );
+    public static IRuleBuilderOptions<T, string?> KeyName<T>(this IRuleBuilder<T, string?> rule) =>
+        rule
+            .NotEmpty()
+            .WithMessage("The key needs a name.")
+            .MaximumLength(MaxNameLength)
+            .WithMessage("The name can have up to {MaxLength} characters.");
 
-    public static void CheckName(string name) => Refuse(("name", NameProblemOf(name)));
-
-    public static void CheckLimit(int? limit) => Refuse(("requestsPerMinute", LimitProblemOf(limit)));
-
-    public static void CheckGrace(TimeSpan grace) =>
-        Refuse(("grace", IsGrace(grace) ? null : $"The old key can stay valid for up to {MaxGrace.Days} days."));
-
-    public static CrawlstoneException NameTaken() => Refusal([("name", "Another key has this name already.")]);
-
-    private static void Refuse(params (string Field, string? Problem)[] checks)
+    public static void CheckGrace(TimeSpan grace)
     {
-        var broken = checks
-            .Where(check => check.Problem is not null)
-            .Select(check => (check.Field, check.Problem!))
-            .ToList();
-
-        if (broken.Count > 0) throw Refusal(broken);
+        if (!IsGrace(grace)) throw Refusal("grace", $"The old key can stay valid for up to {MaxGrace.Days} days.");
     }
 
-    private static CrawlstoneException Refusal(IReadOnlyList<(string Field, string Problem)> broken) =>
-        new(new CrawlstoneError(ErrorCode.InvalidRequest, broken[0].Problem)
-        {
-            Details = broken.ToDictionary(rule => rule.Field, rule => new[] { rule.Problem })
-        });
+    public static CrawlstoneException NameTaken() => Refusal("name", "Another key has this name already.");
 
-    private static string? NameProblemOf(string name) =>
-        name.Length switch
+    private static CrawlstoneException Refusal(string field, string problem)
+    {
+        var details = new Dictionary<string, string[]>
         {
-            0 => "The key needs a name.",
-            > MaxNameLength => $"The name can have up to {MaxNameLength} characters.",
-            _ => null
+            [field] = [problem]
         };
 
-    private static string? LimitProblemOf(int? limit) =>
-        limit is < 1 or > MaxRequestsPerMinute
-            ? $"The limit must be between 1 and {MaxRequestsPerMinute} requests per minute."
-            : null;
+        var refusal = new CrawlstoneError(ErrorCode.InvalidRequest, problem)
+        {
+            Details = details
+        };
+
+        return new CrawlstoneException(refusal);
+    }
 
     private static bool IsGrace(TimeSpan grace) => grace >= TimeSpan.Zero && grace <= MaxGrace;
 }

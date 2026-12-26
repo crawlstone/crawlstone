@@ -2,6 +2,7 @@ using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Validation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.ApiKeys;
@@ -34,7 +35,7 @@ public sealed class ApiKeyAdministration(
         IssueApiKey request, Caller by, DateTimeOffset? backdatedTo, CancellationToken cancellationToken)
     {
         var name = request.Name.Trim();
-        ApiKeyRules.Check(request with { Name = name }, backdatedTo ?? time.GetUtcNow());
+        Check(request with { Name = name }, backdatedTo ?? time.GetUtcNow());
 
         var id = ids.New();
         await using var session = storage.OpenChange(by.Name);
@@ -63,7 +64,7 @@ public sealed class ApiKeyAdministration(
     public async Task RenameAsync(ApiKey seen, string name, Caller by, CancellationToken cancellationToken)
     {
         var newName = name.Trim();
-        ApiKeyRules.CheckName(newName);
+        Check(new IssueApiKey(newName), time.GetUtcNow());
 
         await using var session = storage.OpenChange(by.Name);
         var stream = await storage.LockAsync(session, seen.Id, cancellationToken);
@@ -80,7 +81,7 @@ public sealed class ApiKeyAdministration(
     /// <summary>Requests per minute, or null for the setting's.</summary>
     public async Task ChangeLimitAsync(ApiKey seen, int? limit, Caller by, CancellationToken cancellationToken)
     {
-        ApiKeyRules.CheckLimit(limit);
+        Check(new IssueApiKey(seen.Name, limit), time.GetUtcNow());
 
         await using var session = storage.OpenChange(by.Name);
         var stream = await storage.LockAsync(session, seen.Id, cancellationToken);
@@ -95,6 +96,10 @@ public sealed class ApiKeyAdministration(
         stream.AppendOne(new ApiKeyLimitChanged(key.RequestsPerMinute, limit));
         await SaveAndTellAsync(session, cancellationToken);
     }
+
+    // A changed field has the rules it had when the key was issued
+    private static void Check(IssueApiKey request, DateTimeOffset now) =>
+        new IssueApiKeyValidator(now).ValidateOrRefuse(request);
 
     /// <summary>
     /// Gives the key a new secret while the old one works for `grace` more. One that an earlier rotation left working
