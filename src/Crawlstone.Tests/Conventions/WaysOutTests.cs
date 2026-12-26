@@ -24,7 +24,7 @@ public class WaysOutTests : UnitTestBase
         var files = SourceFiles.ProductionAndMarkup;
 
         // Assert
-        files.Should().Contain("src/Crawlstone/Features/_Imports.razor");
+        files.Should().Contain("src/Crawlstone/Components/_Imports.razor");
         files.Should().Contain("src/Crawlstone/Program.cs");
     }
 
@@ -34,7 +34,7 @@ public class WaysOutTests : UnitTestBase
     public void Given_A_Way_Out_In_A_Component_It_Is_Reported(string line)
     {
         // Act
-        var violations = WaysOut.Violations("src/Crawlstone/Features/Sample.razor", [line]);
+        var violations = WaysOut.Violations("src/Crawlstone/Components/Sample.razor", [line]);
 
         // Assert
         violations.Should().ContainSingle();
@@ -77,7 +77,7 @@ public class WaysOutTests : UnitTestBase
     public void Given_A_Way_Out_It_Is_Reported(string line)
     {
         // Act
-        var violations = WaysOut.Violations("src/Crawlstone/Features/Sample.cs", line.Split('\n'));
+        var violations = WaysOut.Violations("src/Crawlstone/Sample.cs", line.Split('\n'));
 
         // Assert
         violations.Should().ContainSingle();
@@ -94,7 +94,7 @@ public class WaysOutTests : UnitTestBase
     public void Given_None_Nothing_Is_Reported(string line)
     {
         // Act
-        var violations = WaysOut.Violations("src/Crawlstone/Features/Sample.cs", line.Split('\n'));
+        var violations = WaysOut.Violations("src/Crawlstone/Sample.cs", line.Split('\n'));
 
         // Assert
         violations.Should().BeEmpty();

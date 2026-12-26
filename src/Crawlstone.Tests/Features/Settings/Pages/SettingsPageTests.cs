@@ -1,6 +1,6 @@
+using Crawlstone.Components.Settings;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Live;
-using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Tests.Features.Settings.Support;
 using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.Extensions.DependencyInjection;

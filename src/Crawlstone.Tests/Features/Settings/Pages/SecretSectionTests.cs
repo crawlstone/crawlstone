@@ -1,7 +1,7 @@
+using Crawlstone.Components.Settings;
 using Crawlstone.Components.Shared;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Callers;
-using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Tests.Features.Settings.Support;
 using Crawlstone.Ui.Foundations.Buttons;
 using Microsoft.AspNetCore.Components;

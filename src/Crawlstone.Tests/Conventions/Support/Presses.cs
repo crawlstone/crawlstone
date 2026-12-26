@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Crawlstone.Components.Proxies;
 using Crawlstone.Tests.Testing.Conventions;
 
 namespace Crawlstone.Tests.Conventions.Support;
@@ -28,7 +29,7 @@ public static partial class Presses
     // Its Save can go over somebody else's change, worth a second lock beside presses.js: it keeps the button's click
     public static readonly IReadOnlyList<string> SubmitClicksKept =
     [
-        "src/Crawlstone/Features/Proxies/Pages/ProxyEditor.razor"
+        "src/Crawlstone/Components/Proxies/ProxyEditor.razor"
     ];
 
     public static IEnumerable<string> RawForms() =>

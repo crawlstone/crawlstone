@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
+using Crawlstone.Components.Settings;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Callers;
-using Crawlstone.Features.Settings.Pages;
 using Crawlstone.Tests.Features.Settings.Support;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;

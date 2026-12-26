@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using Crawlstone.Features.Playground.Pages;
+using Crawlstone.Components.Playground;
 
 namespace Crawlstone.Tests.Features.Playground.Support;
 

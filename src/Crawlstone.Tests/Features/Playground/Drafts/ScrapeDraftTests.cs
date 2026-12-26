@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Features.Playground.Drafts;
+using Crawlstone.Playground.Drafts;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Drafts;

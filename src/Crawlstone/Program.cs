@@ -1,6 +1,6 @@
 using Crawlstone.Common.Dashboard;
 using Crawlstone.Engine;
-using Crawlstone.Features.Playground;
+using Crawlstone.Playground;
 using Crawlstone.Security;
 using JasperFx;
 

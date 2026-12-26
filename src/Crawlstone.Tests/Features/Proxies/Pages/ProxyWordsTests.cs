@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Health;
-using Crawlstone.Features.Proxies.Pages;
+using Crawlstone.Proxies.Formats;
+using Crawlstone.Proxies.ValueObjects;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;

@@ -6,7 +6,7 @@ namespace Crawlstone.Tests.Conventions;
 // The structure rules of csharp-code-structure over the production code, without exemptions
 public class SourceConventionTests : UnitTestBase
 {
-    private const string Sample = "src/Crawlstone/Features/Sample.cs";
+    private const string Sample = "src/Crawlstone/Jobs/Sample.cs";
 
     [Fact]
     public void Production_Code_Keeps_The_Structure()
@@ -40,7 +40,7 @@ public class SourceConventionTests : UnitTestBase
     [InlineData("public sealed class Other;")]
     [InlineData("public enum SampleKind;")]
     [InlineData("internal readonly record struct Other(int Value);")]
-    [InlineData("namespace Crawlstone.Features.Other;")]
+    [InlineData("namespace Crawlstone.Jobs.Other;")]
     [InlineData("    private static Task SaveAsync(IDocumentSession session) => session.SaveChangesAsync();")]
     [InlineData("    public static void Log(string text, ILogger<Sample> logger) => logger.Log(text);")]
     [InlineData("    public void Add(int a, int b, int c, int d, int e)")]
@@ -64,7 +64,7 @@ public class SourceConventionTests : UnitTestBase
     [InlineData("public sealed partial class Sample;")]
     [InlineData("    private sealed record Nested(int A, int B, int C, int D, int E);")]
     [InlineData("    public Sample(int a, int b, int c, int d, int e)")]
-    [InlineData("namespace Crawlstone.Features;")]
+    [InlineData("namespace Crawlstone.Jobs;")]
     [InlineData("    private Task SaveAsync(IDocumentSession session) => session.SaveChangesAsync();")]
     [InlineData("    private static partial void LogFailed(ILogger logger, string sql);")]
     [InlineData("    public Task AddAsync(int a, int b, int c, int d, CancellationToken cancellationToken)")]
@@ -104,8 +104,8 @@ public class SourceConventionTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("src/Crawlstone/Features/SampleEndpoint.cs")]
-    [InlineData("src/Crawlstone/Features/SampleHandler.cs")]
+    [InlineData("src/Crawlstone/Jobs/SampleEndpoint.cs")]
+    [InlineData("src/Crawlstone/Jobs/SampleHandler.cs")]
     public void Given_A_Handlers_Static_Method_It_May_Take_A_Service(string file)
     {
         // Arrange

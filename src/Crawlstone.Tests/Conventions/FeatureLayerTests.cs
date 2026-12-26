@@ -34,16 +34,24 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData(
         "src/Crawlstone.Engine/Features/Content/Sample.cs",
         "    private Crawlstone.Engine.Features.Extraction.Sample _sample;")]
-    [InlineData("src/Crawlstone/Features/Jobs/Pages/Sample.razor", "@using Crawlstone.Engine.Features.Compat.Requests")]
+    [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Engine.Features.Compat.Requests")]
     [InlineData("src/Crawlstone.Engine/Features/Extraction/Sample.cs", "using Crawlstone.Engine.Features.Scraping;")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
     [InlineData(
-        "src/Crawlstone/Features/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Features.Compat.Sample.Text\" />")]
-    [InlineData("src/Crawlstone/Features/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
+        "src/Crawlstone/Components/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Components.Playground.Sample.Text\" />")]
+    [InlineData("src/Crawlstone/Components/Jobs/Sample.razor.cs", "var text = Components.Playground.Sample.Text;")]
+    [InlineData("src/Crawlstone/Jobs/Formats/Sample.cs", "using Crawlstone.Playground.Runs;")]
+    [InlineData("src/Crawlstone/ApiKeys/Formats/Sample.cs", "var text = Jobs.Formats.JobWords.Of(job);")]
+    [InlineData("src/Crawlstone/Components/ApiKeys/_Imports.razor", "@using Crawlstone.Jobs.Formats")]
+    [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Engine.Features.Jobs")]
+    [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Jobs.Formats")]
+    [InlineData("src/Crawlstone/Components/_Imports.razor", "@using Crawlstone.Components.Jobs")]
     [InlineData("src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Engine.Features.Settings;")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var key = Features.Jobs.PageKey.Of(url);")]
+    [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
+    [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var text = Crawlstone.Jobs.Formats.JobWords.Of(job);")]
     public void Given_A_Higher_Feature_Named_It_Is_Reported(string file, string line)
     {
         // Act
@@ -66,6 +74,13 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone.Engine/Features/Fetching/Sample.cs", "// As Crawlstone.Engine.Features.Scraping does")]
     [InlineData("src/Crawlstone.Engine/Features/FeatureRegistration.cs", "using Crawlstone.Engine.Features.Compat;")]
     [InlineData("src/Crawlstone/Common/Formats/Sample.cs", "using Crawlstone.Engine.Features.Jobs;")]
+    [InlineData("src/Crawlstone/Components/Playground/Sample.razor", "@using Crawlstone.Jobs.Formats")]
+    [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Jobs.Formats")]
+    [InlineData("src/Crawlstone/Components/Layout/Sample.razor", "@using Crawlstone.Components.Jobs")]
+    [InlineData("src/Crawlstone/Components/Pages/Sample.razor", "@using Crawlstone.Components.Jobs")]
+    [InlineData("src/Crawlstone/Components/Shared/Sample.razor", "@using Crawlstone.Jobs.Formats")]
+    [InlineData("src/Crawlstone/Components/Gallery/Sample.razor", "@using Crawlstone.Playground.Runs")]
+    [InlineData("src/Crawlstone/Program.cs", "using Crawlstone.Playground;")]
     public void Given_A_Lower_Feature_Named_Nothing_Is_Reported(string file, string line)
     {
         // Act

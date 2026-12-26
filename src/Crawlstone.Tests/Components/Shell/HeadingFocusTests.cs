@@ -1,7 +1,7 @@
 using Crawlstone.Common.Browser;
+using Crawlstone.Components.Jobs;
 using Crawlstone.Components.Layout;
-using Crawlstone.Features.Jobs.Pages;
-using Crawlstone.Features.Settings.Pages;
+using Crawlstone.Components.Settings;
 using Microsoft.AspNetCore.Components;
 
 namespace Crawlstone.Tests.Components.Shell;

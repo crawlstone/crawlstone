@@ -1,12 +1,12 @@
 using AngleSharp.Dom;
+using Crawlstone.Components.Proxies;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Health;
 using Crawlstone.Engine.Infrastructure.Errors;
-using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
+using Crawlstone.Tests.Testing.Extensions;
 using Crawlstone.Ui.Forms.Selects;
 using Crawlstone.Ui.Forms.TextInputs;
-using Crawlstone.Tests.Testing.Extensions;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.Proxies;
-using Crawlstone.Features.Proxies.Pages;
+using Crawlstone.Proxies.Forms;
 
 namespace Crawlstone.Tests.Features.Proxies.Pages;
 

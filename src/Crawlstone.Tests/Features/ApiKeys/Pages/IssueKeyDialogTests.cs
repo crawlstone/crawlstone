@@ -1,7 +1,8 @@
+using Crawlstone.Components.ApiKeys;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
-using Crawlstone.Ui.Overlays.Dialogs;
 using Crawlstone.Tests.Testing.Design.Overlays;
+using Crawlstone.Ui.Overlays.Dialogs;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;
 
@@ -181,7 +182,7 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
         keys.Should().BeEmpty();
     }
 
-    private async Task<IRenderedComponent<Crawlstone.Features.ApiKeys.Pages.ApiKeysPage>> OpenAsync(
+    private async Task<IRenderedComponent<Crawlstone.Components.ApiKeys.ApiKeysPage>> OpenAsync(
         bool withKeys = false)
     {
         var cut = withKeys
@@ -193,7 +194,7 @@ public class IssueKeyDialogTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBa
     }
 
     private async Task<string> IssueInTheDialogAsync(
-        IRenderedComponent<Crawlstone.Features.ApiKeys.Pages.ApiKeysPage> cut)
+        IRenderedComponent<Crawlstone.Components.ApiKeys.ApiKeysPage> cut)
     {
         await cut.TypeAsync(0, Key.Name);
         await cut.SubmitAsync();

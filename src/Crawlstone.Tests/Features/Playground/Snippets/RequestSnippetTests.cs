@@ -3,8 +3,8 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Engine.Infrastructure.Json;
-using Crawlstone.Features.Playground.Drafts;
-using Crawlstone.Features.Playground.Snippets;
+using Crawlstone.Playground.Drafts;
+using Crawlstone.Playground.Snippets;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Snippets;

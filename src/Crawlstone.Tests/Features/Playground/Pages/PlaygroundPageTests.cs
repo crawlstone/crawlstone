@@ -1,6 +1,7 @@
+using Crawlstone.Components.Playground;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Infrastructure.Callers;
-using Crawlstone.Features.Playground.Results;
+using Crawlstone.Playground.Results;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Pages;

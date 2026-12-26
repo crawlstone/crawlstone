@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using Crawlstone.Components.Proxies;
 using Crawlstone.Engine.Features.Proxies.Importing;
-using Crawlstone.Features.Proxies.Pages;
 using Crawlstone.Tests.Features.Proxies.Pages.Support;
 using Microsoft.JSInterop;
 
@@ -186,7 +186,7 @@ public class ProxyImporterTests : ProxyPageTestBase
 
     private IRenderedComponent<ProxyImporter> RenderWith(string pasted, Action? closed = null)
     {
-        JSInterop.SetupModule("./Features/Proxies/Pages/ProxyImporter.razor.js")
+        JSInterop.SetupModule("./Components/Proxies/ProxyImporter.razor.js")
             .Setup<IJSStreamReference>("read", _ => true)
             .SetResult(new PastedText(pasted));
 

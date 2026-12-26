@@ -1,4 +1,4 @@
-using Crawlstone.Features.ApiKeys.Pages;
+using Crawlstone.Components.ApiKeys;
 using Crawlstone.Tests.Features.ApiKeys.Pages.Support;
 
 namespace Crawlstone.Tests.Features.ApiKeys.Pages;

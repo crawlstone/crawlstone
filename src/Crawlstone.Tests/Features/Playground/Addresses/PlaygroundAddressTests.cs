@@ -1,8 +1,7 @@
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Features.Playground;
-using Crawlstone.Features.Playground.Addresses;
-using Crawlstone.Features.Playground.Drafts;
+using Crawlstone.Playground.Addresses;
+using Crawlstone.Playground.Drafts;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Addresses;

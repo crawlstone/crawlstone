@@ -1,4 +1,4 @@
-using Crawlstone.Features.Playground.Results;
+using Crawlstone.Playground.Results;
 
 namespace Crawlstone.Tests.Features.Playground.Results;
 

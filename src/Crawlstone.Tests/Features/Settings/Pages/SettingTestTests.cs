@@ -1,4 +1,4 @@
-using Crawlstone.Features.Settings.Pages;
+using Crawlstone.Components.Settings;
 using Crawlstone.Tests.Features.Settings.Support;
 
 namespace Crawlstone.Tests.Features.Settings.Pages;

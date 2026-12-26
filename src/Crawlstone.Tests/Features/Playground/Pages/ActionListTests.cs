@@ -1,3 +1,4 @@
+using Crawlstone.Components.Playground;
 using Crawlstone.Tests.Features.Playground.Support;
 
 namespace Crawlstone.Tests.Features.Playground.Pages;
@@ -6,7 +7,7 @@ public class ActionListTests : PlaygroundPageTestBase
 {
     private const string TwoActions = """[{"type":"click","selector":"#a"},{"type":"press","key":"Enter"}]""";
 
-    private IRenderedComponent<Crawlstone.Features.Playground.Pages.PlaygroundPage> RenderWithTwo() =>
+    private IRenderedComponent<Crawlstone.Components.Playground.PlaygroundPage> RenderWithTwo() =>
         RenderPage($"?url={Uri.EscapeDataString(Playground.Address)}&actions={Uri.EscapeDataString(TwoActions)}");
 
     [Fact]

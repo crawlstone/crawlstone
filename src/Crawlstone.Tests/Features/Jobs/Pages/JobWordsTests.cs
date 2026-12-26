@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.Jobs;
-using Crawlstone.Features.Jobs.Pages;
+using Crawlstone.Jobs.Formats;
 using FluentAssertions;
 
 namespace Crawlstone.Tests.Features.Jobs.Pages;
