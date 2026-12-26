@@ -44,8 +44,10 @@ All three pass before a commit. While you work, run one class after a build, wit
 
 ```
 src/Crawlstone.Engine/         the backend, a library
-  <Feature>/                   a vertical slice: endpoints, messages, events, documents
-  Common/, Security/, ...      what features share, with Critterstack/ and Telemetry/
+  <Slice>/                     a vertical slice: endpoints, messages, events, documents
+  Common/<Folder>/             what serves the whole Engine
+  Security/                    sign-in by key, policies, data protection
+  Critterstack/, Telemetry/    Marten and Wolverine setup; logs, traces and metrics
 src/Crawlstone/                the one host: the Engine plus the dashboard
   Components/<Slice>/          a slice's pages and components, flat
   Components/Layout/           the shell; Pages/ documents and not-found, Shared/ what pages share
@@ -57,9 +59,13 @@ src/<Project>.Tests/           mirrors its project; test projects never referenc
 tools/qa/                      scripts that check the running app in a browser; each file's head says how
 ```
 
+- **The Engine's folders:** a root folder is a slice or one of `Security`, `Critterstack`, `Telemetry` and `Common`.
+  A slice's root holds its `<Slice>Configuration.cs` and the contracts and services others call; the rest goes into
+  folders by kind (`Endpoints`, `Events`, `Options`) or topic (`Crawls`, `Webhooks`). An operation is singular
+  (`Scrape`), a collection plural (`Jobs`). No folder name ends in "-ing" or abbreviates. Namespace = folder.
 - **The dashboard's folders:** a slice's root holds only its `<Slice>Configuration.cs`; the rest goes into folders by
   kind (`Options`, `ValueObjects`, `Formats`). No folder name ends in "-ing" or abbreviates ("Auth").
-- **A new feature** of the Engine has a `<Feature>Configuration.cs` with an `Add<Feature>()` that registers its own
+- **A new slice** of the Engine has a `<Slice>Configuration.cs` with an `Add<Slice>()` that registers its own
   Marten types and Wolverine rules, and a line in the Engine's `EngineConfiguration.cs`. Copy `Status`.
 - **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
   the sidebar shows it.
@@ -72,7 +78,7 @@ tools/qa/                      scripts that check the running app in a browser; 
 
 Convention tests check most of these, and a failure says what to do.
 
-- **Features** talk through events, messages and contracts, never through each other's internals.
+- **Slices** talk through events, messages and contracts, never through each other's internals.
 - **Endpoints** are Wolverine.HTTP methods, one `<Name>Endpoint` class per file. Each API endpoint names
   `[Authorize(Policies.Api)]`, or `[AllowAnonymous]` with the reason. Errors are problem+json.
 - **Event-source** jobs, API keys and settings; plain documents elsewhere. Work that must survive a restart is a
@@ -91,7 +97,7 @@ Convention tests check most of these, and a failure says what to do.
   itself; `Form Model` and `FormField For` do the rest. The Engine checks again and `Form.Show` shows its refusal.
 - **The dashboard edits** only sections registered with `AddEditableSection<T>`. Their stored values are a
   configuration source, so read them through `IOptionsMonitor<T>`: `IOptions<T>` keeps the value from the start.
-- **Telemetry** sources are named `Crawlstone.<Feature>`. No log, span or metric holds a secret, a URL or a host.
+- **Telemetry** sources are named `Crawlstone.<Slice>`. No log, span or metric holds a secret, a URL or a host.
 - **UI:** semantic tokens, scoped CSS, own components, no third-party library but Blazilla. Icons are Lucide: add the
   name to `icons.txt`, then run `scripts/generate_icons.py`.
 - **A component's C#** is split by who uses it. `@code`, at the end of the `.razor`, has what the UI touches:

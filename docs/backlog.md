@@ -29,7 +29,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Known limits
 
-**Fetching**
+**Fetch**
 - A page whose Chrome tab runs out of memory fails and isn't tried again. In 4 GB, four pages of 20 heavy frames fit.
 - A finished page of one short sentence waits 5 s, since only its words tell it from "Loading".
 - A `defer` script that never arrives holds a page for half of its time.

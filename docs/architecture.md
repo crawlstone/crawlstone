@@ -5,14 +5,14 @@ answers searches.
 
 ```
 API caller ──► /api/v1 ──────────┐
-API caller ──► /v2 (Firecrawl) ──┼─► Scraping ─► Fetching ─► plain HTTP, Chrome, or either through a proxy
+API caller ──► /v2 (Firecrawl) ──┼─► Scrape ──► Fetch ────► plain HTTP, Chrome, or either through a proxy
 Dashboard ───► Blazor pages ─────┤       └─────► Content, Extraction ─► markdown, links, JSON, summary
-                                 ├─► Searching ─► SearXNG, Brave or Serper ─► Scraping
-                                 └─► Jobs ─► durable queue ─► Scraping
+                                 ├─► Search ──► SearXNG, Brave or Serper ─► Scrape
+                                 └─► Jobs ────► durable queue ─► Scrape
 ```
 
 `Crawlstone.Engine` is the backend as a library. `Crawlstone` hosts it together with the dashboard, in one process and
-without HTTP between them. Features depend in one direction, listed in `FeatureLayers.cs` and held by a test.
+without HTTP between them. Slices depend in one direction, listed in `FeatureLayers.cs` and held by a test.
 
 ## How a page is fetched
 
