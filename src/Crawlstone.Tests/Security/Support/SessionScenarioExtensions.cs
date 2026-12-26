@@ -1,9 +1,9 @@
+using System.Security.Claims;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using System.Security.Claims;
 
 namespace Crawlstone.Tests.Security.Support;
 
