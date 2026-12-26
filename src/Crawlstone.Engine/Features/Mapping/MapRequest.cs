@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Mapping;
 
@@ -47,4 +48,36 @@ public sealed record MapRequest
     /// Whether cached sitemaps, a cached start page and lately scraped pages count.
     /// </summary>
     public bool UseCache { get; init; } = true;
+}
+
+/// <summary>
+/// The rules of a map's fields; <see cref="MapRequestRules"/> checks the address first.
+/// </summary>
+public sealed class MapRequestValidator : AbstractValidator<MapRequest>
+{
+    private const int MaxSearchLength = 500;
+
+    private const int MinTimeoutMs = 1_000;
+
+    private const int MaxTimeoutMs = 300_000;
+
+    // The refusal names the fields in this order
+    public MapRequestValidator()
+    {
+        RuleFor(request => request.Limit)
+            .InclusiveBetween(1, MapRequestRules.MaxLimit)
+            .WithMessage($"The limit must be between 1 and {MapRequestRules.MaxLimit}.");
+
+        RuleFor(request => request.Search)
+            .MaximumLength(MaxSearchLength)
+            .WithMessage($"The search can have up to {MaxSearchLength} characters.");
+
+        RuleFor(request => request.Sitemap)
+            .IsInEnum()
+            .WithMessage("The sitemap is include, skip or only.");
+
+        RuleFor(request => request.TimeoutMs)
+            .InclusiveBetween(MinTimeoutMs, MaxTimeoutMs)
+            .WithMessage("The timeout must be between {From} and {To} milliseconds.");
+    }
 }
