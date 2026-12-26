@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Crawlstone.Tests.Infrastructure.Live.Support;
+namespace Crawlstone.Tests.Common.LiveData.Support;
 
 // The first exception a logger is given, for a test that waits for a failure to be logged
 public sealed class WarningRecorder<T> : ILogger<T>

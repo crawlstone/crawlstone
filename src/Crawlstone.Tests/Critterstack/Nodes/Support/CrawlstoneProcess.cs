@@ -6,7 +6,7 @@ using System.Text.Json;
 using Crawlstone.Tests.Conventions.Support;
 using Crawlstone.Tests.Testing.Site;
 
-namespace Crawlstone.Tests.Infrastructure.Messaging.Support;
+namespace Crawlstone.Tests.Critterstack.Nodes.Support;
 
 // The app in a process of its own, which a test can pause and kill. Who kills the runner itself ends these by hand, with
 // `pkill -f 'Crawlstone.dll --urls http://127.0.0.1:0'`: they run on, though their database goes a moment later.

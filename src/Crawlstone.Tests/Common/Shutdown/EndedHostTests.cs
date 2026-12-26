@@ -1,9 +1,9 @@
-using Crawlstone.Tests.Infrastructure.Hosting.Support;
+using Crawlstone.Tests.Common.Shutdown.Support;
 using Crawlstone.Tests.Testing.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Tests.Infrastructure.Hosting;
+namespace Crawlstone.Tests.Common.Shutdown;
 
 // A start of the real Program that failed leaves nothing behind in the factory
 [Collection(nameof(AloneCollection))]

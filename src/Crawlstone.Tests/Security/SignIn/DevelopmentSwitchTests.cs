@@ -1,5 +1,5 @@
 using Crawlstone.Security.SignIn;
-using Crawlstone.Tests.Infrastructure.Hosting.Support;
+using Crawlstone.Tests.Common.Shutdown.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 

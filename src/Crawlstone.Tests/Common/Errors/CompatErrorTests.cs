@@ -1,10 +1,10 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Tests.Common.Errors.Support;
 using Crawlstone.Tests.Components.ApiKeys.Support;
-using Crawlstone.Tests.Infrastructure.Errors.Support;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Tests.Infrastructure.Errors;
+namespace Crawlstone.Tests.Common.Errors;
 
 // A key where the dashboard asks for a member, told in the facade's words
 [Collection(nameof(AppTestCollection))]

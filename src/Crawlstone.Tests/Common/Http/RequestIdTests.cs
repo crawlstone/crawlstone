@@ -1,7 +1,7 @@
 using Crawlstone.Common.Navigation;
 using Crawlstone.Engine.Common.Http;
 
-namespace Crawlstone.Tests.Infrastructure.Http;
+namespace Crawlstone.Tests.Common.Http;
 
 [Collection(nameof(AppTestCollection))]
 public class RequestIdTests(AppFixture fixture) : TestBase(fixture)

@@ -2,7 +2,7 @@ using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 
-namespace Crawlstone.Tests.Infrastructure.Errors.Support;
+namespace Crawlstone.Tests.Common.Errors.Support;
 
 // An endpoint of the compat facade that only a member may call
 public static class CompatFailureEndpoints

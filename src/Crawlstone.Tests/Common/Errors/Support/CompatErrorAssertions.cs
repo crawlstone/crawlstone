@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Tests.Testing.Http;
 
-namespace Crawlstone.Tests.Infrastructure.Errors.Support;
+namespace Crawlstone.Tests.Common.Errors.Support;
 
 public sealed class CompatErrorAssertions(IScenarioResult result)
 {

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Crawlstone.Tests.Conventions.Support;
 
-namespace Crawlstone.Tests.Infrastructure.Telemetry;
+namespace Crawlstone.Tests.Telemetry;
 
 public partial class LogMessageTests : UnitTestBase
 {

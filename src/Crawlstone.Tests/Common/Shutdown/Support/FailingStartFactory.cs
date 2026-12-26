@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Crawlstone.Tests.Infrastructure.Hosting.Support;
+namespace Crawlstone.Tests.Common.Shutdown.Support;
 
 // Ends a host that did not start: the framework's own factory leaves it, its exporters included
 public sealed class FailingStartFactory : WebApplicationFactory<Program>

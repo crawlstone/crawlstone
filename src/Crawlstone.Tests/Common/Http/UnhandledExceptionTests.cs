@@ -1,6 +1,6 @@
 using Crawlstone.Tests.Testing.Http;
 
-namespace Crawlstone.Tests.Infrastructure.Http;
+namespace Crawlstone.Tests.Common.Http;
 
 [Collection(nameof(AppTestCollection))]
 public class UnhandledExceptionTests(AppFixture fixture) : TestBase(fixture)

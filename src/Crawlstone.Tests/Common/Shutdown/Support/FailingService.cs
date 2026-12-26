@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Hosting;
 
-namespace Crawlstone.Tests.Infrastructure.Hosting.Support;
+namespace Crawlstone.Tests.Common.Shutdown.Support;
 
 // Throws at its start or its stop, where it is given a message for it
 public sealed record FailingService(string? OnStart = null, string? OnStop = null) : IHostedService
