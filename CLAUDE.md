@@ -59,8 +59,8 @@ tools/qa/                      scripts that check the running app in a browser; 
 
 - **The dashboard's folders:** a slice's root holds only its `<Slice>Configuration.cs`; the rest goes into folders by
   kind (`Options`, `ValueObjects`, `Formats`). No folder name ends in "-ing" or abbreviates ("Auth").
-- **A new feature** of the Engine has a `<Feature>Registration.cs` with an `Add<Feature>()` that registers its own
-  Marten types and Wolverine rules, and a line in the Engine's `FeatureRegistration.cs`. Copy `Status`.
+- **A new feature** of the Engine has a `<Feature>Configuration.cs` with an `Add<Feature>()` that registers its own
+  Marten types and Wolverine rules, and a line in the Engine's `EngineConfiguration.cs`. Copy `Status`.
 - **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
   the sidebar shows it.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to

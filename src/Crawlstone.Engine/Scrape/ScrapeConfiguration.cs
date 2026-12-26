@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.OpenApi;
 
 namespace Crawlstone.Engine.Scrape;
 
-public static class ScrapingRegistration
+public static class ScrapeConfiguration
 {
     public static IServiceCollection AddScrape(this IServiceCollection services)
     {

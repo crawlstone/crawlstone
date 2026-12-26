@@ -79,7 +79,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData(
         "src/Crawlstone.Engine/Common/Blobs/Sample.cs", "using Crawlstone.Engine.Common.Settings;")]
     [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "// As Crawlstone.Engine.Scrape does")]
-    [InlineData("src/Crawlstone.Engine/FeatureRegistration.cs", "using Crawlstone.Engine.Firecrawl;")]
+    [InlineData("src/Crawlstone.Engine/EngineConfiguration.cs", "using Crawlstone.Engine.Firecrawl;")]
     [InlineData("src/Crawlstone/Common/Formats/Sample.cs", "using Crawlstone.Engine.Jobs;")]
     [InlineData("src/Crawlstone/Components/Playground/Sample.razor", "@using Crawlstone.Jobs.Formats")]
     [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Jobs.Formats")]

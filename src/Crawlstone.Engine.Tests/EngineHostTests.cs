@@ -38,7 +38,7 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
     {
         // Arrange
         var validators =
-            from type in typeof(EngineRegistration).Assembly.GetTypes()
+            from type in typeof(EngineConfiguration).Assembly.GetTypes()
             where !type.IsAbstract
             from service in type.GetInterfaces()
             where service.IsGenericType && service.GetGenericTypeDefinition() == typeof(IValidator<>)

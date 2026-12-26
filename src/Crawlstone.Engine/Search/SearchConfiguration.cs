@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Search;
 
-public static class SearchingRegistration
+public static class SearchConfiguration
 {
     public static IServiceCollection AddSearch(this IServiceCollection services)
     {

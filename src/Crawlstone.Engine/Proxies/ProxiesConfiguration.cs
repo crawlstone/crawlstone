@@ -11,7 +11,7 @@ using Marten.Schema;
 
 namespace Crawlstone.Engine.Proxies;
 
-public static class ProxiesRegistration
+public static class ProxiesConfiguration
 {
     /// <summary>
     /// Adds the proxies.

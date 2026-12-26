@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Crawlstone.Engine.ApiKeys;
 
-public static class ApiKeysRegistration
+public static class ApiKeysConfiguration
 {
     /// <summary>
     /// Adds the keys, the authentication scheme that reads them and the limits.

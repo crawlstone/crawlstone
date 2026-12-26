@@ -4,7 +4,7 @@ using Crawlstone.Engine.Jobs.Webhooks;
 
 namespace Crawlstone.Engine.Firecrawl;
 
-public static class CompatRegistration
+public static class FirecrawlConfiguration
 {
     public static IServiceCollection AddFirecrawl(this IServiceCollection services)
     {

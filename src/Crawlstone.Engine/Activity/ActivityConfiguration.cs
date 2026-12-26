@@ -8,7 +8,7 @@ using OpenTelemetry.Trace;
 
 namespace Crawlstone.Engine.Activity;
 
-public static class ActivityRegistration
+public static class ActivityConfiguration
 {
     /// <summary>
     /// Adds the request log; an endpoint takes part with <see cref="RecordedRequestAttribute"/>.

@@ -13,7 +13,7 @@ using Marten;
 
 namespace Crawlstone.Engine.Fetch;
 
-public static class FetchingRegistration
+public static class FetchConfiguration
 {
     private const string Readiness = "ready";
 

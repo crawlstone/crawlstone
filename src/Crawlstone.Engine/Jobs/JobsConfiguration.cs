@@ -17,7 +17,7 @@ using Wolverine;
 
 namespace Crawlstone.Engine.Jobs;
 
-public static class JobsRegistration
+public static class JobsConfiguration
 {
     internal const string PageQueue = "job-pages";
 

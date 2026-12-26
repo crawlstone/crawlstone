@@ -46,7 +46,7 @@ public static class ScrapeJobPageHandler
             ScheduleDelay = RetryAfterStop
         };
 
-        return message.ToEndpoint(message.Waits ? WaitingQueue : JobsRegistration.PageQueue, options);
+        return message.ToEndpoint(message.Waits ? WaitingQueue : JobsConfiguration.PageQueue, options);
     }
 
     public static void Configure(HandlerChain chain)

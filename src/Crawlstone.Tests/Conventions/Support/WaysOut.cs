@@ -29,11 +29,11 @@ public static partial class WaysOut
         "src/Crawlstone.Engine/Content/Documents/DocumentWorker.cs",
 
         // The owner's language model
-        "src/Crawlstone.Engine/Extraction/ExtractionRegistration.cs",
+        "src/Crawlstone.Engine/Extraction/ExtractionConfiguration.cs",
         "src/Crawlstone.Engine/Extraction/Models/OpenAiClientFactory.cs",
 
         // The owner's search providers
-        "src/Crawlstone.Engine/Search/SearchingRegistration.cs",
+        "src/Crawlstone.Engine/Search/SearchConfiguration.cs",
         "src/Crawlstone.Engine/Search/Providers/ProviderHttp.cs",
         "src/Crawlstone.Engine/Search/Providers/BraveProvider.cs",
         "src/Crawlstone.Engine/Search/Providers/SearXngProvider.cs",

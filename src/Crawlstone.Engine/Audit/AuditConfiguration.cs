@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Audit;
 
-public static class AuditRegistration
+public static class AuditConfiguration
 {
     public static IServiceCollection AddAudit(this IServiceCollection services)
     {

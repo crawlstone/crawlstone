@@ -5,7 +5,7 @@ using Marten;
 
 namespace Crawlstone.Engine.Map;
 
-public static class MappingRegistration
+public static class MapConfiguration
 {
     public static IServiceCollection AddMap(this IServiceCollection services)
     {

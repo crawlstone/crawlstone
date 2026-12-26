@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Extraction;
 
-public static class ExtractionRegistration
+public static class ExtractionConfiguration
 {
     // The client is kept, so its connections are what follows a provider that moves
     private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(5);

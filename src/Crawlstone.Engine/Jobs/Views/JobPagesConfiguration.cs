@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Jobs.Views;
 /// <summary>
 /// Registers what the dashboard's pages of jobs read through.
 /// </summary>
-public static class JobPagesRegistration
+public static class JobPagesConfiguration
 {
     public static IServiceCollection AddJobPages(this IServiceCollection services)
     {

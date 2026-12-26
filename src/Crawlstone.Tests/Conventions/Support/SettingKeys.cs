@@ -28,7 +28,7 @@ public static partial class SettingKeys
 
     public static IReadOnlyList<string> All { get; } =
     [
-        .. new[] { typeof(EngineRegistration).Assembly, typeof(SignInModes).Assembly }
+        .. new[] { typeof(EngineConfiguration).Assembly, typeof(SignInModes).Assembly }
             .SelectMany(assembly => assembly.GetTypes())
             .SelectMany(KeysOf)
             .Concat(ReadByHand)

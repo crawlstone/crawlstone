@@ -4,7 +4,7 @@ using Marten;
 
 namespace Crawlstone.Engine.Settings;
 
-public static class SettingsRegistration
+public static class SettingsConfiguration
 {
     // The tag of the checks /health/ready runs
     private const string Readiness = "ready";

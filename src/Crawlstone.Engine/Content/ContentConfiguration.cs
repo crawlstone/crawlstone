@@ -2,7 +2,7 @@ using Crawlstone.Engine.Common.Options;
 
 namespace Crawlstone.Engine.Content;
 
-public static class ContentRegistration
+public static class ContentConfiguration
 {
     public static IServiceCollection AddContent(this IServiceCollection services)
     {
