@@ -23,6 +23,9 @@ public static partial class SourceRules
         .. Regions(file, lines),
         .. NullComparisons(file, lines),
         .. CommentBlocks(file, lines),
+        .. CollapsedSummaries(file, lines),
+        .. MarkdownInDocs(file, lines),
+        .. HiddenDocs(file, lines),
         .. MisplacedTypes(file, lines),
         .. MisplacedNamespaces(file, lines),
         .. LongCompositionRoots(file, lines),
@@ -50,6 +53,32 @@ public static partial class SourceRules
             .Skip(1)
             .Where(line => Comment().IsMatch(line.Text) && Comment().IsMatch(lines[line.Number - 2]))
             .Select(line => $"{file}:{line.Number}: say it in one comment line");
+
+    private static IEnumerable<string> CollapsedSummaries(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => CollapsedSummary().IsMatch(line.Text))
+            .Select(line => $"{file}:{line.Number}: put the summary's tags on lines of their own");
+
+    private static IEnumerable<string> MarkdownInDocs(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => Documentation().IsMatch(line.Text) && line.Text.Contains('`'))
+            .Select(line => $"{file}:{line.Number}: write <c> or <see cref> instead of backticks");
+
+    private static IEnumerable<string> HiddenDocs(string file, IReadOnlyList<string> lines) =>
+        Numbered(lines)
+            .Where(line => Hidden().IsMatch(line.Text) && IsDocumented(lines, line.Number - 1))
+            .Select(line => $"{file}:{line.Number}: say it in a `//` line, XML docs are for public code");
+
+    private static bool IsDocumented(IReadOnlyList<string> lines, int index)
+    {
+        var above = lines
+            .Take(index)
+            .Reverse()
+            .SkipWhile(line => line.TrimStart().StartsWith('['))
+            .FirstOrDefault("");
+
+        return Documentation().IsMatch(above);
+    }
 
     // Top level is the first column. Beside the file's own type others start with its name; a partial may add .<Part>
     private static IEnumerable<string> MisplacedTypes(string file, IReadOnlyList<string> lines)
@@ -178,6 +207,15 @@ public static partial class SourceRules
     // `//` alone, since a documentation comment starts with `///`
     [GeneratedRegex(@"^\s*//(?!/)")]
     private static partial Regex Comment();
+
+    [GeneratedRegex(@"^\s*///")]
+    private static partial Regex Documentation();
+
+    [GeneratedRegex(@"^\s*///.*(<summary>\s*\S|\S\s*</summary>)")]
+    private static partial Regex CollapsedSummary();
+
+    [GeneratedRegex(@"^\s*(private|internal) ")]
+    private static partial Regex Hidden();
 
     [GeneratedRegex(
         @"^(public |internal )?((sealed|static|abstract|partial|readonly) )*"
