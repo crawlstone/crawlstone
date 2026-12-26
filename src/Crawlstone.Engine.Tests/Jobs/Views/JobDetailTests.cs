@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Engine.Jobs.Webhooks;
@@ -347,7 +347,7 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Arrange
         var site = NewSite();
         var request = Batch(site.Urls(2));
-        var scrape = new Crawlstone.Engine.Scraping.ScrapeOptions
+        var scrape = new Crawlstone.Engine.Scrape.ScrapeOptions
         {
             Request = new RequestOptions
             {

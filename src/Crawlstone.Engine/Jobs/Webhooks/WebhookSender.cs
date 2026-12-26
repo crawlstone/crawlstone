@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Shutdown;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Requests;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;

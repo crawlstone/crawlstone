@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Components.Playground;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Tests.Searching.Support;
+using Crawlstone.Engine.Tests.Search.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

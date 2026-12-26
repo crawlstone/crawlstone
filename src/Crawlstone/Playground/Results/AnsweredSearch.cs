@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Search;
 
 namespace Crawlstone.Playground.Results;
 

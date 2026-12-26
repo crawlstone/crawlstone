@@ -2,7 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.Options;

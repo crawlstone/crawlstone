@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Fetching.Addresses;
-using Crawlstone.Engine.Fetching.Browsing;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Addresses;
+using Crawlstone.Engine.Fetch.Browsing;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;

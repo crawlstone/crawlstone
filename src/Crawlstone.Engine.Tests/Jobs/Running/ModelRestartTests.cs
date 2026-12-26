@@ -1,10 +1,10 @@
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Events;
-using Crawlstone.Engine.Mapping;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;
-using Crawlstone.Engine.Tests.Scraping.Support;
+using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

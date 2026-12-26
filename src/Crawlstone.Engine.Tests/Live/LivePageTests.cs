@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Scraping;
-using Crawlstone.Engine.Tests.Fetching.Support;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Live.Support;
 using Microsoft.Extensions.DependencyInjection;
 

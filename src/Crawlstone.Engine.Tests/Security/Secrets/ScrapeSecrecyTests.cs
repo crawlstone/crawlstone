@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

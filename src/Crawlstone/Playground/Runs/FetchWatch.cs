@@ -10,7 +10,7 @@ internal sealed class FetchWatch : IDisposable
 
     public const string ModelSource = "Crawlstone.Extraction";
 
-    // As FetchingTelemetry names the span of an attempt
+    // As FetchTelemetry names the span of an attempt
     private const string AttemptPrefix = "fetch.";
 
     // As ExtractionTelemetry names the span of a talk with the model

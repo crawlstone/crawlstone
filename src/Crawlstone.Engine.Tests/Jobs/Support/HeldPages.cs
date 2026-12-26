@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;
 

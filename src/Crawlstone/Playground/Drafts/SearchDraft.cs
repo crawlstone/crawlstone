@@ -1,6 +1,6 @@
 using System.Globalization;
-using Crawlstone.Engine.Scraping;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Search;
 using FluentValidation;
 
 namespace Crawlstone.Playground.Drafts;

@@ -1,9 +1,9 @@
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Requests;
-using Crawlstone.Engine.Mapping;
-using Crawlstone.Engine.Scraping;
-using Crawlstone.Engine.Scraping.Requests;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Jobs;

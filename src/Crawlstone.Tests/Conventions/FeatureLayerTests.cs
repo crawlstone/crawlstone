@@ -28,15 +28,15 @@ public class FeatureLayerTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "using Crawlstone.Engine.Scraping;")]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "using static Crawlstone.Engine.Jobs.PageKey;")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "using Crawlstone.Engine.Scrape;")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "using static Crawlstone.Engine.Jobs.PageKey;")]
     [InlineData(
         "src/Crawlstone.Engine/Content/Sample.cs",
         "    private Crawlstone.Engine.Extraction.Sample _sample;")]
-    [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Engine.Compat.Requests")]
-    [InlineData("src/Crawlstone.Engine/Extraction/Sample.cs", "using Crawlstone.Engine.Scraping;")]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "var key = Engine.Jobs.PageKey.Of(url);")]
+    [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Engine.Firecrawl.Requests")]
+    [InlineData("src/Crawlstone.Engine/Extraction/Sample.cs", "using Crawlstone.Engine.Scrape;")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "var key = Jobs.PageKey.Of(url);")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "var key = Engine.Jobs.PageKey.Of(url);")]
     [InlineData(
         "src/Crawlstone/Components/Jobs/Sample.razor", "<Part Text=\"@Crawlstone.Components.Playground.Sample.Text\" />")]
     [InlineData("src/Crawlstone/Components/Jobs/Sample.razor.cs", "var text = Components.Playground.Sample.Text;")]
@@ -69,17 +69,17 @@ public class FeatureLayerTests : UnitTestBase
     }
 
     [Theory]
-    [InlineData("src/Crawlstone.Engine/Scraping/Sample.cs", "using Crawlstone.Engine.Fetching;")]
+    [InlineData("src/Crawlstone.Engine/Scrape/Sample.cs", "using Crawlstone.Engine.Fetch;")]
     [InlineData(
-        "src/Crawlstone.Engine/Scraping/Sample.cs", "using Crawlstone.Engine.Scraping.Requests;")]
+        "src/Crawlstone.Engine/Scrape/Sample.cs", "using Crawlstone.Engine.Scrape.Requests;")]
     [InlineData("src/Crawlstone.Engine/Extraction/Sample.cs", "using Crawlstone.Engine.Content;")]
     [InlineData(
         "src/Crawlstone.Engine/Common/Errors/Sample.cs", "var failure = context.Features.Get<Failure>();")]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "var span = Activity.Current;")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "var span = Activity.Current;")]
     [InlineData(
         "src/Crawlstone.Engine/Common/Blobs/Sample.cs", "using Crawlstone.Engine.Common.Settings;")]
-    [InlineData("src/Crawlstone.Engine/Fetching/Sample.cs", "// As Crawlstone.Engine.Scraping does")]
-    [InlineData("src/Crawlstone.Engine/FeatureRegistration.cs", "using Crawlstone.Engine.Compat;")]
+    [InlineData("src/Crawlstone.Engine/Fetch/Sample.cs", "// As Crawlstone.Engine.Scrape does")]
+    [InlineData("src/Crawlstone.Engine/FeatureRegistration.cs", "using Crawlstone.Engine.Firecrawl;")]
     [InlineData("src/Crawlstone/Common/Formats/Sample.cs", "using Crawlstone.Engine.Jobs;")]
     [InlineData("src/Crawlstone/Components/Playground/Sample.razor", "@using Crawlstone.Jobs.Formats")]
     [InlineData("src/Crawlstone/Components/Jobs/Sample.razor", "@using Crawlstone.Jobs.Formats")]

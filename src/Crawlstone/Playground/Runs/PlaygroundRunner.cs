@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Scraping;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Playground.Runs;

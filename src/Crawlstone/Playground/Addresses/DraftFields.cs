@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Common.Json;
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Search;
 using Crawlstone.Playground.Drafts;
 
 namespace Crawlstone.Playground.Addresses;

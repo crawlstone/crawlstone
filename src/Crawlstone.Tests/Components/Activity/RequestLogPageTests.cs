@@ -2,7 +2,7 @@ using Crawlstone.Components.Activity;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Tests.Components.Activity.Support;
 using Crawlstone.Tests.Testing.Components;
 using Crawlstone.Ui.DataDisplay.Code;

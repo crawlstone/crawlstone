@@ -2,7 +2,7 @@ using System.Text;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 

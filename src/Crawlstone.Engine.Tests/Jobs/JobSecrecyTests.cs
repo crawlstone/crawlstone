@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Proxies.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;

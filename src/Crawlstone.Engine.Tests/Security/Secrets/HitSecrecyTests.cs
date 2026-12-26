@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Searching;
-using Crawlstone.Engine.Tests.Searching.Support;
+using Crawlstone.Engine.Search;
+using Crawlstone.Engine.Tests.Search.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

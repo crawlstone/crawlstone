@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
 using Microsoft.Extensions.Options;
 

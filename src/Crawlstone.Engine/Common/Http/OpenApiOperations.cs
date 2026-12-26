@@ -25,7 +25,7 @@ internal static class OpenApiOperations
         return Task.CompletedTask;
     }
 
-    // `Crawlstone.Engine.Scraping.PostScrapeEndpoint` becomes `Scraping`
+    // `Crawlstone.Engine.Scrape.PostScrapeEndpoint` becomes `Scraping`
     private static void DescribeFeature(OpenApiOperation operation, OpenApiOperationTransformerContext context)
     {
         var tag = operation.Tags?.FirstOrDefault()?.Name;

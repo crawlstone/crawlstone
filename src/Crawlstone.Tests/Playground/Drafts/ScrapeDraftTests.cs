@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Tests.Components.Playground.Support;
 

@@ -2,8 +2,8 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Fetching.Http;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Http;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Jobs.Webhooks;

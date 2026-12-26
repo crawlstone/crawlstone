@@ -1,13 +1,13 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Mapping;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Running;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

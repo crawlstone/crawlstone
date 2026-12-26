@@ -2,10 +2,10 @@ using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Common.Formats;

@@ -2,12 +2,12 @@ using System.Text.RegularExpressions;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Common.Urls;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Running;
-using Crawlstone.Engine.Mapping;
-using Crawlstone.Engine.Mapping.Sitemaps;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Sitemaps;
+using Crawlstone.Engine.Scrape;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Jobs.Crawling;

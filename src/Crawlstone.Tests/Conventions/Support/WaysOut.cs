@@ -9,20 +9,20 @@ public static partial class WaysOut
     private static readonly HashSet<string> Known =
     [
         // The guarded network and the pool over it
-        "src/Crawlstone.Engine/Fetching/Addresses/DnsHostResolver.cs",
-        "src/Crawlstone.Engine/Fetching/Http/EgressNetwork.cs",
-        "src/Crawlstone.Engine/Fetching/Http/HttpEgress.cs",
-        "src/Crawlstone.Engine/Fetching/Http/HttpEgressPool.cs",
-        "src/Crawlstone.Engine/Fetching/Http/PooledSender.cs",
+        "src/Crawlstone.Engine/Fetch/Addresses/DnsHostResolver.cs",
+        "src/Crawlstone.Engine/Fetch/Http/EgressNetwork.cs",
+        "src/Crawlstone.Engine/Fetch/Http/HttpEgress.cs",
+        "src/Crawlstone.Engine/Fetch/Http/HttpEgressPool.cs",
+        "src/Crawlstone.Engine/Fetch/Http/PooledSender.cs",
 
         // Takes Chrome's connections, and leaves through the network
-        "src/Crawlstone.Engine/Fetching/Gateway/EgressGateway.cs",
+        "src/Crawlstone.Engine/Fetch/Gateway/EgressGateway.cs",
 
         // Starts Chrome with the gateway as its only way out
-        "src/Crawlstone.Engine/Fetching/Browsing/ChromeProcess.cs",
+        "src/Crawlstone.Engine/Fetch/Browsing/ChromeProcess.cs",
 
         // Finds the Chromes of an earlier run
-        "src/Crawlstone.Engine/Fetching/Browsing/ProcessIdentity.cs",
+        "src/Crawlstone.Engine/Fetch/Browsing/ProcessIdentity.cs",
 
         // Starts the app itself to read a document, and ends that one in time
         "src/Crawlstone.Engine/Content/Documents/DocumentProcess.cs",
@@ -33,11 +33,11 @@ public static partial class WaysOut
         "src/Crawlstone.Engine/Extraction/Models/OpenAiClientFactory.cs",
 
         // The owner's search providers
-        "src/Crawlstone.Engine/Searching/SearchingRegistration.cs",
-        "src/Crawlstone.Engine/Searching/Providers/ProviderHttp.cs",
-        "src/Crawlstone.Engine/Searching/Providers/BraveProvider.cs",
-        "src/Crawlstone.Engine/Searching/Providers/SearXngProvider.cs",
-        "src/Crawlstone.Engine/Searching/Providers/SerperProvider.cs"
+        "src/Crawlstone.Engine/Search/SearchingRegistration.cs",
+        "src/Crawlstone.Engine/Search/Providers/ProviderHttp.cs",
+        "src/Crawlstone.Engine/Search/Providers/BraveProvider.cs",
+        "src/Crawlstone.Engine/Search/Providers/SearXngProvider.cs",
+        "src/Crawlstone.Engine/Search/Providers/SerperProvider.cs"
     ];
 
     public static IReadOnlyCollection<string> Files => Known;

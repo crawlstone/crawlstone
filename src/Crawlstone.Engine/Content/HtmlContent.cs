@@ -4,7 +4,7 @@ using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.MainContent;
 using Crawlstone.Engine.Content.Markdown;
 using Crawlstone.Engine.Content.Reading;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 
 namespace Crawlstone.Engine.Content;
 

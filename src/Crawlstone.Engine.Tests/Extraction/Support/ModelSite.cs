@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Options;

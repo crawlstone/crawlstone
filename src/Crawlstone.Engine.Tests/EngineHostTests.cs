@@ -1,9 +1,9 @@
 using Crawlstone.Engine.ApiKeys;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
-using Crawlstone.Engine.Tests.Scraping.Support;
+using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication;

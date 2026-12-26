@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Scrape;
 
 namespace Crawlstone.Playground.Drafts;
 

@@ -1,15 +1,15 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Audit;
-using Crawlstone.Engine.Compat;
 using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Extraction;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Firecrawl;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Mapping;
+using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Proxies;
-using Crawlstone.Engine.Scraping;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Status;
 
@@ -25,16 +25,16 @@ public static class FeatureRegistration
             .AddAudit()
             .AddApiKeys()
             .AddProxies()
-            .AddFetching()
+            .AddFetch()
             .AddActivity()
             .AddContent()
             .AddExtraction()
-            .AddScraping()
-            .AddSearching()
-            .AddMapping()
+            .AddScrape()
+            .AddSearch()
+            .AddMap()
             .AddJobs()
-            .AddCompat();
+            .AddFirecrawl();
 
     // What a feature maps itself; Wolverine finds the other endpoints
-    public static WebApplication MapFeatures(this WebApplication app) => app.MapCompat();
+    public static WebApplication MapFeatures(this WebApplication app) => app.MapFirecrawl();
 }

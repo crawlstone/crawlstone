@@ -1,0 +1,31 @@
+using System.Text.Json;
+using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Extraction;
+
+namespace Crawlstone.Engine.Scrape;
+
+// What a language model wrote about a page; whatever it couldn't is a warning
+internal sealed record ModelOutputs
+{
+    public static ModelOutputs Nothing { get; } = new();
+
+    public JsonElement? Json { get; init; }
+
+    public string? Summary { get; init; }
+
+    public ModelUsage Usage { get; init; } = ModelUsage.None;
+
+    public IReadOnlyList<string> Warnings { get; init; } = [];
+
+    public CrawlstoneException? Failure { get; init; }
+
+    public ModelOutputs Plus(ModelOutputs other) =>
+        new()
+        {
+            Json = Json ?? other.Json,
+            Summary = Summary ?? other.Summary,
+            Usage = Usage.Plus(other.Usage),
+            Warnings = [.. Warnings.Union(other.Warnings)],
+            Failure = Failure ?? other.Failure
+        };
+}

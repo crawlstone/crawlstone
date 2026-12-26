@@ -1,6 +1,6 @@
 using Crawlstone.Components.Jobs;
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Tests.Components.Jobs.Support;

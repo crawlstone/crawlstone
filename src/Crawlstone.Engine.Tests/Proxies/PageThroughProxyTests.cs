@@ -1,11 +1,11 @@
 using System.Text;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Checking;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Selection;
-using Crawlstone.Engine.Tests.Fetching.Support;
+using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Proxies.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;

@@ -1,5 +1,5 @@
 using System.ClientModel;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Extraction.Models;

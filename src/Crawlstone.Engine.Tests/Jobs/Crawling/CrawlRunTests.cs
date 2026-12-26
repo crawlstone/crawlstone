@@ -1,10 +1,10 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Running;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Microsoft.Extensions.DependencyInjection;
 

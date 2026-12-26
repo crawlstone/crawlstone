@@ -1,0 +1,67 @@
+using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Scrape.Caching;
+
+namespace Crawlstone.Engine.Scrape;
+
+// From a page and its content to what the caller and the request log get
+internal static class ScrapeResults
+{
+    public static ScrapeResult Of(ScrapeRun run, ObtainedPage obtained, PageContent content, TimeSpan duration)
+    {
+        var (page, formats) = (obtained.Outcome.Page, run.Request.Formats);
+        var fetch = new FetchInfo(
+            Rung: obtained.Outcome.Rung,
+            Cache: obtained.Cache,
+            CachedAt: obtained.CachedAt,
+            Duration: duration,
+            Attempts: obtained.Outcome.Attempts
+        );
+
+        return new ScrapeResult
+        {
+            Id = run.Entry.Id,
+            Url = run.Request.Url,
+            FinalUrl = page.FinalUrl,
+            StatusCode = page.StatusCode,
+            ContentType = page.ContentType,
+            Markdown = formats.OfType<MarkdownFormat>().Any() ? content.Markdown : null,
+            Html = content.Html,
+            RawHtml = content.RawHtml,
+            Links = formats.OfType<LinksFormat>().Any() ? content.Links : null,
+            Images = formats.OfType<ImagesFormat>().Any() ? content.Images : null,
+            Metadata = content.Metadata,
+            DiscoveredLinks = content.DiscoveredLinks,
+            Fetch = fetch,
+            Warnings =
+            [
+                .. obtained.Outcome.Warnings,
+                .. content.Warnings,
+                .. MissingText.WarningsOf(run.Request, obtained, content)
+            ]
+        };
+    }
+
+    public static ContentNeeds NeedsOf(IReadOnlyList<FormatRequest> formats) =>
+        formats.Aggregate(ContentNeeds.Nothing, (needs, format) => needs | NeedOf(format));
+
+    public static RequestFetch LoggedFetchOf(ObtainedPage obtained)
+    {
+        var (outcome, cache) = (obtained.Outcome, obtained.Cache.ToString().ToLowerInvariant());
+
+        return new RequestFetch(outcome.Page.StatusCode, outcome.Rung, cache, outcome.Attempts);
+    }
+
+    private static ContentNeeds NeedOf(FormatRequest format) =>
+        format switch
+        {
+            // A model reads the page as markdown
+            MarkdownFormat or JsonFormat or SummaryFormat => ContentNeeds.Markdown,
+            HtmlFormat => ContentNeeds.Html,
+            RawHtmlFormat => ContentNeeds.RawHtml,
+            LinksFormat => ContentNeeds.Links,
+            ImagesFormat => ContentNeeds.Images,
+            _ => ContentNeeds.Nothing
+        };
+}

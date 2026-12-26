@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Tests.Activity;

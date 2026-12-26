@@ -1,4 +1,4 @@
-# Traps: proxies, `Fetching/Http`, `Fetching/Robots`
+# Traps: proxies, `Fetch/Http`, `Fetch/Robots`
 
 - A proxy at a private address, this machine included, is unused until `Proxies:AllowedPrivateHosts` names
   it.

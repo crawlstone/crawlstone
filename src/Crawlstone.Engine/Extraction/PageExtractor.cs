@@ -2,7 +2,7 @@ using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Answers;
 using Crawlstone.Engine.Extraction.Models;
 using Crawlstone.Engine.Extraction.Prompts;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Extraction.Places;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 
 namespace Crawlstone.Engine.Jobs.Running;
 

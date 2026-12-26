@@ -130,11 +130,11 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 | You change | Read |
 |---|---|
 | host, Marten, indexes, audit, shutdown | `CLAUDE.md` in `src/Crawlstone.Engine/Common/Http`, `Common/Settings`, `Common/Shutdown` and `Critterstack` |
-| fetching, Chrome, actions | `src/Crawlstone.Engine/Fetching/CLAUDE.md` |
-| proxies, `Fetching/Http`, `Fetching/Robots` | `src/Crawlstone.Engine/Proxies/CLAUDE.md` |
+| fetching, Chrome, actions | `src/Crawlstone.Engine/Fetch/CLAUDE.md` |
+| proxies, `Fetch/Http`, `Fetch/Robots` | `src/Crawlstone.Engine/Proxies/CLAUDE.md` |
 | markdown, main content, PDF, Word | `src/Crawlstone.Engine/Content/CLAUDE.md` |
-| jobs, crawls, webhooks | `src/Crawlstone.Engine/Jobs/CLAUDE.md`, for addresses and sitemaps `Mapping/CLAUDE.md` |
-| `/v2`, search, the language model, settings | `CLAUDE.md` in `Compat`, `Searching`, `Extraction`, `Settings` |
+| jobs, crawls, webhooks | `src/Crawlstone.Engine/Jobs/CLAUDE.md`, for addresses and sitemaps `Map/CLAUDE.md` |
+| `/v2`, search, the language model, settings | `CLAUDE.md` in `Firecrawl`, `Search`, `Extraction`, `Settings` |
 | pages, components | `src/Crawlstone/Components/CLAUDE.md`, `src/Crawlstone.Ui/CLAUDE.md` |
 
 These hold everywhere:

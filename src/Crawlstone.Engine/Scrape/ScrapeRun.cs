@@ -1,0 +1,19 @@
+using Crawlstone.Engine.Activity;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Security.Callers;
+
+namespace Crawlstone.Engine.Scrape;
+
+// One scrape under way: what is asked for, by whom, and the entry that records it
+internal sealed record ScrapeRun(
+    ScrapeRequest Request,
+    Caller Caller,
+    RequestEntry Entry,
+    ActionProgress Progress,
+    IScrapeSteps? Steps
+)
+{
+    public bool IsOfJob => Caller.Kind is CallerKind.Job;
+
+    public TimeSpan Timeout => TimeSpan.FromMilliseconds(Request.Request.TimeoutMs);
+}

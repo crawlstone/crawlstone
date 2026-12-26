@@ -38,14 +38,14 @@ public static partial class FeatureLayers
         ["Settings", "Status"],
         ["Audit"],
         ["ApiKeys", "Proxies"],
-        ["Fetching"],
+        ["Fetch"],
         ["Content"],
         ["Extraction"],
         ["Activity"],
-        ["Scraping"],
-        ["Mapping", "Searching"],
+        ["Scrape"],
+        ["Map", "Search"],
         ["Jobs"],
-        ["Compat", "Playground"]
+        ["Firecrawl", "Playground"]
     ];
 
     public static IReadOnlyList<string> Folders { get; } =

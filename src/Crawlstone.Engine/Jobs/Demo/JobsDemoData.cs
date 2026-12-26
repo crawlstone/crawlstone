@@ -1,10 +1,10 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Demo;

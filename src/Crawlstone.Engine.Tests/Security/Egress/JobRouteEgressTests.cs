@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Tests.Compat.Support;
+using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Security;

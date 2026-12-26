@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Jobs.Requests;

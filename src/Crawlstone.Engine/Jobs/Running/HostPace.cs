@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Fetching.Robots;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Robots;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Jobs.Running;

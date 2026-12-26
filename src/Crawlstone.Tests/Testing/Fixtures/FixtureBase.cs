@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Shutdown;
 using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Tests.Testing.Site;

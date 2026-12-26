@@ -1,7 +1,7 @@
 using System.Globalization;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
-using Crawlstone.Engine.Searching;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Search;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Playground.Runs;
 

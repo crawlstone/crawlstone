@@ -2,7 +2,7 @@ using System.Net;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.Options;

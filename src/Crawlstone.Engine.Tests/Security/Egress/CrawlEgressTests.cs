@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Mapping;
-using Crawlstone.Engine.Tests.Fetching.Support;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Security.Egress.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;

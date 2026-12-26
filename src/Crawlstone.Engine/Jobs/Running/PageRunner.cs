@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.Shutdown;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Jobs.Crawling;
 using Crawlstone.Engine.Jobs.Requests;
-using Crawlstone.Engine.Scraping;
+using Crawlstone.Engine.Scrape;
 using Marten;
 
 namespace Crawlstone.Engine.Jobs.Running;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Marten;
 using Marten.Patching;
 

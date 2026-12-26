@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Content;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 
 namespace Crawlstone.Engine.Tests.Testing.Corpus;
 

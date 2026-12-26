@@ -1,6 +1,6 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Scraping.Support;
+using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Firecrawl;
 using Microsoft.AspNetCore.TestHost;

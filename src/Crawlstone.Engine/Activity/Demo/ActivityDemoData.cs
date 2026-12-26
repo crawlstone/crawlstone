@@ -1,7 +1,7 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Fetching;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Weasel.Core;
