@@ -1,10 +1,10 @@
 using Crawlstone.Engine.Common.LiveData;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Tests.Fetch.Support;
-using Crawlstone.Engine.Tests.Live.Support;
+using Crawlstone.Engine.Tests.Testing.Bases;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Engine.Tests.Live;
+namespace Crawlstone.Engine.Tests.Jobs;
 
 [Trait("Category", "Live")]
 public class LiveCrawlTests(PostgresServer server) : LiveTestBase(server)

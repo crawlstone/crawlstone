@@ -1,9 +1,9 @@
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Tests.Fetch.Support;
-using Crawlstone.Engine.Tests.Live.Support;
+using Crawlstone.Engine.Tests.Testing.Bases;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Crawlstone.Engine.Tests.Live;
+namespace Crawlstone.Engine.Tests.Map;
 
 [Trait("Category", "Live")]
 public class LiveMapTests(PostgresServer server) : LiveTestBase(server)

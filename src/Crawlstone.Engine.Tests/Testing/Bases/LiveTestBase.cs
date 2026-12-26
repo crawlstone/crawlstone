@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Fetch.Support;
 
-namespace Crawlstone.Engine.Tests.Live.Support;
+namespace Crawlstone.Engine.Tests.Testing.Bases;
 
 // Each test starts the app itself, since a class fixture would start for skipped tests as well
 public abstract class LiveTestBase(PostgresServer server) : UnitTestBase
