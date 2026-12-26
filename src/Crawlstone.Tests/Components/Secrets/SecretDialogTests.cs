@@ -373,7 +373,7 @@ public class SecretDialogTests : SecretTestBase
         titles.Should().NotContain("Make a new secret?");
     }
 
-    private static Task DismissAsync(IRenderedComponent<Crawlstone.Components.Secrets.SecretDialog> cut) =>
+    private static Task DismissAsync(IRenderedComponent<Crawlstone.Components.Shared.SecretDialog> cut) =>
         cut.InvokeAsync(() => cut.Find("dialog").TriggerEventAsync("oncancel", EventArgs.Empty));
 
     private void GivenAClipboard(bool works)
@@ -383,7 +383,7 @@ public class SecretDialogTests : SecretTestBase
     }
 
     // Only the render that creates the button holds its reference id
-    private static string? CreatedCopyButton(IRenderedComponent<Crawlstone.Components.Secrets.SecretDialog> cut) =>
+    private static string? CreatedCopyButton(IRenderedComponent<Crawlstone.Components.Shared.SecretDialog> cut) =>
         cut.FindAll(".one-time-secret button").FirstOrDefault()?.ReferenceId is { Length: > 0 } id
             ? id
             : null;

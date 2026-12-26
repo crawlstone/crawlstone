@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace Crawlstone.Components.Shell;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>The head of every page: its heading and the browser tab's title.</summary>
 public partial class PageHeader

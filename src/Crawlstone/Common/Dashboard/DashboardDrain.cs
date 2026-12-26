@@ -1,4 +1,4 @@
-using Crawlstone.Components.Documents;
+using Crawlstone.Components.Pages;
 using Crawlstone.Engine.Infrastructure.Hosting;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Diagnostics;

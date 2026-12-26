@@ -1,6 +1,7 @@
+using Crawlstone.Common.Browser;
 using Crawlstone.Common.Navigation;
 using Crawlstone.Common.Themes;
-using Crawlstone.Components.Shell;
+using Crawlstone.Components.Layout;
 using Crawlstone.Tests.Components.Shell.Support;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -28,7 +29,7 @@ public class ShellLayoutTests : ShellTestBase
     public async Task Keeps_Focus_In_The_Content_Until_The_Shell_Is_Released()
     {
         // Arrange
-        var module = JSInterop.SetupModule(ShellLayout.BrowserModulePath);
+        var module = JSInterop.SetupModule(BrowserModule.ModulePath);
         var keeper = module.SetupModule(invocation => invocation.Identifier == "keepFocus");
         keeper.SetupVoid("stop").SetVoidResult();
         var cut = RenderShellAt(NavEntries.Home);

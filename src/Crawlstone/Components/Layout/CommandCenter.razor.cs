@@ -4,7 +4,7 @@ using Crawlstone.Ui.Overlays.Commands;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell.Commands;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>
 /// The command palette, the shortcut sheet and the keys that open them or jump to a page. The keys are read in the

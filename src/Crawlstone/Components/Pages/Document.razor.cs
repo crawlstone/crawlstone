@@ -1,7 +1,7 @@
 using Crawlstone.Common.Themes;
 using Microsoft.AspNetCore.Components;
 
-namespace Crawlstone.Components.Documents;
+namespace Crawlstone.Components.Pages;
 
 public partial class Document
 {

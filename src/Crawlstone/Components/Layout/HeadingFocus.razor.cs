@@ -2,7 +2,7 @@ using Crawlstone.Common.Browser;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell.Navigation;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>
 /// Moves the focus to the heading of a page somebody arrives at, so a screen reader says where they are: another page,

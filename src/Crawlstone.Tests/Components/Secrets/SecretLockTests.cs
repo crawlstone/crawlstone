@@ -1,5 +1,5 @@
 using Crawlstone.Common.Secrets;
-using Crawlstone.Components.Secrets;
+using Crawlstone.Components.Shared;
 using Crawlstone.Tests.Components.Secrets.Support;
 using Microsoft.AspNetCore.Components.Routing;
 

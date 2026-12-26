@@ -1,4 +1,4 @@
-using Crawlstone.Components.Shell.Commands;
+using Crawlstone.Components.Layout;
 using Crawlstone.Tests.Testing.Design.Primitives;
 using Microsoft.JSInterop;
 

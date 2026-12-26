@@ -1,4 +1,4 @@
-using Crawlstone.Components.Secrets;
+using Crawlstone.Components.Shared;
 using Crawlstone.Engine.Features.Settings;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Features.Settings.Pages;

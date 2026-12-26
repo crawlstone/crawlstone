@@ -1,5 +1,5 @@
 using Crawlstone.Common.Navigation;
-using Crawlstone.Components.Shell.Theming;
+using Crawlstone.Components.Layout;
 using Crawlstone.Tests.Components.Shell.Support;
 
 namespace Crawlstone.Tests.Components.Shell.Theming;

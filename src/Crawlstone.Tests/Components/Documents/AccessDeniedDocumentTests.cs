@@ -1,4 +1,4 @@
-using Crawlstone.Components.Documents;
+using Crawlstone.Components.Pages;
 using Crawlstone.Security.Options;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

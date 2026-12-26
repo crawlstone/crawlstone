@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Extensions;
 
-namespace Crawlstone.Components.Documents;
+namespace Crawlstone.Components.Pages;
 
 public partial class ErrorDocument
 {

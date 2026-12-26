@@ -15,7 +15,7 @@ public static partial class Presses
     private const string SubmitType = "ButtonType.Submit";
 
     // The skip link's click moves the focus and nothing else, so a second one does no harm
-    private const string SkipLink = "src/Crawlstone/Components/Shell/ShellLayout.razor";
+    private const string SkipLink = "src/Crawlstone/Components/Layout/ShellLayout.razor";
 
     private const string SkipHandler = "SkipToContentAsync";
 

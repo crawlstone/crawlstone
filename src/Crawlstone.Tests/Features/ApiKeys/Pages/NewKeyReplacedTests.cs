@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using Crawlstone.Components.Secrets;
+using Crawlstone.Components.Shared;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Infrastructure.Live;
 using Crawlstone.Features.ApiKeys.Pages;

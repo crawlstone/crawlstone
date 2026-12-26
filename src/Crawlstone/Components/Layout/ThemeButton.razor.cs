@@ -4,7 +4,7 @@ using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell.Theming;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>Steps through the themes: the system's, light, dark. The browser keeps the choice.</summary>
 public partial class ThemeButton

@@ -1,7 +1,7 @@
 using Crawlstone.Ui.Primitives;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell.Commands;
+namespace Crawlstone.Components.Layout;
 
 // shortcuts.js and the key listener it starts, which release stops, also one that was still starting
 internal sealed class CommandKeysModule(IJSRuntime js) : JsModule(js, CommandCenter.ModulePath)

@@ -1,5 +1,5 @@
-using Crawlstone.Components.Shell;
-using Crawlstone.Components.Shell.Navigation;
+using Crawlstone.Common.Browser;
+using Crawlstone.Components.Layout;
 using Crawlstone.Features.Jobs.Pages;
 using Crawlstone.Features.Settings.Pages;
 using Microsoft.AspNetCore.Components;
@@ -12,7 +12,7 @@ public class HeadingFocusTests : ComponentTestBase
 
     private readonly BunitJSModuleInterop _browser;
 
-    public HeadingFocusTests() => _browser = JSInterop.SetupModule(ShellLayout.BrowserModulePath);
+    public HeadingFocusTests() => _browser = JSInterop.SetupModule(BrowserModule.ModulePath);
 
     private int Moves => _browser.Invocations.Count(invocation => invocation.Identifier == Focus);
 

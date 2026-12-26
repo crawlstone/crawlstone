@@ -4,7 +4,7 @@ using Crawlstone.Ui.Foundations.Buttons;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Components.Shared;
 
 /// <summary>
 /// The secret of a <see cref="SecretDialog"/>, its copy button, and one line below that says what to do next, what

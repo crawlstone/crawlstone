@@ -1,12 +1,11 @@
 using Crawlstone.Common.Browser;
 using Crawlstone.Common.Navigation;
-using Crawlstone.Components.Shell.Commands;
 using Crawlstone.Ui.Primitives.Focus;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Components.Shell;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>
 /// The frame of every page: the sidebar, the top bar, and the content, where an error boundary keeps a failing page
@@ -14,8 +13,6 @@ namespace Crawlstone.Components.Shell;
 /// </summary>
 public partial class ShellLayout
 {
-    public const string BrowserModulePath = "./js/browser.js";
-
     private ErrorBoundary? _boundary;
 
     private ElementReference _main;

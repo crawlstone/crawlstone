@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace Crawlstone.Components.Shell.Navigation;
+namespace Crawlstone.Components.Layout;
 
 /// <summary>The sidebar items of the dashboard's pages, the one shown now marked as current.</summary>
 public partial class NavItems

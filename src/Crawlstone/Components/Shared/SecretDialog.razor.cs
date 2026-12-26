@@ -1,7 +1,7 @@
 using Crawlstone.Common.Secrets;
 using Microsoft.AspNetCore.Components;
 
-namespace Crawlstone.Components.Secrets;
+namespace Crawlstone.Components.Shared;
 
 /// <summary>
 /// Asks the question whose answer makes a secret, then shows the secret in the same place, once. It stays until the

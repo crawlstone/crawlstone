@@ -1,4 +1,4 @@
-using Crawlstone.Components.Documents;
+using Crawlstone.Components.Pages;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 
