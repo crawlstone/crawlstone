@@ -1,8 +1,6 @@
 @* The proxies: filtered by the query string, kept up to date while they are tested and used. *@
 @page "/proxies"
-@using System.Globalization
 @using Crawlstone.Common.Browser
-@using Crawlstone.Engine.Features.Proxies.Checking
 @using Crawlstone.Engine.Infrastructure.Live
 @using Crawlstone.Proxies.Browser
 @using Microsoft.Extensions.Options
@@ -158,10 +156,6 @@
 
     private static readonly IReadOnlyList<string> StatusValues = ["", .. Enum.GetNames<ProxyStatus>()];
 
-    // By the numbers in them, so proxy 9 stands before proxy 10
-    private static readonly StringComparer ByName =
-        StringComparer.Create(CultureInfo.InvariantCulture, CompareOptions.NumericOrdering);
-
     private readonly CancellationTokenSource _left = new();
 
     private readonly HashSet<Guid> _testing = [];
@@ -308,25 +302,6 @@
         return ReloadAsync();
     }
 
-    private void ApplyFilters()
-    {
-        var search = Search?.Trim();
-        var status = Filtered;
-
-        _shown =
-        [
-            .. (_states ?? [])
-                .OrderBy(state => state.Proxy.Name, ByName)
-                .Where(state => status is null || ProxyWords.StatusOf(state) == status)
-                .Where(state => string.IsNullOrEmpty(search) || Matches(state.Proxy, search))
-        ];
-    }
-
-    private static bool Matches(ProxyEndpoint proxy, string search) =>
-        proxy.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || proxy.Address.Contains(search, StringComparison.OrdinalIgnoreCase)
-        || string.Equals(proxy.Country, search, StringComparison.OrdinalIgnoreCase);
-
     private static string StatusLabel(string value) =>
         Enum.TryParse<ProxyStatus>(value, out var status)
             ? ProxyWords.LabelOf(status)
@@ -336,23 +311,6 @@
         ProxyWords.StatusOf(state) is ProxyStatus.Failing or ProxyStatus.Resting
             ? state.Health?.LastError
             : null;
-
-    private IReadOnlyList<DropdownMenuEntry> ActionsOf(ProxyState state) =>
-    [
-        new DropdownMenuItem("Edit", IconName.Pencil, OnSelect: Callback(() => OpenEdit(state))),
-        new DropdownMenuItem(
-            "Test", IconName.Activity, Disabled: _testing.Contains(state.Proxy.Id),
-            OnSelect: Callback(() => TestAsync(state))),
-        state.Proxy.Enabled
-            ? new DropdownMenuItem("Disable", IconName.Pause, OnSelect: Callback(() => SwitchAsync(state)))
-            : new DropdownMenuItem("Enable", IconName.Play, OnSelect: Callback(() => SwitchAsync(state))),
-        new DropdownMenuItem(
-            "Remove", IconName.Trash, Destructive: true, OnSelect: Callback(() => _removing = state))
-    ];
-
-    private EventCallback Callback(Action action) => EventCallback.Factory.Create(this, action);
-
-    private EventCallback Callback(Func<Task> action) => EventCallback.Factory.Create(this, action);
 
     private void OpenAdd()
     {
@@ -380,15 +338,7 @@
         try
         {
             var test = await Proxies.TestAsync(id, _left.Token);
-            var tone = test.Outcome is ProxyTestOutcome.Passed ? Tone.Success : Tone.Warning;
-            var title = test.Outcome switch
-            {
-                ProxyTestOutcome.Passed => "The proxy passed its test",
-                ProxyTestOutcome.Unknown => "The test couldn't tell",
-                _ => "The proxy failed its test"
-            };
-
-            Toasts.Show(title, $"{state.Proxy.Name}: {test.Message}", tone);
+            TellTested(state, test);
         }
         catch (CrawlstoneException exception)
         {
@@ -446,36 +396,6 @@
         // Another proxy's question may be open by now
         if (_removing?.Proxy.Id == state.Proxy.Id) _removing = null;
     }
-
-    private async Task ChangeAsync(string failure, Func<Caller, Task> change)
-    {
-        try
-        {
-            var authentication = await Authentication;
-            await change(authentication.User.Caller);
-        }
-        catch (CrawlstoneException exception)
-        {
-            Toasts.Show(failure, exception.Message, Tone.Warning);
-        }
-        catch (Exception exception)
-        {
-            // Also to whoever has left, which ends a change under way
-            Tell(failure, exception);
-        }
-
-        await ReloadAsync();
-    }
-
-    private void Tell(string failure, Exception exception)
-    {
-        Note(failure, exception);
-        Toasts.Show(failure, "Try again in a moment.", Tone.Warning);
-    }
-
-    // The type alone: a message could quote an address or a login
-    private void Note(string failure, Exception exception) =>
-        Logger.LogWarning("{Failure}: {Error}", failure, exception.GetType().Name);
 
     private Task<bool> ShowAsync(string name, string? value) => _address.SetAsync(name, value);
 

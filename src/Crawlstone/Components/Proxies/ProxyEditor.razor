@@ -214,18 +214,6 @@
             ? "This proxy was removed, so it can't be tested or saved."
             : _failure;
 
-    // In the order of the form
-    private IReadOnlyList<(string Field, Func<ValueTask> Focus)> Fields =>
-    [
-        ("host", _hostInput.FocusAsync),
-        ("port", _portInput.FocusAsync),
-        ("user", _userInput.FocusAsync),
-        ("password", _passwordInput.FocusAsync),
-        ("country", _countryInput.FocusAsync),
-        ("label", _labelInput.FocusAsync),
-        ("note", _noteInput.FocusAsync)
-    ];
-
     // Filled as it opens, so a change that comes while it is open keeps what was typed
     protected override void OnParametersSet()
     {
@@ -257,29 +245,7 @@
     // Both sides keep their order, so with the browser's answer the notice is on screen and every earlier click is here
     private async Task<bool> FocusNoticeAsync() => await _notice.TryFocusAsync();
 
-    private void Fill(ProxyEndpoint? proxy)
-    {
-        _fields = ProxyFields.Of(proxy);
-        _problems = new Dictionary<string, string[]>();
-        _failure = null;
-        _base = proxy;
-        _listed = proxy;
-        _news = null;
-        _before = null;
-        _isShown = false;
-        _foundRemoved = false;
-        _saving = false;
-        _saved = false;
-        _opened++;
-    }
-
     private string? ProblemOf(string field) => _problems.GetValueOrDefault(field)?.FirstOrDefault();
-
-    private async Task FocusFirstProblemAsync()
-    {
-        var wrong = Fields.FirstOrDefault(field => _problems.ContainsKey(field.Field));
-        if (wrong.Focus is { } focus) await focus();
-    }
 
     private async Task SaveAsync()
     {
@@ -299,122 +265,8 @@
         _problems = new Dictionary<string, string[]>();
         _failure = null;
 
-        try
-        {
-            var authentication = await Authentication;
-            var by = authentication.User.Caller;
-
-            var changed = await SendAsync(seen, by);
-            if (changed is not null)
-            {
-                // The list first: the notice shows once the save has ended, and the focus goes there with it
-                if (IsStill(sheet)) Hear(changed);
-                await OnSaved.InvokeAsync();
-                if (!IsStill(sheet))
-                {
-                    TellNotSaved(seen, "Somebody else changed it meanwhile.");
-                    return;
-                }
-
-                Warn();
-                return;
-            }
-
-            if (IsStill(sheet))
-            {
-                _saved = true;
-                _fields.Password = null;
-                await OnClose.InvokeAsync();
-            }
-
-            await OnSaved.InvokeAsync();
-        }
-        catch (CrawlstoneException exception)
-            when (IsStill(sheet) && exception.Error.Details is IReadOnlyDictionary<string, string[]> details)
-        {
-            _problems = details;
-            _focusProblem = true;
-        }
-        catch (CrawlstoneException exception) when (exception.Error.Code is ErrorCode.NotFound)
-        {
-            if (IsStill(sheet))
-            {
-                _foundRemoved = true;
-                _focusNotice = true;
-            }
-            else
-            {
-                TellNotSaved(seen, exception.Message);
-            }
-
-            await OnSaved.InvokeAsync();
-        }
-        catch (CrawlstoneException exception)
-        {
-            Tell(sheet, seen, exception.Message);
-        }
-        catch (Exception exception)
-        {
-            // The type alone: a message could quote what was entered, a password included
-            Logger.LogWarning("The proxy wasn't saved: {Error}", exception.GetType().Name);
-            Tell(sheet, seen, "Try again in a moment.");
-        }
-        finally
-        {
-            if (sheet == _opened) _saving = false;
-        }
+        await TrySaveAsync(sheet, seen);
     }
-
-    private async Task<ProxyEndpoint?> SendAsync(ProxyEndpoint? seen, Caller by)
-    {
-        if (seen is not null) return await Proxies.ChangeAsync(seen, _fields.Entered(), by, _left.Token);
-
-        await Proxies.AddAsync(_fields.Entered(), by, _left.Token);
-        return null;
-    }
-
-    // Taken back before anybody was warned, a change is none
-    private void Hear(ProxyEndpoint now) => _news = now.HasFieldsOf(_base!) ? null : now;
-
-    // The fields follow at the press and not with the news, since what was typed may still be on its way then
-    private void Warn()
-    {
-        if (_news is { } news)
-        {
-            _fields.Follow(_base!, news);
-            _before = _base;
-            _base = news;
-            _news = null;
-            _isShown = false;
-        }
-
-        _failure = null;
-        _focusNotice = true;
-    }
-
-    // In the sheet it was sent from, or in a toast once that is gone
-    private void Tell(int sheet, ProxyEndpoint? sent, string reason)
-    {
-        if (!IsStill(sheet))
-        {
-            TellNotSaved(sent, reason);
-            return;
-        }
-
-        _failure = $"The proxy wasn't saved. {reason}";
-        _focusNotice = true;
-    }
-
-    private void TellNotSaved(ProxyEndpoint? sent, string reason)
-    {
-        var description = sent is null
-            ? reason
-            : $"{sent.Name}: {reason}";
-
-        Toasts.Show("The proxy wasn't saved", description, Tone.Warning);
-    }
-
-    private bool IsStill(int sheet) => Open && sheet == _opened;
 
     private async Task OnOpenChangedAsync(bool open)
     {
