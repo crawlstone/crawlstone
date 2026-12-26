@@ -1,14 +1,14 @@
-using Crawlstone.Engine.Features;
-using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
-namespace Crawlstone.Features.Proxies.Pages;
+namespace Crawlstone.Common.Browser;
 
-// The arrow keys of the table's row buttons, by the shared row-arrows.js
-internal sealed class ProxyRowArrows(IJSRuntime js) : JsModule(js, "./js/row-arrows.js")
+// The arrow keys of one table's row buttons through row-arrows.js, released with its page
+internal sealed class RowArrows(IJSRuntime js) : JsModule(js, ModulePath)
 {
+    public const string ModulePath = "./js/row-arrows.js";
+
     private ElementReference? _table;
 
     public async Task WatchAsync(ElementReference table)

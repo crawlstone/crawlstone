@@ -1,3 +1,4 @@
+using Crawlstone.Common.Browser;
 using Crawlstone.Common.Formats;
 using Crawlstone.Common.LiveData;
 using Crawlstone.Engine.Features;

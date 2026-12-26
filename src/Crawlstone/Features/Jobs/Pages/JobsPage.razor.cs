@@ -1,4 +1,5 @@
 using System.Globalization;
+using Crawlstone.Common.Browser;
 using Crawlstone.Common.Formats;
 using Crawlstone.Common.LiveData;
 using Crawlstone.Engine.Features;
@@ -32,7 +33,7 @@ public sealed partial class JobsPage : IAsyncDisposable
 
     private IReadOnlyList<JobKey> _keys = [];
 
-    private JobRowArrows? _arrows;
+    private RowArrows? _arrows;
 
     [Inject]
     private IJobList Jobs { get; set; } = null!;
@@ -108,7 +109,7 @@ public sealed partial class JobsPage : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        _arrows ??= new JobRowArrows(JS);
+        _arrows ??= new RowArrows(JS);
         await _arrows.WatchAsync(_tableBox);
     }
 

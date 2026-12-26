@@ -1,4 +1,5 @@
 using System.Globalization;
+using Crawlstone.Common.Browser;
 using Crawlstone.Engine.Features;
 using Crawlstone.Engine.Features.Proxies;
 using Crawlstone.Engine.Features.Proxies.Checking;
@@ -41,7 +42,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
 
     private FilterAddress _address = null!;
 
-    private ProxyRowArrows? _arrows;
+    private RowArrows? _arrows;
 
     private ProxiesScript? _script;
 
@@ -140,7 +141,7 @@ public sealed partial class ProxiesPage : IAsyncDisposable
     {
         if (_states is not { Count: > 0 } || _failed) return;
 
-        _arrows ??= new ProxyRowArrows(JS);
+        _arrows ??= new RowArrows(JS);
         await _arrows.WatchAsync(_tableBox);
     }
 

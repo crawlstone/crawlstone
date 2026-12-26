@@ -1,5 +1,5 @@
 // The arrow keys move between the row actions of a table, which Enter and Space then press on their own, and a click
-// anywhere on a row is one on its action. Imported by RowArrows.cs of Activity, JobRowArrows.cs and ProxyRowArrows.cs.
+// anywhere on a row is one on its action. Imported by Common/Browser/RowArrows.cs.
 
 const listeners = new WeakMap();
 
