@@ -96,6 +96,19 @@ public class PostBatchEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Theory]
+    [InlineData("""{ "urls": [], "concurrency": 0 }""", "urls")]
+    [InlineData("""{ "urls": ["/a"], "concurrency": 0, "scrape": { "formats": [] } }""", "concurrency")]
+    public async Task Given_Several_Broken_Fields_Only_The_First_Is_Named(string body, string field)
+    {
+        // Act
+        var result = await PostTextAsync(body, 400);
+
+        // Assert
+        var errors = Body(result)["errors"]!.AsObject();
+        errors.Select(error => error.Key).Should().Equal(field);
+    }
+
+    [Theory]
     [InlineData("null")]
     [InlineData("{ ")]
     [InlineData("{}")]

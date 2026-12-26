@@ -9,6 +9,8 @@ using Crawlstone.Engine.Features.Scraping.Requests;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
@@ -20,7 +22,7 @@ namespace Crawlstone.Engine.Features.Jobs;
 /// </summary>
 public sealed class JobStarter(
     JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
-    TimeProvider time)
+    TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules)
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
 
@@ -32,7 +34,7 @@ public sealed class JobStarter(
         JobFacade facade = JobFacade.Native) =>
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
-            BatchRules.Check(request);
+            batchRules.ValidateOrRefuse(request);
             models.EnsureServable(request.Scrape.Formats);
 
             var urls = BatchUrls.Of(request.Urls);
@@ -65,7 +67,7 @@ public sealed class JobStarter(
                 Url = TargetUrl.Complete(request.Url)
             };
 
-            CrawlRules.Check(crawl);
+            Check(crawl);
             models.EnsureServable(crawl.Scrape.Formats);
 
             var started = requests.Seal(crawl, caller.KeyId, facade);
@@ -80,6 +82,14 @@ public sealed class JobStarter(
 
             return reference;
         });
+
+    private void Check(CrawlRequest crawl)
+    {
+        crawlRules.ValidateOrRefuse(crawl);
+
+        // The rules of a single scrape, so a crawl starts wherever the scrape endpoint goes
+        ScrapeRequestRules.Check(new ScrapeOptions().For(crawl.Url));
+    }
 
     // Each delivery is checked again as it dials; this tells the caller now
     private async Task EnsureAllowedAsync(JobWebhook? webhook, CancellationToken cancellationToken)

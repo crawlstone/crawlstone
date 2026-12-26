@@ -4,6 +4,8 @@ using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Infrastructure.Validation;
+using FluentValidation;
 using Marten;
 
 namespace Crawlstone.Engine.Features.Jobs;
@@ -12,7 +14,8 @@ namespace Crawlstone.Engine.Features.Jobs;
 /// Adds addresses to a running batch, scraped with the options it was started with.
 /// An address the batch already has is not added again.
 /// </summary>
-public sealed class BatchAppender(JobReader reader, JobChanges changes, RequestLog log, Ids ids)
+public sealed class BatchAppender(
+    JobReader reader, JobChanges changes, RequestLog log, Ids ids, IValidator<BatchRequest> batchRules)
 {
     private const string NoOptions = "{}";
 
@@ -21,7 +24,12 @@ public sealed class BatchAppender(JobReader reader, JobChanges changes, RequestL
         CancellationToken cancellationToken) =>
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
-            BatchRules.CheckCount(texts);
+            var added = new BatchRequest
+            {
+                Urls = texts
+            };
+
+            batchRules.ValidateOrRefuse(added);
 
             var urls = BatchUrls.Of(texts);
             if (urls.Pages is [var first, ..]) entry.Describe(first.Url, NoOptions);
@@ -60,8 +68,9 @@ public sealed class BatchAppender(JobReader reader, JobChanges changes, RequestL
             .ToList();
         if (added.Count == 0) return;
 
-        if (change.Progress.Discovered + added.Count > BatchRules.MaxUrls)
-            throw JobRefusals.Of("urls", $"A batch takes up to {BatchRules.MaxUrls} URLs, those it has included.");
+        if (change.Progress.Discovered + added.Count > BatchRequestValidator.MaxUrls)
+            throw JobRefusals.Of(
+                "urls", $"A batch takes up to {BatchRequestValidator.MaxUrls} URLs, those it has included.");
 
         foreach (var page in added)
         {

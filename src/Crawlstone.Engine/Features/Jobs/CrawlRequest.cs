@@ -1,6 +1,10 @@
 using System.Text.Json.Serialization;
+using Crawlstone.Engine.Features.Jobs.Crawling;
+using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Scraping;
+using Crawlstone.Engine.Features.Scraping.Requests;
+using FluentValidation;
 
 namespace Crawlstone.Engine.Features.Jobs;
 
@@ -8,7 +12,7 @@ namespace Crawlstone.Engine.Features.Jobs;
 /// A crawl from one start address.
 /// </summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record CrawlRequest
+public sealed record CrawlRequest : IJobRequest
 {
     /// <summary>
     /// The address the crawl starts at.
@@ -84,4 +88,45 @@ public sealed record CrawlRequest
     /// Where the job reports to, <c>null</c> for no webhook.
     /// </summary>
     public JobWebhook? Webhook { get; init; }
+}
+
+/// <summary>
+/// The rules of a crawl, of which a refusal names the first broken one.
+/// The start address keeps to those of a scrape, which <see cref="JobStarter"/> checks last.
+/// </summary>
+public sealed class CrawlRequestValidator : AbstractValidator<CrawlRequest>
+{
+    public const int MaxPages = 10_000;
+
+    private const int MaxDelayMs = 600_000;
+
+    private static readonly string TooManyPatterns = $"There can be up to {PathPatterns.MostPatterns} patterns.";
+
+    public CrawlRequestValidator()
+    {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleLevelCascadeMode = CascadeMode.Stop;
+
+        RuleFor(request => request.Limit)
+            .InclusiveBetween(1, MaxPages)
+            .WithMessage("A crawl takes {From} to {To} pages.");
+
+        RuleFor(request => request.MaxDepth)
+            .GreaterThanOrEqualTo(0)
+            .WithMessage("The depth can't be negative.");
+
+        RuleFor(request => request.DelayMs)
+            .InclusiveBetween(0, MaxDelayMs)
+            .WithMessage("The delay must be between {From} and {To} milliseconds.");
+
+        RuleFor(request => request.IncludePaths).Must(HaveRoom).WithMessage(TooManyPatterns);
+        RuleForEach(request => request.IncludePaths).HasNoProblem(PathPatterns.ProblemOf);
+
+        RuleFor(request => request.ExcludePaths).Must(HaveRoom).WithMessage(TooManyPatterns);
+        RuleForEach(request => request.ExcludePaths).HasNoProblem(PathPatterns.ProblemOf);
+
+        Include(new JobRequestValidator());
+    }
+
+    private static bool HaveRoom(IReadOnlyList<string> patterns) => patterns.Count <= PathPatterns.MostPatterns;
 }

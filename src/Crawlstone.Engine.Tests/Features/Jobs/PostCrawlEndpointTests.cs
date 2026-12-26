@@ -114,6 +114,49 @@ public class PostCrawlEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Theory]
+    [InlineData("""{ "url": "/a", "limit": 0, "maxDepth": -1 }""", "limit")]
+    [InlineData("""{ "url": "/a", "includePaths": ["/a", "(", "["], "excludePaths": [""] }""", "includePaths[1]")]
+    [InlineData(
+        """{ "url": "/a", "webhook": { "url": "https://hooks.example/", "headers": { "a.b": null }, "events": [] } }""",
+        "webhook.headers")]
+    [InlineData("""{ "url": "/a", "concurrency": 0, "scrape": { "formats": [] } }""", "concurrency")]
+    public async Task Given_Several_Broken_Fields_Only_The_First_Is_Named(string body, string field)
+    {
+        // Act
+        var result = await PostTextAsync(body, 400);
+
+        // Assert
+        var errors = Body(result)["errors"]!.AsObject();
+        errors.Select(error => error.Key).Should().Equal(field);
+    }
+
+    [Fact]
+    public async Task Given_Several_Broken_Scrape_Fields_All_Are_Named_Without_The_Url()
+    {
+        // Arrange
+        const string body = """{ "url": "/a", "scrape": { "formats": [], "request": { "timeoutMs": 1 } } }""";
+
+        // Act
+        var result = await PostTextAsync(body, 400);
+
+        // Assert
+        var errors = Body(result)["errors"]!.AsObject();
+        errors.Select(error => error.Key).Should().Equal("scrape.formats", "scrape.request.timeoutMs");
+    }
+
+    [Theory]
+    [InlineData("""{ "url": "ftp://shop.example/" }""")]
+    [InlineData("""{ "url": "file:///etc/hosts" }""")]
+    public async Task Given_A_Start_Address_That_Is_No_Web_Address_It_Is_Blocked(string body)
+    {
+        // Act
+        var result = await PostTextAsync(body, 400);
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("blocked_address");
+    }
+
+    [Theory]
     [InlineData("null")]
     [InlineData("{}")]
     [InlineData("""{ "url": null }""")]

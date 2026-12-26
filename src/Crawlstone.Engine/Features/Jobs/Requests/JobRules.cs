@@ -1,50 +1,16 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Features.Scraping.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Features.Jobs.Requests;
 
-// What crawls and batches may ask for alike; the refusal names the field
 internal static partial class JobRules
 {
-    private static readonly Uri AnyPage = new("https://example.org/");
-
-    public static void Check(int? concurrency, JobWebhook? webhook, ScrapeOptions options)
-    {
-        if (concurrency < 1) throw JobRefusals.Of("concurrency", "At least one page must run at a time.");
-
-        if (webhook is not null) WebhookRules.Check(webhook);
-
-        Check(options);
-    }
-
     // Postgres takes no null character, wherever in the request it stands
     public static void EnsureStorable(string json)
     {
         if (NullCharacter().IsMatch(json))
             throw new CrawlstoneException(
                 new CrawlstoneError(ErrorCode.InvalidRequest, "The request holds a null character."));
-    }
-
-    // Once before the start, or every page would fail for the same reason
-    private static void Check(ScrapeOptions options)
-    {
-        var request = options.For(AnyPage);
-
-        try
-        {
-            ScrapeRequestRules.Check(request);
-        }
-        catch (CrawlstoneException exception) when (exception.Error.Details is { } details)
-        {
-            var error = exception.Error with
-            {
-                Details = details.ToDictionary(field => $"scrape.{field.Key}", field => field.Value)
-            };
-
-            throw new CrawlstoneException(error);
-        }
     }
 
     // An escaped backslash before the `u0000` makes it plain text

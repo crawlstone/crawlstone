@@ -1,5 +1,3 @@
-using Crawlstone.Engine.Features.Jobs.Requests;
-
 namespace Crawlstone.Engine.Features.Jobs;
 
 /// <summary>
@@ -32,7 +30,7 @@ public sealed class JobsOptions
     /// <summary>
     /// The most pages a crawl may have; a request for more gets this many.
     /// </summary>
-    public int MaxPagesPerCrawl { get; set; } = CrawlRules.MaxPages;
+    public int MaxPagesPerCrawl { get; set; } = CrawlRequestValidator.MaxPages;
 
     /// <summary>
     /// How many hours the pages of a job are kept after it ended.
