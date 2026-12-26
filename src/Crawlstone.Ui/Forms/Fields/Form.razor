@@ -13,8 +13,9 @@
     }
     else
     {
-        <CascadingValue Value="_context">
-            <FluentValidator @key="_context" Validator="_validator" />
+        @* Fixed, or each render hands the fields their last value again first, which drops letters over a slow line *@
+        <CascadingValue @key="_context" Value="_context" IsFixed="true">
+            <FluentValidator Validator="_validator" />
             @ChildContent
         </CascadingValue>
     }

@@ -1,4 +1,4 @@
-// Types into the palette, the combobox, an Input and a Textarea over a slow line, and fails when letters get lost
+// Types into the palette, the combobox, an Input, a Textarea and a field of a validated form over a slow line, and fails when letters get lost
 // or when a value the server changes on purpose does not reach the field.
 //   NODE_PATH=$(npm root -g) node tools/qa/typing.js [appPort] [oneWayDelayMs] [outDir]
 // It puts a delaying TCP proxy before the app on 127.0.0.1:<appPort>, listening on appPort + 1. Without a delay it
@@ -101,6 +101,18 @@ async function gallery(browser) {
     await page.close();
 }
 
+async function validated(browser) {
+    const page = await open(browser, "/api-keys?action=issue");
+    const field = page.locator("dialog").getByLabel("Name");
+    await tries(page, "field of a form with a model", field, "correct horse battery",
+        () => field.focus(),
+        async () => {
+            await field.fill("");
+            await settle(page);
+        });
+    await page.close();
+}
+
 async function run() {
     await new Promise(resolve => proxy.listen(port + 1, "127.0.0.1", resolve));
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
@@ -108,6 +120,7 @@ async function run() {
     for (delay of delays) {
         await palette(browser);
         await gallery(browser);
+        await validated(browser);
     }
 
     await browser.close();

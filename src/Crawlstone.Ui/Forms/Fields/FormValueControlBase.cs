@@ -20,6 +20,18 @@ public abstract class FormValueControlBase<TValue> : FormControlBase
     [Parameter]
     public Expression<Func<TValue>>? ValueExpression { get; set; }
 
+    // A changed cascade brings the parent's last parameters again, whose value is older than what was typed since
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        var (expression, typed) = (ValueExpression, Value);
+        parameters.SetParameterProperties(this);
+
+        // Each render of a parent makes a new expression
+        if (expression is not null && ReferenceEquals(expression, ValueExpression)) Value = typed;
+
+        return base.SetParametersAsync(ParameterView.Empty);
+    }
+
     // The control sets its own value first, so it also works unbound
     protected async Task ChangeValueAsync(TValue value)
     {

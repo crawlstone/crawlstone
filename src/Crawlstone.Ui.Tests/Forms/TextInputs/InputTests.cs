@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Crawlstone.Ui.Forms.TextInputs;
 using Crawlstone.Ui.Tests.Forms.Support;
 using Microsoft.AspNetCore.Components.Forms;
@@ -182,6 +183,45 @@ public class InputTests : FormsTestBase
 
         // Assert
         editContext.IsModified().Should().Be(invalid);
+    }
+
+    // As a changed cascade does, over a slow line in the middle of the typing
+    [Fact]
+    public async Task Given_The_Parents_Last_Parameters_Again_What_Was_Typed_Stays()
+    {
+        // Arrange
+        var form = new LetterForm();
+        Expression<Func<string?>> expression = () => form.Company;
+        var cut = Render<Input>(parameters => parameters
+            .Add(input => input.Value, "")
+            .Add(input => input.ValueExpression, expression));
+        await cut.Find("input").InputAsync(Forms.CompanyName.Default);
+
+        // Act
+        cut.Render(parameters => parameters
+            .Add(input => input.Value, "")
+            .Add(input => input.ValueExpression, expression));
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be(Forms.CompanyName.Default);
+    }
+
+    [Fact]
+    public void Given_A_Parent_That_Takes_The_Value_Back_It_Goes()
+    {
+        // Arrange
+        var form = new LetterForm();
+        var cut = Render<Input>(parameters => parameters
+            .Add(input => input.Value, Forms.CompanyName.Default)
+            .Add(input => input.ValueExpression, () => form.Company));
+
+        // Act
+        cut.Render(parameters => parameters
+            .Add(input => input.Value, "")
+            .Add(input => input.ValueExpression, () => form.Company));
+
+        // Assert
+        cut.Find("input").GetAttribute("value").Should().Be("");
     }
 
     [Fact]
