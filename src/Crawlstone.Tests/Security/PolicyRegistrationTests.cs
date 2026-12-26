@@ -1,12 +1,13 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
-using Crawlstone.Engine.Infrastructure.Authorization;
+using System.Security.Claims;
+using Crawlstone.Engine.Security;
+using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Security.Authorization;
 using Crawlstone.Security;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using System.Security.Claims;
 
 namespace Crawlstone.Tests.Security;
 

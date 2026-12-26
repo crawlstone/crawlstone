@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.Settings;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using JasperFx.Events;

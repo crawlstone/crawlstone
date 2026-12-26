@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -2,7 +2,7 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping;
 using Crawlstone.Engine.Features.Searching;
 using Crawlstone.Engine.Features.Searching.Pipeline;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Searching.Support;
 using Microsoft.Extensions.Logging.Abstractions;

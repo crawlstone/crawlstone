@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Security.Authorization;
 
 namespace Crawlstone.Engine.Features.Compat;
 

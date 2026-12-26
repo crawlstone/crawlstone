@@ -1,5 +1,5 @@
-using Crawlstone.Tests.Infrastructure.DataProtection.Support;
 using Crawlstone.Tests.Infrastructure.Hosting.Support;
+using Crawlstone.Tests.Security.DataProtection.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 

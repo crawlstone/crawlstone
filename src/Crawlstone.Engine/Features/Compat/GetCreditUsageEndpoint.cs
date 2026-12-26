@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.Compat.Responses;
-using Crawlstone.Engine.Infrastructure.Authorization;
+using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 

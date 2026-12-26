@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Searching.Support;
 using Microsoft.AspNetCore.Http.Metadata;

@@ -3,7 +3,7 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Mapping.Discovery;
 using Crawlstone.Engine.Features.Mapping.Ranking;
 using Crawlstone.Engine.Features.Scraping.Requests;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Mapping;
 

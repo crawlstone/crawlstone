@@ -25,6 +25,7 @@ public static partial class FeatureLayers
     private static readonly string[] Infrastructure =
     [
         "src/Crawlstone.Engine/Infrastructure/",
+        "src/Crawlstone.Engine/Security/",
         "src/Crawlstone/Security/",
         "src/Crawlstone/Common/Dashboard/"
     ];

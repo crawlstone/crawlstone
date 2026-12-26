@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Security.Authentication;
 
 namespace Crawlstone.Tests.Components.ApiKeys.Support;
 

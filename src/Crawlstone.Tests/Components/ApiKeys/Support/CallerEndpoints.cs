@@ -1,9 +1,9 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
-using Crawlstone.Engine.Infrastructure.Authorization;
-using Crawlstone.Engine.Infrastructure.Callers;
+using System.Security.Claims;
+using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
 using Wolverine.Http;
 
 namespace Crawlstone.Tests.Components.ApiKeys.Support;

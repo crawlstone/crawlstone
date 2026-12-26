@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.Compat.Responses;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;
 

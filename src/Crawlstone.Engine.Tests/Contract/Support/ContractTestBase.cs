@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Firecrawl;

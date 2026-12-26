@@ -5,8 +5,8 @@ using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Searching;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Common.Formats;
 

@@ -4,7 +4,7 @@ using Crawlstone.Engine.Features.Compat.Requests;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Jobs;
 using Crawlstone.Engine.Features.Jobs.Requests;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Compat;
 

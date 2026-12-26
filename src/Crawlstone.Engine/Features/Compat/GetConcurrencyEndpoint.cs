@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Compat.Responses;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Authorization;
+using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Wolverine.Http;

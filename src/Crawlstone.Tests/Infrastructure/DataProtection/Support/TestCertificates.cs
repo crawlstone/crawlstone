@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Crawlstone.Tests.Infrastructure.DataProtection.Support;
+namespace Crawlstone.Tests.Security.DataProtection.Support;
 
 // Self-signed certificates in the form an environment variable holds them
 public static class TestCertificates

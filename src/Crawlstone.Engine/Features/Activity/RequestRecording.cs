@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
+using Crawlstone.Engine.Security.Authentication;
 
 namespace Crawlstone.Engine.Features.Activity;
 

@@ -3,8 +3,8 @@ using Crawlstone.Engine.Features.Jobs.Events;
 using Crawlstone.Engine.Features.Jobs.Requests;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.Options;
 

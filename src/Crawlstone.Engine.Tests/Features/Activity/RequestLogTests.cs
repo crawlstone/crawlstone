@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Features.Activity;
 using Crawlstone.Engine.Features.Fetching;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.Activity.Support;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Testing.Http;

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Features.ApiKeys;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Tests.Components.ApiKeys.Support;
 using Crawlstone.Tests.Infrastructure.Errors.Support;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Callers;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Features.Searching.Pipeline;

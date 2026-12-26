@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Authorization;
+using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;

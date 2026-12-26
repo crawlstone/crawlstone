@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Persistence;
+using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Security.Callers;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Crawlstone.Engine.Features.Activity;

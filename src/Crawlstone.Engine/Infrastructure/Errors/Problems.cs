@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Authentication;
 using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Security.Authentication;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Crawlstone.Engine.Infrastructure.Errors;

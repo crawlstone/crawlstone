@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Authorization;
 using Crawlstone.Engine.Tests.Testing.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

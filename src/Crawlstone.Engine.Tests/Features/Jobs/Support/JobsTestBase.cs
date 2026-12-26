@@ -7,8 +7,8 @@ using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
 using Crawlstone.Engine.Features.Mapping;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Live;
+using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 

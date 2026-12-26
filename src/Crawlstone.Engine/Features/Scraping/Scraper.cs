@@ -6,8 +6,8 @@ using Crawlstone.Engine.Features.Extraction.Places;
 using Crawlstone.Engine.Features.Fetching;
 using Crawlstone.Engine.Features.Scraping.Caching;
 using Crawlstone.Engine.Features.Scraping.Requests;
-using Crawlstone.Engine.Infrastructure.Callers;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Scraping;
 

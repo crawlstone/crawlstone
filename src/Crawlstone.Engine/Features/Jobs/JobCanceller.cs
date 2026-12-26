@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Features.Jobs.Running;
 using Crawlstone.Engine.Features.Jobs.Webhooks;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Features.Jobs;
 

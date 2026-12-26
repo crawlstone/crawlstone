@@ -1,6 +1,4 @@
-using Crawlstone.Engine.Infrastructure.Authorization;
 using Crawlstone.Engine.Infrastructure.Blobs;
-using Crawlstone.Engine.Infrastructure.DataProtection;
 using Crawlstone.Engine.Infrastructure.Health;
 using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Live;
@@ -8,6 +6,7 @@ using Crawlstone.Engine.Infrastructure.Messaging;
 using Crawlstone.Engine.Infrastructure.Persistence;
 using Crawlstone.Engine.Infrastructure.Retention;
 using Crawlstone.Engine.Infrastructure.Telemetry;
+using Crawlstone.Engine.Security;
 
 namespace Crawlstone.Engine.Infrastructure.Hosting;
 
@@ -27,8 +26,7 @@ public static class InfrastructureRegistration
         builder.AddCrawlstoneTelemetry();
         builder.Services.AddCrawlstoneHealth();
         builder.Services.AddCrawlstoneHttp();
-        builder.Services.AddCrawlstoneDataProtection(builder.Configuration);
-        builder.Services.AddCrawlstoneAuthorization();
+        builder.Services.AddCrawlstoneSecurity(builder.Configuration);
         builder.Services.AddCrawlstoneBlobs();
         builder.Services.AddCrawlstoneRetention();
         builder.Services.AddCrawlstoneLiveFeed();

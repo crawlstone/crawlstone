@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Features.ApiKeys;
 using Crawlstone.Engine.Features.Scraping;
-using Crawlstone.Engine.Infrastructure.Authentication;
-using Crawlstone.Engine.Infrastructure.Callers;
+using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Features.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Features.Scraping.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
