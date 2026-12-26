@@ -1,7 +1,9 @@
 using Crawlstone.Engine.Proxies;
-using Crawlstone.Engine.Proxies.Checking;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Selection;
+using Crawlstone.Engine.Proxies.Storage;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

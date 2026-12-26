@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Security.Authentication;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Proxies.Forms;

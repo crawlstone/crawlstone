@@ -1,5 +1,6 @@
-using Crawlstone.Engine.Proxies.Checking;
-using Crawlstone.Engine.Proxies.Importing;
+using Crawlstone.Engine.Proxies.Checks;
+using Crawlstone.Engine.Proxies.Imports;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Proxies;

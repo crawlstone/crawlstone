@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Proxies.Formats;
 using Crawlstone.Proxies.ValueObjects;

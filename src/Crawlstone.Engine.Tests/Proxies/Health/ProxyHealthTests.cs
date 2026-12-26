@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.Options;
 
 namespace Crawlstone.Engine.Tests.Proxies.Health;
 

@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Addresses;
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Fetch.Http;

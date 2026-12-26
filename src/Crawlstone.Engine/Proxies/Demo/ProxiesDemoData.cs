@@ -1,4 +1,6 @@
 using Crawlstone.Engine.Common.DemoData;
+using Crawlstone.Engine.Proxies.Storage;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Proxies.Demo;

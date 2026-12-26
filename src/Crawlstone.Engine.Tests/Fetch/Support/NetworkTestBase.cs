@@ -3,7 +3,7 @@ using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Proxies;
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Crawlstone.Engine.Tests.Testing.Site;
 

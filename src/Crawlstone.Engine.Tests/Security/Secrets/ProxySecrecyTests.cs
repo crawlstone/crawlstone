@@ -1,4 +1,5 @@
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Storage;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

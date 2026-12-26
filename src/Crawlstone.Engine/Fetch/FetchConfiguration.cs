@@ -8,7 +8,7 @@ using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Robots;
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies;
 using Marten;
 
 namespace Crawlstone.Engine.Fetch;

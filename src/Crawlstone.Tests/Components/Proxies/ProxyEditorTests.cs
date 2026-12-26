@@ -1,8 +1,8 @@
 using AngleSharp.Dom;
 using Crawlstone.Components.Proxies;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Tests.Components.Proxies.Support;
 using Crawlstone.Tests.Testing;
 using Crawlstone.Tests.Testing.Extensions;

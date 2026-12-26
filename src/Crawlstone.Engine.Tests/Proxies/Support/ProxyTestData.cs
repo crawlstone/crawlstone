@@ -1,5 +1,5 @@
 using Bogus;
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.ValueObjects;
 
 namespace Crawlstone.Engine.Tests.Proxies.Support;
 

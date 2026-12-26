@@ -1,5 +1,5 @@
 using System.Globalization;
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using FluentValidation;
 
 namespace Crawlstone.Proxies.Forms;

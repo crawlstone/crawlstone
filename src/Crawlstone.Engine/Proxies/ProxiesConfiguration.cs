@@ -1,10 +1,14 @@
 using Crawlstone.Engine.Audit;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Demo;
+using Crawlstone.Engine.Proxies.Events;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Selection;
+using Crawlstone.Engine.Proxies.Storage;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;

@@ -5,6 +5,7 @@ using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

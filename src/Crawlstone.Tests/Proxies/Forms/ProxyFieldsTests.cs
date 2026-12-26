@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Proxies.Forms;
 
 namespace Crawlstone.Tests.Proxies.Forms;

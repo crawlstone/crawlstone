@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Proxies.ValueObjects;
+
 namespace Crawlstone.Engine.Proxies.Selection;
 
 // Among equal proxies: the one with the fewest running requests, then the one chosen longest ago

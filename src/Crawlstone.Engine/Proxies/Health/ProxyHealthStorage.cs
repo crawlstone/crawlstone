@@ -1,4 +1,6 @@
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies.Checks;
+using Crawlstone.Engine.Proxies.Options;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Marten;
 using Microsoft.Extensions.Options;
 

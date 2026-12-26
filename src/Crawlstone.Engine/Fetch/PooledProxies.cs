@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Selection;
 
 namespace Crawlstone.Engine.Fetch;

@@ -3,7 +3,7 @@ using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Browsing;
-using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Telemetry;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;

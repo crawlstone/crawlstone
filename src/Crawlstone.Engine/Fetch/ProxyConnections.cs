@@ -1,5 +1,7 @@
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Options;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Fetch;

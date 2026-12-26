@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Proxies;
-using Crawlstone.Engine.Proxies.Importing;
+using Crawlstone.Engine.Proxies.Imports;
+using Crawlstone.Engine.Proxies.ValueObjects;
 using Crawlstone.Ui.Primitives;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;

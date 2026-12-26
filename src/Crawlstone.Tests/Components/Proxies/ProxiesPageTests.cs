@@ -1,9 +1,10 @@
 using Crawlstone.Components.Proxies;
 using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Proxies;
-using Crawlstone.Engine.Proxies.Checking;
+using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Health;
+using Crawlstone.Engine.Proxies.Options;
+using Crawlstone.Engine.Proxies.Storage;
 using Crawlstone.Proxies.Browser;
 using Crawlstone.Tests.Components.Proxies.Support;
 using Crawlstone.Tests.Testing.Components;
