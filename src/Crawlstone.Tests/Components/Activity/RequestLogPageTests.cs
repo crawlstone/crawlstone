@@ -1,6 +1,7 @@
 using Crawlstone.Components.Activity;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Tests.Components.Activity.Support;
 using Crawlstone.Tests.Testing.Components;

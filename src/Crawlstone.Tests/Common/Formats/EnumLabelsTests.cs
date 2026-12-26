@@ -1,6 +1,7 @@
 using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Webhooks;
