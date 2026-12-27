@@ -4,8 +4,9 @@ description: Follow crawls and batch scrapes page by page, check their webhooks,
 
 # Jobs
 
-A job is a crawl of a whole site or a batch of addresses. Your apps start jobs [through the API](../api.md). The
-dashboard shows how far each one is, and lets you cancel it or run it again.
+A job is a crawl of a whole site or a batch of addresses. Start a crawl in the
+[Playground](playground.md#crawl-a-site), or have your apps start jobs [through the API](../api.md). The dashboard shows
+how far each one is, and lets you cancel it or run it again.
 
 The list has the newest jobs first and filters by status, type and API key. A warning sign means that something needs a
 look, and its text says what.

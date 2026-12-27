@@ -1,5 +1,5 @@
 ---
-description: Try a scrape or a search in the browser, see what Crawlstone returns, and copy the request as cURL or C#.
+description: Try a scrape, a crawl or a search in the browser, see what Crawlstone returns, and take the request as cURL or C#.
 ---
 
 # Playground
@@ -10,7 +10,7 @@ then copy the finished request into your code.
 ## Scrape a page
 
 Enter an address and select **Scrape**. The result says how the page was fetched and what the site answered, with a tab
-for every format you ticked:
+for every format you chose:
 
 | Format | What you get |
 |---|---|
@@ -23,14 +23,12 @@ for every format you ticked:
 
 JSON and Summary need a [language model](settings.md#language-model).
 
-These three options change the most:
+**Options** has everything else, in groups: the page, the request, the content, the cache and the actions. Its button says
+how many differ from their default, and **Reset options** sets them back. These three change the most:
 
 - **Main content only** leaves out menus, sidebars and footers. Turn it off when something you need is missing.
 - **As a phone** loads the page the way a phone would.
 - **Skip the cache** fetches the page now. Otherwise you may get a copy that is up to two days old.
-
-**More options** has the rest, for example waiting for an element, a proxy, your own headers, or CSS selectors for the
-parts to keep or leave out.
 
 ## Actions
 
@@ -40,18 +38,27 @@ or PDF on the way. Add them in the order they should happen, and move them with 
 They run on the real site each time you select **Scrape**, so a form may really be sent. The
 [API page](../api.md#actions) says what else to watch for.
 
+## Crawl a site
+
+The **Crawl** tab starts at an address and follows the links of the site. Set the most pages, how many links deep to go,
+and which paths to take or leave out, as regular expressions. Formats and options are those of a scrape and hold for
+every page.
+
+**Start crawl** starts a [job](jobs.md) in your name and opens it. The crawl goes on when you close the page. Cancel it
+on the job's page.
+
 ## Search the web
 
-The **Search** tab finds web pages, news and images. Tick **Scrape the pages found** to read the hits as well, and
+The **Search** tab finds web pages, news and images. Turn on **Scrape the pages found** to read the hits as well, and
 narrow the search by time, country, language or site.
 
 ## Take the request with you
 
-**Copy request** gives you the current form as cURL or C#, with `YOUR_API_KEY` where your key belongs.
+**Get code** shows the current form as cURL and C#, ready to copy, with `YOUR_API_KEY` where your key belongs.
 
 The page's address holds the form too, so you can send someone the link. Opening it only fills in the form. Nothing runs
-until they select **Scrape** or **Search**. Headers, typed text and scripts stay out of the address, because they often
-hold passwords.
+until they select **Scrape**, **Start crawl** or **Search**. Headers, typed text and scripts stay out of the address,
+because they often hold passwords.
 
 ## Related
 
