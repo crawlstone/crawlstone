@@ -37,6 +37,7 @@ eye-off
 file
 file-code
 file-text
+flask-conical
 folder
 folder-open
 funnel
@@ -78,7 +79,6 @@ shield-check
 sliders-horizontal
 square
 sun
-terminal
 trash
 triangle-exclamation-point
 upload

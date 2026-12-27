@@ -18,7 +18,7 @@ public static class NavEntries
     public static IReadOnlyList<NavEntry> All { get; } =
     [
         new("Activity", Home, IconName.Activity, 'a'),
-        new("Playground", "/playground", IconName.Terminal, 'p', Build),
+        new("Playground", "/playground", IconName.FlaskConical, 'p', Build),
         new("API keys", "/api-keys", IconName.KeyRound, 'k', Build),
         new("Jobs", "/jobs", IconName.Layers, 'j', Monitor),
         new("Request log", "/request-log", IconName.ScrollText, 'r', Monitor),
