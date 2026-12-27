@@ -85,4 +85,4 @@ sign in, correct the values, and remove the variable again.
 | **No access** | Add the person to the group, then let them sign in again. If they are in it, check **Groups claim** and **Required group** |
 | **Sign-in failed** | Look into the log. `invalid_client` means the client secret, an issuer error means the issuer |
 | **Too many tries** | Wait a minute. After five wrong codes, the account takes none for 15 minutes |
-| The sign-in fails right after the setup, or the provider shows a redirect URI with `http://` | Crawlstone doesn't trust your reverse proxy yet, see [Put it behind https](../self-hosting.md#5-put-it-behind-https) |
+| The sign-in fails right after the setup, or the provider shows a redirect URI with `http://` | Crawlstone doesn't trust your reverse proxy yet, see [Put it behind https](../self-hosting.md#4-put-it-behind-https) |
