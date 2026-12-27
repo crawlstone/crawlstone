@@ -3,7 +3,8 @@
 .git/
 .claude/
 .context/
-.env
+**/.env
+**/*.p12
 artifacts/
 docs/
 scripts/

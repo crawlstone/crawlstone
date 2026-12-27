@@ -18,7 +18,7 @@ up. Everything else has a default that suits a small server.
 - **The dashboard wins.** The [Settings page](dashboard/settings.md) edits the sign-in, the language model and the
   webhook secret. What you save there applies at once and overrides the variables below.
 - **Special characters.** Docker Compose changes values with `$`, spaces or `#`. Put such a value in single quotes.
-- **The compose file wins over `.env`.** What `server.yml` lists under `environment` can only be changed there.
+- **The compose file wins over `.env`.** What `compose.yml` lists under `environment` can only be changed there.
 
 ## Server
 
@@ -26,7 +26,7 @@ up. Everything else has a default that suits a small server.
 |---|---|---|
 | `DATABASE_CONNECTION_STRING` | required | The Postgres database. The compose file sets it from `POSTGRES_PASSWORD`. Connect directly, not through a pooler in transaction mode. |
 | `SERVER_PUBLIC_URL` | | The address people reach Crawlstone at. Webhooks of `/v2` jobs link to screenshots and PDFs there. |
-| `SERVER_TRUSTED_NETWORKS_0` | | The network your reverse proxy connects from, such as `10.0.1.0/24`. Without it, Crawlstone takes every request for plain http and the sign-in fails. `server.yml` sets number 0, so add yours as `SERVER_TRUSTED_NETWORKS_1`. |
+| `SERVER_TRUSTED_NETWORKS_0` | | The network your reverse proxy connects from, such as `10.0.1.0/24`. Without it, Crawlstone takes every request for plain http and the sign-in fails. `compose.yml` sets number 0, so add yours as `SERVER_TRUSTED_NETWORKS_1`. |
 | `SERVER_TRUSTED_PROXIES_0` | | The same for a single address, such as `10.0.1.7`. |
 | `SERVER_SHUTDOWN_GRACE_PERIOD` | `00:00:30` | How long running work may take to finish when Crawlstone stops, up to 10 minutes. |
 
@@ -38,6 +38,9 @@ These are read by the compose file, not by Crawlstone.
 |---|---|---|
 | `POSTGRES_PASSWORD` | required | Counts when the volume is first created. To change it later, change it in Postgres as well. |
 | `SEARXNG_SECRET` | required | Any long random text. |
+| `CRAWLSTONE_VERSION` | `latest` | The version of the image. |
+| `COMPOSE_PROFILES` | | `caddy` also starts Caddy, which gets a certificate and answers on the ports 80 and 443. |
+| `CRAWLSTONE_DOMAIN` | `localhost` | The domain that Caddy answers for. |
 | `CRAWLSTONE_MEMORY` | `4g` | [Memory](operations.md#memory) for Crawlstone and its Chrome. `4g` is the minimum. |
 | `CRAWLSTONE_PORT` | `8080` | The port on `127.0.0.1`. |
 | `CRAWLSTONE_STOP_SECONDS` | `45` | When Docker kills a container that is still stopping. Keep it 15 seconds above `SERVER_SHUTDOWN_GRACE_PERIOD`, or Crawlstone doesn't start. |

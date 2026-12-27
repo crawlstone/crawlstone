@@ -5,7 +5,7 @@ description: Upgrade, back up and restore a running Crawlstone, size its memory,
 # Operations
 
 This page is for a Crawlstone that already runs as [Self-hosting](self-hosting.md) describes. Run the commands in the
-folder with your `server.yml` and `.env`.
+folder with your `.env`, which is `deploy` in the checkout.
 
 Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
 it, ask `/health/ready` and look at the status code.
@@ -76,7 +76,7 @@ callers see errors for a few seconds. [`SERVER_SHUTDOWN_GRACE_PERIOD`](configura
 
 Raise the memory before `BROWSER_MAX_PAGES`: about 0.5 GB per heavy page. When memory runs out, the
 kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on
-after the restart. `docker inspect crawlstone-crawlstone-1 -f '{{.State.OOMKilled}}'` tells.
+after the restart. `docker inspect $(docker compose ps -q crawlstone) -f '{{.State.OOMKilled}}'` tells.
 
 ## Chrome's sandbox
 
@@ -91,7 +91,7 @@ container's `security_opt`. `BROWSER_SANDBOX` decides what happens without it:
 
 When the server refuses it, check in this order:
 
-1. `docker inspect crawlstone-crawlstone-1 -f '{{.HostConfig.SecurityOpt}}'` shows `seccomp=`.
+1. `docker inspect $(docker compose ps -q crawlstone) -f '{{.HostConfig.SecurityOpt}}'` shows `seccomp=`.
 2. `sysctl user.max_user_namespaces` isn't 0.
 3. `sysctl kernel.apparmor_restrict_unprivileged_userns` is 1, as on Ubuntu from 23.10. Setting it to 0 opens user
    namespaces to every program on the server. An AppArmor profile for this container with the rule `userns,` is

@@ -1,0 +1,80 @@
+# For a server, see docs/self-hosting.md
+name: crawlstone-server
+
+services:
+  crawlstone:
+    image: ghcr.io/crawlstone/crawlstone:${CRAWLSTONE_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    # Chrome needs these three: a process that cleans up after it, more shared memory, and its sandbox
+    init: true
+    shm_size: 1gb
+    security_opt:
+      - seccomp=./chrome/seccomp.json
+    mem_limit: ${CRAWLSTONE_MEMORY:-4g}
+    stop_grace_period: ${CRAWLSTONE_STOP_SECONDS:-45}s
+    env_file: .env
+    environment:
+      DATABASE_CONNECTION_STRING: "Host=postgres;Database=crawlstone;Username=crawlstone;Password=${POSTGRES_PASSWORD:?};Command Timeout=${CRAWLSTONE_COMMAND_TIMEOUT:-30}"
+      SERVER_KILLED_AFTER_SECONDS: ${CRAWLSTONE_STOP_SECONDS:-45}
+      SERVER_TRUSTED_NETWORKS_0: 172.30.80.0/24
+    ports:
+      - "127.0.0.1:${CRAWLSTONE_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging:
+      driver: local
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crawlstone
+      POSTGRES_USER: crawlstone
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "crawlstone"]
+      interval: 2s
+      retries: 30
+    logging:
+      driver: local
+
+  searxng:
+    image: searxng/searxng:2026.12.20-7338ddb46
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?}
+      GRANIAN_HOST: 0.0.0.0
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    logging:
+      driver: local
+
+  # Only with COMPOSE_PROFILES=caddy
+  caddy:
+    image: caddy:2
+    profiles: [caddy]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${CRAWLSTONE_DOMAIN:-localhost} --to crawlstone:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    logging:
+      driver: local
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/24
+
+volumes:
+  postgres-data:
+  caddy-data:

@@ -4,8 +4,12 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
-- **A published image.** Until there is one, [Self-hosting](self-hosting.md) holds the compose file and builds from the
-  source.
+- **A published image,** `ghcr.io/crawlstone/crawlstone`, with a Git tag such as `v1.0.0`. `deploy/install.sh` takes
+  both and can't work before. Then lead the README and [Self-hosting](self-hosting.md) with its one command, and set its
+  version with each release.
+- **May the image ship Chrome for Testing?** Google's pages neither allow nor forbid it. Chromium is the way out.
+- **A Dokploy template.** It holds a compose file without a folder beside it, so the seccomp profile and SearXNG's
+  settings need another way in.
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
   `summary`), a key for Brave or Serper (SearXNG's engines block some servers).
 - **Never tried with the real thing:** Dokploy, a bought proxy, a language model, Brave and Serper with a key, a public
