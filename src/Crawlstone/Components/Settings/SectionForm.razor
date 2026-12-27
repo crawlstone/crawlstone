@@ -118,6 +118,12 @@
     public Caller By { get; set; } = null!;
 
     /// <summary>
+    /// Whether the page shows this section now; a question left open in a hidden one would block the page unseen.
+    /// </summary>
+    [Parameter]
+    public bool IsShown { get; set; } = true;
+
+    /// <summary>
     /// Tries what the section names, <c>null</c> where its feature has no test.
     /// </summary>
     [Parameter]
@@ -144,6 +150,8 @@
         _drafts.Count > 0
             ? ButtonVariant.Default
             : ButtonVariant.Outline;
+
+    protected override void OnParametersSet() => _asking = _asking && IsShown;
 
     protected override void OnAfterRender(bool firstRender) => _focus.RenderShown();
 

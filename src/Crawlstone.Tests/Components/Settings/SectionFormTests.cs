@@ -152,6 +152,33 @@ public class SectionFormTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task Given_An_Open_Question_A_Section_That_Is_Hidden_Closes_It()
+    {
+        // Arrange
+        var cut = RenderForm();
+        await ClickAsync(cut, "Use the configuration");
+
+        // Act
+        cut.Render(parameters => parameters.Add(form => form.IsShown, false));
+        await cut.WaitForStateAsync(() => cut.FindAll(".section-confirm").Count == 0, Timeouts.Render);
+        cut.Render(parameters => parameters.Add(form => form.IsShown, true));
+
+        // Assert
+        cut.FindAll(".section-confirm").Should().BeEmpty();
+        _editor.Saves.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_Field_Takes_No_More_Than_One_Message_Holds()
+    {
+        // Act
+        var cut = RenderForm();
+
+        // Assert
+        cut.FindAll("input").Should().AllSatisfy(input => input.GetAttribute("maxlength").Should().Be("4096"));
+    }
+
+    [Fact]
     public async Task Given_A_Save_That_Fails_It_Says_So_And_Keeps_The_Input()
     {
         // Arrange

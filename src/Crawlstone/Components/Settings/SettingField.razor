@@ -14,14 +14,15 @@
                 break;
             case SettingKind.Number:
                 <Input Class="setting-number" Value="@Value" ValueChanged="ValueChanged" inputmode="decimal"
-                       autocomplete="off" Disabled="Disabled" />
+                       maxlength="@MaxLength" autocomplete="off" Disabled="Disabled" />
                 break;
             case SettingKind.Secret:
                 <Input Type="InputType.Password" Value="@Value" ValueChanged="ValueChanged" autocomplete="new-password"
-                       spellcheck="false" Disabled="Disabled" />
+                       maxlength="@MaxLength" spellcheck="false" Disabled="Disabled" />
                 break;
             default:
-                <Input Value="@Value" ValueChanged="ValueChanged" spellcheck="false" Disabled="Disabled" />
+                <Input Value="@Value" ValueChanged="ValueChanged" maxlength="@MaxLength" spellcheck="false"
+                       Disabled="Disabled" />
                 break;
         }
         @if (State.IsChanged)
@@ -35,6 +36,9 @@
     private const string On = "true";
 
     private const string Off = "false";
+
+    // A message of more than 32 KB would end the circuit, and with it every draft of the page
+    private const int MaxLength = 4_096;
 
     [Parameter, EditorRequired]
     public SettingState State { get; set; } = null!;

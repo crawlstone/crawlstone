@@ -59,6 +59,7 @@
                                     else
                                     {
                                         <SectionForm State="state" Test="TestOf(state)" By="_by" Changed="LoadAsync"
+                                                     IsShown="place == Current"
                                                      HasDraftsChanged="has => Mark(state.Section, has)" />
                                     }
                                 </ChildContent>
