@@ -1,0 +1,22 @@
+<section @attributes="AdditionalAttributes"
+         class="@ClassNames("panel")"
+         aria-labelledby="@(Title is null ? null : _titleId)"
+         data-flush="@(Flush ? "true" : null)">
+    @if (Title is not null)
+    {
+        <header class="panel-header">
+            <div class="panel-words">
+                <h2 id="@_titleId" class="panel-title">@Title</h2>
+                @if (Description is not null)
+                {
+                    <p class="panel-description">@Description</p>
+                }
+            </div>
+            @if (Actions is not null)
+            {
+                <div class="panel-actions">@Actions</div>
+            }
+        </header>
+    }
+    <div class="panel-body">@ChildContent</div>
+</section>

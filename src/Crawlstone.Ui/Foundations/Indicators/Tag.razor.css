@@ -1,0 +1,33 @@
+.tag {
+    --tag-color: var(--muted-foreground);
+    --icon-size: var(--icon-xs);
+    --icon-color: currentColor;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-width: 100%;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--tag-color) 14%, transparent);
+    color: var(--tag-color);
+    font-size: var(--text-xs);
+    line-height: var(--leading-base);
+    font-weight: var(--font-medium);
+    white-space: nowrap;
+}
+
+.tag[data-hue="lava"] {
+    --tag-color: var(--hue-lava);
+}
+
+.tag[data-hue="violet"] {
+    --tag-color: var(--hue-violet);
+}
+
+.tag[data-hue="teal"] {
+    --tag-color: var(--hue-teal);
+}
+
+.tag[data-hue="rose"] {
+    --tag-color: var(--hue-rose);
+}

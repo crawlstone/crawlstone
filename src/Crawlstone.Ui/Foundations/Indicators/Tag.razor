@@ -1,0 +1,7 @@
+<span @attributes="AdditionalAttributes" class="@ClassNames("tag")" data-hue="@Hue.DataValue">
+    @if (Icon is { } icon)
+    {
+        <Icon Name="icon" />
+    }
+    @ChildContent
+</span>
