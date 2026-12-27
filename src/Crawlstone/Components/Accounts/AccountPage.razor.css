@@ -1,7 +1,3 @@
-.account-page {
-    max-inline-size: var(--palette-width);
-}
-
 /* Focused by a script, it is no control, so it shows no ring */
 .account-page:focus-visible {
     outline: none;
@@ -13,16 +9,10 @@
     overflow-wrap: anywhere;
 }
 
-.account-section {
-    padding-block: var(--space-6);
-    border-block-end: var(--border-width) solid var(--border);
-}
-
-.account-section:last-child {
-    border-block-end: none;
-}
-
-.account-section h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-md);
+.account-panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--dialog-width-sm)), 1fr));
+    gap: var(--space-6);
+    align-items: start;
+    margin-block-start: var(--space-6);
 }

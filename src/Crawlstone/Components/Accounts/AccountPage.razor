@@ -26,14 +26,14 @@
         </p>
         @if (_account is not null)
         {
-            <section class="account-section" aria-label="Two-factor sign-in">
-                <h2>Two-factor sign-in</h2>
-                <SecondFactorSection Account="_account" />
-            </section>
-            <section class="account-section" aria-label="Password">
-                <h2>Password</h2>
-                <PasswordSection />
-            </section>
+            <div class="account-panels">
+                <Panel Title="Two-factor sign-in">
+                    <SecondFactorSection Account="_account" />
+                </Panel>
+                <Panel Title="Password">
+                    <PasswordSection />
+                </Panel>
+            </div>
         }
     }
 </div>

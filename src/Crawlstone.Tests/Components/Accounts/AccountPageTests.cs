@@ -37,7 +37,7 @@ public class AccountPageTests(LocalSignInFixture fixture) : AccountPageTestBase(
         var cut = await RenderForAsync("Federation");
 
         // Assert
-        cut.FindAll(".account-section").Should().BeEmpty();
+        cut.FindAll(".account-panels").Should().BeEmpty();
         cut.Markup.Should().Contain("Your provider looks after your password and two-factor sign-in.");
     }
 
