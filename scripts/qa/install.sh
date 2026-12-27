@@ -19,6 +19,7 @@ status() { curl -sk -o /dev/null -w '%{http_code} %{redirect_url}' --retry 5 --r
 cd "$work"
 check "refuses an address for a domain" "Name the domain" "$(install https://example.com)"
 check "refuses no domain" "Name the domain" "$(install)"
+check "refuses an option behind the domain" "Too many arguments" "$(install localhost --no-proxy)"
 check "leaves nothing behind then" "[]" "[$(ls)]"
 
 mkdir bin && printf '#!/bin/sh\nexit 1\n' > bin/openssl && chmod +x bin/openssl
@@ -26,16 +27,22 @@ check "stops without a certificate" "Couldn't create the certificate" "$(PATH=$w
 check "writes no settings then" "no" "$([[ -e crawlstone/.env ]] && echo yes || echo no)"
 rm -r bin crawlstone
 
-output=$(install localhost)
+# What the caller has exported must not reach compose
+output=$(umask 077; COMPOSE_PROFILES=other COMPOSE_FILE=/none.yml POSTGRES_PASSWORD=leaked install localhost)
 check "prints the login" "Password: " "$output"
 check "answers over https" "302 https://localhost/sign-in" "$(status https://localhost/)"
 check "lets no visitor create an admin" "302 https://localhost/sign-in" "$(status https://localhost/setup)"
 check "is healthy" "Healthy" "$(curl -sk https://localhost/health/ready)"
 check "asks for a key" "401" "$(status -X POST https://localhost/api/v1/scrape)"
+check "ignores the caller's password" "0" "$(grep -c leaked crawlstone/.env)"
+check "lets SearXNG read its settings" "644" "$(stat -c %a crawlstone/searxng/settings.yml)"
+check "leaves no password in a file" "[]" "[$(grep -rl "$(sed -n 's/^Password: //p' <<< "$output")" crawlstone)]"
 check "keeps the settings private" "600" "$(stat -c %a crawlstone/.env)"
 
 before=$(cat crawlstone/.env)
 check "refuses a second run" "already" "$(install localhost)"
+check "refuses one from another folder" "installed on this server already" "$(mkdir other && cd other && install localhost)"
+check "still answers then" "Healthy" "$(curl -sk https://localhost/health/ready)"
 check "keeps the settings then" "$before" "$(cat crawlstone/.env)"
 [[ $failed == 0 ]] || echo "$output"
 exit $failed

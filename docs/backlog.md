@@ -6,7 +6,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 - **A published image,** `ghcr.io/crawlstone/crawlstone`, with a Git tag such as `v1.0.0`. `deploy/install.sh` takes
   both and can't work before. Then lead the README and [Self-hosting](self-hosting.md) with its one command, and set its
-  version with each release.
+  version with each release. [Operations](operations.md#upgrades) then needs the upgrade without a checkout.
 - **May the image ship Chrome for Testing?** Google's pages neither allow nor forbid it. Chromium is the way out.
 - **A Dokploy template.** It holds a compose file without a folder beside it, so the seccomp profile and SearXNG's
   settings need another way in.

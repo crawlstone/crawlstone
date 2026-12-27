@@ -32,7 +32,7 @@ before you run it.
 umask 077
 password=$(openssl rand -hex 32)
 openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
-openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout "pass:$password"
+openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout stdin <<< "$password"
 shred -u key.pem cert.pem
 
 cat > .env <<EOF
@@ -118,7 +118,7 @@ These steps haven't been tried on a real Dokploy yet.
 
 1. Create a service of type **Docker Compose** from the repository, with `deploy/compose.yml` as the compose path.
 2. Switch on **Isolated Deployments**. Without it, Crawlstone could reach another project's `postgres`.
-3. Enter the lines of your `.env` as the environment.
+3. Enter the lines of your `.env` as the environment, without `COMPOSE_PROFILES`.
 4. Add your domain for the service `crawlstone`, port `8080`, with https, and deploy.
 5. Traefik reaches Crawlstone from a network of its own. Find its range with `docker network inspect`, set it as
    `SERVER_TRUSTED_NETWORKS_1`, and deploy again. Until then the sign-in fails.
