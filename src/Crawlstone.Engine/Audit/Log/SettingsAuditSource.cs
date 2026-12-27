@@ -31,8 +31,11 @@ public sealed class SettingsAuditSource(IEnumerable<EditableSection> sections) :
     private AuditNote SecretNote(string verb, string path) =>
         new($"{verb} {NameOf(path)}", [new AuditChange(LabelOf(path), null, null, IsSecret: true)]);
 
-    private AuditNote ValueNote(string verb, string path, string? oldValue, string? newValue) =>
-        new($"{verb} {NameOf(path)}", [new AuditChange(LabelOf(path), oldValue, newValue)]);
+    private AuditNote ValueNote(string verb, string path, string? oldValue, string? newValue)
+    {
+        var change = new AuditChange(LabelOf(path), InWords(path, oldValue), InWords(path, newValue));
+        return new($"{verb} {NameOf(path)}", [change]);
+    }
 
     private string NameOf(string path) =>
         Find(path) is { } found
@@ -41,6 +44,11 @@ public sealed class SettingsAuditSource(IEnumerable<EditableSection> sections) :
 
     // The path where a later release dropped the setting and the log is built again
     private string LabelOf(string path) => Find(path)?.Setting.Label ?? path;
+
+    private string? InWords(string path, string? value) =>
+        value is null
+            ? null
+            : Find(path)?.Setting.InWords(value) ?? value;
 
     private (EditableSection Section, EditableSetting Setting)? Find(string path)
     {

@@ -9,6 +9,11 @@ namespace Crawlstone.Engine.Common.Settings;
 public sealed record EditableSection(string Key, string Title, IReadOnlyList<EditableSetting> Settings)
 {
     /// <summary>
+    /// What the settings are for, in one sentence under the title.
+    /// </summary>
+    public string? Description { get; init; }
+
+    /// <summary>
     /// What to know before a change, shown above the form, <c>null</c> for nothing.
     /// </summary>
     public string? Note { get; init; }

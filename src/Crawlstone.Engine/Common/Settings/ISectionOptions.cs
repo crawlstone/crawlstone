@@ -13,6 +13,17 @@ public interface ISectionOptions
     EditableSection Section { get; }
 
     /// <summary>
+    /// How a setting is entered, from the type of its property.
+    /// </summary>
+    SettingKind KindOf(EditableSetting setting);
+
+    /// <summary>
+    /// The one way a value is written, so <c>True</c> and <c>true</c> are no change.
+    /// It is <c>null</c> when the property can't hold the value.
+    /// </summary>
+    string? Normalize(EditableSetting setting, string text);
+
+    /// <summary>
     /// The class's own value of a setting nobody configured.
     /// </summary>
     string DefaultOf(EditableSetting setting);

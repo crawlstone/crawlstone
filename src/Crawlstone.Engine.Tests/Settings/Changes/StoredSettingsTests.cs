@@ -52,6 +52,21 @@ public class StoredSettingsTests(SettingsFixture fixture) : SettingsTestBase(fix
     }
 
     [Fact]
+    public async Task Given_A_Stored_Number_That_Is_None_The_App_Starts_On_The_Configured_Values()
+    {
+        // Arrange
+        await GivenStored($"{SampleOptions.Section}:{nameof(SampleOptions.Count)}", "many");
+
+        // Act
+        await using var instance = await StartInstanceAsync();
+        var state = await StateOnAsync(instance);
+
+        // Assert
+        state.Problem.Should().Be(SettingProblem.NoLongerAccepted);
+        instance.Options<SampleOptions>().Count.Should().Be(5);
+    }
+
+    [Fact]
     public async Task Given_A_Setting_That_Is_Not_Editable_The_Stored_Value_Has_No_Effect_And_The_Log_Says_So()
     {
         // Arrange

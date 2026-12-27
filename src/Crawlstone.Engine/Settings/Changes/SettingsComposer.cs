@@ -74,7 +74,17 @@ public sealed class SettingsComposer(
     /// The value that applies without a stored one: the configured one, or else the options' own.
     /// </summary>
     public string DefaultOf(EditableSection section, EditableSetting setting) =>
-        ConfiguredAt(section.PathOf(setting)) ?? OptionsOf(section).DefaultOf(setting);
+        ConfiguredAt(section.PathOf(setting)) is { } configured
+            ? Normalize(section, setting, configured)
+            : OptionsOf(section).DefaultOf(setting);
+
+    /// <summary>
+    /// The value as it is stored, or as it came when the setting can't hold it, which <see cref="Check"/> refuses.
+    /// </summary>
+    public string Normalize(EditableSection section, EditableSetting setting, string text) =>
+        OptionsOf(section).Normalize(setting, text) ?? text;
+
+    public SettingKind KindOf(EditableSection section, EditableSetting setting) => OptionsOf(section).KindOf(setting);
 
     private ISectionOptions OptionsOf(EditableSection section) => options.Single(item => item.Section == section);
 

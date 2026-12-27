@@ -41,6 +41,21 @@ public class AuditLogTests(SettingsFixture fixture) : SettingsTestBase(fixture)
         entries[0].Changes.Should().Equal(change);
     }
 
+    [Theory]
+    [InlineData(nameof(SampleOptions.Count), "7", "Count", "5 samples", "7 samples")]
+    [InlineData(nameof(SampleOptions.Mode), "OnDemand", "Mode", "Every time", "When asked")]
+    public async Task Given_A_Unit_Or_A_Choice_The_Entry_Has_The_Words_Of_The_Form(
+        string name, string entered, string label, string before, string after)
+    {
+        // Act
+        await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
+        var entries = await Log.ListAsync(Mine, after: null, count: 10, Ct);
+
+        // Assert
+        entries.Should().ContainSingle();
+        entries[0].Changes.Should().Equal(new AuditChange(label, before, after));
+    }
+
     [Fact]
     public async Task Given_A_Changed_Secret_The_Entry_Says_Only_That_It_Changed()
     {

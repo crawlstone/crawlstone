@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Tests.Common.Settings.Support;
@@ -146,6 +147,84 @@ public class SettingsEditorTests(SettingsFixture fixture) : SettingsTestBase(fix
         state.IsStored.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(nameof(SampleOptions.Enabled), "False", "false", SettingKind.Switch, "true")]
+    [InlineData(nameof(SampleOptions.Count), " 007 ", "7", SettingKind.Number, "5")]
+    [InlineData(nameof(SampleOptions.Ratio), "0.250", "0.25", SettingKind.Number, "0.5")]
+    [InlineData(nameof(SampleOptions.Mode), "ondemand", "OnDemand", SettingKind.Choice, "Always")]
+    [InlineData(nameof(SampleOptions.Url), "https://new.example/", "https://new.example/", SettingKind.Text,
+        "https://sample.example/")]
+    public async Task Given_A_Setting_Of_Any_Kind_It_Comes_Back_As_It_Was_Stored(
+        string name, string entered, string stored, SettingKind kind, string configured)
+    {
+        // Act
+        var result = await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
+
+        // Assert
+        var state = await SettingAsync(name);
+        result.Outcome.Should().Be(SettingOutcome.Saved);
+        state.Kind.Should().Be(kind);
+        state.Value.Should().Be(stored);
+        state.Configured.Should().Be(configured);
+        state.IsChanged.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_Settings_Of_Every_Kind_The_Options_Hold_Their_Values()
+    {
+        // Act
+        await SaveAsync(new Dictionary<string, string?>
+        {
+            [nameof(SampleOptions.Enabled)] = "false",
+            [nameof(SampleOptions.Count)] = "7",
+            [nameof(SampleOptions.Ratio)] = "0.25",
+            [nameof(SampleOptions.Mode)] = "OnDemand"
+        });
+
+        // Assert
+        var options = Host.Options<SampleOptions>();
+        options.Enabled.Should().BeFalse();
+        options.Count.Should().Be(7);
+        options.Ratio.Should().Be(0.25);
+        options.Mode.Should().Be(SampleMode.OnDemand);
+    }
+
+    [Theory]
+    [InlineData(nameof(SampleOptions.Enabled), "True")]
+    [InlineData(nameof(SampleOptions.Count), "05")]
+    [InlineData(nameof(SampleOptions.Ratio), "0.50")]
+    [InlineData(nameof(SampleOptions.Mode), "always")]
+    public async Task Given_The_Configured_Value_Written_Another_Way_Nothing_Is_Stored(string name, string entered)
+    {
+        // Act
+        var result = await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
+
+        // Assert
+        var state = await SettingAsync(name);
+        result.Outcome.Should().Be(SettingOutcome.Unchanged);
+        state.IsChanged.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(nameof(SampleOptions.Enabled), "maybe", "Enabled must be true or false.")]
+    [InlineData(nameof(SampleOptions.Count), "many", "Count must be a whole number.")]
+    [InlineData(nameof(SampleOptions.Count), "", "Count must be a whole number.")]
+    [InlineData(nameof(SampleOptions.Count), "1.5", "Count must be a whole number.")]
+    [InlineData(nameof(SampleOptions.Count), "99999999999", "Count is too large.")]
+    [InlineData(nameof(SampleOptions.Ratio), "0,5", "Ratio must be a number, with a point before the decimals.")]
+    [InlineData(nameof(SampleOptions.Mode), "Sometimes", "Mode must be one of Always, OnDemand.")]
+    [InlineData(nameof(SampleOptions.Mode), "7", "Mode must be one of Always, OnDemand.")]
+    public async Task Given_A_Value_The_Setting_Cannot_Hold_Its_Field_Says_What_It_Takes(
+        string name, string entered, string message)
+    {
+        // Act
+        var result = await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
+
+        // Assert
+        result.Outcome.Should().Be(SettingOutcome.Refused);
+        result.Failures.Should().Equal(new SettingFailure(name, message));
+    }
+
     [Fact]
     public async Task The_State_Says_Who_Changed_It()
     {
@@ -156,5 +235,11 @@ public class SettingsEditorTests(SettingsFixture fixture) : SettingsTestBase(fix
         var state = await StateAsync();
         state.ChangedBy.Should().Be(Settings.Administrator);
         state.Settings.Single(setting => setting.Setting.Name == nameof(SampleOptions.Delay)).Value.Should().Be(Delay);
+    }
+
+    private async Task<SettingState> SettingAsync(string name)
+    {
+        var state = await StateAsync();
+        return state.Settings.Single(setting => setting.Setting.Name == name);
     }
 }

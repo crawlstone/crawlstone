@@ -33,10 +33,16 @@ public sealed class SettingsEditor(
         SettingState StateOf(EditableSetting setting)
         {
             var path = section.PathOf(setting);
-            var value = values.Values.GetValueOrDefault(path) ?? composer.DefaultOf(section, setting);
-            var isSet = value.Length > 0 && !values.Unreadable.Contains(path);
+            var configured = composer.DefaultOf(section, setting);
+            var value = values.Values.GetValueOrDefault(path) ?? configured;
+            var isUnreadable = values.Unreadable.Contains(path);
 
-            return new(setting, setting.IsSecret ? null : value, isSet);
+            return new(setting, setting.IsSecret ? null : value, IsSet: value.Length > 0 && !isUnreadable)
+            {
+                Kind = composer.KindOf(section, setting),
+                Configured = setting.IsSecret ? null : configured,
+                IsChanged = isUnreadable || value != configured
+            };
         }
     }
 
@@ -87,6 +93,8 @@ public sealed class SettingsEditor(
 
             // Nobody means an empty secret by a space in its field
             if (setting.IsSecret && text is "") continue;
+
+            if (text is not null) text = composer.Normalize(before.Section, setting, text);
 
             // What is configured anyway stays out of the database, so that a later change there counts
             if (text is null || (!setting.IsSecret && text == composer.DefaultOf(before.Section, setting)))
