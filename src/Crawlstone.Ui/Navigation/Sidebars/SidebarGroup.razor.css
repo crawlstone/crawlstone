@@ -20,6 +20,7 @@
 
 .sidebar-group:not([data-collapsed]) > .sidebar-group-heading {
     color: var(--muted-foreground);
+    transition-delay: var(--duration-fast);
 }
 
 /* The line that parts the groups once their names are gone */
@@ -34,8 +35,10 @@
     transition: opacity var(--duration-fast) var(--ease-standard);
 }
 
+/* Each waits for the other to be gone, or the line would strike the name through */
 .sidebar-group[data-collapsed] > .sidebar-group-heading::after {
     opacity: 1;
+    transition-delay: var(--duration-fast);
 }
 
 .sidebar-group-items {
