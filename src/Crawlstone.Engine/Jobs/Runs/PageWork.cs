@@ -15,7 +15,7 @@ public sealed record PageWork(Job Job, JobPage Page, JobProgress Progress)
     /// <summary>
     /// Who the request log shows the page's scrape under: whoever started the job.
     /// </summary>
-    public Caller Caller => new(CallerKind.Job, Job.KeyId, Job.StartedBy ?? "Job");
+    public Caller Caller => new(CallerKind.Job, Job.KeyId, Job.StartedBy ?? "Job", Job.Id, Page.Id);
 
     /// <summary>
     /// Whether the page is the start of a crawl.

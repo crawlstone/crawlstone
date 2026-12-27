@@ -123,9 +123,46 @@ public class BatchRunTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Act
         var job = await Starter.StartBatchAsync(Batch(site.Url("/a")), CallerOf(key), key: null, Ct);
         await WaitForEndAsync(job.Id);
+        var pages = await PagesOfAsync(job.Id);
 
         // Assert
-        site.Callers.Should().Equal(new Caller(CallerKind.Job, key.Id, key.Name));
+        site.Callers.Should().Equal(new Caller(CallerKind.Job, key.Id, key.Name, job.Id, pages[0].Id));
+    }
+
+    [Fact]
+    public async Task Given_Two_Pages_Each_Names_Its_Job_And_Itself()
+    {
+        // Arrange
+        var site = NewSite();
+
+        // Act
+        var id = await StartAsync(Batch(site.Urls(2)));
+        await WaitForEndAsync(id);
+
+        // Assert
+        site.Callers.Should().HaveCount(2);
+        site.Callers.Should().OnlyContain(caller => caller.JobId == id);
+        site.Callers.Select(caller => caller.PageId).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Given_A_Page_That_Runs_Again_It_Keeps_Its_Page_Id()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Answer = (request, _) =>
+            site.Visits.Count == 1
+                ? throw new CrawlstoneException(new CrawlstoneError(ErrorCode.Timeout, "Not now."))
+                : Task.FromResult(ScriptedSite.PageOf(request.Url));
+
+        // Act
+        var id = await StartAsync(Batch(site.Url("/a")));
+        await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        site.Callers.Should().HaveCount(2);
+        site.Callers.Should().OnlyContain(caller => caller.PageId == pages[0].Id);
     }
 
     [Fact]
