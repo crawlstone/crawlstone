@@ -1,5 +1,9 @@
+/* The list serves the form, so it is as wide as its longest entry with a mark needs */
 .settings-page {
-    max-inline-size: var(--palette-width);
+    display: grid;
+    grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-8);
 }
 
 /* Focused by a script, it is no control, so it shows no ring */
@@ -7,21 +11,20 @@
     outline: none;
 }
 
-.settings-note {
-    margin: 0;
+.settings-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+}
+
+.section-changed {
     color: var(--muted-foreground);
+    font-size: var(--text-sm);
 }
 
-.settings-section {
-    padding-block: var(--space-6);
-    border-block-end: var(--border-width) solid var(--border);
-}
-
-.settings-section:last-child {
-    border-block-end: none;
-}
-
-.settings-section h2 {
-    margin: 0 0 var(--space-4);
-    font-size: var(--text-md);
+@media (max-width: 68rem) {
+    .settings-page {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-6);
+    }
 }

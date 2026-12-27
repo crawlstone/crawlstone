@@ -1,0 +1,43 @@
+@* The places of the settings, grouped, with a word at those that need somebody *@
+<nav class="settings-list" aria-label="Settings">
+    @foreach (var group in Places.GroupBy(place => place.Group))
+    {
+        var id = $"settings-group-{group.Key}".ToLowerInvariant();
+        <div @key="group.Key" class="settings-group">
+            <p id="@id" class="settings-group-name">@group.Key</p>
+            <ul aria-labelledby="@id">
+                @foreach (var place in group)
+                {
+                    <li @key="place.Slug">
+                        <a class="settings-link" href="@place.Href" aria-current="@(place == Current ? "page" : null)">
+                            <Icon Name="place.Icon" />
+                            <span class="settings-link-title">@place.Title</span>
+                            @if (MarkOf(place) is { } mark)
+                            {
+                                @(" ")
+                                <span class="settings-mark">@mark</span>
+                            }
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SettingsPlace> Places { get; set; } = [];
+
+    /// <summary>
+    /// The place shown now, <c>null</c> when the address names none.
+    /// </summary>
+    [Parameter]
+    public SettingsPlace? Current { get; set; }
+
+    /// <summary>
+    /// A word at a place that needs somebody, <c>null</c> for none.
+    /// </summary>
+    [Parameter]
+    public Func<SettingsPlace, string?> MarkOf { get; set; } = _ => null;
+}

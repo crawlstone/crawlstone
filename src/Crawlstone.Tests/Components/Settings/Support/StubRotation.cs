@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
@@ -7,7 +8,7 @@ namespace Crawlstone.Tests.Components.Settings.Support;
 // Each rotation waits until the test answers it, with null for a conflict
 public sealed class StubRotation : ISecretRotation
 {
-    public string Section => StubSettingsEditor.Name;
+    public EditableSection Section => StubSettingsEditor.Section;
 
     public List<TaskCompletionSource<string?>> Rotations { get; } = [];
 

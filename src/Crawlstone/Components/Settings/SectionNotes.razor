@@ -1,4 +1,4 @@
-@* Why the stored values don't count, and who changed them last *@
+@* Why the stored values don't count *@
 @if (State.Section.IgnoredBy is { } variable)
 {
     <p class="section-problem">
@@ -10,10 +10,6 @@
 @if (State.Problem is { } problem)
 {
     <p class="section-problem"><StatusDot Tone="Tone.Warning">@WordsOf(problem)</StatusDot></p>
-}
-@if (State.ChangedAt is { } at)
-{
-    <p class="section-changed">Changed <RelativeTime At="at" /> by @(State.ChangedBy ?? "someone")</p>
 }
 
 @code {

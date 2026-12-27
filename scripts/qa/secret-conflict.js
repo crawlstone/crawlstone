@@ -28,7 +28,7 @@ const proxy = net.createServer(client => {
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const open = async (browser, at) => {
     const page = await (await browser.newContext({ viewport: { width: 1024, height: 900 } })).newPage();
-    await page.goto(`http://127.0.0.1:${at}/settings`);
+    await page.goto(`http://127.0.0.1:${at}/settings/webhooks`);
     await page.waitForSelector(row);
     return page;
 };

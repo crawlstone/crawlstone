@@ -6,3 +6,4 @@
 - Options built from other options, like OpenID Connect's from `IdentityProviderOptions`, read `IConfiguration` and
   need an `IOptionsChangeTokenSource`: the other monitor may still hold the old value while they reload.
 - An invalid value that reached the configuration would throw at every read. `SettingsComposer` checks before.
+- Two sections can share a configuration key, as those of the webhooks do. Compare sections, not their keys.

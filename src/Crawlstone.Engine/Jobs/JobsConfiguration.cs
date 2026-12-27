@@ -31,20 +31,13 @@ public static class JobsConfiguration
     // A hundred jobs at slow hosts with as many pages at once as a job can have
     private const int MostWaiting = 2_048;
 
-    private static readonly EditableSetting[] EditableWebhookSettings =
-    [
-        new(
-            Name: nameof(WebhooksOptions.SigningSecret),
-            Label: "Signing secret",
-            Help: "Signs every delivery, so its receiver knows that it comes from Crawlstone.",
-            IsSecret: true)
-    ];
-
     public static IServiceCollection AddJobs(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<JobsOptions>(JobsOptions.Section);
         services.AddOptionsWithFluentValidation<WebhooksOptions>(WebhooksOptions.Section);
-        services.AddEditableSection<WebhooksOptions>(new(WebhooksOptions.Section, "Webhooks", EditableWebhookSettings));
+        services.AddEditableSection<JobsOptions>(JobsSection.Editable);
+        services.AddEditableSection<WebhooksOptions>(WebhooksSections.Secret);
+        services.AddEditableSection<WebhooksOptions>(WebhooksSections.Deliveries);
 
         services.AddSingleton<Visits>();
         services.AddSingleton<HostPace>();

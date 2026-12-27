@@ -346,14 +346,13 @@ public sealed class WebhookLaneTests(JobsFixture fixture) : JobsTestBase(fixture
     private async Task GivenNoSecretAsync()
     {
         var editor = Service<ISettingsEditor>();
-        var section = editor.Sections.Single(section => section.Key == WebhooksOptions.Section);
-        var state = await editor.ReadAsync(section, Ct);
+        var state = await editor.ReadAsync(WebhooksSections.Secret, Ct);
         var values = new Dictionary<string, string?>
         {
             [nameof(WebhooksOptions.SigningSecret)] = null
         };
 
-        await editor.SaveAsync(section, values, state.Revision, Member, Ct);
+        await editor.SaveAsync(WebhooksSections.Secret, values, state.Revision, Member, Ct);
     }
 
     // The receiver takes the second try

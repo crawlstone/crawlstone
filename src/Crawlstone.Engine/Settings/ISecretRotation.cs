@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Settings.Results;
 
@@ -12,7 +13,7 @@ public interface ISecretRotation
     /// <summary>
     /// The settings section that holds the secret and nothing else.
     /// </summary>
-    string Section { get; }
+    EditableSection Section { get; }
 
     /// <summary>
     /// Generates and stores a new secret.

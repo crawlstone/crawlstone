@@ -1,12 +1,17 @@
-@* The settings the database holds over the configuration, up to date with other tabs. *@
+@* The settings the database holds over the configuration, up to date with other tabs. Every place stays rendered, so
+   what was typed in one is still there after a look at another. *@
 @page "/settings"
+@page "/settings/{Slug}"
 @using Crawlstone.Engine.Common.LiveData
 @using Crawlstone.Engine.Security.Authentication
 @implements IAsyncDisposable
 
-<PageHeader Title="Settings" />
+<PageHeader Title="Settings" Crumb="@Current?.Title"
+            Description="What you save here applies at once and wins over the configuration Crawlstone starts with." />
 
 <div class="settings-page" tabindex="-1" @ref="_content">
+    <SettingsList Places="_places" Current="Current" MarkOf="MarkOf" />
+
     @if (_failed)
     {
         <EmptyState Icon="IconName.TriangleExclamationPoint"
@@ -16,27 +21,53 @@
     }
     else if (_states is null || _by is null)
     {
-        <div class="settings-loading" aria-busy="true">
+        <Panel aria-busy="true">
             <Skeleton Lines="8" />
-        </div>
+        </Panel>
     }
     else
     {
-        <p class="settings-note">Everything else is set in the configuration Crawlstone starts with.</p>
-        @foreach (var state in _states)
-        {
-            <section @key="state.Section.Key" class="settings-section" aria-label="@state.Section.Title">
-                <h2>@state.Section.Title</h2>
-                @if (RotationOf(state) is { } rotation)
-                {
-                    <SecretSection State="state" Rotation="rotation" By="_by" Changed="LoadAsync" />
-                }
-                else
-                {
-                    <SectionForm State="state" Test="TestOf(state)" By="_by" Changed="LoadAsync" />
-                }
-            </section>
-        }
+        <div class="settings-places">
+            @if (Current is null)
+            {
+                <EmptyState Icon="IconName.Settings" Text="There are no settings at this address.">
+                    <Action><a href="/settings">Go to settings</a></Action>
+                </EmptyState>
+            }
+            @foreach (var place in _places)
+            {
+                <div @key="place.Slug" class="settings-place" hidden="@(place != Current)">
+                    <div class="settings-sections">
+                        @foreach (var state in StatesAt(place))
+                        {
+                            var rotation = RotationOf(state);
+                            <Panel @key="state.Section" Class="settings-section" Title="@TitleOf(state, rotation)"
+                                   Description="@DescriptionOf(state, rotation)" Flush="true">
+                                <Actions>
+                                    @if (state.ChangedAt is { } at)
+                                    {
+                                        <p class="section-changed">
+                                            Changed <RelativeTime At="at" /> by @(state.ChangedBy ?? "someone")
+                                        </p>
+                                    }
+                                </Actions>
+                                <ChildContent>
+                                    @if (rotation is not null)
+                                    {
+                                        <SecretSection State="state" Rotation="rotation" By="_by" Changed="LoadAsync" />
+                                    }
+                                    else
+                                    {
+                                        <SectionForm State="state" Test="TestOf(state)" By="_by" Changed="LoadAsync"
+                                                     HasDraftsChanged="has => Mark(state.Section, has)" />
+                                    }
+                                </ChildContent>
+                            </Panel>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
     }
 </div>
 
@@ -44,6 +75,11 @@
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
 
     private readonly CancellationTokenSource _left = new();
+
+    // The sections with something typed that is not saved
+    private readonly HashSet<EditableSection> _drafted = [];
+
+    private IReadOnlyList<SettingsPlace> _places = [];
 
     private LiveRefresh? _live;
 
@@ -73,8 +109,20 @@
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
+    /// <summary>
+    /// The place to show, the first one when the address names none.
+    /// </summary>
+    [Parameter]
+    public string? Slug { get; set; }
+
+    private SettingsPlace? Current =>
+        string.IsNullOrEmpty(Slug)
+            ? _places.FirstOrDefault()
+            : _places.FirstOrDefault(place => place.Slug.Equals(Slug, StringComparison.OrdinalIgnoreCase));
+
     protected override async Task OnInitializedAsync()
     {
+        _places = SettingsPlaces.Of(Editor.Sections);
         _live = new LiveRefresh(
             Feed, Time, RefreshInterval, _ => InvokeAsync(RefreshAsync), LiveTopics.Settings);
         _by = (await Authentication).User.Caller;
@@ -115,11 +163,40 @@
         StateHasChanged();
     }
 
+    private IEnumerable<SectionState> StatesAt(SettingsPlace place) =>
+        place.Sections.SelectMany(key => _states!.Where(state => state.Section.Key == key));
+
+    private static string TitleOf(SectionState state, ISecretRotation? rotation) =>
+        rotation is null
+            ? state.Section.Title
+            : state.Settings[0].Setting.Label;
+
+    private static string? DescriptionOf(SectionState state, ISecretRotation? rotation) =>
+        rotation is null
+            ? state.Section.Description
+            : state.Settings[0].Setting.Help;
+
+    private void Mark(EditableSection section, bool hasDrafts)
+    {
+        if (hasDrafts) _drafted.Add(section);
+        else _drafted.Remove(section);
+    }
+
+    private string? MarkOf(SettingsPlace place)
+    {
+        if (_drafted.Any(section => place.Sections.Contains(section.Key))) return "Not saved";
+
+        var hasProblem = _states is not null && StatesAt(place).Any(state => state.Problem is not null);
+        return hasProblem
+            ? "Check"
+            : null;
+    }
+
     private ISettingsTest? TestOf(SectionState state) =>
         Tests.FirstOrDefault(test => test.Section == state.Section.Key);
 
     private ISecretRotation? RotationOf(SectionState state) =>
-        Rotations.FirstOrDefault(rotation => rotation.Section == state.Section.Key);
+        Rotations.FirstOrDefault(rotation => rotation.Section == state.Section);
 
     public async ValueTask DisposeAsync()
     {

@@ -29,28 +29,35 @@ public sealed class StubSettingsEditor : ISettingsEditor
 
     public List<(IReadOnlyDictionary<string, string?> Values, int Revision)> Saves { get; } = [];
 
-    public IReadOnlyList<EditableSection> Sections { get; } = [Section];
+    // Other sections beside the one of the state, which hold nothing
+    public IReadOnlyList<EditableSection> Others { get; set; } = [];
+
+    public IReadOnlyList<EditableSection> Sections => [Section, .. Others];
 
     public static SectionState StateAt(int revision, string address = "https://one.example/") =>
-        new(
-            Section,
-            revision,
-            [
-                new(Section.Settings[0], address, IsSet: true),
-                new(Section.Settings[1], Value: null, IsSet: true)
-            ])
+        new(Section, revision, [new(Section.Settings[0], address, IsSet: true), SecretState()])
         {
             IsStored = true,
             ChangedBy = "Max Moser"
+        };
+
+    private static SettingState SecretState() =>
+        new(Section.Settings[1], Value: null, IsSet: true)
+        {
+            Kind = SettingKind.Secret
         };
 
     public Task<SectionState> ReadAsync(EditableSection section, CancellationToken cancellationToken)
     {
         if (Holds) return new TaskCompletionSource<SectionState>().Task;
 
-        return Failure is null
-            ? Task.FromResult(State)
-            : Task.FromException<SectionState>(Failure);
+        if (Failure is not null) return Task.FromException<SectionState>(Failure);
+
+        var state = section == Section
+            ? State
+            : new SectionState(section, 0, []);
+
+        return Task.FromResult(state);
     }
 
     public Task<SaveResult> SaveAsync(

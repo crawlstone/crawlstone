@@ -14,25 +14,17 @@
     <SectionNotes State="State" />
 
     <Form OnSubmit="SaveAsync" novalidate>
-        <div class="section-fields">
-            @foreach (var setting in State.Settings)
-            {
-                var name = setting.Setting.Name;
-                <FormField @key="name" Id="@IdOf(name)" Label="@setting.Setting.Label"
-                           Description="@DescriptionOf(setting)" Error="@_errors.GetValueOrDefault(name)">
-                    @if (setting.Setting.IsSecret)
-                    {
-                        <Input Type="InputType.Password" Value="@ShownOf(setting)" ValueChanged="text => Type(setting, text)"
-                               autocomplete="new-password" spellcheck="false" Disabled="_pending" />
-                    }
-                    else
-                    {
-                        <Input Value="@ShownOf(setting)" ValueChanged="text => Type(setting, text)" spellcheck="false"
-                               Disabled="_pending" />
-                    }
-                </FormField>
-            }
+        @foreach (var setting in State.Settings)
+        {
+            var name = setting.Setting.Name;
+            <div @key="name" class="section-row">
+                <SettingField State="setting" Id="@IdOf(name)" Value="@ShownOf(setting)"
+                              ValueChanged="text => TypeAsync(setting, text)" Error="@_errors.GetValueOrDefault(name)"
+                              Disabled="_pending" />
+            </div>
+        }
 
+        <div class="section-footer">
             @if (IsOvertaken)
             {
                 <p class="section-overtaken" role="alert">
@@ -49,9 +41,11 @@
             <div class="section-actions">
                 @if (IsOvertaken)
                 {
-                    <Button Variant="ButtonVariant.Outline" OnClick="LoadTheirs">Load theirs</Button>
+                    <Button Variant="ButtonVariant.Outline" OnClick="LoadTheirsAsync">Load theirs</Button>
                 }
-                <Button @ref="_save" Type="ButtonType.Submit" Loading="_pending">Save</Button>
+                <Button @ref="_save" Type="ButtonType.Submit" Variant="SaveVariant" Loading="_pending">
+                    Save
+                </Button>
                 @if (State.IsStored)
                 {
                     <Button Variant="ButtonVariant.Outline" Disabled="_pending" OnClick="AskReset">
@@ -105,6 +99,9 @@
 
     private bool _saved;
 
+    // What the page was told last
+    private bool _hadDrafts;
+
     [Inject]
     private ISettingsEditor Editor { get; set; } = null!;
 
@@ -127,6 +124,12 @@
     public ISettingsTest? Test { get; set; }
 
     /// <summary>
+    /// Raised when the first change is typed and when none is left, so the page can say what is not saved.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> HasDraftsChanged { get; set; }
+
+    /// <summary>
     /// Raised after a change, so the page reads every section again.
     /// </summary>
     [Parameter]
@@ -135,6 +138,12 @@
     private FocusModule FocusOf => field ??= new(JS);
 
     private bool IsOvertaken => !_pending && _drafts.Count > 0 && State.Revision != _baseRevision;
+
+    // The main button only while there is something to save
+    private ButtonVariant SaveVariant =>
+        _drafts.Count > 0
+            ? ButtonVariant.Default
+            : ButtonVariant.Outline;
 
     protected override void OnAfterRender(bool firstRender) => _focus.RenderShown();
 
@@ -147,15 +156,7 @@
     private string ShownOf(SettingState state) =>
         _drafts.GetValueOrDefault(state.Setting.Name) ?? state.Value ?? "";
 
-    private static string DescriptionOf(SettingState state) =>
-        state switch
-        {
-            { Setting.IsSecret: false } => state.Setting.Help,
-            { IsSet: true } => $"{state.Setting.Help} One is set. Leave this empty to keep it.",
-            _ => $"{state.Setting.Help} None is set."
-        };
-
-    private void Type(SettingState state, string? text)
+    private Task TypeAsync(SettingState state, string? text)
     {
         if (_drafts.Count == 0) _baseRevision = State.Revision;
 
@@ -163,6 +164,8 @@
         _errors.Remove(state.Setting.Name);
         if (text == (state.Value ?? "")) _drafts.Remove(state.Setting.Name);
         else _drafts[state.Setting.Name] = text ?? "";
+
+        return TellDraftsAsync();
     }
 
     private Task SaveAsync()
@@ -192,11 +195,13 @@
         return SaveAsync(values, _askedRevision);
     }
 
-    private void LoadTheirs()
+    private Task LoadTheirsAsync()
     {
         _drafts.Clear();
         _errors = [];
         _focus.Ask(FocusSaveAsync);
+
+        return TellDraftsAsync();
     }
 
     // Safe as an element's id and in a selector

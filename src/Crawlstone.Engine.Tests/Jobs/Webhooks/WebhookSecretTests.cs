@@ -77,17 +77,38 @@ public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
         rotated.Revision.Should().BeGreaterThan(before.Revision + 1);
     }
 
+    [Fact]
+    public async Task Given_Another_Webhook_Setting_Changed_A_Rotation_Is_No_Conflict()
+    {
+        // Arrange
+        var editor = Service<ISettingsEditor>();
+        var before = await StateAsync();
+        var other = await editor.ReadAsync(WebhooksSections.Deliveries, Ct);
+        var changed = await editor.SaveAsync(
+            WebhooksSections.Deliveries, AllowHttp("false"), other.Revision, Member, Ct);
+
+        var isRefused = !Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.AllowHttp;
+
+        // Act
+        var rotated = await Secret.RotateAsync(before.Revision, Member, Ct);
+        await editor.SaveAsync(WebhooksSections.Deliveries, AllowHttp(null), changed.Revision, Member, Ct);
+
+        // Assert
+        isRefused.Should().BeTrue();
+        rotated.Should().NotBeNull();
+    }
+
+    private static Dictionary<string, string?> AllowHttp(string? value) =>
+        new()
+        {
+            [nameof(WebhooksOptions.AllowHttp)] = value
+        };
+
     private static Dictionary<string, string?> ModelNamed(string? name) =>
         new()
         {
             ["Model"] = name
         };
 
-    private Task<SectionState> StateAsync()
-    {
-        var editor = Service<ISettingsEditor>();
-        var section = editor.Sections.Single(section => section.Key == WebhooksOptions.Section);
-
-        return editor.ReadAsync(section, Ct);
-    }
+    private Task<SectionState> StateAsync() => Service<ISettingsEditor>().ReadAsync(Secret.Section, Ct);
 }

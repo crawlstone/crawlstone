@@ -1,0 +1,80 @@
+@* A setting, entered as its kind asks. It says what the configuration has where another value is stored. *@
+<div class="setting-field">
+    <FormField Id="@Id" Label="@State.Setting.Label" Description="@Description" Unit="@State.Setting.Unit"
+               Error="@Error" Split="true">
+        @switch (State.Kind)
+        {
+            case SettingKind.Switch:
+                <Switch Checked="@(Value == On)" CheckedChanged="isOn => ValueChanged.InvokeAsync(isOn ? On : Off)"
+                        Disabled="Disabled" />
+                break;
+            case SettingKind.Choice:
+                <Select TValue="string" Value="@Value" ValueChanged="ValueChanged" Items="Choices" ItemText="InWords"
+                        Disabled="Disabled" />
+                break;
+            case SettingKind.Number:
+                <Input Class="setting-number" Value="@Value" ValueChanged="ValueChanged" inputmode="decimal"
+                       autocomplete="off" Disabled="Disabled" />
+                break;
+            case SettingKind.Secret:
+                <Input Type="InputType.Password" Value="@Value" ValueChanged="ValueChanged" autocomplete="new-password"
+                       spellcheck="false" Disabled="Disabled" />
+                break;
+            default:
+                <Input Value="@Value" ValueChanged="ValueChanged" spellcheck="false" Disabled="Disabled" />
+                break;
+        }
+        @if (State.IsChanged)
+        {
+            <p class="setting-changed">@ConfiguredWords</p>
+        }
+    </FormField>
+</div>
+
+@code {
+    private const string On = "true";
+
+    private const string Off = "false";
+
+    [Parameter, EditorRequired]
+    public SettingState State { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    /// <summary>
+    /// What was typed, or else the value in the state, as the configuration writes it.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Value { get; set; } = "";
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private IReadOnlyList<string> Choices => [.. State.Setting.Choices.Select(choice => choice.Value)];
+
+    private string Description =>
+        State switch
+        {
+            { Setting.IsSecret: false } => State.Setting.Help,
+            { IsSet: true } => $"{State.Setting.Help} One is set. Leave this empty to keep it.",
+            _ => $"{State.Setting.Help} None is set."
+        };
+
+    private string ConfiguredWords =>
+        State switch
+        {
+            { Configured: null } => "Stored here, not taken from the configuration.",
+            { Configured: "" } => "The configuration leaves it empty.",
+            { Kind: SettingKind.Switch } => $"The configuration has it {(State.Configured == On ? "on" : "off")}.",
+            _ => $"The configuration says {InWords(State.Configured)}."
+        };
+
+    private string InWords(string value) => State.Setting.InWords(value);
+}

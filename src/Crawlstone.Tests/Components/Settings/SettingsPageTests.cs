@@ -1,6 +1,8 @@
 using Crawlstone.Components.Settings;
 using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Settings;
+using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Tests.Components.Settings.Support;
 using Crawlstone.Ui.Overlays.Toasts;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +15,8 @@ public class SettingsPageTests : ComponentTestBase
     private readonly StubSettingsEditor _editor = new();
 
     private readonly LiveFeed _feed = new(NullLogger<LiveFeed>.Instance);
+
+    private static readonly EditableSection Jobs = new("Jobs", "Jobs", []);
 
     public SettingsPageTests()
     {
@@ -83,6 +87,94 @@ public class SettingsPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_No_Name_In_The_Address_The_First_Place_Is_Shown_And_Marked()
+    {
+        // Arrange
+        _editor.Others = [Jobs];
+
+        // Act
+        var cut = Render<SettingsPage>();
+
+        // Assert
+        ShownTitles(cut).Should().Equal("Jobs");
+        cut.Find("[aria-current=page]").GetAttribute("href").Should().Be("/settings/jobs");
+    }
+
+    [Fact]
+    public void Given_A_Place_In_The_Address_It_Alone_Is_Shown()
+    {
+        // Arrange
+        _editor.Others = [Jobs];
+
+        // Act
+        var cut = RenderAt("sample");
+
+        // Assert
+        ShownTitles(cut).Should().Equal("Sample");
+        cut.Find("[aria-current=page]").TextContent.Trim().Should().Be("Sample");
+    }
+
+    [Fact]
+    public void Given_An_Address_Of_No_Place_It_Says_So()
+    {
+        // Act
+        var cut = RenderAt("nonsense");
+
+        // Assert
+        ShownTitles(cut).Should().BeEmpty();
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/settings");
+    }
+
+    [Fact]
+    public void Given_Something_Typed_A_Look_At_Another_Place_Keeps_It_And_The_List_Says_So()
+    {
+        // Arrange
+        _editor.Others = [Jobs];
+        var cut = RenderAt("sample");
+        cut.Find("#setting-sample-address").Input("https://mine.example/");
+
+        // Act
+        cut.Render(parameters => parameters.Add(page => page.Slug, "jobs"));
+        var mark = cut.Find(".settings-mark");
+
+        // Assert
+        ShownTitles(cut).Should().Equal("Jobs");
+        mark.TextContent.Should().Be("Not saved");
+        mark.ParentElement!.GetAttribute("href").Should().Be("/settings/sample");
+        cut.Find("#setting-sample-address").GetAttribute("value").Should().Be("https://mine.example/");
+    }
+
+    [Fact]
+    public async Task Given_What_Was_Typed_Is_Saved_The_Mark_Goes()
+    {
+        // Arrange
+        _editor.Results.Enqueue(new SaveResult(SettingOutcome.Saved, 2, []));
+        var cut = Render<SettingsPage>();
+        cut.Find("#setting-sample-address").Input("https://mine.example/");
+        var before = cut.FindAll(".settings-mark").Count;
+
+        // Act
+        await cut.Find("form").SubmitAsync();
+
+        // Assert
+        before.Should().Be(1);
+        cut.FindAll(".settings-mark").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_Stored_Values_That_Do_Not_Count_The_List_Says_So()
+    {
+        // Arrange
+        _editor.State = _editor.State with { Problem = SettingProblem.MustBeEnteredAgain };
+
+        // Act
+        var cut = Render<SettingsPage>();
+
+        // Assert
+        cut.Find(".settings-mark").TextContent.Should().Be("Check");
+    }
+
+    [Fact]
     public void Given_A_Change_From_Elsewhere_The_New_Value_Shows()
     {
         // Arrange
@@ -96,4 +188,12 @@ public class SettingsPageTests : ComponentTestBase
         cut.WaitForAssertion(() =>
             cut.Find("#setting-sample-address").GetAttribute("value").Should().Be("https://two.example/"));
     }
+
+    private IRenderedComponent<SettingsPage> RenderAt(string slug) =>
+        Render<SettingsPage>(parameters => parameters.Add(page => page.Slug, slug));
+
+    private static IEnumerable<string> ShownTitles(IRenderedComponent<SettingsPage> cut) =>
+        cut
+            .FindAll(".settings-place:not([hidden]) .settings-section h2")
+            .Select(title => title.TextContent);
 }

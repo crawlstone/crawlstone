@@ -13,7 +13,7 @@ namespace Crawlstone.Playground.Formats;
 // How the playground words what it offers, does and got
 internal static class PlaygroundWords
 {
-    public const string ModelSettings = "/settings";
+    public const string ModelSettings = "/settings/language-model";
 
     public static string Of(ResultFormat format) =>
         format switch

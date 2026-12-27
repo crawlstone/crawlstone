@@ -260,13 +260,13 @@ const actions = [
     { ...keyDialog("Rotate key"), action: "Rotate", secret: lastFour, count: name => events("api_key_rotated", keys[name]) },
     { ...keyDialog("Revoke key"), action: "Revoke", count: name => events("api_key_revoked", keys[name]) },
     {
-        page: "Settings", shared: true, action: "Save", path: () => "/settings",
+        page: "Settings", shared: true, action: "Save", path: () => "/settings/language-model",
         open: page => setting(page, "Llm").getByLabel("Model").fill(`model-${++values}`),
         press: page => button(setting(page, "Llm"), "Save"),
         count: () => audited("changed Language model › Model")
     },
     {
-        page: "Settings", shared: true, action: "Reset", path: () => "/settings", dismiss: "Cancel",
+        page: "Settings", shared: true, action: "Reset", path: () => "/settings/language-model", dismiss: "Cancel",
         open: async page => {
             const form = setting(page, "Llm");
             await form.getByLabel("Model").fill(`model-${++values}`);
@@ -276,7 +276,7 @@ const actions = [
         press: page => within(page, "Use the configuration"), count: () => audited("reset Language model › Model")
     },
     {
-        page: "Settings", shared: true, action: "Rotate the signing secret", path: () => "/settings", dismiss: "Cancel", holds: true,
+        page: "Settings", shared: true, action: "Rotate the signing secret", path: () => "/settings/webhooks", dismiss: "Cancel", holds: true,
         // Its end isn't kept anywhere, so the dialog showing one has to do
         secret: () => "",
         open: page => page.locator(".secret-line").getByRole("button", { name: "Rotate secret" }).click(),

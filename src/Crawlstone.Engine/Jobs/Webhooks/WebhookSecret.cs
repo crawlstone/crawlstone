@@ -16,10 +16,7 @@ public sealed class WebhookSecret(ISettingsEditor settings, ILogger<WebhookSecre
 
     private static readonly Caller Crawlstone = new(CallerKind.User, null, "Crawlstone");
 
-    public string Section => Settings.Key;
-
-    private EditableSection Settings =>
-        settings.Sections.Single(section => section.Key == WebhooksOptions.Section);
+    public EditableSection Section => WebhooksSections.Secret;
 
     public async Task<RotatedSecret?> RotateAsync(
         int expectedRevision, Caller by, CancellationToken cancellationToken)
@@ -30,7 +27,7 @@ public sealed class WebhookSecret(ISettingsEditor settings, ILogger<WebhookSecre
             [nameof(WebhooksOptions.SigningSecret)] = secret
         };
 
-        var result = await settings.SaveAsync(Settings, values, expectedRevision, by, cancellationToken);
+        var result = await settings.SaveAsync(Section, values, expectedRevision, by, cancellationToken);
 
         return result.Outcome is SettingOutcome.Saved
             ? new RotatedSecret(secret, result.Revision)
@@ -39,7 +36,7 @@ public sealed class WebhookSecret(ISettingsEditor settings, ILogger<WebhookSecre
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        var state = await settings.ReadAsync(Settings, cancellationToken);
+        var state = await settings.ReadAsync(Section, cancellationToken);
 
         // One that can't be read may be back with its key, and every receiver knows it
         if (state.Settings.Single().IsSet || state.Problem is not null) return;

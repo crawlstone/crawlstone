@@ -19,6 +19,7 @@ public partial class SectionForm
         {
             var result = await Editor.SaveAsync(State.Section, values, revision, By, CancellationToken.None);
             Take(result);
+            await TellDraftsAsync();
             await Changed.InvokeAsync();
         }
         catch (Exception exception)
@@ -53,6 +54,15 @@ public partial class SectionForm
                 _saved = true;
                 break;
         }
+    }
+
+    private Task TellDraftsAsync()
+    {
+        var hasDrafts = _drafts.Count > 0;
+        if (hasDrafts == _hadDrafts) return Task.CompletedTask;
+
+        _hadDrafts = hasDrafts;
+        return HasDraftsChanged.InvokeAsync(hasDrafts);
     }
 
     // Whoever has left the form keeps the focus
