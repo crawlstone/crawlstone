@@ -7,13 +7,13 @@
   </picture>
 </p>
 
-Crawlstone turns web pages into content a language model can read, and it searches the web. It is a self-hosted
-replacement for Firecrawl.
+Crawlstone is an open-source web scraping engine you host yourself. It turns websites into clean markdown or structured
+data for your apps and language models, and it can take the place of Firecrawl.
 
 - **Scrape** a page, PDF or Word file to markdown, HTML, a screenshot or JSON of your own shape.
 - **Search** the web, and scrape what it finds.
 - **Crawl** a whole site, or **map** its addresses.
-- **Replace Firecrawl** in a .NET app that uses `firecrawl-sdk`: change the address and the key.
+- **Call it** from any language, through its own API or one compatible with Firecrawl's `/v2`.
 - **See and control** all of it in a dashboard.
 
 ## Why Crawlstone

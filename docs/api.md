@@ -64,7 +64,8 @@ receiver that doesn't answer 2xx is tried again after 1, 5 and 15 minutes.
 ## Switch an app from Firecrawl
 
 An app on the .NET `firecrawl-sdk` needs two settings and no code. All 30 releases from 1.0.0 to 1.17.0 worked in a
-run by hand; the test suite covers the latest.
+run by hand; the test suite covers the latest. Firecrawl's SDKs for other languages are untested. They need the same two
+changes, as does an app that calls `/v2` without an SDK.
 
 ```bash
 FIRECRAWL_API_URL=https://crawlstone.example.com    # without /v2
