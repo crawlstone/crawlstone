@@ -70,7 +70,8 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 - The first render comes before `OnParametersSet` while `OnInitializedAsync` waits. Drop an action from the query only
   once `OnParametersSet` has seen it.
 - Show text of a fetched page as text or through `SafeMarkdown`, never as a `MarkupString`.
-- Show times with `RelativeTime`, which knows the browser's zone. Words for an enum stand in `EnumLabels.cs`.
+- Show times with `RelativeTime`, which knows the browser's zone. Words for an enum stand in `EnumLabels.cs`,
+  those for a setting's choices in its `EditableSetting`, where the audit log reads them too.
 - `<Form Class="x">` doesn't get the page's CSS scope. Write `.around ::deep .x`.
 
 ## Where the `dotnet-blazor` skills don't fit
