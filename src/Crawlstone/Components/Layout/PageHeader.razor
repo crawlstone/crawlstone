@@ -4,7 +4,7 @@
 <PageTitle>@Title · Crawlstone</PageTitle>
 @* The top bar names a page that is no sidebar entry itself *@
 <SectionContent SectionName="@CrumbSection">@(Crumb ?? Title)</SectionContent>
-<header class="page-header">
+<header class="@(Hidden ? "sr-only" : "page-header")">
     <div class="page-header-words">
         <h1 class="page-header-title">@Title</h1>
         @if (Description is not null)
@@ -35,6 +35,12 @@
     /// </summary>
     [Parameter]
     public string? Description { get; set; }
+
+    /// <summary>
+    /// Leaves the heading to screen readers, for a page the top bar and its first panel name already.
+    /// </summary>
+    [Parameter]
+    public bool Hidden { get; set; }
 
     /// <summary>
     /// The page's own actions, at the end of the heading's row.

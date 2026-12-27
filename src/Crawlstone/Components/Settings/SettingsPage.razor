@@ -6,8 +6,7 @@
 @using Crawlstone.Engine.Security.Authentication
 @implements IAsyncDisposable
 
-<PageHeader Title="Settings" Crumb="@Current?.Title"
-            Description="What you save here applies at once and wins over the configuration Crawlstone starts with." />
+<PageHeader Title="Settings" Crumb="@Current?.Title" Hidden="true" />
 
 <div class="settings-page" tabindex="-1" @ref="_content">
     <SettingsList Places="_places" Current="Current" MarkOf="MarkOf" />

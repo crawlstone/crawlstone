@@ -189,6 +189,16 @@ public class SettingsPageTests : ComponentTestBase
             cut.Find("#setting-sample-address").GetAttribute("value").Should().Be("https://two.example/"));
     }
 
+    [Fact]
+    public void The_Heading_Is_There_For_Screen_Readers_Alone()
+    {
+        // Act
+        var cut = RenderAt("sample");
+
+        // Assert
+        cut.Find("header.sr-only h1").TextContent.Should().Be("Settings");
+    }
+
     private IRenderedComponent<SettingsPage> RenderAt(string slug) =>
         Render<SettingsPage>(parameters => parameters.Add(page => page.Slug, slug));
 
