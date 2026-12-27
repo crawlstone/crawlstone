@@ -20,7 +20,8 @@ namespace Crawlstone.Engine.Jobs;
 /// An address the batch already has is not added again.
 /// </summary>
 public sealed class BatchAppender(
-    JobReader reader, JobChanges changes, RequestLog log, Ids ids, IValidator<BatchRequest> batchRules)
+    JobReader reader, JobChanges changes, RequestLog log, Ids ids, IValidator<BatchRequest> batchRules,
+    IEnumerable<IJobGate> gates)
 {
     private const string NoOptions = "{}";
 
@@ -41,6 +42,8 @@ public sealed class BatchAppender(
             if (!ignoreInvalidUrls) urls.EnsureValid();
 
             await EnsureBatchAsync(id, caller, cancellationToken);
+            foreach (var gate in gates) await gate.EnsureAllowedAsync(caller, cancellationToken);
+
             await AddAsync(id, urls.Pages, caller, cancellationToken);
             entry.Succeed([]);
 

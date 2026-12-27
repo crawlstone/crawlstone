@@ -4,6 +4,7 @@ using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Runs;
 using Crawlstone.Engine.Telemetry;
@@ -27,6 +28,9 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
 
     public ScriptedSites Sites { get; } = new();
 
+    // Of the first instance alone; the other one has no gate
+    public ScriptedGate Gate { get; } = new();
+
     public FailingSettles Settles { get; } = new();
 
     // The warnings of both instances
@@ -45,6 +49,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
         builder.ConfigureServices(services =>
         {
             Script(services);
+            services.AddSingleton<IJobGate>(Gate);
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(Spans));
         });
 

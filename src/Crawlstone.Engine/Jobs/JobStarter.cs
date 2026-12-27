@@ -27,7 +27,8 @@ namespace Crawlstone.Engine.Jobs;
 /// </summary>
 public sealed class JobStarter(
     JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
-    TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules)
+    TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules,
+    IEnumerable<IJobGate> gates)
     : ICrawlStarter
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
@@ -49,7 +50,7 @@ public sealed class JobStarter(
             if (!request.IgnoreInvalidUrls) urls.EnsureValid();
             await EnsureAllowedAsync(request.Webhook, cancellationToken);
 
-            var batch = new NewJob(ids.New(), started, urls.Pages, request.Webhook, caller.Name);
+            var batch = new NewJob(ids.New(), started, urls.Pages, request.Webhook, caller);
             var fingerprint = FingerprintOf(request, batch, caller, key);
             var job = await StartAsync(batch, fingerprint, key is { IsGuess: true }, cancellationToken);
             entry.Succeed([]);
@@ -81,7 +82,7 @@ public sealed class JobStarter(
             await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
 
             var start = new JobAddress(crawl.Url, CrawlAddress.KeyOf(crawl.Url, crawl));
-            var job = new NewJob(ids.New(), started, [start], crawl.Webhook, caller.Name);
+            var job = new NewJob(ids.New(), started, [start], crawl.Webhook, caller);
             var fingerprint = FingerprintOf(request, job, caller, key);
             var reference = await StartAsync(job, fingerprint, key is { IsGuess: true }, cancellationToken);
             entry.Succeed([]);
@@ -106,9 +107,12 @@ public sealed class JobStarter(
     private async Task<JobReference> StartAsync(
         NewJob job, JobStartFingerprint? fingerprint, bool isGuess, CancellationToken cancellationToken)
     {
-        await using var session = changes.Open(job.StartedBy);
+        await using var session = changes.Open(job.StartedBy.Name);
         var earlier = await FindEarlierAsync(session, fingerprint, isGuess, cancellationToken);
         if (earlier is not null) return ReferenceOf(earlier);
+
+        // Only for a new job, and before anything of it is stored
+        foreach (var gate in gates) await gate.EnsureAllowedAsync(job.StartedBy, cancellationToken);
 
         var change = changes.Start(session, job.Id);
         session.Events.StartStream<Job>(job.Id, job.Event);
@@ -186,6 +190,6 @@ public sealed class JobStarter(
         JobStarted Event,
         IReadOnlyList<JobAddress> Pages,
         JobWebhook? Webhook,
-        string StartedBy
+        Caller StartedBy
     );
 }
