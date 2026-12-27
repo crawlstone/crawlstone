@@ -34,7 +34,7 @@
 }
 
 .proxy-filters ::deep input {
-    flex: 0 1 var(--popover-width);
+    flex: 0 1 calc(var(--space-16) * 3 + var(--space-4));
     width: auto;
 }
 
