@@ -22,6 +22,7 @@ public interface IRequestLogReader
 
     /// <summary>
     /// All API keys by name, to filter the log by.
+    /// These are all keys, whoever asks: a host that must not show them lists its own.
     /// </summary>
     Task<IReadOnlyList<LoggedKey>> ListKeysAsync(CancellationToken cancellationToken);
 }

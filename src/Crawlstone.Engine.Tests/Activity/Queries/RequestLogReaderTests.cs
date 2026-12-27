@@ -18,6 +18,81 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
     private IRequestLogReader Reader => Host.Services.GetRequiredService<IRequestLogReader>();
 
     [Fact]
+    public async Task Given_Two_Of_Three_Keys_Only_Their_Requests_Show_Over_Pages()
+    {
+        // Arrange
+        var first = NewId();
+        var second = NewId();
+        var filter = FilterOfOwnHost() with
+        {
+            KeyIds = [first, second]
+        };
+        await StoreOfKeysAsync(first, second, NewId(), null, first);
+
+        // Act
+        var newest = await Reader.ListAsync(filter, null, 2, Ct);
+        var older = await Reader.ListAsync(filter, newest.NextCursor, 2, Ct);
+        var unshown = await Reader.CountUnshownAsync(filter, new ShownRows(null, []), 10, Ct);
+
+        // Assert
+        List<Guid?> read = [.. newest.Records.Concat(older.Records).Select(record => record.KeyId)];
+        read.Should().Equal(first, second, first);
+        older.NextCursor.Should().BeNull();
+        unshown.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_An_Empty_Set_Of_Keys_No_Request_Shows()
+    {
+        // Arrange
+        var filter = FilterOfOwnHost() with
+        {
+            KeyIds = []
+        };
+        await StoreOfKeysAsync(NewId(), null);
+
+        // Act
+        var slice = await Reader.ListAsync(filter, null, 10, Ct);
+        var unshown = await Reader.CountUnshownAsync(filter, new ShownRows(null, []), 10, Ct);
+
+        // Assert
+        slice.Records.Should().BeEmpty();
+        unshown.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Key_Outside_The_Set_Of_Keys_No_Request_Shows()
+    {
+        // Arrange
+        var keyId = NewId();
+        var filter = FilterOfOwnHost() with
+        {
+            KeyId = keyId,
+            KeyIds = [NewId()]
+        };
+        await StoreOfKeysAsync(keyId);
+
+        // Act
+        var slice = await Reader.ListAsync(filter, null, 10, Ct);
+
+        // Assert
+        slice.Records.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_Set_Of_Keys_Does_Not_Narrow_The_Log()
+    {
+        // Act
+        var filter = new RequestFilter
+        {
+            KeyIds = []
+        };
+
+        // Assert
+        filter.IsNarrowed.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Pages_Through_The_Records_From_The_Newest_Without_A_Repeat()
     {
         // Arrange
@@ -277,6 +352,22 @@ public class RequestLogReaderTests(ActivityFixture fixture) : ActivityTestBase(f
 
         // Assert
         found.Records.Select(record => record.ErrorCode).Should().Equal("timeout");
+    }
+
+    private async Task StoreOfKeysAsync(params Guid?[] keyIds)
+    {
+        var records = keyIds
+            .Select((keyId, seconds) => RequestRecords.WithId(NewId()) with
+            {
+                At = Moment.AddSeconds(seconds),
+                Host = _host,
+                KeyId = keyId
+            })
+            .ToArray();
+
+        await using var session = Host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Store(records);
+        await session.SaveChangesAsync(Ct);
     }
 
     private RequestFilter SearchFor(string search) =>

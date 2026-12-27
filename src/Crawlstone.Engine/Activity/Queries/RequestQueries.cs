@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Activity.Log;
+using Marten;
 using Marten.Linq.MatchesSql;
 
 namespace Crawlstone.Engine.Activity.Queries;
@@ -18,6 +19,12 @@ internal static class RequestQueries
             if (filter.Kind is { } kind) records = records.Where(record => record.Kind == kind);
             if (filter.Outcome is { } outcome) records = records.Where(record => record.Outcome == outcome);
             if (filter.KeyId is { } key) records = records.Where(record => record.KeyId == key);
+            if (filter.KeyIds is { } keyIds)
+            {
+                var owners = keyIds.ToArray();
+                records = records.Where(record => record.KeyId!.Value.IsOneOf(owners));
+            }
+
             if (filter.ErrorCode is { } code) records = records.Where(record => record.ErrorCode == code);
             if (filter.Window is { } window)
             {

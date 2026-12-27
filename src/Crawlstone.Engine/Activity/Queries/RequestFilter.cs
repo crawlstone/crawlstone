@@ -33,6 +33,13 @@ public sealed record RequestFilter
     public Guid? KeyId { get; init; }
 
     /// <summary>
+    /// Whose requests these are: those of one of these API keys, <c>null</c> for all and an empty set for none.
+    /// It is not a narrowing the reader chose, so <see cref="IsNarrowed"/> ignores it.
+    /// Two filters compare it by reference.
+    /// </summary>
+    public IReadOnlyCollection<Guid>? KeyIds { get; init; }
+
+    /// <summary>
     /// Only requests that failed with this code of the error catalog.
     /// </summary>
     public string? ErrorCode { get; init; }
@@ -49,10 +56,11 @@ public sealed record RequestFilter
 
     // A time range is a view, not a narrowing: without the others it can still be empty only because nothing ran
     /// <summary>
-    /// Whether anything but <see cref="Window"/> narrows the requests.
+    /// Whether anything but <see cref="Window"/> and <see cref="KeyIds"/> narrows the requests.
     /// </summary>
     public bool IsNarrowed => this with
     {
-        Window = null
+        Window = null,
+        KeyIds = null
     } != new RequestFilter();
 }

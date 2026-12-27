@@ -17,6 +17,7 @@ public class RequestIndexesTests(ActivityFixture fixture) : ActivityTestBase(fix
     {
         { "host_start", new RequestFilter { Host = "nowhere.example" } },
         { "key_idat", new RequestFilter { KeyId = Guid.Empty } },
+        { "key_idat", new RequestFilter { KeyIds = [Guid.Empty, Guid.AllBitsSet] } },
         { "kindat", new RequestFilter { Kind = RequestKind.Batch } },
         { "outcomeat", new RequestFilter { Outcome = RequestOutcome.Cancelled } },
         { "error_codeat", new RequestFilter { ErrorCode = "nothing" } },
