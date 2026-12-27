@@ -3,7 +3,6 @@
     flex-direction: column;
 }
 
-/* As tall in both states, so no icon below it moves */
 .sidebar-group-heading {
     position: relative;
     display: flex;
@@ -15,12 +14,21 @@
     line-height: var(--leading-xs);
     font-weight: var(--font-medium);
     white-space: nowrap;
-    transition: color var(--duration-fast) var(--ease-standard);
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        height var(--duration-normal) var(--ease-standard);
+}
+
+/* Only the line is left, as far from the group above, which the content's gap keeps, as from its own */
+.sidebar-group[data-collapsed] > .sidebar-group-heading {
+    height: var(--space-3);
 }
 
 .sidebar-group:not([data-collapsed]) > .sidebar-group-heading {
     color: var(--muted-foreground);
-    transition-delay: var(--duration-fast);
+    transition:
+        color var(--duration-fast) var(--ease-standard) var(--duration-fast),
+        height var(--duration-normal) var(--ease-standard);
 }
 
 /* The line that parts the groups once their names are gone */
@@ -28,7 +36,7 @@
     content: "";
     position: absolute;
     inset-inline: var(--space-2);
-    top: 50%;
+    top: 0;
     height: var(--border-width);
     background: var(--border);
     opacity: 0;
