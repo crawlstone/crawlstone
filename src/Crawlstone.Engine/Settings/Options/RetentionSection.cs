@@ -34,6 +34,7 @@ public static class RetentionSection
             }
         ])
     {
-        Description = "How long Crawlstone keeps what it only needs for a while."
+        Description = "How long Crawlstone keeps what it only needs for a while.",
+        Note = "A shorter time deletes what is older within the hour, for good."
     };
 }
