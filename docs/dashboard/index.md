@@ -34,4 +34,7 @@ requests** appears instead, and you decide when to load them.
 Filters are part of the page's address. You can bookmark a filtered list, or send the link to someone else who can sign
 in.
 
+The sidebar groups the pages by what they are for: **Build** a call, **Monitor** what ran, **Manage** what Crawlstone
+uses. The button at the left of the top bar folds it to its icons.
+
 The icon beside the search field switches between the light theme, the dark theme and that of your system.
