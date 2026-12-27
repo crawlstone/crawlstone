@@ -20,6 +20,8 @@ You are signed in as a made-up administrator. `/dev/ui` shows every component.
 - `docker compose up -d --build` runs the production image. It needs a filled-in `.env`, see
   [Operations](operations.md).
 
+- `npm ci && npm run dev` in `docs/` shows this documentation as a site, with Node 22.12 or newer.
+
 | Port | What |
 |---|---|
 | 5080 | `dotnet run` |

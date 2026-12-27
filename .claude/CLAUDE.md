@@ -37,7 +37,7 @@ dotnet test --solution Crawlstone.slnx                 # needs Docker and CHROME
 dotnet format Crawlstone.slnx --verify-no-changes
 ```
 
-All three pass before a commit.
+All three pass before a commit. After a change in `docs/` run `npm run build` there too; it fails on a dead link.
 While you work, run one class after a build, with `-method` for one test:
 `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Status.*'`.
 
@@ -58,6 +58,7 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
 deploy/                        the Dockerfile and what the containers mount
+docs/                          the docs and their Rspress site; a new page needs a line in rspress.config.ts
 scripts/qa/                    scripts that check the running app in a browser; each file's head says how
 ```
 

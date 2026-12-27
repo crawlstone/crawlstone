@@ -9,3 +9,5 @@ TestResults/
 __pycache__/
 .env
 **/.claude/settings.local.json
+node_modules/
+docs/doc_build/
