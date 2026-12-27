@@ -71,6 +71,7 @@ receiver that doesn't answer 2xx is tried again after 1, 5 and 15 minutes.
   The id is in lower case with hyphens. The dashboard shows it as `key=` in the address of the Jobs page once you filter
   by that key. Give a receiver's owner the result, never the signing secret. Rotating an API key keeps its id and so
   its webhook secret, a new key gets a new one, and a new signing secret changes them all.
+- A job started or run again in the dashboard has no key, so the signing secret itself signs its webhooks.
 
 ## Switch an app from Firecrawl
 
