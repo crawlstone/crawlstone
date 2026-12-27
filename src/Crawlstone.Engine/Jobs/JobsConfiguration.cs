@@ -59,6 +59,7 @@ public static class JobsConfiguration
         services.AddSingleton<CrawlPatterns>();
         services.AddSingleton<JobChanges>();
         services.AddSingleton<JobStarter>();
+        services.AddSingleton<ICrawlStarter>(provider => provider.GetRequiredService<JobStarter>());
         services.AddSingleton<BatchAppender>();
         services.AddSingleton<JobRequests>();
         services.AddSingleton<JobCanceller>();

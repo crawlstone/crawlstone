@@ -28,6 +28,7 @@ namespace Crawlstone.Engine.Jobs;
 public sealed class JobStarter(
     JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
     TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules)
+    : ICrawlStarter
 {
     private const string NothingToScrape = "None of the URLs can be scraped.";
 
