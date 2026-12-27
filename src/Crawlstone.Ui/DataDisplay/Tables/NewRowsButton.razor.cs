@@ -29,6 +29,12 @@ public partial class NewRowsButton
     [Parameter, EditorRequired]
     public string Many { get; set; } = "";
 
+    /// <summary>
+    /// Lies over the table's first row instead of taking room of its own. What holds the table has to be positioned.
+    /// </summary>
+    [Parameter]
+    public bool Floating { get; set; }
+
     [Parameter]
     public EventCallback OnShow { get; set; }
 

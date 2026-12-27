@@ -4,24 +4,8 @@
     gap: var(--space-3);
 }
 
-.request-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-2);
-}
-
-/* As large without news, so that news never moves the rows being read */
-.request-bar ::deep .new-rows {
-    flex: 0 0 calc(var(--space-16) * 3 + var(--space-10));
-    min-height: var(--control-sm);
-    margin-inline-start: auto;
-    text-align: end;
-}
-
 .request-filters {
     display: flex;
-    flex: 1 1 var(--popover-width);
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
@@ -36,17 +20,16 @@
     width: auto;
 }
 
-/* A host is short, and the hint of the address beside it needs the room */
-.request-filters ::deep input[aria-label="Host"] {
-    flex: 0 1 calc(var(--space-16) * 2);
-}
-
 .request-clear-place {
     visibility: hidden;
 }
 
 .request-reason {
     color: var(--muted-foreground);
+}
+
+.request-table {
+    position: relative;
 }
 
 .request-table ::deep .data-table {
@@ -112,12 +95,5 @@
 
     .request-table ::deep col:nth-child(n+4) {
         display: none;
-    }
-}
-
-/* One row for the news and for clearing the filters, whose places are kept */
-@media (max-width: 40rem) {
-    .request-filters {
-        display: contents;
     }
 }

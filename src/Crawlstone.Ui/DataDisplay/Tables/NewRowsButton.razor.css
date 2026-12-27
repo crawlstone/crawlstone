@@ -1,0 +1,16 @@
+.new-rows[data-floating] {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--row-height) + var(--space-1));
+    z-index: var(--z-sticky);
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.new-rows[data-floating] ::deep .button {
+    border-color: var(--input);
+    background: var(--popover);
+    box-shadow: var(--shadow-md);
+    pointer-events: auto;
+}

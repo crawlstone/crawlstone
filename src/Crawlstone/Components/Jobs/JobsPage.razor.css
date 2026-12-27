@@ -4,24 +4,8 @@
     gap: var(--space-3);
 }
 
-.job-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-2);
-}
-
-/* As large without news, so that news never moves the rows being read */
-.job-bar ::deep .new-rows {
-    flex: 0 0 calc(var(--space-16) * 3 + var(--space-10));
-    min-height: var(--control-sm);
-    margin-inline-start: auto;
-    text-align: end;
-}
-
 .job-filters {
     display: flex;
-    flex: 1 1 var(--popover-width);
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
@@ -29,6 +13,10 @@
 
 .job-filters ::deep .select {
     width: auto;
+}
+
+.job-table {
+    position: relative;
 }
 
 .job-table ::deep .data-table {

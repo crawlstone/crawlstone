@@ -1,5 +1,6 @@
 @* The region stands before there is news, or a screen reader wouldn't say it *@
-<div @attributes="AdditionalAttributes" class="@ClassNames("new-rows")" role="status">
+<div @attributes="AdditionalAttributes" class="@ClassNames("new-rows")" role="status"
+     data-floating="@(Floating ? "true" : null)">
     @if (Count > 0)
     {
         <Button Variant="ButtonVariant.Outline" Size="ButtonSize.Small" OnClick="OnShow">@Text</Button>

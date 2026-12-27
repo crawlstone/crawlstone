@@ -11,57 +11,55 @@
 <PageHeader Title="Request log" Hidden="true" />
 
 <div class="request-log">
-    <div class="request-bar">
-        <div class="request-filters" role="search" aria-label="Filter requests">
-            <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
-                    Items="Ranges" ItemText="RangeLabel" Label="Time range" />
-            <Select TValue="string" Value="@(_filter.Kind?.ToString() ?? "")" ValueChanged='value => ShowAsync("kind", value)'
-                    Items="Kinds" ItemText="KindLabel" Label="Type" />
-            <Select TValue="string" Value="@(_filter.Outcome?.ToString() ?? "")" ValueChanged='value => ShowAsync("outcome", value)'
-                    Items="Outcomes" ItemText="OutcomeLabel" Label="Result" />
-            @if (_keys.Count > 0)
-            {
-                <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
-                        Items="KeyValues" ItemText="KeyLabel" Label="API key" />
-            }
-            <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Host"
-                         aria-label="Host" />
-            <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Address starts with"
-                         aria-label="Address starts with" />
-            @if (ErrorReason is { } reason)
-            {
-                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("error", null)'>
-                    Reason: @reason
-                    <Icon Name="IconName.X" />
-                    <span class="sr-only">Remove this filter</span>
-                </Button>
-            }
-            @if (_filter.WithoutHost)
-            {
-                <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("nohost", null)'>
-                    No host
-                    <Icon Name="IconName.X" />
-                    <span class="sr-only">Remove this filter</span>
-                </Button>
-            }
-            @if (_filter.IsNarrowed)
-            {
-                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync" data-clears-filters>
-                    Clear filters
-                </Button>
-            }
-            else
-            {
-                @* Its place is kept, or the first filter would push the table down by a line *@
-                <span class="request-clear-place" aria-hidden="true">
-                    <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="true">Clear filters</Button>
-                </span>
-            }
-        </div>
-        <NewRowsButton Count="_rows.NewCount" One="request" Many="requests" OnShow="_rows.ShowNew" />
+    <div class="request-filters" role="search" aria-label="Filter requests">
+        <Select TValue="string" Value="@RangeValue" ValueChanged='value => ShowAsync("range", value)'
+                Items="Ranges" ItemText="RangeLabel" Label="Time range" />
+        <Select TValue="string" Value="@(_filter.Kind?.ToString() ?? "")" ValueChanged='value => ShowAsync("kind", value)'
+                Items="Kinds" ItemText="KindLabel" Label="Type" />
+        <Select TValue="string" Value="@(_filter.Outcome?.ToString() ?? "")" ValueChanged='value => ShowAsync("outcome", value)'
+                Items="Outcomes" ItemText="OutcomeLabel" Label="Result" />
+        @if (_keys.Count > 0)
+        {
+            <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
+                    Items="KeyValues" ItemText="KeyLabel" Label="API key" />
+        }
+        <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Host"
+                     aria-label="Host" />
+        <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Address starts with"
+                     aria-label="Address starts with" />
+        @if (ErrorReason is { } reason)
+        {
+            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("error", null)'>
+                Reason: @reason
+                <Icon Name="IconName.X" />
+                <span class="sr-only">Remove this filter</span>
+            </Button>
+        }
+        @if (_filter.WithoutHost)
+        {
+            <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("nohost", null)'>
+                No host
+                <Icon Name="IconName.X" />
+                <span class="sr-only">Remove this filter</span>
+            </Button>
+        }
+        @if (_filter.IsNarrowed)
+        {
+            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync" data-clears-filters>
+                Clear filters
+            </Button>
+        }
+        else
+        {
+            @* Its place is kept, or the first filter would push the table down by a line *@
+            <span class="request-clear-place" aria-hidden="true">
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" Disabled="true">Clear filters</Button>
+            </span>
+        }
     </div>
 
     <div class="request-table" @ref="_tableBox">
+        <NewRowsButton Count="_rows.NewCount" One="request" Many="requests" Floating="true" OnShow="_rows.ShowNew" />
         <DataTable TItem="RequestRecord" ItemsProvider="_rows.Provider" Label="Requests"
                    Density="DataTableDensity.Compact">
             <Columns>
