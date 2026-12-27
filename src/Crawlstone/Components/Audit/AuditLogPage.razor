@@ -3,7 +3,7 @@
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
-<PageHeader Title="Audit log" />
+<PageHeader Title="Audit log" Description="Who changed what on this Crawlstone." />
 
 <div class="audit" tabindex="-1" @ref="_content">
     <div class="audit-filters" role="search" aria-label="Filter the audit log">
@@ -60,10 +60,8 @@
                             <p class="audit-sentence">
                                 <strong>@AuditWords.ActorOf(entry)</strong> @entry.Action
                             </p>
-                            <p class="audit-meta">
-                                <RelativeTime At="entry.At" />
-                                <span>@entry.Area</span>
-                            </p>
+                            <p class="audit-area"><Tag>@entry.Area</Tag></p>
+                            <p class="audit-time"><RelativeTime At="entry.At" /></p>
                             @if (entry.Changes.Count > 0)
                             {
                                 <details class="audit-changes">
