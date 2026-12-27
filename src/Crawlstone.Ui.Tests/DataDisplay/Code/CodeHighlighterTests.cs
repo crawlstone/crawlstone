@@ -12,6 +12,8 @@ public class CodeHighlighterTests
     [InlineData(CodeSyntax.Shell, "curl -X POST \"$KEY\"", "number", "-X")]
     [InlineData(CodeSyntax.CSharp, "var key = \"a\"; // why", "keyword", "var")]
     [InlineData(CodeSyntax.CSharp, "var key = \"a\"; // why", "comment", "// why")]
+    [InlineData(CodeSyntax.Shell, "-d 'don'\\''t' -X", "text", "'t'")]
+    [InlineData(CodeSyntax.Html, "<!-- a ---><p>", "comment", "<!-- a --->")]
     [InlineData(CodeSyntax.Html, "<!-- a --><a href=\"/x\">y</a>", "comment", "<!-- a -->")]
     [InlineData(CodeSyntax.Html, "<!-- a --><a href=\"/x\">y</a>", "name", "href")]
     [InlineData(CodeSyntax.Html, "<!-- a --><a href=\"/x\">y</a>", "tag", "</a")]

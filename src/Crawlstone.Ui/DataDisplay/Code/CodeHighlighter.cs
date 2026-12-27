@@ -19,6 +19,7 @@ public static class CodeHighlighter
         [CodeSyntax.Shell] = Pattern(
             """
             (?<text>"(?:[^"\\\n]|\\.)*"?|'[^']*'?)
+            | \\.
             | (?<name>\$\w+)
             | (?:^|\s)(?<number>--?[A-Za-z][\w-]*)
             | ^(?<keyword>curl|export|docker|dotnet|npx?)\b
@@ -44,7 +45,7 @@ public static class CodeHighlighter
 
         [CodeSyntax.Html] = Pattern(
             """
-            (?<comment><!--(?:[^-]|-[^-]|--[^>])*(?:-->)?)
+            (?<comment><!--(?:[\s\S]*?-->|[\s\S]*))
             | (?<tag></?[A-Za-z!][\w:-]*|/?>)
             | \b(?<name>[A-Za-z][\w:-]*)=(?<text>"[^"]*"?|'[^']*'?)
             """),
