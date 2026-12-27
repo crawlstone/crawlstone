@@ -26,6 +26,7 @@ public interface IJobList
 
     /// <summary>
     /// These jobs as they are now, in the order asked for; those that are gone are left out.
+    /// It doesn't ask whose they are: a host that must not show them all passes ids of a filtered list only.
     /// </summary>
     Task<IReadOnlyList<JobRow>> ReadAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
 }
