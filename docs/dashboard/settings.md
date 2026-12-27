@@ -1,14 +1,35 @@
 ---
-description: Connect a language model, rotate the webhook secret and set up the sign-in while Crawlstone runs.
+description: What you can change while Crawlstone runs, from fetching and proxies to the language model and the sign-in.
 ---
 
 # Settings
 
-This page has the few settings you may want to change without a restart. All others are environment variables, listed
-under [Configuration](../configuration.md).
+Most of what you would tune while Crawlstone runs is on this page. A few things stay in the
+[configuration](../configuration.md) alone, see [what is not here](#what-is-not-here).
 
-What you save here applies at once and wins over the environment. For the language model and the sign-in, **Use the
-configuration** deletes the stored values, secrets included, and goes back to the variables.
+What you save applies at once and wins over the environment. The page marks each value that differs from the
+configuration and says what is configured there. **Use the configuration** deletes the stored values of a section,
+secrets included, and goes back to the variables.
+
+Each section has its own address, so you can link to it. If you open another section before you save, what you typed
+stays, and the list marks the section as **Not saved**. It is gone once you leave the settings.
+
+| Section | What you set there |
+|---|---|
+| **Fetch** | robots.txt, the user agent, how hard Crawlstone works at one host, timeouts and sizes |
+| **Browser** | Whether and how pages are loaded in Chrome, and how many at once. Raise the [memory](../operations.md#memory) first |
+| **Proxies** | When a proxy is used and when it rests. You add the proxies themselves [on their own page](proxies.md) |
+| **Cache** | Whether a stored page may answer a request, and how old it may be |
+| **Content** | How much of a page or document is read |
+| **Language model** | See [below](#language-model) |
+| **Search** | SearXNG's address and the keys of Brave and Serper |
+| **Jobs** | How many pages crawls and batches fetch at once, and how long results stay |
+| **Limits** | How much API keys may ask for |
+| **Webhooks** | See [below](#webhooks) |
+| **Sign-in** | See [below](#sign-in) |
+| **Retention** | How long the request log, files and the audit log are kept |
+
+The [configuration page](../configuration.md) has the default and the range of every setting.
 
 ## Language model
 
@@ -21,8 +42,8 @@ or on your own machines.
 | **API key** | The key, if your provider needs one |
 | **Model** | The model's name as the provider writes it |
 
-Save, then select **Test model**. It asks the model a small question and tells you how long the answer took, or what
-went wrong.
+The other fields have defaults that suit most models. Save, then select **Test model**. It asks the model a small
+question and tells you how long the answer took, or what went wrong.
 
 ## Webhooks
 
@@ -36,3 +57,9 @@ stops at once. The [API page](../api.md#webhooks) says how to check a signature.
 
 Here you connect the provider your team signs in with. [Connect a provider](sign-in.md#connect-a-provider) goes through
 the fields.
+
+## What is not here
+
+- **What guards your network:** the private hosts and proxies that may be reached, and the addresses that are refused.
+- **The order of the search providers.**
+- **What Crawlstone needs to start:** the database, the certificate, Chrome and its sandbox, and trusted proxies.

@@ -17,7 +17,7 @@ matter while it runs. Your apps do the actual work through the [API](../api.md),
 | [Request log](activity.md#the-request-log) | Find out what happened to a single request |
 | [API keys](api-keys.md) | Issue, limit, rotate and revoke keys |
 | [Proxies](proxies.md) | Add proxies for sites that refuse your server |
-| [Settings](settings.md) | Connect a language model or a sign-in provider, rotate the webhook secret |
+| [Settings](settings.md) | Tune fetching, jobs and limits, connect a language model or a sign-in provider |
 | [Audit log](activity.md#the-audit-log) | See who changed what |
 
 Your [account](sign-in.md), with the password and two-factor sign-in, is behind the person icon at the top right.

@@ -43,7 +43,7 @@ it was. Webhook events are rows too, delivered per job so that one dead receiver
 ## Settings
 
 Defaults in code < `appsettings.json` < environment < dashboard. Everything is a plain options class. The dashboard
-edits the sign-in and the language model and rotates the webhook secret:
+edits what is registered with `AddEditableSection<T>`:
 
 ```
 Dashboard ─► validate the whole section ─► Postgres ─► notify ─► StoredConfigurationProvider ─► IOptionsMonitor<T>
@@ -69,7 +69,9 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | JSON extraction uses `IChatClient`, not Typeshift | Callers bring their schema at run time; Typeshift fixes it in code. |
 | Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
 | Settings have short names in the environment, `OIDC_CLIENT_ID` for `Oidc:ClientId` | A rule turns one into the other, so no list of names has to be kept. |
-| The dashboard edits few settings | A form, a history and a reload are worth it only for what changes while Crawlstone runs. |
+| The dashboard edits every setting that takes effect while Crawlstone runs | Tuning a running server needs no restart. The type of the property makes the field, so one more setting costs a label and a sentence. |
+| Lists stay in the configuration | Those of hosts and addresses guard the private network. The configuration also merges lists by index, so a shorter stored one would keep the end of the configured one. |
+| The webhook secret is an editable section of its own | A rotation goes with the revision its section had, and no other setting may change that. |
 | Blazilla runs FluentValidation in `Form` | The Engine and the dashboard share their rules. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |
 | One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |

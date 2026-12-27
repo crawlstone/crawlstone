@@ -30,7 +30,7 @@ group get in.
 2. Register a confidential client with these two addresses:
    - Redirect URI: `https://<domain>/signin-oidc`
    - Redirect URI after a sign-out: `https://<domain>/signout-callback-oidc`
-3. In Crawlstone, open **Settings** and fill in the section **Sign-in**:
+3. In Crawlstone, open **Settings**, select **Sign-in** and fill in:
 
 | Field | What to enter | Variable |
 |---|---|---|

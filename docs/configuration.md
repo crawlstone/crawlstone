@@ -15,8 +15,8 @@ up. Everything else has a default that suits a small server.
 - **Lists** take one variable per entry, counted from 0: `SEARCH_ORDER_0`, `SEARCH_ORDER_1`.
 - **Mistakes stop the start.** A value out of range or a missing requirement ends Crawlstone right away, and the log
   names the setting.
-- **The dashboard wins.** The [Settings page](dashboard/settings.md) edits the sign-in, the language model and the
-  webhook secret. What you save there applies at once and overrides the variables below.
+- **The dashboard wins.** The [Settings page](dashboard/settings.md) edits most of what is below, except lists and what
+  Crawlstone needs to start. What you save there applies at once and overrides the variables.
 - **Special characters.** Docker Compose changes values with `$`, spaces or `#`. Put such a value in single quotes.
 - **The compose file wins over `.env`.** What `compose.yml` lists under `environment` can only be changed there.
 
@@ -158,8 +158,8 @@ Crawlstone asks the providers in order. SearXNG needs no key. Brave and Serper a
 
 ## Language model
 
-The formats `json` and `summary` need a model. You can also enter the first three
-[in the dashboard](dashboard/settings.md#language-model).
+The formats `json` and `summary` need a model. [In the dashboard](dashboard/settings.md#language-model) you can also
+test it.
 
 | Variable | Default | What it does |
 |---|---|---|
