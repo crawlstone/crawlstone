@@ -1,0 +1,23 @@
+.code-token[data-kind="keyword"] {
+    color: var(--code-keyword);
+}
+
+.code-token[data-kind="text"] {
+    color: var(--code-text);
+}
+
+.code-token[data-kind="name"] {
+    color: var(--code-name);
+}
+
+.code-token[data-kind="number"] {
+    color: var(--code-number);
+}
+
+.code-token[data-kind="tag"] {
+    color: var(--code-tag);
+}
+
+.code-token[data-kind="comment"] {
+    color: var(--code-comment);
+}

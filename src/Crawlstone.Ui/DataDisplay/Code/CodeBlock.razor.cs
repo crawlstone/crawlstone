@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 namespace Crawlstone.Ui.DataDisplay.Code;
 
 /// <summary>
-/// Code in JetBrains Mono with line numbers and a button that copies it, without highlighting.
+/// Code in JetBrains Mono with line numbers and a button that copies it, colored by its syntax.
 /// </summary>
 public partial class CodeBlock : IAsyncDisposable
 {
@@ -31,6 +31,12 @@ public partial class CodeBlock : IAsyncDisposable
     [Parameter]
     public string? Language { get; set; }
 
+    /// <summary>
+    /// The language the code is colored in, none by default.
+    /// </summary>
+    [Parameter]
+    public CodeSyntax Syntax { get; set; }
+
     [Parameter]
     public bool LineNumbers { get; set; } = true;
 
@@ -40,10 +46,10 @@ public partial class CodeBlock : IAsyncDisposable
     [Parameter]
     public bool Wrap { get; set; }
 
-    private IEnumerable<(int? Number, string Text)> NumberedLines =>
-        TextLines
-            .Of(Code)
-            .Select((text, index) => ((int?)index + 1, text));
+    private IEnumerable<(int? Number, IReadOnlyList<CodeToken> Tokens)> NumberedLines =>
+        CodeHighlighter
+            .LinesOf(Code, Syntax)
+            .Select((tokens, index) => ((int?)index + 1, tokens));
 
     private ClipboardModule Clipboard => field ??= new(JS);
 

@@ -1,0 +1,11 @@
+@* The pieces of a code in their colors, in a line with no space of its own between them *@
+@foreach (var token in Tokens)
+{if (token.Kind is null)
+{@token.Text}
+else
+{<span class="code-token" data-kind="@token.Kind">@token.Text</span>}}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeToken> Tokens { get; set; } = [];
+}
