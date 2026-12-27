@@ -3,7 +3,9 @@
     width: 100%;
     height: var(--progress-height);
     overflow: hidden;
-    background: color-mix(in oklab, var(--input) 45%, transparent);
+    background: var(--muted);
+    /* The edge of the cells to come keeps 3:1, so the whole extent reads (WCAG 1.4.11) */
+    box-shadow: inset 0 0 0 var(--border-width) var(--input);
     mask: repeating-linear-gradient(
         to right,
         var(--foreground) 0 var(--cell),

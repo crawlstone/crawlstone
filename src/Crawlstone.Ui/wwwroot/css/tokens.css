@@ -87,7 +87,7 @@
 
     /* Lines. Input borders keep 3:1 against their surface (WCAG 1.4.11), so they are darker than shadcn's */
     --border: light-dark(var(--stone-200), color-mix(in oklab, var(--stone-700) 75%, var(--stone-800)));
-    --input: light-dark(color-mix(in oklab, var(--stone-500), var(--stone-400)), var(--stone-500));
+    --input: color-mix(in oklab, var(--stone-500), var(--stone-400));
     --ring: light-dark(var(--stone-500), var(--stone-300));
     --overlay: light-dark(rgb(20 18 26 / 40%), rgb(0 0 0 / 60%));
 
