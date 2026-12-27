@@ -36,6 +36,13 @@ You can host Firecrawl yourself too. This is what its default setup has beside o
 Firecrawl Cloud does more, such as agents and interactive browser sessions. The [backlog](docs/backlog.md#not-built)
 lists what Crawlstone doesn't have.
 
+## The dashboard
+
+Activity shows the requests, running jobs and failures of the last 24 hours. [The dashboard](docs/dashboard/index.md)
+describes the other pages.
+
+<img src="docs/public/activity-dark.png" alt="Activity with a chart of requests, two running jobs and the latest failures" width="100%">
+
 ## Run it
 
 This runs it on your machine. For a server, follow [Self-hosting](docs/self-hosting.md).

@@ -121,7 +121,8 @@ One fact lives in one place, and shorter wins. Before you add a line, ask whethe
 help already says it.
 
 - **Never commit** plans, reports, ledgers, review notes or screenshots. They go to `.context/`, which Git ignores.
-  The one exception is the README's `docs/public/playground-dark.png`, which only `scripts/qa/readme-shot.js` writes.
+  The one exception is the README's `playground-dark.png` and `activity-dark.png` in `docs/public/`, which only
+  `scripts/qa/readme-shot.js` writes.
 - **Something surprising** about the code goes into the `CLAUDE.md` beside it: what bites, and what to do instead, in
   one or two sentences. Remove it when the code no longer bites.
 - **A decision** gets a row in `docs/architecture.md`, an open point a row in `docs/backlog.md`. Delete the row once
