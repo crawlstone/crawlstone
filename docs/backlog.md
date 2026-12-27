@@ -66,5 +66,6 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 | Interactive browser sessions | the browser pool; needs long leases and a session store |
 | Uploads (`/v2/parse`), Excel, PowerPoint | the document parsers take a stream |
 | Text recognition for scanned PDFs | the parser reports pages without text |
+| Proxy lists that follow the provider | the import reads such lists; needs a schedule, and to update and remove proxies per source |
 | A second instance | jobs are durable; limits, cancelling and the live feed would have to leave the process |
 | Several tenants, roles, credits | records carry the key; one place holds the policies |
