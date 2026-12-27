@@ -1,5 +1,4 @@
 using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
@@ -12,7 +11,7 @@ namespace Crawlstone.Security.Handlers;
 /// Keeps only the ID token, sends the browser back to this host alone and signs out without an end session too.
 /// </summary>
 public sealed class IdentityProviderEvents(
-    DashboardAccounts accounts, ILogger<IdentityProviderEvents> logger
+    ISessionAccounts accounts, ILogger<IdentityProviderEvents> logger
 ) : OpenIdConnectEvents
 {
     public override async Task TicketReceived(TicketReceivedContext context)
@@ -29,10 +28,8 @@ public sealed class IdentityProviderEvents(
     private async Task RememberAsync(TicketReceivedContext context)
     {
         var person = context.Principal!;
-        var account = await accounts.FindOrCreateAsync(
+        context.Properties!.Stamp = await accounts.FindOrCreateStampAsync(
             person.AccountId, person.Identity?.Name ?? "Unknown", context.HttpContext.RequestAborted);
-
-        context.Properties!.Stamp = account.Stamp;
     }
 
     public override Task RedirectToIdentityProviderForSignOut(RedirectContext context)

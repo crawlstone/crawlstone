@@ -1,3 +1,5 @@
+using Crawlstone.Security.SignIn;
+
 namespace Crawlstone.Security.Accounts;
 
 /// <summary>
@@ -8,7 +10,7 @@ public sealed record DashboardAccount
     /// <summary>
     /// The id of the one account with a password.
     /// </summary>
-    public const string AdminId = "admin";
+    public const string AdminId = ISessionAccounts.LocalAdminId;
 
     public required string Id { get; init; }
 

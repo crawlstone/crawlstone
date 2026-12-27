@@ -51,6 +51,7 @@ public static class SecurityConfiguration
     {
         services.AddSingleton<SignInSteps>();
         services.AddSingleton<DashboardAccounts>();
+        services.AddSingleton<ISessionAccounts, SessionAccounts>();
         services.ConfigureMarten(options => options.Schema.For<DashboardAccount>().UseOptimisticConcurrency(true));
         services.Configure<RateLimiterOptions>(options => options.AddPolicy<string, SignInLimit>(SignInLimit.Policy));
     }

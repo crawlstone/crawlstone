@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Crawlstone.Security.Accounts;
 using Microsoft.AspNetCore.Authentication;
 
 namespace Crawlstone.Security.SignIn;
@@ -22,7 +21,7 @@ public static class SessionExtensions
         /// </summary>
         public string AccountId =>
             user.IsLocalAdmin
-                ? DashboardAccount.AdminId
+                ? ISessionAccounts.LocalAdminId
                 : IdOf(user.FindFirst(IdentityClaims.SubjectId));
     }
 

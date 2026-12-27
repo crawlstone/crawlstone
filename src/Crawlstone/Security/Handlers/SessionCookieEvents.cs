@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
@@ -13,7 +12,7 @@ namespace Crawlstone.Security.Handlers;
 /// A browser gets the sign-in or a page that names the missing group instead.
 /// </summary>
 public sealed class SessionCookieEvents(
-    DashboardAccounts accounts, ILogger<SessionCookieEvents> logger
+    ISessionAccounts accounts, ILogger<SessionCookieEvents> logger
 ) : CookieAuthenticationEvents
 {
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
@@ -26,8 +25,10 @@ public sealed class SessionCookieEvents(
     {
         try
         {
-            var account = await accounts.FindAsync(context.Principal!.AccountId, context.HttpContext.RequestAborted);
-            return account is not null && account.Stamp == context.Properties.Stamp;
+            var stamp = await accounts.FindStampAsync(
+                context.Principal!.AccountId, context.HttpContext.RequestAborted);
+
+            return stamp is not null && stamp == context.Properties.Stamp;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
