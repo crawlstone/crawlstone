@@ -6,9 +6,18 @@
     margin-bottom: var(--space-6);
 }
 
-.page-header-title {
+.page-header-words {
     min-width: 0;
+}
+
+.page-header-title {
     overflow-wrap: anywhere;
+}
+
+.page-header-description {
+    margin-block-start: var(--space-1);
+    color: var(--muted-foreground);
+    text-wrap: pretty;
 }
 
 .page-header-actions {
