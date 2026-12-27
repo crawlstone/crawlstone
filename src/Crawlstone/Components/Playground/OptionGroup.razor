@@ -1,0 +1,18 @@
+@* Options that belong together under their name, one to a row: its words at the start, its control at the end *@
+<section class="option-group" aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId"><Icon Name="Icon" />@Title</h2>
+    <div class="option-rows">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IconName Icon { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    private string HeadingId { get; } = ElementIds.Next("option-group");
+}

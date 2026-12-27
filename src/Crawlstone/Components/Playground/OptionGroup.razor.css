@@ -1,0 +1,67 @@
+.option-group {
+    min-width: 0;
+}
+
+.option-group h2 {
+    --icon-size: var(--icon-sm);
+    --icon-color: var(--signal);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block-end: var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+    font-size: var(--text-base);
+    line-height: var(--leading-base);
+    letter-spacing: normal;
+}
+
+.option-rows {
+    display: grid;
+    padding-block-start: var(--space-1);
+}
+
+/* The words take what the control leaves; a control that is typed into gets half the row, a switch only its own size */
+.option-group .option-rows ::deep .form-field.form-field {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--space-4);
+    align-content: center;
+    align-items: center;
+    min-height: var(--space-12);
+    padding-block: var(--space-2);
+}
+
+.option-group .option-rows ::deep .form-field.form-field:has([role="switch"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.option-group .option-rows ::deep .form-field.form-field > * {
+    grid-column: 1;
+}
+
+.option-group .option-rows ::deep .form-field.form-field > .form-field-control {
+    display: block;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    height: auto;
+}
+
+/* A label alone stands in the middle beside its control */
+.option-group .option-rows ::deep .form-field.form-field:not(:has(> .form-field-description)) > .form-field-control {
+    grid-row: 1;
+}
+
+/* Several lines need the whole width, under their words */
+.option-group .option-rows ::deep .form-field.form-field:has(textarea) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.option-group .option-rows ::deep .form-field.form-field:has(textarea) > .form-field-control {
+    grid-row: 3;
+    grid-column: 1;
+    margin-block-start: var(--space-2);
+}
+
+.option-group .option-rows ::deep .form-field.form-field > .form-field-error {
+    grid-column: 1 / -1;
+    margin-block-start: var(--space-1);
+}

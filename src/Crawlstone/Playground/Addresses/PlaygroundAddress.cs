@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace Crawlstone.Playground.Addresses;
 
 // What the page's address holds: the tab and what differs from the defaults, but no secrets
-internal sealed record PlaygroundAddress(PlaygroundTab Tab, ScrapeDraft Scrape, SearchDraft Search)
+internal sealed record PlaygroundAddress(
+    PlaygroundTab Tab, ScrapeDraft Scrape, SearchDraft Search, CrawlDraft Crawl)
 {
     public const string Path = "/playground";
 
@@ -13,22 +14,26 @@ internal sealed record PlaygroundAddress(PlaygroundTab Tab, ScrapeDraft Scrape, 
 
     private const string TabName = "tab";
 
+    private const string SearchName = "search";
+
+    private const string CrawlName = "crawl";
+
     // The address, without the drafts when they don't fit into one
     public string Write(out bool isComplete)
     {
-        var fields = Tab is PlaygroundTab.Search
-            ? FieldsOf(Search, DraftFields.Search).Prepend(new(TabName, "search"))
-            : FieldsOf(Scrape, DraftFields.Scrape);
+        var (bare, fields) = Tab switch
+        {
+            PlaygroundTab.Search => ($"{Path}?{TabName}={SearchName}", FieldsOf(Search, DraftFields.Search)),
+            PlaygroundTab.Crawl => ($"{Path}?{TabName}={CrawlName}", FieldsOf(Crawl, DraftFields.Crawl)),
+            _ => (Path, FieldsOf(Scrape, DraftFields.Scrape))
+        };
 
-        var address = QueryHelpers.AddQueryString(Path, fields);
+        var address = QueryHelpers.AddQueryString(bare, fields);
         isComplete = address.Length <= MaxLength;
 
-        return (isComplete, Tab) switch
-        {
-            (true, _) => address,
-            (_, PlaygroundTab.Search) => $"{Path}?{TabName}=search",
-            _ => Path
-        };
+        return isComplete
+            ? address
+            : bare;
     }
 
     public static PlaygroundAddress Read(Uri address)
@@ -36,14 +41,19 @@ internal sealed record PlaygroundAddress(PlaygroundTab Tab, ScrapeDraft Scrape, 
         var query = QueryHelpers.ParseQuery(address.Query);
         var scrape = new ScrapeDraft();
         var search = new SearchDraft();
-        var tab = query.TryGetValue(TabName, out var name) && name == "search"
-            ? PlaygroundTab.Search
-            : PlaygroundTab.Scrape;
+        var crawl = new CrawlDraft();
+        var tab = query.GetValueOrDefault(TabName).ToString() switch
+        {
+            SearchName => PlaygroundTab.Search,
+            CrawlName => PlaygroundTab.Crawl,
+            _ => PlaygroundTab.Scrape
+        };
 
         if (tab is PlaygroundTab.Search) Fill(search, DraftFields.Search);
+        else if (tab is PlaygroundTab.Crawl) Fill(crawl, DraftFields.Crawl);
         else Fill(scrape, DraftFields.Scrape);
 
-        return new PlaygroundAddress(tab, scrape, search);
+        return new PlaygroundAddress(tab, scrape, search, crawl);
 
         void Fill<TDraft>(TDraft draft, IReadOnlyList<DraftField<TDraft>> fields)
         {

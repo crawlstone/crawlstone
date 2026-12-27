@@ -6,6 +6,8 @@ internal sealed record DraftField<TDraft>(
     string Name,
     Func<TDraft, string?> Write,
     Action<TDraft, string> Read,
-    // Whether it sits under "More options", where the page counts the set fields so that none goes unnoticed
-    bool IsMore = false
+    // Back to the default
+    Action<TDraft> Reset,
+    // Whether it sits under "Options", where the page counts the set fields so that none goes unnoticed
+    bool IsOption = false
 );

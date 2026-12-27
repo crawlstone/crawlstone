@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Playground.Drafts;
@@ -71,6 +72,30 @@ public class RequestSnippetTests : UnitTestBase
         // Assert
         read.Query.Should().Be(Playground.Query);
         read.Scrape.Should().BeEquivalentTo(new ScrapeOptions());
+    }
+
+    [Fact]
+    public void Given_A_Crawl_The_Body_Reads_Back_As_The_Same_Request()
+    {
+        // Arrange
+        var draft = new CrawlDraft
+        {
+            Url = Playground.Address,
+            Limit = "20",
+            IncludePaths = "^/docs/",
+            Mobile = true
+        };
+
+        draft.Formats.Add(ResultFormat.Links);
+        var request = draft.ReadCrawl();
+
+        // Act
+        var snippet = RequestSnippet.Of(request, Host);
+        var read = JsonSerializer.Deserialize<CrawlRequest>(snippet.Json, CrawlstoneJson.Options);
+
+        // Assert
+        snippet.Address.AbsolutePath.Should().Be("/api/v1/crawls");
+        read.Should().BeEquivalentTo(request, options => options.RespectingRuntimeTypes());
     }
 
     [Fact]

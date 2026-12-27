@@ -6,6 +6,7 @@ using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Playground.Drafts;
 using Crawlstone.Playground.Runs;
+using Crawlstone.Ui.Foundations.Icons;
 
 namespace Crawlstone.Playground.Formats;
 
@@ -23,12 +24,38 @@ internal static class PlaygroundWords
             _ => format.ToString()
         };
 
+    public static IconName IconOf(ResultFormat format) =>
+        format switch
+        {
+            ResultFormat.Html => IconName.Code,
+            ResultFormat.RawHtml => IconName.FileCode,
+            ResultFormat.Links => IconName.Link,
+            ResultFormat.Images => IconName.LayoutDashboard,
+            ResultFormat.Screenshot => IconName.Monitor,
+            ResultFormat.Json => IconName.List,
+            ResultFormat.Summary => IconName.ScrollText,
+            _ => IconName.FileText
+        };
+
+    public static IconName IconOf(SearchSource source) =>
+        source switch
+        {
+            SearchSource.News => IconName.ScrollText,
+            SearchSource.Images => IconName.LayoutDashboard,
+            _ => IconName.Globe
+        };
+
+    public static string OptionsSet(int count) =>
+        count == 0
+            ? "Options"
+            : $"Options, {count} set";
+
     public static string Of(BrowserMode mode) =>
         mode switch
         {
             BrowserMode.Always => "Always",
             BrowserMode.Never => "Never",
-            _ => "When the page needs it"
+            _ => "When needed"
         };
 
     public static string Of(ProxyUse use) =>
@@ -36,7 +63,7 @@ internal static class PlaygroundWords
         {
             ProxyUse.Always => "Always",
             ProxyUse.Never => "Never",
-            _ => "When the site blocks Crawlstone"
+            _ => "When blocked"
         };
 
     public static string Of(ActionKind kind) =>
@@ -65,7 +92,7 @@ internal static class PlaygroundWords
             nameof(TimeRangePreset.Week) => "Past week",
             nameof(TimeRangePreset.Month) => "Past month",
             nameof(TimeRangePreset.Year) => "Past year",
-            _ => "Between two days"
+            _ => "Custom dates"
         };
 
     public static string Doing(RunStep? step) =>
@@ -122,12 +149,12 @@ internal static class PlaygroundWords
             ErrorCode.RobotsDenied =>
                 "Choose another page, or change how Crawlstone treats robots.txt in its configuration.",
             ErrorCode.NotCached => "Turn on “Skip the cache” to fetch the page.",
-            ErrorCode.Timeout => "Raise the timeout under “More options”, or wait for less.",
+            ErrorCode.Timeout => "Raise the timeout under “Options”, or wait for less.",
             ErrorCode.TooLarge => "Raise the page size in the configuration, or choose a smaller page.",
             ErrorCode.RateLimited => "Try again in a moment.",
             ErrorCode.DnsFailed => "Check the address for typing errors.",
             ErrorCode.ConnectionFailed => "The site may be down. Try again later, or through a proxy.",
-            ErrorCode.TlsFailed => "If you trust the site, turn on “Accept any certificate” under “More options”.",
+            ErrorCode.TlsFailed => "If you trust the site, turn on “Accept any certificate” under “Options”.",
             ErrorCode.Internal => "Try again. If it stays, the log of the server tells more.",
             _ => null
         };

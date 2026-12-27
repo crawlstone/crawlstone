@@ -14,73 +14,104 @@ internal static partial class DraftFields
     // The headers are no field: they can hold a password, and an address ends up in histories and logs
     public static IReadOnlyList<DraftField<ScrapeDraft>> Scrape { get; } =
     [
-        new("url", draft => AddressOf(draft.Url), (draft, text) => draft.Url = text),
+        new(
+            "url", draft => AddressOf(draft.Url), (draft, text) => draft.Url = text, draft => draft.Url = ""),
         Choices<ScrapeDraft, ResultFormat>("formats", draft => draft.Formats, new ScrapeDraft().Formats),
         Switch<ScrapeDraft>("fullPage", draft => draft.FullPage, (draft, on) => draft.FullPage = on),
         Text<ScrapeDraft>("prompt", draft => draft.JsonPrompt, (draft, text) => draft.JsonPrompt = text),
         Text<ScrapeDraft>("schema", draft => draft.JsonSchema, (draft, text) => draft.JsonSchema = text),
-        Switch<ScrapeDraft>("mainOnly", draft => draft.MainOnly, (draft, on) => draft.MainOnly = on, isOn: true),
-        Text<ScrapeDraft>("wait", draft => draft.WaitMs, (draft, text) => draft.WaitMs = text),
-        Switch<ScrapeDraft>("mobile", draft => draft.Mobile, (draft, on) => draft.Mobile = on),
-        Switch<ScrapeDraft>("fresh", draft => draft.Fresh, (draft, on) => draft.Fresh = on),
-        More(Choice<ScrapeDraft, BrowserMode>("browser", draft => draft.Mode, (draft, mode) => draft.Mode = mode)),
-        More(Text<ScrapeDraft>("waitFor", draft => draft.WaitFor, (draft, text) => draft.WaitFor = text)),
-        More(Switch<ScrapeDraft>("blockAds", draft => draft.BlockAds, (draft, on) => draft.BlockAds = on, true)),
-        More(Choice<ScrapeDraft, ProxyUse>("proxy", draft => draft.Proxy, (draft, use) => draft.Proxy = use)),
-        More(Text<ScrapeDraft>("country", draft => draft.Country, (draft, text) => draft.Country = text)),
-        More(Text<ScrapeDraft>("languages", draft => draft.Languages, (draft, text) => draft.Languages = text)),
-        More(Text<ScrapeDraft>("include", draft => draft.Include, (draft, text) => draft.Include = text)),
-        More(Text<ScrapeDraft>("exclude", draft => draft.Exclude, (draft, text) => draft.Exclude = text)),
-        More(Text<ScrapeDraft>("timeout", draft => draft.TimeoutMs, (draft, text) => draft.TimeoutMs = text)),
-        More(Switch<ScrapeDraft>("skipTls", draft => draft.SkipTls, (draft, on) => draft.SkipTls = on)),
-        More(Switch<ScrapeDraft>(
+        Option(Switch<ScrapeDraft>("mainOnly", draft => draft.MainOnly, (draft, on) => draft.MainOnly = on, true)),
+        Option(Text<ScrapeDraft>("wait", draft => draft.WaitMs, (draft, text) => draft.WaitMs = text)),
+        Option(Switch<ScrapeDraft>("mobile", draft => draft.Mobile, (draft, on) => draft.Mobile = on)),
+        Option(Switch<ScrapeDraft>("fresh", draft => draft.Fresh, (draft, on) => draft.Fresh = on)),
+        Option(Choice<ScrapeDraft, BrowserMode>("browser", draft => draft.Mode, (draft, mode) => draft.Mode = mode)),
+        Option(Text<ScrapeDraft>("waitFor", draft => draft.WaitFor, (draft, text) => draft.WaitFor = text)),
+        Option(Switch<ScrapeDraft>("blockAds", draft => draft.BlockAds, (draft, on) => draft.BlockAds = on, true)),
+        Option(Choice<ScrapeDraft, ProxyUse>("proxy", draft => draft.Proxy, (draft, use) => draft.Proxy = use)),
+        Option(Text<ScrapeDraft>("country", draft => draft.Country, (draft, text) => draft.Country = text)),
+        Option(Text<ScrapeDraft>("languages", draft => draft.Languages, (draft, text) => draft.Languages = text)),
+        Option(Text<ScrapeDraft>("include", draft => draft.Include, (draft, text) => draft.Include = text)),
+        Option(Text<ScrapeDraft>("exclude", draft => draft.Exclude, (draft, text) => draft.Exclude = text)),
+        Option(Text<ScrapeDraft>("timeout", draft => draft.TimeoutMs, (draft, text) => draft.TimeoutMs = text)),
+        Option(Switch<ScrapeDraft>("skipTls", draft => draft.SkipTls, (draft, on) => draft.SkipTls = on)),
+        Option(Switch<ScrapeDraft>(
             "documents", draft => draft.ParseDocuments, (draft, on) => draft.ParseDocuments = on, true)),
-        More(Text<ScrapeDraft>("maxPages", draft => draft.MaxPages, (draft, text) => draft.MaxPages = text)),
-        More(Switch<ScrapeDraft>("store", draft => draft.Store, (draft, on) => draft.Store = on, true)),
-        new("actions", WriteActions, ReadActions)
+        Option(Text<ScrapeDraft>("maxPages", draft => draft.MaxPages, (draft, text) => draft.MaxPages = text)),
+        Option(Switch<ScrapeDraft>("store", draft => draft.Store, (draft, on) => draft.Store = on, true)),
+        Option(new DraftField<ScrapeDraft>("actions", WriteActions, ReadActions, draft => draft.Actions.Clear()))
+    ];
+
+    public static IReadOnlyList<DraftField<CrawlDraft>> Crawl { get; } =
+    [
+        .. Scrape.Select(OfCrawl),
+        Text<CrawlDraft>("limit", draft => draft.Limit, (draft, text) => draft.Limit = text),
+        Text<CrawlDraft>("depth", draft => draft.MaxDepth, (draft, text) => draft.MaxDepth = text),
+        Text<CrawlDraft>("onlyPaths", draft => draft.IncludePaths, (draft, text) => draft.IncludePaths = text),
+        Text<CrawlDraft>("withoutPaths", draft => draft.ExcludePaths, (draft, text) => draft.ExcludePaths = text)
     ];
 
     public static IReadOnlyList<DraftField<SearchDraft>> Search { get; } =
     [
         Text<SearchDraft>("q", draft => draft.Query, (draft, text) => draft.Query = text),
         Choices<SearchDraft, SearchSource>("sources", draft => draft.Sources, new SearchDraft().Sources),
-        Text<SearchDraft>("limit", draft => draft.Limit, (draft, text) => draft.Limit = text),
-        Text<SearchDraft>("range", draft => draft.Range, ReadRange),
-        Text<SearchDraft>("from", draft => draft.From, (draft, text) => draft.From = text),
-        Text<SearchDraft>("to", draft => draft.To, (draft, text) => draft.To = text),
+        Option(Text<SearchDraft>("limit", draft => draft.Limit, (draft, text) => draft.Limit = text)),
+        Option(new DraftField<SearchDraft>(
+            "range", draft => DraftText.OrNull(draft.Range), ReadRange, draft => draft.Range = "")),
+        Option(Text<SearchDraft>("from", draft => draft.From, (draft, text) => draft.From = text)),
+        Option(Text<SearchDraft>("to", draft => draft.To, (draft, text) => draft.To = text)),
         Switch<SearchDraft>("pages", draft => draft.ReadPages, (draft, on) => draft.ReadPages = on),
-        More(Text<SearchDraft>("country", draft => draft.Country, (draft, text) => draft.Country = text)),
-        More(Text<SearchDraft>("language", draft => draft.Language, (draft, text) => draft.Language = text)),
-        More(Text<SearchDraft>(
+        Option(Text<SearchDraft>("country", draft => draft.Country, (draft, text) => draft.Country = text)),
+        Option(Text<SearchDraft>("language", draft => draft.Language, (draft, text) => draft.Language = text)),
+        Option(Text<SearchDraft>(
             "only", draft => draft.IncludeDomains, (draft, text) => draft.IncludeDomains = text)),
-        More(Text<SearchDraft>(
+        Option(Text<SearchDraft>(
             "without", draft => draft.ExcludeDomains, (draft, text) => draft.ExcludeDomains = text)),
-        More(Switch<SearchDraft>("safe", draft => draft.SafeSearch, (draft, on) => draft.SafeSearch = on)),
-        More(Text<SearchDraft>("timeout", draft => draft.TimeoutMs, (draft, text) => draft.TimeoutMs = text))
+        Option(Switch<SearchDraft>("safe", draft => draft.SafeSearch, (draft, on) => draft.SafeSearch = on)),
+        Option(Text<SearchDraft>("timeout", draft => draft.TimeoutMs, (draft, text) => draft.TimeoutMs = text))
     ];
 
-    // How many options behind "More options" are set
-    public static int CountMore(ScrapeDraft draft)
+    // How many of the options differ from their default
+    public static int CountSet(ScrapeDraft draft)
     {
-        var set = Scrape.Count(field => field.IsMore && field.Write(draft) is not null);
+        var set = Scrape.Count(field => field.IsOption && field.Write(draft) is not null);
 
         return string.IsNullOrWhiteSpace(draft.Headers)
             ? set
             : set + 1;
     }
 
-    public static int CountMore(SearchDraft draft) =>
-        Search.Count(field => field.IsMore && field.Write(draft) is not null);
+    public static int CountSet(SearchDraft draft) =>
+        Search.Count(field => field.IsOption && field.Write(draft) is not null);
 
-    private static DraftField<TDraft> More<TDraft>(DraftField<TDraft> field) =>
+    public static void ResetOptions(ScrapeDraft draft)
+    {
+        ResetOptions(draft, Scrape);
+        draft.Headers = "";
+    }
+
+    public static void ResetOptions(SearchDraft draft) => ResetOptions(draft, Search);
+
+    private static void ResetOptions<TDraft>(TDraft draft, IReadOnlyList<DraftField<TDraft>> fields)
+    {
+        foreach (var field in fields.Where(field => field.IsOption))
+        {
+            field.Reset(draft);
+        }
+    }
+
+    // A crawl's draft is a scrape's with more
+    private static DraftField<CrawlDraft> OfCrawl(DraftField<ScrapeDraft> field) =>
+        new(field.Name, field.Write, field.Read, field.Reset, field.IsOption);
+
+    private static DraftField<TDraft> Option<TDraft>(DraftField<TDraft> field) =>
         field with
         {
-            IsMore = true
+            IsOption = true
         };
 
     private static DraftField<TDraft> Text<TDraft>(
         string name, Func<TDraft, string> get, Action<TDraft, string> set) =>
-        new(name, draft => DraftText.OrNull(get(draft)), set);
+        new(name, draft => DraftText.OrNull(get(draft)), set, draft => set(draft, ""));
 
     private static DraftField<TDraft> Switch<TDraft>(
         string name, Func<TDraft, bool> get, Action<TDraft, bool> set, bool isOn = false)
@@ -93,7 +124,8 @@ internal static partial class DraftFields
             (draft, text) =>
             {
                 if (bool.TryParse(text, out var on)) set(draft, on);
-            });
+            },
+            draft => set(draft, isOn));
     }
 
     private static DraftField<TDraft> Choice<TDraft, TValue>(
@@ -105,12 +137,14 @@ internal static partial class DraftFields
             (draft, text) =>
             {
                 if (Parse<TValue>(text) is { } value) set(draft, value);
-            });
+            },
+            draft => set(draft, default));
 
     private static DraftField<TDraft> Choices<TDraft, TValue>(
         string name, Func<TDraft, SortedSet<TValue>> get, SortedSet<TValue> standard)
-        where TValue : struct, Enum =>
-        new(
+        where TValue : struct, Enum
+    {
+        return new(
             name,
             draft => get(draft).SetEquals(standard) ? null : string.Join(',', get(draft).Select(NameOf)),
             (draft, text) =>
@@ -121,9 +155,16 @@ internal static partial class DraftFields
                     .OfType<TValue>()
                     .ToList();
 
-                get(draft).Clear();
-                get(draft).UnionWith(chosen);
-            });
+                Choose(draft, chosen);
+            },
+            draft => Choose(draft, standard));
+
+        void Choose(TDraft draft, IReadOnlyCollection<TValue> chosen)
+        {
+            get(draft).Clear();
+            get(draft).UnionWith(chosen);
+        }
+    }
 
     // A name and a password in front of the host stay out of the address, as headers do
     private static string? AddressOf(string url) =>

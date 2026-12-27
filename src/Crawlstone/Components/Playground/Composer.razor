@@ -1,0 +1,191 @@
+@* One card for a request: its address or words, what stands in the tab, the options behind their button, and the start.
+   Enter in the main field starts the run. *@
+@using Crawlstone.Playground.Snippets
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+
+<div class="composer">
+    <Panel Flush="true">
+        <Form Class="bar" OnSubmit="StartAsync" aria-label="@Verb">
+            <FormField Class="bar-field" Label="@Label" Error="@Error">
+                <Input Value="@Value" ValueChanged="text => ValueChanged.InvokeAsync(text ?? string.Empty)"
+                       Placeholder="@Placeholder" maxlength="@MaxLength" autocomplete="off" spellcheck="false" />
+            </FormField>
+            <div class="bar-choices">@ChildContent</div>
+            <div class="bar-tools">
+                <Button Class="bar-options" Variant="ButtonVariant.Ghost" Repeats="true"
+                        OnClick="() => _isOpen = !_isOpen"
+                        aria-expanded="@(_isOpen ? "true" : "false")" aria-controls="@OptionsId">
+                    <Icon Name="IconName.SlidersHorizontal" />
+                    @PlaygroundWords.OptionsSet(SetCount)
+                    <Icon Name="@(_isOpen ? IconName.ChevronUp : IconName.ChevronDown)" />
+                </Button>
+                <Button Variant="ButtonVariant.Ghost" OnClick="() => _shown = Snippet()">
+                    <Icon Name="IconName.Code" />Get code
+                </Button>
+                <div class="bar-end">
+                    @if (IsRunning && OnCancel.HasDelegate)
+                    {
+                        <Button Class="bar-cancel" Variant="ButtonVariant.Outline" OnClick="CancelAsync">Cancel</Button>
+                    }
+                    <Button @ref="_start" Class="bar-start" Type="ButtonType.Submit" Loading="IsRunning">@Verb</Button>
+                </div>
+            </div>
+        </Form>
+        <div class="composer-options" id="@OptionsId" hidden="@(!_isOpen)">
+            @if (_isOpen)
+            {
+                @Options
+                @if (SetCount > 0)
+                {
+                    <Button Class="composer-reset" Variant="ButtonVariant.Outline" Size="ButtonSize.Small"
+                            OnClick="ResetAsync">
+                        <Icon Name="IconName.RotateCcw" />Reset options
+                    </Button>
+                }
+            }
+        </div>
+    </Panel>
+</div>
+
+<Dialog Title="This request as code"
+        Description="@($"Put one of your API keys in place of {RequestSnippet.KeyPlaceholder}.")"
+        Size="DialogSize.Large" Open="_shown is not null" OpenChanged="OnDialogChanged">
+    @if (_shown is { } snippet)
+    {
+        <Tabs Label="Language" Variant="TabsVariant.Line">
+            <TabItem Value="curl" Title="cURL">
+                <CodeBlock Code="@snippet.Curl" Syntax="CodeSyntax.Shell" LineNumbers="false" Wrap="true" />
+            </TabItem>
+            <TabItem Value="csharp" Title="C#">
+                <CodeBlock Code="@snippet.CSharp" Syntax="CodeSyntax.CSharp" LineNumbers="false" Wrap="true" />
+            </TabItem>
+        </Tabs>
+    }
+</Dialog>
+
+@code {
+    private Button? _start;
+
+    private RequestSnippet? _shown;
+
+    private bool _isOpen;
+
+    private bool _wasWrong;
+
+    private bool _wasRunning;
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Verb { get; set; } = "";
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    [Parameter, EditorRequired]
+    public int MaxLength { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Value { get; set; } = "";
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public bool IsRunning { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnStart { get; set; }
+
+    /// <summary>
+    /// Ends the run; without it a run can't be cancelled.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>
+    /// Builds the request as code, <c>null</c> when it can't be sent yet; the tab then marks the fields.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<RequestSnippet?> Snippet { get; set; } = null!;
+
+    /// <summary>
+    /// What is always seen under the main field.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>
+    /// The options few runs need: closed until somebody asks, one of them is set by a link, or one is wrong.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public RenderFragment Options { get; set; } = null!;
+
+    /// <summary>
+    /// How many of the options differ from their default.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public int SetCount { get; set; }
+
+    /// <summary>
+    /// Whether one of the options was refused, so they have to be seen.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public bool AreOptionsWrong { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnReset { get; set; }
+
+    private string OptionsId { get; } = ElementIds.Next("options");
+
+    private PageFocus Focus => field ??= new(JS);
+
+    protected override void OnInitialized() => _isOpen = SetCount > 0 && !IsRunning;
+
+    // Only as they turn wrong or a run starts, so both can be changed again; a run's result needs the room
+    protected override void OnParametersSet()
+    {
+        if (IsRunning && !_wasRunning) _isOpen = false;
+        if (AreOptionsWrong && !_wasWrong) _isOpen = true;
+
+        _wasRunning = IsRunning;
+        _wasWrong = AreOptionsWrong;
+    }
+
+    // A run outlives a change of tab, and "Try again" starts one too: neither passes this form
+    private Task StartAsync() =>
+        IsRunning
+            ? Task.CompletedTask
+            : OnStart.InvokeAsync();
+
+    // The cancel button goes with the run, so the focus goes where the next one starts
+    private async Task CancelAsync()
+    {
+        await OnCancel.InvokeAsync();
+        if (_start is not null) await _start.FocusAsync();
+    }
+
+    // Its button goes with what it reset
+    private Task ResetAsync()
+    {
+        Focus.Request(PageFocus.OptionsButton);
+        return OnReset.InvokeAsync();
+    }
+
+    private void OnDialogChanged(bool open)
+    {
+        if (!open) _shown = null;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.ApplyAsync();
+
+    public ValueTask DisposeAsync() => Focus.DisposeAsync();
+}

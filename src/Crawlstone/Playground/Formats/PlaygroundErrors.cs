@@ -11,10 +11,15 @@ internal static class PlaygroundErrors
 
     private const string Formats = "formats";
 
+    private const string OfScrape = "scrape.";
+
+    public static IReadOnlyDictionary<string, string> Of(Exception? failure, ScrapeDraft draft) =>
+        AtJson(Of(failure), draft);
+
     // Keys by page field: an API message about all formats is shown at json's prompt or schema, which caused it
-    public static IReadOnlyDictionary<string, string> Of(Exception? failure, ScrapeDraft draft)
+    private static IReadOnlyDictionary<string, string> AtJson(
+        IReadOnlyDictionary<string, string> errors, ScrapeDraft draft)
     {
-        var errors = Of(failure);
         if (!errors.TryGetValue(Formats, out var message) || !draft.Formats.Contains(ResultFormat.Json)) return errors;
 
         var isPrompt = message.StartsWith("The prompt", StringComparison.Ordinal)
@@ -25,6 +30,21 @@ internal static class PlaygroundErrors
             .Append(new(isPrompt ? ScrapeDraft.PromptField : ScrapeDraft.SchemaField, message));
 
         return new Dictionary<string, string>(moved);
+    }
+
+    // An API message about how pages are scraped, or about one of several patterns, stands at the page's field for it
+    public static IReadOnlyDictionary<string, string> Of(Exception? failure, CrawlDraft draft)
+    {
+        var fields = Of(failure)
+            .GroupBy(error => FieldOf(error.Key), error => error.Value)
+            .ToDictionary(field => field.Key, field => string.Join(' ', field.Distinct()));
+
+        return AtJson(fields, draft);
+
+        static string FieldOf(string path) =>
+            path.StartsWith(OfScrape, StringComparison.Ordinal)
+                ? path[OfScrape.Length..]
+                : path.Split('[')[0];
     }
 
     // What a draft's validator found, one message a field

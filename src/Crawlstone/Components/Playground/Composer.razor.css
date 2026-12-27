@@ -1,0 +1,84 @@
+/* The options lay themselves out by the room the card has */
+.composer {
+    container-type: inline-size;
+}
+
+/* The main field leads: large, with no frame of its own, so the whole card reads as the field */
+.composer ::deep .bar-field {
+    gap: 0;
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+}
+
+.composer ::deep .bar-field > .form-field-label {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
+.composer ::deep .bar-field .input {
+    height: var(--control-lg);
+    padding-inline: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
+}
+
+/* Without a frame the field shows its focus on the line under it */
+.composer ::deep .bar-field:has(.input:focus-visible) {
+    border-color: var(--primary);
+    box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--primary);
+}
+
+.bar-choices {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4);
+}
+
+.bar-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-block-start: var(--border-width) solid var(--border);
+}
+
+/* Its words start where those above it do */
+.bar-tools ::deep .bar-options {
+    margin-inline-start: calc(var(--space-3) * -1);
+}
+
+.bar-tools ::deep .bar-options[aria-expanded="true"] {
+    background: var(--accent);
+}
+
+.bar-end {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+}
+
+/* Wide enough for its spinner, so starting doesn't move what stands beside it */
+.bar-end ::deep .bar-start {
+    min-width: calc(var(--space-12) * 2 + var(--space-5));
+}
+
+.composer-options {
+    display: grid;
+    gap: var(--space-6);
+    padding: var(--space-4);
+    border-block-start: var(--border-width) solid var(--border);
+}
+
+.composer-options[hidden] {
+    display: none;
+}
+
+.composer-options > ::deep .composer-reset {
+    justify-self: start;
+}

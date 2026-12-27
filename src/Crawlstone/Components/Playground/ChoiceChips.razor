@@ -1,0 +1,55 @@
+@typeparam TValue where TValue : struct, Enum
+
+@* Several choices out of a few, each a box to check with its name in it, so what is chosen is seen at a glance *@
+<div class="chips" role="group" aria-labelledby="@LabelId" aria-describedby="@(Error is null ? null : ErrorId)">
+    <span class="chips-label" id="@LabelId">@Label</span>
+    <div class="chips-boxes">
+        @foreach (var value in Enum.GetValues<TValue>())
+        {
+            var isOn = Chosen.Contains(value);
+            <Button Class="chip" Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Repeats="true"
+                    OnClick="() => ToggleAsync(value)" role="checkbox" aria-checked="@(isOn ? "true" : "false")"
+                    aria-invalid="@(Error is null ? null : "true")">
+                <Icon Name="isOn ? IconName.Check : IconOf(value)" />@Text(value)
+            </Button>
+        }
+    </div>
+    @if (Error is not null)
+    {
+        <p class="chips-error" id="@ErrorId" role="alert">@Error</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>
+    /// The checked values, which the chips change.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public ISet<TValue> Chosen { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<TValue, string> Text { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<TValue, IconName> IconOf { get; set; } = null!;
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string LabelId { get; } = ElementIds.Next("chips-label");
+
+    private string ErrorId { get; } = ElementIds.Next("chips-error");
+
+    private Task ToggleAsync(TValue value)
+    {
+        if (!Chosen.Remove(value)) Chosen.Add(value);
+
+        return OnChanged.InvokeAsync();
+    }
+}

@@ -11,7 +11,7 @@ namespace Crawlstone.Playground.Drafts;
 /// <summary>
 /// A scrape as its fields stand on the page; a new one asks for what the API does by default.
 /// </summary>
-public sealed class ScrapeDraft
+public class ScrapeDraft
 {
     /// <summary>
     /// The field name for problems with the JSON prompt, which the API knows only as part of a format.
@@ -24,6 +24,9 @@ public sealed class ScrapeDraft
     public const string SchemaField = "json.schema";
 
     private const string AnyAddress = "https://example.com";
+
+    // The fields that are always seen; whatever else is wrong stands under "Options"
+    private static readonly string[] SeenFields = ["url", "formats", PromptField, SchemaField];
 
     /// <summary>
     /// The address to scrape, as typed.
@@ -148,10 +151,13 @@ public sealed class ScrapeDraft
     /// <summary>
     /// The request, only to be sent when the draft is valid: what can't be read is left out or at its default.
     /// </summary>
-    public ScrapeRequest Read() =>
+    public ScrapeRequest Read() => ReadOptions().For(ReadUrl());
+
+    private protected Uri ReadUrl() => AddressOf(Url) ?? new Uri(AnyAddress);
+
+    private protected ScrapeOptions ReadOptions() =>
         new()
         {
-            Url = AddressOf(Url) ?? new Uri(AnyAddress),
             Formats = [.. Formats.Select(FormatOf)],
             Content = ReadContent(),
             Browser = ReadBrowser(),
@@ -274,6 +280,8 @@ public sealed class ScrapeDraft
             Parse = ParseDocuments,
             MaxPages = DraftText.NumberOf(MaxPages)
         };
+
+    public static bool IsOption(string field) => !SeenFields.Contains(field);
 
     public static string ActionField(int index) => $"actions[{index}]";
 }

@@ -1,25 +1,20 @@
-/* The line on top, the options left of the result; one below the other where two don't fit */
+/* The request, and under it what came of it, over the whole width */
 .pane {
     display: grid;
-    grid-template-columns: var(--popover-width) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
-    align-items: start;
-    padding-block-start: var(--space-4);
 }
 
-.pane > ::deep .bar-box {
-    grid-column: 1 / -1;
+/* The sources, and beside them what to do with what they find */
+.search-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-4) var(--space-8);
 }
 
-@media (max-width: 56rem) {
-    .pane {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.options {
-    display: grid;
-    gap: var(--space-4);
-    align-content: start;
-    min-width: 0;
+.search-pages {
+    display: flex;
+    align-items: center;
+    min-height: var(--control-sm);
 }

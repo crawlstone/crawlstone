@@ -18,10 +18,12 @@ public class PlaygroundAddressTests : UnitTestBase
         // Act
         var scrape = Write(new ScrapeDraft());
         var search = Write(new SearchDraft());
+        var crawl = Write(new CrawlDraft());
 
         // Assert
         scrape.Should().Be("/playground");
         search.Should().Be("/playground?tab=search");
+        crawl.Should().Be("/playground?tab=crawl");
     }
 
     [Fact]
@@ -97,6 +99,31 @@ public class PlaygroundAddressTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Crawl_With_Options_The_Address_Brings_All_Back()
+    {
+        // Arrange
+        var draft = new CrawlDraft
+        {
+            Url = Playground.Address,
+            Limit = "20",
+            MaxDepth = "2",
+            IncludePaths = "^/docs/\n^/blog/",
+            ExcludePaths = "/archive/",
+            Include = "main",
+            Mobile = true
+        };
+
+        draft.Formats.Add(ResultFormat.Links);
+
+        // Act
+        var read = Read(Write(draft));
+
+        // Assert
+        read.Tab.Should().Be(PlaygroundTab.Crawl);
+        read.Crawl.Should().BeEquivalentTo(draft);
+    }
+
+    [Fact]
     public void Given_Secrets_In_A_Scrape_None_Is_In_The_Address()
     {
         // Arrange
@@ -163,7 +190,7 @@ public class PlaygroundAddressTests : UnitTestBase
         };
 
         // Act
-        var address = new PlaygroundAddress(PlaygroundTab.Scrape, draft, new SearchDraft()).Write(out var isComplete);
+        var address = new PlaygroundAddress(PlaygroundTab.Scrape, draft, new(), new()).Write(out var isComplete);
 
         // Assert
         isComplete.Should().BeFalse();
@@ -187,10 +214,13 @@ public class PlaygroundAddressTests : UnitTestBase
     }
 
     private static string Write(ScrapeDraft draft) =>
-        new PlaygroundAddress(PlaygroundTab.Scrape, draft, new SearchDraft()).Write(out _);
+        new PlaygroundAddress(PlaygroundTab.Scrape, draft, new(), new()).Write(out _);
+
+    private static string Write(CrawlDraft draft) =>
+        new PlaygroundAddress(PlaygroundTab.Crawl, new(), new(), draft).Write(out _);
 
     private static string Write(SearchDraft draft) =>
-        new PlaygroundAddress(PlaygroundTab.Search, new ScrapeDraft(), draft).Write(out _);
+        new PlaygroundAddress(PlaygroundTab.Search, new(), draft, new()).Write(out _);
 
     private static PlaygroundAddress Read(string address) =>
         PlaygroundAddress.Read(new Uri(new Uri("https://crawlstone.example"), address));

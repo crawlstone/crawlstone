@@ -24,11 +24,15 @@ public static class PlaygroundPageExtensions
 
         public IElement ByName(string name) => cut.Find($"[aria-label=\"{name}\"]");
 
-        public IElement MenuItem(string text) =>
-            cut.FindAll("[role=menuitem]").First(item => item.TextContent.Trim() == text);
+        // The names of the checked chips
+        public IReadOnlyList<string> Chosen() =>
+            [.. cut.FindAll(".chip[aria-checked=true]").Select(chip => chip.TextContent.Trim())];
 
         public IReadOnlyList<string> Steps() =>
             [.. cut.FindAll(".actions h3").Select(heading => heading.TextContent.Trim())];
+
+        public IElement ResultTab(string title) =>
+            cut.FindAll(".scraped [role=tab]").First(tab => tab.TextContent.Trim() == title);
 
         public IReadOnlyList<string> ResultTabs() =>
             [.. cut.FindAll(".scraped [role=tab]").Select(tab => tab.TextContent.Trim())];

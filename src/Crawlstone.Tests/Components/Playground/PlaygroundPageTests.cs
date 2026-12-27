@@ -163,7 +163,7 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
 
         // Act
         var cut = await ScrapeAsync(result);
-        await cut.Button("Actions").ClickAsync();
+        await cut.ResultTab("Actions").ClickAsync();
         var names = cut.FindAll("a[download]").Select(link => link.GetAttribute("download"));
 
         // Assert
@@ -234,12 +234,13 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
         var cut = await ScrapeAsync(result, "&formats=markdown,rawHtml");
         await cut.WaitForElementAsync(".result-text-rendered");
         var markdown = cut.FindAll(".scraped img, .scraped script").Count;
-        await cut.Button("Raw HTML").ClickAsync();
+        await cut.ResultTab("Raw HTML").ClickAsync();
 
         // Assert
         markdown.Should().Be(0);
         cut.FindAll(".scraped img, .scraped script").Should().BeEmpty();
         cut.Find("pre").TextContent.Should().Be(result.RawHtml);
+        cut.FindAll("pre .code-token[data-kind=tag]").Should().NotBeEmpty();
     }
 
     [Fact]

@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Jobs.Projections;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Security.Callers;
@@ -8,6 +11,7 @@ using Crawlstone.Tests.Components.Activity.Support;
 using Crawlstone.Tests.Components.Playground.Support;
 using Crawlstone.Tests.Testing.Data;
 using Crawlstone.Tests.Testing.Site;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Playground.Runs;
@@ -82,6 +86,29 @@ public class PlaygroundRunnerTests(PlaygroundFixture fixture) : TestBase(fixture
         // Assert
         await visit.Left.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
         record.Outcome.Should().Be(RequestOutcome.Cancelled);
+    }
+
+    [Fact]
+    public async Task Given_A_Crawl_Its_Job_Is_Stored_As_The_Persons()
+    {
+        // Arrange
+        var page = $"<html><body><main><h1>{Playground.Title}</h1><p>{Playground.Text}</p></main></body></html>";
+        var site = Fixture.Site.Host(TestSite.Loopback).Answer("/crawled", SiteAnswers.Html(page));
+        var request = new CrawlRequest
+        {
+            Url = site.Url("/crawled"),
+            Limit = 1
+        };
+
+        // Act
+        var started = await Runner.StartCrawlAsync(request, Member, Ct);
+        await using var session = Host.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        var job = await session.LoadAsync<Job>(started.Id, Ct);
+
+        // Assert
+        job!.Kind.Should().Be(JobKind.Crawl);
+        job.Url.Should().Be(request.Url);
+        job.StartedBy.Should().Be(Member.Name);
     }
 
     private static ScrapeRequest RequestOf(Uri url) =>

@@ -1,12 +1,13 @@
-@* Tries a scrape or a search as the signed-in person. The page's address holds the request, but opening one never
+@* Scrapes, crawls and searches as the signed-in person. The page's address holds the request, but opening one never
    runs it: a link somebody sends must not make Crawlstone visit a site. *@
 @page "/playground"
+@using Crawlstone.Engine.Jobs.Results
 @using Crawlstone.Engine.Security.Authentication
 @using Crawlstone.Engine.Security.Callers
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
-<PageHeader Title="Playground" />
+<PageHeader Title="Playground" Description="Try a request here, then take it with you as code." />
 
 @if (_isTooLong)
 {
@@ -17,15 +18,21 @@
 
 @if (_caller is { } caller)
 {
-    <Tabs Label="What to try" Variant="TabsVariant.Line" Value="@_tab.ToString()" ValueChanged="ShowTabAsync">
-        <TabItem Value="@nameof(PlaygroundTab.Scrape)" Title="Scrape">
-            <ScrapePane @key="_scrape" Draft="_scrape" Run="_scrapeRun" Caller="caller" OnChanged="ChangedAsync" />
-        </TabItem>
-        <TabItem Value="@nameof(PlaygroundTab.Search)" Title="Search">
-            <SearchPane @key="_search" Draft="_search" Run="_searchRun" Caller="caller" OnChanged="ChangedAsync"
-                        OnScrape="ScrapeHitAsync" />
-        </TabItem>
-    </Tabs>
+    <div class="playground">
+        <Tabs Label="What to try" Value="@_tab.ToString()" ValueChanged="ShowTabAsync">
+            <TabItem Value="@nameof(PlaygroundTab.Scrape)" Title="Scrape" Icon="IconName.FileText" Class="tab-scrape">
+                <ScrapePane @key="_scrape" Draft="_scrape" Run="_scrapeRun" Caller="caller" OnChanged="ChangedAsync" />
+            </TabItem>
+            <TabItem Value="@nameof(PlaygroundTab.Crawl)" Title="Crawl" Icon="IconName.Layers" Class="tab-crawl">
+                <CrawlPane @key="_crawl" Draft="_crawl" Run="_crawlRun" Caller="caller" OnChanged="ChangedAsync"
+                           OnStarted="ShowJobAsync" />
+            </TabItem>
+            <TabItem Value="@nameof(PlaygroundTab.Search)" Title="Search" Icon="IconName.Search" Class="tab-search">
+                <SearchPane @key="_search" Draft="_search" Run="_searchRun" Caller="caller" OnChanged="ChangedAsync"
+                            OnScrape="ScrapeHitAsync" />
+            </TabItem>
+        </Tabs>
+    </div>
 }
 
 @code {
@@ -37,9 +44,13 @@
 
     private PlaygroundRun<AnsweredSearch> _searchRun = null!;
 
+    private PlaygroundRun<JobReference> _crawlRun = null!;
+
     private ScrapeDraft _scrape = new();
 
     private SearchDraft _search = new();
+
+    private CrawlDraft _crawl = new();
 
     private PlaygroundTab _tab;
 
@@ -75,6 +86,7 @@
         _address = new FilterAddress(Navigation, JS, Time);
         _scrapeRun = new PlaygroundRun<ScrapeResult>(InvokeAsync, StateHasChanged, Time, Logger);
         _searchRun = new PlaygroundRun<AnsweredSearch>(InvokeAsync, StateHasChanged, Time, Logger);
+        _crawlRun = new PlaygroundRun<JobReference>(InvokeAsync, StateHasChanged, Time, Logger);
         Load(new Uri(Navigation.Uri));
         Navigation.LocationChanged += FollowAddress;
 
@@ -117,6 +129,13 @@
         return WriteAddressAsync(isStep: true);
     }
 
+    // The address first, so the way back leads to the request as it was sent
+    private async Task ShowJobAsync(Guid id)
+    {
+        await WriteAddressAsync();
+        await _address.GoToAsync($"/jobs/{id}");
+    }
+
     // Once the typing pauses: each write is a navigation
     private Task ChangedAsync()
     {
@@ -134,6 +153,7 @@
         StopWriting();
         _scrapeRun?.Dispose();
         _searchRun?.Dispose();
+        _crawlRun?.Dispose();
         if (_address is not null) await _address.DisposeAsync();
         await Focus.DisposeAsync();
     }

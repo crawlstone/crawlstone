@@ -6,17 +6,24 @@
 @implements IAsyncDisposable
 
 <div class="pane">
-    <RunBar Label="Address" Verb="Scrape" Placeholder="example.com" MaxLength="FieldLimits.Address"
-            Value="@Draft.Url" ValueChanged="SetUrlAsync" Error="@_errors.GetValueOrDefault("url")"
-            IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel" Snippet="CreateSnippet" />
-
-    <ScrapeOptionsForm Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
+    <Composer Label="Address" Verb="Scrape" Placeholder="example.com" MaxLength="FieldLimits.Address"
+              Value="@Draft.Url" ValueChanged="SetUrlAsync" Error="@_errors.GetValueOrDefault("url")"
+              IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel" Snippet="CreateSnippet"
+              SetCount="DraftFields.CountSet(Draft)" AreOptionsWrong="_errors.Keys.Any(ScrapeDraft.IsOption)"
+              OnReset="ResetAsync">
+        <ChildContent>
+            <FormatChoice Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
+        </ChildContent>
+        <Options>
+            <ScrapeOptionGroups Draft="Draft" Errors="_errors" OnChanged="ChangedAsync" />
+        </Options>
+    </Composer>
 
     <RunOutcome TResult="ScrapeResult" Run="Run" OnRetry="RetryAsync"
                 Doing="@PlaygroundWords.Doing(Run.Step)" AfterCancel="@AfterCancel"
                 RetryNote="@RetryNote">
         <ChildContent Context="result">
-            <ScrapeResultView Result="result" />
+            <Panel><ScrapeResultView Result="result" /></Panel>
         </ChildContent>
         <Empty>
             <EmptyState Icon="IconName.Terminal" Text="Enter an address and scrape it to see what Crawlstone returns.">
@@ -114,6 +121,12 @@
     private Task SetUrlAsync(string url)
     {
         Draft.Url = url;
+        return ChangedAsync();
+    }
+
+    private Task ResetAsync()
+    {
+        DraftFields.ResetOptions(Draft);
         return ChangedAsync();
     }
 

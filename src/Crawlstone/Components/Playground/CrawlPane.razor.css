@@ -1,0 +1,43 @@
+/* The request, and under it what came of it, over the whole width */
+.pane {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+}
+
+.crawl-pages {
+    display: grid;
+    align-items: start;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.crawl-size {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    align-items: start;
+}
+
+/* How many, beside which ones */
+@container (min-width: 40rem) {
+    .crawl-size {
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .crawl-pages {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 60rem) {
+    .crawl-size {
+        grid-column: auto;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .crawl-pages {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

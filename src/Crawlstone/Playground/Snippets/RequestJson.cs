@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Requests;
 
@@ -35,6 +36,19 @@ internal static class RequestJson
 
         // Empty options are not the same as none: they ask for every page
         if (request.Scrape is { } scrape) body["scrape"] = WithoutDefaults(scrape, new ScrapeOptions());
+
+        return body.ToJsonString(Readable);
+    }
+
+    public static string Of(CrawlRequest request)
+    {
+        var standard = new CrawlRequest
+        {
+            Url = new Uri("about:blank")
+        };
+
+        var body = WithoutDefaults(request, standard);
+        if (body["scrape"] is JsonObject scrape) ShortenFormats(scrape);
 
         return body.ToJsonString(Readable);
     }

@@ -187,7 +187,7 @@ public class RunStateTests : PlaygroundPageTestBase
 
         // Assert
         await cut.WaitForAssertionAsync(
-            () => cut.Find(".more .form-field-error").TextContent.Trim().Should().Be($"{Playground.Text}."));
+            () => cut.Find(".composer-options .form-field-error").TextContent.Trim().Should().Be($"{Playground.Text}."));
         await cut.WaitForAssertionAsync(() => FocusedLast.Should().Be(".pane [aria-invalid=\"true\"]"));
     }
 }

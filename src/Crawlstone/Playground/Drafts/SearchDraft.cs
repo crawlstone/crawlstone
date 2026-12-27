@@ -111,6 +111,9 @@ public sealed class SearchDraft
             ? day
             : null;
 
+    // What is always seen; whatever else is wrong stands under "Options"
+    public static bool IsOption(string field) => field is not ("query" or "sources");
+
     private TimeRange? ReadRange()
     {
         if (Range != CustomRange)

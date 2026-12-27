@@ -24,54 +24,61 @@ public class CopyAndDownloadTests : PlaygroundPageTestBase
     private IRenderedComponent<PlaygroundPage> RenderRequest() =>
         RenderPage($"?url={Uri.EscapeDataString(Playground.Address)}");
 
+    private static async Task CopyCodeAsync(IRenderedComponent<PlaygroundPage> cut, string language)
+    {
+        await cut.Button("Get code").ClickAsync();
+        await cut.Button(language).ClickAsync();
+        await cut.Find("dialog [aria-label=\"Copy code\"]").ClickAsync();
+    }
+
     [Theory]
-    [InlineData("Copy as cURL", "curl -X POST")]
-    [InlineData("Copy as C#", "using System.Text;")]
-    public async Task Given_A_Request_It_Is_Copied_As_Code(string item, string start)
+    [InlineData("cURL", "curl -X POST")]
+    [InlineData("C#", "using System.Text;")]
+    public async Task Given_A_Request_Its_Code_Is_Shown_And_Copied(string language, string start)
     {
         // Arrange
         var clipboard = AllowCopying(true);
         var cut = RenderRequest();
 
         // Act
-        await cut.MenuItem(item).ClickAsync();
+        await CopyCodeAsync(cut, language);
         var copied = clipboard.Invocations["writeText"].Single().Arguments[0] as string;
 
         // Assert
         copied.Should().StartWith(start);
         copied.Should().Contain(Playground.Address);
         copied.Should().Contain("YOUR_API_KEY");
-        Toasts.Should().ContainSingle();
+        cut.Find("dialog .code-block").TextContent.Should().Contain(start);
+        cut.FindAll("dialog .code-token").Should().NotBeEmpty();
     }
 
     [Fact]
-    public async Task Given_No_Address_Nothing_Is_Copied_And_The_Field_Says_Why()
+    public async Task Given_No_Address_There_Is_No_Code_And_The_Field_Says_Why()
     {
         // Arrange
-        var clipboard = AllowCopying(true);
         var cut = RenderPage();
 
         // Act
-        await cut.MenuItem("Copy as cURL").ClickAsync();
+        await cut.Button("Get code").ClickAsync();
 
         // Assert
-        clipboard.Invocations.Should().BeEmpty();
+        cut.FindAll("dialog .code-block").Should().BeEmpty();
         cut.FindAll(".bar .form-field-error").Should().ContainSingle();
     }
 
     [Fact]
-    public async Task Given_A_Browser_That_Refuses_The_Code_Is_Shown_To_Select()
+    public async Task Given_A_Browser_That_Refuses_The_Code_Stays_There_To_Select()
     {
         // Arrange
         AllowCopying(false);
         var cut = RenderRequest();
 
         // Act
-        await cut.MenuItem("Copy as cURL").ClickAsync();
+        await CopyCodeAsync(cut, "cURL");
 
         // Assert
         cut.Find("dialog .code-block").TextContent.Should().Contain("curl -X POST");
-        Toasts.Should().BeEmpty();
+        cut.Find("dialog .code-block-feedback").TextContent.Should().Contain("Select the code instead");
     }
 
     [Fact]

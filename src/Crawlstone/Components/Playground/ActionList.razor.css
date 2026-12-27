@@ -3,11 +3,19 @@
     gap: var(--space-3);
     justify-items: start;
     min-width: 0;
-    padding-block-start: var(--space-4);
-    border-block-start: var(--border-width) solid var(--border);
 }
 
+/* As the heads of the groups beside it */
 .actions h2 {
+    --icon-size: var(--icon-sm);
+    --icon-color: var(--signal);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding-block-end: var(--space-2);
+    border-block-end: var(--border-width) solid var(--border);
+    letter-spacing: normal;
     font-size: var(--text-base);
     line-height: var(--leading-base);
 }
@@ -21,6 +29,8 @@
 
 .actions ol {
     display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--popover-width)), 1fr));
+    align-items: start;
     gap: var(--space-3);
     width: 100%;
     margin: 0;

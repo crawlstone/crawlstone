@@ -156,6 +156,12 @@ const actions = [
         press: page => button(page, "Scrape"), count: name => asked[`/${name}`] ?? 0
     },
     {
+        page: "Playground", action: "Start a crawl",
+        path: name => `/playground?tab=crawl&limit=1&url=${encodeURIComponent(`http://${site}/${name}`)}`,
+        press: page => button(page, "Start crawl"),
+        count: name => rows("mt_doc_job", `data->>'Url' = 'http://${site}/${name}'`)
+    },
+    {
         page: "Playground", action: "Search", path: name => `/playground?tab=search&q=${name}`,
         press: page => button(page, "Search"), count: name => rows("mt_doc_requestrecord", `data->>'Target' = '${name}'`)
     },

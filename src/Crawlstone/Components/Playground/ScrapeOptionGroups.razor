@@ -1,0 +1,105 @@
+@* How a page is scraped, for a scrape and for each page of a crawl: named groups, side by side where there is room *@
+<div class="groups">
+    <div class="groups-stack">
+        <OptionGroup Title="Page" Icon="IconName.FileText">
+            <FormField Label="Main content only" Description="Without menus, sidebars and footers.">
+                <Switch Checked="Draft.MainOnly" CheckedChanged="on => SetAsync(() => Draft.MainOnly = on)" />
+            </FormField>
+            <FormField Label="As a phone" Description="Loads the page as a phone would.">
+                <Switch Checked="Draft.Mobile" CheckedChanged="on => SetAsync(() => Draft.Mobile = on)" />
+            </FormField>
+            <FormField Label="Block ads and consent banners">
+                <Switch Checked="Draft.BlockAds" CheckedChanged="on => SetAsync(() => Draft.BlockAds = on)" />
+            </FormField>
+            <FormField Label="Use the browser" Description="For pages built by scripts." Error="@ErrorOf("browser.mode")">
+                <Select TValue="BrowserMode" Items="Enum.GetValues<BrowserMode>()" ItemText="PlaygroundWords.Of"
+                        Value="Draft.Mode" ValueChanged="value => SetAsync(() => Draft.Mode = value)" />
+            </FormField>
+            <FormField Label="Wait after loading (ms)" Error="@ErrorOf("browser.waitForMs")">
+                <Input Value="@Draft.WaitMs" ValueChanged="text => SetAsync(() => Draft.WaitMs = text!)"
+                       Placeholder="0" inputmode="numeric" maxlength="6" />
+            </FormField>
+            <FormField Label="Wait for an element" Description="A CSS selector."
+                       Error="@ErrorOf("browser.waitForSelector")">
+                <Input Value="@Draft.WaitFor" ValueChanged="text => SetAsync(() => Draft.WaitFor = text!)"
+                       Placeholder=".prices" maxlength="500" />
+            </FormField>
+        </OptionGroup>
+        <OptionGroup Title="Cache" Icon="IconName.Layers">
+            <FormField Label="Skip the cache" Description="Fetches the page now.">
+                <Switch Checked="Draft.Fresh" CheckedChanged="on => SetAsync(() => Draft.Fresh = on)" />
+            </FormField>
+            <FormField Label="Keep the page in the cache" Description="For later requests.">
+                <Switch Checked="Draft.Store" CheckedChanged="on => SetAsync(() => Draft.Store = on)" />
+            </FormField>
+        </OptionGroup>
+    </div>
+    <OptionGroup Title="Request" Icon="IconName.Send">
+        <FormField Label="Use a proxy">
+            <Select TValue="ProxyUse" Items="Enum.GetValues<ProxyUse>()" ItemText="PlaygroundWords.Of"
+                    Value="Draft.Proxy" ValueChanged="value => SetAsync(() => Draft.Proxy = value)" />
+        </FormField>
+        <FormField Label="Country" Description="Two letters, such as at." Error="@ErrorOf("request.country")">
+            <Input Value="@Draft.Country" ValueChanged="text => SetAsync(() => Draft.Country = text!)"
+                   maxlength="2" />
+        </FormField>
+        <FormField Label="Languages" Description="Such as de-AT, en." Error="@ErrorOf("request.languages")">
+            <Input Value="@Draft.Languages" ValueChanged="text => SetAsync(() => Draft.Languages = text!)"
+                   maxlength="200" />
+        </FormField>
+        <FormField Label="Timeout (ms)" Error="@ErrorOf("request.timeoutMs")">
+            <Input Value="@Draft.TimeoutMs" ValueChanged="text => SetAsync(() => Draft.TimeoutMs = text!)"
+                   Placeholder="60000" inputmode="numeric" maxlength="6" />
+        </FormField>
+        <FormField Label="Accept any certificate" Description="Also one that is expired or not trusted.">
+            <Switch Checked="Draft.SkipTls" CheckedChanged="on => SetAsync(() => Draft.SkipTls = on)" />
+        </FormField>
+        <FormField Label="Headers" Description="One per line, such as Accept: text/html. They stay out of the page's address."
+                   Error="@ErrorOf("request.headers")">
+            <Textarea Value="@Draft.Headers" ValueChanged="text => SetAsync(() => Draft.Headers = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" autocomplete="off" spellcheck="false" />
+        </FormField>
+    </OptionGroup>
+    <OptionGroup Title="Content" Icon="IconName.ScrollText">
+        <FormField Label="Keep only" Description="CSS selectors, one per line." Error="@ErrorOf("content.include")">
+            <Textarea Value="@Draft.Include" ValueChanged="text => SetAsync(() => Draft.Include = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" />
+        </FormField>
+        <FormField Label="Leave out" Description="CSS selectors, one per line." Error="@ErrorOf("content.exclude")">
+            <Textarea Value="@Draft.Exclude" ValueChanged="text => SetAsync(() => Draft.Exclude = text!)" Rows="2"
+                      maxlength="@FieldLimits.Lines" />
+        </FormField>
+        <FormField Label="Read PDFs and office documents">
+            <Switch Checked="Draft.ParseDocuments" CheckedChanged="on => SetAsync(() => Draft.ParseDocuments = on)" />
+        </FormField>
+        <FormField Label="Pages read of a document" Error="@ErrorOf("documents.maxPages")">
+            <Input Value="@Draft.MaxPages" ValueChanged="text => SetAsync(() => Draft.MaxPages = text!)"
+                   Placeholder="All" inputmode="numeric" maxlength="6" />
+        </FormField>
+    </OptionGroup>
+    <div class="groups-actions">
+        <ActionList Actions="Draft.Actions" Errors="Errors" OnChanged="OnChanged" />
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ScrapeDraft Draft { get; set; } = null!;
+
+    /// <summary>
+    /// What is wrong, by the field of the API.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, string> Errors { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private string? ErrorOf(string field) => Errors.GetValueOrDefault(field);
+
+    private Task SetAsync(Action set)
+    {
+        set();
+        return OnChanged.InvokeAsync();
+    }
+}

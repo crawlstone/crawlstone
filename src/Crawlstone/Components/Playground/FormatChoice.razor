@@ -1,0 +1,64 @@
+@* What to return of a page, and under it only what the chosen formats need *@
+<div class="formats">
+    <ChoiceChips TValue="ResultFormat" Label="Formats" Chosen="Draft.Formats" Text="PlaygroundWords.Of"
+                 IconOf="PlaygroundWords.IconOf" Error="@ErrorOf("formats")" OnChanged="OnChanged" />
+    @if (Draft.Formats.Contains(ResultFormat.Screenshot))
+    {
+        <Checkbox Checked="Draft.FullPage" CheckedChanged="on => SetAsync(() => Draft.FullPage = on is true)">
+            Screenshot of the full page
+        </Checkbox>
+    }
+    @if (Draft.Formats.Contains(ResultFormat.Json))
+    {
+        <div class="formats-json">
+            <FormField Label="What to read out" Description="In words, such as: name and price of each product."
+                       Error="@ErrorOf(ScrapeDraft.PromptField)">
+                <Textarea Value="@Draft.JsonPrompt" ValueChanged="text => SetAsync(() => Draft.JsonPrompt = text!)"
+                          Rows="3" maxlength="@FieldLimits.LongText" />
+            </FormField>
+            <FormField Label="JSON Schema" Description="The form of the answer, if it matters."
+                       Error="@ErrorOf(ScrapeDraft.SchemaField)">
+                <Textarea Value="@Draft.JsonSchema" ValueChanged="text => SetAsync(() => Draft.JsonSchema = text!)"
+                          Rows="3" Class="mono" maxlength="@FieldLimits.LongText" spellcheck="false" />
+            </FormField>
+        </div>
+    }
+    @if (LacksModel)
+    {
+        <p class="formats-note text-secondary">
+            <Icon Name="IconName.Info" />
+            <span>
+                JSON and Summary need a language model, and none is set up.
+                <a href="@PlaygroundWords.ModelSettings">Set one up</a>
+            </span>
+        </p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public ScrapeDraft Draft { get; set; } = null!;
+
+    /// <summary>
+    /// What is wrong, by the field of the API.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<string, string> Errors { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    [Inject]
+    private IPageExtractor Extractor { get; set; } = null!;
+
+    private bool LacksModel =>
+        !Extractor.IsConfigured && Draft.Formats.Overlaps([ResultFormat.Json, ResultFormat.Summary]);
+
+    private string? ErrorOf(string field) => Errors.GetValueOrDefault(field);
+
+    private Task SetAsync(Action set)
+    {
+        set();
+        return OnChanged.InvokeAsync();
+    }
+}

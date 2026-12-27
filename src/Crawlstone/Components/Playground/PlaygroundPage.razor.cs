@@ -16,15 +16,22 @@ public partial class PlaygroundPage
 
         if (IsShown(loaded)) return;
 
-        if (loaded.Tab is PlaygroundTab.Search)
+        switch (loaded.Tab)
         {
-            _search = loaded.Search;
-            _searchRun.Clear();
-        }
-        else
-        {
-            _scrape = loaded.Scrape;
-            _scrapeRun.Clear();
+            case PlaygroundTab.Search:
+                _search = loaded.Search;
+                _searchRun.Clear();
+                break;
+
+            case PlaygroundTab.Crawl:
+                _crawl = loaded.Crawl;
+                _crawlRun.Clear();
+                break;
+
+            default:
+                _scrape = loaded.Scrape;
+                _scrapeRun.Clear();
+                break;
         }
     }
 
@@ -32,8 +39,8 @@ public partial class PlaygroundPage
     private bool IsShown(PlaygroundAddress loaded)
     {
         var address = loaded.Write(out _);
-        var bare = new PlaygroundAddress(loaded.Tab, new ScrapeDraft(), new SearchDraft()).Write(out _);
-        var shown = new PlaygroundAddress(loaded.Tab, _scrape, _search).Write(out _);
+        var bare = new PlaygroundAddress(loaded.Tab, new(), new(), new()).Write(out _);
+        var shown = new PlaygroundAddress(loaded.Tab, _scrape, _search, _crawl).Write(out _);
 
         return address == shown && address != bare;
     }
@@ -55,7 +62,7 @@ public partial class PlaygroundPage
         // Its timer may have fired as somebody left, who must not be brought back
         if (_isLeft || new Uri(Navigation.Uri).AbsolutePath != PlaygroundAddress.Path) return;
 
-        var written = new PlaygroundAddress(_tab, _scrape, _search).Write(out var isComplete);
+        var written = new PlaygroundAddress(_tab, _scrape, _search, _crawl).Write(out var isComplete);
         var address = Navigation.ToAbsoluteUri(written).AbsoluteUri;
 
         _isTooLong = !isComplete;

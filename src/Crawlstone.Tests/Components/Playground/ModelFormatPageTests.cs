@@ -36,7 +36,7 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
         await cut.Find("form.bar").SubmitAsync();
 
         // Assert
-        cut.Find(".options .form-field-error").TextContent.Trim().Should().Be(problem);
+        cut.Find(".formats .form-field-error").TextContent.Trim().Should().Be(problem);
         Scraper.Asked.Should().BeEmpty();
     }
 
@@ -61,7 +61,7 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
         // Assert
         await cut.WaitForAssertionAsync(
             () => cut.Labelled(field).GetAttribute("aria-invalid").Should().Be("true"));
-        cut.FindAll(".options .form-field-error").Should().ContainSingle();
+        cut.FindAll(".formats .form-field-error").Should().ContainSingle();
     }
 
     [Theory]
@@ -76,8 +76,8 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
         var cut = RenderPage($"?formats=markdown,{format}");
 
         // Assert
-        cut.Find(".options-note").TextContent.Should().Contain("none is set up");
-        cut.Find(".options-note a").GetAttribute("href").Should().Be("/settings");
+        cut.Find(".formats-note").TextContent.Should().Contain("none is set up");
+        cut.Find(".formats-note a").GetAttribute("href").Should().Be("/settings");
     }
 
     [Theory]
@@ -92,7 +92,7 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
         var cut = RenderPage(query);
 
         // Assert
-        cut.FindAll(".options-note").Should().BeEmpty();
+        cut.FindAll(".formats-note").Should().BeEmpty();
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class ModelFormatPageTests : PlaygroundPageTestBase
         // Act
         var cut = await ScrapeAsync(result);
         var json = cut.Find("pre").TextContent;
-        await cut.Button("Summary").ClickAsync();
+        await cut.ResultTab("Summary").ClickAsync();
 
         // Assert
         cut.ResultTabs().Should().Equal("JSON", "Summary");

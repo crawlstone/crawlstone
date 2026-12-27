@@ -1,0 +1,20 @@
+/* What to try comes first, in the middle and with the color its kind has everywhere */
+.playground ::deep > .tabs {
+    gap: var(--space-4);
+}
+
+.playground ::deep > .tabs > .tabs-list {
+    align-self: center;
+}
+
+.playground ::deep .tab-scrape {
+    --icon-color: var(--hue-lava);
+}
+
+.playground ::deep .tab-crawl {
+    --icon-color: var(--hue-violet);
+}
+
+.playground ::deep .tab-search {
+    --icon-color: var(--hue-teal);
+}

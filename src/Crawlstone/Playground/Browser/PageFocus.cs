@@ -13,6 +13,8 @@ internal sealed class PageFocus(IJSRuntime js) : JsModule(js, ModulePath)
 
     public const string StartButton = ".bar-start";
 
+    public const string OptionsButton = ".bar-options";
+
     public const string FirstWrongField = ".pane [aria-invalid=\"true\"]";
 
     private string? _next;

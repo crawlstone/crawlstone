@@ -1,4 +1,6 @@
 using System.Globalization;
+using Crawlstone.Engine.Jobs.Endpoints;
+using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Endpoints;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Endpoints;
@@ -27,6 +29,10 @@ public sealed record RequestSnippet(Uri Address, string Json, int TimeoutMs)
 
     public static RequestSnippet Of(SearchRequest request, Uri crawlstone) =>
         new(new Uri(crawlstone, PostSearchEndpoint.Route), RequestJson.Of(request), request.TimeoutMs);
+
+    // The answer comes as soon as the crawl has started, not with its pages
+    public static RequestSnippet Of(CrawlRequest request, Uri crawlstone) =>
+        new(new Uri(crawlstone, PostCrawlEndpoint.Route), RequestJson.Of(request), TimeoutMs: 0);
 
     /// <summary>
     /// The request as a curl command.
