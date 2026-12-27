@@ -7,8 +7,6 @@
   </picture>
 </p>
 
-# Crawlstone
-
 Crawlstone turns web pages into content a language model can read, and it searches the web. It is a
 self-hosted replacement for Firecrawl: one ASP.NET Core application on .NET 11 with Postgres, Chrome and SearXNG
 beside it.
