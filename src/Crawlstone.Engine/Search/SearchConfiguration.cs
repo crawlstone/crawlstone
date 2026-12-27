@@ -1,5 +1,6 @@
 using System.Net;
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Pipeline;
@@ -16,6 +17,11 @@ public static class SearchConfiguration
         services.AddOptionsWithFluentValidation<BraveOptions>(BraveOptions.Section);
         services.AddOptionsWithFluentValidation<SerperOptions>(SerperOptions.Section);
         services.AddOptionsWithFluentValidation<SearXngOptions>(SearXngOptions.Section);
+
+        services.AddEditableSection<SearchOptions>(SearchSections.Search);
+        services.AddEditableSection<BraveOptions>(SearchSections.Brave);
+        services.AddEditableSection<SerperOptions>(SearchSections.Serper);
+        services.AddEditableSection<SearXngOptions>(SearchSections.SearXng);
 
         services.AddSingleton<ISearcher, Searcher>();
         services.AddSingleton<HitScraper>();

@@ -7,6 +7,7 @@ using Crawlstone.Engine.ApiKeys.Usage;
 using Crawlstone.Engine.Audit;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Authentication;
 using JasperFx.Events.Projections;
 using Marten;
@@ -25,6 +26,7 @@ public static class ApiKeysConfiguration
     public static IServiceCollection AddApiKeys(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<LimitsOptions>(LimitsOptions.Section);
+        services.AddEditableSection<LimitsOptions>(LimitsSection.Editable);
 
         services.AddSingleton<ScrapeSlots>();
         services.AddSingleton<ApiKeyStorage>();

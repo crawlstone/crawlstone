@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Audit;
 using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Demo;
 using Crawlstone.Engine.Proxies.Events;
@@ -24,6 +25,7 @@ public static class ProxiesConfiguration
     public static IServiceCollection AddProxies(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<ProxiesOptions>(ProxiesOptions.Section);
+        services.AddEditableSection<ProxiesOptions>(ProxiesSection.Editable);
 
         services.AddSingleton<ProxyPool>();
         services.AddSingleton<ProxyChecks>();

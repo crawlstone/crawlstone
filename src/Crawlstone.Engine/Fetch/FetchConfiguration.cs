@@ -1,5 +1,6 @@
 using System.Text;
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Chrome;
@@ -26,6 +27,7 @@ public static class FetchConfiguration
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         services.AddOptionsWithFluentValidation<FetchingOptions>(FetchingOptions.Section);
+        services.AddEditableSection<FetchingOptions>(FetchingSection.Editable);
 
         services.AddEgressOptions();
         services.AddFetchingNetwork();
@@ -78,6 +80,7 @@ public static class FetchConfiguration
     private static void AddBrowser(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<BrowserSettings>(BrowserSettings.Section);
+        services.AddEditableSection<BrowserSettings>(BrowserSection.Editable);
 
         services
             .AddOptions<ChromeOptions>()

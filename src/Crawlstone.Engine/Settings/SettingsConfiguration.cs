@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Settings.Changes;
 using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Settings.Storage;
@@ -16,6 +17,7 @@ public static class SettingsConfiguration
     public static IServiceCollection AddSettings(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<RetentionOptions>(RetentionOptions.Section);
+        services.AddEditableSection<RetentionOptions>(RetentionSection.Editable);
 
         services.AddSingleton<SettingSecrets>();
         services.AddSingleton<StoredSettings>();

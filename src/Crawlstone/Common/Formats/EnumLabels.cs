@@ -1,6 +1,5 @@
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Jobs.Pages;
@@ -170,18 +169,6 @@ public static class EnumLabels
                 WebhookDeliveryState.Pending => "Waiting",
                 WebhookDeliveryState.Delivered => "Delivered",
                 WebhookDeliveryState.GivenUp => "Given up",
-                _ => "Unknown"
-            };
-    }
-
-    extension(StructuredOutput output)
-    {
-        public string Label =>
-            output switch
-            {
-                StructuredOutput.Auto => "Automatic",
-                StructuredOutput.Schema => "Always the schema",
-                StructuredOutput.Json => "Schema in the prompt",
                 _ => "Unknown"
             };
     }

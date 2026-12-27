@@ -3,6 +3,7 @@ using Crawlstone.Engine.ApiKeys.Endpoints;
 using Crawlstone.Engine.ApiKeys.Limits;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.ApiKeys.Secrets;
+using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Status;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Testing.Extensions;
@@ -125,6 +126,25 @@ public class RequestLimitTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
     }
 
     [Fact]
+    public async Task Given_A_Default_Limit_Saved_In_The_Settings_The_Next_Request_Has_It()
+    {
+        // Arrange
+        var issued = await IssueAsync(new IssueApiKey(Key.Name));
+
+        // Act
+        await SaveDefaultLimitAsync("1");
+        var first = await StatusOfAsync(issued.Secret);
+        var second = await StatusOfAsync(issued.Secret);
+        await SaveDefaultLimitAsync(null);
+        var third = await StatusOfAsync(issued.Secret);
+
+        // Assert
+        first.Should().Be(200);
+        second.Should().Be(429);
+        third.Should().Be(200);
+    }
+
+    [Fact]
     public async Task Given_Requests_With_No_Valid_Key_No_Bucket_Is_Kept()
     {
         // Arrange
@@ -164,6 +184,18 @@ public class RequestLimitTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture
         }
 
         return issued;
+    }
+
+    private async Task SaveDefaultLimitAsync(string? limit)
+    {
+        var editor = Host.Services.GetRequiredService<ISettingsEditor>();
+        var state = await editor.ReadAsync(LimitsSection.Editable, Ct);
+        var values = new Dictionary<string, string?>
+        {
+            [nameof(LimitsOptions.RequestsPerMinute)] = limit
+        };
+
+        await editor.SaveAsync(LimitsSection.Editable, values, state.Revision, Member, Ct);
     }
 
     private void SetDefaultLimit(int limit) => Host.Reconfigure("Limits:RequestsPerMinute", limit);

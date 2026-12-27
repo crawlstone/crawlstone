@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Files;
@@ -15,6 +16,7 @@ public static class ScrapeConfiguration
     public static IServiceCollection AddScrape(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<PageCacheOptions>(PageCacheOptions.Section);
+        services.AddEditableSection<PageCacheOptions>(PageCacheSection.Editable);
 
         services.AddSingleton<PageCache>();
         services.AddSingleton<ModelFormats>();

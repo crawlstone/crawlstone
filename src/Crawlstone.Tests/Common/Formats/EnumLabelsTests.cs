@@ -1,7 +1,6 @@
 using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.ValueObjects;
@@ -48,8 +47,7 @@ public class EnumLabelsTests : UnitTestBase
             [.. Enum.GetValues<ErrorCode>().Select(value => value.Label)],
             [.. Enum.GetValues<JobPageState>().Select(value => value.Label)],
             [.. Enum.GetValues<WebhookEvent>().Select(value => value.Label)],
-            [.. Enum.GetValues<WebhookDeliveryState>().Select(value => value.Label)],
-            [.. Enum.GetValues<StructuredOutput>().Select(value => value.Label)]
+            [.. Enum.GetValues<WebhookDeliveryState>().Select(value => value.Label)]
         ];
 
         // Assert

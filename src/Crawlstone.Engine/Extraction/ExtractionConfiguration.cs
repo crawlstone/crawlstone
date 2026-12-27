@@ -16,28 +16,10 @@ public static class ExtractionConfiguration
     // The client is kept, so its connections are what follows a provider that moves
     private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(5);
 
-    private static readonly EditableSetting[] EditableSettings =
-    [
-        new(
-            Name: nameof(LlmOptions.BaseUrl),
-            Label: "Address",
-            Help: "Where an OpenAI-compatible API answers, such as https://api.openai.com/v1. "
-                + "Empty to do without a model."),
-        new(
-            Name: nameof(LlmOptions.ApiKey),
-            Label: "API key",
-            Help: "The key of the model provider. Not every provider needs one.",
-            IsSecret: true),
-        new(
-            Name: nameof(LlmOptions.Model),
-            Label: "Model",
-            Help: "The model's name as the provider writes it.")
-    ];
-
     public static IServiceCollection AddExtraction(this IServiceCollection services)
     {
         services.AddOptionsWithFluentValidation<LlmOptions>(LlmOptions.Section);
-        services.AddEditableSection<LlmOptions>(new(LlmOptions.Section, "Language model", EditableSettings));
+        services.AddEditableSection<LlmOptions>(LlmSection.Editable);
 
         services.AddSingleton<ModelRoom>();
         services.AddSingleton<ModelCalls>();
