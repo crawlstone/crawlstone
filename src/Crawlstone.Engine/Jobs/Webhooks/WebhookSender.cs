@@ -239,7 +239,7 @@ internal sealed class WebhookSender(
 
             return body is null
                 ? WebhookResult.Pointless("The page has expired.")
-                : await client.SendAsync(webhook, job.Facade, body, CancellationToken.None);
+                : await client.SendAsync(webhook, job.Facade, job.KeyId, body, CancellationToken.None);
         }
         catch (Exception exception)
         {

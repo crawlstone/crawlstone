@@ -13,16 +13,18 @@ namespace Crawlstone.Engine.Tests.Jobs;
 public class JobSecrecyTests(JobsFixture fixture) : JobsTestBase(fixture)
 {
     [Fact]
-    public async Task Given_A_Planted_Secret_The_Looks_At_The_Spans_And_The_Tables_Find_It()
+    public async Task Given_A_Planted_Secret_The_Looks_At_The_Spans_The_Log_And_The_Tables_Find_It()
     {
         // Act
         var planted = Planted.PlantInSpan(Job.Secret);
+        Host.Services.PlantInLog(Job.Secret);
         var rows = await Host.Services.PlantInTableAsync(Job.Secret, Ct);
         var found = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [Job.Secret], Ct);
 
         // Assert
         found.Should().HaveCount(rows);
         string.Join('\n', Fixture.Spans.Lines).Should().ContainAll(planted);
+        Fixture.Logs.Text.Should().ContainAll($"{Job.Secret}-message", $"{Job.Secret}-exception");
     }
 
     [Fact]
@@ -76,5 +78,27 @@ public class JobSecrecyTests(JobsFixture fixture) : JobsTestBase(fixture)
         rows.Should().BeEmpty();
         Fixture.Spans.Lines.Should().Contain(line => line.StartsWith("job.webhook"));
         string.Join('\n', Fixture.Spans.Lines).Should().NotContain(Job.Secret);
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_No_Table_No_Span_And_No_Log_Holds_The_One_That_Signed()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.InTurn(SiteAnswers.Status(500), SiteAnswers.Status(200));
+        var key = await IssueKeyAsync(Job.KeyName);
+        var secret = Service<WebhookSecret>().Of(key.Id)!;
+        using var setting = new SecretPerKey(Fixture);
+
+        // Act
+        var id = await StartAsync(OneByOne(receiver.Webhook, NewSite().Url("/a")), key);
+        await WaitForDeliveriesAsync(id, all => all.Count == 3 && all.All(delivery => delivery.Tries > 0));
+        var rows = await DatabaseText.WithAsync(Service<NpgsqlDataSource>(), [secret], Ct);
+
+        // Assert
+        rows.Should().BeEmpty();
+        Fixture.Logs.Text.Should().NotContain(secret);
+        string.Join('\n', Fixture.Spans.Lines).Should().NotContain(secret);
+        receiver.Received.Should().OnlyContain(webhook => webhook.IsSignedWith(secret));
     }
 }

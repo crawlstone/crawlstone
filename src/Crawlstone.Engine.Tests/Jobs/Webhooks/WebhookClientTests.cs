@@ -28,7 +28,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Act
         var refusal = await Record.ExceptionAsync(() => client.EnsureAllowedAsync(webhook.Url, Ct));
-        var result = await client.SendAsync(webhook, JobFacade.Native, Content, Ct);
+        var result = await client.SendAsync(webhook, JobFacade.Native, keyId: null, Content, Ct);
 
         // Assert
         refusal.Should().BeOfType<CrawlstoneException>();
@@ -47,7 +47,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Act
         var refusal = await Record.ExceptionAsync(() => client.EnsureAllowedAsync(receiver.Url, Ct));
-        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, Content, Ct);
+        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
         await client.EnsureAllowedAsync(Fixture.Site.NewHost().SecureUrl("/hook"), Ct);
 
         // Assert
@@ -65,12 +65,45 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         var client = ClientWith(new WebhooksOptions());
 
         // Act
-        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, Content, Ct);
+        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
 
         // Assert
         result.IsUnsigned.Should().BeTrue();
         receiver.Received.Should().BeEmpty();
         result.Error.Should().Contain("secret");
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_But_No_Main_Secret_Nothing_Is_Sent()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        var client = ClientWith(new WebhooksOptions { SecretPerKey = true });
+
+        // Act
+        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, AggregateId, Content, Ct);
+
+        // Assert
+        result.IsUnsigned.Should().BeTrue();
+        receiver.Received.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_Both_Signatures_Of_The_Compat_Facade_Use_It()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        var secret = WebhookSecret.Of(Job.Secret, AggregateId)!;
+        var client = ClientWith(new WebhooksOptions { SecretPerKey = true, SigningSecret = Job.Secret });
+
+        // Act
+        await client.SendAsync(receiver.Webhook, JobFacade.Compat, AggregateId, Content, Ct);
+
+        // Assert
+        var signature = WebhookReceiver.SignatureOf("{}", secret);
+        receiver.Received.Should().ContainSingle();
+        receiver.Received[0].Headers["X-Firecrawl-Signature"].Should().Be(signature);
+        receiver.Received[0].Headers["X-Crawlstone-Signature"].Should().Be(signature);
     }
 
     [Fact]
@@ -84,7 +117,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         };
 
         // Act
-        var result = await Service<WebhookClient>().SendAsync(webhook, JobFacade.Native, Content, Ct);
+        var result = await Service<WebhookClient>().SendAsync(webhook, JobFacade.Native, keyId: null, Content, Ct);
 
         // Assert
         host.Requests.Should().BeEmpty();
@@ -100,7 +133,7 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         receiver.Answer = SiteAnswers.Held(gate.Task, SiteAnswers.Status(200));
 
         // Act
-        var result = await Service<WebhookClient>().SendAsync(receiver.Webhook, JobFacade.Native, Content, Ct);
+        var result = await Service<WebhookClient>().SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
         gate.SetResult();
 
         // Assert

@@ -11,6 +11,7 @@ public class EnvironmentNamesTests : UnitTestBase
     [InlineData("OIDC_AUTHORITY", "Oidc:Authority")]
     [InlineData("BROWSER_MAX_PAGES", "Browser:MaxPages")]
     [InlineData("SEARCH_ORDER_0", "Search:Order:0")]
+    [InlineData("WEBHOOKS_SECRET_PER_KEY", "Webhooks:SecretPerKey")]
     [InlineData("SERVER_TRUSTED_NETWORKS_12", "Server:TrustedNetworks:12")]
     [InlineData("ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12", "Encryption:PreviousCertificates:0:Pkcs12")]
     [InlineData("Browser__MaxPages", "Browser:MaxPages")]

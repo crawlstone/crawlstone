@@ -98,6 +98,64 @@ public class WebhookSecretTests(JobsFixture fixture) : JobsTestBase(fixture)
         rotated.Should().NotBeNull();
     }
 
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_A_Rotation_Changes_Those_Of_The_Keys_And_The_Setting_Stays()
+    {
+        // Arrange
+        var before = Secret.Of(AggregateId);
+        var state = await StateAsync();
+        using var setting = new SecretPerKey(Fixture);
+
+        // Act
+        var rotated = await Secret.RotateAsync(state.Revision, Member, Ct);
+
+        // Assert
+        Secret.Of(AggregateId).Should().NotBe(before);
+        Secret.Of(AggregateId).Should().Be(WebhookSecret.Of(rotated!.Value, AggregateId));
+        Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.SecretPerKey.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_A_Change_Of_Another_Webhook_Setting_Keeps_It()
+    {
+        // Arrange
+        var editor = Service<ISettingsEditor>();
+        var state = await editor.ReadAsync(WebhooksSections.Deliveries, Ct);
+        using var setting = new SecretPerKey(Fixture);
+
+        // Act
+        var saved = await editor.SaveAsync(
+            WebhooksSections.Deliveries, AllowHttp("false"), state.Revision, Member, Ct);
+
+        var isKept = Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.SecretPerKey;
+        await editor.SaveAsync(WebhooksSections.Deliveries, AllowHttp(null), saved.Revision, Member, Ct);
+
+        // Assert
+        isKept.Should().BeTrue();
+        saved.Outcome.Should().Be(SettingOutcome.Saved);
+    }
+
+    // Computed with `printf %s <key id> | openssl dgst -sha256 -hmac <main secret>`, as the docs say
+    [Fact]
+    public void The_Secret_Of_A_Key_Is_What_Anyone_With_The_Main_Secret_Computes()
+    {
+        // Act
+        var secret = WebhookSecret.Of("test-signing-secret", Guid.Parse("01234567-89AB-7DEF-8123-456789ABCDEF"));
+
+        // Assert
+        secret.Should().Be("7fd40dff1156c6b9e8124ddfb0eb6a7f809f54ae465f5d2e9400b804dc4b0a0a");
+    }
+
+    [Fact]
+    public void Given_No_Main_Secret_A_Key_Has_None()
+    {
+        // Act
+        var secret = WebhookSecret.Of("", AggregateId);
+
+        // Assert
+        secret.Should().BeNull();
+    }
+
     private static Dictionary<string, string?> AllowHttp(string? value) =>
         new()
         {

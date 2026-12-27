@@ -94,6 +94,12 @@ public abstract class JobsTestBase(JobsFixture fixture) : TestBase(fixture)
         return job.Id;
     }
 
+    protected async Task<Guid> StartAsync(BatchRequest request, IssuedApiKey key)
+    {
+        var job = await Starter.StartBatchAsync(request, CallerOf(key), key: null, Ct);
+        return job.Id;
+    }
+
     protected Task<JobSummary> WaitForEndAsync(Guid id) => WaitForAsync(id, job => job.Status is not JobStatus.Running);
 
     protected Task<JobSummary> WaitForAsync(Guid id, Func<JobSummary, bool> isReached) =>

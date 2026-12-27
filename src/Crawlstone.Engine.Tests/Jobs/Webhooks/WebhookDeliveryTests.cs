@@ -16,6 +16,8 @@ public class WebhookDeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
     // Past the first retry, and a look of the sender on top
     private static readonly TimeSpan PastFirstRetry = TimeSpan.FromMinutes(1) + WebhookSender.Interval;
 
+    private string MainSecret => Service<IOptionsMonitor<WebhooksOptions>>().CurrentValue.SigningSecret;
+
     [Fact]
     public async Task Tells_Of_The_Start_Each_Page_And_The_End_In_Order()
     {
@@ -66,6 +68,64 @@ public class WebhookDeliveryTests(JobsFixture fixture) : JobsTestBase(fixture)
             WebhookReceiver.SignatureOf(received[0].Body, secret));
         received[0].Headers.Should().NotContainKey("X-Firecrawl-Signature");
         received[0].Json["metadata"]!["Order_Id"]!.GetValue<string>().Should().Be(Job.Text);
+    }
+
+    [Fact]
+    public async Task Given_A_Job_Of_A_Key_The_Main_Secret_Signs_It()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        var key = await IssueKeyAsync(Job.KeyName);
+
+        // Act
+        await StartAsync(OneByOne(StartOnly(receiver), NewSite().Url("/a")), key);
+        var received = await receiver.WaitForAsync(1, Ct);
+
+        // Assert
+        received[0].IsSignedWith(MainSecret).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_Each_Key_Signs_With_Its_Own_And_No_Other()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        var otherReceiver = NewReceiver();
+        var key = await IssueKeyAsync(Job.KeyName);
+        var other = await IssueKeyAsync(Job.OtherKeyName);
+        var secret = Service<WebhookSecret>().Of(key.Id)!;
+        var otherSecret = Service<WebhookSecret>().Of(other.Id)!;
+        using var setting = new SecretPerKey(Fixture);
+
+        // Act
+        await StartAsync(OneByOne(StartOnly(receiver), NewSite().Url("/a")), key);
+        await StartAsync(OneByOne(StartOnly(otherReceiver), NewSite().Url("/a")), other);
+        var received = await receiver.WaitForAsync(1, Ct);
+        var otherReceived = await otherReceiver.WaitForAsync(1, Ct);
+
+        // Assert
+        received[0].IsSignedWith(secret).Should().BeTrue();
+        received[0].IsSignedWith(otherSecret).Should().BeFalse();
+        received[0].IsSignedWith(MainSecret).Should().BeFalse();
+
+        otherReceived[0].IsSignedWith(otherSecret).Should().BeTrue();
+        otherReceived[0].IsSignedWith(secret).Should().BeFalse();
+        otherReceived[0].IsSignedWith(MainSecret).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Given_A_Secret_Per_Key_A_Job_Without_A_Key_Signs_With_The_Main_Secret()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        using var setting = new SecretPerKey(Fixture);
+
+        // Act
+        await StartAsync(OneByOne(StartOnly(receiver), NewSite().Url("/a")));
+        var received = await receiver.WaitForAsync(1, Ct);
+
+        // Assert
+        received[0].IsSignedWith(MainSecret).Should().BeTrue();
     }
 
     [Fact]

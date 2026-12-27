@@ -50,12 +50,12 @@ internal sealed class WebhookClient(
     }
 
     public async Task<WebhookResult> SendAsync(
-        JobWebhook webhook, JobFacade facade, byte[] body, CancellationToken cancellationToken)
+        JobWebhook webhook, JobFacade facade, Guid? keyId, byte[] body, CancellationToken cancellationToken)
     {
         // Crawlstone's own problems, so the receiver must not count as silent for them
-        var secret = options.CurrentValue.SigningSecret;
+        var secret = SecretFor(keyId);
         if (IsRefusedScheme(webhook.Url)) return WebhookResult.Unsent(HttpsOnly);
-        if (secret.Length == 0) return WebhookResult.Unsigned(NoSecret);
+        if (secret is null) return WebhookResult.Unsigned(NoSecret);
 
         var start = clock.Now;
         using var message = MessageOf(webhook, facade, body, secret);
@@ -80,6 +80,17 @@ internal sealed class WebhookClient(
             var failure = NetworkFailures.Translate(exception, webhook.Url);
             return WebhookResult.Unanswered(failure.Error.Message, clock.Since(start));
         }
+    }
+
+    // Never the main secret for a key that should have its own: its receiver would take what others can sign too
+    private string? SecretFor(Guid? keyId)
+    {
+        var current = options.CurrentValue;
+        if (current.SecretPerKey && keyId is { } key) return WebhookSecret.Of(current.SigningSecret, key);
+
+        return current.SigningSecret.Length == 0
+            ? null
+            : current.SigningSecret;
     }
 
     private bool IsRefusedScheme(Uri url) => url.Scheme != Uri.UriSchemeHttps && !options.CurrentValue.AllowHttp;

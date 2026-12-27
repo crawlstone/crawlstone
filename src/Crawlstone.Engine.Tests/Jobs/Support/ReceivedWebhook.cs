@@ -9,4 +9,7 @@ public sealed record ReceivedWebhook(string Body, IReadOnlyDictionary<string, st
     public string Type => Json["type"]!.GetValue<string>();
 
     public string Id => Json["id"]!.GetValue<string>();
+
+    public bool IsSignedWith(string secret) =>
+        Headers["X-Crawlstone-Signature"] == WebhookReceiver.SignatureOf(Body, secret);
 }

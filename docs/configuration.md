@@ -184,6 +184,7 @@ test it.
 | `JOBS_RETENTION_HOURS` | `24` | How long a job's pages are kept after its end, up to 8,760. |
 | `WEBHOOKS_SIGNING_SECRET` | made at the first start | Signs webhooks, 16 characters or more. Set it before the first start: once Crawlstone has made its own or you [rotate it in the dashboard](dashboard/settings.md#webhooks), this one doesn't count. |
 | `WEBHOOKS_ALLOW_HTTP` | `true` | Lets webhooks go to plain http. A receiver in your own network also needs its host in `FETCH_ALLOWED_PRIVATE_HOSTS_0`. |
+| `WEBHOOKS_SECRET_PER_KEY` | `false` | Signs the webhooks of a job that an API key started with [a secret of that key](api.md#webhooks), so the owner of one receiver can't forge webhooks to another's. Turning it on or off changes what those receivers must check with, at once. |
 
 ## What is kept
 

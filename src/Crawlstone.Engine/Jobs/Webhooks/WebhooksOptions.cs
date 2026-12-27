@@ -16,4 +16,10 @@ public sealed class WebhooksOptions
     /// Whether a webhook may go to an address without encryption.
     /// </summary>
     public bool AllowHttp { get; set; } = true;
+
+    /// <summary>
+    /// Whether the webhooks of a job that an API key started are signed with that key's own secret,
+    /// <see cref="WebhookSecret.Of(Guid)"/>.
+    /// </summary>
+    public bool SecretPerKey { get; set; }
 }

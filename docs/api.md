@@ -60,6 +60,17 @@ receiver that doesn't answer 2xx is tried again after 1, 5 and 15 minutes.
 - A cancelled native job sends nothing. On `/v2` every end sends `completed`, as Firecrawl has no other event.
 - Page events of a native job carry no content.
 - A new signing secret counts at once.
+- With `WEBHOOKS_SECRET_PER_KEY=true`, a job that an API key started is signed with that key's own secret: the
+  HMAC-SHA256 of the key's id, keyed with the signing secret from Settings, both as UTF-8 text, written as 64 lower-case
+  hex digits. Use those digits as text, as you would the signing secret:
+
+  ```bash
+  printf %s "$KEY_ID" | openssl dgst -sha256 -hmac "$SIGNING_SECRET"
+  ```
+
+  The id is in lower case with hyphens. The dashboard shows it as `key=` in the address of the Jobs page once you filter
+  by that key. Give a receiver's owner the result, never the signing secret. Rotating an API key keeps its id and so
+  its webhook secret, a new key gets a new one, and a new signing secret changes them all.
 
 ## Switch an app from Firecrawl
 
