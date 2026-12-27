@@ -5,8 +5,8 @@
 // when somebody who left is led back, when a new secret didn't show, and when an error was logged or a circuit ended.
 //   FETCH_ALLOWED_PRIVATE_HOSTS_0=127.0.0.1:<appPort+2>
 //   PROXIES_ALLOWED_PRIVATE_HOSTS_0=127.0.0.1:<appPort+2>
-//     [HTTPS_PROXY= https_proxy= in the cloud VM] tools/qa/serve.sh <appPort> <database>
-//   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node tools/qa/every-action.js [appPort] [database] [oneWayDelayMs] [words]
+//     [HTTPS_PROXY= https_proxy= in the cloud VM] scripts/qa/serve.sh <appPort> <database>
+//   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node scripts/qa/every-action.js [appPort] [database] [oneWayDelayMs] [words]
 // Without a delay it runs 0 and 300 ms, through a TCP proxy on appPort + 1. With words it runs only the actions whose
 // page and name have them ("Proxies: Remove"). It reads the database with psql as serve.sh reaches it, works on
 // proxies, keys and jobs it made, and leaves them there. A new page or action is one entry of `actions`.

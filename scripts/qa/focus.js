@@ -1,6 +1,6 @@
 // Focus stays on the page when what had it is taken out: on the job list, a job and the request log, against a
 // running app with the demo data. Cancels one of the demo's running jobs. About a minute.
-//   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/focus.js [appPort]
+//   NODE_PATH=$(npm root -g) CHROME_PATH=... node scripts/qa/focus.js [appPort]
 const { chromium } = require("playwright");
 
 const base = `http://127.0.0.1:${process.argv[2] || 5120}`;

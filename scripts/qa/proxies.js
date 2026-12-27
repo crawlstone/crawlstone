@@ -1,6 +1,6 @@
 // The proxies page while somebody else changes it: where the focus goes when its row moves or leaves, End in a row's
 // menu, a proxy changed under the open sheet over a slow line, and no password of an import in what the server sends.
-//   NODE_PATH=$(npm root -g) node tools/qa/proxies.js [appPort] [oneWayDelayMs]
+//   NODE_PATH=$(npm root -g) node scripts/qa/proxies.js [appPort] [oneWayDelayMs]
 // The first person's browser goes through a TCP proxy on appPort + 1 that delays each way. It imports 60 made-up
 // proxies, whose names no other run has, and leaves them there.
 const net = require("net");

@@ -1,6 +1,6 @@
 // Two people at the signing secret over a slow line: whoever confirms or keeps a secret that somebody else has
 // just replaced is told, and nothing of the other's is lost. It rotates the secret of the database.
-//   NODE_PATH=$(npm root -g) node tools/qa/secret-conflict.js [appPort] [oneWayDelayMs]
+//   NODE_PATH=$(npm root -g) node scripts/qa/secret-conflict.js [appPort] [oneWayDelayMs]
 // The first person's browser goes through a TCP proxy on appPort + 1 that delays each way.
 const net = require("net");
 const { chromium } = require("playwright");

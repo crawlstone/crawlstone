@@ -1,5 +1,5 @@
 // Open overlays, palette states, phone width and focus order of the shell and gallery, with axe on each.
-//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js node tools/qa/states.js [baseUrl] [outDir]
+//   NODE_PATH=$(npm root -g) AXE_PATH=axe.min.js node scripts/qa/states.js [baseUrl] [outDir]
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:5080";

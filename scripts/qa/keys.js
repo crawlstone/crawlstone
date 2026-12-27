@@ -1,5 +1,5 @@
 // A keyboard pass over the shell and the gallery, and the reconnect banner, against a running Crawlstone.
-//   NODE_PATH=$(npm root -g) node tools/qa/keys.js [baseUrl] [outDir] [serverPid]
+//   NODE_PATH=$(npm root -g) node scripts/qa/keys.js [baseUrl] [outDir] [serverPid]
 // With the server's process id it stops the server at the end and shoots the lost-connection banner.
 const { chromium } = require("playwright");
 

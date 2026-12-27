@@ -1,6 +1,6 @@
 // Focus over a slow line, counted: the heading after the dialog of /api-keys?action=issue. It issues keys.
-//   NODE_PATH=$(npm root -g) node tools/qa/focus-slow.js [port] [tries] [delays]
-// The app runs on the port (tools/qa/serve.sh), the script delays each way through a proxy on the next one.
+//   NODE_PATH=$(npm root -g) node scripts/qa/focus-slow.js [port] [tries] [delays]
+// The app runs on the port (scripts/qa/serve.sh), the script delays each way through a proxy on the next one.
 const net = require("net");
 const { chromium } = require("playwright");
 

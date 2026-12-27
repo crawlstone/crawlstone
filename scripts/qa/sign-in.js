@@ -1,7 +1,7 @@
 // The way of a new Crawlstone: setup, the second factor on, a sign-in with a code and one with a recovery code, the
 // second factor off, a new password. Run it on an empty database without the fake admin, which lets nobody sign in:
-//   DEVELOPMENT_SIGN_IN=false tools/qa/serve.sh 5199 <new database>
-//   NODE_PATH=$(npm root -g) node tools/qa/sign-in.js [port] [folder for screenshots]
+//   DEVELOPMENT_SIGN_IN=false scripts/qa/serve.sh 5199 <new database>
+//   NODE_PATH=$(npm root -g) node scripts/qa/sign-in.js [port] [folder for screenshots]
 // It sends ten forms, as many as one address may in a minute, so wait a minute before the next run.
 // Set AXE_PATH to axe.min.js to run axe-core on every shot.
 const crypto = require("crypto");

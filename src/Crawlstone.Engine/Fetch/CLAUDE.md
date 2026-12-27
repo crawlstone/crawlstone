@@ -63,7 +63,7 @@ Proxies, `Fetch/Http` and `Fetch/Robots` have their traps in `../Proxies/CLAUDE.
 
 - What a page can repeat without end goes through `PageFlood`. Playwright's process is shared and unbounded, and every
   listener on a context makes it keep messages.
-- A new Chrome changes the `Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`.
+- A new Chrome changes `deploy/Dockerfile`, `ChromeIdentity.MajorVersion` and `ChromeIdentity.Brands`.
 - Chrome has its sandbox in the container only with `deploy/chrome/seccomp.json`, and never as root. `ChromeStarter`
   decides; test it with `ScriptedChrome`.
 - Timeouts here run on `NetworkClock`, real time even in host tests; only stored times follow the fixture's `Clock`. In

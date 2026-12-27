@@ -1,6 +1,6 @@
 // Issues and rotates keys over a slow line and does what loses a key: double clicks, Cancel, Escape twice, reloading,
 // going back and a line that breaks off. Fails when a key was made that nobody saw. It adds keys to the database.
-//   NODE_PATH=$(npm root -g) node tools/qa/new-key.js [appPort] [oneWayDelayMs]
+//   NODE_PATH=$(npm root -g) node scripts/qa/new-key.js [appPort] [oneWayDelayMs]
 // It delays each way through a TCP proxy on appPort + 1.
 const net = require("net");
 const { chromium } = require("playwright");

@@ -4,7 +4,7 @@
 // cleared ones back, fills two fields within a round trip, which must both filter, and presses a link right after
 // typing, which must neither lead back nor take the page it leads to out of the history. The same for a link pressed
 // just as a page opens that writes its address by itself.
-//   NODE_PATH=$(npm root -g) node tools/qa/clear.js [appPort] [oneWayDelayMs]
+//   NODE_PATH=$(npm root -g) node scripts/qa/clear.js [appPort] [oneWayDelayMs]
 // Without a delay it runs 0, 50, 150 and 300 ms. It delays each way through a TCP proxy on appPort + 1.
 const { chromium } = require("playwright");
 const { slowLine, checks, openPage, settle, expectHealthy } = require("./presses.js");

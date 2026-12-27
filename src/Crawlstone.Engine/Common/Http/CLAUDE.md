@@ -7,6 +7,6 @@
   host's policies through `PostConfigure`: a plain `Configure` loses to whoever registers later.
 - Outside Development cookies are `Secure`, so a plain-http request with an antiforgery token fails. `ProductionFixture`
   sends https.
-- The `Dockerfile` restores with the project files alone. What the SDK adds only when it sees sources, such as
+- `deploy/Dockerfile` restores with the project files alone. What the SDK adds only when it sees sources, such as
   `blazor.web.js`, must be named in the project file, or it is missing in the image only.
 - A failing health check logs an error at every probe. Answer an expected state yourself, as `StoppingProbe` does.

@@ -125,7 +125,7 @@ public class RequestHeadersTests : UnitTestBase
     public void Given_The_Chrome_Of_The_Image_The_User_Agent_Names_Its_Version()
     {
         // Arrange
-        var dockerfile = File.ReadAllText(Path.Combine(Repository.Directory, "Dockerfile"));
+        var dockerfile = File.ReadAllText(Path.Combine(Repository.Directory, "deploy/Dockerfile"));
 
         // Act
         var headers = HeadersFor(VisitTo(Secure));

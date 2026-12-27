@@ -1,6 +1,6 @@
 // Types into the palette, the combobox, an Input, a Textarea and a field of a validated form over a slow line, and fails when letters get lost
 // or when a value the server changes on purpose does not reach the field.
-//   NODE_PATH=$(npm root -g) node tools/qa/typing.js [appPort] [oneWayDelayMs] [outDir]
+//   NODE_PATH=$(npm root -g) node scripts/qa/typing.js [appPort] [oneWayDelayMs] [outDir]
 // It puts a delaying TCP proxy before the app on 127.0.0.1:<appPort>, listening on appPort + 1. Without a delay it
 // runs 25, 75 and 200 ms. With an output directory it shoots the palette after typing.
 const net = require("net");

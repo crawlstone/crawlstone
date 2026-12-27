@@ -1,6 +1,6 @@
 // The form for a new key: what is wrong shows on submit, takes the focus, and goes while typing, never on leaving a
 // field, so the button stays under the click. It issues one key.
-//   NODE_PATH=$(npm root -g) node tools/qa/validation.js [port]
+//   NODE_PATH=$(npm root -g) node scripts/qa/validation.js [port]
 const { chromium } = require("playwright");
 
 const base = `http://127.0.0.1:${process.argv[2] || 5080}`;

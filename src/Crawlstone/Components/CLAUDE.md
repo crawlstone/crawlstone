@@ -4,7 +4,7 @@ Convention tests refuse raw press handlers, pointer handlers, direct `FocusAsync
 the component to use.
 
 The suite doesn't run the browser scripts, and bUnit has no slow line. After a change to what is named here, run its
-script in `tools/qa/` against the running app:
+script in `scripts/qa/` against the running app:
 
 | Changed | Run |
 |---|---|
@@ -43,7 +43,7 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 - A click was meant for what the browser showed then. An action that ends something for good sends the version shown
   (`RenderWatch`, `SecretSection`), never the newest.
 - `presses.js` drops clicks with a `detail` over 1 and a held Enter. To press twice in a script, use `element.click()`
-  or `tools/qa/presses.js`.
+  or `scripts/qa/presses.js`.
 - A menu's keys and clicks can arrive while `Open` is still false on the server. They count.
 
 ## Focus and dialogs

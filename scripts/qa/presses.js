@@ -1,5 +1,5 @@
 // What the scripts share that press things twice: a slow line to the app, the ways a person or a machine presses
-// twice, and what a page must not have logged. tools/qa/twice.js shows how they are used.
+// twice, and what a page must not have logged. scripts/qa/twice.js shows how they are used.
 const fs = require("fs");
 const net = require("net");
 

@@ -2,7 +2,7 @@
 // a direct line and over one of 150 ms each way, and the counted pages of the demo job with 3,000 of them. Takes about
 // a minute, against a running app with the demo data: start it with --seed-demo --seed-demo-requests=30000. The counted
 // table takes the same steps at any size, so more pages in that job (30,000 and up) need no change here.
-//   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/table-end.js [appPort]
+//   NODE_PATH=$(npm root -g) CHROME_PATH=... node scripts/qa/table-end.js [appPort]
 const net = require("node:net");
 const { chromium } = require("playwright");
 

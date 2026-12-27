@@ -209,7 +209,7 @@ New indexes are built before it answers: about 40 seconds for 3 million request 
 To avoid that wait, build them while the old version still runs. In a checkout of the new version on the server:
 
 ```bash
-docker build -t crawlstone-next .
+docker build -f deploy/Dockerfile -t crawlstone-next .
 (umask 077; docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' <crawlstone container> > crawlstone.env)
 docker run --rm --env-file crawlstone.env --network container:<crawlstone container> --entrypoint sh crawlstone-next -c \
   'dotnet Crawlstone.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql

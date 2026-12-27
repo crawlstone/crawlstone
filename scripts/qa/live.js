@@ -1,6 +1,6 @@
 // The request log under steady traffic: the first page arrives, an empty filter stays still, the button counts right
 // and stays away after the click, and a page closed meanwhile leaves no trace in the app's log.
-//   NODE_PATH=$(npm root -g) CHROME_PATH=... CRAWLSTONE_KEY=crawlstone_... node tools/qa/live.js [appPort]
+//   NODE_PATH=$(npm root -g) CHROME_PATH=... CRAWLSTONE_KEY=crawlstone_... node scripts/qa/live.js [appPort]
 // The key is one of the app's; its calls ask for a loopback address, which Crawlstone refuses and records.
 const { chromium } = require("playwright");
 

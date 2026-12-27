@@ -1,5 +1,5 @@
 // Screenshots of the gallery, the shell and the access documents for a UX pass, against a running Crawlstone.
-//   NODE_PATH=$(npm root -g) node tools/qa/shots.js [baseUrl] [outDir]
+//   NODE_PATH=$(npm root -g) node scripts/qa/shots.js [baseUrl] [outDir]
 // ERROR_PATH is a page that throws, for the error document with "Try again"; /error alone offers none.
 // Set AXE_PATH to axe.min.js to run axe-core on every shot; serious and critical violations are listed.
 const { chromium } = require("playwright");

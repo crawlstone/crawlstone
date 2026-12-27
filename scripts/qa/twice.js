@@ -1,7 +1,7 @@
 // Presses the actions of the gallery twice, by a double click, two clicks within one round trip, clicks until the
 // outcome shows and a held Enter, on a fast line and on a slow one. Fails when an action ran a second time, when a
 // control whose every press counts lost one, and when something was logged or a circuit ended.
-//   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node tools/qa/twice.js [appPort] [oneWayDelayMs]
+//   NODE_PATH=$(npm root -g) [APP_LOG=<the app's log>] node scripts/qa/twice.js [appPort] [oneWayDelayMs]
 // Without a delay it runs 0 and 300 ms. It delays each way through a TCP proxy on appPort + 1.
 const { chromium } = require("playwright");
 const {

@@ -37,7 +37,8 @@ dotnet test --solution Crawlstone.slnx                 # needs Docker and CHROME
 dotnet format Crawlstone.slnx --verify-no-changes
 ```
 
-All three pass before a commit. While you work, run one class after a build, with `-method` for one test:
+All three pass before a commit.
+While you work, run one class after a build, with `-method` for one test:
 `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Status.*'`.
 
 ## Where things go
@@ -56,7 +57,8 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
   Security/                    sign-in, policies, the routes that need no session
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
-tools/qa/                      scripts that check the running app in a browser; each file's head says how
+deploy/                        the Dockerfile and what the containers mount
+scripts/qa/                    scripts that check the running app in a browser; each file's head says how
 ```
 
 - **The Engine's folders:** a root folder is a slice or one of `Security`, `Critterstack`, `Telemetry` and `Common`.

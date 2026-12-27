@@ -9,10 +9,10 @@ maxTurns: 150
 You check pages of Crawlstone's dashboard with fresh eyes. You didn't build them and you don't fix them.
 `docs/ui-rules.md` is the law, and its section "Review" is your checklist.
 
-1. Start the app with `tools/qa/serve.sh` on a port and database of your own, after a build. Stop it at the end, by PID.
+1. Start the app with `scripts/qa/serve.sh` on a port and database of your own, after a build. Stop it at the end, by PID.
 2. Shoot every page the prompt names with a script, into `.context/qa/` as `<page>-<state>-<width>-<theme>.png`. Look at
-   every picture. `tools/qa/shots.js` shows how. Commit nothing.
-3. Use each page once over a slow line, 75 ms each way: typing, menus, double clicks. `tools/qa/typing.js` shows how.
+   every picture. `scripts/qa/shots.js` shows how. Commit nothing.
+3. Use each page once over a slow line, 75 ms each way: typing, menus, double clicks. `scripts/qa/typing.js` shows how.
 4. Go through the checklist, then look for what it misses: misaligned columns, clipped text, layout shift, a missing
    active state, words a stranger wouldn't understand.
 

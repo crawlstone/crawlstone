@@ -1,7 +1,7 @@
 // Whether a stop is quick with tabs open, and the tabs come back by themselves. Starts and stops Crawlstone itself:
 //
 //   dotnet publish src/Crawlstone -c Release -o <folder>
-//   NODE_PATH=$(npm root -g) DATABASE_CONNECTION_STRING=... node tools/qa/restart.js <folder>/Crawlstone.dll [port]
+//   NODE_PATH=$(npm root -g) DATABASE_CONNECTION_STRING=... node scripts/qa/restart.js <folder>/Crawlstone.dll [port]
 //
 // Stops it twice, once with nothing to do and once in the middle of a scrape, when the port stays open and the tabs try
 // to connect again. Leaves an API key in the database. Fails when a stop takes longer than its work, when a tab isn't

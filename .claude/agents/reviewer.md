@@ -22,7 +22,7 @@ A claim such as "nothing else calls it" is a hypothesis until you grep.
 - **Compatibility.** Field names, types and status codes of `/v2`, see `docs/api.md`.
 - **UI state** across awaits and live updates, and exceptions that end the circuit.
 - **Tests** that would pass with the feature broken, or that depend on time or the internet.
-- **Rules** of `CLAUDE.md` and the `CLAUDE.md` beside the code.
+- **Rules** of `.claude/CLAUDE.md` and the `CLAUDE.md` beside the code.
 
 Report at most 40 lines: findings, most severe first, each with its severity, `file:line`, a concrete failing scenario
 and the smallest fix. No style nits. End with one line on what you checked and found fine.

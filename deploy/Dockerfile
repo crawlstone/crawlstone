@@ -7,7 +7,8 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
 
 # The restore is a layer of its own, so a change of the code alone reuses it
-COPY global.json Directory.Build.props Directory.Packages.props BannedSymbols.txt .editorconfig ./
+COPY global.json .editorconfig ./
+COPY src/Directory.Build.props src/Directory.Packages.props src/BannedSymbols.txt src/
 COPY src/Crawlstone/Crawlstone.csproj src/Crawlstone/
 COPY src/Crawlstone.Engine/Crawlstone.Engine.csproj src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/Crawlstone.Ui.csproj src/Crawlstone.Ui/

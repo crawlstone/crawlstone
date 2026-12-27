@@ -51,5 +51,5 @@ curl http://localhost:5080/api/v1/scrape \
 | [UI rules](docs/ui-rules.md) | you change anything people see |
 | [Backlog](docs/backlog.md) | you look for known limits, open decisions and what isn't built |
 
-Coding agents start at [CLAUDE.md](CLAUDE.md). Third-party licenses are in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Coding agents start at [CLAUDE.md](.claude/CLAUDE.md). Third-party licenses are in
+[docs/third-party-notices.md](docs/third-party-notices.md).

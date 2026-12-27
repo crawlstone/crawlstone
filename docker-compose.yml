@@ -11,7 +11,9 @@ x-logging: &logging
 
 services:
   crawlstone:
-    build: .
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
     image: crawlstone
     logging: *logging
     # Reaps the processes a browser leaves behind

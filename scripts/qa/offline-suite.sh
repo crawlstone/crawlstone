@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The test suite with the way out to the internet cut, while Postgres and Docker stay reachable.
-#   tools/qa/offline-suite.sh                             builds, then runs every test project
-#   tools/qa/offline-suite.sh -class 'Crawlstone.Engine.Tests.X.*'   builds, then one project's own with xUnit's arguments
+#   scripts/qa/offline-suite.sh                             builds, then runs every test project
+#   scripts/qa/offline-suite.sh -class 'Crawlstone.Engine.Tests.X.*'   builds, then one project's own with xUnit's arguments
 # Needs Linux, root, iptables and setpriv, and the packages restored or a network to restore them: the build runs
 # before the cut. The tests run under a group of their own, and the firewall refuses that group everything but
 # loopback: DNS and the loopback ports that lead out (the proxy, SearXNG) are refused too. Nothing else on the
 # machine is touched, and the rules go when the script ends. A killed run leaves a chain CRAWLSTONE_OFFLINE_<pid>.
-# For the gate: flock -o /tmp/crawlstone-suite.lock tools/qa/offline-suite.sh
+# For the gate: flock -o /tmp/crawlstone-suite.lock scripts/qa/offline-suite.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 

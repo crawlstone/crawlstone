@@ -1,6 +1,6 @@
 // A click anywhere on a row that lights up opens it, on the job list, a job's pages, the request log and the proxies, and the first
 // filter of the request log leaves its table where it was. Against a running app with the demo data, under a minute.
-//   NODE_PATH=$(npm root -g) CHROME_PATH=... node tools/qa/rows.js [appPort]
+//   NODE_PATH=$(npm root -g) CHROME_PATH=... node scripts/qa/rows.js [appPort]
 const { chromium } = require("playwright");
 
 const base = `http://127.0.0.1:${process.argv[2] || 5120}`;
