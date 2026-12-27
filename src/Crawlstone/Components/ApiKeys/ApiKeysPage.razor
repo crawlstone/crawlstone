@@ -51,7 +51,7 @@
                     <tr>
                         <th scope="col" class="key-name">Name</th>
                         <th scope="col">Key</th>
-                        <th scope="col">Created</th>
+                        <th scope="col" class="key-created">Created</th>
                         <th scope="col">Last used</th>
                         <th scope="col">Limit per minute</th>
                         <th scope="col">State</th>
@@ -65,7 +65,7 @@
                         <tr @key="key.Id" data-inactive="@(key.IsActiveAt(Now) ? null : "true")">
                             <th scope="row" class="key-name"><span class="key-name-text">@key.Name</span></th>
                             <td data-label="Key"><code>@KeyWords.EndingOf(key)</code></td>
-                            <td data-label="Created"><RelativeTime At="key.CreatedAt" /></td>
+                            <td data-label="Created" class="key-created"><RelativeTime At="key.CreatedAt" /></td>
                             <td data-label="Last used">
                                 @if (overview.LastUsedAt is { } used)
                                 {

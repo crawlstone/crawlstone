@@ -80,8 +80,24 @@
     text-align: end;
 }
 
-/* A card per key wherever the columns would not fit: on a phone, and beside the open sidebar */
+/* Beside the open sidebar of a small screen the table stays, closer and without what is asked for least */
 @container (max-width: 56rem) {
+    .key-table th,
+    .key-table td {
+        padding-inline: var(--space-2);
+    }
+
+    .key-table .key-created {
+        display: none;
+    }
+}
+
+/* A card per key where the columns would not fit even so, with all of them */
+@container (max-width: 44rem) {
+    .key-table td.key-created {
+        display: flex;
+    }
+
     .key-table,
     .key-table tbody,
     .key-table tr,
