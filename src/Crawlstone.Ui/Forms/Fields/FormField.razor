@@ -1,7 +1,8 @@
 <div @attributes="AdditionalAttributes"
      class="@ClassNames("form-field")"
      data-invalid="@(IsInvalid ? "true" : null)"
-     data-disabled="@(Disabled ? "true" : null)">
+     data-disabled="@(Disabled ? "true" : null)"
+     data-split="@(Split ? "true" : null)">
     <label class="form-field-label" id="@LabelId" for="@ControlId">
         @Label
         @if (Required)
@@ -13,6 +14,10 @@
         <CascadingValue Value="Context">
             @ChildContent
         </CascadingValue>
+        @if (Unit is not null)
+        {
+            <span class="form-field-unit" id="@UnitId">@Unit</span>
+        }
     </div>
     @if (Description is not null)
     {

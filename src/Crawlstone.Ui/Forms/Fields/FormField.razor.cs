@@ -38,6 +38,18 @@ public partial class FormField : IDisposable
     public bool Disabled { get; set; }
 
     /// <summary>
+    /// Puts the control beside the label and its description, for a list of settings.
+    /// </summary>
+    [Parameter]
+    public bool Split { get; set; }
+
+    /// <summary>
+    /// What the control's number counts ("ms"), shown after it and read with it.
+    /// </summary>
+    [Parameter]
+    public string? Unit { get; set; }
+
+    /// <summary>
     /// The control's id; a field makes its own by default.
     /// </summary>
     [Parameter]
@@ -64,19 +76,31 @@ public partial class FormField : IDisposable
 
     private string DescriptionId => $"{ControlId}-description";
 
+    private string UnitId => $"{ControlId}-unit";
+
     private string ErrorId => $"{ControlId}-error";
 
     private bool IsInvalid => _errors.Length > 0;
 
-    // The description first, then the error, the order a screen reader reads them in
-    private string? DescribedBy =>
-        (Description, IsInvalid) switch
+    // The unit first, then the description and the error, the order a screen reader reads them in
+    private string? DescribedBy
+    {
+        get
         {
-            (null, false) => null,
-            (null, true) => ErrorId,
-            (_, false) => DescriptionId,
-            _ => $"{DescriptionId} {ErrorId}"
-        };
+            string?[] ids =
+            [
+                Unit is null ? null : UnitId,
+                Description is null ? null : DescriptionId,
+                IsInvalid ? ErrorId : null
+            ];
+
+            var described = string.Join(' ', ids.OfType<string>());
+
+            return described.Length > 0
+                ? described
+                : null;
+        }
+    }
 
     private FieldContext Context => new(ControlId, LabelId, DescribedBy, IsInvalid, Disabled, Required);
 

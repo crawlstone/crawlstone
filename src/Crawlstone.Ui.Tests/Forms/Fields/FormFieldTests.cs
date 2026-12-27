@@ -37,6 +37,22 @@ public class FormFieldTests : FormsTestBase
     }
 
     [Fact]
+    public void Given_A_Unit_The_Control_Is_Described_By_It_First()
+    {
+        // Act
+        var cut = Render<FormField>(field => field
+            .Add(formField => formField.Label, Forms.FieldLabel)
+            .Add(formField => formField.Unit, "ms")
+            .Add(formField => formField.Description, Forms.FieldDescription)
+            .AddChildContent<Input>());
+
+        // Assert
+        var described = cut.Find("input").GetAttribute("aria-describedby");
+        cut.Find(".form-field-control .form-field-unit").TextContent.Should().Be("ms");
+        described.Should().Be($"{cut.Find(".form-field-unit").Id} {cut.Find(".form-field-description").Id}");
+    }
+
+    [Fact]
     public void Given_An_Error_It_Alerts_It_And_Marks_The_Control_Invalid()
     {
         // Act
