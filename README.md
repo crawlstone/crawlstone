@@ -19,6 +19,23 @@ beside it.
 - **Watch and configure** it in a dashboard, behind a local admin account, any OpenID Connect provider,
   or both. The local admin can turn on two-factor sign-in.
 
+<img src="docs/public/playground-dark.png" alt="The Playground with a scraped Wikipedia article" width="100%">
+
+## Why Crawlstone
+
+You can host Firecrawl yourself too. This is what its default setup has beside ours, by
+[its own guide](https://docs.firecrawl.dev/contributing/self-host) of December 2026:
+
+| | Crawlstone | Firecrawl, self-hosted |
+|---|---|---|
+| Screenshots and page actions | included | need Fire-engine, which isn't included |
+| Access to the API | a key for each app, with its own limit | open, without keys |
+| Runs beside it | Postgres, SearXNG | Postgres, Redis, RabbitMQ, Playwright |
+| License | Apache-2.0 | AGPL-3.0 |
+
+Firecrawl Cloud does more, such as agents and interactive browser sessions. The [backlog](docs/backlog.md#not-built)
+lists what Crawlstone doesn't have.
+
 ## Run it
 
 This runs it on your machine. For a server, follow [Self-hosting](docs/self-hosting.md).
@@ -39,6 +56,18 @@ curl http://localhost:5080/api/v1/scrape \
   -d '{"url": "https://example.com"}'
 ```
 
+You get the page as markdown, with its metadata and how it was fetched (shortened here):
+
+```json
+{
+  "finalUrl": "https://example.com/",
+  "statusCode": 200,
+  "markdown": "This domain is for use in documentation examples without needing permission. …",
+  "metadata": { "title": "Example Domain", "language": "en" },
+  "fetch": { "rung": "http", "cache": "miss", "durationMs": 271 }
+}
+```
+
 ## Documentation
 
 | Page | Read it when |
@@ -53,5 +82,8 @@ curl http://localhost:5080/api/v1/scrape \
 | [UI rules](docs/ui-rules.md) | you change anything people see |
 | [Backlog](docs/backlog.md) | you look for known limits, open decisions and what isn't built |
 
-Coding agents start at [CLAUDE.md](.claude/CLAUDE.md). Third-party licenses are in
-[docs/third-party-notices.md](docs/third-party-notices.md).
+Coding agents start at [CLAUDE.md](.claude/CLAUDE.md).
+
+## License
+
+[Apache-2.0](LICENSE). The [third-party notices](docs/third-party-notices.md) name the works of others in it.

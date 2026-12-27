@@ -57,7 +57,7 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
   Security/                    sign-in, policies, the routes that need no session
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
-deploy/                        the Dockerfile and what the containers mount
+deploy/                        the Dockerfile, a server's compose.yml, its install.sh and what the containers mount
 docs/                          the docs and their Rspress site; a new page needs a line in rspress.config.ts
   dashboard/                   what each page of the dashboard does; change it with the page
 scripts/qa/                    scripts that check the running app in a browser; each file's head says how
@@ -120,6 +120,7 @@ One fact lives in one place, and shorter wins. Before you add a line, ask whethe
 help already says it.
 
 - **Never commit** plans, reports, ledgers, review notes or screenshots. They go to `.context/`, which Git ignores.
+  The one exception is the README's `docs/public/playground-dark.png`, which only `scripts/qa/readme-shot.js` writes.
 - **Something surprising** about the code goes into the `CLAUDE.md` beside it: what bites, and what to do instead, in
   one or two sentences. Remove it when the code no longer bites.
 - **A decision** gets a row in `docs/architecture.md`, an open point a row in `docs/backlog.md`. Delete the row once
