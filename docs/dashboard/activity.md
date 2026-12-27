@@ -1,0 +1,43 @@
+---
+description: See how Crawlstone is doing, find out why a request failed, and look up who changed what.
+---
+
+# Activity and logs
+
+Three pages tell you what happened. **Activity** shows the last 24 hours at a glance, the **Request log** has every
+request, and the **Audit log** has every change that people made.
+
+## Activity
+
+This is the start page. One sentence sums up the day: how many requests came in, how many failed and how long they
+usually took. Below are a chart by hour, the running jobs, and the failures grouped by reason and host. Select a reason
+to see those requests in the log.
+
+A red notice at the top means that a part is down:
+
+| Notice | What it means |
+|---|---|
+| All proxies are unavailable. | Every enabled proxy is resting after failures. See [Proxies](proxies.md#states). |
+| Search is unavailable. | The last three searches found no provider that answered. See [Troubleshooting](../operations.md#troubleshooting). |
+
+## The request log
+
+Every scrape, search, map and job page is here, whether it came from the API or the Playground. You can filter by time,
+type, result, API key and host, or type how the address begins.
+
+Select a request to see what happened:
+
+- **Attempts** lists each way Crawlstone tried to get the page, first directly, then in the browser or through a proxy,
+  and why it moved on.
+- **Warnings** tell you about a result that may not be complete.
+- **Options** shows the request as JSON.
+- **Open in playground** takes the address or the search there, so you can try it with other options.
+
+Requests are kept for 30 days, see [What is kept](../configuration.md#what-is-kept).
+
+## The audit log
+
+The audit log says who changed an API key, a proxy or a setting, and who started or cancelled a job. Open **What
+changed** to see the values before and after. For a secret it only says that it changed.
+
+Sign-ins and password changes aren't in this log.

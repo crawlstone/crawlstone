@@ -4,11 +4,8 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
-- **A compose file for servers.** `.env.example` and [Operations](operations.md) describe its variables. Crawlstone
-  needs `init`, `shm_size: 1gb`, `mem_limit` of 4 GB or more, `deploy/chrome/seccomp.json`, and a `stop_grace_period` that
-  `SERVER_KILLED_AFTER_SECONDS` repeats.
-- **Provide:** the Data Protection certificate, a server and domain, for more than one person an OpenID Connect provider
-  ([Operations](operations.md)).
+- **A published image.** Until there is one, [Self-hosting](self-hosting.md) holds the compose file and builds from the
+  source.
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
   `summary`), a key for Brave or Serper (SearXNG's engines block some servers).
 - **Never tried with the real thing:** Dokploy, a bought proxy, a language model, Brave and Serper with a key, a public
@@ -37,7 +34,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - A finished page of one short sentence waits 5 s, since only its words tell it from "Loading".
 - A `defer` script that never arrives holds a page for half of its time.
 - Digest passwords of proxies don't work on plain-http pages. A plain-http proxy that passes every header on can leak
-  its own password to plain-http sites; buy SOCKS5 or https.
+  its own password to plain-http sites; buy SOCKS5.
 
 **Content**
 - Slider headlines in `li > a > figure` can be lost. PDF tables without lines stay text. Scanned PDFs aren't read.

@@ -21,6 +21,8 @@ beside it.
 
 ## Run it
 
+This runs it on your machine. For a server, follow [Self-hosting](docs/self-hosting.md).
+
 You need the .NET 11 SDK of `global.json` and Docker.
 
 ```bash
@@ -41,8 +43,11 @@ curl http://localhost:5080/api/v1/scrape \
 
 | Page | Read it when |
 |---|---|
+| [Self-hosting](docs/self-hosting.md) | you put it on your own server |
+| [Configuration](docs/configuration.md) | you look for a setting |
+| [The dashboard](docs/dashboard/index.md) | you want to know what each page is for |
 | [API](docs/api.md) | you call Crawlstone, or switch an app over from Firecrawl |
-| [Operations](docs/operations.md) | you deploy, upgrade, back up or troubleshoot it |
+| [Operations](docs/operations.md) | you upgrade, back up or troubleshoot it |
 | [Development](docs/development.md) | you build, run and test it on your machine |
 | [Architecture](docs/architecture.md) | you want to know how it works, and why it is built that way |
 | [UI rules](docs/ui-rules.md) | you change anything people see |

@@ -11,7 +11,7 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | Understand the design | `docs/architecture.md` | |
 | Run or debug it locally | `docs/development.md` | |
 | Native API or `/v2` | `docs/api.md` | |
-| Deployment, bootstrap settings | `docs/operations.md`, `.env.example` | |
+| Deployment, settings | `docs/self-hosting.md`, `docs/operations.md`, `docs/configuration.md` | |
 | Look for open work or a known limit | `docs/backlog.md` | |
 | Commit | [Commits](#commits) | `git-commit` |
 
@@ -59,6 +59,7 @@ src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
 deploy/                        the Dockerfile and what the containers mount
 docs/                          the docs and their Rspress site; a new page needs a line in rspress.config.ts
+  dashboard/                   what each page of the dashboard does; change it with the page
 scripts/qa/                    scripts that check the running app in a browser; each file's head says how
 ```
 
@@ -94,7 +95,7 @@ Convention tests check most of these, and a failure says what to do.
 - **Settings** are an options class with an `<Options>Validator` beside it, registered with
   `services.AddOptionsWithFluentValidation<T>(T.Section)`. Its messages name the whole key. A section
   is one word without "-ing" and its settings lie directly in it, or `OIDC_CLIENT_ID` doesn't find `Oidc:ClientId`.
-  Two classes may share a section. Add a line to `.env.example`.
+  Two classes may share a section. Add a line to `.env.example` and a row to `docs/configuration.md`.
 - **Validation** is FluentValidation. A rule that several validators share is an extension method, as `KeyName()` in
   `ApiKeyRules`. A form's model lies in `<Slice>/Forms/` with its validator under it, which the dashboard finds by
   itself; `Form Model` and `FormField For` do the rest. The Engine checks again and `Form.Show` shows its refusal.

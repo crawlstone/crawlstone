@@ -1,4 +1,11 @@
+---
+description: Run Crawlstone on your machine, test your change and keep what is pinned up to date.
+---
+
 # Development
+
+Two commands bring up everything Crawlstone needs on your machine. You are signed in as a made-up administrator, so
+there is no account, certificate or domain to set up.
 
 ## Run it
 
@@ -10,23 +17,29 @@ export CHROME_PATH=/path/to/chrome     # without it only plain HTTP fetching wor
 dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:5080
 ```
 
-Or start the project `Crawlstone` in your IDE, with `CHROME_PATH` in its environment. You are signed in as a made-up
-administrator. `/dev/ui` shows every component.
+Open <http://localhost:5080>. In an IDE such as Rider, set `CHROME_PATH` in the environment of the project `Crawlstone`
+and start it from there instead of the last command.
 
 - `--seed-demo=true` adds demo data once. Keep `--urls` behind it: as the last argument it ends the app with code 1.
+- `/dev/ui` shows every component of the design system.
 - `dotnet run` reads environment variables, not `.env`. Only docker compose reads `.env`.
-- `DEVELOPMENT_SIGN_IN=false` switches the made-up administrator off, for the setup and the real sign-in.
+- `DEVELOPMENT_SIGN_IN=false` switches the made-up administrator off, so you can work on the setup and the real sign-in.
 - `scripts/qa/serve.sh <port> <database>` runs a second Crawlstone on its own database.
-- `docker compose down` stops the services and keeps the data. `docker compose down -v --rmi all` removes the data and
-  the images too.
 - `docker build -f deploy/Dockerfile -t crawlstone .` builds the production image.
-- `npm ci && npm run dev` in `docs/` shows this documentation as a site, with Node 22.12 or newer.
 
 | Port | What |
 |---|---|
 | 5080 | `dotnet run` |
 | 5432 | Postgres; database, user and password are `crawlstone` |
 | 8888 | SearXNG |
+
+If a port is taken, set `POSTGRES_PORT` or `SEARXNG_PORT` for docker compose, and give Crawlstone the new port in
+`DATABASE_CONNECTION_STRING` or `SEARXNG_BASE_URL`.
+
+## Clean up
+
+`docker compose down` stops the services and keeps the data. When you are done with Crawlstone,
+`docker compose down -v --rmi all` removes the data and the images too.
 
 ## Test it
 
@@ -40,6 +53,11 @@ sites. `scripts/qa/offline-suite.sh` runs the suite with the internet cut off.
 - **Markdown quality** is held by `Testing/Corpus/<case>/` in the Engine's tests: `input.html` and `expected.md`. A
   difference writes `actual.md` beside them.
 - **A flaky test is a defect.** Find its cause; never wait longer.
+
+## Work on these docs
+
+`npm ci && npm run dev` in `docs/` shows this site, with Node 22.12 or newer. `npm run build` fails on a dead link. A
+new page needs a line in `rspress.config.ts`.
 
 ## Update what is pinned
 

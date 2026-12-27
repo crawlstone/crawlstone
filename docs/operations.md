@@ -1,164 +1,82 @@
+---
+description: Upgrade, back up and restore a running Crawlstone, size its memory, and fix what goes wrong.
+---
+
 # Operations
 
-**There is no compose file for a server yet** (`docs/backlog.md`). `compose.yml` holds the development services
-alone. The steps below need one with the three services of this table.
+This page is for a Crawlstone that already runs as [Self-hosting](self-hosting.md) describes. Run the commands in the
+folder with your `server.yml` and `.env`.
 
-How to run Crawlstone on a server with Dokploy, behind its Traefik. `.env.example` explains every setting.
+Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
+it, ask `/health/ready` and look at the status code.
 
-| Service | What | Keeps |
-|---|---|---|
-| `crawlstone` | API, dashboard, Chrome | nothing |
-| `postgres` | keys, settings, jobs, logs, files | the volume `postgres-data` |
-| `searxng` | the default search provider | nothing |
+## Upgrades
 
-You need a linux/amd64 server with 8 GB of memory and a domain that points to it. Run one `crawlstone` only: limits count per instance.
-
-## First deployment
-
-### 1. The sign-in
-
-Without a provider the first visitor creates the one local admin, so open the dashboard right after the first start. Go
-on with step 2 then. For more people, or a sign-in you already have, add an OpenID Connect provider: now in the
-environment, or later in the dashboard under Settings. A Crawlstone that starts with a provider has no local admin until
-you make one with [`reset-admin`](#locked-out).
-
-Any OpenID Connect provider will do that has a discovery document and puts a person's groups into the id token as a
-claim of its own. Register a confidential client with these addresses:
-
-- Redirect URI: `https://<domain>/signin-oidc`
-- Redirect URI after a sign-out: `https://<domain>/signout-callback-oidc`
-
-The `issuer` in the provider's discovery document, copied exactly, is the authority of step 3.
-
-If the provider sends the groups only for a scope of their own, add it to `OIDC_SCOPE`. If the claim isn't
-called `groups`, set `OIDC_GROUPS_CLAIM`. If the group isn't sent as `crawlstone-admins`, set `OIDC_REQUIRED_GROUP` to
-exactly what the token holds, such as an id or a path.
-
-With Authentik, for example:
-
-1. Create the group `crawlstone-admins` and add people **directly**. Authentik doesn't report groups of groups.
-2. Create an application with the slug `crawlstone` and an OAuth2/OpenID provider, client type Confidential:
-   - Redirect URI, type Authorization: `https://<domain>/signin-oidc`
-   - Redirect URI, type Post Logout: `https://<domain>/signout-callback-oidc`
-   - Invalidation flow: `default-invalidation-flow`. With the other default, whoever signs out is signed in again at
-     the next click.
-3. Copy the client ID and secret. This prints the issuer:
+1. [Back up](#backup-and-restore) the database. It is the only way back.
+2. Get the new version and start it:
 
 ```bash
-curl -s https://<authentik>/application/o/crawlstone/.well-known/openid-configuration | head -c 100
+git pull
+docker compose up -d --build --wait
 ```
 
-### 2. The certificate
+Crawlstone updates its tables while it starts, and builds new indexes before it answers. That takes about 40 seconds for
+3 million entries in the request log. Don't stop it meanwhile.
 
-It encrypts the keys that protect sessions and stored secrets.
+### Build indexes ahead
+
+With a large database you can build the new indexes while the old version still runs, and skip that wait:
 
 ```bash
-openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
-openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout pass:<password>
-base64 -w0 crawlstone.p12
-shred -u key.pem cert.pem
+git pull
+docker compose build crawlstone
+docker compose run --rm --no-deps -T --entrypoint sh crawlstone -c \
+  'dotnet Crawlstone.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql
+grep '^CREATE INDEX' patch.sql | sed 's/^CREATE INDEX/CREATE INDEX CONCURRENTLY/' > indexes.sql
+docker compose exec -T postgres psql -U crawlstone -d crawlstone < indexes.sql
+docker compose exec -T postgres psql -U crawlstone -d crawlstone -c \
+  "select indexrelid::regclass from pg_index where not indisvalid"
 ```
 
-Keep `crawlstone.p12` and its password safe, and apart from the database backups. Without them every secret entered in
-the dashboard is lost.
+"No such file" means nothing has to change. The last command must list nothing: drop an index it names and build it
+again. An index on a new table or column can't be built ahead.
 
-### 3. Dokploy
+## Backup and restore
 
-Create a service of type **Docker Compose** (not Stack) with your compose file, and switch on **Isolated
-Deployments**. Without it, Crawlstone could reach another project's `postgres`. Then enter the environment:
+Back up the database every day. Keep the certificate and its password too, but somewhere else.
 
 ```bash
-POSTGRES_PASSWORD=<openssl rand -hex 32>
-SEARXNG_SECRET=<openssl rand -hex 32>
-ENCRYPTION_CERTIFICATE=<the base64 text>
-ENCRYPTION_CERTIFICATE_PASSWORD=<password>
-SERVER_PUBLIC_URL=https://<domain>
+docker compose exec -T postgres pg_dump -U crawlstone -Fc crawlstone > crawlstone.dump
+docker compose exec -T postgres pg_restore -l < crawlstone.dump | grep -c 'TABLE DATA'    # above 30
 ```
 
-- With a provider add `OIDC_AUTHORITY=<issuer>`, `OIDC_CLIENT_ID=<client id>` and
-  `OIDC_CLIENT_SECRET=<client secret>`.
-- Use passwords of digits and letters. Compose changes values with `$`, spaces or `#`; put such a client secret in
-  single quotes.
-- The Postgres password counts when the volume is first created. To change it later, change it in Postgres as well.
-- Behind a NAT, set `FETCH_REFUSED_ADDRESSES_0=<public address>`. Otherwise whoever has a key can fetch
-  pages from services that trust that address.
-
-Under Domains add your domain: service `crawlstone`, port `8080`, https. Deploy. If a port is taken, set
-`CRAWLSTONE_PORT`, `POSTGRES_PORT` or `SEARXNG_PORT`.
-
-### 4. Traefik's network
-
-Crawlstone must know whom to believe that a request came over https. Until then sign-in fails.
+To restore, stop Crawlstone, replace the database and start again. Try it once before you depend on it.
 
 ```bash
-docker inspect <crawlstone container> -f '{{range $name, $n := .NetworkSettings.Networks}}{{$name}} {{end}}'
-docker network inspect <the one Traefik is in too> -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}'
+docker compose stop crawlstone
+docker compose exec -T postgres sh -c \
+  'dropdb -U crawlstone --force crawlstone && createdb -U crawlstone crawlstone && pg_restore -U crawlstone -d crawlstone --exit-on-error' < crawlstone.dump
+docker compose up -d --wait
 ```
 
-Set `SERVER_TRUSTED_NETWORKS_0=<that range>` and deploy again.
+## Stop and restart
 
-### 5. Check it
+When you stop Crawlstone, running work gets 30 seconds to finish. Jobs go on after the next start. During an upgrade,
+callers see errors for a few seconds. [`SERVER_SHUTDOWN_GRACE_PERIOD`](configuration.md#server) changes the 30 seconds.
 
-```bash
-curl https://<domain>/health/ready                                                            # Healthy
-curl -s -o /dev/null -w '%{redirect_url}\n' https://<domain>/sign-in/provider | grep -o 'redirect_uri=[^&]*'   # with a provider: https%3A, not http%3A
-```
+## Memory
 
-Open `https://<domain>` and create the admin, who can turn on two-factor sign-in under **Account**, or sign in through the
-provider. Then open **API keys** and issue a key. Try one of each:
+`CRAWLSTONE_MEMORY` (default and minimum `4g`) covers Crawlstone, Chrome and document reading together.
 
-```bash
-key=crawlstone_…
-api() { curl -sS "https://<domain>/api/v1/$1" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d "$2"; }
-api scrape '{"url":"https://example.com"}'
-api scrape '{"url":"https://example.com","formats":["markdown",{"type":"screenshot"}]}'
-api search '{"query":"postgres documentation","limit":3}'
-```
+| Part | Takes |
+|---|---|
+| Crawlstone | up to 1 GB under load, 1.5 GB for a moment on a very large page |
+| Chrome | 0.35 GB for the first page, 0.1 to 0.3 GB for each further one, more with many frames |
+| A PDF or Word file | up to 1 GB, usually under 0.3 GB |
 
-Ask `/health/ready` again. If it still says `Healthy`, set `BROWSER_SANDBOX=on`, so that no server update
-can quietly take the sandbox away. `Degraded` means Chrome runs [without it](#chromes-sandbox).
-
-### 6. Finish
-
-- **Back up** the database every day, see [Backup and restore](#backup-and-restore).
-- **Monitor** `/health/ready` by its status code. For traces, metrics and logs set `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- **Proxies and the language model:** enter them in the dashboard and use the Test button beside them.
-- **Search keys** go into the environment, see `.env.example`.
-
-### Without Dokploy
-
-Copy `.env.example` to `.env`, fill it in and start your compose file. Your proxy then forwards https to
-`127.0.0.1:8080` with `X-Forwarded-For`, `X-Forwarded-Proto` and WebSockets. In step 4 name the gateway's network.
-
-## Settings
-
-Settings are in the environment, and a change needs a deployment. The dashboard edits the sign-in and the language
-model and rotates the webhook secret. What it stores holds at once and wins over the environment.
-
-### Locked out
-
-- **No password, or no code and no recovery code:** this prints a new password for the local admin, makes one where there
-  is none, and turns their two-factor sign-in off. Restart Crawlstone afterwards if somebody else got in: it
-  closes the tabs they have open.
-
-  ```bash
-  docker exec <crawlstone container> dotnet Crawlstone.dll reset-admin
-  ```
-
-- **A provider stored with wrong values:** sign in as the local admin and correct it. Or set
-  `OIDC_IGNORE_STORED=true` and deploy, so that the one from the environment counts, correct it, then remove
-  the variable and deploy again.
-
-A wrong or missing setting stops the start, and the log names it. `Server:PublicUrl` in the log is `SERVER_PUBLIC_URL`
-in the environment. .NET's own form `Server__PublicUrl` works too and wins over the short one.
-
-## Network
-
-- Crawlstone needs http and https to the whole internet. It refuses pages at private addresses;
-  `FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host.
-- If a forward proxy is the only way out, set `FETCH_SYSTEM_PROXY`. `NO_PROXY` is ignored. Close that
-  proxy to your own network, since it resolves the names.
-- Connect to Postgres directly, not through a pooler in transaction mode.
+Raise the memory before `BROWSER_MAX_PAGES`: about 0.5 GB per heavy page. When memory runs out, the
+kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on
+after the restart. `docker inspect crawlstone-crawlstone-1 -f '{{.State.OOMKilled}}'` tells.
 
 ## Chrome's sandbox
 
@@ -173,67 +91,37 @@ container's `security_opt`. `BROWSER_SANDBOX` decides what happens without it:
 
 When the server refuses it, check in this order:
 
-1. `docker inspect <crawlstone container> -f '{{.HostConfig.SecurityOpt}}'` shows `seccomp=`.
+1. `docker inspect crawlstone-crawlstone-1 -f '{{.HostConfig.SecurityOpt}}'` shows `seccomp=`.
 2. `sysctl user.max_user_namespaces` isn't 0.
 3. `sysctl kernel.apparmor_restrict_unprivileged_userns` is 1, as on Ubuntu from 23.10. Setting it to 0 opens user
    namespaces to every program on the server. An AppArmor profile for this container with the rule `userns,` is
    narrower.
 
-## Memory
+## Network
 
-`CRAWLSTONE_MEMORY` (default and minimum `4g`) covers Crawlstone, Chrome and document reading together.
-
-| Part | Takes |
-|---|---|
-| Crawlstone | up to 1 GB under load, 1.5 GB for a moment on a very large page |
-| Chrome | 0.35 GB for the first page, 0.1 to 0.3 GB for each further one, more with many frames |
-| A PDF or Word file | up to 1 GB, usually under 0.3 GB |
-
-Raise the memory before **Pages at once** (`BROWSER_MAX_PAGES`): about 0.5 GB per heavy page. When memory runs out, the
-kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on
-after the restart. `docker inspect <crawlstone container> -f '{{.State.OOMKilled}}'` tells.
-
-## Stop and restart
-
-A stop gives running work 30 seconds (`SERVER_SHUTDOWN_GRACE_PERIOD`), and Docker kills after 45
-(`CRAWLSTONE_STOP_SECONDS`). Keep the second at least 15 seconds above the first, or Crawlstone doesn't start. Jobs go
-on after the start. Callers see errors for the few seconds of a deployment.
-
-## Upgrades
-
-1. Back up the database. It is the only way back.
-2. Deploy. Crawlstone updates its tables while it starts.
-
-New indexes are built before it answers: about 40 seconds for 3 million request log entries. Don't stop it meanwhile.
-
-### Build indexes ahead
-
-To avoid that wait, build them while the old version still runs. In a checkout of the new version on the server:
-
-```bash
-docker build -f deploy/Dockerfile -t crawlstone-next .
-(umask 077; docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' <crawlstone container> > crawlstone.env)
-docker run --rm --env-file crawlstone.env --network container:<crawlstone container> --entrypoint sh crawlstone-next -c \
-  'dotnet Crawlstone.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql
-rm crawlstone.env    # it holds the secrets
-grep '^CREATE INDEX' patch.sql | sed 's/^CREATE INDEX/CREATE INDEX CONCURRENTLY/' > indexes.sql
-docker exec -i <postgres container> psql -U crawlstone -d crawlstone < indexes.sql
-docker exec <postgres container> psql -U crawlstone -d crawlstone -c \
-  "select indexrelid::regclass from pg_index where not indisvalid"
-```
-
-"No such file" means nothing has to change. The last command must list nothing: drop an index it names and build it
-again. An index on a new table or column can't be built ahead.
+Crawlstone needs http and https to the whole internet. It refuses pages at private addresses, and
+`FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host. Behind a NAT, also set `FETCH_REFUSED_ADDRESSES_0` to the server's
+public address. The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
 
 ## New certificate
 
 You only need one if somebody else got hold of the old. Its end date doesn't matter.
 
-1. Back up the database, and make a certificate as in [step 2](#2-the-certificate), in an empty folder.
-2. Move today's values to `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12` and `…_0_PASSWORD`, enter the
-   new ones as `ENCRYPTION_CERTIFICATE` and `ENCRYPTION_CERTIFICATE_PASSWORD`, and deploy. The log says `The current certificate has taken over the keys of the one
-   it replaced`. Nobody is signed out and no secret is lost.
-3. Remove `PreviousCertificates` and deploy. Keep the old certificate as long as you keep backups from before.
+1. Back up the database, and make a certificate in an empty folder. The last command prints its base64 text.
+
+   ```bash
+   openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
+   openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout pass:<password>
+   shred -u key.pem cert.pem
+   base64 -w0 crawlstone.p12
+   ```
+
+2. In `.env`, move today's values to `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12` and
+   `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PASSWORD`. Enter the new ones as `ENCRYPTION_CERTIFICATE` and
+   `ENCRYPTION_CERTIFICATE_PASSWORD`, and run `docker compose up -d`. The log says `The current certificate has
+   taken over the keys of the one it replaced`. Nobody is signed out and no secret is lost.
+3. Remove the two variables for the previous certificate and run `docker compose up -d` again. Keep the old
+   certificate as long as you keep backups from before.
 
 If you skip step 2, Crawlstone doesn't start and names the certificate it misses by its SHA-1 number. This prints the
 number of a file:
@@ -242,54 +130,22 @@ number of a file:
 openssl pkcs12 -in crawlstone.p12 -nokeys -passin pass:<password> | openssl x509 -noout -fingerprint -sha1
 ```
 
-**If the old certificate is gone for good,** set `ENCRYPTION_LOST_CERTIFICATES_0` to that number
-without colons, and leave it set. Everybody signs in again, the local admin with a recovery code if two-factor sign-in
-is on. Lost are the search, model and proxy credentials, running jobs with a webhook or their own headers, and the
-webhook signing secret. No webhook is sent until you set a new one.
-
-## Backup and restore
-
-Back up the database and, apart from it, the certificate with its password.
-
-```bash
-docker exec <postgres container> pg_dump -U crawlstone -Fc crawlstone > crawlstone.dump
-docker exec -i <postgres container> pg_restore -l < crawlstone.dump | grep -c 'TABLE DATA'    # above 30
-```
-
-Restore while `crawlstone` is stopped, and try it once before you depend on it:
-
-```bash
-docker stop -t 45 <crawlstone container>
-docker exec -i <postgres container> sh -c \
-  'dropdb -U crawlstone --force crawlstone && createdb -U crawlstone crawlstone && pg_restore -U crawlstone -d crawlstone --exit-on-error' < crawlstone.dump
-docker start <crawlstone container>
-```
-
-Dokploy's volume backups work too, if they stop the container meanwhile.
-
-## What is kept
-
-| What | Until | Setting |
-|---|---|---|
-| Request log | 30 days | `RETENTION_REQUEST_LOG_DAYS` |
-| Screenshots and PDFs of scrapes; their links need no key | 24 hours | `RETENTION_FILE_HOURS` |
-| Pages and files of a job | 24 hours after its end | `JOBS_RETENTION_HOURS` |
-| Cached pages | 7 days | `CACHE_RETENTION_DAYS` |
-| Audit log | forever | `RETENTION_AUDIT_DAYS` |
-| Jobs, without their pages | forever | |
+**If the old certificate is gone for good,** set `ENCRYPTION_LOST_CERTIFICATES_0` to that number without colons, and
+leave it set. Everybody signs in again, the local admin with a recovery code if two-factor sign-in is on. Lost are the
+credentials of the model, the proxies and a provider saved in the dashboard, running jobs with a webhook or their own
+headers, and the webhook signing secret. No webhook is sent until you set a new one.
 
 ## Troubleshooting
 
+`docker compose logs crawlstone` shows the log.
+
 | You see | Do |
 |---|---|
-| The container restarts again and again | `docker logs <crawlstone container> 2>&1 \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`: mostly a setting |
+| The container restarts again and again | `docker compose logs crawlstone \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`. It is mostly a setting |
 | A blank page after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
-| Sign-in fails, or the provider shows a redirect URI with `http://` | [step 4](#4-traefiks-network) |
-| "No access" after signing in | add the person to the required group, then sign in again. If they are in it, check the groups claim ([step 1](#1-the-sign-in)) |
-| "Sign-in failed" | the log says why. `invalid_client` is the secret; an issuer error is the authority |
 | "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
-| Nobody can sign in, or the password is gone | [Locked out](#locked-out) |
+| Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
 | A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container |
-| "The browser did not start" | the log has Chrome's reason; with `Sandbox=on` see [Chrome's sandbox](#chromes-sandbox) |
+| "The browser did not start" | the log has Chrome's reason; with `BROWSER_SANDBOX=on` see [Chrome's sandbox](#chromes-sandbox) |
 | Callers get 429 | the key's own limit, or `LIMITS_REQUESTS_PER_MINUTE` |

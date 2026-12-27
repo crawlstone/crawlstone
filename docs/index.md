@@ -14,8 +14,8 @@ hero:
   actions:
     - theme: brand
       text: Run it on a server
-      link: /operations
+      link: /self-hosting
     - theme: alt
-      text: Call the API
-      link: /api
+      text: See the dashboard
+      link: /dashboard/
 ---

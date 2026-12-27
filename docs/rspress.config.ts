@@ -17,10 +17,25 @@ export default defineConfig({
     sidebar: {
       "/": [
         {
+          text: "Run it",
+          items: [
+            { text: "Self-hosting", link: "/self-hosting" },
+            { text: "Configuration", link: "/configuration" },
+            { text: "Operations", link: "/operations" },
+          ],
+        },
+        {
           text: "Use it",
           items: [
+            { text: "The dashboard", link: "/dashboard/" },
+            { text: "Playground", link: "/dashboard/playground" },
+            { text: "Jobs", link: "/dashboard/jobs" },
+            { text: "Activity and logs", link: "/dashboard/activity" },
+            { text: "API keys", link: "/dashboard/api-keys" },
+            { text: "Proxies", link: "/dashboard/proxies" },
+            { text: "Settings", link: "/dashboard/settings" },
+            { text: "Sign-in", link: "/dashboard/sign-in" },
             { text: "API", link: "/api" },
-            { text: "Operations", link: "/operations" },
           ],
         },
         {

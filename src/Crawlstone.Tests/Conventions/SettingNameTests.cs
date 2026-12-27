@@ -31,6 +31,21 @@ public class SettingNameTests
     }
 
     [Fact]
+    public void Every_Variable_Of_The_Example_Is_On_The_Configuration_Page()
+    {
+        // Arrange
+        var page = File.ReadAllText(Path.Combine(Repository.Directory, "docs", "configuration.md"));
+
+        // Act
+        var violations = SettingKeys.Documented.Keys
+            .Where(variable => !page.Contains($"`{variable}`", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        violations.Should().BeEmpty(Listings.Of(violations));
+    }
+
+    [Fact]
     public void Every_Variable_Of_The_Example_Has_Its_Short_Name()
     {
         // Act
