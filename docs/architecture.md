@@ -56,6 +56,7 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 
 | Decision | Because |
 |---|---|
+| Apache-2.0 | Everybody may use it, and there is nothing to protect that a stricter license would. |
 | One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. |
 | Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
 | `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
