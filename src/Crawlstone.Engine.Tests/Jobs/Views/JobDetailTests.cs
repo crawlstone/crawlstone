@@ -40,6 +40,23 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Job_Of_An_Api_Key_It_Names_The_Key()
+    {
+        // Arrange
+        var key = await IssueKeyAsync($"Reader {Guid.CreateVersion7(Fixture.Clock.GetUtcNow())}");
+        var batch = Batch(NewSite().Urls(1));
+        var started = await Starter.StartBatchAsync(batch, CallerOf(key), key: null, Ct);
+        await WaitForEndAsync(started.Id);
+
+        // Act
+        var job = await Detail.ReadAsync(started.Id, Ct);
+
+        // Assert
+        job!.KeyId.Should().Be(key.Id);
+        job.StartedWithKey.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_A_Batch_That_Ended_Its_Counts_And_Times_Are_Read()
     {
         // Arrange

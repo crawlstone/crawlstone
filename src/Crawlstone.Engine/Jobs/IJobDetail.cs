@@ -8,6 +8,8 @@ namespace Crawlstone.Engine.Jobs;
 /// <summary>
 /// What the page of one job reads and does.
 /// A member of the dashboard sees every job.
+/// A host that shows jobs to several parties checks <see cref="JobDetails.KeyId"/> first, since the other methods
+/// don't ask whose the job is.
 /// </summary>
 public interface IJobDetail
 {

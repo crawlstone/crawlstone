@@ -44,9 +44,14 @@ public sealed record JobDetails
     public string? StartedBy { get; init; }
 
     /// <summary>
+    /// The API key that started the job, <c>null</c> when none did.
+    /// </summary>
+    public Guid? KeyId { get; init; }
+
+    /// <summary>
     /// Whether an API key started the job.
     /// </summary>
-    public bool StartedWithKey { get; init; }
+    public bool StartedWithKey => KeyId is not null;
 
     /// <summary>
     /// When the job was started.

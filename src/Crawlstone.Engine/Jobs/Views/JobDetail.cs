@@ -65,7 +65,7 @@ public sealed class JobDetail(
             Host = job.Host,
             Request = job.Request,
             StartedBy = job.StartedBy,
-            StartedWithKey = job.KeyId is not null,
+            KeyId = job.KeyId,
             StartedAt = job.StartedAt,
             FinishedAt = job.FinishedAt,
             ExpiresAt = job.ExpiresAt,
