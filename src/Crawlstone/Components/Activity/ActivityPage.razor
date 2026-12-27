@@ -5,7 +5,7 @@
 @using Crawlstone.Engine.Common.LiveData
 @implements IDisposable
 
-<PageHeader Title="Activity" />
+<PageHeader Title="Activity" Description="What Crawlstone does right now and did in the last 24 hours." />
 
 @if (_failed)
 {
@@ -32,52 +32,102 @@ else
             </p>
         }
 
-        @if (_summary.Total == 0)
-        {
-            <EmptyState Icon="IconName.Activity" Text="No requests in the last 24 hours.">
-                <Action><a href="/playground">Try the playground</a></Action>
-            </EmptyState>
-        }
-        else
-        {
-            <p class="activity-sentence">@Sentence</p>
-            <RequestsChart Hours="_summary.Hours" />
-        }
-
-        @if (_jobs.Count > 0)
-        {
-            <section aria-labelledby="activity-jobs">
-                <h2 id="activity-jobs">Running jobs</h2>
-                <ul class="activity-list">
-                    @foreach (var job in _jobs)
+        <div class="activity-columns">
+            <div class="activity-column">
+                <Panel Title="Last 24 hours">
+                    @if (_summary.Total == 0)
                     {
-                        <li @key="job.Id">
-                            <a href="@($"/jobs/{job.Id}")">@(job.Host ?? job.Kind.Label)</a>
-                            <Progress Label="@(job.Host ?? job.Kind.Label)" Value="job.Done"
-                                      Max="Math.Max(job.Total, 1)" ValueText="@ProgressOf(job)" />
-                            <span class="text-secondary">@ProgressOf(job)</span>
-                        </li>
+                        <EmptyState Icon="IconName.Activity" Text="No requests in the last 24 hours.">
+                            <Action><a href="/playground">Try the playground</a></Action>
+                        </EmptyState>
                     }
-                </ul>
-            </section>
-        }
-
-        @if (_summary.Failures.Count > 0)
-        {
-            <section aria-labelledby="activity-failures">
-                <h2 id="activity-failures">Failures in the last 24 hours</h2>
-                <ul class="activity-list">
-                    @foreach (var group in _summary.Failures)
+                    else
                     {
-                        <li>
-                            <a href="@LinkOf(group)">@RequestWords.ReasonOf(group.ErrorCode)</a>
-                            <span>@(group.Host ?? "No host")</span>
-                            <span class="text-secondary">@TimesOf(group.Count)</span>
-                        </li>
+                        <p class="activity-sentence">@Sentence</p>
+                        <RequestsChart Hours="_summary.Hours" />
                     }
-                </ul>
-            </section>
-        }
+                </Panel>
+                @if (_latest.Count > 0)
+                {
+                    <Panel Title="Latest requests" Flush="true">
+                        <Actions><a class="activity-more" href="/request-log">Open the request log</a></Actions>
+                        <ChildContent>
+                            <ul class="activity-list activity-latest">
+                                @foreach (var record in _latest)
+                                {
+                                    <li @key="record.Id">
+                                        <KindTag Kind="record.Kind" />
+                                        <span class="truncate" title="@record.Target">@(record.Target ?? "No address")</span>
+                                        <StatusDot Tone="RequestDetails.ToneOf(record.Outcome)">@record.Outcome.Label</StatusDot>
+                                        <span class="activity-aside"><RelativeTime At="record.At" /></span>
+                                    </li>
+                                }
+                            </ul>
+                        </ChildContent>
+                    </Panel>
+                }
+            </div>
+            <div class="activity-column">
+                <Panel Title="Start something" Flush="true">
+                    <ul class="activity-list activity-starts">
+                        @foreach (var start in Starts)
+                        {
+                            <li>
+                                <a href="@start.Href">
+                                    <span class="activity-start-icon" data-hue="@start.Kind.Hue.DataValue">
+                                        <Icon Name="start.Kind.Icon" />
+                                    </span>
+                                    <span>
+                                        @start.Title
+                                        <span class="activity-start-words">@start.Words</span>
+                                    </span>
+                                    <Icon Name="IconName.ChevronRight" />
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </Panel>
+                <Panel Title="Running jobs" Flush="true">
+                    @if (_jobs.Count == 0)
+                    {
+                        <p class="activity-quiet">No job is running. <a href="/jobs">Open all jobs</a></p>
+                    }
+                    else
+                    {
+                        <ul class="activity-list activity-jobs">
+                            @foreach (var job in _jobs)
+                            {
+                                <li @key="job.Id">
+                                    <a href="@($"/jobs/{job.Id}")">@(job.Host ?? job.Kind.Label)</a>
+                                    <span class="activity-aside">@ProgressOf(job)</span>
+                                    <Progress Label="@(job.Host ?? job.Kind.Label)" Value="job.Done"
+                                              Max="Math.Max(job.Total, 1)" ValueText="@ProgressOf(job)" />
+                                </li>
+                            }
+                        </ul>
+                    }
+                </Panel>
+                <Panel Title="Failures in the last 24 hours" Flush="true">
+                    @if (_summary.Failures.Count == 0)
+                    {
+                        <p class="activity-quiet"><StatusDot Tone="Tone.Success">Nothing failed.</StatusDot></p>
+                    }
+                    else
+                    {
+                        <ul class="activity-list activity-failures">
+                            @foreach (var group in _summary.Failures)
+                            {
+                                <li>
+                                    <a href="@LinkOf(group)">@RequestWords.ReasonOf(group.ErrorCode)</a>
+                                    <span class="activity-aside">@TimesOf(group.Count)</span>
+                                    <span class="activity-host">@(group.Host ?? "No host")</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </Panel>
+            </div>
+        </div>
     </div>
 }
 
@@ -86,6 +136,15 @@ else
     private static readonly TimeSpan SummaryInterval = TimeSpan.FromSeconds(15);
 
     private static readonly TimeSpan JobsInterval = TimeSpan.FromMilliseconds(500);
+
+    private const int LatestCount = 8;
+
+    private static readonly IReadOnlyList<(RequestKind Kind, string Title, string Words, string Href)> Starts =
+    [
+        (RequestKind.Scrape, "Scrape a page", "One address as markdown, HTML or JSON", "/playground"),
+        (RequestKind.Search, "Search the web", "Hits, with their pages if you like", "/playground?tab=search"),
+        (RequestKind.Crawl, "Crawl a site", "Follow its links as a job", "/playground?tab=crawl")
+    ];
 
     private readonly CancellationTokenSource _left = new();
 
@@ -97,10 +156,15 @@ else
 
     private IReadOnlyList<ActivityNotice> _notices = [];
 
+    private IReadOnlyList<RequestRecord> _latest = [];
+
     private bool _failed;
 
     [Inject]
     private IActivityReader Reader { get; set; } = null!;
+
+    [Inject]
+    private IRequestLogReader Log { get; set; } = null!;
 
     [Inject]
     private ILiveFeed Feed { get; set; } = null!;
@@ -166,7 +230,9 @@ else
     private async Task ReadSummaryAsync(CancellationToken cancellationToken)
     {
         var summary = await Reader.GetSummaryAsync(cancellationToken);
+        var latest = await Log.ListAsync(new RequestFilter(), cursor: null, LatestCount, cancellationToken);
         _notices = await Reader.ListNoticesAsync(cancellationToken);
+        _latest = latest.Records;
         _summary = summary;
         _failed = false;
     }

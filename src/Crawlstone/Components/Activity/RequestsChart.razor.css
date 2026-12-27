@@ -25,7 +25,13 @@
     border-block-end: var(--border-width) solid var(--border);
 }
 
+/* Each bar is a stack of cells, as the progress bars are a row of them */
 .chart-bar {
+    mask: repeating-linear-gradient(
+        to top,
+        var(--foreground) 0 var(--cell),
+        transparent var(--cell) calc(var(--cell) + var(--cell-gap))
+    );
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -84,11 +90,13 @@
 }
 
 .chart-table {
+    margin-block-start: var(--space-3);
     font-size: var(--text-sm);
 }
 
 .chart-table summary {
     width: max-content;
+    color: var(--muted-foreground);
     cursor: pointer;
 }
 

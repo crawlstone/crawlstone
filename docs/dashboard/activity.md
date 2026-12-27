@@ -10,8 +10,9 @@ request, and the **Audit log** has every change that people made.
 ## Activity
 
 This is the start page. One sentence sums up the day: how many requests came in, how many failed and how long they
-usually took. Below are a chart by hour, the running jobs, and the failures grouped by reason and host. Select a reason
-to see those requests in the log.
+usually took. Below are a chart by hour and the latest requests. Beside them you can start a scrape, a search or a
+crawl, follow the running jobs, and see the failures grouped by reason and host. Select a reason to see those requests
+in the log.
 
 A red notice at the top means that a part is down:
 

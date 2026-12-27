@@ -4,14 +4,30 @@
     gap: var(--space-6);
 }
 
-.activity h2 {
-    margin: 0 0 var(--space-3);
-    font-size: var(--text-md);
+/* What happened leads; what can be done about it stands beside it, and under it where both don't fit */
+.activity-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    gap: var(--space-6);
+    align-items: start;
+}
+
+.activity-column {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+@media (max-width: 72rem) {
+    .activity-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .activity-sentence {
-    margin: 0;
+    margin: 0 0 var(--space-4);
     font-size: var(--text-lg);
+    line-height: var(--leading-lg);
 }
 
 .activity-notice {
@@ -20,26 +36,136 @@
     gap: var(--space-3);
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border: var(--border-width) solid var(--border);
+    border: var(--border-width) solid color-mix(in oklab, var(--destructive) 40%, var(--border));
     border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--destructive) 8%, var(--background));
+}
+
+.activity-more {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+}
+
+.activity-more:hover {
+    color: var(--foreground);
 }
 
 .activity-list {
-    display: grid;
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .activity-list li {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-4);
-    align-items: center;
-    padding-block-end: var(--space-2);
-    border-block-end: var(--border-width) solid var(--border);
     overflow-wrap: anywhere;
+}
+
+.activity-list li:not(:last-child) {
+    border-block-end: var(--border-width) solid var(--border);
+}
+
+.activity-latest li,
+.activity-jobs li,
+.activity-failures li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: var(--space-1) var(--space-4);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+}
+
+.activity-latest li {
+    grid-template-columns:
+        calc(var(--space-12) * 2) minmax(0, 1fr) calc(var(--space-12) * 2) calc(var(--space-12) * 2);
+    padding-block: var(--space-2);
+}
+
+.activity-latest ::deep .tag {
+    justify-self: start;
+}
+
+.activity-jobs ::deep .progress {
+    grid-column: 1 / -1;
+}
+
+.activity-aside,
+.activity-host {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-aside {
+    text-align: end;
+}
+
+.activity-quiet {
+    padding: var(--space-4);
+    color: var(--muted-foreground);
+}
+
+.activity-starts a {
+    --icon-size: var(--icon-sm);
+    --icon-color: var(--muted-foreground);
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    font-weight: var(--font-medium);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.activity-starts a:hover {
+    background: var(--accent);
+}
+
+.activity-starts a:focus-visible {
+    outline-offset: calc(var(--ring-width) * -1);
+}
+
+.activity-start-words {
+    display: block;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-weight: var(--font-normal);
+}
+
+.activity-start-icon {
+    --start-color: var(--hue-lava);
+    --icon-color: var(--start-color);
+    display: grid;
+    place-content: center;
+    width: var(--control-md);
+    height: var(--control-md);
+    border-radius: var(--radius-md);
+    background: color-mix(in oklab, var(--start-color) 14%, transparent);
+}
+
+.activity-start-icon[data-hue="teal"] {
+    --start-color: var(--hue-teal);
+}
+
+.activity-start-icon[data-hue="violet"] {
+    --start-color: var(--hue-violet);
+}
+
+@media (max-width: 40rem) {
+    .activity-latest li {
+        grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
+    .activity-latest .truncate {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .activity-latest .activity-aside {
+        display: none;
+    }
 }
 
 /* The sentence and the chart stand where they will, so the page doesn't jump once it is read */
