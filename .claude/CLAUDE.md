@@ -8,6 +8,7 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | Any C# | the `CLAUDE.md` of the folder you change, see [Traps](#traps) | `csharp-code-structure` |
 | Tests | the test project's `CLAUDE.md` | `event-sourced-dotnet-integration-tests`, `csharp-test-formatting`, `test-data-catalog` |
 | A page or component | `docs/ui-rules.md`, `src/Crawlstone/Components/CLAUDE.md` | `blazor-bunit-page-tests` |
+| The look or layout of a page | `docs/ui-rules.md`, which wins over the skill | `interface-design`, in `.claude/skills` |
 | Understand the design | `docs/architecture.md` | |
 | Run or debug it locally | `docs/development.md` | |
 | Native API or `/v2` | `docs/api.md` | |
@@ -15,9 +16,9 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | Look for open work or a known limit | `docs/backlog.md` | |
 | Commit | [Commits](#commits) | `git-commit` |
 
-The skills are mandatory where they apply. They come from the `maxi10022` marketplace; where a session doesn't have
-them, read them in a checkout of Maxi10022/agent-skills. This file wins over any skill. The other marketplaces in
-`.claude/settings.json` are optional help.
+The skills are mandatory where they apply. All but `interface-design` come from the `maxi10022` marketplace; where a
+session doesn't have them, read them in a checkout of Maxi10022/agent-skills. This file wins over any skill. The other
+marketplaces in `.claude/settings.json` are optional help.
 
 ## Rules
 
