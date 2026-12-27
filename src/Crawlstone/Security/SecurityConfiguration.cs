@@ -3,20 +3,17 @@ using Crawlstone.Engine.Common.Http;
 using Crawlstone.Engine.Common.Options;
 using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Security.Accounts;
 using Crawlstone.Security.Endpoints;
 using Crawlstone.Security.Handlers;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Security.ValueObjects;
-using Marten;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
@@ -32,7 +29,6 @@ public static class SecurityConfiguration
     public static WebApplicationBuilder AddSecurity(this WebApplicationBuilder builder)
     {
         builder.AddSignIn();
-        builder.Services.AddAccounts();
         builder.Services.AddSignInPolicies();
         return builder;
     }
@@ -45,15 +41,6 @@ public static class SecurityConfiguration
             .PostConfigure<IOptionsMonitor<IdentityProviderOptions>>(ConfigurePolicies);
 
         return services;
-    }
-
-    private static void AddAccounts(this IServiceCollection services)
-    {
-        services.AddSingleton<SignInSteps>();
-        services.AddSingleton<DashboardAccounts>();
-        services.AddSingleton<ISessionAccounts, SessionAccounts>();
-        services.ConfigureMarten(options => options.Schema.For<DashboardAccount>().UseOptimisticConcurrency(true));
-        services.Configure<RateLimiterOptions>(options => options.AddPolicy<string, SignInLimit>(SignInLimit.Policy));
     }
 
     // The local admin and the provider's code flow with a session cookie, or the fake admin where SignInModes allows it
@@ -121,31 +108,14 @@ public static class SecurityConfiguration
 
         // The fake admin is always signed in, and there is no session to give anybody else
         var mode = SignInModes.ModeOf(app.Configuration, app.Environment);
-        if (mode is not SignInMode.Development) app.MapSignIn();
+        if (mode is SignInMode.Development) return app;
 
-        return app;
-    }
-
-    // Anonymous, since they are how a person gets a session
-    private static void MapSignIn(this WebApplication app)
-    {
-        var pages = app
-            .MapGroup("")
+        // Anonymous, since it is how a person gets a session
+        app
+            .MapGet(AnonymousRoutes.SignInProvider, SignInProviderEndpoint.Get)
             .AllowAnonymous();
 
-        pages.MapGet(AnonymousRoutes.Setup, SetupEndpoint.GetAsync);
-        pages.MapGet(AnonymousRoutes.SignIn, SignInEndpoint.GetAsync);
-        pages.MapGet(AnonymousRoutes.SignInCode, SignInCodeEndpoint.GetAsync);
-        pages.MapGet(AnonymousRoutes.SignInProvider, SignInProviderEndpoint.Get);
-
-        var forms = app
-            .MapGroup("")
-            .AllowAnonymous()
-            .RequireRateLimiting(SignInLimit.Policy);
-
-        forms.MapPost(AnonymousRoutes.Setup, SetupEndpoint.PostAsync);
-        forms.MapPost(AnonymousRoutes.SignIn, SignInEndpoint.PostAsync);
-        forms.MapPost(AnonymousRoutes.SignInCode, SignInCodeEndpoint.PostAsync);
+        return app;
     }
 
     private static void ConfigurePolicies(

@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Crawlstone.Security.Accounts;
+using Crawlstone.Accounts.Storage;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;

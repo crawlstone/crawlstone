@@ -54,6 +54,7 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone.Engine/Critterstack/Nodes/Sample.cs", "using Crawlstone.Engine.Jobs;")]
     [InlineData("src/Crawlstone.Engine/Telemetry/Sample.cs", "using Crawlstone.Engine.Jobs;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
+    [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Accounts.Storage;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "var text = Jobs.Formats.JobWords.Of(job);")]
     [InlineData("src/Crawlstone/Common/Dashboard/Sample.cs", "var text = Crawlstone.Jobs.Formats.JobWords.Of(job);")]
     [InlineData(

@@ -35,7 +35,7 @@ public static partial class FeatureLayers
     // From the bottom up: a feature names those of the lines below its own
     private static readonly string[][] Layers =
     [
-        ["Settings", "Status"],
+        ["Accounts", "Settings", "Status"],
         ["Audit"],
         ["ApiKeys", "Proxies"],
         ["Fetch"],
