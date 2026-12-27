@@ -12,18 +12,13 @@
     <a class="shell-skip-link sr-only" href="#main" @onclick="SkipToContentAsync" @onclick:preventDefault>
         Skip to content
     </a>
-    <Sidebar Class="shell-sidebar" Label="Main" @bind-Collapsed="_collapsed">
+    <Sidebar Class="shell-sidebar" Label="Main" Collapsed="_collapsed" id="@SidebarId">
         <Header>
             <a class="shell-home" href="@NavEntries.Home">
                 <Logo Kind="LogoKind.Icon" Decorative="true" />
                 <span class="shell-app-name">Crawlstone</span>
             </a>
         </Header>
-        <CollapsedHeader>
-            <a class="shell-home" href="@NavEntries.Home" aria-label="Crawlstone">
-                <Logo Kind="LogoKind.Icon" Decorative="true" />
-            </a>
-        </CollapsedHeader>
         <ChildContent>
             <NavItems CurrentPath="@CurrentPath" />
         </ChildContent>
@@ -42,6 +37,14 @@
                         Size="ButtonSize.Small"
                         OnClick="OpenNavigation"
                         aria-haspopup="dialog" />
+            <IconButton Class="shell-fold"
+                        Icon="@(_collapsed ? IconName.PanelLeft : IconName.PanelLeftClose)"
+                        Label="Toggle sidebar"
+                        Size="ButtonSize.Small"
+                        Repeats="true"
+                        OnClick="() => _collapsed = !_collapsed"
+                        aria-expanded="@(_collapsed ? "false" : "true")"
+                        aria-controls="@SidebarId" />
             <Breadcrumbs Class="shell-breadcrumbs">
                 @if (Current is { } entry)
                 {
@@ -121,6 +124,8 @@
 </div>
 
 @code {
+    private const string SidebarId = "shell-sidebar";
+
     private ErrorBoundary? _boundary;
 
     private ElementReference _main;

@@ -14,12 +14,12 @@ public class SidebarItemTests : NavigationTestBase
         var cut = Render<SidebarItem>(parameters => parameters.Showing(Navigation.GroupLinks[0]));
 
         // Assert
-        cut.Find("li > a").GetAttribute("href").Should().Be(Navigation.GroupLinks[0].Href);
-        cut.Find("li > a").HasAttribute("aria-current").Should().BeFalse();
-        cut.Find("li > a").HasAttribute("title").Should().BeFalse();
+        cut.Find("li a").GetAttribute("href").Should().Be(Navigation.GroupLinks[0].Href);
+        cut.Find("li a").HasAttribute("aria-current").Should().BeFalse();
+        cut.Find("li a").HasAttribute("title").Should().BeFalse();
 
-        cut.Find("li > a > svg").GetAttribute("data-icon").Should().Be(Navigation.GroupLinks[0].IconSlug);
-        cut.Find("li > a > svg").GetAttribute("aria-hidden").Should().Be("true");
+        cut.Find("a > svg").GetAttribute("data-icon").Should().Be(Navigation.GroupLinks[0].IconSlug);
+        cut.Find("a > svg").GetAttribute("aria-hidden").Should().Be("true");
 
         cut.Find(".sidebar-item-label").TextContent.Should().Be(Navigation.GroupLinks[0].Label);
     }
@@ -77,15 +77,14 @@ public class SidebarItemTests : NavigationTestBase
     }
 
     [Fact]
-    public void Given_A_Collapsed_Sidebar_Label_And_Count_Are_For_Screen_Readers_Only()
+    public void Given_A_Collapsed_Sidebar_The_Link_Keeps_Label_And_Count_For_Screen_Readers()
     {
         // Act
         var cut = RenderCollapsedWithCount();
 
         // Assert
         cut.Find(".sidebar-item-link").TextContent.Trim().Should().Be(Navigation.LabelWithCount);
-
-        cut.FindAll(".sidebar-item-link span").Should().AllSatisfy(text => text.ClassName.Should().Be("sr-only"));
+        cut.Find(".sidebar-item").GetAttribute("data-collapsed").Should().Be("true");
     }
 
     [Fact]
@@ -122,7 +121,7 @@ public class SidebarItemTests : NavigationTestBase
 
         // Assert
         cut.Find(".sidebar-item-label").TextContent.Should().Be(Navigation.GroupLinks[0].Label);
-        cut.FindAll(".tooltip").Should().BeEmpty();
+        cut.FindAll("[role=tooltip]").Should().BeEmpty();
     }
 
     [Fact]

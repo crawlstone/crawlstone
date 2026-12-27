@@ -19,57 +19,6 @@ public class SidebarTests : NavigationTestBase
     }
 
     [Fact]
-    public void Renders_A_Toggle_That_Controls_The_Content_And_Says_It_Is_Expanded()
-    {
-        // Act
-        var cut = RenderSidebar();
-
-        // Assert
-        cut.Toggle().GetAttribute("aria-label").Should().Be("Toggle sidebar");
-        cut.Toggle().GetAttribute("aria-expanded").Should().Be("true");
-        cut.Toggle().GetAttribute("aria-controls").Should().Be(cut.Find(".sidebar-content").Id);
-        cut.Toggle().QuerySelector("svg")!.GetAttribute("data-icon").Should().Be("panel-left-close");
-    }
-
-    [Fact]
-    public async Task Given_A_Click_On_The_Toggle_It_Collapses_And_Raises_CollapsedChanged()
-    {
-        // Arrange
-        var changes = new List<bool>();
-        var cut = RenderSidebar(parameters => parameters.Add(sidebar => sidebar.CollapsedChanged, changes.Add));
-
-        // Act
-        await cut.ToggleAsync();
-
-        // Assert
-        changes.Should().Equal(true);
-
-        cut.Find("nav").GetAttribute("data-state").Should().Be("collapsed");
-
-        cut.Toggle().GetAttribute("aria-expanded").Should().Be("false");
-        cut.Toggle().QuerySelector("svg")!.GetAttribute("data-icon").Should().Be("panel-left");
-    }
-
-    [Fact]
-    public async Task Given_Collapsed_A_Click_On_The_Toggle_Expands_It()
-    {
-        // Arrange
-        var changes = new List<bool>();
-
-        var cut = RenderSidebar(parameters => parameters
-            .Add(sidebar => sidebar.Collapsed, true)
-            .Add(sidebar => sidebar.CollapsedChanged, changes.Add));
-
-        // Act
-        await cut.ToggleAsync();
-
-        // Assert
-        changes.Should().Equal(false);
-
-        cut.Find("nav").GetAttribute("data-state").Should().Be("expanded");
-    }
-
-    [Fact]
     public void Given_Collapsed_The_Items_Keep_Their_Labels_For_Screen_Readers()
     {
         // Act
@@ -77,42 +26,20 @@ public class SidebarTests : NavigationTestBase
 
         // Assert
         cut.ItemLabels().Should().Equal(Navigation.GroupLinks.Select(link => link.Label));
-
-        cut.FindAll(".sidebar-item-link span").Should().AllSatisfy(label => label.ClassName.Should().Be("sr-only"));
+        cut.Find("nav").GetAttribute("data-state").Should().Be("collapsed");
     }
 
     [Fact]
-    public void Given_A_Header_It_Shows_Beside_The_Toggle()
+    public void Given_A_Header_It_Shows_Above_The_Items_In_Both_States()
     {
         // Act
         var cut = RenderSidebar(parameters => parameters.Add(sidebar => sidebar.Header, Navigation.Workspace));
+        var expanded = cut.Find(".sidebar-header").TextContent;
+        cut.Render(parameters => parameters.Add(sidebar => sidebar.Collapsed, true));
 
         // Assert
-        cut.Find(".sidebar-header-content").TextContent.Should().Be(Navigation.Workspace);
-    }
-
-    [Fact]
-    public void Given_Collapsed_The_Header_Gives_Way_To_The_Toggle()
-    {
-        // Act
-        var cut = RenderSidebar(parameters => parameters
-            .Add(sidebar => sidebar.Collapsed, true)
-            .Add(sidebar => sidebar.Header, Navigation.Workspace));
-
-        // Assert
-        cut.FindAll(".sidebar-header-content").Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Given_Collapsed_The_Collapsed_Header_Shows_Above_The_Toggle()
-    {
-        // Act
-        var cut = RenderSidebar(parameters => parameters
-            .Add(sidebar => sidebar.Collapsed, true)
-            .Add(sidebar => sidebar.CollapsedHeader, Text(Navigation.Workspace)));
-
-        // Assert
-        cut.Find(".sidebar-header").TextContent.Trim().Should().Be(Navigation.Workspace);
+        expanded.Should().Be(Navigation.Workspace);
+        cut.Find(".sidebar-header").TextContent.Should().Be(Navigation.Workspace);
     }
 
     [Fact]

@@ -44,7 +44,7 @@ public class SidebarGroupTests : NavigationTestBase
                 .Holding(Navigation.GroupLinks)));
 
         // Assert
-        cut.Find(".sidebar-group > div").ClassName.Should().Be("sr-only");
+        cut.Find(".sidebar-group").GetAttribute("data-collapsed").Should().Be("true");
         cut.Find(".sidebar-group > div").TextContent.Should().Be(Navigation.GroupHeading);
 
         cut.Find("ul").GetAttribute("aria-labelledby").Should().Be(cut.Find(".sidebar-group > div").Id);

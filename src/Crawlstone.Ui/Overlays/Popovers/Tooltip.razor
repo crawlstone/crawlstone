@@ -7,7 +7,10 @@
       @onpointerleave="Reset"
       @onfocusout="Reset">
     @ChildContent?.Invoke(TriggerAttributes)
-    <span id="@_id" class="tooltip-content" role="tooltip" data-side="@Side.DataValue" style="@PositionStyle">
-        @Text
-    </span>
+    @if (!Disabled)
+    {
+        <span id="@_id" class="tooltip-content" role="tooltip" data-side="@Side.DataValue" style="@PositionStyle">
+            @Text
+        </span>
+    }
 </span>

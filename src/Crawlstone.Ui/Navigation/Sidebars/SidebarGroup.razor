@@ -1,7 +1,7 @@
-<div @attributes="AdditionalAttributes" class="@ClassNames("sidebar-group")">
+<div @attributes="AdditionalAttributes" class="@ClassNames("sidebar-group")" data-collapsed="@(Owner is { Collapsed: true } ? "true" : null)">
     @if (Heading is not null)
     {
-        <div id="@_headingId" class="@HeadingClass">@Heading</div>
+        <div id="@_headingId" class="sidebar-group-heading">@Heading</div>
     }
     <ul class="sidebar-group-items" aria-labelledby="@(Heading is null ? null : _headingId)">
         @ChildContent

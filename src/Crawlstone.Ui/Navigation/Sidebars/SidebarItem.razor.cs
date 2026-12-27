@@ -53,11 +53,5 @@ public partial class SidebarItem
 
     private bool IsCollapsed => Owner is { Collapsed: true };
 
-    // Collapsed, the text stays for screen readers only; the utility alone, since a part's own styles would outweigh it
-    private string PartClass(string part) =>
-        IsCollapsed
-            ? "sr-only"
-            : part;
-
     private static string CountText(int count) => count.ToString("N0", CultureInfo.CurrentCulture);
 }

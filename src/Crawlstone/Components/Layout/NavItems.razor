@@ -1,9 +1,9 @@
 @* The sidebar items of the dashboard's pages, the one shown now marked as current. They stand once in the sidebar and
-   once in the phone's navigation sheet; a line parts the configuration pages *@
+   once in the phone's navigation sheet *@
 
-@foreach (var group in NavEntries.All.GroupBy(entry => entry.IsConfiguration))
+@foreach (var group in NavEntries.All.GroupBy(entry => entry.Group))
 {
-    <SidebarGroup @key="group.Key" Class="@(group.Key ? "nav-configuration" : null)">
+    <SidebarGroup @key="group.Key" Heading="@group.Key">
         @foreach (var entry in group)
         {
             <SidebarItem @key="entry"

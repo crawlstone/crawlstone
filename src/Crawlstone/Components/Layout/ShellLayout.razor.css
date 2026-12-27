@@ -16,8 +16,15 @@
 }
 
 .shell-app-name {
+    font-size: var(--text-md);
     font-weight: var(--font-semibold);
+    letter-spacing: var(--tracking-tight);
     white-space: nowrap;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.shell ::deep [data-state="collapsed"] .shell-app-name {
+    opacity: 0;
 }
 
 /* Hidden until a keyboard user reaches it first on the page */
@@ -50,9 +57,9 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     min-height: calc(var(--control-sm) + var(--space-2) * 2);
-    padding: var(--space-2) var(--space-6);
+    padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
     border-bottom: var(--border-width) solid var(--border);
 }
 
@@ -129,6 +136,10 @@
 
     .shell-topbar ::deep .shell-menu {
         display: inline-flex;
+    }
+
+    .shell-topbar ::deep .shell-fold {
+        display: none;
     }
 
     /* The button keeps its icon; its text stays its name. A phone has no Ctrl key to show */

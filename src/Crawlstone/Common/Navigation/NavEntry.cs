@@ -9,13 +9,13 @@ namespace Crawlstone.Common.Navigation;
 /// <param name="Href">The path of the page.</param>
 /// <param name="Icon">The icon beside the title.</param>
 /// <param name="Shortcut">The letter that follows g to open the page.</param>
-/// <param name="IsConfiguration">Whether the page belongs to the configuration pages.</param>
+/// <param name="Group">What its group in the sidebar is for, <c>null</c> for the page above all groups.</param>
 public sealed record NavEntry(
     string Title,
     string Href,
     IconName Icon,
     char Shortcut,
-    bool IsConfiguration = false
+    string? Group = null
 )
 {
     /// <summary>

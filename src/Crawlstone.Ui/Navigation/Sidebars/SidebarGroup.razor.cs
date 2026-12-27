@@ -4,7 +4,8 @@ using Microsoft.AspNetCore.Components;
 namespace Crawlstone.Ui.Navigation.Sidebars;
 
 /// <summary>
-/// A list of <see cref="SidebarItem"/>s under a heading; in a collapsed sidebar only screen readers read the heading.
+/// A list of <see cref="SidebarItem"/>s under a heading; in a collapsed sidebar a line stands in for the heading, which
+/// screen readers still read.
 /// </summary>
 public partial class SidebarGroup
 {
@@ -24,10 +25,4 @@ public partial class SidebarGroup
     /// </summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
-
-    // The utility alone, since the heading's own styles would outweigh it
-    private string HeadingClass =>
-        Owner is { Collapsed: true }
-            ? "sr-only"
-            : "sidebar-group-heading";
 }

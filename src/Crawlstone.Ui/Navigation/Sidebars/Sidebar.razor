@@ -2,24 +2,11 @@
      class="@ClassNames("sidebar")"
      aria-label="@Label"
      data-state="@State">
-    <div class="sidebar-header">
-        @if (!Collapsed && Header is not null)
-        {
-            <div class="sidebar-header-content">@Header</div>
-        }
-        else if (Collapsed)
-        {
-            @CollapsedHeader
-        }
-        <IconButton Icon="ToggleIcon"
-                    Label="Toggle sidebar"
-                    Size="ButtonSize.Small"
-                    Repeats="true"
-                    OnClick="ToggleAsync"
-                    aria-expanded="@(Collapsed ? "false" : "true")"
-                    aria-controls="@_contentId" />
-    </div>
-    <div id="@_contentId" class="sidebar-content">
+    @if (Header is not null)
+    {
+        <div class="sidebar-header">@Header</div>
+    }
+    <div class="sidebar-content">
         <CascadingValue Value="this">
             @ChildContent
         </CascadingValue>

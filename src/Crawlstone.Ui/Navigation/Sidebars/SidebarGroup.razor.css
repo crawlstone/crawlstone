@@ -3,22 +3,45 @@
     flex-direction: column;
 }
 
+/* As tall in both states, so no icon below it moves */
 .sidebar-group-heading {
+    position: relative;
     display: flex;
     align-items: center;
     height: var(--control-sm);
     padding-inline: var(--space-2);
-    overflow: hidden;
-    color: var(--muted-foreground);
+    color: transparent;
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     font-weight: var(--font-medium);
     white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-group:not([data-collapsed]) > .sidebar-group-heading {
+    color: var(--muted-foreground);
+}
+
+/* The line that parts the groups once their names are gone */
+.sidebar-group-heading::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-2);
+    top: 50%;
+    height: var(--border-width);
+    background: var(--border);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-group[data-collapsed] > .sidebar-group-heading::after {
+    opacity: 1;
 }
 
 .sidebar-group-items {
     display: flex;
     flex-direction: column;
+    gap: var(--ring-offset);
     margin: 0;
     padding: 0;
     list-style: none;

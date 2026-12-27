@@ -38,6 +38,12 @@ public partial class Tooltip : IAsyncDisposable
     public bool Open { get; set; }
 
     /// <summary>
+    /// Leaves out the hint while the trigger says it itself.
+    /// </summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>
     /// The trigger, given the attribute that makes the hint its description, which it spreads on its focusable element.
     /// Written as <c>&lt;IconButton @attributes="context"&gt;</c>.
     /// </summary>

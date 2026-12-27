@@ -65,18 +65,21 @@ public class ShellLayoutTests : ShellTestBase
     }
 
     [Fact]
-    public async Task Given_A_Collapsed_Sidebar_The_Icon_Alone_Leads_Home()
+    public async Task Given_The_Toggle_Is_Pressed_The_Sidebar_Collapses_And_Keeps_Its_Way_Home()
     {
         // Arrange
         var cut = RenderShellAt(NavEntries.Home);
 
         // Act
-        await cut.Find(".shell-sidebar .sidebar-header button").ClickAsync(new MouseEventArgs());
+        await cut.Find(".shell-fold").ClickAsync(new MouseEventArgs());
 
         // Assert
+        cut.Find(".shell-fold").GetAttribute("aria-expanded").Should().Be("false");
+        cut.Find(".shell-sidebar").GetAttribute("data-state").Should().Be("collapsed");
+        cut.Find(".shell-sidebar").Id.Should().Be(cut.Find(".shell-fold").GetAttribute("aria-controls"));
+
         cut.Find(".shell-sidebar .shell-home .logo").GetAttribute("data-kind").Should().Be("icon");
-        cut.Find(".shell-sidebar .shell-home").GetAttribute("aria-label").Should().Be("Crawlstone");
-        cut.Find(".shell-sidebar .shell-home").TextContent.Trim().Should().BeEmpty();
+        cut.Find(".shell-sidebar .shell-home").TextContent.Trim().Should().Be("Crawlstone");
     }
 
     [Fact]
@@ -121,16 +124,20 @@ public class ShellLayoutTests : ShellTestBase
     }
 
     [Fact]
-    public void Shows_The_Configuration_Pages_In_A_Group_Of_Their_Own()
+    public void Shows_The_Pages_In_Groups_That_Say_What_They_Are_For()
     {
         // Act
         var cut = RenderShellAt(NavEntries.Home);
 
         // Assert
-        cut.FindAll(".shell-sidebar .nav-configuration a")
+        cut.FindAll(".shell-sidebar .sidebar-group-heading")
+            .Select(heading => heading.TextContent)
+            .Should()
+            .Equal("Build", "Monitor", "Manage");
+        cut.FindAll(".shell-sidebar .sidebar-group:last-child a")
             .Select(link => link.GetAttribute("href"))
             .Should()
-            .Equal("/api-keys", "/proxies", "/settings", "/audit-log");
+            .Equal("/proxies", "/settings", "/audit-log");
     }
 
     [Fact]

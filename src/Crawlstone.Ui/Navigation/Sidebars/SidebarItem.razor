@@ -1,32 +1,21 @@
-<li @attributes="AdditionalAttributes" class="@ClassNames("sidebar-item")">
-    @if (IsCollapsed)
-    {
-        @* The label names the link already, so the hint describes nothing: it shows the name the icon stands for *@
-        <Tooltip Text="@Label" Side="TooltipSide.Right">
-            @Link
-        </Tooltip>
-    }
-    else
-    {
-        @Link
-    }
-</li>
-
-@code {
-    private RenderFragment Link =>
-        @<a class="sidebar-item-link" href="@Href" aria-current="@(Active ? "page" : null)">
+<li @attributes="AdditionalAttributes" class="@ClassNames("sidebar-item")" data-collapsed="@(IsCollapsed ? "true" : null)">
+    @* Around the link in both states: a link made anew would lose its focus and the fade of its label.
+       The label names the link already, so the hint describes nothing: it shows the name the icon stands for *@
+    <Tooltip Text="@Label" Side="TooltipSide.Right" Disabled="!IsCollapsed">
+        <a class="sidebar-item-link" href="@Href" aria-current="@(Active ? "page" : null)">
             <Icon Name="Icon" />
-            <span class="@PartClass("sidebar-item-label")">@Label</span>
+            <span class="sidebar-item-label">@Label</span>
             @* A space between the parts, so a screen reader says "Inbox 12" rather than "Inbox12" *@
             @if (Count is { } count)
             {
                 @(" ")
-                <span class="@PartClass("sidebar-item-count")">@CountText(count)</span>
+                <span class="sidebar-item-count">@CountText(count)</span>
             }
             @if (Status is { } tone)
             {
                 @(" ")
                 <StatusDot Class="sidebar-item-status" Tone="tone" Label="@StatusLabel" />
             }
-        </a>;
-}
+        </a>
+    </Tooltip>
+</li>
