@@ -17,7 +17,7 @@ script in `scripts/qa/` against the running app:
 | live tables | `live.js`, `jobs-live.js` |
 | setup, sign-in, the account page | `sign-in.js` |
 | a secret shown once, the signing secret | `new-key.js`, `secret-conflict.js` |
-| how the Playground, Activity, the shell or the dark theme looks | `readme-shot.js`, then look at both pictures and commit them with the change |
+| how Activity, the shell or the dark theme looks | `readme-shot.js`, then look at the picture and commit it with the change |
 
 A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A component's C#" in the root `CLAUDE.md`.
 

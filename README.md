@@ -7,17 +7,14 @@
   </picture>
 </p>
 
-Crawlstone turns web pages into content a language model can read, and it searches the web. It is a
-self-hosted replacement for Firecrawl: one ASP.NET Core application on .NET 11 with Postgres, Chrome and SearXNG
-beside it.
+Crawlstone turns web pages into content a language model can read, and it searches the web. It is a self-hosted
+replacement for Firecrawl.
 
-- **Scrape** a page, PDF or Word file to markdown, HTML, links, a screenshot, a summary or JSON of your own shape.
-  It can click, type and scroll first.
+- **Scrape** a page, PDF or Word file to markdown, HTML, a screenshot or JSON of your own shape.
 - **Search** the web, and scrape what it finds.
-- **Crawl** a site, **map** its addresses, or scrape a **batch** of them, as jobs with webhooks.
-- **Replace Firecrawl** in an app that uses the .NET `firecrawl-sdk`: change the address and the key.
-- **Watch and configure** it in a dashboard, behind a local admin account, any OpenID Connect provider,
-  or both. The local admin can turn on two-factor sign-in.
+- **Crawl** a whole site, or **map** its addresses.
+- **Replace Firecrawl** in a .NET app that uses `firecrawl-sdk`: change the address and the key.
+- **See and control** all of it in a dashboard.
 
 ## Why Crawlstone
 
@@ -39,11 +36,6 @@ lists what Crawlstone doesn't have.
 Activity shows the requests, running jobs and failures of the last 24 hours:
 
 <img src="docs/public/activity-dark.png" alt="Activity with a chart of requests, two running jobs and the latest failures" width="100%">
-
-In the Playground you try a request before you write any code. Here it scraped a Wikipedia article to markdown, and
-"Get code" gives you the same request for your app:
-
-<img src="docs/public/playground-dark.png" alt="The Playground with a scraped Wikipedia article" width="100%">
 
 [The dashboard](docs/dashboard/index.md) describes the other pages.
 
@@ -81,17 +73,17 @@ You get the page as markdown, with its metadata and how it was fetched (shortene
 
 ## Documentation
 
-| Page | Read it when |
+| Page | What's in it |
 |---|---|
-| [Self-hosting](docs/self-hosting.md) | you put it on your own server |
-| [Configuration](docs/configuration.md) | you look for a setting |
-| [The dashboard](docs/dashboard/index.md) | you want to know what each page is for |
-| [API](docs/api.md) | you call Crawlstone, or switch an app over from Firecrawl |
-| [Operations](docs/operations.md) | you upgrade, back up or troubleshoot it |
-| [Development](docs/development.md) | you build, run and test it on your machine |
-| [Architecture](docs/architecture.md) | you want to know how it works, and why it is built that way |
-| [UI rules](docs/ui-rules.md) | you change anything people see |
-| [Backlog](docs/backlog.md) | you look for known limits, open decisions and what isn't built |
+| [Self-hosting](docs/self-hosting.md) | Setup on your own server, step by step |
+| [Configuration](docs/configuration.md) | Every setting and its default |
+| [The dashboard](docs/dashboard/index.md) | What each page is for |
+| [API](docs/api.md) | Endpoints, and how to switch from Firecrawl |
+| [Operations](docs/operations.md) | Upgrades, backups and troubleshooting |
+| [Development](docs/development.md) | Building, running and testing it locally |
+| [Architecture](docs/architecture.md) | How it works, and why it is built that way |
+| [UI rules](docs/ui-rules.md) | How the dashboard looks and behaves |
+| [Backlog](docs/backlog.md) | Known limits, open decisions and what isn't built |
 
 Coding agents start at [CLAUDE.md](.claude/CLAUDE.md).
 
