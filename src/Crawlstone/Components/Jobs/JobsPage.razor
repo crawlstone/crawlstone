@@ -8,7 +8,7 @@
 @implements IAsyncDisposable
 
 @* In the header, so that news never moves the rows being read *@
-<PageHeader Title="Jobs">
+<PageHeader Title="Jobs" Description="Crawls and batch scrapes, with the pages they brought.">
     <Actions>
         <NewRowsButton Count="_rows.NewCount" One="job" Many="jobs" OnShow="_rows.ShowNew" />
     </Actions>
@@ -56,7 +56,7 @@
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobRow" Title="Type" Class="job-more job-type" CellClass="job-more">
-                    <Template Context="job">@job.Kind.Label</Template>
+                    <Template Context="job"><KindTag Kind="job.Kind.Request" /></Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobRow" Title="Status" Class="job-status">
                     <Template Context="job">

@@ -81,12 +81,12 @@
 
 .job-table ::deep .job-failed {
     margin-inline-start: var(--space-2);
-    color: var(--foreground);
+    color: var(--destructive);
 }
 
 /* The columns with words of a known length fit them; the job takes the rest */
 .job-table ::deep .job-type {
-    width: calc(var(--space-12) * 2 + var(--space-6));
+    width: calc(var(--space-12) * 3);
 }
 
 .job-table ::deep .job-status {

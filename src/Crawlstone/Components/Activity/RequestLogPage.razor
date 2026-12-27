@@ -9,7 +9,7 @@
 @implements IAsyncDisposable
 
 @* In the header, so that news never moves the rows being read *@
-<PageHeader Title="Request log">
+<PageHeader Title="Request log" Description="Every request, who sent it and how it went.">
     <Actions>
         <NewRowsButton Count="_rows.NewCount" One="request" Many="requests" OnShow="_rows.ShowNew" />
     </Actions>
@@ -79,7 +79,7 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Type" Class="request-most request-type"
                                  CellClass="request-most">
-                    <Template Context="record">@record.Kind.Label</Template>
+                    <Template Context="record"><KindTag Kind="record.Kind" /></Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Result" Class="request-result">
                     <Template Context="record">
