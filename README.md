@@ -7,35 +7,24 @@
   </picture>
 </p>
 
-Crawlstone is an open-source web scraping engine you host yourself. It turns websites into clean markdown or structured
-data for your apps and language models, and it can take the place of Firecrawl.
-
-- **Scrape** a page, PDF or Word file to markdown, HTML, a screenshot or JSON of your own shape.
-- **Search** the web, and scrape what it finds.
-- **Crawl** a whole site, or **map** its addresses.
-- **Call it** from any language, through its own API or one compatible with Firecrawl's `/v2`.
-- **See and control** all of it in a dashboard.
-
-## Why Crawlstone
-
-You can host Firecrawl yourself too. This is what its default setup has beside ours, by
-[its own guide](https://docs.firecrawl.dev/contributing/self-host) of December 2026:
-
-| | Crawlstone | Firecrawl, self-hosted |
-|---|---|---|
-| Screenshots and page actions | included | need Fire-engine, which isn't included |
-| Access to the API | a key for each app, with its own limit | open, without keys |
-| Runs beside it | Postgres, SearXNG | Postgres, Redis, RabbitMQ, Playwright |
-| License | Apache-2.0 | AGPL-3.0 |
-
-Firecrawl Cloud does more, such as agents and interactive browser sessions. The [backlog](docs/backlog.md#not-built)
-lists what Crawlstone doesn't have.
+<p>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/public/readme-overview.png">
+    <img src="docs/public/readme-overview.gif" alt="The web, as clean markdown. Crawlstone is the open-source, self-hosted Firecrawl alternative: it scrapes a page, PDF or Word file, searches the web, crawls a whole site or maps its addresses, through its own API or one compatible with Firecrawl's /v2. Why Crawlstone: it runs beside Postgres and SearXNG, has screenshots and page actions, a key for each app with its own limit, and the Apache-2.0 license. Firecrawl, self-hosted, by its own guide of December 2026, runs beside Postgres, Redis, RabbitMQ and Playwright. Its screenshots and page actions need Fire-engine, which isn't included, its API is open without keys, and its license is AGPL-3.0." width="100%">
+  </picture>
+</p>
 
 ## The dashboard
 
 Activity shows the requests, running jobs and failures of the last 24 hours:
 
-<img src="docs/public/activity-dark.png" alt="Activity with a chart of requests, two running jobs and the latest failures" width="100%">
+<p>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/public/readme-ember.png">
+    <img src="docs/public/readme-ember.gif" alt="" width="100%" align="top">
+  </picture>
+  <img src="docs/public/activity-dark.png" alt="Activity with a chart of requests, two running jobs and the latest failures" width="100%" align="top">
+</p>
 
 [The dashboard](docs/dashboard/index.md) describes the other pages.
 
