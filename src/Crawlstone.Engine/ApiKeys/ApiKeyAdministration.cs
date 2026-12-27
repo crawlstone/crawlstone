@@ -45,6 +45,13 @@ public sealed class ApiKeyAdministration(
         storage.ListAsync(cancellationToken);
 
     /// <summary>
+    /// Lists those of these keys that there are, with their use, the newest first; an empty set lists none.
+    /// </summary>
+    public Task<IReadOnlyList<ApiKeyOverview>> ListAsync(
+        IReadOnlyCollection<Guid> keyIds, CancellationToken cancellationToken) =>
+        storage.ListAsync(keyIds, cancellationToken);
+
+    /// <summary>
     /// Makes a key; its secret is in the result and nowhere else.
     /// </summary>
     public Task<IssuedApiKey> IssueAsync(IssueApiKey request, Caller by, CancellationToken cancellationToken) =>

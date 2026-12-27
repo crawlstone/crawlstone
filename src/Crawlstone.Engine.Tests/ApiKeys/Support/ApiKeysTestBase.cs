@@ -2,6 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.ApiKeys.Secrets;
+using Crawlstone.Engine.ApiKeys.Usage;
 using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Security.Secrets.Support;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,5 +52,17 @@ public abstract class ApiKeysTestBase(ApiKeysFixture fixture) : TestBase(fixture
     {
         var text = await result.ReadAsTextAsync();
         return JsonDocument.Parse(text).RootElement;
+    }
+
+    // The clock moves in every round, since the writer may not have started its wait at the first one
+    protected async Task WaitForWriteAsync(Guid keyId)
+    {
+        using var patience = new CancellationTokenSource(Timeouts.Projection, TimeProvider.System);
+
+        while (await LoadAsync<ApiKeyUsage>(keyId) is null)
+        {
+            patience.Token.ThrowIfCancellationRequested();
+            Fixture.Clock.Advance(ApiKeyUsageWriter.Interval);
+        }
     }
 }

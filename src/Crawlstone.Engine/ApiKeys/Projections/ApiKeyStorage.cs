@@ -34,19 +34,18 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
     /// <summary>
     /// Lists every key with its use, the newest first.
     /// </summary>
-    public async Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ApiKeyOverview>> ListAsync(CancellationToken cancellationToken) =>
+        OverviewsAsync(keys => keys, cancellationToken);
+
+    /// <summary>
+    /// Lists those of these keys that there are, with their use, the newest first.
+    /// </summary>
+    public Task<IReadOnlyList<ApiKeyOverview>> ListAsync(
+        IReadOnlyCollection<Guid> keyIds, CancellationToken cancellationToken)
     {
-        await using var session = store.QuerySession();
-        var keys = await session
-            .Query<ApiKey>()
-            .OrderByDescending(key => key.Id)
-            .ToListAsync(cancellationToken);
+        var ids = keyIds.ToArray();
 
-        var ids = keys.Select(key => key.Id);
-        var usages = await session.LoadManyAsync<ApiKeyUsage>(cancellationToken, ids);
-        var usageOf = usages.ToDictionary(usage => usage.Id);
-
-        return [.. keys.Select(key => OverviewOf(key, usageOf.GetValueOrDefault(key.Id)))];
+        return OverviewsAsync(keys => keys.Where(key => key.Id.IsOneOf(ids)), cancellationToken);
     }
 
     /// <summary>
@@ -131,6 +130,21 @@ public sealed partial class ApiKeyStorage(IDocumentStore store, ILogger<ApiKeySt
             .AnyAsync(key => !key.RevokedAt.HasValue, cancellationToken);
 
         if (isTaken) throw ApiKeyRules.NameTaken();
+    }
+
+    private async Task<IReadOnlyList<ApiKeyOverview>> OverviewsAsync(
+        Func<IQueryable<ApiKey>, IQueryable<ApiKey>> matching, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var keys = await matching(session.Query<ApiKey>())
+            .OrderByDescending(key => key.Id)
+            .ToListAsync(cancellationToken);
+
+        var ids = keys.Select(key => key.Id);
+        var usages = await session.LoadManyAsync<ApiKeyUsage>(cancellationToken, ids);
+        var usageOf = usages.ToDictionary(usage => usage.Id);
+
+        return [.. keys.Select(key => OverviewOf(key, usageOf.GetValueOrDefault(key.Id)))];
     }
 
     private static ApiKeyOverview OverviewOf(ApiKey key, ApiKeyUsage? usage) =>

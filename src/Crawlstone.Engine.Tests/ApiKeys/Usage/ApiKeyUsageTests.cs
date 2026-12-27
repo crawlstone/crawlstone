@@ -62,16 +62,4 @@ public class ApiKeyUsageTests(ApiKeysFixture fixture) : ApiKeysTestBase(fixture)
         // Assert
         usage.Should().BeNull();
     }
-
-    // The clock moves in every round, since the writer may not have started its wait at the first one
-    private async Task WaitForWriteAsync(Guid keyId)
-    {
-        using var patience = new CancellationTokenSource(Timeouts.Projection, TimeProvider.System);
-
-        while (await LoadAsync<ApiKeyUsage>(keyId) is null)
-        {
-            patience.Token.ThrowIfCancellationRequested();
-            Fixture.Clock.Advance(ApiKeyUsageWriter.Interval);
-        }
-    }
 }
