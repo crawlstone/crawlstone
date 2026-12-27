@@ -26,7 +26,7 @@
     }
     else
     {
-        <pre class="result-text-source" role="region" aria-label="@Label" tabindex="0">@Shown</pre>
+        <pre class="result-text-source" role="region" aria-label="@Label" tabindex="0"><CodeText Tokens="_tokens" /></pre>
     }
 </div>
 
@@ -37,6 +37,10 @@
     private const int MaxCopied = 1_000_000;
 
     private JsModule? _module;
+
+    private IReadOnlyList<CodeToken> _tokens = [];
+
+    private string? _colored;
 
     [Inject]
     private IJSRuntime JS { get; set; } = null!;
@@ -53,6 +57,12 @@
     [Parameter, EditorRequired]
     public string Label { get; set; } = "";
 
+    /// <summary>
+    /// The language the text is colored in, none by default.
+    /// </summary>
+    [Parameter]
+    public CodeSyntax Syntax { get; set; }
+
     [Parameter, EditorRequired]
     public string FileName { get; set; } = "";
 
@@ -68,8 +78,6 @@
     [Parameter]
     public RenderFragment? Actions { get; set; }
 
-    private string Shown => ShownText.Of(Text);
-
     private bool CanCopy => Text.Length <= MaxCopied;
 
     private string Size =>
@@ -77,6 +85,15 @@
             ? $"The first {PlaygroundWords.SizeOf(ShownText.MaxLength)} of {PlaygroundWords.SizeOf(Text.Length)}. "
               + "Download it for the rest."
             : PlaygroundWords.SizeOf(Text.Length);
+
+    // Once for each text: a long one has thousands of pieces, and its tab renders with every change on the page
+    protected override void OnParametersSet()
+    {
+        if (Rendered is not null || _colored == Text) return;
+
+        _colored = Text;
+        _tokens = CodeHighlighter.TokensOf(ShownText.Of(Text), Syntax);
+    }
 
     private async Task CopyAsync()
     {

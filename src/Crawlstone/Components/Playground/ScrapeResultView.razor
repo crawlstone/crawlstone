@@ -10,26 +10,28 @@
         <p class="scraped-address">
             <a href="@Result.FinalUrl.AbsoluteUri" target="_blank" rel="noopener noreferrer">@Result.FinalUrl.AbsoluteUri</a>
         </p>
-        <p class="text-secondary text-muted">
-            @if (Result.Fetch.Cache is CacheStatus.Hit)
-            {
-                <text>From the cache</text>
-                @if (Result.Fetch.CachedAt is { } cachedAt)
+        <div class="scraped-facts">
+            <p class="text-secondary text-muted">
+                @if (Result.Fetch.Cache is CacheStatus.Hit)
                 {
-                    <text>, fetched <RelativeTime At="cachedAt" /></text>
+                    <text>From the cache</text>
+                    @if (Result.Fetch.CachedAt is { } cachedAt)
+                    {
+                        <text>, fetched <RelativeTime At="cachedAt" /></text>
+                    }
+                    <text>.</text>
                 }
-                <text>.</text>
-            }
-            else
-            {
-                <text>@Result.Fetch.Rung.Label in @DurationWords.Of(Result.Fetch.Duration).</text>
-            }
-        </p>
-        <p class="text-secondary text-muted">
-            <StatusDot Tone="@(IsRefusal ? Tone.Warning : Tone.Success)">
-                The site answered with status @Result.StatusCode.
-            </StatusDot>
-        </p>
+                else
+                {
+                    <text>@Result.Fetch.Rung.Label in @DurationWords.Of(Result.Fetch.Duration).</text>
+                }
+            </p>
+            <p class="text-secondary text-muted">
+                <StatusDot Tone="@(IsRefusal ? Tone.Warning : Tone.Success)">
+                    The site answered with status @Result.StatusCode.
+                </StatusDot>
+            </p>
+        </div>
     </header>
 
     @if (Result.Warnings.Count > 0)
@@ -67,7 +69,8 @@
                             This markdown is too complex to show as a page, so here is its source.
                         </p>
                     }
-                    <ResultText Text="@markdown" Label="Markdown" FileName="@FileNameOf("md")"
+                    <ResultText Text="@markdown" Label="Markdown" Syntax="CodeSyntax.Markdown"
+                                FileName="@FileNameOf("md")"
                                 Rendered="@(_isSource ? null : _rendered)">
                         <Actions>
                             @if (!_isTooComplex)
@@ -86,7 +89,8 @@
         @if (Result.Json is { } json)
         {
             <TabItem Value="json" Title="JSON">
-                <ResultText Text="@ReadableJson.Of(json)" Label="JSON" FileName="@FileNameOf("json")" />
+                <ResultText Text="@ReadableJson.Of(json)" Label="JSON" Syntax="CodeSyntax.Json"
+                            FileName="@FileNameOf("json")" />
             </TabItem>
         }
         @if (Result.Summary is { } summary)
@@ -98,13 +102,15 @@
         @if (Result.Html is { } html)
         {
             <TabItem Value="html" Title="HTML">
-                <ResultText Text="@html" Label="HTML" FileName="@FileNameOf("html")" />
+                <ResultText Text="@html" Label="HTML" Syntax="CodeSyntax.Html"
+                            FileName="@FileNameOf("html")" />
             </TabItem>
         }
         @if (Result.RawHtml is { } rawHtml)
         {
             <TabItem Value="rawHtml" Title="Raw HTML">
-                <ResultText Text="@rawHtml" Label="Raw HTML" FileName="@($"{FileHost}-raw.html")" />
+                <ResultText Text="@rawHtml" Label="Raw HTML" Syntax="CodeSyntax.Html"
+                            FileName="@($"{FileHost}-raw.html")" />
             </TabItem>
         }
         @if (Result.Links is { } links)
