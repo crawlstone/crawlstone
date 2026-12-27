@@ -141,7 +141,7 @@ public class JobsPageTests : JobsPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("No crawl or batch scrape has been started yet."));
-        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/api-keys");
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/playground?tab=crawl");
     }
 
     [Fact]
