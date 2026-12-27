@@ -83,6 +83,21 @@ public class ShellLayoutTests : ShellTestBase
     }
 
     [Fact]
+    public async Task Given_A_Folded_Sidebar_The_Toggle_Unfolds_It()
+    {
+        // Arrange
+        var cut = RenderShellAt(NavEntries.Home);
+        await cut.Find(".shell-fold").ClickAsync(new MouseEventArgs());
+
+        // Act
+        await cut.Find(".shell-fold").ClickAsync(new MouseEventArgs());
+
+        // Assert
+        cut.Find(".shell-sidebar").GetAttribute("data-state").Should().Be("expanded");
+        cut.Find(".shell-fold").GetAttribute("aria-expanded").Should().Be("true");
+    }
+
+    [Fact]
     public void Shows_Who_Is_Signed_In()
     {
         // Act
