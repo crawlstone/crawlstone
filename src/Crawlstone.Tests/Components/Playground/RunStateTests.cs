@@ -85,6 +85,7 @@ public class RunStateTests : PlaygroundPageTestBase
 
     [Theory]
     [InlineData(ErrorCode.Timeout, "Raise the timeout")]
+    [InlineData(ErrorCode.PaymentRequired, "once the payment is settled")]
     [InlineData(ErrorCode.DnsFailed, "Check the address")]
     [InlineData(ErrorCode.TlsFailed, "Accept any certificate")]
     [InlineData(ErrorCode.ConnectionFailed, "Try again later")]

@@ -55,6 +55,7 @@ public static class CompatErrors
         status switch
         {
             401 => "Unauthorized: the API key is missing or not valid.",
+            402 => "Payment is required.",
             403 => "This API key may not do that.",
             404 => "Crawlstone does not support this endpoint",
             405 => "This endpoint does not take this method.",

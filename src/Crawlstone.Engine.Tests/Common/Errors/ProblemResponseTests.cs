@@ -15,6 +15,7 @@ public class ProblemResponseTests(AppFixture fixture) : TestBase(fixture)
 {
     [Theory]
     [InlineData(ErrorCode.InvalidRequest, 400, "invalid_request")]
+    [InlineData(ErrorCode.PaymentRequired, 402, "payment_required")]
     [InlineData(ErrorCode.BlockedAddress, 400, "blocked_address")]
     [InlineData(ErrorCode.RobotsDenied, 403, "robots_denied")]
     [InlineData(ErrorCode.NotFound, 404, "not_found")]

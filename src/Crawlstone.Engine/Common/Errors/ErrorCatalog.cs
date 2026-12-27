@@ -16,6 +16,7 @@ public static class ErrorCatalog
             ErrorCode.InvalidRequest => Row("invalid_request", 400, "Invalid request"),
             ErrorCode.Unauthorized => Row("unauthorized", 401, "Unauthorized"),
             ErrorCode.Forbidden => Row("forbidden", 403, "Forbidden"),
+            ErrorCode.PaymentRequired => Row("payment_required", 402, "Payment required"),
             ErrorCode.MethodNotAllowed => Row("method_not_allowed", 405, "Method not allowed"),
             ErrorCode.BlockedAddress => Row("blocked_address", 400, "Address refused"),
             ErrorCode.RobotsDenied => Row("robots_denied", 403, "Disallowed by robots.txt"),
@@ -80,6 +81,7 @@ public static class ErrorCatalog
         {
             400 or 415 => ErrorCode.InvalidRequest,
             401 => ErrorCode.Unauthorized,
+            402 => ErrorCode.PaymentRequired,
             403 => ErrorCode.Forbidden,
             404 => ErrorCode.NotFound,
             405 => ErrorCode.MethodNotAllowed,

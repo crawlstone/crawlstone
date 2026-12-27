@@ -151,6 +151,7 @@ internal static class PlaygroundWords
             ErrorCode.NotCached => "Turn on “Skip the cache” to fetch the page.",
             ErrorCode.Timeout => "Raise the timeout under “Options”, or wait for less.",
             ErrorCode.TooLarge => "Raise the page size in the configuration, or choose a smaller page.",
+            ErrorCode.PaymentRequired => "Try again once the payment is settled.",
             ErrorCode.RateLimited => "Try again in a moment.",
             ErrorCode.DnsFailed => "Check the address for typing errors.",
             ErrorCode.ConnectionFailed => "The site may be down. Try again later, or through a proxy.",

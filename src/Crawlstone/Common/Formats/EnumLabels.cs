@@ -99,6 +99,7 @@ public static class EnumLabels
                 ErrorCode.InvalidRequest => "Invalid request",
                 ErrorCode.Unauthorized => "Not signed in",
                 ErrorCode.Forbidden => "Not allowed",
+                ErrorCode.PaymentRequired => "Payment required",
                 ErrorCode.MethodNotAllowed => "Method not allowed",
                 ErrorCode.BlockedAddress => "Address is blocked",
                 ErrorCode.RobotsDenied => "Disallowed by robots.txt",

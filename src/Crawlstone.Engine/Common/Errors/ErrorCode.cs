@@ -8,6 +8,10 @@ public enum ErrorCode
     InvalidRequest,
     Unauthorized,
     Forbidden,
+    /// <summary>
+    /// The host refuses the work until it is paid for.
+    /// </summary>
+    PaymentRequired,
     MethodNotAllowed,
     /// <summary>
     /// The URL leads to an address that Crawlstone refuses to fetch.
