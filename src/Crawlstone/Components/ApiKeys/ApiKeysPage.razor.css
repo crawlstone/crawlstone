@@ -1,9 +1,9 @@
 .api-keys {
-    --key-name-width: calc(var(--space-12) * 4);
+    --key-name-width: calc(var(--space-12) * 3);
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-8);
 }
 
 .key-table {
@@ -13,7 +13,7 @@
 
 .key-table th,
 .key-table td {
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-4);
     border-bottom: var(--border-width) solid var(--border);
     text-align: start;
     white-space: nowrap;
@@ -26,19 +26,27 @@
     position: sticky;
     top: calc(var(--space-8) * -1);
     z-index: var(--z-sticky);
-    background: var(--background);
+    background: var(--card);
     color: var(--muted-foreground);
     font-size: var(--text-sm);
     font-weight: 500;
+}
+
+.key-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.key-table tbody tr:hover {
+    background: color-mix(in oklab, var(--muted) 50%, transparent);
 }
 
 .key-table tbody th {
     font-weight: 500;
 }
 
-/* The name takes what the other columns leave, which keep to one line, and never less than it can be read in */
+/* A share for the name; the columns after it keep to one line and part what is left by what they hold */
 .key-name {
-    width: 100%;
+    width: 24%;
 }
 
 .key-table .key-name {
@@ -91,10 +99,8 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-12) * 6)), 1fr));
         column-gap: var(--space-6);
-        margin-bottom: var(--space-3);
-        padding: var(--space-3);
-        border: var(--border-width) solid var(--border);
-        border-radius: var(--radius);
+        padding: var(--space-3) var(--space-4);
+        border-bottom: var(--border-width) solid var(--border);
     }
 
     .key-table th,

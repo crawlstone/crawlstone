@@ -99,8 +99,9 @@ public class ApiKeysPageTests(ApiKeysPageFixture fixture) : ApiKeysPageTestBase(
 
         // Assert
         var address = Services.GetRequiredService<NavigationManager>().BaseUri;
-        cut.Markup.Should().Contain($"{address}api/v1/scrape");
-        cut.Markup.Should().Contain("new FirecrawlClient(");
+        var code = cut.FindAll(".call-crawlstone pre").Select(block => block.TextContent).ToList();
+        code[0].Should().Contain($"{address}api/v1/scrape");
+        code[1].Should().Contain("new FirecrawlClient(");
     }
 
     [Fact]

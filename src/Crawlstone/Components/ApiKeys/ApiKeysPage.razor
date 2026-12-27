@@ -8,7 +8,7 @@
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
-<PageHeader Title="API keys">
+<PageHeader Title="API keys" Description="Each program that calls Crawlstone gets a key of its own.">
     <Actions>
         <Button @ref="_issueButton" OnClick="() => OpenDialog(KeyAction.Issue)">
             <Icon Name="IconName.Plus" />
@@ -44,77 +44,79 @@
     }
     else
     {
-        <table class="key-table">
-            <caption class="sr-only">API keys</caption>
-            <thead>
-                <tr>
-                    <th scope="col" class="key-name">Name</th>
-                    <th scope="col">Key</th>
-                    <th scope="col">Created</th>
-                    <th scope="col">Last used</th>
-                    <th scope="col">Limit per minute</th>
-                    <th scope="col">State</th>
-                    <th scope="col" class="key-actions"><span class="sr-only">Actions</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var overview in Ordered)
-                {
-                    var key = overview.Key;
-                    <tr @key="key.Id" data-inactive="@(key.IsActiveAt(Now) ? null : "true")">
-                        <th scope="row" class="key-name"><span class="key-name-text">@key.Name</span></th>
-                        <td data-label="Key"><code>@KeyWords.EndingOf(key)</code></td>
-                        <td data-label="Created"><RelativeTime At="key.CreatedAt" /></td>
-                        <td data-label="Last used">
-                            @if (overview.LastUsedAt is { } used)
-                            {
-                                <RelativeTime At="used" />
-                            }
-                            else
-                            {
-                                <span>Never used</span>
-                            }
-                        </td>
-                        <td data-label="Limit per minute">@KeyWords.LimitCellOf(key.RequestsPerMinute, DefaultLimit)</td>
-                        <td data-label="State">
-                            <div class="key-state">
-                                @if (key.RevokedAt is { } revoked)
+        <Panel Flush="true">
+            <table class="key-table">
+                <caption class="sr-only">API keys</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="key-name">Name</th>
+                        <th scope="col">Key</th>
+                        <th scope="col">Created</th>
+                        <th scope="col">Last used</th>
+                        <th scope="col">Limit per minute</th>
+                        <th scope="col">State</th>
+                        <th scope="col" class="key-actions"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var overview in Ordered)
+                    {
+                        var key = overview.Key;
+                        <tr @key="key.Id" data-inactive="@(key.IsActiveAt(Now) ? null : "true")">
+                            <th scope="row" class="key-name"><span class="key-name-text">@key.Name</span></th>
+                            <td data-label="Key"><code>@KeyWords.EndingOf(key)</code></td>
+                            <td data-label="Created"><RelativeTime At="key.CreatedAt" /></td>
+                            <td data-label="Last used">
+                                @if (overview.LastUsedAt is { } used)
                                 {
-                                    <StatusDot Tone="Tone.Neutral">
-                                        <span>Revoked <RelativeTime At="revoked" /></span>
-                                    </StatusDot>
-                                }
-                                else if (!key.IsActiveAt(Now))
-                                {
-                                    <StatusDot Tone="Tone.Warning">Expired</StatusDot>
+                                    <RelativeTime At="used" />
                                 }
                                 else
                                 {
-                                    <StatusDot Tone="Tone.Success">Active</StatusDot>
-                                    @if (KeyWords.HasOldKeyAt(key, Now))
-                                    {
-                                        <span class="key-old">
-                                            Old key stops <RelativeTime At="key.PreviousExpiresAt!.Value" />
-                                        </span>
-                                    }
+                                    <span>Never used</span>
                                 }
-                            </div>
-                        </td>
-                        <td class="key-actions">
-                            @if (key.RevokedAt is null)
-                            {
-                                <DropdownMenu Items="ActionsFor(key)">
-                                    <Trigger>
-                                        <IconButton Icon="IconName.Ellipsis" Label="@($"Actions for {key.Name}")"
-                                                    Variant="ButtonVariant.Ghost" @attributes="context" />
-                                    </Trigger>
-                                </DropdownMenu>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                            </td>
+                            <td data-label="Limit per minute">@KeyWords.LimitCellOf(key.RequestsPerMinute, DefaultLimit)</td>
+                            <td data-label="State">
+                                <div class="key-state">
+                                    @if (key.RevokedAt is { } revoked)
+                                    {
+                                        <StatusDot Tone="Tone.Neutral">
+                                            <span>Revoked <RelativeTime At="revoked" /></span>
+                                        </StatusDot>
+                                    }
+                                    else if (!key.IsActiveAt(Now))
+                                    {
+                                        <StatusDot Tone="Tone.Warning">Expired</StatusDot>
+                                    }
+                                    else
+                                    {
+                                        <StatusDot Tone="Tone.Success">Active</StatusDot>
+                                        @if (KeyWords.HasOldKeyAt(key, Now))
+                                        {
+                                            <span class="key-old">
+                                                Old key stops <RelativeTime At="key.PreviousExpiresAt!.Value" />
+                                            </span>
+                                        }
+                                    }
+                                </div>
+                            </td>
+                            <td class="key-actions">
+                                @if (key.RevokedAt is null)
+                                {
+                                    <DropdownMenu Items="ActionsFor(key)">
+                                        <Trigger>
+                                            <IconButton Icon="IconName.Ellipsis" Label="@($"Actions for {key.Name}")"
+                                                        Variant="ButtonVariant.Ghost" @attributes="context" />
+                                        </Trigger>
+                                    </DropdownMenu>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </Panel>
     }
 
     <CallCrawlstone />

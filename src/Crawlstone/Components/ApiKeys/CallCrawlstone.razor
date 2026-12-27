@@ -1,9 +1,11 @@
-<section class="call-crawlstone" aria-labelledby="call-crawlstone-title">
-    <h2 id="call-crawlstone-title">Call Crawlstone</h2>
-    <p>Send the key as a bearer token. Both examples read it from the environment variable CRAWLSTONE_KEY.</p>
-    <CodeBlock Language="cURL" Syntax="CodeSyntax.Shell" Code="@Curl" LineNumbers="false" Wrap="true" />
-    <CodeBlock Language="C# with firecrawl-sdk" Syntax="CodeSyntax.CSharp" Code="@Sdk" LineNumbers="false" Wrap="true" />
-</section>
+<Panel Title="Call Crawlstone"
+       Description="Send the key as a bearer token. Both examples read it from the environment variable CRAWLSTONE_KEY.">
+    <div class="call-crawlstone">
+        <CodeBlock Language="cURL" Syntax="CodeSyntax.Shell" Code="@Curl" LineNumbers="false" Wrap="true" />
+        <CodeBlock Language="C# with firecrawl-sdk" Syntax="CodeSyntax.CSharp" Code="@Sdk" LineNumbers="false"
+                   Wrap="true" />
+    </div>
+</Panel>
 
 @code {
     [Inject]
