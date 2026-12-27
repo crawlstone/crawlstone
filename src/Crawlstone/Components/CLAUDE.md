@@ -72,7 +72,6 @@ A component's C# goes in `@code`, and a `.razor.cs` needs a reason; see "A compo
 - Show text of a fetched page as text or through `SafeMarkdown`, never as a `MarkupString`.
 - Show times with `RelativeTime`, which knows the browser's zone. Words for an enum stand in `EnumLabels.cs`.
 - `<Form Class="x">` doesn't get the page's CSS scope. Write `.around ::deep .x`.
-- `Tabs` within `Tabs` need the same `Variant`.
 
 ## Where the `dotnet-blazor` skills don't fit
 
