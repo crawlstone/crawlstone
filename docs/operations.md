@@ -1,5 +1,8 @@
 # Operations
 
+**There is no compose file for a server yet** (`docs/backlog.md`). `compose.yml` holds the development services
+alone. The steps below need one with the three services of this table.
+
 How to run Crawlstone on a server with Dokploy, behind its Traefik. `.env.example` explains every setting.
 
 | Service | What | Keeps |
@@ -61,9 +64,8 @@ the dashboard is lost.
 
 ### 3. Dokploy
 
-Create a service of type **Docker Compose** (not Stack) from this repository with the path `docker-compose.yml`, and
-switch on **Isolated Deployments**. Without it, Crawlstone could reach another project's `postgres`. Then enter the
-environment:
+Create a service of type **Docker Compose** (not Stack) with your compose file, and switch on **Isolated
+Deployments**. Without it, Crawlstone could reach another project's `postgres`. Then enter the environment:
 
 ```bash
 POSTGRES_PASSWORD=<openssl rand -hex 32>
@@ -125,7 +127,7 @@ can quietly take the sandbox away. `Degraded` means Chrome runs [without it](#ch
 
 ### Without Dokploy
 
-Copy `.env.example` to `.env`, fill it in and run `docker compose up -d --build`. Your proxy then forwards https to
+Copy `.env.example` to `.env`, fill it in and start your compose file. Your proxy then forwards https to
 `127.0.0.1:8080` with `X-Forwarded-For`, `X-Forwarded-Proto` and WebSockets. In step 4 name the gateway's network.
 
 ## Settings
@@ -160,8 +162,8 @@ in the environment. .NET's own form `Server__PublicUrl` works too and wins over 
 
 ## Chrome's sandbox
 
-The sandbox contains a page that breaks out of Chrome. It needs `deploy/chrome/seccomp.json`, which
-`docker-compose.yml` names. `BROWSER_SANDBOX` decides what happens without it:
+The sandbox contains a page that breaks out of Chrome. It needs `deploy/chrome/seccomp.json` under the
+container's `security_opt`. `BROWSER_SANDBOX` decides what happens without it:
 
 | Value | Chrome |
 |---|---|

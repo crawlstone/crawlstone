@@ -4,6 +4,9 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
+- **A compose file for servers.** `.env.example` and [Operations](operations.md) describe its variables. Crawlstone
+  needs `init`, `shm_size: 1gb`, `mem_limit` of 4 GB or more, `deploy/chrome/seccomp.json`, and a `stop_grace_period` that
+  `SERVER_KILLED_AFTER_SECONDS` repeats.
 - **Provide:** the Data Protection certificate, a server and domain, for more than one person an OpenID Connect provider
   ([Operations](operations.md)).
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and

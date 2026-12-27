@@ -26,7 +26,6 @@ engines:
   - name: mwmbl
     disabled: false
 
-# Stays the last block: scripts/dev-services.sh adds the VM's proxy to it
 outgoing:
   # Seconds an engine has to answer
   request_timeout: 6.0

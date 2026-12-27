@@ -65,6 +65,9 @@ public abstract class FixtureBase(PostgresServer server) : IAsyncLifetime
         // Nor does a proxy of a test ask a real page whether it works
         builder.UseSetting($"Proxies:{nameof(ProxiesOptions.TestUrl)}", "");
 
+        // Nor does a test search through the developer's SearXNG
+        builder.UseSetting("SearXng:BaseUrl", "");
+
         // Only the browser's own tests pay for a Chrome
         builder.UseSetting("CHROME_PATH", "");
     }

@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Tests.Testing.Fixtures;
 // One container for the whole run, a database per fixture
 public sealed class PostgresServer : IAsyncLifetime
 {
-    // The production image (docker-compose.yml)
+    // The image of compose.yml
     private const string Image = "postgres:18";
 
     private readonly SemaphoreSlim _creating = new(1, 1);

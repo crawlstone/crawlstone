@@ -5,27 +5,26 @@
 You need the .NET 11 SDK of `global.json`, Docker, and Chrome for Testing in the version of `deploy/Dockerfile`.
 
 ```bash
-scripts/dev-services.sh                # Postgres and SearXNG; `down` stops them and keeps the data
+docker compose up -d --wait            # Postgres and SearXNG
 export CHROME_PATH=/path/to/chrome     # without it only plain HTTP fetching works, and browser tests fail
-export SEARXNG_BASE_URL=http://127.0.0.1:8888
 dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:5080
 ```
 
-You are signed in as a made-up administrator. `/dev/ui` shows every component.
+Or start the project `Crawlstone` in your IDE, with `CHROME_PATH` in its environment. You are signed in as a made-up
+administrator. `/dev/ui` shows every component.
 
 - `--seed-demo=true` adds demo data once. Keep `--urls` behind it: as the last argument it ends the app with code 1.
 - `dotnet run` reads environment variables, not `.env`. Only docker compose reads `.env`.
 - `DEVELOPMENT_SIGN_IN=false` switches the made-up administrator off, for the setup and the real sign-in.
 - `scripts/qa/serve.sh <port> <database>` runs a second Crawlstone on its own database.
-- `docker compose up -d --build` runs the production image. It needs a filled-in `.env`, see
-  [Operations](operations.md).
-
+- `docker compose down` stops the services and keeps the data. `docker compose down -v --rmi all` removes the data and
+  the images too.
+- `docker build -f deploy/Dockerfile -t crawlstone .` builds the production image.
 - `npm ci && npm run dev` in `docs/` shows this documentation as a site, with Node 22.12 or newer.
 
 | Port | What |
 |---|---|
 | 5080 | `dotnet run` |
-| 8080 | docker compose (`CRAWLSTONE_PORT`) |
 | 5432 | Postgres; database, user and password are `crawlstone` |
 | 8888 | SearXNG |
 
@@ -47,7 +46,7 @@ sites. `scripts/qa/offline-suite.sh` runs the suite with the internet cut off.
 | What | How |
 |---|---|
 | Chrome | version and checksum in `deploy/Dockerfile`, then `MajorVersion` and `Brands` in `ChromeIdentity`. Every few weeks. |
-| SearXNG | the tag in `docker-compose.yml`, when its engines stop answering |
+| SearXNG | the tag in `compose.yml`, when its engines stop answering |
 | Public suffix list | download <https://publicsuffix.org/list/public_suffix_list.dat> over `public_suffix_list.dat`, never edit it |
 | Seccomp profile | the new one from [moby/profiles](https://github.com/moby/profiles), plus the last two rules of ours |
 | .NET | afterwards run `scripts/qa/table-end.js` against a running app |
@@ -56,7 +55,8 @@ sites. `scripts/qa/offline-suite.sh` runs the suite with the internet cut off.
 ## In Claude Code's cloud VM
 
 - Chrome is at `/opt/pw-browsers/chromium`.
-- A session started outside this folder doesn't run the SessionStart hook: run `scripts/dev-services.sh` yourself.
+- Start `dockerd` first where Docker isn't running, then the services as above. SearXNG finds nothing there, since its
+  container doesn't reach the VM's proxy.
 - When Docker Hub answers 429, pull `public.ecr.aws/docker/library/postgres:18` or `mirror.gcr.io/gogost/gost:3.3.3`
   and tag it with its plain name.
 - `docker build` needs the VM's certificate, `--network host` and an https mirror of Ubuntu's archive. Put them in a

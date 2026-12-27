@@ -26,9 +26,8 @@ beside it.
 You need the .NET 11 SDK of `global.json` and Docker.
 
 ```bash
-scripts/dev-services.sh                # Postgres and SearXNG, on 127.0.0.1
+docker compose up -d --wait            # Postgres and SearXNG, on 127.0.0.1
 export CHROME_PATH=/path/to/chrome     # without it Crawlstone fetches over HTTP alone
-export SEARXNG_BASE_URL=http://127.0.0.1:8888
 dotnet run --project src/Crawlstone    # http://localhost:5080, signed in as a made-up administrator
 ```
 

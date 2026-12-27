@@ -162,4 +162,4 @@ These hold everywhere:
 - **Wolverine binds a `[FromQuery]` record through its constructor only.** `init` properties don't compile.
 - **A document with an `ExpiresAt`** needs an index on it and `services.AddRetention<T>(...)`. The sweep deletes it.
 - **A meter that tags hosts** needs a row in `MetricTags`.
-- **`scripts/dev-services.sh` in a worktree** recreates the shared SearXNG with that worktree's settings.
+- **`docker compose up -d` in a worktree** recreates the shared SearXNG with that worktree's settings.
