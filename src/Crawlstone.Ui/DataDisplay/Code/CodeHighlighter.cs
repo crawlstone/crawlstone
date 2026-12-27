@@ -74,7 +74,7 @@ public static class CodeHighlighter
         {
             if (piece.Index > end) tokens.Add(new CodeToken(null, code[end..piece.Index]));
 
-            tokens.Add(new CodeToken(piece.Name, piece.Value));
+            tokens.AddRange(PartsOf(new CodeToken(piece.Name, piece.Value), syntax));
             end = piece.Index + piece.Length;
         }
 
@@ -105,6 +105,12 @@ public static class CodeHighlighter
 
         return lines;
     }
+
+    // The body of a call is JSON in quotes of the shell
+    private static IReadOnlyList<CodeToken> PartsOf(CodeToken piece, CodeSyntax syntax) =>
+        syntax is CodeSyntax.Shell && piece.Text.StartsWith("'{", StringComparison.Ordinal)
+            ? TokensOf(piece.Text, CodeSyntax.Json)
+            : [piece];
 
     private static void AddTo(List<CodeToken> line, string? kind, string text)
     {
