@@ -4,7 +4,6 @@
 }
 
 .sidebar-group-heading {
-    position: relative;
     display: flex;
     align-items: center;
     height: var(--control-sm);
@@ -19,34 +18,13 @@
         height var(--duration-normal) var(--ease-standard);
 }
 
-/* Only the line is left, as far from the group above, which the content's gap keeps, as from its own */
+/* Without the names, space alone parts the groups */
 .sidebar-group[data-collapsed] > .sidebar-group-heading {
     height: var(--space-3);
 }
 
 .sidebar-group:not([data-collapsed]) > .sidebar-group-heading {
     color: var(--muted-foreground);
-    transition:
-        color var(--duration-fast) var(--ease-standard) var(--duration-fast),
-        height var(--duration-normal) var(--ease-standard);
-}
-
-/* The line that parts the groups once their names are gone */
-.sidebar-group-heading::after {
-    content: "";
-    position: absolute;
-    inset-inline: var(--space-2);
-    top: 0;
-    height: var(--border-width);
-    background: var(--border);
-    opacity: 0;
-    transition: opacity var(--duration-fast) var(--ease-standard);
-}
-
-/* Each waits for the other to be gone, or the line would strike the name through */
-.sidebar-group[data-collapsed] > .sidebar-group-heading::after {
-    opacity: 1;
-    transition-delay: var(--duration-fast);
 }
 
 .sidebar-group-items {
