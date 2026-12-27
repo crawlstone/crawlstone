@@ -18,13 +18,18 @@
     text-decoration: none;
     cursor: pointer;
     user-select: none;
-    transition-property: background-color, border-color, color, box-shadow;
+    transition-property: background-color, border-color, color, box-shadow, transform;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-standard);
 }
 
 .button:has(> .icon, > .spinner) {
     padding-inline: var(--space-3);
+}
+
+/* The press is felt before the server answers */
+.button:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.98);
 }
 
 .button[data-size="extra-small"] {
@@ -76,7 +81,7 @@
 .button[data-variant="outline"],
 .button[data-variant="destructive"] {
     border-color: var(--border);
-    background: var(--background);
+    background: var(--card);
     box-shadow: var(--shadow-xs);
 }
 

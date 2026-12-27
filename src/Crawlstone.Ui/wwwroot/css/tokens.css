@@ -37,30 +37,42 @@
     --green-400: #5FCF97;
     --blue-600: #2B5FC4;
     --blue-400: #8FB8FF;
+    /* Hues of kinds and of code, apart from those of states */
+    --lava-700: #A8420C;
+    --lava-400: #FF9A62;
+    --violet-700: #6B3FC0;
+    --violet-400: #BFA5FF;
+    --teal-700: #0B6A70;
+    --teal-400: #62CFD2;
+    --rose-700: #A3286F;
+    --rose-400: #FF93C6;
     --ink-shadow: rgb(20 18 26 / 8%);
     --black-shadow: rgb(0 0 0 / 40%);
 
     /* Surfaces and text */
-    --background: light-dark(var(--stone-0), var(--stone-900));
+    --background: light-dark(var(--stone-50), var(--stone-950));
     --foreground: light-dark(var(--stone-950), var(--stone-100));
-    --card: light-dark(var(--stone-0), var(--stone-800));
+    --card: light-dark(var(--stone-0), var(--stone-900));
     --card-foreground: var(--foreground);
     --popover: light-dark(var(--stone-0), var(--stone-800));
     --popover-foreground: var(--foreground);
-    /* Marks what is chosen or under way: a box, a switch, a bar. Neutral, since amber is the main button's alone */
-    --primary: light-dark(var(--stone-950), var(--stone-100));
-    --primary-foreground: light-dark(var(--stone-50), var(--stone-950));
+    /* Marks what is chosen or under way: a box, a switch, a bar. Amber, dark enough on light surfaces to read */
+    --primary: light-dark(var(--amber-700), var(--amber-400));
+    --primary-foreground: light-dark(var(--stone-0), var(--stone-950));
+    /* Where one is, or what is chosen: a tint of amber behind amber text */
+    --brand-tint: color-mix(in oklab, var(--amber-400) 13%, var(--background));
+    --brand-foreground: light-dark(var(--amber-700), var(--amber-300));
     /* The main button, the one place where the brand's amber fills an area, with dark text in both themes */
     --action: var(--amber-400);
     --action-foreground: var(--stone-950);
     --action-hover: var(--amber-300);
-    --secondary: light-dark(var(--stone-100), var(--stone-700));
+    --secondary: light-dark(var(--stone-100), var(--stone-800));
     --secondary-foreground: var(--foreground);
     --secondary-hover: color-mix(in oklab, var(--secondary) 80%, var(--background));
-    --accent: light-dark(var(--stone-100), var(--stone-700));
+    --accent: light-dark(var(--stone-100), var(--stone-800));
     --accent-foreground: var(--foreground);
     /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included */
-    --muted: light-dark(var(--stone-100), var(--stone-700));
+    --muted: light-dark(var(--stone-100), var(--stone-800));
     --muted-foreground: light-dark(var(--stone-600), var(--stone-300));
 
     /* States. Destructive is the small icon and the confirm border, never a fill (ui-rules §2) */
@@ -74,19 +86,35 @@
     --mark: light-dark(var(--stone-950), var(--stone-100));
 
     /* Lines. Input borders keep 3:1 against their surface (WCAG 1.4.11), so they are darker than shadcn's */
-    --border: light-dark(var(--stone-200), color-mix(in oklab, var(--stone-600), var(--stone-700)));
-    --input: light-dark(var(--stone-500), var(--stone-400));
+    --border: light-dark(var(--stone-200), color-mix(in oklab, var(--stone-700) 75%, var(--stone-800)));
+    --input: light-dark(color-mix(in oklab, var(--stone-500), var(--stone-400)), var(--stone-500));
     --ring: light-dark(var(--stone-500), var(--stone-300));
     --overlay: light-dark(rgb(20 18 26 / 40%), rgb(0 0 0 / 60%));
 
-    --sidebar: light-dark(var(--stone-50), var(--stone-950));
+    --sidebar: var(--background);
     --sidebar-foreground: var(--foreground);
     --sidebar-accent: light-dark(var(--stone-100), var(--stone-800));
     --sidebar-accent-foreground: var(--foreground);
+    --sidebar-active: var(--brand-tint);
+    --sidebar-active-foreground: var(--brand-foreground);
     --sidebar-border: var(--border);
 
     --diff-added: color-mix(in oklab, var(--success) 14%, var(--background));
     --diff-removed: color-mix(in oklab, var(--destructive) 14%, var(--background));
+
+    /* What a run is, so a list can be scanned by color; each stands with its name and icon */
+    --hue-lava: light-dark(var(--lava-700), var(--lava-400));
+    --hue-violet: light-dark(var(--violet-700), var(--violet-400));
+    --hue-teal: light-dark(var(--teal-700), var(--teal-400));
+    --hue-rose: light-dark(var(--rose-700), var(--rose-400));
+
+    /* Code; plain text and punctuation stay in the foreground */
+    --code-keyword: var(--hue-violet);
+    --code-text: light-dark(var(--green-700), var(--green-400));
+    --code-name: light-dark(var(--blue-600), var(--blue-400));
+    --code-number: var(--hue-lava);
+    --code-tag: var(--hue-rose);
+    --code-comment: var(--muted-foreground);
 
     --shadow-xs: 0 1px 2px 0 light-dark(var(--ink-shadow), var(--black-shadow));
     --shadow-sm: 0 1px 3px 0 light-dark(var(--ink-shadow), var(--black-shadow)),
@@ -160,6 +188,9 @@
     --kbd-height: 20px;
     --dot-size: 8px;
     --progress-height: 8px;
+    /* A bar of Ember's pixels: each cell and the gap after it */
+    --cell: 6px;
+    --cell-gap: 2px;
     --skeleton-line: var(--leading-base);
 
     /* Logo heights, whole multiples of the pixel grids: icons of 16, 32 and 64 px, the stacked logo of 93 px */
@@ -171,8 +202,9 @@
     --logo-stacked-lg: 279px;
 
     /* Layout sizes the later component groups use */
-    --sidebar-width: 256px;
-    --sidebar-width-collapsed: 48px;
+    --sidebar-width: 232px;
+    /* An item's square, its padding and the border, so icons stand still while the sidebar folds */
+    --sidebar-width-collapsed: 49px;
     --sheet-width: 480px;
     --sheet-width-lg: 640px;
     --dialog-width-sm: 400px;

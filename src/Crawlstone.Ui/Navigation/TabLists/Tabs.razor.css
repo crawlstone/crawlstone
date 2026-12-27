@@ -69,7 +69,7 @@
 /* The selected tab is a raised card whose edge keeps 3:1 against the track */
 .tabs[data-variant="default"] .tabs-trigger[aria-selected="true"] {
     border-color: var(--input);
-    background: var(--background);
+    background: var(--card);
     box-shadow: var(--shadow-sm);
 }
 
@@ -88,7 +88,7 @@
     inset-inline: 0;
     bottom: calc(var(--space-1) * -1);
     height: calc(var(--border-width) * 2);
-    background: var(--foreground);
+    background: var(--primary);
 }
 
 .tabs[data-variant="line"][data-orientation="vertical"] .tabs-trigger[aria-selected="true"]::after {
