@@ -43,5 +43,37 @@ once you allow it with [`PROXIES_ALLOWED_PRIVATE_HOSTS_0`](../configuration.md#p
 
 ## Which type to buy
 
+Start with a few **static ISP proxies**, also sold as static residential. Try them on the sites that refuse you before
+you buy more: a proxy only changes the address, and some sites look at more than that.
+
+| Type | Buy it when |
+|---|---|
+| Static ISP | You start. Each address is a proxy of its own, and most plans charge per address |
+| Rotating residential | A site refuses ISP addresses too. Most plans charge per gigabyte |
+| Datacenter | Price matters most. Sites refuse these addresses most often |
+
 Choose SOCKS5. An HTTP or HTTPS proxy that passes every header on can leak its own password to sites without https,
 and HTTPS only encrypts the way to the proxy.
+
+Don't mix types at first. Crawlstone doesn't know which proxy costs more, so it can't save the expensive ones.
+
+## Rotating proxies
+
+A rotating plan has one address for all its proxies, and Crawlstone counts that as a single proxy. Once a site refuses
+it, that site gets no proxy for 30 minutes. So import one line per session instead, 20 for a start:
+
+```text
+socks5://user-country-at-session-a1:password@gate.example.com:7000
+socks5://user-country-at-session-a2:password@gate.example.com:7000
+```
+
+- How the user name is written differs by provider. Look for "sticky sessions" in its docs, and let a session last 30
+  minutes.
+- The session has to be in the user name. Lines that differ only in the password count as the same proxy.
+- Name the country in the user name and in the import. Crawlstone only uses its own field to choose a proxy, and
+  doesn't tell the provider.
+
+## When the list changes
+
+An import only adds proxies. If your provider replaces addresses, import the new list and remove the old proxies. A new
+password has to be entered at each proxy.
