@@ -19,8 +19,6 @@ beside it.
 - **Watch and configure** it in a dashboard, behind a local admin account, any OpenID Connect provider,
   or both. The local admin can turn on two-factor sign-in.
 
-<img src="docs/public/playground-dark.png" alt="The Playground with a scraped Wikipedia article" width="100%">
-
 ## Why Crawlstone
 
 You can host Firecrawl yourself too. This is what its default setup has beside ours, by
@@ -38,10 +36,16 @@ lists what Crawlstone doesn't have.
 
 ## The dashboard
 
-Activity shows the requests, running jobs and failures of the last 24 hours. [The dashboard](docs/dashboard/index.md)
-describes the other pages.
+Activity shows the requests, running jobs and failures of the last 24 hours:
 
 <img src="docs/public/activity-dark.png" alt="Activity with a chart of requests, two running jobs and the latest failures" width="100%">
+
+In the Playground you try a request before you write any code. Here it scraped a Wikipedia article to markdown, and
+"Get code" gives you the same request for your app:
+
+<img src="docs/public/playground-dark.png" alt="The Playground with a scraped Wikipedia article" width="100%">
+
+[The dashboard](docs/dashboard/index.md) describes the other pages.
 
 ## Run it
 
