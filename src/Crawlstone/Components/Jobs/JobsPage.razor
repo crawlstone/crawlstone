@@ -7,28 +7,26 @@
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
-@* In the header, so that news never moves the rows being read *@
-<PageHeader Title="Jobs" Description="Crawls and batch scrapes, with the pages they brought.">
-    <Actions>
-        <NewRowsButton Count="_rows.NewCount" One="job" Many="jobs" OnShow="_rows.ShowNew" />
-    </Actions>
-</PageHeader>
+<PageHeader Title="Jobs" Hidden="true" />
 
 <div class="jobs">
-    <div class="job-filters" role="search" aria-label="Filter jobs">
-        <Select TValue="string" Value="@(_filter.Status?.ToString() ?? "")" ValueChanged='value => ShowAsync("status", value)'
-                Items="Statuses" ItemText="StatusLabel" Label="Status" />
-        <Select TValue="string" Value="@(_filter.Kind?.ToString() ?? "")" ValueChanged='value => ShowAsync("kind", value)'
-                Items="Kinds" ItemText="KindLabel" Label="Type" />
-        @if (_keys.Count > 0)
-        {
-            <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
-                    Items="KeyValues" ItemText="KeyLabel" Label="API key" />
-        }
-        @if (_filter.IsNarrowed)
-        {
-            <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
-        }
+    <div class="job-bar">
+        <div class="job-filters" role="search" aria-label="Filter jobs">
+            <Select TValue="string" Value="@(_filter.Status?.ToString() ?? "")" ValueChanged='value => ShowAsync("status", value)'
+                    Items="Statuses" ItemText="StatusLabel" Label="Status" />
+            <Select TValue="string" Value="@(_filter.Kind?.ToString() ?? "")" ValueChanged='value => ShowAsync("kind", value)'
+                    Items="Kinds" ItemText="KindLabel" Label="Type" />
+            @if (_keys.Count > 0)
+            {
+                <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
+                        Items="KeyValues" ItemText="KeyLabel" Label="API key" />
+            }
+            @if (_filter.IsNarrowed)
+            {
+                <Button Variant="ButtonVariant.Ghost" Size="ButtonSize.Small" OnClick="ClearAsync">Clear filters</Button>
+            }
+        </div>
+        <NewRowsButton Count="_rows.NewCount" One="job" Many="jobs" OnShow="_rows.ShowNew" />
     </div>
 
     <div class="job-table" @ref="_tableBox">

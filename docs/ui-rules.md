@@ -47,6 +47,8 @@ They hold for every page and component.
 
 ## Layout and interaction
 
+- The top bar names the page. A heading shows only where it says more, as a job's; the others are `Hidden`, for screen
+  readers. A page's buttons stand beside its filters or in the head of the panel they change.
 - A page uses the full width. Long text keeps a readable line inside its column, never by narrowing the page.
 - A table gives each column a share that fits its content; no column takes all that is left.
 - The sidebar's groups say what they are for: build a call, monitor what ran, manage what Crawlstone uses.

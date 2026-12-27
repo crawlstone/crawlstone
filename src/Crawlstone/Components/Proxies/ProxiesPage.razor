@@ -6,20 +6,34 @@
 @using Microsoft.Extensions.Options
 @implements IAsyncDisposable
 
-<PageHeader Title="Proxies" Description="Other ways to a site that refuses the direct one.">
-    <Actions>
-        <Button Variant="ButtonVariant.Outline" OnClick="OpenImport">
-            <Icon Name="IconName.Upload" />
-            Import
-        </Button>
-        <Button OnClick="OpenAdd">
-            <Icon Name="IconName.Plus" />
-            Add proxy
-        </Button>
-    </Actions>
-</PageHeader>
+<PageHeader Title="Proxies" Hidden="true" />
 
 <div class="proxies">
+    <div class="proxy-bar">
+        @if (!_failed && _states is not { Count: 0 })
+        {
+            <div class="proxy-filters" role="search" aria-label="Filter proxies" @ref="_filterBox">
+                <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Name, address or country"
+                             aria-label="Name, address or country" />
+                <Select TValue="string" Value="@(Filtered?.ToString() ?? "")" ValueChanged='value => ShowAsync("state", value)'
+                        Items="StatusValues" ItemText="StatusLabel" Label="State" />
+                @if (Summary is { } summary)
+                {
+                    <p class="proxies-note" aria-live="polite">@summary</p>
+                }
+            </div>
+        }
+        <div class="proxy-buttons">
+            <Button Variant="ButtonVariant.Outline" OnClick="OpenImport">
+                <Icon Name="IconName.Upload" />
+                Import
+            </Button>
+            <Button OnClick="OpenAdd">
+                <Icon Name="IconName.Plus" />
+                Add proxy
+            </Button>
+        </div>
+    </div>
     @if (IsSwitchedOff)
     {
         <p class="proxies-note">No page goes through a proxy. The settings say to never use them.</p>
@@ -45,17 +59,6 @@
     }
     else
     {
-        <div class="proxy-filters" role="search" aria-label="Filter proxies" @ref="_filterBox">
-            <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Name, address or country"
-                         aria-label="Name, address or country" />
-            <Select TValue="string" Value="@(Filtered?.ToString() ?? "")" ValueChanged='value => ShowAsync("state", value)'
-                    Items="StatusValues" ItemText="StatusLabel" Label="State" />
-            @if (Summary is { } summary)
-            {
-                <p class="proxies-note" aria-live="polite">@summary</p>
-            }
-        </div>
-
         <div class="proxy-table" @ref="_tableBox">
             <DataTable TItem="ProxyState" Items="_shown" ItemKey="state => state.Proxy.Id" Loading="_states is null" Label="Proxies"
                        Density="DataTableDensity.Compact">

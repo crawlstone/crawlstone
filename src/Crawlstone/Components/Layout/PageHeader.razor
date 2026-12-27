@@ -5,13 +5,7 @@
 @* The top bar names a page that is no sidebar entry itself *@
 <SectionContent SectionName="@CrumbSection">@(Crumb ?? Title)</SectionContent>
 <header class="@(Hidden ? "sr-only" : "page-header")">
-    <div class="page-header-words">
-        <h1 class="page-header-title">@Title</h1>
-        @if (Description is not null)
-        {
-            <p class="page-header-description">@Description</p>
-        }
-    </div>
+    <h1 class="page-header-title">@Title</h1>
     @if (Actions is not null)
     {
         <div class="page-header-actions">@Actions</div>
@@ -31,13 +25,7 @@
     public string? Crumb { get; set; }
 
     /// <summary>
-    /// What the page is for, in one sentence.
-    /// </summary>
-    [Parameter]
-    public string? Description { get; set; }
-
-    /// <summary>
-    /// Leaves the heading to screen readers, for a page the top bar and its first panel name already.
+    /// Leaves the heading to screen readers, for a page the top bar names already.
     /// </summary>
     [Parameter]
     public bool Hidden { get; set; }
