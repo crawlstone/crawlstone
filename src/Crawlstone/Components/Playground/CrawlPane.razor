@@ -13,7 +13,7 @@
     <Composer Label="Start address" Verb="Start crawl" Placeholder="example.com/docs" MaxLength="FieldLimits.Address"
               Value="@Draft.Url" ValueChanged="text => SetAsync(() => Draft.Url = text)" Error="@ErrorOf("url")"
               IsRunning="IsStarting" OnStart="StartAsync" Snippet="CreateSnippet"
-              SetCount="DraftFields.CountSet(Draft)" AreOptionsWrong="_errors.Keys.Any(CrawlDraft.IsOption)"
+              SetCount="DraftFields.CountSet(Draft)" Errors="_errors" IsOption="CrawlDraft.IsOption"
               OnReset="ResetAsync">
         <ChildContent>
             <div class="crawl-pages">

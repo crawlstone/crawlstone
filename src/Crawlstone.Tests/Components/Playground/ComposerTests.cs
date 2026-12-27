@@ -68,6 +68,39 @@ public class ComposerTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Options_Closed_Over_An_Error_The_Next_Refusal_Opens_Them_Again()
+    {
+        // Arrange
+        var cut = RenderPage($"?url={Uri.EscapeDataString(Playground.Address)}&wait=abc");
+        await cut.Find("form.bar").SubmitAsync();
+        await cut.Find(".bar-options").ClickAsync();
+        var closed = cut.FindAll(".option-group").Count;
+
+        // Act
+        await cut.Find("form.bar").SubmitAsync();
+
+        // Assert
+        closed.Should().Be(0);
+        cut.Labelled("Wait after loading (ms)").GetAttribute("aria-invalid").Should().Be("true");
+        Scraper.Asked.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Result_A_Change_Of_Tab_And_Back_Leaves_The_Options_Closed()
+    {
+        // Arrange
+        var cut = await FailAsync(new InvalidOperationException(), "&mobile=true");
+
+        // Act
+        await cut.FindAll("[role=tab]").First(tab => tab.TextContent.Trim() == "Search").ClickAsync();
+        await cut.FindAll("[role=tab]").First(tab => tab.TextContent.Trim() == "Scrape").ClickAsync();
+
+        // Assert
+        cut.Find(".bar-options").TextContent.Trim().Should().Be("Options, 1 set");
+        cut.FindAll(".option-group").Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_A_Chosen_Format_It_Is_Marked_And_Asked_For()
     {
         // Arrange

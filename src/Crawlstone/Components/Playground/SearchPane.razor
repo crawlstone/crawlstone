@@ -10,7 +10,8 @@
               MaxLength="FieldLimits.Query" Value="@Draft.Query"
               ValueChanged="text => SetAsync(() => Draft.Query = text)" Error="@ErrorOf("query")"
               IsRunning="Run.IsRunning" OnStart="StartAsync" OnCancel="Run.Cancel" Snippet="CreateSnippet"
-              SetCount="DraftFields.CountSet(Draft)" AreOptionsWrong="_errors.Keys.Any(SearchDraft.IsOption)"
+              SetCount="DraftFields.CountSet(Draft)" Errors="_errors" IsOption="SearchDraft.IsOption"
+              HasOutcome="Run.Result is not null || Run.Failure is not null"
               OnReset="ResetAsync">
         <ChildContent>
             <div class="search-choices">

@@ -71,7 +71,7 @@
 
     private bool _isOpen;
 
-    private bool _wasWrong;
+    private IReadOnlyDictionary<string, string>? _lastErrors;
 
     private bool _wasRunning;
 
@@ -136,10 +136,22 @@
     public int SetCount { get; set; }
 
     /// <summary>
-    /// Whether one of the options was refused, so they have to be seen.
+    /// What was refused, a new instance with every check, so a second refusal opens the options again.
     /// </summary>
     [Parameter, EditorRequired]
-    public bool AreOptionsWrong { get; set; }
+    public IReadOnlyDictionary<string, string> Errors { get; set; } = null!;
+
+    /// <summary>
+    /// Whether an error belongs to one of the options.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<string, bool> IsOption { get; set; } = null!;
+
+    /// <summary>
+    /// Whether a run ended already, whose result needs the room the options take.
+    /// </summary>
+    [Parameter]
+    public bool HasOutcome { get; set; }
 
     [Parameter, EditorRequired]
     public EventCallback OnReset { get; set; }
@@ -148,16 +160,16 @@
 
     private PageFocus Focus => field ??= new(JS);
 
-    protected override void OnInitialized() => _isOpen = SetCount > 0 && !IsRunning;
+    protected override void OnInitialized() => _isOpen = SetCount > 0 && !IsRunning && !HasOutcome;
 
-    // Only as they turn wrong or a run starts, so both can be changed again; a run's result needs the room
+    // Only as they are refused or a run starts, so both can be changed again; a run's result needs the room
     protected override void OnParametersSet()
     {
         if (IsRunning && !_wasRunning) _isOpen = false;
-        if (AreOptionsWrong && !_wasWrong) _isOpen = true;
+        if (!ReferenceEquals(Errors, _lastErrors) && Errors.Keys.Any(IsOption)) _isOpen = true;
 
         _wasRunning = IsRunning;
-        _wasWrong = AreOptionsWrong;
+        _lastErrors = Errors;
     }
 
     // A run outlives a change of tab, and "Try again" starts one too: neither passes this form
