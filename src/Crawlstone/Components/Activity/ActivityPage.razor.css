@@ -80,6 +80,13 @@
     padding-block: var(--space-2);
 }
 
+.activity-job {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
 .activity-latest ::deep .tag {
     justify-self: start;
 }

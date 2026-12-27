@@ -62,6 +62,7 @@ else
             <p class="job-started">
                 <StatusDot Tone="JobWords.ToneOf(job.Status)">@job.Status.Label</StatusDot>
                 <span>@StartedBy(job) <RelativeTime At="job.StartedAt" /></span>
+                <KindTag Kind="job.Kind.Request" />
             </p>
             @if (AskedWords.Of(job.Kind, job.Request) is { Count: > 0 } asked)
             {
@@ -69,7 +70,7 @@ else
             }
             <details class="job-request">
                 <summary>Request as JSON</summary>
-                <CodeBlock Language="json" Code="@JsonLines.Of(job.Request)" LineNumbers="false" />
+                <CodeBlock Language="JSON" Syntax="CodeSyntax.Json" Code="@JsonLines.Of(job.Request)" LineNumbers="false" />
             </details>
         </section>
 

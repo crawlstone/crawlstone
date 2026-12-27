@@ -18,7 +18,7 @@ let line;
 
 // Another filter shows the button before anything is typed
 const filtered = "/request-log?outcome=failed";
-const search = page => page.getByLabel("URL or host starts with");
+const search = page => page.getByLabel("Address starts with");
 const clear = page => page.getByRole("button", { name: "Clear filters", exact: true }).first();
 
 const typeInto = label => page => page.getByLabel(label, { exact: true }).fill("docs");
@@ -177,7 +177,7 @@ async function run() {
         work.push(...pages.map(page => () => clearedForNext(browser, page)));
         work.push(() => twoFields(browser));
         const leaving = [
-            ["/request-log", "URL or host starts with"],
+            ["/request-log", "Address starts with"],
             ["/proxies", "Name, address or country"]
         ];
         work.push(...leaving.flatMap(([path, label]) => [["", "shop"], ["e", "c"]].flatMap(typed =>

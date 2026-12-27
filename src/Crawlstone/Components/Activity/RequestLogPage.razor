@@ -30,8 +30,8 @@
         }
         <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Host"
                      aria-label="Host" />
-        <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="URL or host starts with"
-                     aria-label="URL or host starts with" />
+        <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Address starts with"
+                     aria-label="Address starts with" />
         @if (ErrorReason is { } reason)
         {
             <Button Variant="ButtonVariant.Secondary" Size="ButtonSize.Small" OnClick='() => ShowAsync("error", null)'>

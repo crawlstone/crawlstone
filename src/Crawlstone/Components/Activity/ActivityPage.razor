@@ -98,7 +98,10 @@ else
                             @foreach (var job in _jobs)
                             {
                                 <li @key="job.Id">
-                                    <a href="@($"/jobs/{job.Id}")">@(job.Host ?? job.Kind.Label)</a>
+                                    <span class="activity-job">
+                                        <KindTag Kind="job.Kind" />
+                                        <a href="@($"/jobs/{job.Id}")">@(job.Host ?? "A list of addresses")</a>
+                                    </span>
                                     <span class="activity-aside">@ProgressOf(job)</span>
                                     <Progress Label="@(job.Host ?? job.Kind.Label)" Value="job.Done"
                                               Max="Math.Max(job.Total, 1)" ValueText="@ProgressOf(job)" />
@@ -120,7 +123,7 @@ else
                                 <li>
                                     <a href="@LinkOf(group)">@RequestWords.ReasonOf(group.ErrorCode)</a>
                                     <span class="activity-aside">@TimesOf(group.Count)</span>
-                                    <span class="activity-host">@(group.Host ?? "No host")</span>
+                                    <span class="activity-host">@(group.Host ?? "Not at a site, such as a search")</span>
                                 </li>
                             }
                         </ul>

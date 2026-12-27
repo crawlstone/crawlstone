@@ -119,7 +119,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         var next = cut
             .FindComponents<FilterInput>()
             .Select(field => field.Instance)
-            .Single(field => field.Placeholder == "URL or host starts with");
+            .Single(field => field.Placeholder == "Address starts with");
         await cut.FindAll("button").First(button => button.TextContent.Trim() == "Clear filters").ClickAsync();
 
         // Act

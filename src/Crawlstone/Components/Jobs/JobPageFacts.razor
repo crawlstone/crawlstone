@@ -68,13 +68,14 @@
 
 @foreach (var text in Content.Texts)
 {
+    var (language, syntax) = CodeOf(text.Language);
     <section class="job-sheet-section" @key="text.Title">
         <h3>@text.Title</h3>
         @if (text.IsCut)
         {
             <p class="text-secondary">Cut off after @JobDetail.MostCharacters.ToString("N0") characters.</p>
         }
-        <CodeBlock Language="@text.Language" Code="@text.Text" LineNumbers="false" />
+        <CodeBlock Language="@language" Syntax="syntax" Code="@text.Text" LineNumbers="false" />
     </section>
 }
 
@@ -98,4 +99,13 @@
 @code {
     [Parameter, EditorRequired]
     public JobPageContent Content { get; set; } = null!;
+
+    private static (string Name, CodeSyntax Syntax) CodeOf(string language) =>
+        language switch
+        {
+            "json" => ("JSON", CodeSyntax.Json),
+            "html" => ("HTML", CodeSyntax.Html),
+            "markdown" => ("Markdown", CodeSyntax.Markdown),
+            _ => (language, CodeSyntax.None)
+        };
 }

@@ -4,7 +4,7 @@
     <dt>Time</dt>
     <dd><RelativeTime At="Record.At" /></dd>
     <dt>Type</dt>
-    <dd>@Record.Kind.Label</dd>
+    <dd><KindTag Kind="Record.Kind" /></dd>
     <dt>Result</dt>
     <dd><StatusDot Tone="ToneOf(Record.Outcome)">@Record.Outcome.Label</StatusDot></dd>
     <dt>Duration</dt>
@@ -77,7 +77,7 @@
 {
     <section class="request-section">
         <h3>Options</h3>
-        <CodeBlock Language="json" Code="@JsonLines.Of(options)" LineNumbers="false" />
+        <CodeBlock Language="JSON" Syntax="CodeSyntax.Json" Code="@JsonLines.Of(options)" LineNumbers="false" />
     </section>
 }
 
