@@ -141,6 +141,73 @@ public class JobListTests(JobListFixture fixture) : TestBase(fixture), IClassFix
     }
 
     [Fact]
+    public async Task Given_Two_Of_Three_Keys_Only_Their_Jobs_Show_Over_Pages()
+    {
+        // Arrange
+        var second = Guid.CreateVersion7(Fixture.Clock.GetUtcNow());
+        var jobs = await StoreAsync(
+            NewJob(),
+            NewJob() with { KeyId = second },
+            NewJob() with { KeyId = Guid.CreateVersion7(Fixture.Clock.GetUtcNow()) },
+            NewJob() with { KeyId = null },
+            NewJob());
+        var filter = new JobRowFilter(KeyIds: [_key, second]);
+
+        // Act
+        var first = await List.ListAsync(filter, null, 2, Ct);
+        var next = await List.ListAsync(filter, first.NextCursor, 2, Ct);
+        var unshown = await List.CountUnshownAsync(filter, new ShownJobs(null, []), 10, Ct);
+
+        // Assert
+        List<Guid> read = [.. first.Rows.Concat(next.Rows).Select(row => row.Id)];
+        read.Should().Equal(jobs[4].Id, jobs[1].Id, jobs[0].Id);
+        next.NextCursor.Should().BeNull();
+        first.Total.Should().Be(3);
+        unshown.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Given_An_Empty_Set_Of_Keys_No_Job_Shows()
+    {
+        // Arrange
+        await StoreAsync(NewJob(), NewJob() with { KeyId = null });
+        var filter = new JobRowFilter(KeyIds: []);
+
+        // Act
+        var found = await List.ListAsync(filter, null, 10, Ct);
+        var unshown = await List.CountUnshownAsync(filter, new ShownJobs(null, []), 10, Ct);
+
+        // Assert
+        found.Rows.Should().BeEmpty();
+        found.Total.Should().Be(0);
+        unshown.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Key_Outside_The_Set_Of_Keys_No_Job_Shows()
+    {
+        // Arrange
+        await StoreAsync(NewJob());
+        var filter = Own with { KeyIds = [Guid.CreateVersion7(Fixture.Clock.GetUtcNow())] };
+
+        // Act
+        var found = await List.ListAsync(filter, null, 10, Ct);
+
+        // Assert
+        found.Rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_Set_Of_Keys_Does_Not_Narrow_The_List()
+    {
+        // Act
+        var filter = new JobRowFilter(KeyIds: []);
+
+        // Assert
+        filter.IsNarrowed.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Given_A_Running_Job_Its_Counts_Come_From_Its_Progress()
     {
         // Arrange

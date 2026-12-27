@@ -20,6 +20,7 @@ public interface IJobList
 
     /// <summary>
     /// The API keys to filter by, ordered by name.
+    /// These are all keys, whoever asks: a host that must not show them lists its own.
     /// </summary>
     Task<IReadOnlyList<JobKey>> ListKeysAsync(CancellationToken cancellationToken);
 

@@ -88,6 +88,11 @@ internal sealed class JobList(IDocumentStore store, ApiKeyAdministration keys) :
         if (filter.Status is { } status) jobs = jobs.Where(job => job.Status == status);
         if (filter.Kind is { } kind) jobs = jobs.Where(job => job.Kind == kind);
         if (filter.KeyId is { } key) jobs = jobs.Where(job => job.KeyId == key);
+        if (filter.KeyIds is { } keyIds)
+        {
+            var owners = keyIds.ToArray();
+            jobs = jobs.Where(job => job.KeyId!.Value.IsOneOf(owners));
+        }
 
         return jobs;
     }
