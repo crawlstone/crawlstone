@@ -76,13 +76,15 @@ commit them with it.
 
 Push a tag to the commit on `main`, such as `git tag v1.2.0 && git push origin v1.2.0`. The release workflow
 builds the image, installs it as on a server, and publishes it as `1.2.0` on GitHub and Docker Hub, with a GitHub
-release. The newest version is also `1.2` and `latest`. Then it starts the docs workflow. A tag such as `v1.2.0-rc.1`
-publishes only that image and a prerelease, and its docs only while there is no stable version.
+release. The newest version is also `1.2` and `latest`. Then it starts the docs workflow and, for the newest version,
+puts the README on Docker Hub with full links. A tag such as `v1.2.0-rc.1` publishes only that image and a prerelease,
+and its docs and README only while there is no stable version.
 
 - Before you tag, set the version in the install commands of the README and [Self-hosting](self-hosting.md).
-- The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. Renew the token when it expires.
+- The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. The token needs the scope "Read, Write,
+  Delete", or the README is refused. Renew it when it expires.
 - The tests don't run there, so run them before. `./build.sh CheckInstall` tries the installation on your machine.
-- Delete a tag whose run failed for good. It counts as a version otherwise.
+- Delete a tag whose run failed for good before its release was out. It counts as a version otherwise.
 
 ## Update what is pinned
 

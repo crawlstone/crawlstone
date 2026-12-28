@@ -10,7 +10,12 @@ class ReleaseWorkflowAttribute : WorkflowAttribute
     public ReleaseWorkflowAttribute() : base("release", GitHubActionsImage.Ubuntu2404)
     {
         OnPushTags = ["v[0-9]+.[0-9]+.[0-9]+*"];
-        InvokedTargets = [nameof(IPublish.Publish), nameof(IPublish.PublishDocs)];
+        InvokedTargets =
+        [
+            nameof(IPublish.Publish),
+            nameof(IPublish.PublishDocs),
+            nameof(IPublish.PublishOverview)
+        ];
 
         EnableGitHubToken = true;
         ImportSecrets = [nameof(IPublish.DockerhubUsername), nameof(IPublish.DockerhubToken)];

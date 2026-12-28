@@ -43,8 +43,8 @@ jobs:
           global-json-file: global.json
       - name: 'Restore: dotnet tools'
         run: dotnet tool restore
-      - name: 'Run: Publish, PublishDocs'
-        run: dotnet fallout Publish PublishDocs
+      - name: 'Run: Publish, PublishDocs, PublishOverview'
+        run: dotnet fallout Publish PublishDocs PublishOverview
         env:
           DockerhubUsername: ${{ secrets.DOCKERHUB_USERNAME }}
           DockerhubToken: ${{ secrets.DOCKERHUB_TOKEN }}
