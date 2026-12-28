@@ -11,8 +11,8 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | The look or layout of a page | `docs/ui-rules.md`, which wins over the skill | `interface-design`, in `.claude/skills` |
 | Understand the design | `docs/architecture.md` | |
 | Run or debug it locally | `docs/development.md` | |
-| Native API or `/v2` | `docs/api.md` | |
-| Deployment, settings | `docs/self-hosting.md`, `docs/operations.md`, `docs/configuration.md` | |
+| Native API or `/v2` | `docs/api.md`, `docs/api/`, `docs/migrate-from-firecrawl.md` | |
+| Deployment, settings | `docs/self-hosting.md`, `docs/install/`, `docs/operations.md`, `docs/configuration.md` | |
 | The build, a release, a workflow | `build/CLAUDE.md`, `docs/development.md` | `csharp-code-structure` |
 | Look for open work or a known limit | `docs/backlog.md` | |
 | Commit | [Commits](#commits) | `git-commit` |

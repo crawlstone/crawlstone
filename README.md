@@ -70,10 +70,11 @@ You get the page as markdown, with its metadata and how it was fetched (shortene
 
 | Page | What's in it |
 |---|---|
-| [Self-hosting](docs/self-hosting.md) | Setup on your own server, step by step |
+| [Self-hosting](docs/self-hosting.md) | Every way to set it up: the installer, Docker Compose, container by container, Dokploy |
 | [Configuration](docs/configuration.md) | Every setting and its default |
 | [The dashboard](docs/dashboard/index.md) | What each page is for |
-| [API](docs/api.md) | Endpoints, and how to switch from Firecrawl |
+| [API](docs/api.md) | Endpoints, options and webhooks |
+| [Switch from Firecrawl](docs/migrate-from-firecrawl.md) | Two settings, and what behaves differently |
 | [Operations](docs/operations.md) | Upgrades, backups and troubleshooting |
 | [Development](docs/development.md) | Building, running and testing it locally |
 | [Architecture](docs/architecture.md) | How it works, and why it is built that way |

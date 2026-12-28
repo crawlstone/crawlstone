@@ -4,8 +4,16 @@ description: Upgrade, back up and restore a running Crawlstone, size its memory,
 
 # Operations
 
-This page is for a Crawlstone that already runs as [Self-hosting](self-hosting.md) describes. Run the commands in the
-folder with your `.env`: `crawlstone`, which the installer made, or `deploy` in a checkout.
+The commands here are for Docker Compose. Run them in the folder with your `.env`: `crawlstone`, which the installer
+made, or `deploy` in a checkout. With plain `docker run`, the commands for
+[backups and upgrades](install/docker.md#run-it-from-day-to-day) differ. For anything else:
+
+| Docker Compose | Plain Docker |
+|---|---|
+| `docker compose exec crawlstone` | `docker exec crawlstone` |
+| `docker compose exec -T postgres` | `docker exec -i crawlstone-postgres` |
+| `docker compose logs crawlstone` | `docker logs crawlstone` |
+| `docker compose up -d` after a change in `.env` | [create the container again](install/docker.md#upgrade-or-change-a-setting), a restart isn't enough |
 
 Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
 it, ask `/health/ready` and look at the status code.

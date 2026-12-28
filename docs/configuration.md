@@ -4,8 +4,9 @@ description: Every setting of Crawlstone with its default, how to set it, and wh
 
 # Configuration
 
-You configure Crawlstone with environment variables. On a server they go into `.env`, and `docker compose up -d` applies
-a change. Only the database and the encryption certificate are required, and [Self-hosting](self-hosting.md) sets both
+You configure Crawlstone with environment variables. With Docker Compose they go into `.env`, and `docker compose up -d`
+applies a change. With [plain Docker](install/docker.md#upgrade-or-change-a-setting) and [Dokploy](install/dokploy.md)
+they go where those guides say. Only the database and the encryption certificate are required, and every guide sets both
 up. Everything else has a default that suits a small server.
 
 ## How settings work
@@ -26,9 +27,10 @@ up. Everything else has a default that suits a small server.
 |---|---|---|
 | `DATABASE_CONNECTION_STRING` | required | The Postgres database. The compose file sets it from `POSTGRES_PASSWORD`. Connect directly, not through a pooler in transaction mode. |
 | `SERVER_PUBLIC_URL` | | The address people reach Crawlstone at. Webhooks of `/v2` jobs link to screenshots and PDFs there. |
-| `SERVER_TRUSTED_NETWORKS_0` | | The network your reverse proxy connects from, such as `10.0.1.0/24`. Without it, Crawlstone takes every request for plain http and the sign-in fails. `compose.yml` sets number 0, so add yours as `SERVER_TRUSTED_NETWORKS_1`. |
+| `SERVER_TRUSTED_NETWORKS_0` | | The network your reverse proxy connects from, such as `10.0.1.0/24`. Without it, Crawlstone takes every request for plain http and the sign-in fails. `compose.yml` sets number 0, so add yours as `SERVER_TRUSTED_NETWORKS_1`. See [Reverse proxy](install/reverse-proxy.md). |
 | `SERVER_TRUSTED_PROXIES_0` | | The same for a single address, such as `10.0.1.7`. |
-| `SERVER_SHUTDOWN_GRACE_PERIOD` | `00:00:30` | How long running work may take to finish when Crawlstone stops, up to 10 minutes. |
+| `SERVER_KILLED_AFTER_SECONDS` | | When your platform kills a stopping container. `compose.yml` sets it from `CRAWLSTONE_STOP_SECONDS`. Elsewhere, set it to the same number as Docker's stop timeout. |
+| `SERVER_SHUTDOWN_GRACE_PERIOD` | `00:00:30` | How long running work may take to finish when Crawlstone stops, up to 10 minutes. Keep it 15 seconds below the time after which the container is killed. |
 
 ## Docker Compose
 
@@ -184,7 +186,7 @@ test it.
 | `JOBS_RETENTION_HOURS` | `24` | How long a job's pages are kept after its end, up to 8,760. |
 | `WEBHOOKS_SIGNING_SECRET` | made at the first start | Signs webhooks, 16 characters or more. Set it before the first start: once Crawlstone has made its own or you [rotate it in the dashboard](dashboard/settings.md#webhooks), this one doesn't count. |
 | `WEBHOOKS_ALLOW_HTTP` | `true` | Lets webhooks go to plain http. A receiver in your own network also needs its host in `FETCH_ALLOWED_PRIVATE_HOSTS_0`. |
-| `WEBHOOKS_SECRET_PER_KEY` | `false` | Signs the webhooks of a job that an API key started with [a secret of that key](api.md#webhooks), so the owner of one receiver can't forge webhooks to another's. Turning it on or off changes what those receivers must check with, at once. |
+| `WEBHOOKS_SECRET_PER_KEY` | `false` | Signs the webhooks of a job that an API key started with [a secret of that key](api/webhooks.md#a-secret-for-each-key), so the owner of one receiver can't forge webhooks to another's. Turning it on or off changes what those receivers must check with, at once. |
 
 ## What is kept
 
@@ -209,5 +211,5 @@ Jobs themselves stay in the list forever, without their pages.
 
 ## Related
 
-- [Self-hosting](self-hosting.md): the first deployment.
+- [Self-hosting](self-hosting.md): the ways to install Crawlstone.
 - [Settings](dashboard/settings.md): what you can change while Crawlstone runs.
