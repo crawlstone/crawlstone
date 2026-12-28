@@ -6,7 +6,8 @@
 **/.env
 **/*.p12
 artifacts/
-docs/
+docs/*
+!docs/third-party-notices.md
 scripts/
 src/*.Tests/
 TestResults/
