@@ -31,6 +31,22 @@ public class BrandLinksTests(AppFixture fixture) : TestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Document_Its_Logo_Is_Looked_For_At_The_Root()
+    {
+        // Act
+        var result = await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(FailingEndpoints.Page);
+            scenario.StatusCodeShouldBe(500);
+        });
+        var document = new HtmlParser().ParseDocument(await result.ReadAsTextAsync());
+
+        // Assert
+        document.QuerySelector("base")!.GetAttribute("href").Should().Be("/");
+        document.QuerySelector(".logo image")!.GetAttribute("href").Should().StartWith("_content/");
+    }
+
+    [Fact]
     public async Task Given_The_Manifest_Its_Icons_Are_There()
     {
         // Arrange

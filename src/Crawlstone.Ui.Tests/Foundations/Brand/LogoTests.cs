@@ -37,9 +37,9 @@ public class LogoTests : FoundationsTestBase
     }
 
     [Theory]
-    [InlineData(LogoSize.Small, "small", "/_content/Crawlstone.Ui/brand/ember-16.svg")]
-    [InlineData(LogoSize.Default, "default", "/_content/Crawlstone.Ui/brand/ember-32.svg")]
-    [InlineData(LogoSize.Large, "large", "/_content/Crawlstone.Ui/brand/ember-64.svg")]
+    [InlineData(LogoSize.Small, "small", "_content/Crawlstone.Ui/brand/ember-16.svg")]
+    [InlineData(LogoSize.Default, "default", "_content/Crawlstone.Ui/brand/ember-32.svg")]
+    [InlineData(LogoSize.Large, "large", "_content/Crawlstone.Ui/brand/ember-64.svg")]
     public void Given_A_Size_The_Icon_Takes_The_Drawing_Made_For_It(LogoSize size, string name, string source)
     {
         // Act
@@ -50,7 +50,7 @@ public class LogoTests : FoundationsTestBase
         // Assert
         cut.Find("img").GetAttribute("data-size").Should().Be(name);
         cut.Find("img").GetAttribute("src").Should().Be(source);
-        File.Exists(source.Replace("/_content/Crawlstone.Ui", Assets)).Should().BeTrue();
+        File.Exists(source.Replace("_content/Crawlstone.Ui", Assets)).Should().BeTrue();
     }
 
     [Fact]

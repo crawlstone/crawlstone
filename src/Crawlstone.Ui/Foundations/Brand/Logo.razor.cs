@@ -41,8 +41,8 @@ public partial class Logo
     private string IconSource =>
         Size switch
         {
-            LogoSize.Small => "/_content/Crawlstone.Ui/brand/ember-16.svg",
-            LogoSize.Large => "/_content/Crawlstone.Ui/brand/ember-64.svg",
-            _ => "/_content/Crawlstone.Ui/brand/ember-32.svg"
+            LogoSize.Small => "_content/Crawlstone.Ui/brand/ember-16.svg",
+            LogoSize.Large => "_content/Crawlstone.Ui/brand/ember-64.svg",
+            _ => "_content/Crawlstone.Ui/brand/ember-32.svg"
         };
 }
