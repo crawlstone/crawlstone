@@ -13,6 +13,7 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | Run or debug it locally | `docs/development.md` | |
 | Native API or `/v2` | `docs/api.md` | |
 | Deployment, settings | `docs/self-hosting.md`, `docs/operations.md`, `docs/configuration.md` | |
+| The build, a release, a workflow | `build/CLAUDE.md`, `docs/development.md` | `csharp-code-structure` |
 | Look for open work or a known limit | `docs/backlog.md` | |
 | Commit | [Commits](#commits) | `git-commit` |
 
@@ -28,7 +29,7 @@ marketplaces in `.claude/settings.json` are optional help.
 - **Nobody reviews their own work.** A fresh `crawlstone-reviewer` reviews code, `crawlstone-ux-reviewer` pages.
 - **Never read or copy Firecrawl's code**, it is AGPL. Its public docs are fine.
 - **No secrets** in code, tests, logs or commits.
-- **Agents never deploy** and never push a version tag: it starts `.github/workflows/release.yml`, the only workflow.
+- **Agents never deploy** and never push a version tag: it starts the release workflow.
 
 ## Build and test
 
@@ -147,6 +148,7 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 | markdown, main content, PDF, Word | `src/Crawlstone.Engine/Content/CLAUDE.md` |
 | jobs, crawls, webhooks | `src/Crawlstone.Engine/Jobs/CLAUDE.md`, for addresses and sitemaps `Map/CLAUDE.md` |
 | `/v2`, search, the language model, settings | `CLAUDE.md` in `Firecrawl`, `Search`, `Extraction`, `Settings` |
+| the build, workflows | `build/CLAUDE.md` |
 | pages, components | `src/Crawlstone/Components/CLAUDE.md`, `src/Crawlstone.Ui/CLAUDE.md` |
 
 These hold everywhere:

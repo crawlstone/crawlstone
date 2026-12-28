@@ -2,7 +2,7 @@ import { defineConfig } from "@rspress/core";
 
 const repository = "https://github.com/crawlstone/crawlstone";
 
-// release.yml sets both: the version it builds, and all of them with the newest first. Local builds have neither
+// `./build.sh Docs` sets both: the version it builds, and all of them with the newest first. `npm run build` has neither
 const version = process.env.DOCS_VERSION;
 const versions = process.env.DOCS_VERSIONS?.split(" ") ?? [];
 const pathOf = (v: string) => (v === versions[0] ? "/" : `/${v}/`);

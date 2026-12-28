@@ -72,6 +72,7 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | The dashboard edits every setting that takes effect while Crawlstone runs | Tuning a running server needs no restart. The type of the property makes the field, so one more setting costs a label and a sentence. |
 | Lists stay in the configuration | Those of hosts and addresses guard the private network. The configuration also merges lists by index, so a shorter stored one would keep the end of the configured one. |
 | The webhook secret is an editable section of its own | A rotation goes with the revision its section had, and no other setting may change that. |
+| Fallout runs the tests and the release, and generates the workflows | The logic is C#, and every step but the publishing also runs on a developer's machine. |
 | Blazilla runs FluentValidation in `Form` | The Engine and the dashboard share their rules. |
 | No prerendering in the dashboard | A page needs its circuit anyway. |
 | One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |

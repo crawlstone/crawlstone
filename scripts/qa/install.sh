@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs deploy/install.sh in an empty folder with an image built from this checkout, checks the result and removes it.
 # Needs the ports 80, 443 and 18080.
-#   docker build -f deploy/Dockerfile -t ghcr.io/crawlstone/crawlstone:0.0.0-check . && scripts/qa/install.sh
+#   ./build.sh CheckInstall
 set -uo pipefail
 repository=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 work=$(mktemp -d)

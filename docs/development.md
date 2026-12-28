@@ -13,7 +13,7 @@ You need the .NET 11 SDK of `global.json`, Docker, and Chrome for Testing in the
 
 ```bash
 docker compose up -d --wait            # Postgres and SearXNG
-export CHROME_PATH=/path/to/chrome     # without it only plain HTTP fetching works, and browser tests fail
+export CHROME_PATH=/path/to/chrome     # without it only plain HTTP fetching works
 dotnet run --project src/Crawlstone -- --seed-demo=true --urls http://localhost:5080
 ```
 
@@ -63,13 +63,20 @@ cut off.
 `npm ci && npm run dev` in `docs/` shows this site, with Node 22.12 or newer. `npm run build` fails on a dead link. A
 new page needs a line in `rspress.config.ts`.
 
+## Build with Fallout
+
+[Fallout](https://docs.fallout.build), the successor of NUKE, runs what is more than one command. `./build.sh --help`
+lists the targets, and `build/` holds them. The same targets run on GitHub: the workflows are generated from the
+attributes in `build/Build.CI.GitHubActions.cs` whenever the build runs on your machine, so commit them with it.
+
 ## Release a version
 
-Push a tag to the commit on `main`, such as `git tag v1.2.0 && git push origin v1.2.0`. `release.yml` builds the image,
-installs it as on a server, and publishes it as `1.2.0`, with a GitHub release and the docs. The newest version is also
-`1.2` and `latest`. A tag such as `v1.2.0-rc.1` publishes only that image and a prerelease.
+Push a tag to the commit on `main`, such as `git tag v1.2.0 && git push origin v1.2.0`. The release workflow
+builds the image, installs it as on a server, and publishes it as `1.2.0` with a GitHub release. The newest version is
+also `1.2` and `latest`. Then it starts the docs workflow. A tag such as `v1.2.0-rc.1` publishes only that image and
+a prerelease.
 
-- The tests don't run there, so run them before.
+- The tests don't run there, so run them before. `./build.sh CheckInstall` tries the installation on your machine.
 - Delete a tag whose run failed for good. It counts as a version otherwise.
 
 ## Update what is pinned

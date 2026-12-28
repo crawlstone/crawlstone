@@ -24,7 +24,12 @@
     "ExecutableTarget": {
       "type": "string",
       "enum": [
+        "CheckInstall",
         "Compile",
+        "Docs",
+        "Image",
+        "Publish",
+        "PublishDocs",
         "Test",
         "TestBrowser"
       ]
@@ -111,6 +116,10 @@
         "Solution": {
           "type": "string",
           "description": "Path to a solution file that is automatically loaded"
+        },
+        "Tag": {
+          "type": "string",
+          "description": "The version tag to release, such as v1.2.0. On GitHub it is the tag that was pushed"
         }
       }
     },

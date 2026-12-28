@@ -7,7 +7,7 @@ umask 022
 # Compose prefers the caller's variables to those in .env
 unset COMPOSE_FILE COMPOSE_PROFILES COMPOSE_ENV_FILES CRAWLSTONE_DOMAIN POSTGRES_PASSWORD SEARXNG_SECRET
 
-# A full version, since the files come from its Git tag. release.yml sets the default
+# A full version, since the files come from its Git tag. The release sets the default
 version=${CRAWLSTONE_VERSION:-1.0.0}
 source=${CRAWLSTONE_SOURCE:-https://raw.githubusercontent.com/crawlstone/crawlstone/v$version/deploy}
 project=${COMPOSE_PROJECT_NAME:-crawlstone-server}

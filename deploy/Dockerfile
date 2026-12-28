@@ -16,7 +16,7 @@ RUN dotnet restore src/Crawlstone -r linux-x64
 COPY src/Crawlstone/ src/Crawlstone/
 COPY src/Crawlstone.Engine/ src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/ src/Crawlstone.Ui/
-# release.yml sets it from the tag
+# `./build.sh Image` sets it from the tag
 ARG VERSION=0.0.0-dev
 # For one platform, so Playwright brings the Node of that one alone. It comes with mode 744, and the app is not its owner.
 RUN dotnet publish src/Crawlstone -c Release -r linux-x64 --self-contained false --no-restore -o /app -p:Version=$VERSION \
