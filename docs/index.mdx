@@ -1,0 +1,70 @@
+---
+pageType: custom
+title: Crawlstone Docs
+titleSuffix: ""
+description: Install Crawlstone on your own server, run it, and call it from your apps.
+---
+
+import { Link } from "@rspress/core/theme";
+
+export const intro =
+  "Crawlstone turns web pages into content a language model can read. Run it on your own server, and call it from your apps.";
+
+export const groups = [
+  {
+    title: "Install",
+    pages: [
+      ["Quick install", "/self-hosting", "One command, from an empty server to the sign-in page"],
+      ["Container by container", "/install/docker", "Every container by hand, with what each option is for"],
+      ["Docker Compose", "/install/compose", "The installer's setup, step by step or from the source"],
+      ["Dokploy", "/install/dokploy", "Postgres, SearXNG and Crawlstone as three services"],
+    ],
+  },
+  {
+    title: "Run",
+    pages: [
+      ["First steps", "/install/first-steps", "The first page, a check of every part, and what to do before you depend on it"],
+      ["Configuration", "/configuration", "Every setting with its default"],
+      ["Operations", "/operations", "Upgrades, backups, memory and troubleshooting"],
+      ["The dashboard", "/dashboard/", "What each page is for"],
+    ],
+  },
+  {
+    title: "Call",
+    pages: [
+      ["API", "/api", "The first request, the endpoints and the errors"],
+      ["Scrape", "/api/scrape", "Markdown, screenshots, JSON, and actions before"],
+      ["Crawl, batch and map", "/api/crawl", "Whole sites and long lists as jobs"],
+      ["Switch from Firecrawl", "/migrate-from-firecrawl", "Two settings, and what behaves differently"],
+    ],
+  },
+];
+
+<main className="home">
+  <header className="home-hero">
+    <div>
+      <h1>Crawlstone Docs</h1>
+      <p>{intro}</p>
+      <div className="home-actions">
+        <Link className="home-action home-action--main" href="/self-hosting">Install Crawlstone</Link>
+        <Link className="home-action" href="/api">Read the API</Link>
+      </div>
+    </div>
+    <div className="home-ember" />
+  </header>
+  <div className="home-groups">
+    {groups.map(({ title, pages }) => (
+      <section key={title}>
+        <h2>{title}</h2>
+        <ul>
+          {pages.map(([name, href, about]) => (
+            <li key={href}>
+              <Link href={href}>{name}</Link>
+              <span>{about}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</main>

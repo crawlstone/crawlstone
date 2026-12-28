@@ -1,0 +1,419 @@
+/* Crawlstone's look over Rspress's theme, with the colors of src/Crawlstone.Ui/wwwroot/css/tokens.css */
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/jersey-25";
+
+:root {
+  --rp-font-family-base: "Space Grotesk Variable", system-ui, sans-serif;
+  --rp-font-family-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --display: "Jersey 25", "Arial Narrow", sans-serif;
+
+  --rp-radius: 8px;
+  --rp-radius-small: 5px;
+  --rp-radius-large: 8px;
+
+  --amber: #ffb224;
+  --amber-hover: #ffc955;
+  --on-amber: #14121a;
+}
+
+html:not(.rp-dark) {
+  --page: #f7f5f6;
+  --card: #ffffff;
+  --line: #dad6d8;
+  --text: #14121a;
+  --quiet: #524d58;
+  --tint: #f8ecd4;
+  --on-tint: #7a4b00;
+  --code-page: #ffffff;
+  --green: #1a7448;
+  --blue: #2b5fc4;
+  --lava: #a8420c;
+  --violet: #6b3fc0;
+  --rose: #a3286f;
+}
+
+html.rp-dark {
+  --page: #1e1c24;
+  --card: #2a2730;
+  --line: #3a3641;
+  --text: #eceaeb;
+  --quiet: #b9b2b7;
+  --tint: #3b3026;
+  --on-tint: #ffc955;
+  --code-page: #14121a;
+  --green: #5fcf97;
+  --blue: #8fb8ff;
+  --lava: #ff9a62;
+  --violet: #bfa5ff;
+  --rose: #ff93c6;
+}
+
+html:not(.rp-dark),
+html.rp-dark {
+  --rp-c-bg: var(--page);
+  --rp-c-bg-soft: var(--card);
+  --rp-c-bg-mute: var(--card);
+  --rp-c-bg-alt: var(--card);
+  --rp-c-divider: var(--line);
+  --rp-c-divider-light: var(--line);
+  --rp-c-text-0: var(--text);
+  --rp-c-text-1: var(--text);
+  --rp-c-text-2: var(--quiet);
+  --rp-c-text-3: var(--quiet);
+  --rp-c-link: var(--text);
+  --rp-c-brand: var(--on-tint);
+  --rp-c-brand-light: var(--on-tint);
+  --rp-c-brand-dark: var(--on-tint);
+  --rp-c-brand-tint: var(--tint);
+  --rp-c-text-code: var(--blue);
+  --rp-c-text-code-bg: transparent;
+  --rp-c-text-code-border: transparent;
+
+  --rp-code-font-size: 0.84rem;
+  --rp-code-title-bg: var(--card);
+  --rp-code-block-bg: var(--code-page);
+  --rp-code-block-color: var(--text);
+  --rp-code-block-border: 1px solid var(--line);
+
+  --shiki-token-constant: var(--lava);
+  --shiki-token-string: var(--green);
+  --shiki-token-string-expression: var(--green);
+  --shiki-token-comment: var(--quiet);
+  --shiki-token-keyword: var(--violet);
+  --shiki-token-parameter: var(--text);
+  --shiki-token-function: var(--blue);
+  --shiki-token-punctuation: var(--quiet);
+  --shiki-token-link: var(--green);
+
+  --rp-container-note-bg: var(--card);
+  --rp-container-note-border: var(--line);
+  --rp-container-warning-bg: var(--tint);
+  --rp-container-warning-border: transparent;
+  --rp-container-warning-text: var(--on-tint);
+  --rp-container-warning-code-bg: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* The wordmark is pixel art: 176 by 25, shown at its own size */
+.rp-nav__title__logo-image {
+  width: 176px;
+  height: 25px;
+  image-rendering: pixelated;
+}
+
+@media (width <= 400px) {
+  .rp-nav__title__logo-image {
+    width: 132px;
+    height: auto;
+  }
+}
+
+/* Reading */
+.rp-doc h1 {
+  font: 400 3.25rem / 1 var(--display) !important;
+  margin-bottom: 1.25rem !important;
+}
+
+.rp-doc h2 {
+  font-size: 1.5rem !important;
+  margin-top: 3rem !important;
+}
+
+/* The space above says enough */
+.rp-doc h2::before {
+  display: none !important;
+}
+
+.rp-doc h3 {
+  font-size: 1.15rem !important;
+}
+
+.rp-doc a.rp-link:not(.rp-header-anchor) {
+  text-decoration: underline 1px !important;
+  text-underline-offset: 0.2em !important;
+}
+
+.rp-doc a.rp-link:not(.rp-header-anchor):hover {
+  text-decoration-thickness: 2px !important;
+}
+
+.rp-doc :not(pre) > code {
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.rp-doc table {
+  background: var(--card);
+}
+
+.rp-doc thead {
+  background: var(--page) !important;
+  color: var(--quiet) !important;
+}
+
+.rp-doc tbody,
+.rp-doc tbody tr:hover {
+  background: transparent !important;
+}
+
+.rp-doc th,
+.rp-doc td {
+  vertical-align: top;
+  padding: 0.6rem 0.9rem !important;
+  min-width: 6rem !important;
+}
+
+/* A setting's name breaks at its end rather than in it */
+.rp-doc td:first-child code {
+  white-space: nowrap;
+}
+
+.rp-doc td:first-child {
+  font-weight: 600;
+}
+
+/* With three columns or more, the first two share a line and the rest go below */
+@media (width <= 960px) {
+  .rp-doc th,
+  .rp-doc td {
+    min-width: 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  .rp-doc td:first-child code {
+    white-space: normal;
+  }
+
+  .rp-doc table:has(th:nth-child(3)),
+  .rp-doc table:has(th:nth-child(3)) :is(thead, tbody) {
+    display: block;
+    width: 100%;
+  }
+
+  .rp-doc table:has(th:nth-child(3)) tr {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    padding: 0.4rem 0;
+  }
+
+  .rp-doc table:has(th:nth-child(3)) tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .rp-doc table:has(th:nth-child(3)) :is(th, td) {
+    border: 0 !important;
+    padding: 0.2rem 0.9rem !important;
+    text-align: left;
+  }
+
+  .rp-doc table:has(th:nth-child(3)) :is(th, td):nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Code */
+.rp-codeblock:has(pre:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.rp-codeblock:focus-within .rp-code-button-group__button {
+  opacity: 1;
+}
+
+.rp-codeblock__content__scroll-container {
+  scrollbar-width: thin;
+  scrollbar-color: var(--quiet) transparent;
+}
+
+/* Without a mouse the buttons always show, in a row of their own above the code */
+@media (hover: none) {
+  .rp-code-button-group {
+    top: 4px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .rp-code-button-group__button {
+    width: 32px;
+    height: 32px;
+    opacity: 1;
+  }
+
+  .rp-codeblock__content pre {
+    padding-top: 2.5rem;
+  }
+}
+
+/* Search */
+.rp-search-button__word,
+.rp-search-button__hotkey,
+.rp-suggest-item__title,
+.rp-suggest-item__icon {
+  color: var(--quiet) !important;
+}
+
+.rp-suggest-item--current .rp-suggest-item__link {
+  background: var(--tint) !important;
+}
+
+.rp-suggest-item--current [class*="rp-suggest-item__"] {
+  color: var(--text) !important;
+}
+
+.rp-sidebar-section-header__left {
+  color: var(--quiet);
+  font-weight: 500;
+}
+
+/* The home page */
+.home {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 72px 24px 96px;
+}
+
+.home-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+}
+
+.home h1 {
+  font: 400 clamp(3.25rem, 8vw, 5.5rem) / 0.9 var(--display);
+}
+
+.home-hero p {
+  max-width: 34rem;
+  margin: 20px 0 28px;
+  color: var(--quiet);
+  font-size: 1.125rem;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.home-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--rp-radius);
+  font-weight: 600;
+}
+
+.home-action:hover {
+  background: var(--card);
+}
+
+.home-action--main {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--on-amber);
+}
+
+.home-action--main:hover {
+  border-color: var(--amber-hover);
+  background: var(--amber-hover);
+}
+
+/* Ember, 16 frames of 64 by 64 in two rows of eight, at four times its size */
+.home-ember {
+  --size: 256px;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  margin-right: 48px;
+  background: url("./ember-idle-on-light.png") 0 0 / calc(var(--size) * 8) calc(var(--size) * 2);
+  image-rendering: pixelated;
+}
+
+.rp-dark .home-ember {
+  background-image: url("./ember-idle-on-dark.png");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-ember {
+    animation:
+      ember-column 0.9s steps(8) 10,
+      ember-row 1.8s steps(2) 5;
+  }
+}
+
+@keyframes ember-column {
+  to {
+    background-position-x: calc(var(--size) * -8);
+  }
+}
+
+@keyframes ember-row {
+  to {
+    background-position-y: calc(var(--size) * -2);
+  }
+}
+
+.home-groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 48px;
+  margin-top: 72px;
+}
+
+.home-groups h2 {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font: 400 2rem / 1 var(--display);
+}
+
+.home-groups li {
+  margin-top: 20px;
+}
+
+.home-groups a {
+  font-weight: 600;
+}
+
+.home-groups a:hover {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
+}
+
+.home-groups span {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+@media (width <= 860px) {
+  .home {
+    padding-top: 32px;
+  }
+
+  .home-hero {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .home-ember {
+    --size: 128px;
+    margin: -16px 0 0 -16px;
+  }
+
+  .home-groups {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    margin-top: 48px;
+  }
+}
