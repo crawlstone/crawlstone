@@ -21,8 +21,8 @@
 
   <ItemGroup>
     <PackageReference Include="Fallout.Common" Version="10.5.1" />
-    <!-- YamlDotNet, which Fallout brings: a crafted YAML file ends the process, and the build reads none -->
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-r5w3-c3gf-w53h" />
+    <!-- Fallout brings 16.3.0, which has a known vulnerability. Drop this line once Fallout brings 18.1.2 -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
 </Project>
