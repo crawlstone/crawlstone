@@ -51,7 +51,7 @@ Crawlstone signs every webhook, so your receiver can check that it really comes 
 `WEBHOOKS_SIGNING_SECRET`, Crawlstone made the secret itself at the first start, and nobody has seen it yet.
 
 Select **Rotate secret** to get a new one, and copy it into your receivers right away: it is shown once, and the old one
-stops at once. The [API page](../api.md#webhooks) says how to check a signature. With
+stops at once. The [Webhooks page](../api/webhooks.md#check-the-signature) says how to check a signature. With
 `WEBHOOKS_SECRET_PER_KEY`, the receivers of a key's jobs need the new secret of that key instead.
 
 ## Sign-in

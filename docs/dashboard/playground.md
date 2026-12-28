@@ -36,7 +36,7 @@ Actions work on the page before it is read: click, type, press a key, scroll, wa
 or PDF on the way. Add them in the order they should happen, and move them with the arrows.
 
 They run on the real site each time you select **Scrape**, so a form may really be sent. The
-[API page](../api.md#actions) says what else to watch for.
+[API page](../api/scrape.md#actions) says what else to watch for.
 
 ## Crawl a site
 

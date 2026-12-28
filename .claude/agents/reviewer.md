@@ -19,7 +19,7 @@ A claim such as "nothing else calls it" is a hypothesis until you grep.
 - **Concurrency.** Lost updates, two workers on one page, a job that never finishes or finishes twice, messages handled
   again after a restart.
 - **Stored data.** Event and document shapes, missing indexes, unbounded growth.
-- **Compatibility.** Field names, types and status codes of `/v2`, see `docs/api.md`.
+- **Compatibility.** Field names, types and status codes of `/v2`, see `docs/migrate-from-firecrawl.md`.
 - **UI state** across awaits and live updates, and exceptions that end the circuit.
 - **Tests** that would pass with the feature broken, or that depend on time or the internet.
 - **Rules** of `.claude/CLAUDE.md` and the `CLAUDE.md` beside the code.
