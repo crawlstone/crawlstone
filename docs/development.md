@@ -89,6 +89,7 @@ a prerelease, and its docs only while there is no stable version.
 |---|---|
 | Chromium | version and checksum in `deploy/Dockerfile`, then `MajorVersion` and `Brands` in `ChromeIdentity`. Every few weeks. |
 | Test browser | version and checksum in `build/Tools/TestBrowser.cs`, together with Chromium |
+| License texts | `python3 scripts/generate_licenses.py`, after a build with other packages or another Chromium |
 | Fallout | the version in `build/_build.csproj` and `.config/dotnet-tools.json`, then `dotnet restore build` for the lock file |
 | SearXNG | the tag in `compose.yml`, when its engines stop answering |
 | Public suffix list | download <https://publicsuffix.org/list/public_suffix_list.dat> over `public_suffix_list.dat`, never edit it |

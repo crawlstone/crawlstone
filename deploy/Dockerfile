@@ -83,7 +83,7 @@ ENV CHROME_PATH=/opt/chrome/chrome
 
 WORKDIR /app
 COPY --from=build /app ./
-COPY LICENSE docs/third-party-notices.md ./
+COPY LICENSE docs/third-party-notices.md deploy/third-party-licenses.txt ./
 
 LABEL org.opencontainers.image.source=https://github.com/crawlstone/crawlstone \
       org.opencontainers.image.licenses=Apache-2.0

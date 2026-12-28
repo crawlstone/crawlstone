@@ -22,8 +22,10 @@ The NuGet packages it runs with, those they bring along included:
 Playwright brings Node.js along (MIT, with the notices of its parts in `.playwright/` of the published app). The tests
 use FluentAssertions 7, which must stay on 7: from 8 on it is no longer free.
 
-The image also holds .NET's and Ubuntu's own packages and Chrome for Testing, under Google's terms. Postgres and
-SearXNG (AGPL 3.0, unchanged) run as containers of their own. Whoever gives the image to others has to pass on
-the license texts of all of these with it.
+The image also holds .NET's and Ubuntu's own packages, and
+[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium) (BSD 3-Clause), whose page
+`chrome://credits` names the works in it. The texts of the packages and of Chromium are in
+`/app/third-party-licenses.txt`, those of Ubuntu's packages under `/usr/share/doc`. Postgres and SearXNG (AGPL 3.0,
+unchanged) run as containers of their own.
 
 Crawlstone has none of Firecrawl's code. Its behavior was learned from Firecrawl's public documentation.
