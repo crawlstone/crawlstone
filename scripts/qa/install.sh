@@ -33,6 +33,8 @@ check "prints the login" "Password: " "$output"
 check "answers over https" "302 https://localhost/sign-in" "$(status https://localhost/)"
 check "lets no visitor create an admin" "302 https://localhost/sign-in" "$(status https://localhost/setup)"
 check "is healthy" "Healthy" "$(curl -sk https://localhost/health/ready)"
+check "starts Chrome in its sandbox" "<p>ok" "$(cd crawlstone && docker compose exec -T crawlstone \
+    sh -c '"$CHROME_PATH" --headless --dump-dom "data:text/html,<p>ok"' 2>&1)"
 check "asks for a key" "401" "$(status -X POST https://localhost/api/v1/scrape)"
 check "ignores the caller's password" "0" "$(grep -c leaked crawlstone/.env)"
 check "lets SearXNG read its settings" "644" "$(stat -c %a crawlstone/searxng/settings.yml)"
