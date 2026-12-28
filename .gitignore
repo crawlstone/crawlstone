@@ -4,6 +4,7 @@ obj/
 .idea/
 *.user
 artifacts/
+.fallout/temp/
 TestResults/
 .context/
 __pycache__/

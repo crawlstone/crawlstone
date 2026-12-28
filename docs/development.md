@@ -44,11 +44,15 @@ If a port is taken, set `POSTGRES_PORT` or `SEARXNG_PORT` for docker compose, an
 ## Test it
 
 ```bash
-dotnet test --solution Crawlstone.slnx
+./build.sh Test
 ```
 
-The tests start their own Postgres and need about 4.5 GB of memory. `CRAWLSTONE_LIVE=1` adds the tests that ask real
-sites. `scripts/qa/offline-suite.sh` runs the suite with the internet cut off.
+The tests start their own Postgres and need about 4.5 GB of memory. Their browser is
+[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), which `./build.sh TestBrowser` puts
+into `~/.cache/crawlstone`. For a test you start yourself, set `CHROME_PATH` to the `chrome` in there.
+That is a build for Linux on x86-64; elsewhere run `dotnet test --solution Crawlstone.slnx` with a Chrome of your own.
+`CRAWLSTONE_LIVE=1` adds the tests that ask real sites. `scripts/qa/offline-suite.sh` runs the suite with the internet
+cut off.
 
 - **Markdown quality** is held by `Testing/Corpus/<case>/` in the Engine's tests: `input.html` and `expected.md`. A
   difference writes `actual.md` beside them.
@@ -73,6 +77,8 @@ installs it as on a server, and publishes it as `1.2.0`, with a GitHub release a
 | What | How |
 |---|---|
 | Chrome | version and checksum in `deploy/Dockerfile`, then `MajorVersion` and `Brands` in `ChromeIdentity`. Every few weeks. |
+| Test browser | version and checksum in `build/Build.Tests.cs`, together with Chrome |
+| Fallout | the version in `build/_build.csproj` and `.config/dotnet-tools.json`, then `dotnet restore build` for the lock file |
 | SearXNG | the tag in `compose.yml`, when its engines stop answering |
 | Public suffix list | download <https://publicsuffix.org/list/public_suffix_list.dat> over `public_suffix_list.dat`, never edit it |
 | Seccomp profile | the new one from [moby/profiles](https://github.com/moby/profiles), plus the last two rules of ours |

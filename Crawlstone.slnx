@@ -5,4 +5,7 @@
   <Project Path="src/Crawlstone.Engine.Tests/Crawlstone.Engine.Tests.csproj" />
   <Project Path="src/Crawlstone.Ui.Tests/Crawlstone.Ui.Tests.csproj" />
   <Project Path="src/Crawlstone.Tests/Crawlstone.Tests.csproj" />
+  <Project Path="build/_build.csproj">
+    <Build Project="false" />
+  </Project>
 </Solution>
