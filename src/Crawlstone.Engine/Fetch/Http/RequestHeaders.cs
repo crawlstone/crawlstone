@@ -1,7 +1,7 @@
 using System.Globalization;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Fetch.Http;

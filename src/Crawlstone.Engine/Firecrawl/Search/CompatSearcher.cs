@@ -1,10 +1,10 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Scrape;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Search;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Firecrawl.Search;
 

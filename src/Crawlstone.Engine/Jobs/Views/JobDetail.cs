@@ -1,5 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
@@ -11,7 +12,6 @@ using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
-using Crawlstone.Engine.Security.Callers;
 using Marten;
 using Microsoft.Extensions.Options;
 

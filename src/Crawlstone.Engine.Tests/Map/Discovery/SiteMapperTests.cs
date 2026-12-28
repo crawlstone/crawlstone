@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Map.Discovery;
 using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Cache;

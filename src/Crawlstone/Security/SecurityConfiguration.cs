@@ -1,8 +1,8 @@
 using System.Security.Claims;
-using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Security.Endpoints;
 using Crawlstone.Security.Handlers;
 using Crawlstone.Security.Options;

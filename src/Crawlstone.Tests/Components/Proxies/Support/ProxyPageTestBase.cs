@@ -1,5 +1,5 @@
 using Bunit.TestDoubles;
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;

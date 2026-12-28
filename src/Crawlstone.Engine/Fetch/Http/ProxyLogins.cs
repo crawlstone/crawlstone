@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

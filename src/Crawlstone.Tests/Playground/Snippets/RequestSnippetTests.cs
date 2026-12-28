@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Requests;

@@ -1,12 +1,12 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Map.Discovery;
 using Crawlstone.Engine.Map.Relevance;
 using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Map.Results;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Map.Discovery;
 

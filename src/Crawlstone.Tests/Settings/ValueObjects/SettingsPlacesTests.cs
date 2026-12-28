@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Settings.ValueObjects;
 using Crawlstone.Tests.Security.Support;
 using Microsoft.Extensions.DependencyInjection;

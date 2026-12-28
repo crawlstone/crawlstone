@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using Crawlstone.Engine.ApiKeys.Limits;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Results;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;

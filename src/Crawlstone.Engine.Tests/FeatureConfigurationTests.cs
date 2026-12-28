@@ -3,7 +3,7 @@ namespace Crawlstone.Engine.Tests;
 public class FeatureConfigurationTests : UnitTestBase
 {
     // What every feature shares, and the build's output
-    private static readonly string[] Shared = ["Common", "Critterstack", "Security", "Telemetry", "bin", "obj"];
+    private static readonly string[] Shared = ["Infrastructure", "bin", "obj"];
 
     [Fact]
     public void Every_Feature_Folder_Of_The_Engine_Is_Registered_By_It()

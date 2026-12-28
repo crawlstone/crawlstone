@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Tests.Jobs.Support;
 

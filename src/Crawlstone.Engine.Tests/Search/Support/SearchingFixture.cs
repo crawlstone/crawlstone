@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Search.Providers;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

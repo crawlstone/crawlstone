@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Proxies.ValueObjects;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Proxies.Forms;
 using Crawlstone.Ui.Primitives;
 

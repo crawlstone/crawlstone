@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Critterstack.Retention;
+using Crawlstone.Engine.Infrastructure.Critterstack.Retention;
 using Crawlstone.Engine.Map.Discovery;
 using Crawlstone.Engine.Map.Sitemaps;
 using Marten;

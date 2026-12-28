@@ -3,7 +3,7 @@ using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
-using Crawlstone.Engine.Tests.Common.Errors.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Map.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

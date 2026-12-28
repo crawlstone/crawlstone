@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Pipeline;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Content.Dom;
 

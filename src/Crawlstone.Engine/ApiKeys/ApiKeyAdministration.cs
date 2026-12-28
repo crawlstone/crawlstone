@@ -3,11 +3,11 @@ using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.ApiKeys.Secrets;
 using Crawlstone.Engine.ApiKeys.Usage;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.LiveData;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using FluentValidation;
 using Marten;
 

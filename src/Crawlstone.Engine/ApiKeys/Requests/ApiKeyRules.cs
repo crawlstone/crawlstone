@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using FluentValidation;
 
 namespace Crawlstone.Engine.ApiKeys.Requests;

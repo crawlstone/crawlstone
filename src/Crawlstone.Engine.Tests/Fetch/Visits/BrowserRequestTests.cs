@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Gateway;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;

@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Results;
@@ -7,7 +8,6 @@ using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Search;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Search.Results;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Playground.Runs;
 

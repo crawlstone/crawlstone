@@ -47,9 +47,7 @@ While you work, run one class after a build, with `-method` for one test:
 ```
 src/Crawlstone.Engine/         the backend, a library
   <Slice>/                     a vertical slice: endpoints, messages, events, documents
-  Common/<Folder>/             what serves the whole Engine
-  Security/                    sign-in by key, policies, data protection
-  Critterstack/, Telemetry/    Marten and Wolverine setup; logs, traces and metrics
+  Infrastructure/<Folder>/     what serves the whole Engine and is no slice, as Security or Critterstack
 src/Crawlstone/                the one host: the Engine plus the dashboard
   Components/<Slice>/          a slice's pages and components, flat
   Components/Layout/           the shell; Pages/ documents and not-found, Shared/ what pages share
@@ -64,10 +62,10 @@ docs/                          the docs and their Rspress site; a new page needs
 scripts/qa/                    scripts that check the running app in a browser; each file's head says how
 ```
 
-- **The Engine's folders:** a root folder is a slice or one of `Security`, `Critterstack`, `Telemetry` and `Common`.
-  A slice's root holds its `<Slice>Configuration.cs` and the contracts and services others call; the rest goes into
-  folders by kind (`Endpoints`, `Events`, `Options`) or topic (`Crawls`, `Webhooks`). An operation is singular
-  (`Scrape`), a collection plural (`Jobs`). No folder name ends in "-ing" or abbreviates. Namespace = folder.
+- **The Engine's folders:** every root folder but `Infrastructure` is a slice. A slice's root holds its
+  `<Slice>Configuration.cs` and the contracts and services others call; the rest goes into folders by kind
+  (`Endpoints`, `Events`, `Options`) or topic (`Crawls`, `Webhooks`). An operation is singular (`Scrape`), a collection
+  plural (`Jobs`). No folder name ends in "-ing" or abbreviates. Namespace = folder.
 - **The dashboard's folders:** a slice's root holds only its `<Slice>Configuration.cs`; the rest goes into folders by
   kind (`Options`, `ValueObjects`, `Formats`). No folder name ends in "-ing" or abbreviates ("Auth").
 - **A new slice** of the Engine has a `<Slice>Configuration.cs` with an `Add<Slice>()` that registers its own
@@ -76,8 +74,8 @@ scripts/qa/                    scripts that check the running app in a browser; 
   the sidebar shows it.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to
   `Crawlstone.Ui.Tests` for a design system component, and to `Crawlstone.Tests` for a page, a session or the whole
-  product. `Crawlstone.Tests` mirrors the dashboard's folders. Two projects that need the same helper each have their
-  own copy.
+  product. `Crawlstone.Tests` mirrors the dashboard's folders; its `Infrastructure/` tests the Engine's. Two projects
+  that need the same helper each have their own copy.
 
 ## House idioms
 
@@ -141,7 +139,7 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 
 | You change | Read |
 |---|---|
-| host, Marten, indexes, audit, data protection, shutdown | `CLAUDE.md` in `src/Crawlstone.Engine/Common/Http`, `Common/Settings`, `Common/Shutdown` and `Critterstack` |
+| host, Marten, indexes, audit, data protection, shutdown | `CLAUDE.md` in `src/Crawlstone.Engine/Infrastructure/`: `Http`, `Settings`, `Shutdown`, `Critterstack` |
 | fetching, Chrome, actions | `src/Crawlstone.Engine/Fetch/CLAUDE.md` |
 | proxies, `Fetch/Http`, `Fetch/Robots` | `src/Crawlstone.Engine/Proxies/CLAUDE.md` |
 | markdown, main content, PDF, Word | `src/Crawlstone.Engine/Content/CLAUDE.md` |

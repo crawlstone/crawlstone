@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

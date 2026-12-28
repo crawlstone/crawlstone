@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Jobs.Crawls;
 using Crawlstone.Engine.Jobs.Requests;
 

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using FluentValidation;
 
 namespace Crawlstone.Engine.Proxies.ValueObjects;

@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;

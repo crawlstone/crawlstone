@@ -1,9 +1,9 @@
 using System.Security.Claims;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Search;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Authorization;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Wolverine.Http;

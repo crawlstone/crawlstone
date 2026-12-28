@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Storage;

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Firecrawl.Account;
-using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;
 

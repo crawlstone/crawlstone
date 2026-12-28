@@ -1,7 +1,7 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Tests.Components.ApiKeys.Support;
 using Crawlstone.Tests.Testing.Design.Overlays;
 using Marten;

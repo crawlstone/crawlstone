@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Authorization;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authorization;
 using Wolverine.Http;

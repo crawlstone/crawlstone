@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Visits;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Fetch.Visits;
 

@@ -2,7 +2,7 @@ using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Microsoft.Extensions.DependencyInjection;
 

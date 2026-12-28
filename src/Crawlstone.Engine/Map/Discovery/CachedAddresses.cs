@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Urls.Suffixes;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Urls.Suffixes;
 using Crawlstone.Engine.Scrape.Cache;
 using Marten;
 using Marten.Linq.MatchesSql;

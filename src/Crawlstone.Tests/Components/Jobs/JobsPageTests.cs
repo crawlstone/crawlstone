@@ -1,5 +1,5 @@
 using Crawlstone.Components.Jobs;
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Views;
 using Crawlstone.Tests.Components.Jobs.Support;

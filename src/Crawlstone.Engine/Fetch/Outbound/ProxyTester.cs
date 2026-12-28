@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.ValueObjects;

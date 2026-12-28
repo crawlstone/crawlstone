@@ -1,6 +1,6 @@
 using Crawlstone.Components.Playground;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Components.Playground;

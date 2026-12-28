@@ -1,11 +1,11 @@
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Events;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Imports;
 using Crawlstone.Engine.Proxies.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 using FluentValidation;
 using Marten;
 

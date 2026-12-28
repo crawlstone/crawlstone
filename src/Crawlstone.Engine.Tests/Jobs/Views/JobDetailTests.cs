@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Crawlstone.Engine.Content.Results;
-using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
@@ -11,7 +12,6 @@ using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Marten;
 

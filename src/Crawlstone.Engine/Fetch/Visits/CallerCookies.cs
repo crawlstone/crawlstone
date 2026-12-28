@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Fetch.Visits;

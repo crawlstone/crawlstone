@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Storage;
 using Crawlstone.Engine.Proxies.ValueObjects;

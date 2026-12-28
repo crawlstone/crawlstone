@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Endpoints;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

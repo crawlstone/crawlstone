@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Crawlstone.Engine.Activity;

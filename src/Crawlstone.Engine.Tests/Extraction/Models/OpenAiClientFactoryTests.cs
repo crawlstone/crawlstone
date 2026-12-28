@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Extraction.Support;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;

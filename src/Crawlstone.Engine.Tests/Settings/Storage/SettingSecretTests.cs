@@ -1,10 +1,10 @@
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Settings.Changes;
 using Crawlstone.Engine.Settings.Events;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Settings.Storage;
-using Crawlstone.Engine.Tests.Common.Settings.Support;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;

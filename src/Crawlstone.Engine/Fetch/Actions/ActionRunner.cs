@@ -1,11 +1,11 @@
 using System.Text;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Bounds;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Fetch.Visits;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Fetch.Actions;

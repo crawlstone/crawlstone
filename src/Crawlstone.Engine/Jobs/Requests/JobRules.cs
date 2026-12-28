@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Jobs.Requests;
 

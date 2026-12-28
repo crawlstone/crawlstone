@@ -22,12 +22,12 @@ public static partial class FeatureLayers
         "Gallery", "Layout", "Pages", "Shared"
     ];
 
-    // The Engine's folders that are no feature; every other one must have a layer
-    private static readonly string[] EngineShared = ["Common", "Critterstack", "Security", "Telemetry"];
+    // The Engine's one folder that is no feature; every other one must have a layer
+    private const string EngineShared = "Infrastructure";
 
     private static readonly string[] SharedCode =
     [
-        .. EngineShared.Select(folder => $"{Engine}{folder}/"),
+        $"{Engine}{EngineShared}/",
         "src/Crawlstone/Security/",
         "src/Crawlstone/Common/Dashboard/"
     ];
@@ -51,7 +51,7 @@ public static partial class FeatureLayers
     public static IReadOnlyList<string> Folders { get; } =
     [
         .. FoldersIn(Engine)
-            .Except(EngineShared)
+            .Where(folder => folder != EngineShared)
             .Concat(FoldersIn(Host).Concat(FoldersIn(HostComponents)))
             .Except(NoFeature)
             .Distinct()
@@ -138,7 +138,7 @@ public static partial class FeatureLayers
 
         var parts = file[Engine.Length..].Split('/');
 
-        return parts.Length > 1 && !EngineShared.Contains(parts[0])
+        return parts.Length > 1 && parts[0] != EngineShared
             ? parts[0]
             : null;
     }

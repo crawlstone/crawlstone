@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Content.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

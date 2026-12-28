@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 
 namespace Crawlstone.Engine.Tests.Proxies.Support;
 

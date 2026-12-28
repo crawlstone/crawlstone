@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Npgsql;
 
 namespace Crawlstone.Engine.Tests.Proxies.Support;

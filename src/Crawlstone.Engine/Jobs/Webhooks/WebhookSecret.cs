@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Microsoft.Extensions.Options;

@@ -5,7 +5,7 @@ using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
-using Crawlstone.Engine.Tests.Common.Errors.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Proxies.Support;
 using Crawlstone.Engine.Tests.Search.Support;
 using Crawlstone.Engine.Tests.Testing.Http;

@@ -1,7 +1,4 @@
 using System.Text;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Critterstack.Retention;
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Gateway;
@@ -12,6 +9,9 @@ using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Robots;
 using Crawlstone.Engine.Fetch.Visits;
+using Crawlstone.Engine.Infrastructure.Critterstack.Retention;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Proxies;
 using Marten;
 

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Requests;
 

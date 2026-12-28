@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Queries;
 using Crawlstone.Engine.Activity.Summary;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies;
 using Marten;
 using Npgsql;

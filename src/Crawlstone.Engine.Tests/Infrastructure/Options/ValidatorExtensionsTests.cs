@@ -1,0 +1,31 @@
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Options;
+using FluentValidation;
+
+namespace Crawlstone.Engine.Tests.Infrastructure.Options;
+
+public class ValidatorExtensionsTests
+{
+    [Fact]
+    public void Given_Nested_And_Indexed_Paths_Each_Name_Is_Written_As_The_Api_Does()
+    {
+        // Arrange
+        var validator = new InlineValidator<Request>();
+        validator.RuleFor(request => request.Browser.WaitForSelector).NotEmpty();
+        validator.RuleForEach(request => request.IncludePaths).NotEmpty();
+        validator.RuleFor(request => request.Webhook.Url).NotEmpty();
+        var request = new Request(new Browser(""), ["a", "b", ""], new Webhook(""));
+
+        // Act
+        var refusal = Assert.Throws<CrawlstoneException>(() => validator.ValidateOrRefuse(request));
+
+        // Assert
+        refusal.Error.Details!.Keys.Should().Equal("browser.waitForSelector", "includePaths[2]", "webhook.url");
+    }
+
+    private sealed record Request(Browser Browser, string[] IncludePaths, Webhook Webhook);
+
+    private sealed record Browser(string WaitForSelector);
+
+    private sealed record Webhook(string Url);
+}

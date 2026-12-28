@@ -4,7 +4,7 @@ using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Queries;
 using Crawlstone.Engine.Activity.Summary;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Proxies;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 
 namespace Crawlstone.Security.Routes;
 

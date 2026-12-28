@@ -1,7 +1,7 @@
 using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 
 namespace Crawlstone.Engine.ApiKeys.Demo;
 

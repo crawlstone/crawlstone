@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Scrape.Formats;
 
 namespace Crawlstone.Engine.Scrape.Requests;

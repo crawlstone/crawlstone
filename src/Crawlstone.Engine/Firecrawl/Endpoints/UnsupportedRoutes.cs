@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 
 namespace Crawlstone.Engine.Firecrawl.Endpoints;
 

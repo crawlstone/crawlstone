@@ -1,9 +1,9 @@
 @* Scrapes, crawls and searches as the signed-in person. The page's address holds the request, but opening one never
    runs it: a link somebody sends must not make Crawlstone visit a site. *@
 @page "/playground"
+@using Crawlstone.Engine.Infrastructure.Security.Authentication
+@using Crawlstone.Engine.Infrastructure.Security.Callers
 @using Crawlstone.Engine.Jobs.Results
-@using Crawlstone.Engine.Security.Authentication
-@using Crawlstone.Engine.Security.Callers
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 

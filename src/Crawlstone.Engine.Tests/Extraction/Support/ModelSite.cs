@@ -3,7 +3,7 @@ using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Options;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.AspNetCore.Http;

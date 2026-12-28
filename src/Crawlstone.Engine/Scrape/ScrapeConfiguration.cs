@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
-using Crawlstone.Engine.Critterstack.Retention;
+using Crawlstone.Engine.Infrastructure.Critterstack.Retention;
+using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Formats;

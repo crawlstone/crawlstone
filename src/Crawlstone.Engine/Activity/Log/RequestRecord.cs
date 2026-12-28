@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Critterstack.Persistence;
 using Crawlstone.Engine.Extraction.Results;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 
 namespace Crawlstone.Engine.Activity.Log;
 

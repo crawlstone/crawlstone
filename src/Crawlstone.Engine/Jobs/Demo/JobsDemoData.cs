@@ -1,7 +1,7 @@
 using Crawlstone.Engine.ApiKeys;
-using Crawlstone.Engine.Common.DemoData;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.DemoData;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;

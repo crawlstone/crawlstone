@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Projections;

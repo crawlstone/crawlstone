@@ -1,7 +1,7 @@
 using System.Net;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

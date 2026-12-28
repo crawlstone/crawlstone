@@ -1,12 +1,12 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Search.Results;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Search.Pipeline;
 

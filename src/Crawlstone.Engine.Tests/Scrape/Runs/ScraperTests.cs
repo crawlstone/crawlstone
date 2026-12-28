@@ -1,12 +1,12 @@
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Limits;
-using Crawlstone.Engine.Common.Blobs;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
+using Crawlstone.Engine.Infrastructure.Blobs;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Formats;

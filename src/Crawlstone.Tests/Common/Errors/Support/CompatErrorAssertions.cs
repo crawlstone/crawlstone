@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Crawlstone.Engine.Common.Http;
+using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Tests.Testing.Http;
 
 namespace Crawlstone.Tests.Common.Errors.Support;

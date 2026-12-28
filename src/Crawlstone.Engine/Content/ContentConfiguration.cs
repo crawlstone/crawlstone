@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.Content;
 

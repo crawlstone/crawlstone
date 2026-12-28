@@ -1,5 +1,5 @@
 using Crawlstone.Engine.ApiKeys.Limits;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.ApiKeys;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 
 namespace Crawlstone.Engine.Firecrawl.Jobs;
 

@@ -3,7 +3,7 @@ using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Audit.Log;
 using Crawlstone.Engine.Settings.Events;
 using Crawlstone.Engine.Settings.Storage;
-using Crawlstone.Engine.Tests.Common.Settings.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 using JasperFx.Events.Projections;
 using Marten;

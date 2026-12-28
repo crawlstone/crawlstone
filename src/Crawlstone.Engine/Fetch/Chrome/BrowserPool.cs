@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Gateway;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 

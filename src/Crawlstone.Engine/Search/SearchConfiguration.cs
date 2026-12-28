@@ -1,7 +1,7 @@
 using System.Net;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Providers;

@@ -1,5 +1,5 @@
 using Crawlstone.Common.Formats;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Pages;
 
 namespace Crawlstone.Jobs.Formats;

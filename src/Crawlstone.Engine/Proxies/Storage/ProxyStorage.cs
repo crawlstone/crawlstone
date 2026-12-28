@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies.ValueObjects;
 using JasperFx.Events;
 using Marten;

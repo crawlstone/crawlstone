@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Tests.Activity.Support;
-using Crawlstone.Engine.Tests.Common.LiveData.Support;
+using Crawlstone.Engine.Tests.Infrastructure.LiveData.Support;
 using Marten;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

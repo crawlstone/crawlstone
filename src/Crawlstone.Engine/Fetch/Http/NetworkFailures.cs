@@ -1,6 +1,6 @@
 using System.Security.Authentication;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Fetch.Http;
 

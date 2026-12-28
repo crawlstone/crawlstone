@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Scrape.Runs;
 

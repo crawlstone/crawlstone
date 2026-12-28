@@ -4,8 +4,8 @@ using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Scrape.Formats;
-using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Firecrawl.Jobs;

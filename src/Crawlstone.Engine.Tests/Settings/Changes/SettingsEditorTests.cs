@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
-using Crawlstone.Engine.Tests.Common.Settings.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

@@ -1,19 +1,19 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.ApiKeys;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Scrape.Runs;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Scrape.Runs;
 

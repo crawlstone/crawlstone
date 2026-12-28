@@ -1,10 +1,10 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Tests.Search.Support;
 

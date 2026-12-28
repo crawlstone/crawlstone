@@ -1,7 +1,7 @@
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.ApiKeys.Secrets;
 using Crawlstone.Engine.ApiKeys.Usage;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using JasperFx.Events;
 using Marten;
 using Npgsql;

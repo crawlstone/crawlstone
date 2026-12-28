@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Ui.Foundations.Icons;
 
 namespace Crawlstone.Settings.ValueObjects;

@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.LiveData;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Settings.Storage;
 

@@ -1,9 +1,9 @@
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Settings.Changes;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Settings.Storage;
-using Crawlstone.Engine.Tests.Common.Settings.Support;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using Crawlstone.Engine.Tests.Settings.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

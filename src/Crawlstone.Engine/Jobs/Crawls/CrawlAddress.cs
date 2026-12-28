@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Urls;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Requests;
 

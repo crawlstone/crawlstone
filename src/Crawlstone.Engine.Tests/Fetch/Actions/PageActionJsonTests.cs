@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Json;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Tests.Fetch.Actions;
 

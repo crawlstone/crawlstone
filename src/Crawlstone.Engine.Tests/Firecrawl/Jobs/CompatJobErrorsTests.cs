@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 

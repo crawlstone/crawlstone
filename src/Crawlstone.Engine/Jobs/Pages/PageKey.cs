@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Crawlstone.Engine.Common.Urls;
+using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Jobs.Pages;
 

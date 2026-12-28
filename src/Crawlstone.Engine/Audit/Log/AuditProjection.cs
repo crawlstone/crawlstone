@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Audit.Entries;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;

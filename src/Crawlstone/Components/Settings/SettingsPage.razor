@@ -2,8 +2,8 @@
    what was typed in one is still there after a look at another. *@
 @page "/settings"
 @page "/settings/{Slug}"
-@using Crawlstone.Engine.Common.LiveData
-@using Crawlstone.Engine.Security.Authentication
+@using Crawlstone.Engine.Infrastructure.LiveData
+@using Crawlstone.Engine.Infrastructure.Security.Authentication
 @implements IAsyncDisposable
 
 <PageHeader Title="Settings" Crumb="@Current?.Title" Hidden="true" />

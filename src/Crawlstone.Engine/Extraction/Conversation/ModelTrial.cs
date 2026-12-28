@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Microsoft.Extensions.Options;

@@ -1,5 +1,5 @@
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Components.ApiKeys;

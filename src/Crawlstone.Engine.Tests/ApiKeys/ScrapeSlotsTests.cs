@@ -1,6 +1,6 @@
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Limits;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 
 namespace Crawlstone.Engine.Tests.ApiKeys;

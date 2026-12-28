@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Queries;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

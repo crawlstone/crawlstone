@@ -1,7 +1,7 @@
 using System.Text;
 using AngleSharp.Css.Dom;
 using AngleSharp.Css.Parser;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Content.Cleanup;
 

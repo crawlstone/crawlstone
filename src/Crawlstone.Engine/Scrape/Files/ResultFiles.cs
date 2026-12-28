@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Common.Blobs;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
+using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Settings.Options;
 using Marten;

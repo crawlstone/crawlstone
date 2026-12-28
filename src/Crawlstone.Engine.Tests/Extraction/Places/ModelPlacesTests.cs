@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Places;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 
 namespace Crawlstone.Engine.Tests.Extraction.Places;

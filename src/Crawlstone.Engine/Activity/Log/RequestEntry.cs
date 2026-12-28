@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch.Results;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 
 namespace Crawlstone.Engine.Activity.Log;
 

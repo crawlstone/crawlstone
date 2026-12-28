@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Http;
-using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Http;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;

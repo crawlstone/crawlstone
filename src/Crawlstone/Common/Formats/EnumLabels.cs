@@ -1,11 +1,11 @@
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Common.Formats;
 

@@ -1,6 +1,6 @@
 using System.Text;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Blobs;
+using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Scrape.Files;

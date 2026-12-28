@@ -1,6 +1,6 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Cleanup;
 using Crawlstone.Engine.Content.Dom;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Content.Cleanup;
 

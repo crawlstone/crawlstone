@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Infrastructure.Json;
 
 namespace Crawlstone.Engine.Scrape.Formats;
 

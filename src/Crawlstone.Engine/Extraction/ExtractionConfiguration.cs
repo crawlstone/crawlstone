@@ -1,11 +1,11 @@
 using System.Net;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
 using Crawlstone.Engine.Extraction.Conversation;
 using Crawlstone.Engine.Extraction.Models;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings;
 using Microsoft.Extensions.Options;
 

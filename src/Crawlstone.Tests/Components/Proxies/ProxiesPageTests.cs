@@ -1,6 +1,6 @@
 using Crawlstone.Components.Proxies;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;

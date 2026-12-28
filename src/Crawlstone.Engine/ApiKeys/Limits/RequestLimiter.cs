@@ -1,5 +1,5 @@
 using System.Threading.RateLimiting;
-using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 

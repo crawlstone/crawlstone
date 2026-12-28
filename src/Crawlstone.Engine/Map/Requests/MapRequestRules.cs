@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Infrastructure.Options;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Map.Requests;

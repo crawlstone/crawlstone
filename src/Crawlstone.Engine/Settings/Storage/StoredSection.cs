@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings.Results;
 
 namespace Crawlstone.Engine.Settings.Storage;

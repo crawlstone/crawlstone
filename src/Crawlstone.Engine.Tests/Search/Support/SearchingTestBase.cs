@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Search.Endpoints;
-using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,8 +1,8 @@
 using System.Globalization;
 using Crawlstone.Common.Formats;
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Activity.Formats;
 

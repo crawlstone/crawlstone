@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Css.Dom;
 using AngleSharp.Dom;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Dom;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Content.Cleanup;
 

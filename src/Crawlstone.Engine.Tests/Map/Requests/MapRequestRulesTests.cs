@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Map.Requests;
 
 namespace Crawlstone.Engine.Tests.Map.Requests;

@@ -1,5 +1,5 @@
 using System.Text;
-using Crawlstone.Engine.Common.Http;
+using Crawlstone.Engine.Infrastructure.Http;
 
 namespace Crawlstone.Engine.Scrape.Requests;
 

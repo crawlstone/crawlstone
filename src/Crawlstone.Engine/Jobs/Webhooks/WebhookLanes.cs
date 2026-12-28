@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.LiveData;
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Jobs.ValueObjects;

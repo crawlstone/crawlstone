@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Search.Results;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Search;
 

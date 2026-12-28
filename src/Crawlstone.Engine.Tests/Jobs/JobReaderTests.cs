@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Blobs;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Blobs;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;

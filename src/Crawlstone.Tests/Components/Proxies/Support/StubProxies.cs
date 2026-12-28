@@ -1,9 +1,9 @@
-using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Imports;
 using Crawlstone.Engine.Proxies.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Tests.Components.Proxies.Support;
 

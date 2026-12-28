@@ -1,11 +1,11 @@
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Selection;
 using Crawlstone.Engine.Proxies.Storage;
 using Crawlstone.Engine.Proxies.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

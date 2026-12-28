@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Blobs;
+using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;

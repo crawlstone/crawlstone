@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Blobs;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Infrastructure.Blobs;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Jobs.Crawls;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Projections;

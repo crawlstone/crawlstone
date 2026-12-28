@@ -2,12 +2,12 @@ using System.Text.Json;
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Requests;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Endpoints;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Results;
 using Crawlstone.Engine.Jobs.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Firecrawl.Jobs;
 

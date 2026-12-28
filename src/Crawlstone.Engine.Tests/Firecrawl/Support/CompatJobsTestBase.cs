@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.ApiKeys.Support;

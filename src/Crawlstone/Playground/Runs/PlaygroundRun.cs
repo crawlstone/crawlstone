@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Playground.Runs;
 

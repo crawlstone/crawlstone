@@ -1,7 +1,7 @@
 using System.IO.Pipelines;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Microsoft.Extensions.Time.Testing;

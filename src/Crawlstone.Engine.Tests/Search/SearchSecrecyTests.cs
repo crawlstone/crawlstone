@@ -1,6 +1,6 @@
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Proxies.Support;
 using Crawlstone.Engine.Tests.Search.Support;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
 
 namespace Crawlstone.Engine.Tests.Search;
 

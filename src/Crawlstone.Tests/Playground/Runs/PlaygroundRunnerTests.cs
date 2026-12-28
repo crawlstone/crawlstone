@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Engine.Security.Callers;
 using Crawlstone.Playground.Runs;
 using Crawlstone.Tests.Components.Activity.Support;
 using Crawlstone.Tests.Components.Playground.Support;

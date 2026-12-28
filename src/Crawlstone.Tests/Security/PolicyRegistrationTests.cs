@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using Crawlstone.Engine.Security;
-using Crawlstone.Engine.Security.Authentication;
-using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 using Crawlstone.Security;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;

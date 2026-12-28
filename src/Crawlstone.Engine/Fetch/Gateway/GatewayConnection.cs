@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Fetch.Gateway;
 

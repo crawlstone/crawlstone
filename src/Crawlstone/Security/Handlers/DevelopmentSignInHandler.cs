@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using Crawlstone.Engine.Security.Authentication;
+using Crawlstone.Engine.Infrastructure.Security.Authentication;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
 using Microsoft.AspNetCore.Authentication;

@@ -2,7 +2,7 @@ using Crawlstone.Common.Formats;
 using Crawlstone.Components.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Summary;
-using Crawlstone.Engine.Common.LiveData;
+using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Tests.Components.Activity.Support;
 
 namespace Crawlstone.Tests.Components.Activity;

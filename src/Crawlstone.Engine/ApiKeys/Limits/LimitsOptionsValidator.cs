@@ -1,5 +1,5 @@
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 
 namespace Crawlstone.Engine.ApiKeys.Limits;
 

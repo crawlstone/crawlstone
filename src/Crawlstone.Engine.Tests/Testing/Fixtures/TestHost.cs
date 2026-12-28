@@ -1,6 +1,6 @@
 using Crawlstone.Engine;
-using Crawlstone.Engine.Security.DataProtection;
-using Crawlstone.Engine.Tests.Security.DataProtection.Support;
+using Crawlstone.Engine.Infrastructure.Security.DataProtection;
+using Crawlstone.Engine.Tests.Infrastructure.Security.DataProtection.Support;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

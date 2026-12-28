@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Options;
-using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 
 namespace Crawlstone.Engine.Tests.Firecrawl.Jobs;

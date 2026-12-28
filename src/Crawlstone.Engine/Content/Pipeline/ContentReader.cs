@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Documents;
 using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Content.Markdown;
@@ -7,6 +6,7 @@ using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Content.Pipeline;

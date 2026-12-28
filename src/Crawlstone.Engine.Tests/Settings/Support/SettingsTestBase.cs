@@ -1,11 +1,11 @@
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Settings;
 using Crawlstone.Engine.Settings.Changes;
 using Crawlstone.Engine.Settings.Events;
 using Crawlstone.Engine.Settings.Results;
 using Crawlstone.Engine.Settings.Storage;
-using Crawlstone.Engine.Tests.Common.Settings.Support;
-using Crawlstone.Engine.Tests.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Settings.Support;
 using JasperFx.Events;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;

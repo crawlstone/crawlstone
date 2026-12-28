@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
-using Crawlstone.Engine.Common.DemoData;
+using Crawlstone.Engine.Infrastructure.DemoData;
 using Crawlstone.Engine.Jobs.Demo;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Projections;

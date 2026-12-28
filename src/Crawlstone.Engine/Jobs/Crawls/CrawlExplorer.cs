@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Common.Shutdown;
-using Crawlstone.Engine.Common.Urls;
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Shutdown;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Requests;

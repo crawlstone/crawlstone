@@ -2,11 +2,11 @@ using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Queries;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Results;
-using Crawlstone.Engine.Security.Callers;
+using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Marten;
 using Weasel.Core;
 

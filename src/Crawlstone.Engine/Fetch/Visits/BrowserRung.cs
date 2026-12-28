@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Fetch.Chrome;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Ladder;
@@ -8,6 +7,7 @@ using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Fetch.Robots;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 

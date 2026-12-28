@@ -1,6 +1,6 @@
 using Crawlstone.Engine.ApiKeys.Projections;
 using Crawlstone.Engine.ApiKeys.Requests;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 
 namespace Crawlstone.Engine.Tests.ApiKeys;

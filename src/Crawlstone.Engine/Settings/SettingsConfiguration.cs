@@ -1,5 +1,5 @@
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings.Changes;
 using Crawlstone.Engine.Settings.Options;
 using Crawlstone.Engine.Settings.Storage;

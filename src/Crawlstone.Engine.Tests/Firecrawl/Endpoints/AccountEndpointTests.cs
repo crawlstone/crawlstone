@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Firecrawl.Endpoints;
-using Crawlstone.Engine.Tests.Common.Errors.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
+using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
 

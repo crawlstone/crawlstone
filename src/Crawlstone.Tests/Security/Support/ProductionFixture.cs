@@ -1,7 +1,7 @@
-using Crawlstone.Engine.Common.Shutdown;
-using Crawlstone.Engine.Critterstack.Persistence;
-using Crawlstone.Engine.Security.DataProtection;
-using Crawlstone.Engine.Telemetry;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Security.DataProtection;
+using Crawlstone.Engine.Infrastructure.Shutdown;
+using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Tests.Security.DataProtection.Support;

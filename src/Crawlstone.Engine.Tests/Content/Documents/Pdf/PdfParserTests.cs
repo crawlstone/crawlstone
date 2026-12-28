@@ -1,6 +1,6 @@
 using System.Text;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Documents.Pdf;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Content.Documents.Support;
 
 namespace Crawlstone.Engine.Tests.Content.Documents.Pdf;

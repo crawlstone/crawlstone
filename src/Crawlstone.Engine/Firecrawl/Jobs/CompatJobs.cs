@@ -1,13 +1,13 @@
 using System.Globalization;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Scrape;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Results;
 using Crawlstone.Engine.Jobs.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Firecrawl.Jobs;

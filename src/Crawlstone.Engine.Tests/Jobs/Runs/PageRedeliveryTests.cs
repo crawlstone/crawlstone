@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Critterstack.Persistence;
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Tests.Jobs.Support;

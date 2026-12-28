@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Extraction.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Extraction.Conversation;
 

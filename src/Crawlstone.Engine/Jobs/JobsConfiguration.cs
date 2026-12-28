@@ -1,8 +1,8 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Audit;
-using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Jobs.Crawls;
 using Crawlstone.Engine.Jobs.Demo;
 using Crawlstone.Engine.Jobs.Events;

@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Security.Authorization;
+using Crawlstone.Engine.Infrastructure.Security.Authorization;
 using Crawlstone.Tests.Testing.Conventions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

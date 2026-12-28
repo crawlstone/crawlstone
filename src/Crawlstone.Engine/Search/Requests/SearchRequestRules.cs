@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
-using Crawlstone.Engine.Common.Errors;
-using Crawlstone.Engine.Common.Options;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Options;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Pipeline;
 

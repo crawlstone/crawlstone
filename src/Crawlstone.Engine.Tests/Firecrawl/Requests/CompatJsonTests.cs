@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 
 namespace Crawlstone.Engine.Tests.Firecrawl.Requests;

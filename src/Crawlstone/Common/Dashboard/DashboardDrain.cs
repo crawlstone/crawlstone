@@ -1,5 +1,5 @@
 using Crawlstone.Components.Pages;
-using Crawlstone.Engine.Common.Shutdown;
+using Crawlstone.Engine.Infrastructure.Shutdown;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.HttpResults;

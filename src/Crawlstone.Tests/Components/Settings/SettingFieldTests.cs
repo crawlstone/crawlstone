@@ -1,5 +1,5 @@
 using Crawlstone.Components.Settings;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings.Results;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;

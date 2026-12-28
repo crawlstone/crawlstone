@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Audit;
-using Crawlstone.Engine.Common.DemoData;
-using Crawlstone.Engine.Common.Options;
-using Crawlstone.Engine.Common.Settings;
+using Crawlstone.Engine.Infrastructure.DemoData;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Demo;
 using Crawlstone.Engine.Proxies.Events;

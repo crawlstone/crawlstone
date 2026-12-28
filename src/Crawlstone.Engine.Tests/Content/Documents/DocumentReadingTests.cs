@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Crawlstone.Engine.Common.Errors;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Content.Documents.Support;
 using Crawlstone.Engine.Tests.Content.Support;
 using Microsoft.Extensions.Time.Testing;

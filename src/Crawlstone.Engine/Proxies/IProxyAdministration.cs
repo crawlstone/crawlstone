@@ -1,13 +1,13 @@
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Imports;
 using Crawlstone.Engine.Proxies.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Proxies;
 
 /// <summary>
 /// Lists and changes the proxies for the dashboard.
-/// A refusal is a <see cref="Common.Errors.CrawlstoneException"/>.
+/// A refusal is a <see cref="Infrastructure.Errors.CrawlstoneException"/>.
 /// </summary>
 public interface IProxyAdministration
 {

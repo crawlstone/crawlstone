@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Crawlstone.Engine.Common.Json;
+using Crawlstone.Engine.Infrastructure.Json;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.ValueObjects;
-using Crawlstone.Engine.Security.Callers;
 
 namespace Crawlstone.Engine.Jobs.Requests;
 

@@ -1,6 +1,6 @@
 using Crawlstone.Engine.Audit.Entries;
 using Crawlstone.Engine.Audit.Log;
-using Crawlstone.Engine.Critterstack.Retention;
+using Crawlstone.Engine.Infrastructure.Critterstack.Retention;
 using Crawlstone.Engine.Settings.Options;
 using JasperFx.Events.Projections;
 using Marten;

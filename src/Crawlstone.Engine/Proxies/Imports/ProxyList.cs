@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies.ValueObjects;
 
 namespace Crawlstone.Engine.Proxies.Imports;

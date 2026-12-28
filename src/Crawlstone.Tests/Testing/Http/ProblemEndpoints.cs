@@ -1,4 +1,4 @@
-using Crawlstone.Engine.Common.Errors;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.AspNetCore.Http;
 using Wolverine.Http;
 
