@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Crawlstone's production image: the published host beside a pinned Chrome, run without root. linux/amd64 only.
+# Crawlstone's production image: the published host beside a pinned Chromium, run without root. linux/amd64 only.
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /source
@@ -26,17 +26,20 @@ RUN test -s /app/wwwroot/_framework/blazor.web.js \
     || { echo "blazor.web.js is missing: see RequiresAspNetWebAssets in Crawlstone.csproj" >&2; exit 1; }
 
 
-# Chrome for Testing, whose versions stay available. Change the version and the checksum together.
+# ungoogled-chromium: Google's terms forbid to pass Chrome for Testing on, and Chromium's own builds lack the security
+# fixes of the stable versions. Change the version and the checksum together.
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS chrome
-ARG CHROME_VERSION=159.0.8154.112
-ARG CHROME_SHA256=6b10f4a9d82f26bff4c2ad4884f3ff955245de7cd8c9ec0745eee485fdd2f4eb
+ARG CHROME_VERSION=159.0.8154.112-1
+ARG CHROME_SHA256=d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c
 ADD --checksum=sha256:${CHROME_SHA256} \
-    https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip \
-    /tmp/chrome.zip
+    https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/${CHROME_VERSION}/ungoogled-chromium-${CHROME_VERSION}-x86_64_linux.tar.xz \
+    /tmp/chrome.tar.xz
+# Its debug symbols and chromedriver are a third of its size
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip \
-    && unzip -q /tmp/chrome.zip -d /opt \
-    && mv /opt/chrome-linux64 /opt/chrome
+    && apt-get install -y --no-install-recommends binutils xz-utils \
+    && mkdir /opt/chrome \
+    && tar -xJf /tmp/chrome.tar.xz -C /opt/chrome --strip-components=1 --no-same-owner --exclude=chromedriver \
+    && strip /opt/chrome/chrome
 
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final

@@ -1,24 +1,27 @@
-using System.IO.Compression;
+using System.Formats.Tar;
 using System.Security.Cryptography;
 using Fallout.Common;
 using Fallout.Common.IO;
+using SharpCompress.Compressors.Xz;
 using static Fallout.Common.IO.HttpTasks;
 
 namespace Tools;
 
-/// <summary>The Chromium the tests run in, in one folder for all worktrees.</summary>
+/// <summary>The ungoogled-chromium the tests run in, in one folder for all worktrees.</summary>
 static class TestBrowser
 {
-    // Chromium's build where Chrome 159 branched off. Change it with Chrome's major version, and the checksum with it
-    const string Revision = "1739867";
-    const string Sha256 = "e3dc14d0c796c4cff0a2e67e1d2d384a5228ab7e6adb4d4822d813772e4b8b4b";
+    // The version of Chrome in deploy/Dockerfile. Change it and the checksum together
+    const string Version = "159.0.8154.112-1";
+    const string Sha256 = "d80a20197637712e6d93d28803e7dc24fff72e567571284d6c6c5a5f3bceff1c";
+    const string Build = $"ungoogled-chromium-{Version}-x86_64_linux";
 
     const string Url =
-        $"https://storage.googleapis.com/chromium-browser-snapshots/Linux_x64/{Revision}/chrome-linux.zip";
+        "https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/"
+        + $"{Version}/{Build}.tar.xz";
 
     static AbsolutePath Folder =>
         EnvironmentInfo.SpecialFolder(SpecialFolders.UserProfile)
-        / ".cache" / "crawlstone" / $"chromium-{Revision}";
+        / ".cache" / "crawlstone" / $"ungoogled-chromium-{Version}";
 
     public static AbsolutePath Executable => Folder / "chrome";
 
@@ -26,7 +29,7 @@ static class TestBrowser
 
     public static async Task InstallAsync(AbsolutePath temporaryFolder)
     {
-        var archive = temporaryFolder / "chromium.zip";
+        var archive = temporaryFolder / $"{Build}.tar.xz";
         await HttpDownloadFileAsync(Url, archive, clientConfigurator: WithTimeForTheDownload);
         CheckHash(archive);
         Unpack(archive);
@@ -53,10 +56,12 @@ static class TestBrowser
 
         try
         {
-            ZipFile.ExtractToDirectory(archive, partial);
+            using var compressed = File.OpenRead(archive);
+            using var content = new XZStream(compressed);
+            TarFile.ExtractToDirectory(content, partial, overwriteFiles: false);
 
             // One rename, so no run finds half a browser
-            Directory.Move(partial / "chrome-linux", Folder);
+            Directory.Move(partial / Build, Folder);
         }
         catch (IOException) when (IsInstalled)
         {

@@ -12,7 +12,7 @@ interface ITestEnvironment : IFalloutBuild
         .SetProcessEnvironmentVariable("CHROME_PATH", TestBrowser.Executable);
 
     Target SetUpTestEnvironment => _ => _
-        .Description("Downloads the Chromium the tests run in")
+        .Description("Downloads the ungoogled-chromium the tests run in")
         .OnlyWhenStatic(() => !TestBrowser.IsInstalled)
         .Executes(async () =>
         {

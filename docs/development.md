@@ -9,7 +9,8 @@ there is no account, certificate or domain to set up.
 
 ## Run it
 
-You need the .NET 11 SDK of `global.json`, Docker, and Chrome for Testing in the version of `deploy/Dockerfile`.
+You need the .NET 11 SDK of `global.json`, Docker, and a Chrome or Chromium, such as the one
+`./build.sh SetUpTestEnvironment` downloads.
 
 ```bash
 docker compose up -d --wait            # Postgres and SearXNG
@@ -47,7 +48,8 @@ If a port is taken, set `POSTGRES_PORT` or `SEARXNG_PORT` for docker compose, an
 ./build.sh Test
 ```
 
-The tests start their own Postgres and need about 4.5 GB of memory. Their browser is Chromium, which
+The tests start their own Postgres and need about 4.5 GB of memory. Their browser is
+[ungoogled-chromium](https://github.com/ungoogled-software/ungoogled-chromium), which
 `./build.sh SetUpTestEnvironment` puts into `~/.cache/crawlstone`. For a test you start yourself, set `CHROME_PATH` to
 the `chrome` in there. That is a build for Linux on x86-64; elsewhere run `dotnet test --solution Crawlstone.slnx` with
 a Chrome of your own.
@@ -85,8 +87,8 @@ a prerelease, and its docs only while there is no stable version.
 
 | What | How |
 |---|---|
-| Chrome | version and checksum in `deploy/Dockerfile`, then `MajorVersion` and `Brands` in `ChromeIdentity`. Every few weeks. |
-| Test browser | revision and checksum in `build/Tools/TestBrowser.cs`, with a new major version of Chrome. The revision is the last one with a build at or below the `chromium_main_branch_position` of [that version](https://chromiumdash.appspot.com/fetch_version?version=159.0.8154.112). |
+| Chromium | version and checksum in `deploy/Dockerfile`, then `MajorVersion` and `Brands` in `ChromeIdentity`. Every few weeks. |
+| Test browser | version and checksum in `build/Tools/TestBrowser.cs`, together with Chromium |
 | Fallout | the version in `build/_build.csproj` and `.config/dotnet-tools.json`, then `dotnet restore build` for the lock file |
 | SearXNG | the tag in `compose.yml`, when its engines stop answering |
 | Public suffix list | download <https://publicsuffix.org/list/public_suffix_list.dat> over `public_suffix_list.dat`, never edit it |
