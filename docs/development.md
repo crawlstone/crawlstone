@@ -59,6 +59,15 @@ sites. `scripts/qa/offline-suite.sh` runs the suite with the internet cut off.
 `npm ci && npm run dev` in `docs/` shows this site, with Node 22.12 or newer. `npm run build` fails on a dead link. A
 new page needs a line in `rspress.config.ts`.
 
+## Release a version
+
+Push a tag to the commit on `main`, such as `git tag v1.2.0 && git push origin v1.2.0`. `release.yml` builds the image,
+installs it as on a server, and publishes it as `1.2.0`, with a GitHub release and the docs. The newest version is also
+`1.2` and `latest`. A tag such as `v1.2.0-rc.1` publishes only that image and a prerelease.
+
+- The tests don't run there, so run them before.
+- Delete a tag whose run failed for good. It counts as a version otherwise.
+
 ## Update what is pinned
 
 | What | How |

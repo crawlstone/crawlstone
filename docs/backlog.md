@@ -4,10 +4,13 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 
 ## Before going live
 
-- **A published image,** `ghcr.io/crawlstone/crawlstone`, with a Git tag such as `v1.0.0`. `deploy/install.sh` takes
-  both and can't work before. Then lead the README and [Self-hosting](self-hosting.md) with its one command, and set its
-  version with each release. [Operations](operations.md#upgrades) then needs the upgrade without a checkout.
-- **May the image ship Chrome for Testing?** Google's pages neither allow nor forbid it. Chromium is the way out.
+- **The first version tag.** `deploy/install.sh` can't work before. In the commit it names, lead the README and
+  [Self-hosting](self-hosting.md) with the install command, and give [Operations](operations.md#upgrades) the upgrade
+  without a checkout. After it, make the package public once in GitHub's package settings.
+- **The image must not be published with Chrome for Testing.** Google's
+  [terms](https://policies.google.com/terms) forbid to distribute it. Chromium may be; Chrome's headless shell may too,
+  but fails the tests that keep a login from other sites' frames.
+- **License texts of the NuGet packages** aren't in the image yet, only their list.
 - **A Dokploy template.** It holds a compose file without a folder beside it, so the seccomp profile and SearXNG's
   settings need another way in.
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and

@@ -1,4 +1,4 @@
-# Publishes a version: its image, then the docs of every version. A tag such as v1.0.0 starts it.
+# Publishes a version: its image and install.sh, then the docs of every version. A tag such as v1.0.0 starts it.
 name: Release
 
 on:
@@ -9,9 +9,57 @@ permissions:
   contents: read
 
 jobs:
-  # The image's job goes here. Then add `needs: <its name>` to `docs`, so they only change once the image is out.
+  image:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/crawlstone/crawlstone
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every tag, to find the newest
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "$TAG is no version"; exit 1; }
+          docker build -f deploy/Dockerfile --build-arg VERSION="${TAG#v}" \
+            --label org.opencontainers.image.version="${TAG#v}" -t "$IMAGE:0.0.0-check" .
+      # Ubuntu refuses Chrome its sandbox otherwise
+      - name: Install it as on a server
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          scripts/qa/install.sh
+      # A prerelease moves no other tag, and an older version moves neither `latest` nor a newer one's `1.2`
+      - name: Publish the image and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release comes last, so with one the version is out and a second run must not replace its image
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+
+          newest() { git tag --list "$1" --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1; }
+          version=${TAG#v}
+          minor=${version%.*}
+          tags=$version
+          kind=--prerelease
+          if [[ $version != *-* ]]; then
+            kind=--latest=false
+            if [[ $TAG == "$(newest "v$minor.*")" ]]; then tags="$tags $minor"; fi
+            if [[ $TAG == "$(newest 'v*')" ]]; then tags="$tags latest" kind=--latest; fi
+          fi
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          for tag in $tags; do
+            docker tag "$IMAGE:0.0.0-check" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+          sed -i "s/^version=.*/version=\${CRAWLSTONE_VERSION:-$version}/" deploy/install.sh
+          gh release create "$TAG" deploy/install.sh --verify-tag --generate-notes "$kind"
 
   docs:
+    needs: image
     # A prerelease such as v1.0.0-rc.1 leaves the docs as they are
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
