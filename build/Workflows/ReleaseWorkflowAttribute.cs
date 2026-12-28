@@ -13,6 +13,7 @@ class ReleaseWorkflowAttribute : WorkflowAttribute
         InvokedTargets = [nameof(IPublish.Publish), nameof(IPublish.PublishDocs)];
 
         EnableGitHubToken = true;
+        ImportSecrets = [nameof(IPublish.DockerhubUsername), nameof(IPublish.DockerhubToken)];
         WritePermissions =
         [
             GitHubActionsPermissions.Contents,

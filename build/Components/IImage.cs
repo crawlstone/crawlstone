@@ -10,6 +10,9 @@ interface IImage : IHasVersion
     const string Registry = "ghcr.io";
     const string ImageName = $"{Registry}/crawlstone/crawlstone";
 
+    const string DockerHub = "docker.io";
+    const string DockerHubImageName = $"{DockerHub}/crawlstone/crawlstone";
+
     // The one scripts/qa/install.sh installs
     const string CheckedImage = $"{ImageName}:0.0.0-check";
 

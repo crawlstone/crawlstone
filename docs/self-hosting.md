@@ -22,6 +22,8 @@ curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-bet
 It starts the containers with passwords and a certificate of their own, and Caddy, which needs the ports 80 and 443 and
 gets the https certificate. At the end it prints the admin's login.
 
+The image comes from `ghcr.io/crawlstone/crawlstone`. Docker Hub has the same one as `crawlstone/crawlstone`.
+
 If you already have a reverse proxy, put `--no-proxy` before the domain and [connect yours](#4-put-it-behind-https).
 
 > [!WARNING]

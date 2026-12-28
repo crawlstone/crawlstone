@@ -46,4 +46,6 @@ jobs:
       - name: 'Run: Publish, PublishDocs'
         run: dotnet fallout Publish PublishDocs
         env:
+          DockerhubUsername: ${{ secrets.DOCKERHUB_USERNAME }}
+          DockerhubToken: ${{ secrets.DOCKERHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
