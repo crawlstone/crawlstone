@@ -19,7 +19,7 @@ interface IDocs : IHasVersion
         .Description("Builds the docs of every version: the newest at the root, each older one under its tag")
         .Executes(() =>
         {
-            var versions = StableVersions;
+            var versions = DocumentedVersions;
             Assert.NotEmpty(versions, "No version is tagged, so there are no docs to build");
 
             var newest = versions[0];

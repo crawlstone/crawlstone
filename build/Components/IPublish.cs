@@ -34,7 +34,7 @@ interface IPublish : IImage
         .Description("Starts the docs workflow for a version that is out, on GitHub only")
         .DependsOn(Publish)
         .Requires(() => Host is GitHubActions)
-        .OnlyWhenDynamic(() => !Version.IsPrerelease)
+        .OnlyWhenDynamic(() => DocumentedVersions.Contains(Version))
         .Executes(() => GitRepository.StartWorkflowAsync(DocsWorkflowAttribute.File, Version));
 
     private static void PushImage(IReadOnlyList<string> tags)

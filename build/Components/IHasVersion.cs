@@ -15,7 +15,15 @@ interface IHasVersion : IFalloutBuild
     SemanticVersion Version => VersionTag.Parse(Tag);
 
     /// <summary>Every tagged version but the prereleases, the newest first.</summary>
-    IReadOnlyList<SemanticVersion> StableVersions =>
+    IReadOnlyList<SemanticVersion> StableVersions => [.. TaggedVersions.Where(x => !x.IsPrerelease)];
+
+    /// <summary>The stable versions, or the prereleases as long as there is no stable one.</summary>
+    IReadOnlyList<SemanticVersion> DocumentedVersions =>
+        StableVersions is { Count: > 0 } stable
+            ? stable
+            : TaggedVersions;
+
+    private IReadOnlyList<SemanticVersion> TaggedVersions =>
     [
         .. GitCommands
             .GitTagList(_ => _
@@ -23,7 +31,6 @@ interface IHasVersion : IFalloutBuild
                 .DisableProcessOutputLogging())
             .Select(x => VersionTag.TryParse(x.Text))
             .OfType<SemanticVersion>()
-            .Where(x => !x.IsPrerelease)
             .OrderDescending()
     ];
 }
