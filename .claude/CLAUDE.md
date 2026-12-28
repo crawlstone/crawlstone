@@ -28,7 +28,7 @@ marketplaces in `.claude/settings.json` are optional help.
 - **Nobody reviews their own work.** A fresh `crawlstone-reviewer` reviews code, `crawlstone-ux-reviewer` pages.
 - **Never read or copy Firecrawl's code**, it is AGPL. Its public docs are fine.
 - **No secrets** in code, tests, logs or commits.
-- **Agents never deploy.** No GitHub Actions workflows.
+- **Agents never deploy** and never push a version tag: it starts `.github/workflows/release.yml`, the only workflow.
 
 ## Build and test
 

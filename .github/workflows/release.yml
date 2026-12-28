@@ -1,0 +1,54 @@
+# Publishes a version: its image, then the docs of every version. A tag such as v1.0.0 starts it.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # The image's job goes here. Then add `needs: <its name>` to `docs`, so they only change once the image is out.
+
+  docs:
+    # A prerelease such as v1.0.0-rc.1 leaves the docs as they are
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every tag, each is a version of the docs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The newest version lies at the root, each older one under its tag
+      - name: Build the docs of every version
+        run: |
+          versions=$(git tag --list --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$')
+          export DOCS_VERSIONS=$(echo $versions)
+          site=$RUNNER_TEMP/site
+          mkdir "$site"
+          for version in $versions; do
+            source=$RUNNER_TEMP/source/$version
+            mkdir -p "$source"
+            git archive "$version" docs | tar -x -C "$source"
+            (cd "$source/docs" && npm ci && DOCS_VERSION=$version npm run build)
+            target=$site/$version
+            if [ "$version" = "${DOCS_VERSIONS%% *}" ]; then target=$site; fi
+            mkdir -p "$target"
+            cp -r "$source/docs/doc_build/." "$target"
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+      - id: deploy
+        uses: actions/deploy-pages@v5

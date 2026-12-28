@@ -2,8 +2,14 @@ import { defineConfig } from "@rspress/core";
 
 const repository = "https://github.com/crawlstone/crawlstone";
 
+// release.yml sets both: the version it builds, and all of them with the newest first. Local builds have neither
+const version = process.env.DOCS_VERSION;
+const versions = process.env.DOCS_VERSIONS?.split(" ") ?? [];
+const pathOf = (v: string) => (v === versions[0] ? "/" : `/${v}/`);
+
 export default defineConfig({
   root: ".",
+  base: version ? pathOf(version) : "/",
   title: "Crawlstone",
   description: "Turn web pages into content a language model can read, on your own server.",
   icon: "/logo-on-light.svg",
@@ -13,6 +19,10 @@ export default defineConfig({
     exclude: ["rspress.config.ts", "node_modules/**", "doc_build/**", "backlog.md", "ui-rules.md"],
   },
   themeConfig: {
+    // Full addresses, or Rspress puts the base of this version before them
+    nav: version
+      ? [{ text: version, items: versions.map((v) => ({ text: v, link: `https://docs.crawlstone.com${pathOf(v)}` })) }]
+      : [],
     // A new page needs a line here
     sidebar: {
       "/": [
