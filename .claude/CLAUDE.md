@@ -42,7 +42,7 @@ dotnet format Crawlstone.slnx --verify-no-changes
 All three pass before a commit. After a change in `docs/` run `npm run build` there too; it fails on a dead link.
 While you work, run one class after a build, with `-method` for one test:
 `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Status.*'`. The browser tests need `CHROME_PATH` for that:
-`~/.cache/crawlstone/ungoogled-chromium-<version>/chrome`, which `./build.sh SetUpTestEnvironment` downloads.
+`~/.cache/crawlstone/chromium-<revision>/chrome`, which `./build.sh SetUpTestEnvironment` downloads.
 
 ## Where things go
 
