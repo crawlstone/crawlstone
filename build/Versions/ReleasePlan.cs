@@ -1,7 +1,9 @@
 using NuGet.Versioning;
 
-/// <summary>The image tags a version gets, and how GitHub lists its release.</summary>
-record ReleasePlan(IReadOnlyList<string> ImageTags, string ReleaseOption)
+namespace Versions;
+
+/// <summary>The image tags a version gets, and whether GitHub lists its release as the latest.</summary>
+record ReleasePlan(SemanticVersion Version, IReadOnlyList<string> ImageTags, bool IsLatest = false)
 {
     /// <summary>
     /// A prerelease moves no other tag, and an older version moves neither <c>latest</c> nor a newer one's <c>1.2</c>.
@@ -9,17 +11,17 @@ record ReleasePlan(IReadOnlyList<string> ImageTags, string ReleaseOption)
     public static ReleasePlan For(SemanticVersion version, IReadOnlyCollection<SemanticVersion> stableVersions)
     {
         var full = version.ToNormalizedString();
-        if (version.IsPrerelease) return new([full], "--prerelease");
+        if (version.IsPrerelease) return new(version, [full]);
 
         var minor = $"{version.Major}.{version.Minor}";
-        if (version == stableVersions.Max()) return new([full, minor, "latest"], "--latest");
+        if (version == stableVersions.Max()) return new(version, [full, minor, "latest"], IsLatest: true);
 
         var newestOfMinor = stableVersions
             .Where(x => x.Major == version.Major && x.Minor == version.Minor)
             .Max();
 
         return version == newestOfMinor
-            ? new([full, minor], "--latest=false")
-            : new([full], "--latest=false");
+            ? new(version, [full, minor])
+            : new(version, [full]);
     }
 }

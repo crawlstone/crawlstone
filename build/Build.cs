@@ -1,16 +1,10 @@
+using Components;
 using Fallout.Common;
-using Fallout.Common.Tools.DotNet;
-using Fallout.Solutions;
-using static Fallout.Common.Tools.DotNet.DotNetTasks;
+using Workflows;
 
-partial class Build : FalloutBuild
+[DocsWorkflow]
+[ReleaseWorkflow]
+class Build : FalloutBuild, ICompile, ITest, IPublish, IDocs
 {
-    [Solution]
-    readonly Solution Solution;
-
-    public static int Main() => Execute<Build>(x => x.Compile);
-
-    Target Compile => _ => _
-        .Description("Builds the solution")
-        .Executes(() => DotNetBuild(_ => _.SetProjectFile(Solution)));
+    public static int Main() => Execute<Build>(x => ((ICompile)x).Compile);
 }

@@ -42,7 +42,7 @@ dotnet format Crawlstone.slnx --verify-no-changes
 All three pass before a commit. After a change in `docs/` run `npm run build` there too; it fails on a dead link.
 While you work, run one class after a build, with `-method` for one test:
 `src/<Project>/bin/Debug/net11.0/<Project> -class '<Project>.Status.*'`. The browser tests need `CHROME_PATH` for that:
-`~/.cache/crawlstone/ungoogled-chromium-<version>/chrome`, which `./build.sh TestBrowser` downloads.
+`~/.cache/crawlstone/ungoogled-chromium-<version>/chrome`, which `./build.sh SetUpTestEnvironment` downloads.
 
 ## Where things go
 
@@ -58,7 +58,7 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
   Security/                    sign-in, policies, the routes that need no session
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
-build/                         the Fallout build: one `Build.<Topic>.cs` per topic, and what they share
+build/                         the Fallout build: Components/ has the targets, Workflows/ what GitHub runs
 deploy/                        the Dockerfile, a server's compose.yml, its install.sh and what the containers mount
 docs/                          the docs and their Rspress site; a new page needs a line in rspress.config.ts
   dashboard/                   what each page of the dashboard does; change it with the page

@@ -30,8 +30,8 @@
         "Image",
         "Publish",
         "PublishDocs",
-        "Test",
-        "TestBrowser"
+        "SetUpTestEnvironment",
+        "Test"
       ]
     },
     "Verbosity": {
