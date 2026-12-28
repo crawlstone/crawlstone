@@ -30,9 +30,15 @@ Activity shows the requests, running jobs and failures of the last 24 hours:
 
 ## Run it
 
-This runs it on your machine. For a server, follow [Self-hosting](docs/self-hosting.md).
+On a linux/amd64 server with Docker and 8 GB of memory, with a domain that points to it:
 
-You need the .NET 11 SDK of `global.json` and Docker.
+```bash
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.1/install.sh | sh -s -- crawlstone.example.com
+```
+
+It gets the https certificate and prints the admin's login. [Self-hosting](docs/self-hosting.md) has the details.
+
+To run it on your own machine, you need the .NET 11 SDK of `global.json` and Docker.
 
 ```bash
 docker compose up -d --wait            # Postgres and SearXNG, on 127.0.0.1

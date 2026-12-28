@@ -11,9 +11,31 @@ domain that points to the server.
 To look around on your own machine first, start with [Development](development.md). It takes two commands and no
 domain.
 
-## 1. Get the code
+## Install it
 
-There is no published image yet, so your server builds it from the source:
+Run this on the server, in the folder that shall hold the folder `crawlstone`, with your own domain at the end:
+
+```bash
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.1/install.sh | sh -s -- crawlstone.example.com
+```
+
+It starts the containers with passwords and a certificate of their own, and Caddy, which needs the ports 80 and 443 and
+gets the https certificate. At the end it prints the admin's login.
+
+If you already have a reverse proxy, put `--no-proxy` before the domain and [connect yours](#4-put-it-behind-https).
+
+> [!WARNING]
+> Keep a copy of `crawlstone/.env` somewhere safe, apart from your database backups. The certificate in it encrypts
+> sessions and every secret you enter in the dashboard, and nobody can read those without it.
+
+Sign in at `https://<domain>`, change the password under **Account**, and [scrape a page](#scrape-a-page). All other
+settings have defaults, listed under [Configuration](configuration.md).
+
+## Build it from the source instead
+
+The next five steps do by hand what the installer does, with an image your server builds.
+
+### 1. Get the code
 
 ```bash
 git clone https://github.com/crawlstone/crawlstone.git
@@ -23,7 +45,7 @@ cd crawlstone/deploy
 Stay in the folder `deploy` for all further commands. Its `compose.yml` is the one for a server. The one in the folder
 above is for development, and its passwords are public.
 
-## 2. Create the secrets
+### 2. Create the secrets
 
 This makes the passwords and a certificate, and writes them to `.env`. Put your own domain into `SERVER_PUBLIC_URL`
 before you run it.
@@ -50,7 +72,7 @@ EOF
 
 All other settings have defaults, listed under [Configuration](configuration.md).
 
-## 3. Start it
+### 3. Start it
 
 ```bash
 docker compose up -d --build --wait
@@ -64,7 +86,7 @@ log names the setting that is wrong or missing:
 docker compose logs crawlstone | grep -e 'Hosting failed to start' -e 'Unhandled exception'
 ```
 
-## 4. Put it behind https
+### 4. Put it behind https
 
 Signing in only works over https. If the ports 80 and 443 are free, let Caddy do it, which also gets the certificate:
 
@@ -84,14 +106,17 @@ If the sign-in fails, Crawlstone doesn't trust the address your proxy connects f
 `SERVER_TRUSTED_NETWORKS_1`, since `compose.yml` already uses number 0 for its own network, `172.30.80.0/24`. If your
 server uses that range for something else, change it in both places of `compose.yml`.
 
-## 5. Create the admin and scrape a page
+### 5. Create the admin
 
 > [!WARNING]
 > The first visitor creates the admin account, so open your domain as soon as it answers.
 
-1. Open `https://<domain>`, choose a username and a password, and select **Create account**.
-2. Go to **API keys**, select **Issue key** and copy the key. You see it only once.
-3. Scrape a page with it:
+Open `https://<domain>`, choose a username and a password, and select **Create account**.
+
+## Scrape a page
+
+1. Go to **API keys**, select **Issue key** and copy the key. You see it only once.
+2. Scrape a page with it:
 
 ```bash
 curl https://<domain>/api/v1/scrape \

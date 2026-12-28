@@ -5,7 +5,7 @@ description: Upgrade, back up and restore a running Crawlstone, size its memory,
 # Operations
 
 This page is for a Crawlstone that already runs as [Self-hosting](self-hosting.md) describes. Run the commands in the
-folder with your `.env`, which is `deploy` in the checkout.
+folder with your `.env`: `crawlstone`, which the installer made, or `deploy` in a checkout.
 
 Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
 it, ask `/health/ready` and look at the status code.
@@ -13,23 +13,30 @@ it, ask `/health/ready` and look at the status code.
 ## Upgrades
 
 1. [Back up](#backup-and-restore) the database. It is the only way back.
-2. Get the new version and start it:
+2. Get the new version. In a checkout that is `git pull && docker compose build` instead.
 
-```bash
-git pull
-docker compose up -d --build --wait
-```
+   ```bash
+   version=1.0.0-beta.1    # the one you want
+   source=https://raw.githubusercontent.com/crawlstone/crawlstone/v$version/deploy
+   curl -fsSL "$source/compose.yml" -o compose.yml &&
+     curl -fsSL "$source/chrome/seccomp.json" -o chrome/seccomp.json &&
+     curl -fsSL "$source/searxng/settings.yml" -o searxng/settings.yml &&
+     sed -i "s/^CRAWLSTONE_VERSION=.*/CRAWLSTONE_VERSION=$version/" .env &&
+     docker compose pull
+   ```
+
+3. Start it with `docker compose up -d --no-build --wait && docker compose restart searxng`. SearXNG reads its settings
+   only when it starts.
 
 Crawlstone updates its tables while it starts, and builds new indexes before it answers. That takes about 40 seconds for
 3 million entries in the request log. Don't stop it meanwhile.
 
 ### Build indexes ahead
 
-With a large database you can build the new indexes while the old version still runs, and skip that wait:
+With a large database you can build the new indexes between steps 2 and 3, while the old version still runs, and skip
+that wait:
 
 ```bash
-git pull
-docker compose build crawlstone
 docker compose run --rm --no-deps -T --entrypoint sh crawlstone -c \
   'dotnet Crawlstone.dll db-patch /tmp/patch.sql -d marten://store/ >&2 && cat /tmp/patch.sql' > patch.sql
 grep '^CREATE INDEX' patch.sql | sed 's/^CREATE INDEX/CREATE INDEX CONCURRENTLY/' > indexes.sql
@@ -80,7 +87,7 @@ after the restart. `docker inspect $(docker compose ps -q crawlstone) -f '{{.Sta
 
 ## Chrome's sandbox
 
-The sandbox contains a page that breaks out of Chrome. It needs `deploy/chrome/seccomp.json` under the
+The sandbox contains a page that breaks out of Chrome. It needs `chrome/seccomp.json` under the
 container's `security_opt`. `BROWSER_SANDBOX` decides what happens without it:
 
 | Value | Chrome |
@@ -146,6 +153,6 @@ headers, and the webhook signing secret. No webhook is sent until you set a new 
 | "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
 | Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
-| A change of `deploy/searxng/settings.yml` does nothing | restart the `searxng` container |
+| A change of `searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `BROWSER_SANDBOX=on` see [Chrome's sandbox](#chromes-sandbox) |
 | Callers get 429 | the key's own limit, or `LIMITS_REQUESTS_PER_MINUTE` |
