@@ -31,6 +31,7 @@ public class CompatPatternsTests : UnitTestBase
     [InlineData("[:alpha:]")]
     [InlineData(@"\(?P<n>")]
     [InlineData("[(?P<]")]
+    [InlineData(@"^/a--b&&c/[x\[-]$")]
     public void Given_A_Pattern_Both_Read_Alike_It_Stays(string pattern)
     {
         // Act
@@ -43,7 +44,11 @@ public class CompatPatternsTests : UnitTestBase
     [Theory]
     [InlineData("[[:^alpha:]]")]
     [InlineData("[[:letters:]]")]
-    public void Given_A_Class_Nobody_Knows_The_Pattern_Is_Refused(string pattern)
+    [InlineData("[a-z&&[^aeiou]]")]
+    [InlineData("[x[0-9]]")]
+    [InlineData("[^x[]")]
+    [InlineData("[a-z--m]")]
+    public void Given_A_Set_Dotnet_Reads_Otherwise_The_Pattern_Is_Refused(string pattern)
     {
         // Act
         var translate = () => CompatPatterns.Of("excludePaths", ["/a", pattern]);

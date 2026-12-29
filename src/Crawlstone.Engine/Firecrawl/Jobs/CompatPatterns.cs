@@ -60,7 +60,9 @@ internal static partial class CompatPatterns
                     isInSet = false;
                     return part.Value;
                 case ['[', ..] when isInSet:
-                    return name.Success ? ClassOf(path, name.Value) : part.Value;
+                    return name.Success ? ClassOf(path, name.Value) : throw NestedSet(path);
+                case "&&" or "--" or "~~" when isInSet:
+                    throw NestedSet(path);
                 case ['[', ..]:
                     // `[:a:]` alone is a whole set of its characters
                     isInSet = !name.Success;
@@ -76,9 +78,16 @@ internal static partial class CompatPatterns
             ? characters
             : throw CompatRefusals.Of(path, "This expression has a named class Crawlstone doesn't know.");
 
-    // What is escaped, the start of a named group, a named class, and the ends of a set, whose first `]` is a character
+    // .NET takes each character of it for itself, and would match other pages without a word
+    private static CrawlstoneException NestedSet(string path) =>
+        CompatRefusals.Of(
+            path,
+            "This expression combines sets, as `[a-z&&[^x]]` does, which Crawlstone doesn't support. Write it as one "
+            + @"set, and `\[` for the character.");
+
+    // Escapes, starts of named groups, named classes, what combines sets, and a set's ends, whose first `]` is a character
     [GeneratedRegex(
-        @"\\.|\(\?P<|\[:(?<name>\^?[a-z]+):\]|\[\^?\]?|\]",
+        @"\\.|\(\?P<|\[:(?<name>\^?[a-z]+):\]|&&|--|~~|\[\^?\]?|\]",
         RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
     private static partial Regex Parts();
 }
