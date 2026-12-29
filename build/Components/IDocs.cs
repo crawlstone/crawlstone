@@ -50,6 +50,7 @@ interface IDocs : IHasVersion
         return docs / "doc_build";
     }
 
+    // The whole version, because the docs read files outside their folder, as deploy/.
     private AbsolutePath CheckOutDocs(SemanticVersion version)
     {
         var folder = (TemporaryDirectory / "docs" / version.Tag).CreateOrCleanDirectory();
@@ -58,8 +59,7 @@ interface IDocs : IHasVersion
         GitCommands.GitArchive(_ => _
             .SetProcessWorkingDirectory(RootDirectory)
             .SetOutputFile(archive)
-            .SetRevision(version.Tag)
-            .SetPath("docs"));
+            .SetRevision(version.Tag));
 
         archive.UnZipTo(folder);
         return folder / "docs";
