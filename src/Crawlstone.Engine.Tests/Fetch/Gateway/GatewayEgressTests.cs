@@ -34,6 +34,25 @@ public class GatewayEgressTests : GatewayTestBase
             $"CONNECT {host.SecureUrl("/").Authority} HTTP/1.1");
     }
 
+    [Fact]
+    public async Task Given_An_IPv6_Address_The_Proxy_Hears_It_In_Brackets()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            RefuseWith = 403
+        };
+
+        using var session = Gateway.Open(Through(proxy.Address, null));
+        var url = new Uri($"http://[2606:2800:220:1::1]:{Site.Port}/");
+
+        // Act
+        await ClientOf(session).GetAsync(url, Ct);
+
+        // Assert
+        proxy.Requests.Should().Equal($"CONNECT {url.Authority} HTTP/1.1");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

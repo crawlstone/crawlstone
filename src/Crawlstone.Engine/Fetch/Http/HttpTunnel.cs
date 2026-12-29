@@ -19,7 +19,7 @@ internal static class HttpTunnel
     public static async Task OpenAsync(
         Stream proxy, DnsEndPoint target, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
-        var authority = $"{target.Host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
+        var authority = AuthorityOf(target);
         var request = $"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n";
 
         var status = await AskAsync(proxy, request, credentials, cancellationToken);
@@ -31,6 +31,16 @@ internal static class HttpTunnel
             (int)HttpStatusCode.ProxyAuthenticationRequired => WrongPassword(),
             _ => RefusedWith(status, target.Host)
         };
+    }
+
+    // An IPv6 address needs brackets, which only some callers leave it, or its last group reads as the port
+    private static string AuthorityOf(DnsEndPoint target)
+    {
+        var host = target.Host.Contains(':') && !target.Host.StartsWith('[')
+            ? $"[{target.Host}]"
+            : target.Host;
+
+        return $"{host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
     }
 
     // Whether the proxy wants a password, or another one, for a page that no site can answer for
