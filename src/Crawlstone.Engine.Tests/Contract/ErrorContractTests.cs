@@ -70,7 +70,7 @@ public class ErrorContractTests(ContractFixture fixture) : ContractTestBase(fixt
             () => client.ScrapeAsync(site.SecureUrl("/").AbsoluteUri, cancellationToken: Ct));
 
         // Assert
-        failure.Assert.Failed<FirecrawlException>(422, "TLS_FAILED");
+        failure.Assert.Failed<FirecrawlException>(422, "SCRAPE_SSL_ERROR");
         Calls.Attempts.Should().Be(1);
     }
 

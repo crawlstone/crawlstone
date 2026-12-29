@@ -164,8 +164,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(JsonNode.Parse(request)!, 400);
 
         // Assert
-        result.Assert.CompatError("INVALID_REQUEST");
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be(field);
+        result.Assert.CompatRefusal(field);
     }
 
     [Fact]
@@ -228,7 +227,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(new { query = Searching.Query, location = new string('a', 201) }, 400);
 
         // Assert
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be("location");
+        result.Assert.CompatRefusal("location");
     }
 
     [Fact]

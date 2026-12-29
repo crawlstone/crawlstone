@@ -1,14 +1,15 @@
+using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Infrastructure.Security.Authentication;
 
 namespace Crawlstone.Engine.Infrastructure.Errors;
 
 /// <summary>
-/// The only writer of an error under <c>/v2</c>, whoever refused the request.
+/// The only writer of an error under <c>/v2</c> and Firecrawl's older addresses, whoever refused the request.
 /// </summary>
 public static class CompatErrors
 {
-    public static bool IsCompat(HttpRequest request) => request.Path.StartsWithSegments(ApiRoutes.Compat);
+    public static bool IsCompat(HttpRequest request) => ApiRoutes.IsCompat(request);
 
     public static Task WriteAsync(HttpContext context, CrawlstoneError error, CancellationToken cancellationToken)
     {
@@ -33,16 +34,20 @@ public static class CompatErrors
         var body = new CompatErrorBody(
             Error: error.Message,
             Code: ErrorCatalog.Of(error.Code).CompatCode,
-            Details: DetailsOf(error)
+            Details: DetailsOf(error),
+            JobId: IsOfWork(context.Response.StatusCode) ? context.RequestId : null
         );
 
         return context.Response.WriteAsJsonAsync(body, CrawlstoneJson.Options, cancellationToken);
     }
 
-    private static IReadOnlyList<CompatErrorDetail> DetailsOf(CrawlstoneError error) =>
-        error.Details is { } details
-            ? [.. details.SelectMany(field => field.Value.Select(message => new CompatErrorDetail(field.Key, message)))]
-            : [];
+    private static IReadOnlyList<CompatErrorDetail>? DetailsOf(CrawlstoneError error) =>
+        error.Details is { Count: > 0 } details
+            ? [.. details.SelectMany(field => field.Value.Select(message => CompatErrorDetail.Of(field.Key, message)))]
+            : null;
+
+    // Whatever else is refused, is refused before the work begins
+    private static bool IsOfWork(int status) => status is 408 or 422 or >= StatusCodes.Status500InternalServerError;
 
     // Every status needs a code, also one the catalog has no row for
     private static ErrorCode CodeOf(int status) =>

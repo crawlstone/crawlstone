@@ -21,6 +21,7 @@ public static class ErrorCatalog
             ErrorCode.BlockedAddress => Row("blocked_address", 400, "Address refused"),
             ErrorCode.RobotsDenied => Row("robots_denied", 403, "Disallowed by robots.txt"),
             ErrorCode.NotFound => Row("not_found", 404, "Not found"),
+            ErrorCode.Gone => Row("gone", 410, "Gone"),
             ErrorCode.NotCached => Row("not_cached", 404, "Not cached") with
             {
                 CompatCode = "SCRAPE_NO_CACHED_DATA"
@@ -42,7 +43,8 @@ public static class ErrorCatalog
             // 422 for the SDK, since its retry of a 502 repeats the whole ladder
             ErrorCode.DnsFailed => Row("dns_failed", 502, "Host not found") with
             {
-                CompatStatus = 422
+                CompatStatus = 422,
+                CompatCode = "SCRAPE_DNS_RESOLUTION_ERROR"
             },
             ErrorCode.ConnectionFailed => Row("connection_failed", 502, "Connection failed") with
             {
@@ -50,7 +52,8 @@ public static class ErrorCatalog
             },
             ErrorCode.TlsFailed => Row("tls_failed", 502, "TLS failed") with
             {
-                CompatStatus = 422
+                CompatStatus = 422,
+                CompatCode = "SCRAPE_SSL_ERROR"
             },
 
             ErrorCode.LlmUnavailable => Row("llm_unavailable", 503, "Model unavailable"),
