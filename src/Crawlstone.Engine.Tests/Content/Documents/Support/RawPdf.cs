@@ -28,6 +28,16 @@ public static class RawPdf
             "",
             [Catalog, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", $"{Page} >> >>", Stream(content), font, .. more]);
 
+    // One page with this annotation
+    public static byte[] WithAnnotation(string annotation) =>
+        Of(
+            "",
+            Catalog,
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            $"{Page} >> /Annots [{annotation}] >>",
+            Stream(Text),
+            Font);
+
     public static byte[] ManyPages(int count)
     {
         var kids = Enumerable
