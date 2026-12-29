@@ -8,7 +8,7 @@ internal static class SelectorRules
 {
     private const int MaxSelectors = 50;
 
-    private const int MaxLength = 500;
+    private const int MaxLength = 2_048;
 
     // Before the fetch: a selector the content reader refuses would cost the caller the page
     public static IRuleBuilderOptionsConditions<T, IReadOnlyList<string>> Selectors<T>(

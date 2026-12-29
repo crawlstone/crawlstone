@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Scrape.Requests;
@@ -122,6 +123,30 @@ public class ScrapeRequestRulesTests : UnitTestBase
         error.Details!.Keys.Should().Equal("formats", "request.timeoutMs");
     }
 
+    [Theory]
+    [InlineData(2_048, false)]
+    [InlineData(2_049, true)]
+    public void Given_A_Long_Selector_To_Wait_For_It_Is_Taken_Up_To_What_Firecrawl_Takes(int length, bool isRefused)
+    {
+        // Arrange
+        var request = RequestWith("{}") with
+        {
+            Browser = new BrowserOptions
+            {
+                WaitForSelector = $"#{new string('a', length - 1)}"
+            }
+        };
+
+        // Act
+        var check = () => ScrapeRequestRules.Check(request);
+
+        // Assert
+        if (isRefused)
+            check.Should().Throw<CrawlstoneException>();
+        else
+            check.Should().NotThrow();
+    }
+
     [Fact]
     public void Given_Every_Field_Broken_The_Refusal_Names_Them_In_Order_With_One_Message_Each()
     {
@@ -155,7 +180,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
             "content.exclude: 'p[' is not a CSS selector Crawlstone supports.",
             "browser.mode: Waits, actions, screenshots, viewport and dark mode need a browser, not `never`.",
             "browser.waitForMs: The wait can't be negative.",
-            "browser.waitForSelector: The selector must have between 1 and 500 characters.",
+            "browser.waitForSelector: The selector must have between 1 and 2048 characters.",
             "browser.actions: An action can't be null.",
             "request.headers: Crawlstone sets `Host` itself.",
             "request.timeoutMs: The timeout must be between 1000 and 300000 milliseconds.",

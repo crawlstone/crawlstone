@@ -58,7 +58,9 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
 
         RuleFor(request => request.Browser.WaitForMs)
             .GreaterThanOrEqualTo(0)
-            .WithMessage("The wait can't be negative.");
+            .WithMessage("The wait can't be negative.")
+            .LessThanOrEqualTo(MaxWaitMs)
+            .WithMessage($"The wait can take up to {MaxWaitMs / 1_000} seconds.");
 
         RuleFor(request => request.Browser.WaitForSelector).HasNoProblem(SelectorRules.ProblemOf);
 
@@ -67,7 +69,7 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
 
         RuleFor(request => request.Browser.Actions)
             .HasNoProblem(ActionRules.ProblemOf)
-            .Must((request, _) => WaitOf(request.Browser) <= MaxWaitMs)
+            .Must((request, _) => request.Browser.WaitForMs > MaxWaitMs || WaitOf(request.Browser) <= MaxWaitMs)
             .WithMessage($"All waits together, `waitForMs` included, can take up to {MaxWaitMs / 1_000} seconds.");
 
         RuleFor(request => request.Request.Headers).HasNoProblem(HeaderRules.ProblemOf);
