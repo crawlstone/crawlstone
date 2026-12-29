@@ -24,6 +24,7 @@ public static class HttpConfiguration
     {
         // Before all that reads the scheme or the caller's address: redirect URIs, Secure cookies, antiforgery
         app.UseForwardedHeaders();
+        app.UseMiddleware<UnknownProxyHint>();
         app.UseRequestIds();
 
         app.UseErrors(pages);

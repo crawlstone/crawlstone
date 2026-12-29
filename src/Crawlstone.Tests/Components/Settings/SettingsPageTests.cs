@@ -68,7 +68,7 @@ public class SettingsPageTests : ComponentTestBase
         cut.Find(".settings-section h2").TextContent.Should().Be("Sample");
         cut.Find("#setting-sample-address").GetAttribute("value").Should().Be("https://one.example/");
         cut.Find("#setting-sample-apikey").GetAttribute("value").Should().BeNullOrEmpty();
-        cut.Markup.Should().Contain("One is set. Leave this empty to keep it.");
+        cut.Markup.Should().Contain("Leave this empty to keep it.");
     }
 
     [Fact]

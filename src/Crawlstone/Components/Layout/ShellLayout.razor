@@ -48,19 +48,10 @@
             <Breadcrumbs Class="shell-breadcrumbs">
                 @if (Current is { } entry)
                 {
-                    @if (CurrentPath == entry.Href)
-                    {
-                        <BreadcrumbItem>@entry.Title</BreadcrumbItem>
-                    }
-                    else
-                    {
-                        <BreadcrumbItem Href="@entry.Href">@entry.Title</BreadcrumbItem>
-                        <BreadcrumbItem>
-                            <SectionOutlet SectionName="@PageHeader.CrumbSection" />
-                        </BreadcrumbItem>
-                    }
+                    <BreadcrumbItem Href="@entry.Href">@entry.Title</BreadcrumbItem>
                 }
-                else
+                @* One outlet for every trail: swapping it for another has two for a moment, which ends the circuit *@
+                @if (CurrentPath != Current?.Href)
                 {
                     <BreadcrumbItem>
                         <SectionOutlet SectionName="@PageHeader.CrumbSection" />

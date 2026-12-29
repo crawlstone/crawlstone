@@ -9,23 +9,56 @@ namespace Crawlstone.Engine.Tests.Infrastructure.Security.DataProtection;
 public class KeyProtectionOptionsValidatorTests : UnitTestBase
 {
     [Fact]
-    public void Given_Production_Without_A_Certificate_It_Fails()
+    public void Given_Production_Without_A_Key_It_Fails()
     {
         // Act
         var result = Validate(Environments.Production, new KeyProtectionOptions());
 
         // Assert
-        result.ToString().Should().StartWith("Encryption:Certificate is not set");
+        result.ToString().Should().StartWith("Encryption:Key is not set");
     }
 
     [Fact]
-    public void Given_Development_Without_A_Certificate_It_Succeeds()
+    public void Given_Development_Without_A_Key_It_Succeeds()
     {
         // Act
         var result = Validate(Environments.Development, new KeyProtectionOptions());
 
         // Assert
         result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_Production_With_A_Key_It_Succeeds()
+    {
+        // Arrange
+        var options = new KeyProtectionOptions
+        {
+            Key = "a-random-text-of-at-least-32-characters"
+        };
+
+        // Act
+        var result = Validate(Environments.Production, options);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Given_A_Short_Key_It_Fails_Without_Quoting_It()
+    {
+        // Arrange
+        var options = new KeyProtectionOptions
+        {
+            Key = "not-long-enough"
+        };
+
+        // Act
+        var result = Validate(Environments.Production, options);
+
+        // Assert
+        result.ToString().Should().Contain("at least 32 characters");
+        result.ToString().Should().NotContain("not-long-enough");
     }
 
     [Fact]

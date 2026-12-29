@@ -1,7 +1,7 @@
-@* A setting, entered as its kind asks. It says what the configuration has where another value is stored. *@
+@* A setting, entered as its kind asks. One that may be empty says whether it is configured. *@
 <div class="setting-field">
     <FormField Id="@Id" Label="@State.Setting.Label" Description="@Description" Unit="@State.Setting.Unit"
-               Error="@Error" Split="true">
+               Error="@Error" Split="true" Mark="@(MayBeEmpty ? ConfiguredMark : null)">
         @switch (State.Kind)
         {
             case SettingKind.Switch:
@@ -24,10 +24,6 @@
                 <Input Value="@Value" ValueChanged="ValueChanged" maxlength="@MaxLength" spellcheck="false"
                        Disabled="Disabled" />
                 break;
-        }
-        @if (State.IsChanged)
-        {
-            <p class="setting-changed">@ConfiguredWords</p>
         }
     </FormField>
 </div>
@@ -63,22 +59,15 @@
 
     private IReadOnlyList<string> Choices => [.. State.Setting.Choices.Select(choice => choice.Value)];
 
-    private string Description =>
-        State switch
-        {
-            { Setting.IsSecret: false } => State.Setting.Help,
-            { IsSet: true } => $"{State.Setting.Help} One is set. Leave this empty to keep it.",
-            _ => $"{State.Setting.Help} None is set."
-        };
+    // A switch, a choice and a number always show their value
+    private bool MayBeEmpty => State.Kind is SettingKind.Text or SettingKind.Secret;
 
-    private string ConfiguredWords =>
-        State switch
-        {
-            { Configured: null } => "Stored here, not taken from the configuration.",
-            { Configured: "" } => "The configuration leaves it empty.",
-            { Kind: SettingKind.Switch } => $"The configuration has it {(State.Configured == On ? "on" : "off")}.",
-            _ => $"The configuration says {InWords(State.Configured)}."
-        };
+    private RenderFragment ConfiguredMark => @<ConfiguredDot IsConfigured="State.IsSet" />;
+
+    private string Description =>
+        State is { Setting.IsSecret: true, IsSet: true }
+            ? $"{State.Setting.Help} Leave this empty to keep it."
+            : State.Setting.Help;
 
     private string InWords(string value) => State.Setting.InWords(value);
 }

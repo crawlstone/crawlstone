@@ -14,8 +14,8 @@ public static class LlmSection
             new(
                 Name: nameof(LlmOptions.BaseUrl),
                 Label: "Address",
-                Help: "Where an OpenAI-compatible API answers, such as https://api.openai.com/v1. Empty to do "
-                    + "without a model."),
+                Help: "Where an OpenAI-compatible API answers, such as https://api.openai.com/v1 or "
+                    + "https://api.anthropic.com/v1. Empty to do without a model."),
             new(
                 Name: nameof(LlmOptions.ApiKey),
                 Label: "API key",
@@ -57,7 +57,7 @@ public static class LlmSection
             new(
                 Name: nameof(LlmOptions.Temperature),
                 Label: "Temperature",
-                Help: "0 for the steadiest answers. Some models take only 1."),
+                Help: "0 for the steadiest answers. A model that refuses it is asked without one."),
             new(
                 Name: nameof(LlmOptions.StructuredOutput),
                 Label: "Structured output",

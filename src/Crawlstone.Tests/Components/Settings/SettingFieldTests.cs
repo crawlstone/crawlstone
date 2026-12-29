@@ -72,42 +72,42 @@ public class SettingFieldTests : ComponentTestBase
 
         // Assert
         cut.Find("input").GetAttribute("type").Should().Be("password");
-        cut.Find(".form-field-description").TextContent.Should().Be("What it is. None is set.");
+        cut.Find(".form-field-description").TextContent.Should().Be("What it is.");
     }
 
     [Theory]
-    [InlineData(SettingKind.Number, "250", "The configuration says 250 ms.")]
-    [InlineData(SettingKind.Switch, "false", "The configuration has it off.")]
-    [InlineData(SettingKind.Text, "", "The configuration leaves it empty.")]
-    [InlineData(SettingKind.Secret, null, "Stored here, not taken from the configuration.")]
-    public void Given_Another_Value_Than_Configured_It_Says_What_Is_Configured(
-        SettingKind kind, string? configured, string words)
+    [InlineData(SettingKind.Text, "x", "Configured")]
+    [InlineData(SettingKind.Text, "", "Not configured")]
+    [InlineData(SettingKind.Secret, "x", "Configured")]
+    [InlineData(SettingKind.Secret, "", "Not configured")]
+    public void Given_A_Setting_That_May_Be_Empty_It_Says_Whether_It_Is_Configured(
+        SettingKind kind, string value, string words)
     {
         // Act
-        var cut = RenderField(Count, kind, "x", configured, isChanged: true);
+        var cut = RenderField(Plain, kind, value);
 
         // Assert
-        cut.Find(".setting-changed").TextContent.Should().Be(words);
+        cut.Find(".form-field-mark").TextContent.Trim().Should().Be(words);
     }
 
-    [Fact]
-    public void Given_The_Configured_Value_It_Says_Nothing()
+    [Theory]
+    [InlineData(SettingKind.Switch, "false")]
+    [InlineData(SettingKind.Number, "250")]
+    public void Given_A_Setting_That_Always_Has_A_Value_It_Says_Nothing(SettingKind kind, string value)
     {
         // Act
-        var cut = RenderField(Count, SettingKind.Number, "250", "250");
+        var cut = RenderField(Plain, kind, value);
 
         // Assert
-        cut.FindAll(".setting-changed").Should().BeEmpty();
+        cut.FindAll(".form-field-mark").Should().BeEmpty();
     }
 
     private IRenderedComponent<SettingField> RenderField(
-        EditableSetting setting, SettingKind kind, string value, string? configured = null, bool isChanged = false)
+        EditableSetting setting, SettingKind kind, string value)
     {
         var state = new SettingState(setting, value, IsSet: value.Length > 0)
         {
-            Kind = kind,
-            Configured = configured,
-            IsChanged = isChanged
+            Kind = kind
         };
 
         return Render<SettingField>(parameters => parameters

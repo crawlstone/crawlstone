@@ -35,15 +35,12 @@ public sealed class SettingsEditor(
         SettingState StateOf(EditableSetting setting)
         {
             var path = section.PathOf(setting);
-            var configured = composer.DefaultOf(section, setting);
-            var value = values.Values.GetValueOrDefault(path) ?? configured;
+            var value = values.Values.GetValueOrDefault(path) ?? composer.DefaultOf(section, setting);
             var isUnreadable = values.Unreadable.Contains(path);
 
             return new(setting, setting.IsSecret ? null : value, IsSet: value.Length > 0 && !isUnreadable)
             {
-                Kind = composer.KindOf(section, setting),
-                Configured = setting.IsSecret ? null : configured,
-                IsChanged = isUnreadable || value != configured
+                Kind = composer.KindOf(section, setting)
             };
         }
     }

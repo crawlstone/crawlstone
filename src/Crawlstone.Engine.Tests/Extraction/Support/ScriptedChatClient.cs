@@ -48,6 +48,14 @@ internal sealed class ScriptedChatClient : IChatClient, IChatClientFactory
 
     public ScriptedChatClient Fails(Exception exception) => Says(_ => throw exception);
 
+    // As a provider does that doesn't take the request in this form
+    public ScriptedChatClient Refuses(int times)
+    {
+        for (var count = 0; count < times; count++) Fails(ProviderFailure.Of(400));
+
+        return this;
+    }
+
     // From then on to every page, once the gate opens
     public ScriptedChatClient AlwaysSays(string text, Task gate) =>
         Always(async ct =>

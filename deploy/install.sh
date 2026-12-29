@@ -65,23 +65,14 @@ find_addresses() {
 # Every step says what happens when it fails, since the caller's `||` switches `set -e` off in here
 write_settings() (
     umask 077
-    keys=$(mktemp -d) || exit 1
-    trap 'rm -rf "$keys"' EXIT
-    trap 'exit 130' INT TERM HUP
-
     postgres=$(openssl rand -hex 32) || exit 1
     searxng=$(openssl rand -hex 32) || exit 1
-    password=$(openssl rand -hex 32) || exit 1
-
-    openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj "/CN=crawlstone-data-protection" \
-        -keyout "$keys/key.pem" -out "$keys/cert.pem" 2>/dev/null || exit 1
-    P12_PASSWORD=$password openssl pkcs12 -export -inkey "$keys/key.pem" -in "$keys/cert.pem" \
-        -out "$keys/both.p12" -passout env:P12_PASSWORD || exit 1
+    encryption=$(openssl rand -hex 32) || exit 1
 
     {
         say "CRAWLSTONE_VERSION=$version" "CRAWLSTONE_DOMAIN=$domain" "SERVER_PUBLIC_URL=https://$domain"
         say "POSTGRES_PASSWORD=$postgres" "SEARXNG_SECRET=$searxng"
-        say "ENCRYPTION_CERTIFICATE=$(base64 < "$keys/both.p12" | tr -d '\n')" "ENCRYPTION_CERTIFICATE_PASSWORD=$password"
+        say "ENCRYPTION_KEY=$encryption"
         index=0
         for address in $addresses; do
             say "FETCH_REFUSED_ADDRESSES_$index=$address"
@@ -123,7 +114,7 @@ main() {
     undo="rm -r '$folder'"
     download_files
     addresses=$(find_addresses) || addresses=
-    write_settings || fail "Couldn't create the certificate and the passwords."
+    write_settings || fail "Couldn't create the passwords."
 
     say "Downloading Crawlstone $version ..."
     docker compose pull --policy missing </dev/null || fail "Couldn't download the images."

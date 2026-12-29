@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Crawlstone.Engine.Extraction.Answers;
 using Crawlstone.Engine.Extraction.Models;
@@ -19,11 +20,11 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
 
     public async Task<JsonElement> RunAsync(CancellationToken cancellationToken)
     {
-        var form = await StartAsync(cancellationToken);
-        var answer = Read(form.Response, cancellationToken);
+        var opening = await talk.OpenAsync(StartAsync);
+        var answer = Read(opening.Response, cancellationToken);
         if (answer.Problems.Count == 0) return answer.Value;
 
-        var second = await CorrectAsync(form, answer.Problems, cancellationToken);
+        var second = await CorrectAsync(opening, answer.Problems);
         var corrected = Read(second, cancellationToken);
 
         return corrected.Problems.Count == 0
@@ -31,55 +32,78 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
             : throw ModelFailures.Unfitting(corrected.Problems);
     }
 
-    private Task<Opening> StartAsync(CancellationToken cancellationToken)
+    // The strictest form the provider takes, which it only shows by refusing the others
+    private async Task<Opening> StartAsync()
     {
-        if (query.Schema is null) return OpenAsync(withSchema: false, cancellationToken);
+        var forms = FormsToTry();
+        var refused = new List<AnswerForm>();
+
+        foreach (var form in forms)
+        {
+            try
+            {
+                var opening = await OpenAsync(form);
+                Remember(form, refused);
+
+                return opening;
+            }
+            catch (ModelRefusalException) when (form != forms[^1])
+            {
+                refused.Add(form);
+            }
+        }
+
+        throw new UnreachableException();
+    }
+
+    // The last one is always tried, since nothing is left after it
+    private List<AnswerForm> FormsToTry()
+    {
+        var allowed = AllowedForms();
+
+        return [.. allowed.Where(form => form == allowed[^1] || !talk.Connection.RecordOf(form).IsRefused)];
+    }
+
+    private AnswerForm[] AllowedForms()
+    {
+        if (query.Schema is null) return [AnswerForm.Json, AnswerForm.Text];
 
         return talk.Settings.StructuredOutput switch
         {
-            StructuredOutput.Schema => OpenAsync(withSchema: true, cancellationToken),
-            StructuredOutput.Json => OpenAsync(withSchema: false, cancellationToken),
-            _ => OpenEitherWayAsync(cancellationToken)
+            StructuredOutput.Schema => [AnswerForm.Schema],
+            StructuredOutput.Json => [AnswerForm.Json, AnswerForm.Text],
+            _ => [AnswerForm.Schema, AnswerForm.Json, AnswerForm.Text]
         };
     }
 
-    private async Task<Opening> OpenEitherWayAsync(CancellationToken cancellationToken)
+    // Only an answer to the same question in another form shows that the form was to blame
+    private void Remember(AnswerForm taken, List<AnswerForm> refused)
     {
-        var connection = talk.Connection;
-        if (connection.RefusesSchemas) return await OpenAsync(withSchema: false, cancellationToken);
-
-        try
-        {
-            var opening = await OpenAsync(withSchema: true, cancellationToken);
-            connection.SchemaTaken();
-
-            return opening;
-        }
-        catch (ModelRefusalException)
-        {
-            // Only an answer to the same question in JSON mode shows that the schema was to blame
-            var opening = await OpenAsync(withSchema: false, cancellationToken);
-            connection.SchemaRefused();
-
-            return opening;
-        }
+        talk.Connection.RecordOf(taken).Taken();
+        foreach (var form in refused) talk.Connection.RecordOf(form).Refused();
     }
 
     // The schema goes along as the format of the answer, or else in the prompt
-    private async Task<Opening> OpenAsync(bool withSchema, CancellationToken cancellationToken)
+    private async Task<Opening> OpenAsync(AnswerForm form)
     {
-        var format = withSchema
-            ? ChatResponseFormat.ForJsonSchema(query.Schema!.Value, SchemaName)
-            : ChatResponseFormat.Json;
+        var withSchema = form is AnswerForm.Schema;
         var instructions = Instructions.ForJson(query, withSchema ? null : _schemaText);
         var messages = PageMessages.Of(talk, page, instructions, withSchema ? _schemaText! : "");
+        var format = FormatOf(form);
         var response = await talk.AskAsync(messages, format);
 
         return new Opening(messages, format, response);
     }
 
-    private async Task<ChatResponse> CorrectAsync(
-        Opening opening, IReadOnlyList<string> problems, CancellationToken cancellationToken)
+    private ChatResponseFormat? FormatOf(AnswerForm form) =>
+        form switch
+        {
+            AnswerForm.Schema => ChatResponseFormat.ForJsonSchema(query.Schema!.Value, SchemaName),
+            AnswerForm.Json => ChatResponseFormat.Json,
+            _ => null
+        };
+
+    private async Task<ChatResponse> CorrectAsync(Opening opening, IReadOnlyList<string> problems)
     {
         // A server that ignores the format never told its model the schema
         var isUntold = opening.Format is ChatResponseFormatJson { Schema: not null };
@@ -112,7 +136,7 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
 
     private sealed record Opening(
         IReadOnlyList<ChatMessage> Messages,
-        ChatResponseFormat Format,
+        ChatResponseFormat? Format,
         ChatResponse Response
     );
 }

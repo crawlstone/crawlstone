@@ -9,6 +9,9 @@ namespace Crawlstone.Engine.Extraction.Models;
 // Everything said about one page: with which settings, to whom, and what it has cost
 internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings, ModelCalls calls, Deadline deadline)
 {
+    // What the settings say, until the provider refuses it
+    private float? _temperature = (float)settings.Temperature;
+
     public ModelConnection Connection { get; } = connection;
 
     public LlmOptions Settings { get; } = settings;
@@ -17,13 +20,36 @@ internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings,
 
     public List<string> Warnings { get; } = [];
 
+    // Opens the talk with the temperature of the settings, or without one when the model refuses that
+    public async Task<TOpening> OpenAsync<TOpening>(Func<Task<TOpening>> open)
+    {
+        var record = Connection.RecordOf((float)Settings.Temperature);
+        if (record.IsRefused) return await OpenWithoutTemperatureAsync(open);
+
+        try
+        {
+            var opening = await open();
+            record.Taken();
+
+            return opening;
+        }
+        catch (ModelRefusalException) when (!record.IsTaken)
+        {
+            // Only an answer to the same question without it shows that the temperature was to blame
+            var opening = await OpenWithoutTemperatureAsync(open);
+            record.Refused();
+
+            return opening;
+        }
+    }
+
     // The model gets no tools, so a page that talks it into something reaches nothing
-    public async Task<ChatResponse> AskAsync(IReadOnlyList<ChatMessage> messages, ChatResponseFormat format)
+    public async Task<ChatResponse> AskAsync(IReadOnlyList<ChatMessage> messages, ChatResponseFormat? format)
     {
         var options = new ChatOptions
         {
             ResponseFormat = format,
-            Temperature = (float)Settings.Temperature,
+            Temperature = _temperature,
             MaxOutputTokens = Settings.MaxOutputTokens
         };
 
@@ -31,6 +57,13 @@ internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings,
         Count(response.Usage);
 
         return response;
+    }
+
+    private Task<TOpening> OpenWithoutTemperatureAsync<TOpening>(Func<Task<TOpening>> open)
+    {
+        _temperature = null;
+
+        return open();
     }
 
     private void Count(UsageDetails? details)

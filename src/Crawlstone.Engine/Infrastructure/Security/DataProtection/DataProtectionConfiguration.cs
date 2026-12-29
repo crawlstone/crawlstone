@@ -36,6 +36,12 @@ public static class DataProtectionConfiguration
             .AddOptions<KeyManagementOptions>()
             .Configure<IDocumentStore>((options, store) => options.XmlRepository = new MartenXmlRepository(store));
 
+        if (settings.FindCurrentKey() is { } key)
+        {
+            services.Configure<KeyManagementOptions>(options =>
+                options.XmlEncryptor = new EncryptionKeyXmlEncryptor(key));
+        }
+
         services.ConfigureMarten(options => options.Schema.For<DataProtectionKey>());
 
         return services;
@@ -44,10 +50,14 @@ public static class DataProtectionConfiguration
     // Data Protection takes its certificates as it is set up; the startup validation names one that does not open
     private static void ProtectKeys(IDataProtectionBuilder dataProtection, KeyProtectionOptions settings)
     {
-        var current = CurrentOf(settings);
+        // A key takes the place of the certificate, which then only decrypts what it encrypted
+        var current = settings.FindCurrentKey() is null
+            ? CurrentOf(settings)
+            : null;
+
         if (current is not null) dataProtection.ProtectKeysWithCertificate(current);
 
-        dataProtection.UnprotectKeysWithAnyCertificate([.. PreviousOf(settings)]);
+        dataProtection.UnprotectKeysWithAnyCertificate([.. AllOf(settings)]);
     }
 
     // It encrypts each new key and decrypts the keys it encrypted
@@ -57,9 +67,10 @@ public static class DataProtectionConfiguration
             : null;
 
     // They decrypt the keys they encrypted before a rotation; Linux has no certificate store to find them in
-    private static IEnumerable<X509Certificate2> PreviousOf(KeyProtectionOptions settings) =>
-        settings.PreviousCertificates
-            .Select(OpenedOrNull)
+    private static IEnumerable<X509Certificate2> AllOf(KeyProtectionOptions settings) =>
+        settings
+            .Certificates()
+            .Select(entry => OpenedOrNull(entry.Certificate))
             .OfType<X509Certificate2>();
 
     private static X509Certificate2? OpenedOrNull(KeyCertificate keyCertificate) =>

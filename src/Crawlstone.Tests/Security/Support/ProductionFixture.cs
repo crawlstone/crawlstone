@@ -4,7 +4,6 @@ using Crawlstone.Engine.Infrastructure.Shutdown;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Crawlstone.Security.Options;
 using Crawlstone.Security.SignIn;
-using Crawlstone.Tests.Security.DataProtection.Support;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,13 +20,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
 
     public const string AuthorizationEndpoint = "https://identity.example/authorize";
 
-    private const string Certificate = $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Certificate)}";
-
-    private const string CertificatePassword =
-        $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.CertificatePassword)}";
-
-    // One for all hosts of the fixture, or a second could not read the key ring of the first
-    private readonly string _pkcs12 = TestCertificates.CreatePkcs12();
+    private const string EncryptionKey = $"{KeyProtectionOptions.Section}:{nameof(KeyProtectionOptions.Key)}";
 
     // Every request as Traefik forwards it, over https, which the Secure cookies need
     public override async ValueTask InitializeAsync()
@@ -43,8 +36,7 @@ public sealed class ProductionFixture(PostgresServer server) : FixtureBase(serve
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientId)), "crawlstone");
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.ClientSecret)), "test-client-secret");
         builder.UseSetting(SettingOf(nameof(IdentityProviderOptions.RequiredGroup)), RequiredGroup);
-        builder.UseSetting(Certificate, _pkcs12);
-        builder.UseSetting(CertificatePassword, TestCertificates.Password);
+        builder.UseSetting(EncryptionKey, "a-random-text-of-at-least-32-characters");
 
         // The provider's metadata, so no test asks an identity provider for it
         builder.ConfigureServices(services =>
