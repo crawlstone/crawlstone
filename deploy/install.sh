@@ -49,6 +49,19 @@ download_files() {
     done
 }
 
+# The container doesn't see the server's own public addresses, so its settings name them. Prints one per line
+find_addresses() {
+    byte='(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])'
+
+    {
+        ip -o addr show scope global 2>/dev/null | awk '{ sub("/.*", "", $4); print $4 }'
+        echo "$(curl -4 -fsS --max-time 5 https://api.ipify.org 2>/dev/null)"
+        echo "$(curl -6 -fsS --max-time 5 https://api6.ipify.org 2>/dev/null)"
+    } | grep -E "^($byte(\.$byte){3}|[23][0-9a-f]{3}:[0-9a-f:]+)$" |
+        grep -Ev '^(10|127|169\.254|172\.(1[6-9]|2[0-9]|3[01])|192\.168|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))\.' |
+        sort -u
+}
+
 # Every step says what happens when it fails, since the caller's `||` switches `set -e` off in here
 write_settings() (
     umask 077
@@ -69,6 +82,11 @@ write_settings() (
         say "CRAWLSTONE_VERSION=$version" "CRAWLSTONE_DOMAIN=$domain" "SERVER_PUBLIC_URL=https://$domain"
         say "POSTGRES_PASSWORD=$postgres" "SEARXNG_SECRET=$searxng"
         say "ENCRYPTION_CERTIFICATE=$(base64 < "$keys/both.p12" | tr -d '\n')" "ENCRYPTION_CERTIFICATE_PASSWORD=$password"
+        index=0
+        for address in $addresses; do
+            say "FETCH_REFUSED_ADDRESSES_$index=$address"
+            index=$((index + 1))
+        done
         [ -z "${CRAWLSTONE_PORT:-}" ] || say "CRAWLSTONE_PORT=$CRAWLSTONE_PORT"
         [ -z "${CRAWLSTONE_MEMORY:-}" ] || say "CRAWLSTONE_MEMORY=$CRAWLSTONE_MEMORY"
         [ -z "${COMPOSE_PROJECT_NAME:-}" ] || say "COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME"
@@ -99,6 +117,7 @@ main() {
 
     undo="rm -r '$folder'"
     download_files
+    addresses=$(find_addresses) || addresses=
     write_settings || fail "Couldn't create the certificate and the passwords."
 
     say "Downloading Crawlstone $version ..."
@@ -113,6 +132,11 @@ main() {
     say "" "Crawlstone runs in $folder. Sign in with this account, and change the password under Account:"
     say "" "$login" ""
     say "Keep a copy of $folder/.env in a safe place. Without it, nobody can read the stored secrets."
+    case $addresses in
+        *.*) ;;
+        *) say "" "Warning: couldn't find this server's public IPv4 address. If it has one, add it to .env under the next" \
+            "free number of FETCH_REFUSED_ADDRESSES_, which starts at 0, and run: docker compose up -d" ;;
+    esac
 
     if [ "$proxy" = no ]; then
         say "Now forward https://$domain to http://127.0.0.1:${CRAWLSTONE_PORT:-8080}."

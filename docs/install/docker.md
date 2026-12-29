@@ -94,11 +94,12 @@ in the next step.
 
 ## 5. Start Crawlstone
 
-Put the settings into a file, with your own domain:
+Put the settings into a file, with your own domain and the server's public address:
 
 ```bash
 cat > crawlstone.env <<EOF
 SERVER_PUBLIC_URL=https://crawlstone.example.com
+FETCH_REFUSED_ADDRESSES_0=203.0.113.7
 DATABASE_CONNECTION_STRING=Host=postgres;Database=crawlstone;Username=crawlstone;Password=$postgres_password
 SEARXNG_BASE_URL=http://searxng:8080
 SERVER_TRUSTED_NETWORKS_0=172.30.80.0/24
@@ -107,6 +108,8 @@ ENCRYPTION_CERTIFICATE=$(base64 -w0 crawlstone.p12)
 ENCRYPTION_CERTIFICATE_PASSWORD=$certificate_password
 EOF
 ```
+
+If the server has an IPv6 address too, add it as `FETCH_REFUSED_ADDRESSES_1`.
 
 `docker run` takes each value as it stands, so don't put quotes around one. [Configuration](../configuration.md) lists
 everything else you can add.

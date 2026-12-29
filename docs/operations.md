@@ -115,8 +115,12 @@ When the server refuses it, check in this order:
 ## Network
 
 Crawlstone needs http and https to the whole internet. It refuses pages at private addresses, and
-`FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host. Behind a NAT, also set `FETCH_REFUSED_ADDRESSES_0` to the server's
-public address. The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
+`FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host.
+
+In a container or behind a NAT, set `FETCH_REFUSED_ADDRESSES_0` to the server's public address, and `_1` to a second
+one. For sites on the same server that you want to fetch, set `FETCH_ALLOWED_PRIVATE_HOSTS_0`.
+
+The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
 
 ## New certificate
 

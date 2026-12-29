@@ -24,10 +24,12 @@ and `settings.yml` sets SearXNG up for Crawlstone.
 
 ## 2. Create the secrets
 
-This makes the passwords and a certificate, and writes them to `.env`. Put your own domain into the first line.
+This makes the passwords and a certificate, and writes them to `.env`. Put your own domain and the server's public
+address into the first two lines.
 
 ```bash
 domain=crawlstone.example.com
+address=203.0.113.7
 umask 077
 password=$(openssl rand -hex 32)
 openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
@@ -38,6 +40,7 @@ cat > .env <<EOF
 CRAWLSTONE_VERSION=$version
 CRAWLSTONE_DOMAIN=$domain
 SERVER_PUBLIC_URL=https://$domain
+FETCH_REFUSED_ADDRESSES_0=$address
 POSTGRES_PASSWORD=$(openssl rand -hex 32)
 SEARXNG_SECRET=$(openssl rand -hex 32)
 ENCRYPTION_CERTIFICATE=$(base64 -w0 crawlstone.p12)
@@ -48,6 +51,8 @@ EOF
 > [!WARNING]
 > Keep a copy of `.env` somewhere safe, apart from your database backups. The certificate in it encrypts sessions and
 > every secret you enter in the dashboard, and nobody can read those without it.
+
+If the server has an IPv6 address too, add it as `FETCH_REFUSED_ADDRESSES_1`.
 
 All other settings have defaults, listed under [Configuration](../configuration.md).
 

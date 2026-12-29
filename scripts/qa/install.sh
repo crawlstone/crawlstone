@@ -27,9 +27,15 @@ check "stops without a certificate" "Couldn't create the certificate" "$(PATH=$w
 check "writes no settings then" "no" "$([[ -e crawlstone/.env ]] && echo yes || echo no)"
 rm -r bin crawlstone
 
+# An address of the server that only its network interfaces know, and one that is nobody's concern
+mkdir bin && printf '#!/bin/sh\necho "2: eth0 inet 45.33.32.1/24"\necho "3: br0 inet 172.18.0.1/16"\n' > bin/ip
+chmod +x bin/ip
+
 # What the caller has exported must not reach compose
-output=$(umask 077; COMPOSE_PROFILES=other COMPOSE_FILE=/none.yml POSTGRES_PASSWORD=leaked install localhost)
+output=$(umask 077; COMPOSE_PROFILES=other COMPOSE_FILE=/none.yml POSTGRES_PASSWORD=leaked PATH=$work/bin:$PATH install localhost)
 check "prints the login" "Password: " "$output"
+check "refuses the server's public address" "=45.33.32.1" "$(grep FETCH_REFUSED_ADDRESSES_ crawlstone/.env)"
+check "names no private address there" "0" "$(grep -c =172.18.0.1 crawlstone/.env)"
 check "answers over https" "302 https://localhost/sign-in" "$(status https://localhost/)"
 check "lets no visitor create an admin" "302 https://localhost/sign-in" "$(status https://localhost/setup)"
 check "is healthy" "Healthy" "$(curl -sk https://localhost/health/ready)"
