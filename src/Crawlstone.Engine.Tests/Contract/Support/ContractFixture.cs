@@ -12,6 +12,15 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
 {
     public const string Summary = "Eine Preisliste.";
 
+    // Of the prompt of a crawl
+    private const string CrawlOptions =
+        """
+        {
+          "includePaths": null, "excludePaths": null, "maxDiscoveryDepth": null, "limit": 1, "crawlEntireDomain": null,
+          "allowSubdomains": null, "allowExternalLinks": null, "sitemap": null, "ignoreQueryParameters": null
+        }
+        """;
+
     private readonly ConcurrentDictionary<string, object[]> _hits = new();
 
     // On which the limit of a fetch passes
@@ -34,14 +43,16 @@ public sealed class ContractFixture(PostgresServer server) : FixtureBase(server)
         builder.UseSetting("Llm:Model", "stand-in");
     }
 
-    // A model that finds the same price on every page, or sums it up
+    // A model that finds the same price on every page, or sums it up, and wants one page of each crawl
     private static async Task AnswerChatAsync(HttpContext context)
     {
         var asked = await JsonSerializer.DeserializeAsync<JsonElement>(
             context.Request.Body, cancellationToken: context.RequestAborted);
         var isJson = asked.TryGetProperty("response_format", out var format)
             && format.GetProperty("type").GetString() is not "text";
-        var message = new { role = "assistant", content = isJson ? """{"price":12}""" : Summary };
+        var isCrawl = isJson && format.GetRawText().Contains("crawlEntireDomain");
+        var json = isCrawl ? CrawlOptions : """{"price":12}""";
+        var message = new { role = "assistant", content = isJson ? json : Summary };
         var choice = new { index = 0, finish_reason = "stop", message };
         var answer = JsonSerializer.Serialize(new { id = "1", created = 1, model = "stand-in", choices = new[] { choice } });
 
