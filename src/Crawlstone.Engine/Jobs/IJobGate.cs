@@ -10,6 +10,7 @@ public interface IJobGate
 {
     /// <summary>
     /// Refuses with a <c>CrawlstoneException</c>. It runs while the start holds its lock, so it must be quick.
+    /// A start that costs before there is a job, as one with a prompt for a model, asks it before that as well.
     /// </summary>
     Task EnsureAllowedAsync(Caller caller, CancellationToken cancellationToken);
 }

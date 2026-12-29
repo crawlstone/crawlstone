@@ -61,11 +61,12 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
         }
         """);
 
-    // Null without a prompt
-    public async Task<CrawlPlan?> PlanAsync(
+    public static bool IsAsked(CompatCrawlRequest sent) => !string.IsNullOrWhiteSpace(sent.Prompt);
+
+    public async Task<CrawlPlan> PlanAsync(
         CompatCrawlRequest sent, RequestEntry entry, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(sent.Prompt)) return null;
+        if (string.IsNullOrWhiteSpace(sent.Prompt)) throw CompatRefusals.Of(Field, $"`{Field}` is required.");
         if (sent.Prompt.Length > MaxLength)
             throw CompatRefusals.Of(Field, $"`{Field}` can have up to {MaxLength} characters.");
         if (!model.IsConfigured) throw NoModel();

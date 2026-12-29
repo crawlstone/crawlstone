@@ -19,7 +19,7 @@ public sealed record CompatJobStarted(
 )
 {
     /// <summary>
-    /// The options a language model made of the <c>prompt</c>, <c>null</c> without one.
+    /// The options a language model made of the <c>prompt</c>, <c>null</c> without one and for a repeated start.
     /// </summary>
     public IReadOnlyDictionary<string, JsonElement>? PromptGeneratedOptions { get; init; }
 

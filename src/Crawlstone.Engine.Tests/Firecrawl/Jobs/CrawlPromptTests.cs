@@ -28,6 +28,8 @@ public class CrawlPromptTests(ModelFixture fixture) : ModelJobsTestBase(fixture)
 
     private const string Wish = "Only the blog, five pages.";
 
+    private IssuedApiKey? _key;
+
     [Fact]
     public async Task Given_A_Prompt_The_Model_Makes_The_Options_And_Explicit_Ones_Win()
     {
@@ -106,6 +108,45 @@ public class CrawlPromptTests(ModelFixture fixture) : ModelJobsTestBase(fixture)
         result.Assert.CompatRefusal("prompt");
     }
 
+    [Theory]
+    [InlineData("""{"scrapeOptions":{"formats":["nothing"]}}""")]
+    [InlineData("""{"webhook":"ftp://hook.test/"}""")]
+    [InlineData("""{"limit":0}""")]
+    public async Task Given_A_Request_That_Is_Refused_Anyway_The_Model_Is_Not_Asked(string options)
+    {
+        // Arrange
+        Planner.Says(Options);
+        var body = JsonNode.Parse(options)!;
+        body["url"] = Start;
+        body["prompt"] = Wish;
+
+        // Act
+        await PostAsync(PostCompatCrawlEndpoint.Route, body, 400);
+
+        // Assert
+        Planner.Calls.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Repeated_Start_The_Answer_Has_The_Options_Of_The_First_Without_The_Model()
+    {
+        // Arrange
+        var body = new { url = Start, prompt = Wish };
+        Planner.Says(Options);
+        var first = await PostAsync(PostCompatCrawlEndpoint.Route, body);
+        Planner.Says(Options.Replace("5", "7"));
+
+        // Act
+        var repeated = await PostAsync(PostCompatCrawlEndpoint.Route, body);
+
+        // Assert
+        Planner.Calls.Should().ContainSingle();
+        Body(repeated)["id"]!.GetValue<Guid>().Should().Be(Body(first)["id"]!.GetValue<Guid>());
+        Body(repeated)["promptGeneratedOptions"].Should().BeNull();
+        Body(repeated)["finalCrawlerOptions"]!.ToJsonString()
+            .Should().Be(Body(first)["finalCrawlerOptions"]!.ToJsonString());
+    }
+
     // The scripted model of a test is found by a text in what it reads, here the start address
     private string Path => Data.Of<JobsTestData>().IdempotencyKey;
 
@@ -115,7 +156,7 @@ public class CrawlPromptTests(ModelFixture fixture) : ModelJobsTestBase(fixture)
 
     private async Task<IScenarioResult> PostAsync(string route, object body, int status = 200)
     {
-        var issued = await Service<ApiKeyAdministration>()
+        var issued = _key ??= await Service<ApiKeyAdministration>()
             .IssueAsync(new IssueApiKey(Data.Of<JobsTestData>().KeyName), Member, Ct);
 
         return await Host.Scenario(scenario =>
