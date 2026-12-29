@@ -104,7 +104,7 @@ public class SelectorFilterTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_Included_Rows_They_Stay_As_They_Are()
+    public void Given_Included_Rows_They_Stay_In_One_Table()
     {
         // Arrange
         var document = HtmlDom.Parse("<table><tbody><tr><td>one</td></tr><tr><td>two</td></tr></tbody></table>", Ct);
@@ -113,7 +113,7 @@ public class SelectorFilterTests : UnitTestBase
         SelectorFilter.Include(document.Body!, ["tr"], Ct);
 
         // Assert
-        document.Body!.InnerHtml.Should().Be("<tr><td>one</td></tr><tr><td>two</td></tr>");
+        document.Body!.InnerHtml.Should().Be("<table><tr><td>one</td></tr><tr><td>two</td></tr></table>");
     }
 
     [Fact]

@@ -8,14 +8,15 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// </summary>
 public static class SelectorFilter
 {
-    // They stand on lines of their own already, or mean nothing in a div, as a row of a table
+    // They stand on lines of their own already
     private static readonly HashSet<string> Blocks =
     [
-        "address", "article", "aside", "blockquote", "caption", "colgroup", "dd", "details", "dialog", "div", "dl",
-        "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
-        "li", "main", "nav", "ol", "p", "pre", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead",
-        "tr", "ul"
+        "article", "aside", "blockquote", "dd", "details", "div", "dl", "dt", "figure", "footer", "h1", "h2", "h3",
+        "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "ul"
     ];
+
+    // They mean nothing outside a table
+    private static readonly HashSet<string> Rows = ["tr", "tbody", "thead", "tfoot"];
 
     public static void Exclude(IElement body, IReadOnlyList<string> selectors, CancellationToken cancellationToken)
     {
@@ -39,9 +40,24 @@ public static class SelectorFilter
             .Outermost();
         body.TextContent = "";
 
+        IElement? table = null;
+        IElement? origin = null;
+
         foreach (var element in kept)
         {
-            body.AppendChild(Blocks.Contains(element.LocalName) ? element : LineOf(element));
+            if (!Rows.Contains(element.LocalName))
+            {
+                table = null;
+                body.AppendChild(Blocks.Contains(element.LocalName) ? element : LineOf(element));
+                continue;
+            }
+
+            // Rows of one table stay in one
+            var parent = element.ParentElement;
+            if (table is null || parent != origin) table = body.AppendElement(body.Owner!.CreateElement("table"));
+
+            origin = parent;
+            table.AppendChild(element);
         }
 
         return kept.Count > 0;

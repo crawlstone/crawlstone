@@ -207,6 +207,8 @@ public class ContentReaderTests : UnitTestBase
     [Theory]
     [InlineData("<p>By <a class=\"by\">Ada</a> and</p><p><small class=\"by\">Jane</small></p>", "Ada\n\nJane\n")]
     [InlineData("<h2 class=\"by\">Ada</h2><p>and</p><p class=\"by\">Jane</p>", "## Ada\n\nJane\n")]
+    [InlineData("<table><tr><td class=\"by\">Ada</td><td class=\"by\">Jane</td></tr></table>", "Ada\n\nJane\n")]
+    [InlineData("<address class=\"by\">Ada</address><p>and</p><address class=\"by\">Jane</address>", "Ada\n\nJane\n")]
     public async Task Given_Includes_Their_Matches_Stand_Apart(string html, string expected)
     {
         // Arrange
