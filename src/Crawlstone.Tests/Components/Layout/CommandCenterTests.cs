@@ -23,7 +23,7 @@ public class CommandCenterTests : ComponentTestBase
 
         // Assert
         commands.Should().Equal(
-            [.. NavEntries.All.Select(entry => entry.Title),
+            [.. NavEntries.All.Select(entry => entry.Title), "Account",
                 "Issue API key", "New scrape", "Show keyboard shortcuts"]);
     }
 
@@ -39,6 +39,20 @@ public class CommandCenterTests : ComponentTestBase
 
         // Assert
         Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/playground");
+    }
+
+    [Fact]
+    public async Task Given_The_Account_Chosen_Its_Page_Opens()
+    {
+        // Arrange
+        var cut = Render<CommandCenter>();
+        await cut.InvokeAsync(cut.Instance.OpenPalette);
+
+        // Act
+        await cut.FindAll(".command-item").Single(item => item.TextContent.Contains("Account")).ClickAsync();
+
+        // Assert
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/account");
     }
 
     [Fact]

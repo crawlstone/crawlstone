@@ -1,6 +1,7 @@
 @* The command palette, the shortcut sheet and the keys that open them or jump to a page. The keys are read in the
    browser, which calls in only for a match. *@
 @using Crawlstone.Common.Browser
+@using Crawlstone.Components.Accounts
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
@@ -57,7 +58,11 @@
 
     private IReadOnlyList<CommandEntry> Commands =>
     [
-        new CommandGroup("Go to", [.. NavEntries.All.Select(PageCommand)]),
+        new CommandGroup("Go to", 
+        [
+            .. NavEntries.All.Select(PageCommand),
+            Command("Account", IconName.User, AccountPage.Route)
+        ]),
         new CommandGroup("Actions",
         [
             Command("Issue API key", IconName.KeyRound, "/api-keys?action=issue"),
