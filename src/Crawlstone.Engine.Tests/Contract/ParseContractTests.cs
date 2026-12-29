@@ -34,12 +34,10 @@ public class ParseContractTests(ContractFixture fixture) : ContractTestBase(fixt
         var file = ParseFile.FromBytes("a.rtf", Encoding.UTF8.GetBytes("{\\rtf1 x}"), "application/rtf");
 
         // Act
-        var act = () => client.ParseAsync(file, options: null, Ct);
+        var failure = await Record.ExceptionAsync(() => client.ParseAsync(file, options: null, Ct));
 
         // Assert
-        var failure = await act.Should().ThrowAsync<FirecrawlException>();
-        failure.Which.StatusCode.Should().Be(422);
-        failure.Which.Message.Should().Contain("PDF, DOCX");
+        failure.Assert.Failed<FirecrawlException>(422, "UNSUPPORTED_FILE_TYPE");
     }
 
     [Fact]
