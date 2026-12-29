@@ -49,7 +49,7 @@
                 @if (State.IsStored)
                 {
                     <Button Variant="ButtonVariant.Outline" Disabled="_pending" OnClick="AskReset">
-                        Use the configuration
+                        Reset
                     </Button>
                 }
                 <span role="status">@(_saved ? "Saved" : "")</span>
@@ -63,13 +63,13 @@
     }
 </div>
 
-<Dialog Title="@($"Use the configuration for {State.Section.Title}?")" Open="_asking"
+<Dialog Title="@($"Reset {State.Section.Title}?")" Open="_asking"
         OpenChanged="open => _asking = open"
         Description="Crawlstone forgets what is stored here, secrets included, and uses the values it was started with.">
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _asking = false">Cancel</Button>
         <Button Class="section-confirm" Variant="ButtonVariant.Destructive" OnClick="ResetAsync">
-            Use the configuration
+            Reset
         </Button>
     </Footer>
 </Dialog>

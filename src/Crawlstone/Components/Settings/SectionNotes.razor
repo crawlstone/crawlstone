@@ -3,7 +3,8 @@
 {
     <p class="section-problem">
         <StatusDot Tone="Tone.Warning">
-            The configured values apply while @variable is on. What you save here waits for a restart without it.
+            The values Crawlstone was started with apply while @variable is on.
+            What you save here waits for a restart without it.
         </StatusDot>
     </p>
 }
@@ -18,6 +19,6 @@
 
     private static string WordsOf(SettingProblem problem) =>
         problem is SettingProblem.MustBeEnteredAgain
-            ? "Crawlstone can't read a stored secret, so the configured values apply. Enter it again."
-            : "The stored values aren't accepted, so the configured ones apply. Correct them.";
+            ? "Crawlstone can't read a stored secret, so the value it was started with applies. Enter it again."
+            : "The stored values aren't accepted, so those Crawlstone was started with apply. Correct them.";
 }

@@ -1,0 +1,18 @@
+# docs/dokploy-template.ts adds seccomp.json and settings.yml as files
+[variables]
+domain_name = "crawlstone.example.com"
+
+[config]
+env = [
+  "SERVER_PUBLIC_URL=https://${domain_name}",
+  "FETCH_REFUSED_ADDRESSES_0=",
+  "ADMIN_PASSWORD=${password:24}",
+  "ENCRYPTION_KEY=${password:64}",
+  "POSTGRES_PASSWORD=${password:32}",
+  "SEARXNG_SECRET=${password:64}",
+]
+
+[[config.domains]]
+serviceName = "crawlstone"
+port = 8080
+host = "${domain_name}"

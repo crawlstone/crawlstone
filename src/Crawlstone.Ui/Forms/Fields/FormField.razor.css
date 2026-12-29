@@ -9,16 +9,31 @@
     font-weight: var(--font-medium);
 }
 
+.form-field-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+}
+
+.form-field-mark {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
 .form-field-required {
     margin-inline-start: var(--space-1);
     color: var(--destructive);
 }
 
-.form-field[data-invalid] > .form-field-label {
+.form-field[data-invalid] > .form-field-label,
+.form-field[data-invalid] > .form-field-head > .form-field-label {
     color: var(--destructive);
 }
 
-.form-field[data-disabled] > .form-field-label {
+.form-field[data-disabled] > .form-field-label,
+.form-field[data-disabled] > .form-field-head > .form-field-label {
     opacity: var(--opacity-disabled);
 }
 
@@ -79,7 +94,7 @@
 }
 
 /* On the line of the control, which is taller */
-.form-field[data-split] > .form-field-label {
+.form-field[data-split] > :is(.form-field-label, .form-field-head) {
     padding-block: calc((var(--control-md) - var(--leading-base)) / 2) var(--space-1);
 }
 

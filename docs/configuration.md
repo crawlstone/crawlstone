@@ -5,8 +5,8 @@ description: Every setting of Crawlstone with its default, how to set it, and wh
 # Configuration
 
 You configure Crawlstone with environment variables. With Docker Compose they go into `.env`, and `docker compose up -d`
-applies a change. With [plain Docker](install/docker.md#upgrade-or-change-a-setting) and [Dokploy](install/dokploy.md)
-they go where those guides say. Only the database and the encryption certificate are required, and every guide sets both
+applies a change. In [Dokploy](install/dokploy.mdx), [Coolify](install/coolify.md) and other tools they go
+into the service's environment. Only the database and the encryption key are required, and every guide sets both
 up. Everything else has a default that suits a small server.
 
 ## How settings work
@@ -27,7 +27,7 @@ up. Everything else has a default that suits a small server.
 |---|---|---|
 | `DATABASE_CONNECTION_STRING` | required | The Postgres database. The compose file sets it from `POSTGRES_PASSWORD`. Connect directly, not through a pooler in transaction mode. |
 | `SERVER_PUBLIC_URL` | | The address people reach Crawlstone at. Webhooks of `/v2` jobs link to screenshots and PDFs there. |
-| `SERVER_TRUSTED_NETWORKS_0` | | The network your reverse proxy connects from, such as `10.0.1.0/24`. Without it, Crawlstone takes every request for plain http and the sign-in fails. `compose.yml` sets number 0, so add yours as `SERVER_TRUSTED_NETWORKS_1`. See [Reverse proxy](install/reverse-proxy.md). |
+| `SERVER_TRUSTED_NETWORKS_0` | private addresses | The network your reverse proxy connects from, such as `10.0.1.0/24`. By default, Crawlstone believes every proxy with a private address, as in Docker or on the same server. Set it when your proxy has a public address, or to trust nobody else: once you name one, only those you name count. See [Reverse proxy](install/reverse-proxy.md). |
 | `SERVER_TRUSTED_PROXIES_0` | | The same for a single address, such as `10.0.1.7`. |
 | `SERVER_KILLED_AFTER_SECONDS` | | When your platform kills a stopping container. `compose.yml` sets it from `CRAWLSTONE_STOP_SECONDS`. Elsewhere, set it to the same number as Docker's stop timeout. |
 | `SERVER_SHUTDOWN_GRACE_PERIOD` | `00:00:30` | How long running work may take to finish when Crawlstone stops, up to 10 minutes. Keep it 15 seconds below the time after which the container is killed. |
@@ -52,15 +52,24 @@ These are read by the compose file, not by Crawlstone.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ENCRYPTION_CERTIFICATE` | required | A PKCS#12 file as base64. It protects sessions and stored secrets. |
-| `ENCRYPTION_CERTIFICATE_PASSWORD` | | The password of that file. |
-| `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12` | | The certificate you are replacing, for one start. See [New certificate](operations.md#new-certificate). |
-| `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PASSWORD` | | Its password. |
+| `ENCRYPTION_KEY` | required | A random text of at least 32 characters, such as one from `openssl rand -hex 32`. It protects sessions and stored secrets. Keep a copy apart from your database backups. |
+| `ENCRYPTION_PREVIOUS_KEYS_0` | | The key you are replacing, for one start. See [New encryption key](operations.md#new-encryption-key). |
+| `ENCRYPTION_LOST_KEYS_0` | | The id of a key that is gone for good, as the failed start names it. |
+| `ENCRYPTION_CERTIFICATE`, `ENCRYPTION_CERTIFICATE_PASSWORD` | | What older versions used instead of a key. Back up the database, start once with both set, then remove these two. An older version can't read the secrets after that. |
+| `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12`, `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PASSWORD` | | An older certificate that encrypted some secrets, for one start. |
 | `ENCRYPTION_LOST_CERTIFICATES_0` | | The SHA-1 number of a certificate that is gone for good. |
 
 ## Sign-in
 
-Without these, the local admin is the only one who can sign in. [Sign-in](dashboard/sign-in.md#connect-a-provider) shows
+`ADMIN_PASSWORD` makes the local admin at the start, where there is none yet. Without it, the first visitor makes the
+admin. Both variables do nothing once there is one.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ADMIN_USERNAME` | `admin` | The name of the first admin. |
+| `ADMIN_PASSWORD` | | Their password, at least 12 characters. |
+
+Without the following, the local admin is the only one who can sign in. [Sign-in](dashboard/sign-in.md#connect-a-provider) shows
 how to connect a provider, which you can also do in the dashboard.
 
 | Variable | Default | What it does |

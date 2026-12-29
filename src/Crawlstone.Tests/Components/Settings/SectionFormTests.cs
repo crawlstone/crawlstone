@@ -136,7 +136,7 @@ public class SectionFormTests : ComponentTestBase
         // Arrange
         Answer(SettingOutcome.Saved);
         var cut = RenderForm();
-        await ClickAsync(cut, "Use the configuration");
+        await ClickAsync(cut, "Reset");
         var before = _editor.Saves.Count;
 
         // Act
@@ -156,7 +156,7 @@ public class SectionFormTests : ComponentTestBase
     {
         // Arrange
         var cut = RenderForm();
-        await ClickAsync(cut, "Use the configuration");
+        await ClickAsync(cut, "Reset");
 
         // Act
         cut.Render(parameters => parameters.Add(form => form.IsShown, false));

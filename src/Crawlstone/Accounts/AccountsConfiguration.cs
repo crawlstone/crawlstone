@@ -1,6 +1,8 @@
 using Crawlstone.Accounts.Endpoints;
+using Crawlstone.Accounts.Options;
 using Crawlstone.Accounts.SignIn;
 using Crawlstone.Accounts.Storage;
+using Crawlstone.Engine.Infrastructure.Options;
 using Crawlstone.Security.Routes;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Security.ValueObjects;
@@ -16,6 +18,8 @@ public static class AccountsConfiguration
         services.AddSingleton<SignInSteps>();
         services.AddSingleton<DashboardAccounts>();
         services.AddSingleton<ISessionAccounts, SessionAccounts>();
+        services.AddHostedService<FirstAdmin>();
+        services.AddOptionsWithFluentValidation<FirstAdminOptions>(FirstAdminOptions.Section);
         services.ConfigureMarten(options => options.Schema.For<DashboardAccount>().UseOptimisticConcurrency(true));
         services.Configure<RateLimiterOptions>(options => options.AddPolicy<string, SignInLimit>(SignInLimit.Policy));
 

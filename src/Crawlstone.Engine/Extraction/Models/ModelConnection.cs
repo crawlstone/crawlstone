@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.AI;
 
 namespace Crawlstone.Engine.Extraction.Models;
@@ -5,30 +6,26 @@ namespace Crawlstone.Engine.Extraction.Models;
 // The client in use, and what was learned about its provider
 internal sealed class ModelConnection(ModelAddress address, IChatClient client, TimeProvider time)
 {
-    // One odd schema right after the start may have been to blame, so a refusal is not for good
-    private static readonly TimeSpan RefusalLifetime = TimeSpan.FromHours(1);
+    private readonly FormRecord _schemas = new(time);
 
-    private volatile bool _hasTakenSchemas;
+    private readonly FormRecord _json = new(time);
 
-    private long _refusedAt;
+    private readonly FormRecord _text = new(time);
+
+    // A model that takes only 1 refuses the 0 of the settings
+    private readonly ConcurrentDictionary<float, FormRecord> _temperatures = new();
 
     public ModelAddress Address { get; } = address;
 
     public IChatClient Client { get; } = client;
 
-    public bool RefusesSchemas =>
-        Interlocked.Read(ref _refusedAt) is > 0 and var refusedAt
-        && time.GetElapsedTime(refusedAt) < RefusalLifetime;
+    public FormRecord RecordOf(AnswerForm form) =>
+        form switch
+        {
+            AnswerForm.Schema => _schemas,
+            AnswerForm.Json => _json,
+            _ => _text
+        };
 
-    public void SchemaTaken()
-    {
-        _hasTakenSchemas = true;
-        Interlocked.Exchange(ref _refusedAt, 0);
-    }
-
-    // Counts only for a provider that never took one: another refuses this schema, not all of them
-    public void SchemaRefused()
-    {
-        if (!_hasTakenSchemas) Interlocked.Exchange(ref _refusedAt, time.GetTimestamp());
-    }
+    public FormRecord RecordOf(float temperature) => _temperatures.GetOrAdd(temperature, _ => new FormRecord(time));
 }

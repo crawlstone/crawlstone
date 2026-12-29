@@ -53,6 +53,21 @@ public class FormFieldTests : FormsTestBase
     }
 
     [Fact]
+    public void Given_A_Mark_It_Stands_Beside_The_Label_And_Describes_The_Control()
+    {
+        // Act
+        var cut = Render<FormField>(field => field
+            .Add(formField => formField.Label, Forms.FieldLabel)
+            .Add(formField => formField.Mark, "Configured")
+            .AddChildContent<Input>());
+
+        // Assert
+        cut.Find("label").TextContent.Trim().Should().Be(Forms.FieldLabel);
+        cut.Find(".form-field-head .form-field-mark").TextContent.Should().Be("Configured");
+        cut.Find("input").GetAttribute("aria-describedby").Should().Be(cut.Find(".form-field-mark").Id);
+    }
+
+    [Fact]
     public void Given_An_Error_It_Alerts_It_And_Marks_The_Control_Invalid()
     {
         // Act

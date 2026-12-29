@@ -44,7 +44,7 @@ RUN apt-get update \
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 
-# curl for the health check, the fonts for screenshots, libatomic1 for Playwright's Node, the rest is what Chrome links
+# tini cleans up after Chrome, curl is for the health check, the fonts for screenshots, libatomic1 for Playwright's Node, the rest is what Chrome links
 # against (its deb.deps)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -76,6 +76,7 @@ RUN apt-get update \
         libxfixes3 \
         libxkbcommon0 \
         libxrandr2 \
+        tini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=chrome /opt/chrome /opt/chrome
@@ -93,4 +94,5 @@ EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=6 \
     CMD ["curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/health/live"]
 
-ENTRYPOINT ["dotnet", "Crawlstone.dll"]
+# -s, so it also works under the init process a container may be given
+ENTRYPOINT ["tini", "-s", "--", "dotnet", "Crawlstone.dll"]

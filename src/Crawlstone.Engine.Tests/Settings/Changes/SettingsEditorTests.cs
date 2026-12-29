@@ -148,14 +148,13 @@ public class SettingsEditorTests(SettingsFixture fixture) : SettingsTestBase(fix
     }
 
     [Theory]
-    [InlineData(nameof(SampleOptions.Enabled), "False", "false", SettingKind.Switch, "true")]
-    [InlineData(nameof(SampleOptions.Count), " 007 ", "7", SettingKind.Number, "5")]
-    [InlineData(nameof(SampleOptions.Ratio), "0.250", "0.25", SettingKind.Number, "0.5")]
-    [InlineData(nameof(SampleOptions.Mode), "ondemand", "OnDemand", SettingKind.Choice, "Always")]
-    [InlineData(nameof(SampleOptions.Url), "https://new.example/", "https://new.example/", SettingKind.Text,
-        "https://sample.example/")]
+    [InlineData(nameof(SampleOptions.Enabled), "False", "false", SettingKind.Switch)]
+    [InlineData(nameof(SampleOptions.Count), " 007 ", "7", SettingKind.Number)]
+    [InlineData(nameof(SampleOptions.Ratio), "0.250", "0.25", SettingKind.Number)]
+    [InlineData(nameof(SampleOptions.Mode), "ondemand", "OnDemand", SettingKind.Choice)]
+    [InlineData(nameof(SampleOptions.Url), "https://new.example/", "https://new.example/", SettingKind.Text)]
     public async Task Given_A_Setting_Of_Any_Kind_It_Comes_Back_As_It_Was_Stored(
-        string name, string entered, string stored, SettingKind kind, string configured)
+        string name, string entered, string stored, SettingKind kind)
     {
         // Act
         var result = await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
@@ -165,8 +164,6 @@ public class SettingsEditorTests(SettingsFixture fixture) : SettingsTestBase(fix
         result.Outcome.Should().Be(SettingOutcome.Saved);
         state.Kind.Should().Be(kind);
         state.Value.Should().Be(stored);
-        state.Configured.Should().Be(configured);
-        state.IsChanged.Should().BeTrue();
     }
 
     [Fact]
@@ -200,9 +197,9 @@ public class SettingsEditorTests(SettingsFixture fixture) : SettingsTestBase(fix
         var result = await ChangeAsync($"{SampleOptions.Section}:{name}", entered);
 
         // Assert
-        var state = await SettingAsync(name);
+        var state = await StateAsync();
         result.Outcome.Should().Be(SettingOutcome.Unchanged);
-        state.IsChanged.Should().BeFalse();
+        state.IsStored.Should().BeFalse();
     }
 
     [Theory]

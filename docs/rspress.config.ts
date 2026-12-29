@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineConfig } from "@rspress/core";
+import { dokployTemplate } from "./dokploy-template";
 
 const repository = "https://github.com/crawlstone/crawlstone";
 
@@ -17,9 +18,10 @@ export default defineConfig({
   logo: { light: "/wordmark-on-light.svg", dark: "/wordmark-on-dark.svg" },
   globalStyles: path.join(import.meta.dirname, "styles/site.css"),
   route: {
-    // The first three are no pages; the last two are for who works on Crawlstone and stay off the site
-    exclude: ["rspress.config.ts", "node_modules/**", "doc_build/**", "backlog.md", "ui-rules.md"],
+    // The first four are no pages; the last two are for who works on Crawlstone and stay off the site
+    exclude: ["*.ts", "components/**", "node_modules/**", "doc_build/**", "backlog.md", "ui-rules.md"],
   },
+  builderConfig: { source: { define: { DOKPLOY_TEMPLATE: JSON.stringify(dokployTemplate()) } } },
   themeConfig: {
     nav: [
       { text: "Install", link: "/self-hosting", activeMatch: "/(self-hosting|install/)" },
@@ -30,22 +32,25 @@ export default defineConfig({
         ? [{ text: version, items: versions.map((v) => ({ text: v, link: `https://docs.crawlstone.com${pathOf(v)}` })) }]
         : []),
     ],
-    // A new page needs a line here
+    // A new page needs a line here. The group of the open page unfolds by itself
     sidebar: {
       "/": [
         {
           text: "Install",
+          collapsed: true,
           items: [
             { text: "Quick install", link: "/self-hosting" },
-            { text: "Docker Compose", link: "/install/compose" },
-            { text: "Container by container", link: "/install/docker" },
             { text: "Dokploy", link: "/install/dokploy" },
+            { text: "Coolify", link: "/install/coolify" },
+            { text: "Docker Compose", link: "/install/compose" },
+            { text: "Any other tool", link: "/install/services" },
             { text: "Reverse proxy", link: "/install/reverse-proxy" },
             { text: "First steps", link: "/install/first-steps" },
           ],
         },
         {
           text: "Run",
+          collapsed: true,
           items: [
             { text: "Configuration", link: "/configuration" },
             { text: "Operations", link: "/operations" },
@@ -53,6 +58,7 @@ export default defineConfig({
         },
         {
           text: "Dashboard",
+          collapsed: true,
           items: [
             { text: "Overview", link: "/dashboard/" },
             { text: "Playground", link: "/dashboard/playground" },
@@ -66,6 +72,7 @@ export default defineConfig({
         },
         {
           text: "API",
+          collapsed: true,
           items: [
             { text: "Overview", link: "/api" },
             { text: "Scrape", link: "/api/scrape" },
@@ -77,6 +84,7 @@ export default defineConfig({
         },
         {
           text: "Contribute",
+          collapsed: true,
           items: [
             { text: "Development", link: "/development" },
             { text: "Architecture", link: "/architecture" },

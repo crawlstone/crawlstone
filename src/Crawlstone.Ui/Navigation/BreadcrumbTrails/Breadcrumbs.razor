@@ -14,7 +14,8 @@
             @for (var index = 0; index < Items.All.Count; index++)
             {
                 var item = Items.All[index];
-                <li @attributes="item.AdditionalAttributes" class="@item.ItemClassNames">
+                @* Keyed, or a SectionOutlet in an item would be made anew when one comes before it *@
+                <li @key="item" @attributes="item.AdditionalAttributes" class="@item.ItemClassNames">
                     @if (index > 0)
                     {
                         <Icon Class="breadcrumbs-separator" Name="IconName.ChevronRight" Size="IconSize.ExtraSmall" />

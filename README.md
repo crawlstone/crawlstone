@@ -33,7 +33,7 @@ Activity shows the requests, running jobs and failures of the last 24 hours:
 On a linux/amd64 server with Docker and 8 GB of memory, with a domain that points to it:
 
 ```bash
-curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.1/install.sh | sh -s -- crawlstone.example.com
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.4/install.sh | sh -s -- crawlstone.example.com
 ```
 
 It gets the https certificate and prints the admin's login. [Self-hosting](docs/self-hosting.md) has the details.
@@ -70,7 +70,7 @@ You get the page as markdown, with its metadata and how it was fetched (shortene
 
 | Page | What's in it |
 |---|---|
-| [Self-hosting](docs/self-hosting.md) | Every way to set it up: the installer, Docker Compose, container by container, Dokploy |
+| [Self-hosting](docs/self-hosting.md) | Every way to set it up: the installer, Docker Compose, Dokploy, Coolify and other tools |
 | [Configuration](docs/configuration.md) | Every setting and its default |
 | [The dashboard](docs/dashboard/index.md) | What each page is for |
 | [API](docs/api.md) | Endpoints, options and webhooks |

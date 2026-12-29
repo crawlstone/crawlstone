@@ -44,6 +44,25 @@ public class OpenAiClientFactoryTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_A_Provider_As_Strict_As_Claude_Json_And_Summary_Are_Read()
+    {
+        // Arrange
+        const string schema = """{"type":"object","properties":{"price":{"type":"integer"}},"required":["price"]}""";
+        await using var site = await ModelSite.StartAsync(Extraction);
+        site.Provider.Answer(ModelSite.ChatPath, ModelSite.StrictAnswer("""{"price":1}"""));
+
+        // Act
+        var query = new JsonQuery(ExtractorBench.Schema(schema), Extraction.Prompt);
+        var extraction = await site.Extractor.ExtractAsync(Page, query, Timeouts.Fetch, Ct);
+        var summary = await site.Extractor.SummarizeAsync(Page, Timeouts.Fetch, Ct);
+
+        // Assert
+        extraction.Value.GetProperty("price").GetInt32().Should().Be(1);
+        summary.Text.Should().NotBeEmpty();
+        site.Provider.Requests.Should().HaveCount(7);
+    }
+
+    [Fact]
     public async Task Given_A_Planted_Key_The_Look_At_The_Log_Finds_It()
     {
         // Arrange
