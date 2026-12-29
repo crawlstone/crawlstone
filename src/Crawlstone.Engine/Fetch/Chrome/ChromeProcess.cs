@@ -12,6 +12,9 @@ internal sealed class ChromeProcess
 
     private const string ProfileArgument = "--user-data-dir=";
 
+    // All pages wait for the one start, so a Chrome that hangs right behind it must not hold them up for good
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);
+
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
     // Playwright tells of a closed page a moment before it tells of the end of Chrome
@@ -68,7 +71,7 @@ internal sealed class ChromeProcess
         try
         {
             var browser = await playwright.Chromium.LaunchAsync(ChromeLaunch.OptionsFor(path, isSandboxed));
-            var id = await ReadProcessIdAsync(browser);
+            var id = await ReadProcessIdAsync(browser).WaitAsync(AnswerLimit, clock.Provider);
             var profile = await ReadProfileAsync(id);
 
             return new ChromeProcess(playwright, browser, ProcessIdentity.Of(id), profile, clock);
