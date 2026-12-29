@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Scrape.Formats;
@@ -19,11 +20,20 @@ internal static class CompatFormats
         if (sent.Name is FullPageScreenshot) return FullPage();
         if (!FormatRequestConverter.Names.Contains(sent.Name)) throw Unsupported(sent);
 
-        var format = CompatJson.Read<FormatRequest>(sent.Json, sent.Path);
-        return format is ScreenshotFormat screenshot
-            ? Readable(screenshot)
-            : format;
+        return CompatJson.Read<FormatRequest>(sent.Json, sent.Path) switch
+        {
+            ScreenshotFormat screenshot => Readable(screenshot),
+            LinksFormat links => new LinksFormat { IncludeText = links.IncludeText is true },
+            ImagesFormat => ImagesOf(sent),
+            var format => format
+        };
     }
+
+    // The bare name has no options
+    private static ImagesFormat ImagesOf(NamedOption sent) =>
+        sent.Json.ValueKind is JsonValueKind.Object
+            ? CompatJson.Read<CompatImagesFormat>(sent.Json, sent.Path).Format
+            : new CompatImagesFormat().Format;
 
     private static ScreenshotFormat FullPage() =>
         new()

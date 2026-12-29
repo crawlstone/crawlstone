@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crawlstone.Engine.Firecrawl.Scrape;
 
 namespace Crawlstone.Engine.Firecrawl.Search;
 
@@ -54,9 +55,19 @@ public abstract record CompatPageHit
     public IReadOnlyList<string>? Links { get; init; }
 
     /// <summary>
+    /// The links in the kept content with their labels, when the format asked for them.
+    /// </summary>
+    public IReadOnlyList<CompatLink>? LinksWithText { get; init; }
+
+    /// <summary>
     /// The addresses of the images in the kept content.
     /// </summary>
     public IReadOnlyList<string>? Images { get; init; }
+
+    /// <summary>
+    /// The images in the kept content with their alt texts, when the format asked for them.
+    /// </summary>
+    public IReadOnlyList<CompatImage>? ImageDetails { get; init; }
 
     /// <summary>
     /// The address of the picture of the page.

@@ -31,8 +31,8 @@ internal static class ScrapeResults
             Markdown = formats.OfType<MarkdownFormat>().Any() ? content.Markdown : null,
             Html = content.Html,
             RawHtml = content.RawHtml,
-            Links = formats.OfType<LinksFormat>().Any() ? content.Links : null,
-            Images = formats.OfType<ImagesFormat>().Any() ? content.Images : null,
+            Links = LinksOf(formats, content),
+            Images = ImagesOf(formats, content),
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,
@@ -54,6 +54,24 @@ internal static class ScrapeResults
 
         return new RequestFetch(outcome.Page.StatusCode, outcome.Rung, cache, outcome.Attempts);
     }
+
+    private static IReadOnlyList<PageLink>? LinksOf(IReadOnlyList<FormatRequest> formats, PageContent content) =>
+        formats.OfType<LinksFormat>().FirstOrDefault() switch
+        {
+            null => null,
+            { IncludeText: true } => [.. content.Links.Select(link => link with { Text = link.Text ?? "" })],
+            { IncludeText: false } => [.. content.Links.Select(link => link with { Text = null })],
+            _ => content.Links
+        };
+
+    private static IReadOnlyList<PageImage>? ImagesOf(IReadOnlyList<FormatRequest> formats, PageContent content) =>
+        formats.OfType<ImagesFormat>().FirstOrDefault() switch
+        {
+            null => null,
+            { IncludeAlt: true } => [.. content.Images.Select(image => image with { Alt = image.Alt ?? "" })],
+            { IncludeAlt: false } => [.. content.Images.Select(image => image with { Alt = null })],
+            _ => content.Images
+        };
 
     private static ContentNeeds NeedOf(FormatRequest format) =>
         format switch

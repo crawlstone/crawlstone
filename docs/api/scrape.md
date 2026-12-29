@@ -25,8 +25,8 @@ back under its own name.
 | `markdown` (default) | the main content as markdown | |
 | `html` | the main content as clean HTML | |
 | `rawHtml` | the page's HTML as it came | |
-| `links` | every link with its text | |
-| `images` | every image with its alt text | |
+| `links` | every link with its text | `includeText`: `false` without texts, `true` with an empty one where a link has none |
+| `images` | every image with its alt text | `includeAlt`, the same for alt texts |
 | `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, `format` (`png` or `jpeg`), `quality`, `viewport` |
 | `summary` | a short summary | needs a [language model](../dashboard/settings.md#language-model) |
 | `json` | data in the shape you ask for | `schema`, `prompt` or both; needs a language model |

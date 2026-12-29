@@ -52,6 +52,29 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         data["html"]!.GetValue<string>().Should().Contain(Scraping.Text);
         data["links"].Deserialize<string[]>().Should().Equal(site.Url("/next").AbsoluteUri);
         data["images"].Deserialize<string[]>().Should().Equal(site.Url("/a.png").AbsoluteUri);
+        data.Should().NotContainKey("linksWithText");
+        data.Should().NotContainKey("imageDetails");
+    }
+
+    [Fact]
+    public async Task Given_Links_And_Images_With_Details_Each_Address_Has_Its_Text()
+    {
+        // Arrange
+        var page = """<main><a href="/a">Zirbe</a><a href="/b"></a><img src="/a.png" alt="Bild"><img src="/b.png"></main>""";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var formats = """[{ "type": "links", "includeText": true }, { "type": "images", "detailed": true }]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        var (first, second) = (site.Url("/a"), site.Url("/b"));
+        data["links"].Deserialize<string[]>().Should().Equal(first.AbsoluteUri, second.AbsoluteUri);
+        data["linksWithText"]!.ToJsonString().Should().Be(
+            $$"""[{"url":"{{first}}","text":"Zirbe"},{"url":"{{second}}","text":""}]""");
+        data["imageDetails"]!.ToJsonString().Should().Be(
+            $$"""[{"url":"{{first}}.png","alt":"Bild"},{"url":"{{second}}.png","alt":null}]""");
     }
 
     [Theory]

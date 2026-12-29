@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Results;
 
@@ -15,7 +16,9 @@ internal sealed class CompatDocuments(string origin)
             RawHtml = result.RawHtml,
             Summary = result.Summary,
             Links = result.Links?.Select(link => link.Url).Distinct().ToList(),
+            LinksWithText = LinksWithTextOf(result.Links),
             Images = result.Images?.Select(image => image.Url).Distinct().ToList(),
+            ImageDetails = DetailsOf(result.Images),
             Screenshot = LinkTo(result.Screenshot),
             Json = result.Json,
             Actions = OutputsOf(result.Actions),
@@ -36,6 +39,17 @@ internal sealed class CompatDocuments(string origin)
             Metadata = metadata
         };
     }
+
+    // `LinksFormat` gives a text to every link or to none; without any link nobody can tell, and an empty list is right
+    private static List<CompatLink>? LinksWithTextOf(IReadOnlyList<PageLink>? links) =>
+        links is null || links.Any(link => link.Text is null)
+            ? null
+            : [.. links.Select(link => new CompatLink(link.Url, link.Text!))];
+
+    private static List<CompatImage>? DetailsOf(IReadOnlyList<PageImage>? images) =>
+        images is null || images.Any(image => image.Alt is null)
+            ? null
+            : [.. images.Select(image => new CompatImage(image.Url, image.Alt is "" ? null : image.Alt))];
 
     private CompatActionOutputs? OutputsOf(ActionOutputs? outputs) =>
         outputs is null

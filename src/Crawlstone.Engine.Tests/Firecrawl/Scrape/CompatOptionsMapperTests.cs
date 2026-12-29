@@ -117,8 +117,8 @@ public class CompatOptionsMapperTests : UnitTestBase
             new MarkdownFormat(),
             new HtmlFormat(),
             new RawHtmlFormat(),
-            new LinksFormat(),
-            new ImagesFormat(),
+            new LinksFormat { IncludeText = false },
+            new ImagesFormat { IncludeAlt = false },
             new SummaryFormat(),
             new ScreenshotFormat { FullPage = true },
             new JsonFormat { Prompt = "Prices" }
@@ -132,7 +132,36 @@ public class CompatOptionsMapperTests : UnitTestBase
         var options = await _mapping.OptionsOfAsync("""{ "formats": ["links", { "type": "links" }] }""", Ct);
 
         // Assert
-        options.Formats.Should().Equal(new LinksFormat());
+        options.Formats.Should().Equal(new LinksFormat { IncludeText = false });
+    }
+
+    [Theory]
+    [InlineData("\"links\"", false)]
+    [InlineData("""{ "type": "links", "includeText": false }""", false)]
+    [InlineData("""{ "type": "links", "includeText": "true" }""", true)]
+    public async Task Given_Links_They_Have_Their_Texts_Only_When_Asked(string format, bool includesText)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(new LinksFormat { IncludeText = includesText });
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "images", "detailed": false }""", false)]
+    [InlineData("""{ "type": "images", "detailed": true }""", true)]
+    [InlineData("""{ "type": "images", "enrich": [] }""", false)]
+    [InlineData("""{ "type": "images", "enrich": ["file"] }""", true)]
+    [InlineData("""{ "type": "images", "dedupe": "visual" }""", true)]
+    [InlineData("""{ "type": "images", "dedupe": "visual", "detailed": false }""", false)]
+    public async Task Given_Images_They_Have_Details_When_An_Option_Asks_For_Them(string format, bool includesAlt)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(new ImagesFormat { IncludeAlt = includesAlt });
     }
 
     [Fact]
@@ -258,7 +287,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "timeoutBehavior": "return-partial" }""", "timeoutBehavior")]
     [InlineData("""{ "dismissPopups": true }""", "dismissPopups")]
     [InlineData("""{ "formats": [{ "type": "markdown", "includeLinks": false }] }""", "markdown.includeLinks")]
-    [InlineData("""{ "formats": [{ "type": "links", "includeText": true }] }""", "links.includeText")]
+    [InlineData("""{ "formats": [{ "type": "images", "enrich": ["file"] }] }""", "images.enrich")]
     [InlineData("""{ "parsers": [{ "type": "pdf", "mode": "ocr" }] }""", "pdf.mode")]
     [InlineData("""{ "actions": [{ "type": "scroll", "maxScrolls": 5 }] }""", "scroll.maxScrolls")]
     public async Task Given_An_Option_That_Would_Change_The_Result_The_Warning_Names_It(string sent, string option)
