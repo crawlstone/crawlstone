@@ -28,13 +28,18 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 ## What behaves differently
 
 - A page can be two days old. Send `"maxAge": 0` for a fresh one.
-- `json` and `summary` need a [language model](configuration.md#language-model).
+- `json`, `summary` and the `prompt` of a crawl need a [language model](configuration.md#language-model). Without one a
+  crawl with a `prompt` is refused.
 - Pages closed by robots.txt fail with 403.
 - Credits count lower: 1 for a search of 10 hits or a whole PDF. A credit budget in your app lets more through.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.
+- `watcher()` of the SDKs works over a WebSocket. A key can have 10 open at once, any more ask again and again instead.
+  The JavaScript SDK sends its key in the header `Sec-WebSocket-Protocol`, so don't let your proxy log that one.
+- The start page of a crawl is among its results, also when `includePaths` doesn't match it.
+- `includePaths` and `excludePaths` take 100 patterns each, with up to 1,000 characters per pattern.
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.
 - The same job started again within 10 seconds is the first one, even if that has ended.
-- Webhook metadata comes back as text, `3` as `"3"`.
+- Webhook metadata comes back as text, `3` as `"3"` and `true` as `"true"`, without entries that are `null`.
 - `zeroDataRetention` keeps a page out of the cache, but the request log still has its address. So it is with
   `lockdown`, which a crawl refuses.
 - Not available: `/v2/parse`, `/v2/extract`, and formats such as `branding` and `changeTracking`.

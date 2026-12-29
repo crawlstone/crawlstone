@@ -24,8 +24,8 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
 
         // Assert
         MembersOf(result).Should().BeEquivalentTo(
-            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "expiresAt",
-            "data");
+            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "duration",
+            "expiresAt", "data");
         Body(result)["status"]!.GetValue<string>().Should().Be("completed");
         Body(result)["total"]!.ToJsonString().Should().Be("2");
         Body(result)["completed"]!.ToJsonString().Should().Be("2");
@@ -59,13 +59,36 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
     }
 
     [Fact]
+    public async Task Given_A_Crawl_Its_Duration_Grows_Until_It_Ends()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var held = new HeldPages(expected: 1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartedAsync(Crawls, new { url = site.Url("/"), sitemap = "skip" }, key);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var running = await GetAsync($"{Crawls}/{id}", key);
+        held.Open();
+        await WaitForEndAsync(id);
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var ended = await GetAsync($"{Crawls}/{id}", key);
+
+        // Assert
+        Body(running)["duration"]!.GetValue<double>().Should().Be(2.5);
+        Body(ended)["duration"]!.GetValue<double>().Should().Be(2.5);
+    }
+
+    [Fact]
     public async Task Given_Pages_Read_Without_Their_Actions_The_Status_Warns_Of_Them()
     {
         // Arrange
         var key = await IssueKeyAsync(Job.KeyName);
         var site = NewSite();
         site.Act = Begin;
-        site.Links(("/", [NewSite().Url("/")]));
+        site.Links(("/", [NewSite().Url("/a")]));
         var actions = new[] { new { type = "click", selector = "#send" } };
         var body = new
         {

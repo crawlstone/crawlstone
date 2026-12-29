@@ -2,6 +2,7 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Jobs.Crawls;
 using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Engine.Tests.Jobs.Crawls;
 
@@ -119,7 +120,9 @@ public class CrawlScopeTests : UnitTestBase
     private static bool Takes(CrawlRequest request, string url) => ScopeOf(request, landedAt: null).Takes(new Uri(url));
 
     private static CrawlScope ScopeOf(CrawlRequest request, Uri? landedAt) =>
-        new(request, landedAt, new PathPatterns(request), new MatchTime(new NetworkClock(TimeProvider.System)));
+        new(
+            request, JobFacade.Native, landedAt, new PathPatterns(request),
+            new MatchTime(new NetworkClock(TimeProvider.System)));
 
     private static CrawlRequest Request() =>
         new()

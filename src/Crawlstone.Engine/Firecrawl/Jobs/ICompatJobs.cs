@@ -16,13 +16,19 @@ public interface ICompatJobs
         JobKind kind, Guid id, HttpRequest request, Caller caller, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The same from this many documents on; the request tells only at which address the caller finds files.
+    /// </summary>
+    Task<CompatJobStatus> GetAsync(
+        CompatJobPart part, HttpRequest request, Caller caller, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lists the pages of a job that could not be fetched.
     /// </summary>
     Task<CompatJobErrors> ListErrorsAsync(
         JobKind kind, Guid id, Caller caller, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Cancels a job that runs; one that has ended is <c>not_found</c>.
+    /// Cancels a job that runs; for one that has ended a crawl answers <c>conflict</c>, a batch <c>not_found</c>.
     /// </summary>
     Task<CompatCancelled> CancelAsync(JobKind kind, Guid id, Caller caller, CancellationToken cancellationToken);
 }

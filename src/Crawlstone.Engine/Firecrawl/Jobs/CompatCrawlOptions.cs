@@ -78,11 +78,11 @@ public sealed record CompatCrawlOptions
     /// </summary>
     public required CompatCrawlScrapeOptions ScrapeOptions { get; init; }
 
-    internal static CompatCrawlOptions Of(OpenJob crawl)
-    {
-        var request = crawl.Request.Deserialize<CrawlRequest>(CrawlstoneJson.Options)!;
+    internal static CompatCrawlOptions Of(OpenJob crawl) =>
+        Of(crawl.Request.Deserialize<CrawlRequest>(CrawlstoneJson.Options)!);
 
-        return new CompatCrawlOptions
+    internal static CompatCrawlOptions Of(CrawlRequest request) =>
+        new()
         {
             Limit = request.Limit,
             MaxDiscoveryDepth = request.MaxDepth,
@@ -98,5 +98,4 @@ public sealed record CompatCrawlOptions
             MaxConcurrency = request.Concurrency,
             ScrapeOptions = CompatCrawlScrapeOptions.Of(request.Scrape)
         };
-    }
 }

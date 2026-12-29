@@ -18,6 +18,7 @@ internal static class UnsupportedOptions
         new(StringComparer.Ordinal)
         {
             ["checkPromptInjection"] = Off,
+            ["deduplicateSimilarURLs"] = ["true"],
             ["dismissCookies"] = Off,
             ["dismissPopups"] = Off,
             ["domainTools"] = Off,

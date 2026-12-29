@@ -17,6 +17,7 @@ public class ErrorCatalogTests : UnitTestBase
     [InlineData(ErrorCode.NotCached, "not_cached", 404, 404)]
     [InlineData(ErrorCode.LockdownMiss, "lockdown_miss", 404, 404)]
     [InlineData(ErrorCode.IdempotencyConflict, "idempotency_conflict", 409, 400)]
+    [InlineData(ErrorCode.Conflict, "conflict", 409, 409)]
     [InlineData(ErrorCode.Timeout, "timeout", 408, 408)]
     [InlineData(ErrorCode.TooLarge, "too_large", 413, 413)]
     [InlineData(ErrorCode.Unprocessable, "unprocessable", 422, 422)]

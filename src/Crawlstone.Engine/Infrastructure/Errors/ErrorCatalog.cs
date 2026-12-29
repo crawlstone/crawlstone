@@ -35,6 +35,7 @@ public static class ErrorCatalog
             {
                 CompatStatus = 400
             },
+            ErrorCode.Conflict => Row("conflict", 409, "Conflict"),
             ErrorCode.Timeout => Row("timeout", 408, "Timed out") with
             {
                 CompatCode = "SCRAPE_TIMEOUT"

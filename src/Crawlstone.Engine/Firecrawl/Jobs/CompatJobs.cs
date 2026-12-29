@@ -7,6 +7,7 @@ using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Results;
+using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Microsoft.Extensions.Options;
 
@@ -30,10 +31,14 @@ internal sealed class CompatJobs(
         .Select(ErrorCatalog.Of)
         .ToDictionary(mapping => mapping.Code, mapping => mapping.CompatCode);
 
+    public Task<CompatJobStatus> GetAsync(
+        JobKind kind, Guid id, HttpRequest request, Caller caller, CancellationToken cancellationToken) =>
+        GetAsync(new CompatJobPart(kind, id, SkipOf(request)), request, caller, cancellationToken);
+
     public async Task<CompatJobStatus> GetAsync(
-        JobKind kind, Guid id, HttpRequest request, Caller caller, CancellationToken cancellationToken)
+        CompatJobPart part, HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
-        var skip = SkipOf(request);
+        var (kind, id, skip) = part;
 
         // The state first: once it says that the job has ended, no page comes after those read then
         var job = await FindAsync(kind, id, caller, cancellationToken);
@@ -51,11 +56,12 @@ internal sealed class CompatJobs(
         {
             Id = job.Id,
             Status = StatusOf(job.Status),
-            Total = job.Total - job.Failed,
+            Total = TotalOf(job),
             Completed = job.Completed,
             CreditsUsed = job.Completed,
             CreatedAt = job.StartedAt.UtcDateTime,
             CompletedAt = job.FinishedAt?.UtcDateTime,
+            Duration = DurationOf(job).TotalSeconds,
             ExpiresAt = ExpiryOf(job).UtcDateTime,
             Error = job.Error,
             Warning = job.Warnings is [] ? null : string.Join(" ", job.Warnings),
@@ -76,8 +82,10 @@ internal sealed class CompatJobs(
             .Concat(skipped)
             .Where(page => page.ErrorCode == RobotsDenied)
             .Select(page => page.Url.OriginalString);
+        var homepages = skipped.Where(page => page.ErrorCode == PageOmission.ExternalHomepage.Code);
         var errors = failed
             .Where(page => page.ErrorCode != RobotsDenied)
+            .Concat(homepages)
             .Select(ErrorOf);
 
         return new CompatJobErrors([.. errors], [.. blocked]);
@@ -87,11 +95,11 @@ internal sealed class CompatJobs(
         JobKind kind, Guid id, Caller caller, CancellationToken cancellationToken)
     {
         var job = await FindAsync(kind, id, caller, cancellationToken);
-        if (job.Status is not JobStatus.Running) throw Ended();
+        if (job.Status is not JobStatus.Running) throw Ended(kind);
 
         // It may have come to its own end meanwhile
         var ended = await canceller.CancelAsync(id, caller, cancellationToken);
-        if (ended.Status is not JobStatus.Cancelled) throw Ended();
+        if (ended.Status is not JobStatus.Cancelled) throw Ended(kind);
 
         return new CompatCancelled();
     }
@@ -126,6 +134,14 @@ internal sealed class CompatJobs(
         return found;
     }
 
+    // What a cancelled job left open never comes, and a client may wait for both counts to meet
+    private static int TotalOf(JobSummary job) =>
+        job.Status is JobStatus.Running
+            ? job.Total - job.Failed
+            : job.Completed;
+
+    private TimeSpan DurationOf(JobSummary job) => (job.FinishedAt ?? time.GetUtcNow()) - job.StartedAt;
+
     private DateTimeOffset ExpiryOf(JobSummary job) =>
         job.ExpiresAt ?? time.GetUtcNow().AddHours(options.CurrentValue.RetentionHours);
 
@@ -153,7 +169,7 @@ internal sealed class CompatJobs(
             Id: page.Id,
             Timestamp: page.FetchedAt?.UtcDateTime,
             Url: page.Url.OriginalString,
-            Code: page.ErrorCode is { } code ? CompatCodes.GetValueOrDefault(code, code) : null,
+            Code: page.ErrorCode is { } code ? CompatCodes.GetValueOrDefault(code, code.ToUpperInvariant()) : null,
             Error: page.Error ?? "The page could not be fetched."
         );
 
@@ -177,7 +193,15 @@ internal sealed class CompatJobs(
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
         };
 
-    private static CrawlstoneException Ended() => NotFound("This job has ended already.");
+    // The SDKs read a 409 of a crawl as "nothing left to cancel"; of a batch the .NET SDK would only repeat it
+    private static CrawlstoneException Ended(JobKind kind)
+    {
+        var code = kind is JobKind.Crawl
+            ? ErrorCode.Conflict
+            : ErrorCode.NotFound;
+
+        return new CrawlstoneException(new CrawlstoneError(code, "This job has ended already."));
+    }
 
     private static CrawlstoneException NotFound(string message) =>
         new(new CrawlstoneError(ErrorCode.NotFound, message));

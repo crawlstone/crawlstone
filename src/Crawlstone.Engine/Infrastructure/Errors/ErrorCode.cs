@@ -32,6 +32,10 @@ public enum ErrorCode
     /// The idempotency key was used for another request.
     /// </summary>
     IdempotencyConflict,
+    /// <summary>
+    /// The state of a thing doesn't allow this anymore.
+    /// </summary>
+    Conflict,
     Timeout,
     TooLarge,
     Unprocessable,

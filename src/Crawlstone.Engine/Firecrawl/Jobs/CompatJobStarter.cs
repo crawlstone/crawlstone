@@ -13,7 +13,8 @@ namespace Crawlstone.Engine.Firecrawl.Jobs;
 
 // Translates both ways; the jobs are those of the native API
 internal sealed class CompatJobStarter(
-    JobStarter jobs, BatchAppender batches, CompatJobMapper mapper, PublicAddress address, RequestLog log)
+    JobStarter jobs, BatchAppender batches, CompatJobMapper mapper, CrawlPlanner planner, PublicAddress address,
+    RequestLog log)
     : ICompatJobStarter
 {
     private const string NoOptions = "{}";
@@ -30,14 +31,40 @@ internal sealed class CompatJobStarter(
         {
             // The starter describes it whole, but never sees one that is refused before
             entry.Describe(CompatUrls.Of(sent.Url), NoOptions);
-            var crawl = await mapper.MapAsync(sent, cancellationToken);
+            var plan = await planner.PlanAsync(sent, entry, cancellationToken);
+            var crawl = await mapper.MapAsync(plan?.Request ?? sent, cancellationToken);
             var key = KeyOf(request, sent with { Others = WithoutOrigin(sent.Others) });
             var job = await CompatJobRefusals.Translated(
                 CompatJobMapper.ScrapeOptionsField,
-                () => jobs.StartCrawlAsync(crawl.Request, caller, key, cancellationToken, JobFacade.Compat));
+                () => jobs.StartCrawlAsync(
+                    crawl.Request, caller, key, OriginOf(crawl.Warnings), cancellationToken));
             entry.Succeed(crawl.Warnings);
 
-            return StartedOf(job, request, invalidUrls: null, crawl.Warnings);
+            return StartedOf(job, request, invalidUrls: null, crawl.Warnings) with
+            {
+                PromptGeneratedOptions = plan?.Generated,
+                FinalCrawlerOptions = plan is null ? null : CompatCrawlOptions.Of(crawl.Request)
+            };
+        });
+    }
+
+    public async Task<CompatParamsPreview> PreviewAsync(
+        HttpRequest request, Caller caller, CancellationToken cancellationToken)
+    {
+        var sent = await CompatJson.ReadBodyAsync<CompatCrawlRequest>(request, cancellationToken);
+
+        return await log.RecordAsync(RequestKind.Crawl, caller, async entry =>
+        {
+            var url = CompatUrls.Of(sent.Url);
+            entry.Describe(url, NoOptions);
+            var plan = await planner.PlanAsync(sent, entry, cancellationToken)
+                ?? throw CompatRefusals.Of("prompt", "`prompt` is required.");
+            entry.Succeed([]);
+
+            return new CompatParamsPreview(new Dictionary<string, JsonElement>(plan.Generated)
+            {
+                ["url"] = JsonSerializer.SerializeToElement(url.OriginalString)
+            });
         });
     }
 
@@ -54,7 +81,8 @@ internal sealed class CompatJobStarter(
                 ? await AppendAsync(running, batch.Request, caller, cancellationToken)
                 : await CompatJobRefusals.Translated(
                     scrapeOptions: null,
-                    () => jobs.StartBatchAsync(batch.Request, caller, key, cancellationToken, JobFacade.Compat));
+                    () => jobs.StartBatchAsync(
+                        batch.Request, caller, key, OriginOf(batch.Warnings), cancellationToken));
             entry.Succeed(batch.Warnings);
 
             var invalidUrls = batch.Request.IgnoreInvalidUrls
@@ -70,6 +98,8 @@ internal sealed class CompatJobStarter(
         CompatJobRefusals.Translated(
             scrapeOptions: null,
             () => batches.AppendAsync(id, batch.Urls, batch.IgnoreInvalidUrls, caller, cancellationToken));
+
+    private static JobOrigin OriginOf(IReadOnlyList<string> warnings) => new(JobFacade.Compat, warnings);
 
     // Of what was sent: the mapped request depends on which proxies work at the moment
     private static JobStartKey KeyOf<TSent>(HttpRequest request, TSent sent)

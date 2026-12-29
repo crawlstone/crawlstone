@@ -18,7 +18,7 @@ namespace Crawlstone.Engine.Jobs.Results;
 /// From when on the pages and their results are deleted, <c>null</c> while the job runs.
 /// </param>
 /// <param name="Error">Why the job failed, <c>null</c> for any other job.</param>
-/// <param name="Warnings">What the caller should know about the pages, a sentence each.</param>
+/// <param name="Warnings">What the caller should know about the start and the pages, a sentence each.</param>
 public sealed record JobSummary(
     Guid Id,
     JobKind Kind,

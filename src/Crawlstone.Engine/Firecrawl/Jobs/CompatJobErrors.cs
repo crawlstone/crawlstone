@@ -3,7 +3,7 @@ namespace Crawlstone.Engine.Firecrawl.Jobs;
 /// <summary>
 /// The pages of a job that could not be fetched.
 /// </summary>
-/// <param name="Errors">The failed pages, except those robots.txt closes.</param>
+/// <param name="Errors">The failed pages, except those robots.txt closes, and other sites' homepages.</param>
 /// <param name="RobotsBlocked">The addresses of the pages that robots.txt closes.</param>
 public sealed record CompatJobErrors(IReadOnlyList<CompatPageError> Errors, IReadOnlyList<string> RobotsBlocked)
 {

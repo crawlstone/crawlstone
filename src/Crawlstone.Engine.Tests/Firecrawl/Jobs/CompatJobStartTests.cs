@@ -175,13 +175,15 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         result.Assert.CompatRefusal(field);
     }
 
+    // The SDKs drop the warning of a start, and Python's reads that of the status
     [Theory]
-    [InlineData("""{ "prompt": "only the blog" }""", "`prompt`")]
     [InlineData("""{ "ignoreRobotsTxt": true }""", "`ignoreRobotsTxt`")]
+    [InlineData("""{ "deduplicateSimilarURLs": false }""", "`deduplicateSimilarURLs`")]
     [InlineData("""{ "scrapeOptions": { "redactPII": true } }""", "`redactPII`")]
     [InlineData("""{ "scrapeOptions": { "threatProtection": { "mode": "normal" } } }""", "`threatProtection`")]
     [InlineData("""{ "zeroDataRetention": true }""", "`zeroDataRetention`")]
-    public async Task Given_An_Option_Crawlstone_Does_Not_Have_The_Answer_Warns(string options, string named)
+    public async Task Given_An_Option_Crawlstone_Does_Not_Have_The_Answer_And_The_Status_Warn(
+        string options, string named)
     {
         // Arrange
         var key = await IssueKeyAsync(Job.KeyName);
@@ -190,9 +192,41 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
 
         // Act
         var result = await StartAsync(Crawls, body, key);
+        var status = await GetAsync($"{Crawls}/{IdOf(result)}", key);
 
         // Assert
         Body(result)["warning"]!.GetValue<string>().Should().Contain(named);
+        Body(status)["warning"]!.GetValue<string>().Should().Be(Body(result)["warning"]!.GetValue<string>());
+    }
+
+    // Ignored, it would crawl the whole site
+    [Theory]
+    [InlineData("/v2/crawl")]
+    [InlineData("/v2/crawl/params-preview")]
+    public async Task Given_A_Prompt_Without_A_Language_Model_Nothing_Starts(string route)
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+
+        // Act
+        var result = await StartAsync(route, new { url = NewSite().Url("/"), prompt = "only the blog" }, key, 400);
+
+        // Assert
+        result.Assert.CompatError("LLM_UNAVAILABLE");
+        Body(result)["error"]!.GetValue<string>().Should().Contain("`prompt`");
+    }
+
+    [Fact]
+    public async Task Given_An_Empty_Prompt_It_Is_None()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+
+        // Act
+        var result = await StartAsync(Crawls, new { url = NewSite().Url("/"), prompt = "", sitemap = "skip" }, key);
+
+        // Assert
+        MembersOf(result).Should().BeEquivalentTo("success", "id", "url");
     }
 
     [Fact]

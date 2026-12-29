@@ -10,6 +10,7 @@ public class PageProblemsTests : UnitTestBase
     [InlineData("timeout", "Timed out")]
     [InlineData("robots_denied", "Disallowed by robots.txt")]
     [InlineData("duplicate", "Same page as another")]
+    [InlineData("external_link", "Outside the crawl")]
     [InlineData("out_of_scope", "Outside the crawl")]
     [InlineData("something_new", "Couldn't be scraped")]
     public void Given_A_Code_It_Is_Said_In_Words(string code, string words)

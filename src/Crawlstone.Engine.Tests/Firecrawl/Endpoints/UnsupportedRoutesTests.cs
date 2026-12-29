@@ -10,7 +10,6 @@ namespace Crawlstone.Engine.Tests.Firecrawl.Endpoints;
 public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fixture)
 {
     [Theory]
-    [InlineData("POST", "/v2/crawl/params-preview")]
     [InlineData("POST", "/v2/extract")]
     [InlineData("POST", "/v2/parse")]
     [InlineData("GET", "/v2/scrape/0197f0a0-0000-7000-8000-000000000000")]

@@ -16,6 +16,11 @@ public sealed record CrawlFindings
     public IReadOnlyList<FoundPage> Pages { get; init; } = [];
 
     /// <summary>
+    /// The homepages of other sites it links to, each once, which the crawl leaves out but tells of.
+    /// </summary>
+    public IReadOnlyList<FoundPage> ExternalHomepages { get; init; } = [];
+
+    /// <summary>
     /// Whether the crawl limits the depth, so that a page found on a shorter way must get the lower one.
     /// </summary>
     public bool IsDepthLimited { get; init; }

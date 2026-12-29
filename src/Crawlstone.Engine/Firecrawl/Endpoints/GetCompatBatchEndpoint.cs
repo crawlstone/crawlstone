@@ -17,6 +17,7 @@ public static class GetCompatBatchEndpoint
     public const string Route = $"{CompatJobRoutes.Batches}/{{id:guid}}";
 
     [StatusRequest]
+    [WatchedJob(JobKind.Batch)]
     [Authorize(Policies.Api)]
     [WolverineGet(Route)]
     public static Task<CompatJobStatus> Get(

@@ -39,13 +39,24 @@ public sealed class JobStarter(
     public Task<JobReference> StartBatchAsync(
         BatchRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>
+        StartBatchAsync(request, caller, key, new JobOrigin(facade, Warnings: []), cancellationToken);
+
+    /// <summary>
+    /// The same with what the job's status tells the caller about the start.
+    /// </summary>
+    public Task<JobReference> StartBatchAsync(
+        BatchRequest request, Caller caller, JobStartKey? key, JobOrigin origin,
+        CancellationToken cancellationToken) =>
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
             batchRules.ValidateOrRefuse(request);
             models.EnsureServable(request.Scrape.Formats);
 
             var urls = BatchUrls.Of(request.Urls);
-            var started = requests.Seal(request, urls, caller.KeyId, facade);
+            var started = requests.Seal(request, urls, caller.KeyId, origin.Facade) with
+            {
+                Warnings = origin.Warnings is [] ? null : origin.Warnings
+            };
             if (urls.Pages is [var first, ..]) entry.Describe(first.Url, started.Request.GetRawText());
             if (!request.IgnoreInvalidUrls) urls.EnsureValid();
             await EnsureAllowedAsync(request.Webhook, cancellationToken);
@@ -67,6 +78,14 @@ public sealed class JobStarter(
     public Task<JobReference> StartCrawlAsync(
         CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>
+        StartCrawlAsync(request, caller, key, new JobOrigin(facade, Warnings: []), cancellationToken);
+
+    /// <summary>
+    /// The same with what the job's status tells the caller about the start.
+    /// </summary>
+    public Task<JobReference> StartCrawlAsync(
+        CrawlRequest request, Caller caller, JobStartKey? key, JobOrigin origin,
+        CancellationToken cancellationToken) =>
         log.RecordAsync(RequestKind.Crawl, caller, async entry =>
         {
             var crawl = request with
@@ -77,7 +96,10 @@ public sealed class JobStarter(
             Check(crawl);
             models.EnsureServable(crawl.Scrape.Formats);
 
-            var started = requests.Seal(crawl, caller.KeyId, facade);
+            var started = requests.Seal(crawl, caller.KeyId, origin.Facade) with
+            {
+                Warnings = origin.Warnings is [] ? null : origin.Warnings
+            };
             entry.Describe(crawl.Url, started.Request.GetRawText());
             await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
 
