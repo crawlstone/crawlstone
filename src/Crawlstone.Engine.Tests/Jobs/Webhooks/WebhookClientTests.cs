@@ -6,6 +6,7 @@ using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Crawlstone.Engine.Tests.Testing.Security;
 using Crawlstone.Engine.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -55,6 +56,46 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         result.IsAnswered.Should().BeFalse();
         receiver.Received.Should().BeEmpty();
         refusal.Should().BeOfType<CrawlstoneException>();
+    }
+
+    // As a server of HTTP/1.0 does that closes each connection without saying so
+    [Fact]
+    public async Task Given_A_Receiver_That_Left_The_Open_Connection_The_Event_Goes_Out_On_A_New_One()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        receiver.Answer = SiteAnswers.InTurn(SiteAnswers.Status(204), BreakOff, SiteAnswers.Status(204));
+        var client = ClientWith(new WebhooksOptions { AllowHttp = true, SigningSecret = Job.Secret });
+        await client.SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
+
+        // Act
+        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
+
+        // Assert
+        result.IsAnswered.Should().BeTrue();
+        receiver.Received.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task Given_A_Receiver_That_Leaves_A_New_Connection_The_Event_Goes_Out_Once()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        receiver.Answer = BreakOff;
+        var client = ClientWith(new WebhooksOptions { AllowHttp = true, SigningSecret = Job.Secret });
+
+        // Act
+        var result = await client.SendAsync(receiver.Webhook, JobFacade.Native, keyId: null, Content, Ct);
+
+        // Assert
+        result.IsAnswered.Should().BeFalse();
+        receiver.Received.Should().ContainSingle();
+    }
+
+    private static Task BreakOff(HttpContext context)
+    {
+        context.Abort();
+        return Task.CompletedTask;
     }
 
     [Fact]
