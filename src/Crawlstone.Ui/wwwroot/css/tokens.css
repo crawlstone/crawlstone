@@ -237,6 +237,7 @@
     --duration-pulse: 2s;
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --tooltip-delay: 500ms;
+    --start-delay: 300ms;
 }
 
 [data-theme="light"] {

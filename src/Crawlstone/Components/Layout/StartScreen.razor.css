@@ -4,7 +4,7 @@
     display: grid;
     place-items: center;
     /* A page that comes at once shows no flash of it */
-    animation: start-screen-in var(--duration-normal) calc(var(--duration-fast) * 2) both;
+    animation: start-screen-in var(--duration-normal) var(--start-delay) both;
 }
 
 body:has(.shell) .start-screen {
