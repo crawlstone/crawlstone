@@ -73,6 +73,10 @@ internal static class HttpTunnel
     public static CrawlstoneException Broken(CrawlstoneException suspicion) =>
         Failure(new ProxyFaultException(ProxyFault.Unreachable, suspicion.Error.Message, suspicion));
 
+    // For one that answers in another protocol, before it hears of a site
+    public static CrawlstoneException NoSocks() =>
+        Failure(new ProxyFaultException(ProxyFault.Unreachable, "The proxy doesn't speak SOCKS5"));
+
     public static CrawlstoneException WrongPassword() =>
         Failure(new ProxyFaultException(ProxyFault.WrongPassword, "The proxy rejected the credentials"));
 

@@ -46,6 +46,7 @@ internal static class SocksTunnel
 
         await proxy.WriteAsync(offer, cancellationToken);
         var choice = await ReadAsync(proxy, 2, cancellationToken);
+        if (choice[0] != Version) throw HttpTunnel.NoSocks();
         if (choice[1] == NoPassword) return;
         if (choice[1] != ByPassword || credentials is null)
             throw HttpTunnel.WrongPassword();

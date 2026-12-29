@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Tests.Fetch.Http.Support;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Security;
@@ -178,6 +179,19 @@ public class PoolProxyTests : NetworkTestBase
 
         // Assert
         answer.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_An_Http_Proxy_Entered_As_Socks5_Its_Password_Is_Not_Blamed()
+    {
+        // Arrange
+        await using var proxy = new HttpOnlyProxy();
+
+        // Act
+        var fault = await FaultOfAsync(Site.NewHost().Url("/"), proxy.Address);
+
+        // Assert
+        fault.Should().Be(ProxyFault.Unreachable);
     }
 
     [Fact]
