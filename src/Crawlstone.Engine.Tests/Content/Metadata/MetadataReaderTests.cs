@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Metadata;
 
@@ -58,6 +59,28 @@ public class MetadataReaderTests : UnitTestBase
 
         // Assert
         written.Should().Be("""{"name":"Well"}""");
+    }
+
+    // Threads of comments nest like this, and what can't be read back would take the whole list of pages with it
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(30, 0)]
+    public void Given_Json_Ld_Nested_Deeper_Than_Json_Is_Read_It_Is_Left_Out(int replies, int kept)
+    {
+        // Arrange
+        var thread = string.Concat(Enumerable.Repeat("{\"comment\":[", replies))
+            + "{}"
+            + string.Concat(Enumerable.Repeat("]}", replies));
+        var document = HtmlDom.Parse($"<script type='application/ld+json'>{thread}</script>", Ct);
+
+        // Act
+        var metadata = MetadataReader.Read(document, new Dictionary<string, string>());
+        var pages = new { Items = new[] { new { Content = new { Metadata = metadata } } } };
+        var act = () => JsonSerializer.Serialize(pages);
+
+        // Assert
+        act.Should().NotThrow();
+        metadata.JsonLd.Should().HaveCount(kept);
     }
 
     [Fact]

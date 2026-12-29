@@ -12,6 +12,12 @@ public static class JsonLdReader
 
     private const int MaxCharacters = 200 * 1024;
 
+    // Readers of a list of pages stop at 64 levels, and an object stands a few levels down in it
+    private static readonly JsonDocumentOptions Options = new()
+    {
+        MaxDepth = 56
+    };
+
     public static IReadOnlyList<JsonElement> Read(IDocument document)
     {
         var found = new List<JsonElement>();
@@ -33,7 +39,7 @@ public static class JsonLdReader
     {
         try
         {
-            using var json = JsonDocument.Parse(JsonEscapes.WithoutUnstorable(text));
+            using var json = JsonDocument.Parse(JsonEscapes.WithoutUnstorable(text), Options);
             var root = json.RootElement;
 
             return root.ValueKind == JsonValueKind.Array
