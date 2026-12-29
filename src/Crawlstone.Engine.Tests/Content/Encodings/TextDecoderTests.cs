@@ -53,6 +53,40 @@ public class TextDecoderTests : UnitTestBase
         decoded.Should().Be(html);
     }
 
+    [Theory]
+    [InlineData("euc-kr", 949, "똠방각하")]
+    [InlineData("windows-949", 949, "한국어")]
+    [InlineData("cp1251", 1251, "Привет")]
+    [InlineData("windows-31j", 932, "髙橋①")]
+    [InlineData("iso-8859-9", 1254, "“İğne”")]
+    [InlineData("iso8859-1", 1252, "“Grüße”")]
+    [InlineData("chinese", 54936, "你好€")]
+    public void Given_A_Label_It_Is_Read_As_Browsers_Do(string label, int codePage, string text)
+    {
+        // Arrange
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        var body = Encoding.GetEncoding(codePage).GetBytes(text);
+
+        // Act
+        var decoded = TextDecoder.Decode(ContentSources.Of(body, $"text/html; charset={label}"));
+
+        // Assert
+        decoded.Should().Be(text);
+    }
+
+    [Fact]
+    public void Given_Broken_Utf8_Under_The_Label_Utf8_The_Rest_Is_Still_Read()
+    {
+        // Arrange
+        byte[] body = [.. Encoding.UTF8.GetBytes(Text), 0xc3];
+
+        // Act
+        var decoded = TextDecoder.Decode(ContentSources.Of(body, "text/html; charset=utf8"));
+
+        // Assert
+        decoded.Should().Be(Text + "\uFFFD");
+    }
+
     [Fact]
     public void Given_A_Meta_Tag_Past_The_First_Kilobyte_It_Is_Not_Read()
     {

@@ -14,6 +14,8 @@ public static class TextDecoder
 
     private const int Windows1252 = 1252;
 
+    private const int Korean = 949;
+
     static TextDecoder() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     public static string Decode(FetchedPage source)
@@ -71,9 +73,12 @@ public static class TextDecoder
         {
             return name switch
             {
-                "iso-8859-1" or "latin1" or "us-ascii" or "ascii" => Encoding.GetEncoding(Windows1252),
-                "gb2312" or "gbk" or "x-gbk" => Encoding.GetEncoding("gb18030"),
-                _ => Encoding.GetEncoding(name)
+                "utf8" => Encoding.UTF8,
+                "x-gbk" => Encoding.GetEncoding("gb18030"),
+                "windows-949" => Encoding.GetEncoding(Korean),
+                "windows-31j" or "ms932" => Encoding.GetEncoding("shift_jis"),
+                ['c', 'p', '1', '2', '5', _] => Encoding.GetEncoding("windows-" + name[2..]),
+                _ => AsBrowsersRead(Encoding.GetEncoding(name))
             };
         }
         // .NET knows some names it refuses to decode, such as `utf-7`
@@ -82,6 +87,17 @@ public static class TextDecoder
             return null;
         }
     }
+
+    // They take the larger set of characters for each of these, whatever alias names it
+    private static Encoding AsBrowsersRead(Encoding encoding) =>
+        encoding.WebName switch
+        {
+            "iso-8859-1" or "us-ascii" => Encoding.GetEncoding(Windows1252),
+            "iso-8859-9" => Encoding.GetEncoding("windows-1254"),
+            "gb2312" => Encoding.GetEncoding("gb18030"),
+            "euc-kr" => Encoding.GetEncoding(Korean),
+            _ => encoding
+        };
 
     private static Encoding? NamedByMeta(byte[] body)
     {
