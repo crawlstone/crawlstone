@@ -24,6 +24,7 @@ public static class FirecrawlConfiguration
         services.AddSingleton<ICompatSearcher, CompatSearcher>();
         services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();
         services.AddSingleton<PublicAddress>();
+        services.AddSingleton<CrawlPlanner>();
         services.AddSingleton<CompatJobMapper>();
         services.AddSingleton<ICompatJobs, CompatJobs>();
         services.AddSingleton<ICompatJobStarter, CompatJobStarter>();

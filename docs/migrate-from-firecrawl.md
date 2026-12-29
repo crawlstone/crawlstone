@@ -28,7 +28,8 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 ## What behaves differently
 
 - A page can be two days old. Send `"maxAge": 0` for a fresh one.
-- `json` and `summary` need a [language model](configuration.md#language-model).
+- `json`, `summary` and the `prompt` of a crawl need a [language model](configuration.md#language-model). Without one a
+  crawl with a `prompt` is refused.
 - Pages closed by robots.txt fail with 403.
 - Credits count lower: 1 for a search of 10 hits or a whole PDF. A credit budget in your app lets more through.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.

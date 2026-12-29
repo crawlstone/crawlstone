@@ -32,6 +32,8 @@ internal static class Instructions
     // `form` is the schema's text when the provider doesn't get it by itself
     public static string ForJson(JsonQuery query, string? form)
     {
+        if (query.Task is { } task) return Join(task, FormOf(query, form), $"The wish:\n{query.Prompt}");
+
         var wish = string.IsNullOrWhiteSpace(query.Prompt)
             ? null
             : $"What to read out of the page:\n{query.Prompt.Trim()}";

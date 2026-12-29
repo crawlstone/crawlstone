@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Firecrawl.Requests;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Jobs.Crawls;
 
 namespace Crawlstone.Engine.Firecrawl.Jobs;
 
@@ -27,6 +29,19 @@ internal static partial class CompatPatterns
 
     public static IReadOnlyList<string> Of(string field, IReadOnlyList<string> sent) =>
         [.. sent.Select((pattern, index) => Of($"{field}[{index}]", pattern))];
+
+    // What is wrong with the pattern, or null
+    public static string? ProblemOf(string pattern)
+    {
+        try
+        {
+            return PathPatterns.ProblemOf(Of(path: "", pattern));
+        }
+        catch (CrawlstoneException refusal)
+        {
+            return refusal.Error.Message;
+        }
+    }
 
     // An empty one is refused with the job's other rules
     private static string Of(string path, string? pattern)
