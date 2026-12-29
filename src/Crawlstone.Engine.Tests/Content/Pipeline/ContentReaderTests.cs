@@ -99,6 +99,21 @@ public class ContentReaderTests : UnitTestBase
         content.Markdown.Should().StartWith("[Home](https://docs.example.test/)");
     }
 
+    [Theory]
+    [InlineData("<p>By <a class=\"by\">Ada</a> and</p><p><small class=\"by\">Jane</small></p>", "Ada\n\nJane\n")]
+    [InlineData("<h2 class=\"by\">Ada</h2><p>and</p><p class=\"by\">Jane</p>", "## Ada\n\nJane\n")]
+    public async Task Given_Includes_Their_Matches_Stand_Apart(string html, string expected)
+    {
+        // Arrange
+        var options = new ContentOptions { Include = [".by"] };
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(html), options);
+
+        // Assert
+        content.Markdown.Should().Be(expected);
+    }
+
     [Fact]
     public async Task Given_An_Include_Without_A_Match_The_Content_Is_Empty_With_A_Warning()
     {

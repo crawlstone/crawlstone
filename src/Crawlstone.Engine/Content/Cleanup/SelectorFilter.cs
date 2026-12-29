@@ -8,6 +8,9 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// </summary>
 public static class SelectorFilter
 {
+    private static readonly string[] Inline =
+        ["a", "span", "b", "strong", "i", "em", "small", "code", "abbr", "cite", "label", "mark", "q", "sub", "sup", "time", "u"];
+
     public static void Exclude(IElement body, IReadOnlyList<string> selectors, CancellationToken cancellationToken)
     {
         foreach (var element in SelectorMatcher.Select(body.Owner!.DocumentElement, selectors, cancellationToken))
@@ -32,9 +35,17 @@ public static class SelectorFilter
 
         foreach (var element in kept)
         {
-            body.AppendChild(element);
+            body.AppendChild(Inline.Contains(element.LocalName) ? LineOf(element) : element);
         }
 
         return kept.Count > 0;
+    }
+
+    // Two matches from different places have nothing between them, so their words would run into each other
+    private static IElement LineOf(IElement element)
+    {
+        var line = element.Owner!.CreateElement("div");
+        line.AppendChild(element);
+        return line;
     }
 }
