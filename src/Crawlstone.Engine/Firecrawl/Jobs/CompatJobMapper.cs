@@ -68,6 +68,10 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
         if (sent.Urls is null) throw CompatRefusals.Of("urls", "`urls` is required.");
         var appendTo = AppendToOf(sent.AppendToId);
 
+        // Its pages are fetched as the running batch was told, which may visit the site
+        if (appendTo is not null && sent.Lockdown is true)
+            throw CompatRefusals.Of("lockdown", "`lockdown` can't be set for a batch that runs already.");
+
         var scrape = await CompatRefusals.Translated(() => scraping.MapAsync(sent, AnyPage, cancellationToken));
         var request = new BatchRequest
         {

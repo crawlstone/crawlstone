@@ -45,6 +45,24 @@ public class AppendToBatchTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
     }
 
     [Fact]
+    public async Task Given_A_Lockdown_The_Batch_Was_Not_Started_With_It_Is_Refused()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = HeldSite();
+        var id = await StartedAsync(Batches, new { urls = site.Urls(1) }, key);
+
+        // Act
+        var result = await StartAsync(
+            Batches, new { urls = site.Urls(3), appendToId = id, lockdown = true }, key, 400);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        result.Assert.CompatRefusal("lockdown");
+        pages.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Given_A_Batch_Of_Another_Key_It_Is_Not_Found_And_Stays_As_It_Is()
     {
         // Arrange
