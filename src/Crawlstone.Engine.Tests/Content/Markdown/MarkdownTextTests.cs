@@ -37,6 +37,8 @@ public class MarkdownTextTests : UnitTestBase
     [InlineData("line one\nline two\n", 12, "line one\n")]
     [InlineData("äääää\n", 5, "ää\n")]
     [InlineData("short\n", 100, "short\n")]
+    [InlineData("```json\n[1,2,3]\n```\n", 12, "```json\n[1,2\n")]
+    [InlineData("```json\n[1,\n2,3]\n```\n", 13, "```json\n[1,\n")]
     public void Given_Too_Much_Markdown_It_Is_Cut_Between_Blocks(string markdown, int bytes, string expected)
     {
         // Act
