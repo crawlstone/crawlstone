@@ -27,7 +27,7 @@ internal sealed class RequestLogReader(IDocumentStore store, ApiKeyAdministratio
             .Take(count)
             .ToList();
         var next = found.Count > count
-            ? CursorOf(shown[^1])
+            ? RequestSlice.CursorAfter(shown[^1])
             : null;
 
         return new RequestSlice(shown, next);
@@ -69,11 +69,10 @@ internal sealed class RequestLogReader(IDocumentStore store, ApiKeyAdministratio
         IQueryable<RequestRecord> records, DateTimeOffset at, Guid id) =>
         records.Where(record => record.At <= at && (record.At < at || record.Id.CompareTo(id) < 0));
 
-    private static string CursorOf(RequestRecord record) => $"{record.At.UtcTicks}.{record.Id:N}";
-
     private static (DateTimeOffset At, Guid Id)? PlaceOf(string? cursor) =>
         cursor?.Split('.') is [var ticks, var id]
         && long.TryParse(ticks, CultureInfo.InvariantCulture, out var at)
+        && at >= 0 && at <= DateTimeOffset.MaxValue.UtcTicks
         && Guid.TryParseExact(id, "N", out var record)
             ? (new DateTimeOffset(at, TimeSpan.Zero), record)
             : null;

@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Firecrawl.Account;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Firecrawl.Jobs;
 using Crawlstone.Engine.Firecrawl.Map;
@@ -19,6 +20,7 @@ public static class FirecrawlConfiguration
         services.AddSingleton<CompatSearchMapper>();
         services.AddSingleton<ICompatSearcher, CompatSearcher>();
         services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();
+        services.AddSingleton<ICompatActivityReader, CompatActivityReader>();
         services.AddSingleton<PublicAddress>();
         services.AddSingleton<CompatJobMapper>();
         services.AddSingleton<ICompatJobs, CompatJobs>();

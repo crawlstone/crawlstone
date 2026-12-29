@@ -31,6 +31,8 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 - `json` and `summary` need a [language model](configuration.md#language-model).
 - Pages closed by robots.txt fail with 403.
 - Credits count lower: 1 for a search of 10 hits or a whole PDF. A credit budget in your app lets more through.
+- The usage of past months is counted from the request log, so it ends where the log does (`RETENTION_REQUEST_LOG_DAYS`).
+- Feedback is accepted and dropped.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.
 - A search has the sources `web`, `news` and `images` and the categories `github`, `pdf` and `research`. Others beside
   them are left out with a warning.
