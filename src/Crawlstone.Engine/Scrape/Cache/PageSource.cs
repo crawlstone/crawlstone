@@ -43,7 +43,7 @@ internal sealed class PageSource(
         ScrapeRequest request, ActionProgress progress, ProxyTraffic traffic, Deadline deadline,
         CancellationToken cancellationToken)
     {
-        if (request.Cache.MinAgeMs is not null) throw NotCached();
+        if (request.Cache.IsAlone) throw NotCached();
 
         // Awaited to its very end, so that no action begins once the request has its answer
         using var ending = new Deadline(deadline.Remaining + LongestLastWord, clock, cancellationToken);

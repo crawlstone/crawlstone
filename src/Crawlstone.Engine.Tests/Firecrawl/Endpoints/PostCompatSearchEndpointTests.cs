@@ -289,6 +289,27 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     }
 
     [Fact]
+    public async Task Given_Hits_To_Scrape_In_Lockdown_Their_Sites_Never_Hear_Of_The_Search()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<main><p>{Searching.Text}</p></main>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+        var request = new
+        {
+            query = Searching.Query,
+            scrapeOptions = new { formats = new[] { "markdown" }, lockdown = true }
+        };
+
+        // Act
+        var result = await SearchAsync(request, 200);
+
+        // Assert
+        Body(result)["warning"]!.GetValue<string>().Should().Contain("Could not scrape");
+        site.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_Another_Content_Type_The_Body_Is_Read_As_Json()
     {
         // Arrange
