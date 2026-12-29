@@ -6,6 +6,8 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace Crawlstone.Engine.Tests.Fetch.Http;
 
@@ -48,6 +50,36 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
         // Assert
         outcome.Page.FinalUrl.Should().Be(host.Url("/%C3%BCber-uns"));
+    }
+
+    [Fact]
+    public async Task Given_The_Same_Location_Twice_It_Is_Followed()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", Twice("Location", "/next", "/next", 302))
+            .Answer("/next", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.FinalUrl.Should().Be(host.Url("/next"));
+    }
+
+    [Fact]
+    public async Task Given_Two_Content_Types_The_Last_One_Counts()
+    {
+        // Arrange
+        const string last = "text/html; charset=windows-1252";
+        var host = Site.NewHost().Answer("/", Twice("Content-Type", "text/html", last, 200));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PlainPageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.ContentType.Should().Be(last);
+        outcome.Page.DeclaredEncoding?.WebName.Should().Be("windows-1252");
     }
 
     [Fact]
@@ -405,6 +437,21 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
         // Assert
         outcomes.Should().OnlyContain(outcome => outcome.Attempts[0].Outcome == AttemptOutcome.Ok);
     }
+
+    private static RequestDelegate Twice(string header, string first, string second, int status) =>
+        context =>
+        {
+            context.Response.StatusCode = status;
+            context.Response.Headers[header] = new StringValues([first, second]);
+
+            return Task.CompletedTask;
+        };
+
+    private static FetchRequest PlainPageAt(Uri url) =>
+        PageAt(url) with
+        {
+            Needs = FetchNeeds.Plain with { Mode = BrowserMode.Never }
+        };
 
     private static FetchRequest InsecurePageAt(Uri url) =>
         PageAt(url) with

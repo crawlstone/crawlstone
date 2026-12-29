@@ -29,9 +29,18 @@ internal sealed record HttpAnswer(Uri Url, int StatusCode, IReadOnlyDictionary<s
     {
         foreach (var (name, values) in source.NonValidated)
         {
-            target[name] = string.Join(", ", (IEnumerable<string>)values);
+            target[name] = ValueOf(name, [.. values]);
         }
     }
+
+    // Two of these are no list: browsers go to the first address and believe the last type
+    private static string ValueOf(string name, string[] values) =>
+        name switch
+        {
+            "Location" => values[0],
+            "Content-Type" => values[^1],
+            _ => string.Join(", ", values)
+        };
 
     private string? HeaderOrNull(string name) => Headers.GetValueOrDefault(name);
 }
