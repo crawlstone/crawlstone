@@ -181,6 +181,26 @@ public class ActivityPageTests : ActivityPageTestBase
     }
 
     [Fact]
+    public void Given_The_Last_Update_Of_A_Job_Could_Not_Be_Read_At_First_The_Job_Still_Goes()
+    {
+        // Arrange
+        Stubbed.Jobs = [new RunningJob(Guid.CreateVersion7(Hour), RequestKind.Batch, null, 1, 2)];
+        var cut = Render<ActivityPage>();
+        var before = cut.FindAll(".activity-jobs").Count;
+        Stubbed.Jobs = [];
+        Stubbed.NextJobFailures.Enqueue(new TimeoutException());
+
+        // Act
+        Feed.Publish(new LiveUpdate(LiveTopics.Jobs));
+        var isGone = PassTimeUntil(() => cut.FindAll(".activity-jobs").Count == 0);
+
+        // Assert
+        before.Should().Be(1);
+        isGone.Should().BeTrue();
+        Stubbed.NextJobFailures.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_A_Job_Update_The_Requests_Of_The_Day_Are_Not_Counted_Again()
     {
         // Arrange
@@ -211,4 +231,16 @@ public class ActivityPageTests : ActivityPageTestBase
         await cut.WaitForElementAsync(".activity-sentence", Timeouts.Render);
         Stubbed.SummaryReads.Should().Be(2);
     }
+
+    // A retry's timer is set once its read has failed, at a moment the test can't see: time passes a step at a time
+    private bool PassTimeUntil(Func<bool> isThere) =>
+        SpinWait.SpinUntil(
+            () =>
+            {
+                if (isThere()) return true;
+
+                Clock.Advance(TimeSpan.FromSeconds(1));
+                return false;
+            },
+            Timeouts.Render);
 }
