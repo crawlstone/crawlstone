@@ -41,6 +41,9 @@ internal static class ActionRules
 
             PressAction { Key: null or { Length: 0 or > MaxKeyLength } } => "`press` needs the name of a key.",
 
+            PressAction press when ClipboardKeys.AreIn(press.Key) =>
+                "`press` can't copy or paste. Enter a text with `type`, and read one with `script`.",
+
             ScrollAction scroll => ProblemOf(scroll),
 
             ScreenshotAction shot => FormatRules.ProblemOf(shot.Quality, shot.Viewport),

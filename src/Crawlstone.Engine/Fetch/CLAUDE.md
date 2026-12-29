@@ -10,6 +10,7 @@ Proxies, `Fetch/Http` and `Fetch/Robots` have their traps in `../Proxies/CLAUDE.
   update.
 - Send a caller's headers through `RequestHook` only. Playwright's `ExtraHTTPHeaders` follow a redirect to another
   site.
+- No key may copy or paste: `ClipboardKeys` refuses those.
 - Prefetching and prerendering stay off: such a page is shown without a request `RequestHook` sees.
 - `SocketsHttpHandler` uses an `SslStream` from its `ConnectCallback` as the site's own TLS, so an https page would go
   out readable. Hand over a tunnel through a TLS proxy as a `TunnelStream`.

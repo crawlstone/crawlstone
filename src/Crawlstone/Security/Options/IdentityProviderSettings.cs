@@ -22,7 +22,10 @@ public static class IdentityProviderSettings
             Name: nameof(IdentityProviderOptions.ClientSecret),
             Label: "Client secret",
             Help: "The secret that belongs to the client ID.",
-            IsSecret: true),
+            IsSecret: true)
+        {
+            SentTo = nameof(IdentityProviderOptions.Authority)
+        },
         new(
             Name: nameof(IdentityProviderOptions.RequiredGroup),
             Label: "Required group",

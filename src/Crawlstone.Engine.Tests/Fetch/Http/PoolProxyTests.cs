@@ -106,6 +106,21 @@ public class PoolProxyTests : NetworkTestBase
     }
 
     [Fact]
+    public async Task Given_A_Private_Proxy_It_Gets_No_Name_Crawlstone_Does_Not_Know()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var visit = VisitTo(new Uri("http://intranet.example/"), Egress.Through(EgressProxies.At(proxy.Address)));
+        var fetch = () => FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct) as Task;
+
+        // Act
+        await fetch.Assert.FailsWithAsync(ErrorCode.DnsFailed);
+
+        // Assert
+        proxy.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_No_Proxy_Of_The_Pool_No_Traffic_Is_Counted()
     {
         // Arrange

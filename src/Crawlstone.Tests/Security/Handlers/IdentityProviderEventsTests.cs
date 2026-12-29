@@ -54,6 +54,27 @@ public class IdentityProviderEventsTests(ProductionFixture fixture) : TestBase(f
     }
 
     [Fact]
+    public async Task Given_A_Person_Of_The_Provider_Signing_Out_Ends_Their_Session_In_Every_Browser()
+    {
+        // Arrange
+        var person = PersonOf(AggregateId.ToString(), "https://identity.example/crawlstone");
+        var before = await Accounts.FindOrCreateAsync(person.AccountId, "Anna", Ct);
+        var http = NewHttp();
+        await http.SignInAsync(SignInSchemes.Session, person, new AuthenticationProperties { Stamp = before.Stamp });
+        var browser = NewBrowser(http.Response);
+        var other = browser.Copy();
+
+        // Act
+        await browser.SignOutAsync();
+        var home = await other.GetAsync(NavEntries.Home);
+        var after = await Accounts.FindAsync(person.AccountId, Ct);
+
+        // Assert
+        home.Location.Should().Be(AnonymousRoutes.SignIn);
+        after!.Stamp.Should().NotBe(before.Stamp);
+    }
+
+    [Fact]
     public void Given_The_Same_Subject_At_Two_Providers_They_Are_Two_Accounts()
     {
         // Act

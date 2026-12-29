@@ -91,17 +91,20 @@ echo "ENCRYPTION_CERTIFICATE=$(base64 -w0 crawlstone.p12)"
 
 3. Under **Volumes**, select **Add volume**. The file name is `seccomp.json`, and the content is that of
    [seccomp.json](https://raw.githubusercontent.com/crawlstone/crawlstone/v1.0.0-beta.1/deploy/chrome/seccomp.json).
-4. In the tab **Environment**, enter these lines with your domain, the names and the password from the steps before, and
-   the two lines of the certificate:
+4. In the tab **Environment**, enter these lines with your domain, the server's public address, the names and
+   the password from the steps before, and the two lines of the certificate:
 
    ```bash
    SERVER_PUBLIC_URL=https://crawlstone.example.com
+   FETCH_REFUSED_ADDRESSES_0=<public address of the server>
    DATABASE_CONNECTION_STRING=Host=<host of Postgres>;Database=crawlstone;Username=crawlstone;Password=<password>
    SEARXNG_BASE_URL=http://<service name of SearXNG>:8080
    SERVER_TRUSTED_NETWORKS_0=<network of Traefik>
    ENCRYPTION_CERTIFICATE=<printed above>
    ENCRYPTION_CERTIFICATE_PASSWORD=<printed above>
    ```
+
+   If the server has an IPv6 address too, add it as `FETCH_REFUSED_ADDRESSES_1`.
 
    The network of Traefik is the one all services share, often `10.0.1.0/24`. This prints it on the server:
 

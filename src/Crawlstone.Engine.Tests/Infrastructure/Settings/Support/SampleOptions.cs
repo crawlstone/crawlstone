@@ -19,7 +19,10 @@ public sealed class SampleOptions
         [
             new(nameof(Delay), "Delay", "How long the sample waits."),
             new(nameof(Url), "Address", "Where the sample answers."),
-            new(nameof(ApiKey), "API key", "The key of the sample.", IsSecret: true),
+            new(nameof(ApiKey), "API key", "The key of the sample.", IsSecret: true)
+            {
+                SentTo = nameof(Url)
+            },
             new(nameof(Enabled), "Enabled", "Switches the sample."),
             new(nameof(Count), "Count", "How many samples are taken.")
             {

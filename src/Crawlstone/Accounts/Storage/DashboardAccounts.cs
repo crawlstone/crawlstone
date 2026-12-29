@@ -132,6 +132,16 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         ChangeAdminAsync(cancellationToken, admin => Try(admin, code));
 
     /// <summary>
+    /// Ends all sessions of an account; the fake admin has none.
+    /// </summary>
+    public async Task EndSessionsAsync(string id, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(id, cancellationToken) is null) return;
+
+        await ChangeAsync(id, cancellationToken, account => (account with { Stamp = NewStamp() }, true));
+    }
+
+    /// <summary>
     /// Gives the local admin a new password, turns their second factor off and ends their sessions.
     /// Makes the admin where there is none.
     /// </summary>
@@ -270,8 +280,13 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         return new PasswordHasher<DashboardAccount>(MsOptions.Create(options));
     }
 
-    private async Task<TResult> ChangeAdminAsync<TResult>(
+    private Task<TResult> ChangeAdminAsync<TResult>(
         CancellationToken cancellationToken,
+        Func<DashboardAccount, (DashboardAccount Account, TResult Result)> change) =>
+        ChangeAsync(DashboardAccount.AdminId, cancellationToken, change);
+
+    private async Task<TResult> ChangeAsync<TResult>(
+        string id, CancellationToken cancellationToken,
         Func<DashboardAccount, (DashboardAccount Account, TResult Result)> change)
     {
         await _changing.WaitAsync(cancellationToken);
@@ -280,8 +295,8 @@ public sealed class DashboardAccounts(IDocumentStore store, IDataProtectionProvi
         {
             // One session for both, so that a reset by the command in between fails this instead of being undone
             await using var session = store.LightweightSession();
-            var admin = await LoadAsync(session, DashboardAccount.AdminId, cancellationToken);
-            var (changed, result) = change(admin);
+            var account = await LoadAsync(session, id, cancellationToken);
+            var (changed, result) = change(account);
 
             session.Store(changed);
             await session.SaveChangesAsync(cancellationToken);

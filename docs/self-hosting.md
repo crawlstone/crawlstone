@@ -30,7 +30,8 @@ curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-bet
 
 It creates the passwords, starts the containers together with Caddy, which gets the https certificate, and prints the
 admin's login. The ports 80 and 443 have to be free. If you already have a reverse proxy, put `--no-proxy` before the
-domain and [connect yours](install/reverse-proxy.md).
+domain and [connect yours](install/reverse-proxy.md). The installer asks `api.ipify.org` and `api6.ipify.org` for the
+server's public addresses, which Crawlstone then doesn't fetch.
 
 > [!WARNING]
 > Keep a copy of `crawlstone/.env` somewhere safe, apart from your database backups. The certificate in it encrypts

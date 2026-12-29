@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 namespace Crawlstone.Security.Handlers;
 
 /// <summary>
-/// Ends a session whose account changed its password or second factor, and answers 401 and 403.
+/// Ends a session whose account signed out or changed its password or second factor, and answers 401 and 403.
 /// A browser gets the sign-in or a page that names the missing group instead.
 /// </summary>
 public sealed class SessionCookieEvents(
@@ -35,6 +35,14 @@ public sealed class SessionCookieEvents(
             logger.LogWarning(exception, "A session couldn't be checked, so it doesn't count for this request");
             return false;
         }
+    }
+
+    // Or a copy of the cookie would stay valid; not with the request's token, since the browser may be gone already
+    public override async Task SigningOut(CookieSigningOutContext context)
+    {
+        var person = context.HttpContext.User;
+        if (person.Identity?.IsAuthenticated is true)
+            await accounts.EndSessionsAsync(person.AccountId, CancellationToken.None);
     }
 
     public override Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)

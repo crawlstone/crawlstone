@@ -20,7 +20,10 @@ public static class LlmSection
                 Name: nameof(LlmOptions.ApiKey),
                 Label: "API key",
                 Help: "The key of the model provider. Not every provider needs one.",
-                IsSecret: true),
+                IsSecret: true)
+            {
+                SentTo = nameof(LlmOptions.BaseUrl)
+            },
             new(
                 Name: nameof(LlmOptions.Model),
                 Label: "Model",

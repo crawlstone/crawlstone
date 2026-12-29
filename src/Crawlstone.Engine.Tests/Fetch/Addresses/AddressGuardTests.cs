@@ -21,13 +21,15 @@ public class AddressGuardTests : UnitTestBase
     // On the internet, and the one of the server Crawlstone runs on
     private static readonly IPAddress Own = IPAddress.Parse("93.184.215.99");
 
+    private static readonly IPAddress OwnV6 = IPAddress.Parse("2606:4700:4700::99");
+
     private static readonly IPAddress Private = IPAddress.Parse("10.0.0.7");
 
     private readonly SiteResolver _resolver = new();
 
     private readonly FixedOptions<FetchingOptions> _options = new(new FetchingOptions());
 
-    private AddressGuard Guard => new(_resolver, new FixedMachine(Own), _options);
+    private AddressGuard Guard => new(_resolver, new FixedMachine(Own, OwnV6), _options);
 
     public static TheoryData<string> RefusedLiterals => RefusedHosts.All;
 
@@ -98,6 +100,16 @@ public class AddressGuardTests : UnitTestBase
 
         // Act & Assert
         await check.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task Given_An_Unknown_Name_That_Must_Be_Known_No_Proxy_May_Look_It_Up()
+    {
+        // Arrange
+        var check = () => Guard.EnsureProxiedAsync(Host, 443, Ct, mustBeKnown: true);
+
+        // Act & Assert
+        await check.Assert.FailsWithAsync(ErrorCode.DnsFailed);
     }
 
     [Theory]
@@ -196,6 +208,8 @@ public class AddressGuardTests : UnitTestBase
     [Theory]
     [InlineData("93.184.215.99")]
     [InlineData("[64:ff9b::93.184.215.99]")]
+    [InlineData("[2606:4700:4700::99]")]
+    [InlineData("[2606:4700:4700::99%1]")]
     public async Task Given_The_Servers_Own_Public_Address_It_Is_Refused(string host)
     {
         // Arrange
