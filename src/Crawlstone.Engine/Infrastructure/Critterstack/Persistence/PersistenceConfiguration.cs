@@ -75,6 +75,9 @@ public static class PersistenceConfiguration
     {
         options.AutoCreateSchemaObjects = AutoCreate.CreateOrUpdate;
 
+        // Marten would save again without the session's advisory lock and blobs, which went with the rollback
+        options.ConfigureWritePolly(_ => { });
+
         // Who changed what and why, on every event, for the audit log
         options.Events.MetadataConfig.CorrelationIdEnabled = true;
         options.Events.MetadataConfig.CausationIdEnabled = true;
