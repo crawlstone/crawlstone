@@ -1,3 +1,5 @@
+using System.Net;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -192,6 +194,23 @@ public class PoolProxyTests : NetworkTestBase
 
         // Assert
         fault.Should().Be(ProxyFault.Unreachable);
+    }
+
+    // Such an address has colons of its own, so without brackets a proxy can't find the port
+    [Fact]
+    public async Task Given_A_Site_At_An_IPv6_Address_The_Tunnel_Is_Asked_For_In_Brackets()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var egress = Egress.Through(EgressProxies.At(proxy.Address));
+        var network = NetworkBehind(systemProxy: null, new NetworkClock(TimeProvider.System));
+        var site = new DnsEndPoint("2606:4700::1111", Site.Port);
+
+        // Act
+        await network.FindFailureAsync(site, egress, Ct);
+
+        // Assert
+        proxy.Requests.Should().Equal($"CONNECT [2606:4700::1111]:{Site.Port} HTTP/1.1");
     }
 
     [Fact]
