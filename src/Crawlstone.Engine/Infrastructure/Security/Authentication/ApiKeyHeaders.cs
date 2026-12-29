@@ -4,6 +4,7 @@ namespace Crawlstone.Engine.Infrastructure.Security.Authentication;
 
 /// <summary>
 /// Where a request carries its key: <c>Authorization: Bearer</c>, or <c>X-Api-Key</c> outside <c>/v2</c>.
+/// A WebSocket of an endpoint with <see cref="SocketKeyAttribute"/> may have it as its subprotocol.
 /// </summary>
 public static class ApiKeyHeaders
 {
@@ -19,6 +20,8 @@ public static class ApiKeyHeaders
         var bearer = SingleOf(request.Headers.Authorization);
         if (bearer is not null && bearer.StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
             return bearer[BearerPrefix.Length..];
+
+        if (SocketKeyAttribute.IsAskedBy(request)) return SingleOf(request.Headers.SecWebSocketProtocol);
 
         return request.Path.StartsWithSegments(ApiRoutes.Compat)
             ? null

@@ -1,3 +1,5 @@
+using System.Net.WebSockets;
+using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Fetch.Actions;
@@ -10,8 +12,10 @@ using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.Results;
 using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Shutdown.Support;
 using Crawlstone.Engine.Tests.Testing.Site;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -167,6 +171,31 @@ public sealed class ShutdownTests(PostgresServer server) : UnitTestBase, IAsyncL
         // Assert
         _fixture.Watcher.JobsUnderWay.Should().Be(0);
         state.Should().Be(JobPageState.Completed);
+    }
+
+    // Its page is still held then, so the socket doesn't wait for the job
+    [Fact]
+    public async Task Given_A_Watcher_Of_A_Job_Its_Socket_Closes_Cleanly_As_The_Host_Begins_To_Stop()
+    {
+        // Arrange
+        var job = await PostAsync("/v2/batch/scrape", new { urls = new[] { HeldSite().Url("/") } });
+        var id = JsonNode.Parse(await job.ReadAsTextAsync())!["id"]!.GetValue<Guid>();
+        await _arrived.Task.WaitAsync(Ct);
+        var client = Host.GetTestServer().CreateWebSocketClient();
+        client.SubProtocols.Add(_key);
+        using var watcher = new JobWatcher(
+            await client.ConnectAsync(new Uri($"ws://localhost/v2/batch/scrape/{id}"), Ct));
+        await watcher.NextAsync(Ct);
+
+        // Act
+        var stop = Host.StopAsync(Ct);
+        var messages = await watcher.RestAsync(Ct);
+        _gate.SetResult();
+        await stop;
+
+        // Assert
+        messages.Should().BeEmpty();
+        watcher.Closed.Should().Be(WebSocketCloseStatus.NormalClosure);
     }
 
     [Fact]
