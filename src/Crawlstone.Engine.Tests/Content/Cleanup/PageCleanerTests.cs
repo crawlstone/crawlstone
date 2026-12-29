@@ -107,6 +107,38 @@ public class PageCleanerTests : UnitTestBase
         cleaned.Should().Be(html);
     }
 
+    [Theory]
+    [InlineData("{ isOpen: location.search === '?404' }", "isOpen")]
+    [InlineData("{get isEnabled() {return !!this.mediaId;}}", " isEnabled && isReady")]
+    [InlineData("{ wasOpen: true, open: false }", "open")]
+    public void Given_A_Box_Of_Alpine_That_Opens_Itself_It_Is_Removed(string state, string shown)
+    {
+        // Act
+        var cleaned = Cleaned(
+            $"<p>a long visible text</p><div x-data=\"{state}\" x-show=\"{shown}\" x-cloak>Page not found</div>");
+
+        // Assert
+        cleaned.Should().Be("<p>a long visible text</p>");
+    }
+
+    [Theory]
+    [InlineData("<div x-data=\"{ open: false }\"><b>Does it freeze?</b><p x-show=\"open\" x-cloak>No.</p></div>")]
+    [InlineData("<div x-data=\"{ open: true }\" x-show=\"open\" x-cloak>Closed on Monday</div>")]
+    [InlineData("<div x-data=\"{ 'open': true }\" x-show=\"open\" x-cloak>Closed on Monday</div>")]
+    [InlineData("<div x-data=\"{ busy: false }\" x-show=\"!busy\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ busy: false }\" x-show=\"tab === 1\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ open: false }\" x-show=\"open\">Prices</div>")]
+    [InlineData("<div x-data=\"prices()\" x-cloak>Prices</div>")]
+    public void Given_A_Part_Of_Alpine_That_May_Be_Content_It_Stays(string part)
+    {
+        // Act
+        var cleaned = Cleaned("<p>a long visible text, longer than what may be hidden</p>" + part);
+
+        // Assert
+        cleaned.Should().EndWith("</div>");
+        cleaned.Should().ContainAny("No.", "Monday", "Prices");
+    }
+
     [Fact]
     public void Given_A_Hidden_Tab_Panel_It_Stays()
     {
@@ -173,6 +205,11 @@ public class PageCleanerTests : UnitTestBase
         "<picture><source srcset=\"/a.png\"><img src=\"/a.png\"></picture>")]
     [InlineData("<picture><source data-srcset=\"/a.webp\" srcset=\"\"><img src=\"/placeholder.svg\" data-src=\"\"></picture>",
         "<picture><source data-srcset=\"/a.webp\" srcset=\"\"><img src=\"/a.webp\" data-src=\"\"></picture>")]
+    [InlineData("<div><img src=\"/grey-placeholder.png\"><img srcset=\"/real.png 240w\"></div>",
+        "<div><img srcset=\"/real.png 240w\" src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/real.png\"><img src=\"/grey-placeholder.png\"></div>", "<div><img src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/placeholder-text-in-forms.png\"></div>",
+        "<div><img src=\"/placeholder-text-in-forms.png\"></div>")]
     [InlineData("<img alt=\"Pump\">", "Pump")]
     [InlineData("<img src=\"/t.gif\" width=\"1\">", "")]
     [InlineData("<img src=\"data:image/png;base64,AA\" alt=\"Logo\">", "Logo")]

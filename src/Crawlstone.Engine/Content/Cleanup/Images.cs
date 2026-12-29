@@ -25,7 +25,7 @@ public static class Images
 
             var shown = image.GetAttribute("src");
 
-            if (IsPixel(image))
+            if (IsPixel(image) || IsStandIn(image))
                 image.Remove();
             else if (string.IsNullOrEmpty(shown) || (removeBase64 && IsData(shown)))
                 ReplaceWithAlt(image);
@@ -51,7 +51,11 @@ public static class Images
     private static bool IsPlaceholder(string? source) =>
         string.IsNullOrEmpty(source)
         || IsData(source)
-        || Placeholders.Any(name => source.Contains(name, StringComparison.OrdinalIgnoreCase));
+        || IsNamedPlaceholder(source);
+
+    private static bool IsNamedPlaceholder(string? source) =>
+        source is not null
+        && Placeholders.Any(name => source.Contains(name, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsData(string? source) =>
         source?.StartsWith("data:", StringComparison.OrdinalIgnoreCase) is true;
@@ -71,6 +75,15 @@ public static class Images
         set is not null && SourceSet.Largest(set) is { } largest && !IsData(largest)
             ? largest
             : null;
+
+    // Some sites put the placeholder of an image beside it, as an element of its own
+    private static bool IsStandIn(IElement image) =>
+        IsNamedPlaceholder(image.GetAttribute("src"))
+        && (IsPicture(image.NextElementSibling) || IsPicture(image.PreviousElementSibling));
+
+    private static bool IsPicture(IElement? element) =>
+        element is { LocalName: "img" }
+        && (!IsPlaceholder(element.GetAttribute("src")) || OwnSourceOf(element) is not null);
 
     private static bool IsPixel(IElement image) => IsTiny(image, "width") || IsTiny(image, "height");
 
