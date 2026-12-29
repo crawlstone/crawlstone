@@ -45,10 +45,11 @@ public class LinkRankingTests : UnitTestBase
     [InlineData("")]
     [InlineData(" ?! ")]
     [InlineData("nowhere")]
+    [InlineData("\ufffe")]
     public void Given_A_Search_Nothing_Fits_The_Order_Stays(string search)
     {
         // Arrange
-        IReadOnlyList<MapLink> links = [Link("/b"), Link("/a"), Link("/c", title: "Half \ud800 a character")];
+        IReadOnlyList<MapLink> links = [Link("/b"), Link("/a"), Link("/c", title: "Half \ud800 a character, \ufffe none")];
 
         // Act
         var ranked = LinkRanking.Rank(links, search, Ct);
