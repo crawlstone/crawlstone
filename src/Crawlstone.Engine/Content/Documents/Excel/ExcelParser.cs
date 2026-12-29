@@ -10,7 +10,7 @@ namespace Crawlstone.Engine.Content.Documents.Excel;
 /// </summary>
 public static class ExcelParser
 {
-    // Cells of all tables, the empty ones between others included; the page they become may hold 600,000 elements
+    // Cells of all tables, the empty ones between others included; a page may hold 600,000 nodes
     public const int MaxCells = 150_000;
 
     public static ParsedDocument Parse(Stream body)
@@ -90,22 +90,24 @@ public static class ExcelParser
             : null;
     }
 
+    // Without line breaks: each is a node, and there would be more of them than of anything else
     private static void Write(ExcelTable table, DocumentHtml html)
     {
         if (table.Rows.Count == 0) return;
 
-        html.Raw("<table>\n");
+        html.Raw("<table>");
 
         foreach (var (index, row) in table.Rows.Index())
         {
+            var tag = index == 0 ? "th" : "td";
             html.Raw("<tr>");
 
             foreach (var column in table.Columns)
             {
-                html.Element(index == 0 ? "th" : "td", row.GetValueOrDefault(column, ""));
+                html.Raw($"<{tag}>").Text(row.GetValueOrDefault(column, "")).Raw($"</{tag}>");
             }
 
-            html.Raw("</tr>\n");
+            html.Raw("</tr>");
         }
 
         html.Raw("</table>\n");

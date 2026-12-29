@@ -39,8 +39,11 @@ curl https://crawlstone.example.com/v2/parse \
   file fails with 422 and `UNSUPPORTED_FILE_TYPE`. Text in images and scans is not read.
 - A CSV file comes back as it is, not as a table.
 - Nothing a file links to is fetched, and relative links stay as they are written.
-- Options of a browser (`actions`, `waitFor`, `location`, `mobile`, `screenshot`) are refused with 400.
+- It takes the formats of a scrape. Options of a browser (`actions`, `waitFor`, `location`, `mobile`, `screenshot`)
+  are refused with 400.
 - A file can have [50 MB](configuration.md#fetching-pages), and an HTML or text file 20 MB.
+- The files of one key that are on their way or wait can have 1 GB together, and those of all keys 2 GB. Past that the
+  answer is 429.
 - The request log keeps the file's name. With `zeroDataRetention` it keeps neither the name nor the options.
 
 ## What behaves differently

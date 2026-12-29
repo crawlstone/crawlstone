@@ -16,7 +16,7 @@ internal sealed class CompatParser(IScraper scraper, CompatUploadReader uploads,
     public async Task<CompatScrapeResponse> ParseAsync(
         HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
-        var form = await uploads.ReadAsync(request, cancellationToken);
+        var form = await uploads.ReadAsync(request, caller, cancellationToken);
 
         return await log.RecordAsync(RequestKind.Parse, caller, async entry =>
         {

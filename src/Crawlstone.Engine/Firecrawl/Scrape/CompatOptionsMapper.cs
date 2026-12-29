@@ -58,7 +58,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
     }
 
     // A page of which a model writes everything has nothing left to return without it
-    private static IReadOnlyList<FormatRequest> FormatsOf(CompatScrapeOptions sent, IReadOnlyList<NamedOption> named)
+    public static IReadOnlyList<FormatRequest> FormatsOf(CompatScrapeOptions sent, IReadOnlyList<NamedOption> named)
     {
         var formats = CompatFormats.Of(named);
         var isPartialEnough = sent.TimeoutBehavior switch

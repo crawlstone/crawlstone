@@ -1,7 +1,10 @@
+using System.Text;
 using System.Text.Json;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Firecrawl.Endpoints;
+using Crawlstone.Engine.Firecrawl.Parse;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.Content.Documents.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
@@ -167,6 +170,8 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
     [InlineData("""{ "formats": ["markdown", "screenshot"] }""", "formats[1]")]
     [InlineData("""{ "formats": [{ "type": "changeTracking" }] }""", "formats[0]")]
     [InlineData("""{ "timeout": 300001 }""", "timeout")]
+    [InlineData("""{ "timeoutBehavior": "x" }""", "timeoutBehavior")]
+    [InlineData("""{ "formats": ["screenshot@fullPage"] }""", "formats[0]")]
     [InlineData("""{ "includeTags": ["a["] }""", "includeTags")]
     public async Task Given_An_Option_No_File_Can_Have_It_Is_Refused_And_Recorded(string options, string field)
     {
@@ -211,6 +216,69 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
 
         // Assert
         result.Assert.CompatError("INVALID_REQUEST");
+    }
+
+    [Fact]
+    public async Task Given_The_Formats_Of_A_Scrape_They_Are_There()
+    {
+        // Arrange
+        const string page = "<p class='a' id='b'>Call +43 1 2345678 or a@b.example, <a href='/x'>more</a></p>";
+        const string options =
+            """
+            {
+              "formats": [
+                "rawBase64", "emails", "phoneNumbers", { "type": "links", "includeText": true },
+                { "type": "attributes", "selectors": [{ "selector": "p", "attribute": "id" }] }
+              ]
+            }
+            """;
+
+        // Act
+        var data = DataOf(await ParseAsync(page, "a.html", "text/html", options, 200));
+
+        // Assert
+        data["rawBase64"]!.GetValue<string>().Should().Be(Convert.ToBase64String(Encoding.UTF8.GetBytes(page)));
+        data["emails"].Deserialize<string[]>().Should().Equal("a@b.example");
+        data["phoneNumbers"]!.AsArray().Should().ContainSingle();
+        data["attributes"]![0]!["values"].Deserialize<string[]>().Should().Equal("b");
+        data["linksWithText"]![0]!["text"]!.GetValue<string>().Should().Be("more");
+    }
+
+    [Fact]
+    public async Task Given_A_Pdf_Its_Pages_Can_Come_One_By_One()
+    {
+        // Arrange
+        var file = new PdfSources()
+            .Line("First part", 100)
+            .Page()
+            .Line("Second part", 100)
+            .Build();
+        const string options = """{ "parsers": [{ "type": "pdf", "pages": true, "pageMarkers": true }] }""";
+
+        // Act
+        var data = DataOf(await ParseAsync(file, "a.pdf", "application/pdf", options, 200));
+
+        // Assert
+        data["pages"]!.AsArray().Should().HaveCount(2);
+        data["markdown"]!.GetValue<string>().Should().Contain("<!-- page 2 -->");
+    }
+
+    [Fact]
+    public async Task Given_No_Room_For_Another_File_The_Caller_Is_To_Come_Back()
+    {
+        // Arrange
+        var room = Host.Services.GetRequiredService<UploadRoom>();
+        var person = new Caller(CallerKind.User, null, "Anna Gruber");
+        var key = new Caller(CallerKind.ApiKey, Guid.CreateVersion7(Fixture.Clock.GetUtcNow()), "Other");
+        using var first = room.Take(person, UploadRoom.MaxBytesOfKey);
+        using var second = room.Take(key, UploadRoom.MaxBytesOfKey);
+
+        // Act
+        var result = await ParseAsync(Scraping.Page, "page.html", "text/html", options: null, 429);
+
+        // Assert
+        result.Assert.CompatError("RATE_LIMITED");
+        result.Context.Response.Headers.RetryAfter.ToString().Should().Be("5");
     }
 
     [Theory]

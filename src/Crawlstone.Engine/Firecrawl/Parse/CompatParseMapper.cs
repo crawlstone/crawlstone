@@ -11,7 +11,7 @@ namespace Crawlstone.Engine.Firecrawl.Parse;
 // What Firecrawl's options mean for a file. Those of a fetch, such as headers or an age, have nothing to act on
 internal static class CompatParseMapper
 {
-    private static readonly string[] Screenshots = ["screenshot", "screenshot@fullPage"];
+    private static readonly string[] Known = [.. FormatRequestConverter.Names.Where(name => name != "screenshot")];
 
     public static MappedOptions Map(CompatScrapeOptions sent)
     {
@@ -28,7 +28,7 @@ internal static class CompatParseMapper
 
         var options = new ScrapeOptions
         {
-            Formats = CompatFormats.Of(formats),
+            Formats = CompatOptionsMapper.FormatsOf(sent, formats),
             Content = CompatOptionsMapper.ContentOf(sent),
             Request = request,
             Documents = CompatParsers.Of(sent.Parsers is null ? null : parsers)
@@ -61,11 +61,11 @@ internal static class CompatParseMapper
         CompatRefusals.Of(field, $"A file is not opened in a browser, so `{field}` is not supported.");
 
     private static bool IsUnsupported(NamedOption format) =>
-        Screenshots.Contains(format.Name) || !FormatRequestConverter.Names.Contains(format.Name);
+        format.Name is not CompatQueryFormat.Name && !Known.Contains(format.Name);
 
     private static CrawlstoneException Unsupported(NamedOption format)
     {
-        var known = string.Join(", ", FormatRequestConverter.Names.Except(Screenshots));
+        var known = string.Join(", ", Known);
         var name = CompatRefusals.Quote(format.Name);
 
         return CompatRefusals.Of(
