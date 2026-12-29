@@ -23,6 +23,7 @@ public static class PersistenceConfiguration
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<Ids>();
+        services.AddSingleton<DatabaseOutage>();
         services.AddSingleton<IConfigureMarten, RedactedMartenLogging>();
         services.AddSingleton<IConfigureMarten, EventClock>();
         services.AddSingleton(provider => CreateDataSource(connectionString, provider));
