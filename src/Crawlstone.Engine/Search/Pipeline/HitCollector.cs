@@ -71,24 +71,10 @@ internal sealed class HitCollector(SearchRequest request, SearchSource source)
             && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
             && url.HasReadableHost
             && url.UserInfo.Length == 0
-            && url.AbsoluteUri.Length <= MaxUrlLength
-            && HasHost(url);
+            && url.AbsoluteUri.Length <= MaxUrlLength;
 
         return isAddress
             ? url
             : null;
-    }
-
-    // Uri takes hosts that no domain can have, and fails only once this one is read
-    private static bool HasHost(Uri url)
-    {
-        try
-        {
-            return url.IdnHost.Length > 0;
-        }
-        catch (UriFormatException)
-        {
-            return false;
-        }
     }
 }

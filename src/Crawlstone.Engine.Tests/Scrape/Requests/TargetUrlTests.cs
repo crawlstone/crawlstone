@@ -44,6 +44,7 @@ public class TargetUrlTests : UnitTestBase
     [InlineData("file:///etc/passwd")]
     [InlineData("javascript:alert(1)")]
     [InlineData("user:password@example.org")]
+    [InlineData("https://example.org\u200d/")]
     public void Given_No_Web_Address_It_Is_None_Afterwards_Either(string written)
     {
         // Act
