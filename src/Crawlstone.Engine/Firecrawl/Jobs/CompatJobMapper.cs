@@ -35,8 +35,8 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
         {
             Limit = sent.Limit ?? DefaultLimit,
             MaxDepth = sent.MaxDiscoveryDepth,
-            IncludePaths = sent.IncludePaths ?? defaults.IncludePaths,
-            ExcludePaths = sent.ExcludePaths ?? defaults.ExcludePaths,
+            IncludePaths = CompatPatterns.Of("includePaths", sent.IncludePaths ?? []),
+            ExcludePaths = CompatPatterns.Of("excludePaths", sent.ExcludePaths ?? []),
             MatchFullUrl = sent.RegexOnFullURL ?? defaults.MatchFullUrl,
             Sitemap = sent.Sitemap ?? defaults.Sitemap,
             EntireDomain = sent.CrawlEntireDomain ?? defaults.EntireDomain,
