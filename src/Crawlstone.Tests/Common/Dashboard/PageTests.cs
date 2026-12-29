@@ -20,6 +20,22 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
         page.Should().NotContain("<h1");
     }
 
+    [Theory]
+    [InlineData("localhost", 200)]
+    [InlineData("127.0.0.1:5080", 200)]
+    [InlineData("[::1]:5080", 200)]
+    [InlineData("app.example", 400)]
+    public async Task Given_The_Development_Sign_In_Only_A_Local_Host_Name_Is_Answered(string host, int statusCode)
+    {
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(NavEntries.Home);
+            scenario.WithRequestHeader("Host", host);
+            scenario.StatusCodeShouldBe(statusCode);
+        });
+    }
+
     [Fact]
     public async Task Given_An_Unknown_Address_The_Shell_Answers_With_A_404()
     {
