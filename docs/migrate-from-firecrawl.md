@@ -18,12 +18,13 @@ Crawlstone answers Firecrawl's API under `/v2`. Most apps only need another addr
 | Firecrawl's Python SDK | `Firecrawl(api_key=key, api_url="https://crawlstone.example.com")` |
 | No SDK | `https://crawlstone.example.com/v2/…` in place of `https://api.firecrawl.dev/v2/…` |
 
-An app that calls `api.firecrawl.dev/v1` can't switch this way. To go back, restore the two settings.
+The Base URL of n8n's Firecrawl node ends in `/v2`. An app that calls `api.firecrawl.dev/v1` can't switch this way.
+To go back, restore the two settings.
 
 The .NET SDK worked with all 30 releases from 1.0.0 to 1.17.0 in a run by hand, and the test suite covers the latest.
-The JavaScript SDK was tried with 4.61.0 and the Python SDK with 4.63.0: a scrape, a crawl and a map. The Python SDK
-doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK reads it, unless the code passes an
-`apiUrl`.
+Every method of the JavaScript SDK 4.61.0 and the Python SDK 4.63.0 was tried, and so were searches, scrapes, maps and
+crawls of `firecrawl-mcp` 3.47.0 and `firecrawl-cli` 1.32.0. The Python SDK doesn't read `FIRECRAWL_API_URL`, so pass
+`api_url` in the code. The .NET SDK reads it, unless the code passes an `apiUrl`.
 
 ## Send a file
 
