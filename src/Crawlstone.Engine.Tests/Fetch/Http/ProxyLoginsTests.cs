@@ -29,6 +29,23 @@ public class ProxyLoginsTests : NetworkTestBase
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_407_What_Is_Asked_To_Judge_It_Counts_As_Traffic(bool isOfSite)
+    {
+        // Arrange
+        await using var proxy = isOfSite ? new TestProxy() : NewProxy();
+        var host = isOfSite ? Site.NewHost().Answer("/", SiteLogins.Asking()) : NewHost();
+        var visit = VisitTo(host.Url("/"), Egress.Through(EgressProxies.At(proxy.Address, User, Pages.Secret)));
+
+        // Act
+        await Follower.FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        visit.Traffic.Bytes.Should().Be(proxy.Bytes);
+    }
+
+    [Theory]
     [MemberData(nameof(OpenQuestions))]
     public async Task Given_A_Question_Left_Open_The_407_Is_No_Page_But_A_Suspicion(int way)
     {

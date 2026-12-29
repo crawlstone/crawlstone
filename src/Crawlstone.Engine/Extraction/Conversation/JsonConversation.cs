@@ -129,9 +129,6 @@ internal sealed class JsonConversation(ModelTalk talk, PageText page, JsonQuery 
 
     private JsonAnswer Read(ChatResponse response, CancellationToken cancellationToken)
     {
-        // Half an answer stays half when it is asked for again
-        if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
-
         var validator = query.Schema is { } schema ? new SchemaValidator(schema) : null;
 
         return JsonAnswer.Read(AnswerText.Of(response), validator, cancellationToken);

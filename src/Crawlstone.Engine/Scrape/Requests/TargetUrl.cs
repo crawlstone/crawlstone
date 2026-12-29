@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Scrape.Requests;
 
@@ -24,7 +25,9 @@ public static partial class TargetUrl
     }
 
     public static bool IsWeb(Uri url) =>
-        url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
+        url.IsAbsoluteUri
+        && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
+        && url.HasReadableHost;
 
     private static bool IsRoute(string fragment) =>
         fragment.StartsWith("#!", StringComparison.Ordinal) || fragment.StartsWith("#/", StringComparison.Ordinal);

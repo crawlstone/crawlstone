@@ -30,6 +30,7 @@ public class LoggedTextTests : UnitTestBase
     [InlineData("https://example.org/a?password=geheim")]
     [InlineData("https://example.org/a?accessToken=geheim")]
     [InlineData("javascript:geheim")]
+    [InlineData("https://\u0378.example/geheim")]
     public void Given_A_Secret_In_A_Url_It_Is_Left_Out(string url)
     {
         // Act

@@ -8,6 +8,9 @@ namespace Crawlstone.Engine.Infrastructure.Critterstack.Nodes;
 
 public static class MessagingConfiguration
 {
+    // Longer than an outage lasts, as a node can't say meanwhile which messages it still has
+    private static readonly TimeSpan LongestUntaken = TimeSpan.FromMinutes(30);
+
     /// <summary>
     /// Adds Wolverine on Marten's database: transactions, durable local queues and the outbox.
     /// </summary>
@@ -41,6 +44,8 @@ public static class MessagingConfiguration
         // Wolverine takes the assembly's name by default, and its meter is named after this
         options.ServiceName = "Crawlstone";
         options.Durability.DrainTimeout = drainTimeout;
+        // A commit whose answer got lost leaves messages this node owns and doesn't know, else until its next start
+        options.Durability.InboxStaleTime = LongestUntaken;
         options.AutoBuildMessageStorageOnStartup = AutoCreate.CreateOrUpdate;
 
         options.Policies.AutoApplyTransactions();

@@ -45,6 +45,7 @@ public class PageExtractorTests : UnitTestBase
     [InlineData("```json\n{0}\n```")]
     [InlineData("```\n{0}```")]
     [InlineData("<think>A price?</think>\n{0}")]
+    [InlineData("A price?\n</think>\n\n{0}")]
     public async Task Given_A_Wrapped_Answer_Its_Json_Is_Read(string wrapping)
     {
         // Arrange
@@ -444,6 +445,35 @@ public class PageExtractorTests : UnitTestBase
         // Assert
         highlights.Text.Should().Be(expected);
         _bench.Model.Calls[0].Instructions.Should().Contain(Extraction.Prompt);
+    }
+
+    [Fact]
+    public async Task Given_A_Summary_The_Filter_Broke_Off_It_Is_Unprocessable()
+    {
+        // Arrange
+        _bench.Model.Says(Extraction.Summary[..10], ChatFinishReason.ContentFilter);
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+    }
+
+    [Theory]
+    [InlineData("Is {0} short enough? Yes.\n</think>\n\n{0}", "{0}")]
+    [InlineData("The page explains <think> and </think>.", "The page explains <think> and </think>.")]
+    [InlineData("Models write </think> before they answer.", "Models write </think> before they answer.")]
+    public async Task Given_Thoughts_Whose_Start_Is_Missing_Only_The_Summary_Is_Taken(string answer, string expected)
+    {
+        // Arrange
+        _bench.Model.Says(answer.Replace("{0}", Extraction.Summary));
+
+        // Act
+        var summary = await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        summary.Text.Should().Be(expected.Replace("{0}", Extraction.Summary));
     }
 
     [Theory]

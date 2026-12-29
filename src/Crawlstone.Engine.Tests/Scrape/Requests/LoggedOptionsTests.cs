@@ -148,6 +148,25 @@ public class LoggedOptionsTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Number_Json_Has_No_Word_For_The_Options_Are_Still_Told()
+    {
+        // Arrange
+        var request = ScrapeRequests.Plain with
+        {
+            Browser = new BrowserOptions
+            {
+                Actions = [new PdfAction { Scale = double.PositiveInfinity }]
+            }
+        };
+
+        // Act
+        var options = JsonNode.Parse(LoggedOptions.Of(request))!;
+
+        // Assert
+        options["browser"]!["actions"]![0]!["scale"]!.GetValue<string>().Should().Be("Infinity");
+    }
+
+    [Fact]
     public void Holds_The_Options_Without_The_Url()
     {
         // Act

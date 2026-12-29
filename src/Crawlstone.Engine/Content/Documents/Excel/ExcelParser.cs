@@ -15,8 +15,9 @@ public static class ExcelParser
 
     public static ParsedDocument Parse(Stream body)
     {
-        using var package = OfficePackage.Open(body);
-        using var document = SpreadsheetDocument.Open(package, OfficePackage.Settings);
+        OfficePackage.Check(body);
+
+        using var document = SpreadsheetDocument.Open(body, isEditable: false, OfficePackage.Settings);
         if (document.WorkbookPart is not { Workbook: { } workbook } main) throw OfficePackage.WithoutText();
 
         var html = new DocumentHtml();

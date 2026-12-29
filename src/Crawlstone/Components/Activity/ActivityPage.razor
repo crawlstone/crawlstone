@@ -202,26 +202,25 @@ else
         await LoadAsync();
     }
 
-    private Task LoadAsync() => TryAsync(ReadAllAsync, _left.Token);
-
-    // Each topic reads only what it changes, so a busy job doesn't count the requests of a day twice a second
-    private async Task RefreshAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
-    {
-        await TryAsync(read, cancellationToken);
-        StateHasChanged();
-    }
-
-    private async Task TryAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
+    private async Task LoadAsync()
     {
         try
         {
-            await read(cancellationToken);
+            await ReadAllAsync(_left.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // What is on screen stays; only a page without anything says it failed
             _failed = _summary is null;
         }
+    }
+
+    // Each topic reads only what it changes, so a busy job doesn't count the requests of a day twice a second
+    private async Task RefreshAsync(Func<CancellationToken, Task> read, CancellationToken cancellationToken)
+    {
+        // A failure goes to `LiveRefresh`, which logs it and asks again
+        await read(cancellationToken);
+        StateHasChanged();
     }
 
     private async Task ReadAllAsync(CancellationToken cancellationToken)

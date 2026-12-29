@@ -14,9 +14,13 @@ public static class MetadataText
         var trimmed = Readable(value)?.Trim();
         if (string.IsNullOrEmpty(trimmed)) return null;
 
-        return trimmed.Length <= MaxLength
-            ? trimmed
-            : trimmed[..MaxLength];
+        // Half of a pair at the end, as of an emoji, is no character
+        var length = Math.Min(trimmed.Length, MaxLength);
+        if (char.IsHighSurrogate(trimmed[length - 1])) length--;
+
+        return length > 0
+            ? trimmed[..length]
+            : null;
     }
 
     // PostgreSQL takes no U+0000 in JSON, and the others say nothing; a line break still keeps two words apart

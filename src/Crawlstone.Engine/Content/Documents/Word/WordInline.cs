@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -12,7 +13,15 @@ namespace Crawlstone.Engine.Content.Documents.Word;
 /// </summary>
 public sealed partial class WordInline(MainDocumentPart main, WordStyles styles, WordNotes notes)
 {
+    // What the SDK puts in the place of an address it can't read
+    private const string Rewritten = "rewritten://";
+
     private readonly List<WordText> _texts = [];
+
+    // The text that goes on, whose look is the last one's; joined once, since a paragraph may have 100,000 pieces
+    private readonly StringBuilder _open = new();
+
+    private WordText? _look;
 
     // Of the fields that are open, each within the one before it
     private readonly Stack<Field> _fields = [];
@@ -27,6 +36,8 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
     public WordInline Read(OpenXmlElement parent)
     {
         ReadChildren(parent, null);
+        EndText();
+
         return this;
     }
 
@@ -55,8 +66,19 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
                 or DocumentFormat.OpenXml.Math.Paragraph or BidirectionalEmbedding or BidirectionalOverride:
                 ReadChildren(child, link);
                 break;
+
+            case OpenXmlUnknownElement { LocalName: "smartTag" }:
+                ReadChildren(WithoutSmartTag(child), link);
+                break;
         }
     }
+
+    // Word 2003 marked places and dates this way. The SDK knows neither the mark nor, within it, the runs
+    private static SdtContentRun WithoutSmartTag(OpenXmlElement mark) =>
+        new()
+        {
+            InnerXml = mark.InnerXml
+        };
 
     private void ReadRun(Run run, string? link)
     {
@@ -86,6 +108,7 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
             Break mark => mark.Type?.Value == BreakValues.Page ? null : "\n",
             CarriageReturn => "\n",
             NoBreakHyphen => "\u2011",
+            Ruby ruby => ruby.GetFirstChild<RubyBase>()?.InnerText,
             FootnoteReference note => notes.Footnote(note.Id?.Value),
             EndnoteReference note => notes.Endnote(note.Id?.Value),
             DocumentFormat.OpenXml.Wordprocessing.Drawing or Picture or AlternateContent => ReadPicture(child),
@@ -110,17 +133,33 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
 
     private void Add(WordText text)
     {
-        if (_texts.Count > 0 && _texts[^1].LooksLike(text))
-            _texts[^1] = text with { Text = _texts[^1].Text + text.Text };
-        else
-            _texts.Add(text);
+        if (_look?.LooksLike(text) != true) EndText();
+
+        _look = text;
+        _open.Append(text.Text);
     }
 
-    // A place within the document has no address of its own
-    private string? AddressOf(Hyperlink link) =>
-        link.Id?.Value is { } id
-            ? main.HyperlinkRelationships.FirstOrDefault(found => found.Id == id)?.Uri.OriginalString
-            : null;
+    private void EndText()
+    {
+        if (_look is { } look) _texts.Add(look with { Text = _open.ToString() });
+
+        _look = null;
+        _open.Clear();
+    }
+
+    // A place within the document has no address of its own, and one that was no address has lost it
+    private string? AddressOf(Hyperlink link)
+    {
+        if (link.Id?.Value is not { } id) return null;
+
+        var address = main.HyperlinkRelationships
+            .FirstOrDefault(found => found.Id == id)
+            ?.Uri.OriginalString;
+
+        return address?.StartsWith(Rewritten, StringComparison.Ordinal) == true
+            ? null
+            : address;
+    }
 
     private void MoveField(FieldChar mark)
     {

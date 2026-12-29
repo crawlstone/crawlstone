@@ -27,6 +27,9 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<figure><img src=\"https://e.test/i.png\" alt=\"Pump\"><figcaption>By <a href=\"https://e.test/a\">A</a>"
         + "</figcaption></figure>", "![Pump](https://e.test/i.png)\n\nBy [A](https://e.test/a)\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
+    [InlineData("<p><a href=\"https://e.test/a\">one<br><br>two</a></p>", "[one two](https://e.test/a)\n")]
+    [InlineData("<p><a href=\"https://e.test/a\" title=\"one\n\ntwo\">x</a></p>", "[x](https://e.test/a \"one two\")\n")]
+    [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"one\n\ntwo\"></p>", "![one two](https://e.test/i.png)\n")]
     public void Given_Headings_Links_And_Images_They_Are_Written(string html, string expected)
     {
         // Act
@@ -41,6 +44,11 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<pre><code>```</code></pre>", "````\n```\n````\n")]
     [InlineData("<p><code>a ` *b*</code></p>", "``a ` *b*``\n")]
     [InlineData("<div class=\"highlight-default\"><pre><code>a</code></pre></div>", "```\na\n```\n")]
+    [InlineData("<a href=\"https://e.test/a\"><pre><code>a\nb</code></pre></a>", "```\na\nb\n```\n")]
+    [InlineData("<b><pre><code>a\nb</code></pre></b>", "```\na\nb\n```\n")]
+    [InlineData("<h3><pre><code>a\nb</code></pre></h3>", "### `a b`\n")]
+    [InlineData("<p><code>a<br>b</code></p>", "`a b`\n")]
+    [InlineData("<p><code>a``b</code></p><p>c</p><hr><hr>", "```a``b```\n\nc\n\n***\n\n***\n")]
     public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
     {
         // Act
@@ -72,6 +80,10 @@ public class MarkdownWriterTests : UnitTestBase
         "| A |\n| --- |\n| 1 |\n\nside\n")]
     [InlineData("<table><tr><td><a href=\"https://e.test/\">menu</a></td><td><h1>T</h1><p>words</p></td></tr></table>",
         "[menu](https://e.test/)\n\n# T\n\nwords\n")]
+    [InlineData("<table><tr></tr><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>",
+        "| A | B |\n| --- | --- |\n| 1 | 2 |\n")]
+    [InlineData("<table><tr><th>A</th><th>B</th></tr><tr><td><ul>one <b>two</b><li>three</li></ul></td><td>x</td></tr></table>",
+        "| A | B |\n| --- | --- |\n| \\- one **two**<br>\\- three | x |\n")]
     public void Given_A_Table_It_Is_Written_With_Full_Rows(string html, string expected)
     {
         // Act
@@ -124,6 +136,11 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p>two<span class=\"n\">1</span><span class=\"t\">Choose</span></p>", "two1 Choose\n")]
     [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
     [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]
+    [InlineData("<b id=\"docs-internal-guid-1\"><p>One.</p><h2>Two</h2><ul><li>Three</li></ul></b>",
+        "One.\n\n## Two\n\n- Three\n")]
+    [InlineData("<em><p>One.</p><p>Two.</p></em>", "One.\n\nTwo.\n")]
+    [InlineData("<strong><div><p>One.</p></div></strong>", "**One.**\n")]
+    [InlineData("<del><p>One.</p><p>Two.</p></del>", "~~One. Two.~~\n")]
     public void Given_Quotes_Emphasis_And_Text_They_Read_As_Written(string html, string expected)
     {
         // Act

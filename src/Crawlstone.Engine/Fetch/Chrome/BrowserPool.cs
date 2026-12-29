@@ -12,12 +12,17 @@ namespace Crawlstone.Engine.Fetch.Chrome;
 // One Chrome for all requests, replaced after many pages, a while, a crash or a page it could not close
 internal sealed partial class BrowserPool : IHostedService, IDisposable
 {
+    private const string Hung = "hung";
+
     private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
-    // How long a retired Chrome waits for its last pages
-    private static readonly TimeSpan DrainLimit = TimeSpan.FromSeconds(60);
+    // How long a retired Chrome waits for its last pages: more than the 5 minutes a request can take
+    private static readonly TimeSpan DrainLimit = TimeSpan.FromMinutes(6);
+
+    // The same for one that hangs, whose pages may still load in the next one
+    private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(60);
 
     private readonly Lock _lock = new();
 
@@ -193,7 +198,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         catch (TimeoutException exception)
         {
             Track(CloseLateAsync(creating));
-            Retire(chrome, "hung");
+            Retire(chrome, Hung);
             throw new BrowserLostException(exception);
         }
         catch (OperationCanceledException)
@@ -227,7 +232,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         }
         catch (TimeoutException)
         {
-            Retire(lease.Chrome, "hung");
+            Retire(lease.Chrome, Hung);
         }
         catch (PlaywrightException)
         {
@@ -241,6 +246,9 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     private void Retire(ChromeProcess chrome, string reason)
     {
+        // Also one that was replaced before, whose pages would wait for it as long as a page may take
+        if (reason is Hung) chrome.ReportHung();
+
         lock (_lock)
         {
             if (!chrome.Retire()) return;
@@ -256,7 +264,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
     {
         try
         {
-            if (chrome.Browser.IsConnected) await chrome.Left.WaitAsync(DrainLimit, _clock.Provider, _stopping.Token);
+            if (chrome.Browser.IsConnected) await DrainAsync(chrome);
         }
         catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
         {
@@ -265,6 +273,12 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
         await chrome.CloseAsync();
         _records.Remove(chrome.Identity, chrome.Profile);
+    }
+
+    private async Task DrainAsync(ChromeProcess chrome)
+    {
+        await Task.WhenAny(chrome.Left, chrome.Hung).WaitAsync(DrainLimit, _clock.Provider, _stopping.Token);
+        await chrome.Left.WaitAsync(HangLimit, _clock.Provider, _stopping.Token);
     }
 
     private void Track(Task ending)

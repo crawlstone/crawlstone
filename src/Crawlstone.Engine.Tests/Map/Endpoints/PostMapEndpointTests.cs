@@ -46,6 +46,7 @@ public class PostMapEndpointTests(MappingFixture fixture) : MappingTestBase(fixt
     [InlineData("""{ "url": "https://a.test/", "sitemap": "all" }""")]
     [InlineData("""{ "url": "https://a.test/", "maxDepth": 2 }""")]
     [InlineData("""{ "url": "https://anna:geheim@a.test/" }""")]
+    [InlineData("""{ "url": "https://\u0378.test/" }""")]
     public async Task Given_A_Broken_Request_It_Is_Refused(string request)
     {
         // Act

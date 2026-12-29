@@ -73,9 +73,9 @@ internal sealed class WebhookClient(
             var error = $"The receiver gave no answer within {Timeout.TotalSeconds:0} seconds.";
             return WebhookResult.Unanswered(error, clock.Since(start));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            // Its message names the host at most
+            // A connect timeout too, which the handler throws as a cancellation. The message names the host at most
             var failure = NetworkFailures.Translate(exception, webhook.Url);
             return WebhookResult.Unanswered(failure.Error.Message, clock.Since(start));
         }

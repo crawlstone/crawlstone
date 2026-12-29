@@ -13,8 +13,10 @@ public static class WordParser
 {
     public static ParsedDocument Parse(Stream body)
     {
-        using var package = OfficePackage.Open(body);
-        using var document = WordprocessingDocument.Open(package, OfficePackage.Settings);
+        OfficePackage.Check(body);
+
+        // From the stream, or the SDK refuses a document with a link that is no address
+        using var document = WordprocessingDocument.Open(body, isEditable: false, OfficePackage.Settings);
         var main = document.MainDocumentPart;
         if (main?.Document?.Body is not { } content) throw OfficePackage.WithoutText();
 

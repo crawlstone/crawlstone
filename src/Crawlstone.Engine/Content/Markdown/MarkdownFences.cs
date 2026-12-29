@@ -40,7 +40,8 @@ public sealed class MarkdownFences
         var end = text.IndexOfAnyExcept(text[0]);
         var length = end < 0 ? text.Length : end;
 
-        return length >= 3
+        // `` ```a``b``` text `` is code in a line, since no language holds a backtick
+        return length >= 3 && (text[0] == '~' || !text[length..].Contains('`'))
             ? text[..length].ToString()
             : null;
     }

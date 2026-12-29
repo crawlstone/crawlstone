@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Errors;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Core;
@@ -83,7 +84,7 @@ public static class PdfPageReader
 
         // Bold is often the same text printed twice
         var once = DuplicateOverlappingTextProcessor.Get(page.Letters);
-        var links = page.GetHyperlinks();
+        var links = LinksOf(page);
 
         return
         [
@@ -93,6 +94,19 @@ public static class PdfPageReader
                 .GroupBy(PdfAxes.AngleOf)
                 .SelectMany(turned => WordsAt(turned, links, new PdfAxes(turned.Key, page)))
         ];
+    }
+
+    // One link without a place would take the text of the whole page along
+    private static IReadOnlyList<Link> LinksOf(Page page)
+    {
+        try
+        {
+            return page.GetHyperlinks();
+        }
+        catch (Exception exception) when (exception is not (OutOfMemoryException or CrawlstoneException))
+        {
+            return [];
+        }
     }
 
     private static IEnumerable<PdfWord> WordsAt(

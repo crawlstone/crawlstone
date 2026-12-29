@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Shutdown;
 using JasperFx.Core;
 using Wolverine;
@@ -17,7 +18,8 @@ public static class ScrapeJobPageHandler
 
     // Any number of pages may wait for slow hosts, and the queue of all jobs has only so many places
     public static async Task<RoutedToEndpointMessage<ScrapeJobPage>?> HandleAsync(
-        ScrapeJobPage message, IPageRunner runner, ShutdownSignal shutdown, CancellationToken ct)
+        ScrapeJobPage message, IPageRunner runner, DatabaseOutage outage, ShutdownSignal shutdown,
+        CancellationToken ct)
     {
         try
         {
@@ -28,6 +30,12 @@ public static class ScrapeJobPageHandler
             when (shutdown.Stopping.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             return ForNextStart(message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Or an outage uses up the retries, and nobody can even give the page up
+            await outage.WaitForEndAsync(shutdown.Stopping);
+            throw;
         }
 
         var waiting = message with

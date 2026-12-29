@@ -19,8 +19,8 @@ public sealed class WordWriter
 
     private readonly WordNotes _notes;
 
-    // The names of the lists that are open, each in an item of the one before it
-    private Stack<string> _lists = [];
+    // The lists that are open, each in an item of the one before it
+    private Stack<OpenList> _lists = [];
 
     // Of the note whose first paragraph comes next
     private string _mark = "";
@@ -156,7 +156,7 @@ public sealed class WordWriter
         CloseLists(label.Level + 1);
 
         // An item far in may come first, then it stands as far in as the lists that are there
-        if (_lists.Count == label.Level + 1 && _lists.Peek() == name)
+        if (_lists.TryPeek(out var open) && open == new OpenList(name, label.Level))
         {
             _html.Raw("</li>\n");
         }
@@ -164,17 +164,18 @@ public sealed class WordWriter
         {
             CloseLists(label.Level);
             _html.Raw(label.Number is { } start && start != 1 ? $"\n<ol start=\"{start}\">" : $"\n<{name}>");
-            _lists.Push(name);
+            _lists.Push(new OpenList(name, label.Level));
         }
 
         _html.Raw("<li>");
     }
 
-    private void CloseLists(int left)
+    // Those of this level and further in
+    private void CloseLists(int level)
     {
-        while (_lists.Count > left)
+        while (_lists.TryPeek(out var open) && open.Level >= level)
         {
-            _html.Raw($"</li></{_lists.Pop()}>\n");
+            _html.Raw($"</li></{_lists.Pop().Name}>\n");
         }
     }
 
@@ -250,4 +251,6 @@ public sealed class WordWriter
             _html.Raw($"</{name}>");
         }
     }
+
+    private sealed record OpenList(string Name, int Level);
 }

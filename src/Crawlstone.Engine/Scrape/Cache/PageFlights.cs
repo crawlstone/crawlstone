@@ -7,17 +7,18 @@ internal sealed class PageFlights(PageCache cache)
 
     private readonly Dictionary<PageQuery, PageFlight> _flights = [];
 
-    // obtain is cancelled once nobody waits; the caller must call Leave in any case
-    public PageFlight Join(
-        PageQuery query, bool isStored, Func<CancellationToken, Task<ObtainedPage>> obtain, out bool isStarted)
+    // The caller must call Leave in any case
+    public PageFlight Join(PageFlightRequest request, out bool isStarted)
     {
+        var query = request.Query;
+
         lock (_changing)
         {
             isStarted = !_flights.TryGetValue(query, out var flight) || !flight.CanBeJoined;
-            if (isStarted) flight = _flights[query] = new PageFlight();
+            if (isStarted) flight = _flights[query] = new PageFlight(request.Deadline);
 
-            flight!.Join(isStored);
-            if (isStarted) Start(query, flight, obtain);
+            flight!.Join(request.IsStored);
+            if (isStarted) Start(query, flight, request.Obtain);
 
             return flight;
         }

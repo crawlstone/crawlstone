@@ -33,6 +33,8 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
 
     public FailingSettles Settles { get; } = new();
 
+    public BrokenSaves Saves { get; } = new();
+
     // What both instances log, of Crawlstone's own code at any level
     public LogRecorder Logs { get; } = new();
 
@@ -90,6 +92,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
             .AddProvider(Logs)
             .AddFilter<LogRecorder>("Crawlstone", LogLevel.Trace));
         services.ConfigureMarten(options => options.Listeners.Add(Settles));
+        services.ConfigureMarten(options => options.Listeners.Add(Saves));
         services.AddSingleton<IScraper>(provider =>
             new ScriptedScraper(ActivatorUtilities.CreateInstance<Scraper>(provider), Sites));
     }

@@ -1,6 +1,9 @@
+using System.Net;
+using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Tests.Fetch.Http.Support;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Security;
@@ -171,6 +174,58 @@ public class PoolProxyTests : NetworkTestBase
 
         // Act & Assert
         await fetch.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_That_Opens_A_Tunnel_Without_A_Reason_It_Is_Open()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            NamesNoReason = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var visit = VisitTo(host.SecureUrl("/"), Egress.Through(EgressProxies.At(proxy.Address))) with
+        {
+            SkipTls = true
+        };
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_An_Http_Proxy_Entered_As_Socks5_Its_Password_Is_Not_Blamed()
+    {
+        // Arrange
+        await using var proxy = new HttpOnlyProxy();
+
+        // Act
+        var fault = await FaultOfAsync(Site.NewHost().Url("/"), proxy.Address);
+
+        // Assert
+        fault.Should().Be(ProxyFault.Unreachable);
+    }
+
+    // Such an address has colons of its own, so without brackets a proxy can't find the port
+    [Fact]
+    public async Task Given_A_Site_At_An_IPv6_Address_The_Tunnel_Is_Asked_For_In_Brackets()
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        var egress = Egress.Through(EgressProxies.At(proxy.Address));
+        var network = NetworkBehind(systemProxy: null, new NetworkClock(TimeProvider.System));
+        var site = new DnsEndPoint("2606:4700::1111", Site.Port);
+
+        // Act
+        await network.FindFailureAsync(site, egress, Ct);
+
+        // Assert
+        proxy.Requests.Should().Equal($"CONNECT [2606:4700::1111]:{Site.Port} HTTP/1.1");
     }
 
     [Fact]

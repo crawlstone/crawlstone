@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Jobs.Webhooks;
 using Crawlstone.Engine.Scrape.Requests;
 using FluentValidation;
@@ -49,7 +50,7 @@ public sealed class JobWebhookValidator : AbstractValidator<JobWebhook>
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(webhook => webhook.Url)
-            .Must(url => url.IsAbsoluteUri)
+            .Must(url => url is { IsAbsoluteUri: true, HasReadableHost: true })
             .WithMessage("The URL is not a web address.")
             .Must(url => url.AbsoluteUri.Length <= MaxUrlLength)
             .WithMessage($"The URL can have up to {MaxUrlLength} characters.")

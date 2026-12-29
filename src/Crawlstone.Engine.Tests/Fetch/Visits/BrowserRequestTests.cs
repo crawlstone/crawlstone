@@ -142,6 +142,43 @@ public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         closed.Paths.Should().Equal("/robots.txt");
     }
 
+    // Chrome goes there, and .NET calls it no address
+    [Fact]
+    public async Task Given_A_Redirect_To_A_Broken_Address_The_Request_Fails_At_Once()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Redirect("http://a..b/"));
+
+        // Act
+        var load = () => LoadAsync(PageAt(host.Url("/"))).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Assert
+        await load.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+    }
+
+    [Theory]
+    [InlineData("Set-Cookie")]
+    [InlineData("Cookie2")]
+    public async Task Given_A_Header_Chrome_Refuses_The_Page_Comes_Without_It(string name)
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var headers = new Dictionary<string, string>
+        {
+            [name] = Pages.Secret,
+            [KeyHeader] = Pages.Secret
+        };
+
+        // Act
+        var request = PageAt(host.Url("/")) with { Headers = headers };
+        await LoadAsync(request).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+        var sent = host.Requests.Single(asked => asked.Path is "/");
+
+        // Assert
+        sent.Header(name).Should().BeNullOrEmpty();
+        sent.Header(KeyHeader).Should().Be(Pages.Secret);
+    }
+
     [Fact]
     public async Task Given_A_Redirect_Into_The_Network_The_Address_Is_Refused()
     {

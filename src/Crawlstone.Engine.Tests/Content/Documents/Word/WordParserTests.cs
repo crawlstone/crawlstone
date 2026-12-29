@@ -264,6 +264,111 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Text\n");
     }
 
+    [Theory]
+    [InlineData("mailto:jo@example.test, ann@@example")]
+    [InlineData("http://")]
+    [InlineData("http://docs example.test:port/")]
+    public void Given_A_Link_That_Is_No_Address_Its_Words_Are_Text(string address)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word(
+                $"<w:p><w:hyperlink xmlns:r=\"{WordPackage.RelationshipTypes}\" r:id=\"r1\"><w:r>"
+                + "<w:t>Hello pump world</w:t></w:r></w:hyperlink></w:p>"),
+            Relationships = $"<Relationship Id=\"r1\" Type=\"{WordPackage.RelationshipTypes}/hyperlink\" "
+                + $"Target=\"{address}\" TargetMode=\"External\"/>"
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n");
+    }
+
+    [Theory]
+    [InlineData("<dcterms:created xsi:type=\"dcterms:W3CDTF\"></dcterms:created>")]
+    [InlineData("<dc:title xml:lang=\"de\">Pumpe</dc:title>")]
+    [InlineData("<dc:title>Pumpe</dc:title><dc:title>Motor</dc:title>")]
+    [InlineData("<dc:unknown>Pumpe</dc:unknown>")]
+    public void Given_Properties_That_Word_Would_Not_Write_The_Text_Is_Read(string properties)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word("<w:p><w:r><w:t>Hello pump world</w:t></w:r></w:p>"),
+            Properties = properties
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n");
+    }
+
+    [Fact]
+    public void Given_Items_That_Leave_Out_A_Level_Those_Of_One_Level_Stand_Beside_Each_Other()
+    {
+        // Arrange
+        var document = WordSources.Of(
+            WordSources.Item(WordSources.Bullets, 2, "first"),
+            WordSources.Item(WordSources.Bullets, 2, "second"),
+            WordSources.Item(WordSources.Bullets, 0, "outer"),
+            WordSources.Item(WordSources.Bullets, 2, "third"),
+            WordSources.Item(WordSources.Bullets, 2, "fourth"));
+
+        // Act
+        var html = Parse(document).Html.ReplaceLineEndings("");
+
+        // Assert
+        html.Should().Be(
+            "<ul><li>first</li><li>second</li></ul><ul><li>outer<ul><li>third</li><li>fourth</li></ul></li></ul>");
+    }
+
+    [Theory]
+    [InlineData(
+        "<w:r><w:t xml:space=\"preserve\">In </w:t></w:r><w:smartTag w:element=\"place\"><w:smartTagPr/>"
+        + "<w:smartTag w:element=\"City\"><w:r><w:rPr><w:b/></w:rPr><w:t>Vienna</w:t></w:r></w:smartTag></w:smartTag>",
+        "In **Vienna**\n")]
+    [InlineData(
+        "<w:r><w:ruby><w:rt><w:r><w:t>とうきょう</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>東京</w:t></w:r></w:rubyBase></w:ruby>"
+        + "</w:r><w:r><w:t>へ</w:t></w:r>",
+        "東京へ\n")]
+    public void Given_Words_Within_A_Smart_Tag_Or_Below_Their_Reading_They_Are_Kept(string inline, string expected)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word($"<w:p>{inline}</w:p>")
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Given_A_Paragraph_Of_200000_Pieces_It_Is_Read()
+    {
+        // Arrange
+        var pieces = string.Concat(Enumerable.Repeat("<w:r><w:t>ten signs.</w:t></w:r>", 200_000));
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word($"<w:p>{pieces}</w:p>")
+        };
+        var body = package.Build();
+
+        // Act
+        var document = ThreadWork.Within(Timeouts.Tracked, () => Parse(body));
+
+        // Assert
+        document.Html.Should().HaveLength("<p></p>\n".Length + 2_000_000);
+    }
+
     private static void AddPictureAndPage(MainDocumentPart main)
     {
         using var picture = new MemoryStream([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

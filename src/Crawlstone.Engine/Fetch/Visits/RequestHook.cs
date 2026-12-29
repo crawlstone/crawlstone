@@ -101,7 +101,14 @@ internal sealed class RequestHook
         try
         {
             var target = paused.GetProperty("request");
-            if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url)) return;
+            if (!Uri.TryCreate(target.GetProperty("url").GetString(), UriKind.Absolute, out var url))
+            {
+                // Chrome takes `http://a..b/` for an address, and waits for an answer to it
+                _way.Refuse(TripOf(paused));
+                await RefuseAsync(id, StaysWhereItIs);
+                return;
+            }
+
             if (IsAnswer(paused))
             {
                 await PassOnAsync(id, url, IsPageItself(paused));

@@ -19,6 +19,7 @@ internal static class HeaderRules
         if (headers.Count > MaxHeaders) return $"There can be up to {MaxHeaders} headers.";
         if (headers.Keys.FirstOrDefault(name => !CallerNames.IsOfHeader(name)) is { } broken)
             return ProblemOfName(broken);
+        if (TwiceIn(headers.Keys) is { } twice) return $"The header `{Quoted(twice)}` is there twice.";
         if (headers.Keys.FirstOrDefault(IsReserved) is { } reserved) return $"Crawlstone sets `{reserved}` itself.";
         if (headers.Keys.FirstOrDefault(name => !IsValue(headers[name])) is { } name)
             return $"The value of the header `{Quoted(name)}` can't be null, and it can hold ASCII only, without a "
@@ -28,6 +29,14 @@ internal static class HeaderRules
             ? $"All headers together can have up to {MaxBytes / 1_024} KB."
             : null;
     }
+
+    // JSON tells `Cookie` and `cookie` apart, a site doesn't
+    private static string? TwiceIn(IEnumerable<string> names) =>
+        names
+            .CountBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .Where(name => name.Value > 1)
+            .Select(name => name.Key)
+            .FirstOrDefault();
 
     private static string ProblemOfName(string name) =>
         Quoted(name) is { Length: > 0 } quoted

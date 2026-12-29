@@ -13,8 +13,9 @@ public static class PowerPointParser
 {
     public static ParsedDocument Parse(Stream body, int maxSlides)
     {
-        using var package = OfficePackage.Open(body);
-        using var document = PresentationDocument.Open(package, OfficePackage.Settings);
+        OfficePackage.Check(body);
+
+        using var document = PresentationDocument.Open(body, isEditable: false, OfficePackage.Settings);
         if (document.PresentationPart is not { Presentation: { } presentation } main) throw OfficePackage.WithoutText();
 
         var slides = (presentation.SlideIdList?.Elements<SlideId>() ?? [])

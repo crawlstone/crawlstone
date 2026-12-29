@@ -274,6 +274,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [Theory]
     [InlineData("not a url")]
     [InlineData("https://anna@example.org/")]
+    [InlineData("https://\u0378.example/")]
     public void Given_A_Url_That_Is_None_Or_Holds_A_User_It_Is_Refused(string url)
     {
         // Act

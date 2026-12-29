@@ -19,7 +19,7 @@ internal static class HttpTunnel
     public static async Task OpenAsync(
         Stream proxy, DnsEndPoint target, NetworkCredential? credentials, CancellationToken cancellationToken)
     {
-        var authority = $"{target.Host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
+        var authority = AuthorityOf(target);
         var request = $"CONNECT {authority} HTTP/1.1\r\nHost: {authority}\r\n";
 
         var status = await AskAsync(proxy, request, credentials, cancellationToken);
@@ -31,6 +31,16 @@ internal static class HttpTunnel
             (int)HttpStatusCode.ProxyAuthenticationRequired => WrongPassword(),
             _ => RefusedWith(status, target.Host)
         };
+    }
+
+    // An IPv6 address needs brackets, which only some callers leave it, or its last group reads as the port
+    private static string AuthorityOf(DnsEndPoint target)
+    {
+        var host = target.Host.Contains(':') && !target.Host.StartsWith('[')
+            ? $"[{target.Host}]"
+            : target.Host;
+
+        return $"{host}:{target.Port.ToString(CultureInfo.InvariantCulture)}";
     }
 
     // Whether the proxy wants a password, or another one, for a page that no site can answer for
@@ -62,6 +72,10 @@ internal static class HttpTunnel
     // For a proxy that broke off, let nothing through for a while and can't be tested
     public static CrawlstoneException Broken(CrawlstoneException suspicion) =>
         Failure(new ProxyFaultException(ProxyFault.Unreachable, suspicion.Error.Message, suspicion));
+
+    // For one that answers in another protocol, before it hears of a site
+    public static CrawlstoneException NoSocks() =>
+        Failure(new ProxyFaultException(ProxyFault.Unreachable, "The proxy doesn't speak SOCKS5"));
 
     public static CrawlstoneException WrongPassword() =>
         Failure(new ProxyFaultException(ProxyFault.WrongPassword, "The proxy rejected the credentials"));
@@ -109,10 +123,11 @@ internal static class HttpTunnel
         return StatusOf(answer.ToString());
     }
 
-    // The number of `HTTP/1.1 200 Connection established`, 0 when there is none
+    // The number of `HTTP/1.1 200 Connection established`, 0 when there is none; some proxies leave out the words
     private static int StatusOf(string answer)
     {
-        var number = answer.Split(' ', 3).ElementAtOrDefault(1);
+        var line = answer.Split("\r\n", 2)[0];
+        var number = line.Split(' ', 3).ElementAtOrDefault(1);
 
         return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var status)
             ? status

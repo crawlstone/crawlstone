@@ -110,7 +110,8 @@ internal sealed class RobotsParser(string agent)
         var isNumber = double.TryParse(
             value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds);
 
-        if (!isNumber) return;
+        // `NaN` and `-Infinity` are numbers to .NET, but no time
+        if (!isNumber || double.IsNaN(seconds) || seconds < 0) return;
 
         var delay = TimeSpan.FromSeconds(Math.Min(seconds, LongestDelay));
 

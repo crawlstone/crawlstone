@@ -13,6 +13,9 @@ public sealed class StubActivity : IActivityReader
 
     public Exception? Failure { get; set; }
 
+    // What the next reads of the jobs fail with, one each
+    public Queue<Exception> NextJobFailures { get; } = [];
+
     public Task? Held { get; set; }
 
     public int SummaryReads { get; private set; }
@@ -27,7 +30,9 @@ public sealed class StubActivity : IActivityReader
     }
 
     public Task<IReadOnlyList<RunningJob>> ListRunningJobsAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Jobs);
+        NextJobFailures.TryDequeue(out var failure)
+            ? Task.FromException<IReadOnlyList<RunningJob>>(failure)
+            : Task.FromResult(Jobs);
 
     public Task<IReadOnlyList<ActivityNotice>> ListNoticesAsync(CancellationToken cancellationToken) =>
         Task.FromResult(Notices);

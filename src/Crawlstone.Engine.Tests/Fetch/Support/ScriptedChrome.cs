@@ -49,6 +49,13 @@ internal sealed class ScriptedChrome : IDisposable
             {Refuse}
             """);
 
+    // Starts, and never says which process it is at the first start: Chrome reads its orders from the third stream
+    public static ScriptedChrome SilentOnce(string chrome) =>
+        new(chrome, $"""
+            [ $(wc -l < "$(dirname "$0")/starts") = 1 ] || exec "{chrome}" --no-sandbox "$@"
+            sed -uz '/SystemInfo.getProcessInfo/d' <&3 | "{chrome}" --no-sandbox "$@" 3<&0
+            """);
+
     public static ScriptedChrome Broken(string chrome) => new(chrome, "exit 1");
 
     public string[] ReadStarts() => File.ReadAllLines(Starts);

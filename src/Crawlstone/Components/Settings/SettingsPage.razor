@@ -124,7 +124,7 @@
     {
         _places = SettingsPlaces.Of(Editor.Sections);
         _live = new LiveRefresh(
-            Feed, Time, RefreshInterval, _ => InvokeAsync(RefreshAsync), LiveTopics.Settings);
+            Feed, Time, RefreshInterval, ct => InvokeAsync(() => RefreshAsync(ct)), LiveTopics.Settings);
         _by = (await Authentication).User.Caller;
 
         await LoadAsync();
@@ -134,14 +134,7 @@
     {
         try
         {
-            var states = new List<SectionState>();
-            foreach (var section in Editor.Sections)
-            {
-                states.Add(await Editor.ReadAsync(section, _left.Token));
-            }
-
-            _states = states;
-            _failed = false;
+            await ReadAsync(_left.Token);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -157,10 +150,23 @@
         await LoadAsync();
     }
 
-    private async Task RefreshAsync()
+    // What fails is logged and asked again by `LiveRefresh`, what is shown stays meanwhile
+    private async Task RefreshAsync(CancellationToken cancellationToken)
     {
-        await LoadAsync();
+        await ReadAsync(cancellationToken);
         StateHasChanged();
+    }
+
+    private async Task ReadAsync(CancellationToken cancellationToken)
+    {
+        var states = new List<SectionState>();
+        foreach (var section in Editor.Sections)
+        {
+            states.Add(await Editor.ReadAsync(section, cancellationToken));
+        }
+
+        _states = states;
+        _failed = false;
     }
 
     private IEnumerable<SectionState> StatesAt(SettingsPlace place) =>

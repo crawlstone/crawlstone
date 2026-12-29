@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Tests.Components.Jobs;
 
@@ -28,7 +27,7 @@ public class JobDetailPageTests : ComponentTestBase
 
     private readonly LiveFeed _feed = new(NullLogger<LiveFeed>.Instance);
 
-    private readonly FakeTimeProvider _clock = new(JobDetailsFake.Start + TimeSpan.FromMinutes(5));
+    private readonly TimerRecorder _clock = new(JobDetailsFake.Start + TimeSpan.FromMinutes(5));
 
     private readonly BunitAuthorizationContext _auth;
 
@@ -490,6 +489,23 @@ public class JobDetailPageTests : ComponentTestBase
 
         // Assert
         saysSo.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Given_A_Read_That_Ends_After_The_Page_Is_Gone_Nothing_Waits_For_The_Expiry()
+    {
+        // Arrange
+        var expires = TimeSpan.FromHours(20);
+        var read = new TaskCompletionSource<JobDetails?>();
+        _jobs.NextReads.Enqueue(read.Task);
+        Show(Ended);
+
+        // Act
+        await DisposeComponentsAsync();
+        read.SetResult(Ended with { ExpiresAt = _clock.GetUtcNow() + expires, IsExpired = false });
+
+        // Assert
+        _clock.Waits.Should().NotContain(expires);
     }
 
     [Fact]

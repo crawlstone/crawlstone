@@ -18,7 +18,7 @@ internal sealed class PageInput(
     private const string Enter = "Enter";
 
     // How Playwright says that the element went away before it clicked; behind the click it asks the page nothing
-    private static readonly string[] Gone = ["not attached", "context was destroyed"];
+    private static readonly string[] Gone = ["not attached", "context was destroyed", "Cannot find context"];
 
     // Their effect can be the way to another page, as a form's or a link's. Any other key only edits or moves about
     private static readonly HashSet<string> LeadingKeys = [Enter, "NumpadEnter", "Space", " "];
@@ -193,7 +193,7 @@ internal sealed class PageInput(
 
             var arrivals = way.Arrivals;
             await LeadAsync(Enter, cancellationToken);
-            rest = rest[(end + 1)..];
+            rest = rest[(end + LengthOfBreak(rest.AsSpan(end)))..];
             if (rest.Length == 0) return;
 
             // The next page may be there already, but not ready
@@ -201,6 +201,9 @@ internal sealed class PageInput(
             if (way.Moves != moves) throw new PageStrayedException(PageStrayedException.LineLedAway);
         }
     }
+
+    // Windows writes one line break as two characters, and a second Enter would send a form twice
+    private static int LengthOfBreak(ReadOnlySpan<char> text) => text.StartsWith("\r\n") ? 2 : 1;
 
     private Task LeadAsync(string key, CancellationToken cancellationToken) =>
         navigations.PerformAsync(

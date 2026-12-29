@@ -38,10 +38,10 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         // Begins before the question, so that it covers all of it
         using var patience = new CancellationTokenSource(QuestionLimit, clock.Provider);
         var asked = canLogIn ? WithoutLogin(proxy) : proxy;
-        var question = QuestionTo(asked);
+        var question = QuestionTo(asked, visit.Traffic);
         await WaitAsync(question, patience.Token, cancellationToken);
 
-        var failure = await FindFailureUnlessYesAsync(question, asked, visit.Url, cancellationToken);
+        var failure = await FindFailureUnlessYesAsync(question, asked, visit, cancellationToken);
         if (HasYes(question)) return canLogIn ? true : throw network.RefusalOf(proxy);
         if (failure is null) return false;
         if (canLogIn && HasAskedWithin(LongestMemory, proxy)) return true;
@@ -51,12 +51,12 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
 
     // A yes that comes while the tunnel is tried ends that: nothing the tunnel could tell would count any more
     private async Task<CrawlstoneException?> FindFailureUnlessYesAsync(
-        Task<bool> question, EgressProxy proxy, Uri url, CancellationToken cancellationToken)
+        Task<bool> question, EgressProxy proxy, HttpVisit visit, CancellationToken cancellationToken)
     {
         if (HasYes(question)) return null;
 
         using var answered = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var finding = FindFailureAsync(proxy, url, answered.Token);
+        var finding = FindFailureAsync(proxy, visit, answered.Token);
         await Task.WhenAny(question, finding);
         if (!HasYes(question)) return await finding;
 
@@ -67,14 +67,15 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
 
     // What keeps a tunnel to the site from opening, or null when it opened
     private async Task<CrawlstoneException?> FindFailureAsync(
-        EgressProxy proxy, Uri url, CancellationToken cancellationToken)
+        EgressProxy proxy, HttpVisit visit, CancellationToken cancellationToken)
     {
         var egress = Egress.Through(proxy);
-        var site = new DnsEndPoint(url.IdnHost, url.Port);
-        var failure = await network.FindFailureAsync(site, egress, cancellationToken, QuestionLimit);
+        var site = new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port);
+        var failure = await network.FindFailureAsync(site, egress, cancellationToken, QuestionLimit, visit.Traffic);
 
         return failure is not null && NetworkFailures.IsForbidden(failure)
-            ? await network.FindSecureFailureAsync(url.IdnHost, egress, QuestionLimit, cancellationToken)
+            ? await network.FindSecureFailureAsync(
+                site.Host, egress, QuestionLimit, cancellationToken, visit.Traffic)
             : failure;
     }
 
@@ -105,22 +106,22 @@ internal sealed class ProxyLogins(EgressNetwork network, NetworkClock clock)
         }
     }
 
-    // On a limit of its own, so that a slow proxy is heard although its callers gave up
-    private Task<bool> QuestionTo(EgressProxy proxy)
+    // On a limit of its own, so that a slow proxy is heard although its callers gave up; counts for the first of them
+    private Task<bool> QuestionTo(EgressProxy proxy, ProxyTraffic traffic)
     {
         var asked = proxy with
         {
             Id = Guid.Empty
         };
 
-        return _pending.GetOrAdd(asked, _ => new Lazy<Task<bool>>(() => AskAsync(asked))).Value;
+        return _pending.GetOrAdd(asked, _ => new Lazy<Task<bool>>(() => AskAsync(asked, traffic))).Value;
     }
 
-    private async Task<bool> AskAsync(EgressProxy proxy)
+    private async Task<bool> AskAsync(EgressProxy proxy, ProxyTraffic traffic)
     {
         try
         {
-            var asks = await network.AsksForPasswordAsync(proxy, CancellationToken.None);
+            var asks = await network.AsksForPasswordAsync(proxy, traffic, CancellationToken.None);
 
             // Before the question is over, or a page that comes in between asks it again
             if (asks && proxy.Credentials is null) Remember(proxy);

@@ -81,7 +81,8 @@ internal sealed class ProviderHttp(HttpClient client)
         try
         {
             var body = await response.Content.ReadAsStreamAsync(cancellationToken);
-            var answer = await JsonSerializer.DeserializeAsync<TAnswer>(body, cancellationToken: cancellationToken);
+            var answer = await JsonSerializer.DeserializeAsync<TAnswer>(
+                body, ProviderText.Options, cancellationToken);
 
             return answer ?? throw new SearchProviderException(SearchFailureReason.BadResponse, Unreadable);
         }

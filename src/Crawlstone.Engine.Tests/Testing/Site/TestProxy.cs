@@ -30,6 +30,8 @@ public sealed class TestProxy : IAsyncDisposable
 
     private readonly SemaphoreSlim? _places;
 
+    private long _said;
+
     private readonly Task _accepting;
 
     public TestProxy(string? user = null, string? password = null)
@@ -52,6 +54,9 @@ public sealed class TestProxy : IAsyncDisposable
 
     // All that came in, as anybody on the way could read it
     public string Wire => string.Concat(_wire);
+
+    // What its seller would count, both ways together
+    public long Bytes => Wire.Length + Interlocked.Read(ref _said);
 
     // The same as the proxy itself reads it, tunnels included
     public string Heard => Certificate is null ? Wire : string.Concat(_heard);
@@ -94,6 +99,9 @@ public sealed class TestProxy : IAsyncDisposable
 
     // Set to ask for the password without a word on how to give it
     public bool NamesNoScheme { get; set; }
+
+    // Set to open tunnels with the number of the status alone, which clients have to take
+    public bool NamesNoReason { get; set; }
 
     // Set to let further connections wait until one of them ends
     public int MostConnections
@@ -153,7 +161,7 @@ public sealed class TestProxy : IAsyncDisposable
 
     private async Task<Stream> OpenAsync(Stream connection)
     {
-        var wire = new WireTap(connection, _wire.Enqueue);
+        var wire = new WireTap(connection, _wire.Enqueue, count => Interlocked.Add(ref _said, count));
         if (Certificate is null) return wire;
 
         var secure = new SslStream(wire);
@@ -235,7 +243,7 @@ public sealed class TestProxy : IAsyncDisposable
         var server = site.GetStream();
 
         if (isTunnel)
-            await WriteAsync(client, "HTTP/1.1 200 Connection established\r\n\r\n");
+            await WriteAsync(client, $"HTTP/1.1 200{(NamesNoReason ? "" : " Connection established")}\r\n\r\n");
         else
             await WriteAsync(server, RequestFor(target, line, head));
 

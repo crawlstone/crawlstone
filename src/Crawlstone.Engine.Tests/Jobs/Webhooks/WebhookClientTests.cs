@@ -1,3 +1,7 @@
+using System.Net;
+using System.Net.Sockets;
+using Crawlstone.Engine.Fetch.Http;
+using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
@@ -181,6 +185,39 @@ public class WebhookClientTests(JobsFixture fixture) : JobsTestBase(fixture)
         result.IsAnswered.Should().BeFalse();
         result.Error.Should().Be("The receiver gave no answer within 10 seconds.");
         result.Duration.Should().BeCloseTo(WebhookClient.Timeout, TimeSpan.FromSeconds(3));
+    }
+
+    // The port takes the connection, and nobody answers the handshake
+    [Fact]
+    public async Task Given_A_Handshake_That_Outlasts_The_Connect_Timeout_The_Receiver_Is_Silent()
+    {
+        // Arrange
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var pool = PoolWithConnectTimeout(seconds: 1);
+        var client = ActivatorUtilities.CreateInstance<WebhookClient>(Host.Services, pool);
+        var webhook = new JobWebhook
+        {
+            Url = new Uri($"https://{Fixture.Site.NewHost().Name}:{((IPEndPoint)listener.LocalEndpoint).Port}/hook")
+        };
+
+        // Act
+        var result = await client.SendAsync(webhook, JobFacade.Native, keyId: null, Content, Ct);
+
+        // Assert
+        result.IsSilence.Should().BeTrue();
+        result.Duration.Should().BeLessThan(WebhookClient.Timeout);
+    }
+
+    private HttpEgressPool PoolWithConnectTimeout(int seconds)
+    {
+        var options = new FetchingOptions
+        {
+            ConnectTimeoutSeconds = seconds
+        };
+
+        return ActivatorUtilities.CreateInstance<HttpEgressPool>(
+            Host.Services, new OptionsMonitorStub<FetchingOptions>(options));
     }
 
     private WebhookClient ClientWith(WebhooksOptions options) =>

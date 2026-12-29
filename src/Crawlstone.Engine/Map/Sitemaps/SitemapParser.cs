@@ -150,9 +150,13 @@ internal sealed class SitemapParser(Uri address)
     {
         using var reader = new StreamReader(content, Encoding.UTF8);
         var text = new char[MostTextCharacters];
-        var length = reader.ReadBlock(text);
+        var read = text.AsSpan(0, reader.ReadBlock(text));
+        var isWhole = reader.Peek() < 0;
 
-        foreach (var line in text.AsSpan(0, length).EnumerateLines())
+        // The last line of a file that is cut off may be half an address
+        if (!isWhole) read = read[..(read.LastIndexOfAny('\r', '\n') + 1)];
+
+        foreach (var line in read.EnumerateLines())
         {
             if (IsFull) return false;
 
@@ -160,7 +164,7 @@ internal sealed class SitemapParser(Uri address)
             if (line.TrimStart().StartsWith("http")) AddPage(line.ToString());
         }
 
-        return reader.Peek() < 0;
+        return isWhole;
     }
 
     private void StartEntry()
@@ -195,7 +199,9 @@ internal sealed class SitemapParser(Uri address)
 
     private Uri? Resolve(string? text)
     {
-        if (!Uri.TryCreate(address, text?.Trim(), out var url)) return null;
+        // Relative to the file, nothing is the file itself
+        var isAddress = !string.IsNullOrWhiteSpace(text);
+        if (!isAddress || !Uri.TryCreate(address, text!.Trim(), out var url)) return null;
 
         _urlCharacters += url.AbsoluteUri.Length;
         return url;

@@ -30,4 +30,17 @@ public class MetadataTextTests : UnitTestBase
         // Assert
         cleaned.Should().Be(new string('a', MetadataText.MaxLength));
     }
+
+    [Fact]
+    public void Given_An_Emoji_Across_The_Limit_It_Is_Left_Out_Whole()
+    {
+        // Arrange
+        var kept = new string('a', MetadataText.MaxLength - 1);
+
+        // Act
+        var cleaned = MetadataText.Clean(kept + "😀");
+
+        // Assert
+        cleaned.Should().Be(kept);
+    }
 }

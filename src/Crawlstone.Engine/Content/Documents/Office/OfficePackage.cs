@@ -9,7 +9,7 @@ using DocumentFormat.OpenXml.Packaging;
 namespace Crawlstone.Engine.Content.Documents.Office;
 
 /// <summary>
-/// Opens a file of Word, Excel or PowerPoint once each of its parts is known to be safe to read.
+/// Checks that each part of a file of Word, Excel or PowerPoint is safe to read, and reads what it says about itself.
 /// </summary>
 public static class OfficePackage
 {
@@ -28,20 +28,33 @@ public static class OfficePackage
             MaxCharactersInPart = MaxPartCharacters
         };
 
-    public static Package Open(Stream body)
+    public static void Check(Stream body)
     {
         CheckSize(body);
 
-        var package = Package.Open(body, FileMode.Open, FileAccess.Read);
+        using var package = Package.Open(body, FileMode.Open, FileAccess.Read);
         foreach (var part in package.GetParts())
         {
             CheckPart(part);
         }
-
-        return package;
     }
 
+    // Other programs write a date or a language Office would not; the text is worth more than what is said about it
     public static PageMetadata MetadataOf(OpenXmlPackage document)
+    {
+        try
+        {
+            return ReadMetadata(document);
+        }
+        catch (Exception exception) when (exception is XmlException or InvalidDataException or ArgumentException)
+        {
+            return new PageMetadata();
+        }
+    }
+
+    public static CrawlstoneException WithoutText() => Failed(ErrorCode.Unprocessable, "The document has no text.");
+
+    private static PageMetadata ReadMetadata(OpenXmlPackage document)
     {
         var properties = document.PackageProperties;
 
@@ -56,8 +69,6 @@ public static class OfficePackage
             ModifiedAt = Iso(properties.Modified)
         };
     }
-
-    public static CrawlstoneException WithoutText() => Failed(ErrorCode.Unprocessable, "The document has no text.");
 
     private static void CheckSize(Stream body)
     {

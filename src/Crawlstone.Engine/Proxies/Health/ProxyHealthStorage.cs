@@ -52,15 +52,20 @@ public sealed class ProxyHealthStorage(
     /// <summary>
     /// Notes with the session's changes that the proxies are to be tested, which outlives this instance.
     /// Another instance takes a test over once it is overdue.
-    /// Nothing is noted while the settings name no test page.
+    /// While the settings name no test page nothing is noted, and a rest of theirs ends, as no test would end it.
     /// </summary>
     public async Task OweTestsAsync(
         IDocumentSession session, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
-        if (options.CurrentValue.FindTestPage() is null) return;
-
         await session.LockHealthAsync(cancellationToken);
         var stored = await session.LoadManyAsync<ProxyHealth>(cancellationToken, ids);
+
+        if (options.CurrentValue.FindTestPage() is null)
+        {
+            session.StoreObjects(stored.Where(health => health.IsResting).Select(health => health.Recovered()));
+            return;
+        }
+
         var healthOf = stored.ToDictionary(health => health.Id);
         var now = time.GetUtcNow();
 

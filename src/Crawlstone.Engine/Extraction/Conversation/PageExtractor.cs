@@ -60,7 +60,6 @@ internal sealed class PageExtractor(
 
         // Some providers refuse even the format `text`, which is what they answer without one
         var response = await talk.OpenAsync(() => talk.AskAsync(messages, format: null));
-        if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
 
         // Postgres takes no null character
         return AnswerText.Of(response).Replace("\0", "");

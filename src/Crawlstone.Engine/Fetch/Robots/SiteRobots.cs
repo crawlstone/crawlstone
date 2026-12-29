@@ -1,4 +1,3 @@
-using Crawlstone.Engine.Fetch.Http;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
@@ -15,7 +14,8 @@ internal sealed class SiteRobots(
     public async Task<RobotsFile> ReadAsync(Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
         // Asking directly would show the site the address the proxy is there to hide
-        if (proxies.UseFor(request.Proxy) is ProxyUse.Always) return await FindKnownAsync(url, cancellationToken);
+        if (proxies.UseFor(request.Proxy) is ProxyUse.Always)
+            return await FindKnownAsync(url, request, cancellationToken);
 
         var access = new RobotsAccess(Egress.Direct, request.SkipTlsVerification);
 
@@ -33,10 +33,12 @@ internal sealed class SiteRobots(
     }
 
     // The first page that passed the proxy left it behind
-    private async Task<RobotsFile> FindKnownAsync(Uri url, CancellationToken cancellationToken)
+    private async Task<RobotsFile> FindKnownAsync(
+        Uri url, RequestOptions request, CancellationToken cancellationToken)
     {
+        var id = RobotsEntry.IdOf(url, request.SkipTlsVerification);
         await using var session = store.QuerySession();
-        var known = await session.LoadAsync<RobotsEntry>(Origins.Of(url), cancellationToken);
+        var known = await session.LoadAsync<RobotsEntry>(id, cancellationToken);
 
         return known is null
             ? RobotsFile.Empty

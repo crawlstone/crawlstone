@@ -1,11 +1,16 @@
+using Crawlstone.Engine.Fetch;
+
 namespace Crawlstone.Engine.Scrape.Cache;
 
 // One fetch and everyone who waits for it; it is stopped when the last of them has left
-internal sealed class PageFlight
+internal sealed class PageFlight(Deadline deadline)
 {
     private readonly CancellationTokenSource _abandoned = new();
 
     private int _waiting;
+
+    // Of the one that started it, whose time the fetch has
+    public Deadline Deadline => deadline;
 
     public CancellationToken Token => _abandoned.Token;
 
@@ -33,3 +38,7 @@ internal sealed class PageFlight
 
     public void Abandon() => _abandoned.Cancel();
 }
+
+// What a caller asks of a flight; Obtain is cancelled once nobody waits
+internal sealed record PageFlightRequest(
+    PageQuery Query, bool IsStored, Deadline Deadline, Func<CancellationToken, Task<ObtainedPage>> Obtain);

@@ -3,7 +3,7 @@ using System.Text;
 namespace Crawlstone.Engine.Tests.Testing.Site;
 
 // A connection that keeps what the other side sent, as it was on the wire
-internal sealed class WireTap(Stream wire, Action<string> heard) : Stream
+internal sealed class WireTap(Stream wire, Action<string> heard, Action<int>? said = null) : Stream
 {
     public override bool CanRead => true;
 
@@ -27,8 +27,13 @@ internal sealed class WireTap(Stream wire, Action<string> heard) : Stream
         return count;
     }
 
-    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
-        wire.WriteAsync(buffer, cancellationToken);
+    public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        // Counted first, or whoever reads it is done before it counts
+        said?.Invoke(buffer.Length);
+
+        return wire.WriteAsync(buffer, cancellationToken);
+    }
 
     public override Task FlushAsync(CancellationToken cancellationToken) => wire.FlushAsync(cancellationToken);
 

@@ -12,6 +12,9 @@ internal sealed class ChromeProcess
 
     private const string ProfileArgument = "--user-data-dir=";
 
+    // All pages wait for the one start, so a Chrome that hangs right behind it must not hold them up for good
+    private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);
+
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
     // Playwright tells of a closed page a moment before it tells of the end of Chrome
@@ -22,6 +25,8 @@ internal sealed class ChromeProcess
     private readonly Lock _lock = new();
 
     private readonly TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private readonly TaskCompletionSource _hung = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -59,6 +64,9 @@ internal sealed class ChromeProcess
     // Completes when it is retired and its last page is gone
     public Task Left => _left.Task;
 
+    // Completes when one of its pages found that it hangs
+    public Task Hung => _hung.Task;
+
     public static async Task<ChromeProcess> StartAsync(string path, bool isSandboxed, NetworkClock clock)
     {
         // Read by Playwright's own process, which inherits it; PageVisit waits for them with a limit
@@ -68,14 +76,14 @@ internal sealed class ChromeProcess
         try
         {
             var browser = await playwright.Chromium.LaunchAsync(ChromeLaunch.OptionsFor(path, isSandboxed));
-            var id = await ReadProcessIdAsync(browser);
+            var id = await ReadProcessIdAsync(browser).WaitAsync(AnswerLimit, clock.Provider);
             var profile = await ReadProfileAsync(id);
 
             return new ChromeProcess(playwright, browser, ProcessIdentity.Of(id), profile, clock);
         }
         catch
         {
-            playwright.Dispose();
+            await DisposeAsync(playwright, clock);
             throw;
         }
     }
@@ -157,6 +165,8 @@ internal sealed class ChromeProcess
         }
     }
 
+    public void ReportHung() => _hung.TrySetResult();
+
     // Takes no further page; false when it was retired before
     public bool Retire()
     {
@@ -182,14 +192,15 @@ internal sealed class ChromeProcess
         }
 
         Identity.Kill();
-        await DisposeDriverAsync();
+        await DisposeAsync(_playwright, _clock);
     }
 
-    private async Task DisposeDriverAsync()
+    // The driver itself waits half a minute for a Chrome that hangs
+    private static async Task DisposeAsync(IPlaywright playwright, NetworkClock clock)
     {
         try
         {
-            await Task.Run(_playwright.Dispose).WaitAsync(CloseLimit, _clock.Provider);
+            await Task.Run(playwright.Dispose).WaitAsync(CloseLimit, clock.Provider);
         }
         catch (TimeoutException)
         {

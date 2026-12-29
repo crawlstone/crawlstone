@@ -30,7 +30,9 @@ public sealed class PageCacheOptions
     public int RetentionDays { get; set; } = 7;
 
     /// <summary>
-    /// Whether a fetched page is kept for whoever asks next.
+    /// Whether a fetched page is kept for whoever asks next. One that a screenshot had laid out for its own window
+    /// is not what others would see.
     /// </summary>
-    public bool Stores(ScrapeRequest request) => Enabled && request.Cache.Store;
+    public bool Stores(ScrapeRequest request) =>
+        Enabled && request.Cache.Store && request.ScreenshotSpec?.Viewport is null;
 }

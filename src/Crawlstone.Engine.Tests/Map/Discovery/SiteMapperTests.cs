@@ -111,6 +111,23 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_Links_To_A_Host_That_No_Name_Can_Be_Only_They_Are_Left_Out()
+    {
+        // Arrange
+        const string unreadable = "http://\u0378.example/";
+        var host = Fixture.Site.NewHost();
+        host.Robots($"Sitemap: {unreadable}map.xml\nSitemap: {host.Url("/sitemap.xml")}");
+        host.Answer("/sitemap.xml", SitemapAnswers.Of(unreadable, host.Url("/a")));
+        host.Answer("/", SiteAnswers.Html($"<a href='{unreadable}'>1</a><a href='/b'>2</a>"));
+
+        // Act
+        var result = await MapAsync(RequestOf(host));
+
+        // Assert
+        PathsOf(result).Should().BeEquivalentTo("/", "/a", "/b");
+    }
+
+    [Fact]
     public async Task Given_Sitemaps_At_Private_Addresses_None_Is_Asked_And_The_Others_Count()
     {
         // Arrange

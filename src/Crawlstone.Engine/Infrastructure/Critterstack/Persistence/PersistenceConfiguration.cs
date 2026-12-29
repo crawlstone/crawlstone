@@ -23,6 +23,7 @@ public static class PersistenceConfiguration
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<Ids>();
+        services.AddSingleton<DatabaseOutage>();
         services.AddSingleton<IConfigureMarten, RedactedMartenLogging>();
         services.AddSingleton<IConfigureMarten, EventClock>();
         services.AddSingleton(provider => CreateDataSource(connectionString, provider));
@@ -73,6 +74,9 @@ public static class PersistenceConfiguration
     private static void ConfigureStore(StoreOptions options)
     {
         options.AutoCreateSchemaObjects = AutoCreate.CreateOrUpdate;
+
+        // Marten would save again without the session's advisory lock and blobs, which went with the rollback
+        options.ConfigureWritePolly(_ => { });
 
         // Who changed what and why, on every event, for the audit log
         options.Events.MetadataConfig.CorrelationIdEnabled = true;

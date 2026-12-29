@@ -39,9 +39,17 @@ internal sealed class HostProfiles(IDocumentStore store, TimeProvider time, IOpt
 
         if (fine > steps[0].Rung && steps.Any(IsLesson))
             await StoreAsync(HostOf(url), fine.Value, cancellationToken);
-        else if (memory.IsKnown && (fine is FetchRung.Http || (memory.Start is { } start && fine != start)))
+        else if (memory.IsKnown && !SaysNothing(steps[^1]) && HasChanged(memory, fine))
             await RemoveAsync(HostOf(url), cancellationToken);
     }
+
+    // The remembered rung did not get the page, or a plain request did
+    private static bool HasChanged(HostMemory memory, FetchRung? fine) =>
+        fine is FetchRung.Http || (memory.Start is { } start && fine != start);
+
+    // Neither a slow moment nor a browser or a proxy that did not work
+    private static bool SaysNothing(LadderStep step) =>
+        step.Result is StepResult.TimedOut or StepResult.NoBrowser or StepResult.ProxyDown;
 
     private static bool IsLesson(LadderStep step) =>
         step.Result is StepResult.Blocked or StepResult.BlockedFile

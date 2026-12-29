@@ -361,6 +361,19 @@ public class PdfParserTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Link_Without_A_Place_The_Text_Of_Its_Page_Is_Read()
+    {
+        // Arrange
+        const string Link = "<< /Type /Annot /Subtype /Link /A << /S /URI /URI (https://a.test/) >> >>";
+
+        // Act
+        var markdown = PdfParser.Parse(RawPdf.WithAnnotation(Link), 10).ToContent().Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n");
+    }
+
+    [Fact]
     public void Given_Ligatures_They_Are_Written_As_Letters()
     {
         // Arrange

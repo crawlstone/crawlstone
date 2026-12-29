@@ -83,7 +83,11 @@ public static class TablePreparation
 
     private static bool TryRebuild(IHtmlTableElement table, PageBudget budget)
     {
-        var rows = table.Rows.OfType<IElement>().ToList();
+        // An empty row above the header would be taken for it
+        var rows = table.Rows
+            .OfType<IElement>()
+            .SkipWhile(row => row.ChildElementCount == 0)
+            .ToList();
         var hasHeader = IsHeader(rows[0]);
         if (TableGrid.Of(rows, budget) is not { } grid) return false;
 

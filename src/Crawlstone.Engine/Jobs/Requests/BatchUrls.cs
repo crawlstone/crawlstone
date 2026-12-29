@@ -61,6 +61,9 @@ public sealed record BatchUrls(IReadOnlyList<JobAddress> Pages, IReadOnlyList<In
         if (string.IsNullOrWhiteSpace(text) || !Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out var sent))
             return "The URL is not a web address.";
 
+        // Postgres takes none, and one such address would refuse the whole batch
+        if (text.Contains('\0')) return "The URL holds a null character.";
+
         url = TargetUrl.Complete(sent);
 
         var request = new ScrapeRequest

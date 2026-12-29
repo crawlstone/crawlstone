@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Unicode;
 using AngleSharp.Html.Parser;
 using Crawlstone.Engine.Fetch.Results;
@@ -8,11 +9,13 @@ namespace Crawlstone.Engine.Content.Encodings;
 /// <summary>
 /// Decodes a body by its BOM, header charset or meta tag, else as UTF-8 if valid, else windows-1252.
 /// </summary>
-public static class TextDecoder
+public static partial class TextDecoder
 {
     private const int MetaBytes = 1_024;
 
     private const int Windows1252 = 1252;
+
+    private const int Korean = 949;
 
     static TextDecoder() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -71,9 +74,12 @@ public static class TextDecoder
         {
             return name switch
             {
-                "iso-8859-1" or "latin1" or "us-ascii" or "ascii" => Encoding.GetEncoding(Windows1252),
-                "gb2312" or "gbk" or "x-gbk" => Encoding.GetEncoding("gb18030"),
-                _ => Encoding.GetEncoding(name)
+                "utf8" => Encoding.UTF8,
+                "x-gbk" => Encoding.GetEncoding("gb18030"),
+                "windows-949" => Encoding.GetEncoding(Korean),
+                "windows-31j" or "ms932" => Encoding.GetEncoding("shift_jis"),
+                ['c', 'p', '1', '2', '5', _] => Encoding.GetEncoding("windows-" + name[2..]),
+                _ => AsBrowsersRead(Encoding.GetEncoding(name))
             };
         }
         // .NET knows some names it refuses to decode, such as `utf-7`
@@ -82,6 +88,17 @@ public static class TextDecoder
             return null;
         }
     }
+
+    // They take the larger set of characters for each of these, whatever alias names it
+    private static Encoding AsBrowsersRead(Encoding encoding) =>
+        encoding.WebName switch
+        {
+            "iso-8859-1" or "us-ascii" => Encoding.GetEncoding(Windows1252),
+            "iso-8859-9" => Encoding.GetEncoding("windows-1254"),
+            "gb2312" => Encoding.GetEncoding("gb18030"),
+            "euc-kr" => Encoding.GetEncoding(Korean),
+            _ => encoding
+        };
 
     private static Encoding? NamedByMeta(byte[] body)
     {
@@ -92,13 +109,17 @@ public static class TextDecoder
             .QuerySelectorAll("meta")
             .Select(meta => meta.GetAttribute("charset") ?? CharsetOfPragma(meta))
             .FirstOrDefault(found => found is not null);
-        var encoding = Named(label);
+        var encoding = Named(label ?? XmlDeclaration().Match(start).Groups[1].Value);
 
         // Bytes that could be read to find the tag are no UTF-16, whatever it says
         return encoding?.CodePage is 1200 or 1201
             ? Encoding.UTF8
             : encoding;
     }
+
+    // `<?xml version="1.0" encoding="windows-1251"?>`, where feeds say it
+    [GeneratedRegex("""^\s*<\?xml\s[^>]*?\bencoding\s*=\s*["']([^"'<>]+)["']""")]
+    private static partial Regex XmlDeclaration();
 
     private static string? CharsetOfPragma(AngleSharp.Dom.IElement meta) =>
         string.Equals(meta.GetAttribute("http-equiv"), "content-type", StringComparison.OrdinalIgnoreCase)

@@ -20,6 +20,9 @@ public sealed class StubSettingsEditor : ISettingsEditor
 
     public Exception? Failure { get; set; }
 
+    // What the next reads fail with, one each
+    public Queue<Exception> NextFailures { get; } = [];
+
     public bool Holds { get; set; }
 
     public SectionState State { get; set; } = StateAt(revision: 1);
@@ -50,6 +53,8 @@ public sealed class StubSettingsEditor : ISettingsEditor
     public Task<SectionState> ReadAsync(EditableSection section, CancellationToken cancellationToken)
     {
         if (Holds) return new TaskCompletionSource<SectionState>().Task;
+
+        if (NextFailures.TryDequeue(out var next)) return Task.FromException<SectionState>(next);
 
         if (Failure is not null) return Task.FromException<SectionState>(Failure);
 

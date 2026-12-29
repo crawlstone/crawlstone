@@ -6,6 +6,8 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
 
 namespace Crawlstone.Engine.Tests.Fetch.Http;
 
@@ -51,6 +53,36 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_The_Same_Location_Twice_It_Is_Followed()
+    {
+        // Arrange
+        var host = Site.NewHost()
+            .Answer("/", Twice("Location", "/next", "/next", 302))
+            .Answer("/next", SiteAnswers.Html(Pages.Page));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.FinalUrl.Should().Be(host.Url("/next"));
+    }
+
+    [Fact]
+    public async Task Given_Two_Content_Types_The_Last_One_Counts()
+    {
+        // Arrange
+        const string last = "text/html; charset=windows-1252";
+        var host = Site.NewHost().Answer("/", Twice("Content-Type", "text/html", last, 200));
+
+        // Act
+        var outcome = await Fetcher.FetchAsync(PlainPageAt(host.Url("/")), Ct);
+
+        // Assert
+        outcome.Page.ContentType.Should().Be(last);
+        outcome.Page.DeclaredEncoding?.WebName.Should().Be("windows-1252");
+    }
+
+    [Fact]
     public async Task Given_Ten_Redirects_The_Page_Behind_Them_Comes_Back()
     {
         // Arrange
@@ -74,6 +106,16 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
         // Assert
         error.Message.Should().Be("The site redirects more than 10 times");
+    }
+
+    [Fact]
+    public async Task Given_A_Redirect_To_A_Host_That_No_Name_Can_Be_The_Fetch_Fails()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Redirect("https://\u0378.example/"));
+
+        // Act & Assert
+        await Fetching(PageAt(host.Url("/"))).Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
     }
 
     [Fact]
@@ -152,6 +194,7 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
     [Theory]
     [InlineData("gzip")]
+    [InlineData("x-gzip")]
     [InlineData("br")]
     [InlineData("zstd")]
     public async Task Given_A_Compressed_Page_It_Is_Unpacked(string encoding)
@@ -169,6 +212,7 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
     [Theory]
     [InlineData("gzip")]
+    [InlineData("x-gzip")]
     [InlineData("br")]
     [InlineData("zstd")]
     public async Task Given_A_Small_Answer_That_Unpacks_Beyond_The_Limit_It_Is_Too_Large(string encoding)
@@ -393,6 +437,21 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
         // Assert
         outcomes.Should().OnlyContain(outcome => outcome.Attempts[0].Outcome == AttemptOutcome.Ok);
     }
+
+    private static RequestDelegate Twice(string header, string first, string second, int status) =>
+        context =>
+        {
+            context.Response.StatusCode = status;
+            context.Response.Headers[header] = new StringValues([first, second]);
+
+            return Task.CompletedTask;
+        };
+
+    private static FetchRequest PlainPageAt(Uri url) =>
+        PageAt(url) with
+        {
+            Needs = FetchNeeds.Plain with { Mode = BrowserMode.Never }
+        };
 
     private static FetchRequest InsecurePageAt(Uri url) =>
         PageAt(url) with

@@ -43,7 +43,7 @@ public static class SiteAnswers
         return context => answers[Math.Min(Interlocked.Increment(ref next), answers.Length - 1)](context);
     }
 
-    // gzip, br or zstd
+    // gzip, x-gzip, br or zstd
     public static RequestDelegate Compressed(byte[] content, string encoding, string contentType = HtmlType) =>
         Bytes(Compress(content, encoding), contentType).With("Content-Encoding", encoding);
 
@@ -205,7 +205,7 @@ public static class SiteAnswers
     private static Stream CreateCompressor(Stream target, string encoding) =>
         encoding switch
         {
-            "gzip" => new GZipStream(target, CompressionLevel.Optimal, leaveOpen: true),
+            "gzip" or "x-gzip" => new GZipStream(target, CompressionLevel.Optimal, leaveOpen: true),
             "br" => new BrotliStream(target, CompressionLevel.Optimal, leaveOpen: true),
             "zstd" => new ZstandardStream(target, CompressionLevel.Optimal, leaveOpen: true),
             _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, null)

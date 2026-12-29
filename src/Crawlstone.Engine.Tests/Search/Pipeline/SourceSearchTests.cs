@@ -38,6 +38,19 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_A_Hit_On_A_Host_That_No_Name_Can_Be_Only_It_Is_Left_Out()
+    {
+        // Arrange
+        _searches.SearXng.Finds("https://\u0378.example/", "https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Given_Failing_Providers_The_Next_In_The_Order_Answers()
     {
         // Arrange
@@ -418,6 +431,21 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
         // Assert
         outcome.Hits.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Host_No_Domain_Can_Have_The_Other_Hits_Stay()
+    {
+        // Arrange
+        var host = string.Concat(Enumerable.Repeat("ü.", 60)) + "example";
+        _searches.SearXng.Finds($"https://{host}/", "https://b.example/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Hits[0].Url.Should().Be("https://b.example/");
     }
 
     [Fact]

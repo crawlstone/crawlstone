@@ -238,6 +238,56 @@ public class PageSourceTests(ScrapingFixture fixture) : ScrapingTestBase(fixture
     }
 
     [Fact]
+    public async Task Given_A_Shared_Fetch_That_Failed_For_Lack_Of_Time_Whoever_Has_More_Fetches_Again()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var visit = new HeldVisit(gate.Task, SiteAnswers.CutShort());
+        var answers = SiteAnswers.InTurn(visit.AnswerAsync, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", answers);
+        var pages = Host.Services.GetRequiredService<PageSource>();
+        using var brief = DeadlineOf(Timeouts.ShortFetch * 4);
+        using var ample = DeadlineOf(Timeouts.Fetch);
+
+        // Act
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief, Ct);
+        await visit.Arrived.WaitAsync(Ct);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), ample, Ct);
+        gate.SetResult();
+        var failure = await Xunit.Record.ExceptionAsync(() => first);
+        var page = await second;
+
+        // Assert
+        ((CrawlstoneException)failure!).Error.Code.Should().Be(ErrorCode.ConnectionFailed);
+        page.Outcome.Page.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
+    public async Task Given_A_Shared_Fetch_That_Failed_Whoever_Has_No_More_Time_Gets_The_Failure()
+    {
+        // Arrange
+        var gate = new TaskCompletionSource();
+        var visit = new HeldVisit(gate.Task, SiteAnswers.CutShort());
+        var answers = SiteAnswers.InTurn(visit.AnswerAsync, SiteAnswers.Html(Scraping.Page));
+        var site = Fixture.Site.NewHost().Answer("/", answers);
+        var pages = Host.Services.GetRequiredService<PageSource>();
+        using var brief = DeadlineOf(Timeouts.ShortFetch * 4);
+        using var alike = DeadlineOf(Timeouts.ShortFetch * 4);
+
+        // Act
+        var first = pages.GetAsync(PageOf(site), new ActionProgress(), brief, Ct);
+        await visit.Arrived.WaitAsync(Ct);
+        var second = pages.GetAsync(PageOf(site), new ActionProgress(), alike, Ct);
+        gate.SetResult();
+        await Xunit.Record.ExceptionAsync(() => first);
+        var failure = await Xunit.Record.ExceptionAsync(() => second);
+
+        // Assert
+        ((CrawlstoneException)failure!).Error.Code.Should().Be(ErrorCode.ConnectionFailed);
+        site.Paths.Should().ContainSingle(path => path == "/");
+    }
+
+    [Fact]
     public async Task Given_A_Caller_With_Less_Time_It_Leaves_The_Shared_Fetch_Alone()
     {
         // Arrange

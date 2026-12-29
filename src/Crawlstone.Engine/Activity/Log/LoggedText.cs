@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Activity.Log;
 
@@ -16,7 +17,7 @@ internal static partial class LoggedText
     public static string? Of(Uri url)
     {
         var isWeb = url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
-        if (!isWeb) return null;
+        if (!isWeb || !url.HasReadableHost) return null;
 
         var port = url.IsDefaultPort ? "" : $":{url.Port}";
         var written = $"{url.Scheme}://{FullHostOf(url)}{port}{url.PathAndQuery}";
@@ -32,7 +33,7 @@ internal static partial class LoggedText
     private static string? FullHostOf(Uri url) =>
         url switch
         {
-            { IsAbsoluteUri: false } or { Host.Length: 0 } => null,
+            { IsAbsoluteUri: false } or { Host.Length: 0 } or { HasReadableHost: false } => null,
             { HostNameType: UriHostNameType.IPv6 } => url.Host,
             _ => url.IdnHost.ToLowerInvariant()
         };

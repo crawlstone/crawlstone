@@ -13,6 +13,9 @@ internal sealed class HeadReader(Stream stream)
 
     private int _end;
 
+    // Set for a site, whose lines may end without the carriage return, as every browser allows
+    public bool TakesBareLines { get; init; }
+
     // What was read behind the last head, which belongs to the body or the tunnel
     public ReadOnlyMemory<byte> Rest => _buffer.AsMemory(_start, _end - _start);
 
@@ -47,11 +50,25 @@ internal sealed class HeadReader(Stream stream)
 
     private int LengthOfHead()
     {
-        var end = _buffer.AsSpan(0, _end).IndexOf("\r\n\r\n"u8);
+        var read = _buffer.AsSpan(0, _end);
+        var length = EndOf(read, "\r\n\r\n"u8);
+        if (!TakesBareLines) return length;
 
-        return end < 0
+        int[] ends = [length, EndOf(read, "\n\n"u8), EndOf(read, "\n\r\n"u8)];
+
+        return ends
+            .Where(end => end > 0)
+            .DefaultIfEmpty()
+            .Min();
+    }
+
+    private static int EndOf(ReadOnlySpan<byte> read, ReadOnlySpan<byte> emptyLine)
+    {
+        var start = read.IndexOf(emptyLine);
+
+        return start < 0
             ? 0
-            : end + 4;
+            : start + emptyLine.Length;
     }
 
     private string Take(int length)
