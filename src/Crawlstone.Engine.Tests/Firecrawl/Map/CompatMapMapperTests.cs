@@ -51,6 +51,8 @@ public class CompatMapMapperTests
     [InlineData("""{ "url": "a.test", "includePaths": [] }""", "`includePaths`")]
     [InlineData("""{ "url": "a.test", "prompt": "only the blog" }""", "`prompt`")]
     [InlineData("""{ "url": "a.test", "redactPII": true }""", "`redactPII`")]
+    [InlineData("""{ "url": "a.test", "threatProtection": { "mode": "normal" } }""", "`threatProtection`")]
+    [InlineData("""{ "url": "a.test", "somethingNew": 1 }""", "`somethingNew`")]
     public void Given_An_Option_That_Does_Nothing_Here_The_Answer_Warns(string body, string named)
     {
         // Act

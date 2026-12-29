@@ -33,7 +33,7 @@ internal static class CompatMapMapper
         };
 
         var others = sent.Others
-            .Where(option => !OfCrawls.Contains(option.Key))
+            .Where(option => WarningOf(option.Key) is null)
             .ToDictionary(option => option.Key, option => option.Value);
         var warnings = sent.Others
             .Where(option => option.Value.ValueKind is not JsonValueKind.Null)

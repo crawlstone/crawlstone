@@ -179,6 +179,7 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
     [InlineData("""{ "prompt": "only the blog" }""", "`prompt`")]
     [InlineData("""{ "ignoreRobotsTxt": true }""", "`ignoreRobotsTxt`")]
     [InlineData("""{ "scrapeOptions": { "redactPII": true } }""", "`redactPII`")]
+    [InlineData("""{ "scrapeOptions": { "threatProtection": { "mode": "normal" } } }""", "`threatProtection`")]
     [InlineData("""{ "zeroDataRetention": true }""", "`zeroDataRetention`")]
     public async Task Given_An_Option_Crawlstone_Does_Not_Have_The_Answer_Warns(string options, string named)
     {

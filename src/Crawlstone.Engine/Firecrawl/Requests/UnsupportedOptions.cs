@@ -7,6 +7,12 @@ internal static class UnsupportedOptions
 {
     private static readonly string[] Off = ["false"];
 
+    // What clients tell about themselves
+    private static readonly HashSet<string> OfClients =
+        new(["auditMetadata", "integration", "origin"], StringComparer.Ordinal);
+
+    private const string OfClientsAlone = "__";
+
     // With the values that ask for what Crawlstone does anyway
     private static readonly Dictionary<string, string[]> Harmless =
         new(StringComparer.Ordinal)
@@ -15,6 +21,8 @@ internal static class UnsupportedOptions
             ["colorScheme"] = ["light"],
             ["dismissCookies"] = Off,
             ["dismissPopups"] = Off,
+            ["domainTools"] = Off,
+            ["fastMode"] = ["false", "true"],
             ["ignoreRobotsTxt"] = Off,
             ["includeFrames"] = ["auto", "false"],
             ["onlyCleanContent"] = Off,
@@ -22,6 +30,7 @@ internal static class UnsupportedOptions
             ["prompt"] = [""],
             ["redactPII"] = Off,
             ["robotsUserAgent"] = [""],
+            ["threatProtection"] = ["off"],
             ["timeoutBehavior"] = ["fail"],
             ["viewport"] = Off,
             ["webBotAuth"] = Off,
@@ -49,11 +58,13 @@ internal static class UnsupportedOptions
     // Whether `WarningsOf` judges this option at the top of a request
     public static bool IsKnown(string option) => Harmless.ContainsKey(option);
 
-    // Options at the top of a request
+    // Options at the top of a request, also those nobody knows, whose names the caller made up
     public static IEnumerable<string> WarningsOf(IReadOnlyDictionary<string, JsonElement> options) =>
         options
-            .Where(option => IsUnsupported(option.Key, option.Value))
-            .Select(option => WarningOf(option.Key));
+            .Where(option => IsKnown(option.Key)
+                ? IsUnsupported(option.Key, option.Value)
+                : option.Value.ValueKind is not JsonValueKind.Null && !IsOfClient(option.Key))
+            .Select(option => WarningOf(SentNames.Of(option.Key)));
 
     // Options of one format, parser or action, which its name tells apart from others
     public static IEnumerable<string> WarningsOf(string owner, JsonElement options) =>
@@ -66,11 +77,21 @@ internal static class UnsupportedOptions
 
     private static string WarningOf(string option) => $"Crawlstone does not support `{option}` and ignored it.";
 
-    private static bool IsUnsupported(string option, JsonElement value)
+    private static bool IsOfClient(string option) =>
+        OfClients.Contains(option) || option.StartsWith(OfClientsAlone, StringComparison.Ordinal);
+
+    // Whether the option, known here, asks for something Crawlstone doesn't do
+    public static bool IsUnsupported(string option, JsonElement value)
     {
         var isNull = value.ValueKind is JsonValueKind.Null;
         if (isNull || !Harmless.TryGetValue(option, out var harmless)) return false;
 
-        return !harmless.Contains(value.ToString(), StringComparer.OrdinalIgnoreCase);
+        return !harmless.Contains(WordOf(value), StringComparer.OrdinalIgnoreCase);
     }
+
+    // `{ "mode": "off" }` says no more than `off`
+    private static string WordOf(JsonElement value) =>
+        value.ValueKind is JsonValueKind.Object && value.TryGetProperty("mode", out var mode)
+            ? mode.ToString()
+            : value.ToString();
 }

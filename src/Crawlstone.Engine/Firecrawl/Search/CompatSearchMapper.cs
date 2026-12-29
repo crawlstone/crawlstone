@@ -17,8 +17,7 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     // What changes nothing a caller could see
     private static readonly HashSet<string> Silent = new(StringComparer.Ordinal)
     {
-        "integration", "origin", "auditMetadata", "lockdown", "threatProtection", "deduplicateSimilarURLs",
-        "ignoreInvalidURLs"
+        "integration", "origin", "auditMetadata", "deduplicateSimilarURLs", "ignoreInvalidURLs"
     };
 
     public async Task<MappedSearch> MapAsync(CompatSearchRequest sent, CancellationToken cancellationToken)
@@ -186,7 +185,11 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             .Select(name => Unsupported($"{ScrapeOptionsField}.{SentNames.Of(name)}")));
         var asked = options with
         {
-            ZeroDataRetention = isPrivate || options.ZeroDataRetention is true
+            ZeroDataRetention = isPrivate || options.ZeroDataRetention is true,
+            // The others were named above, with their place in this request
+            Others = options.Others
+                .Where(option => UnsupportedOptions.IsKnown(option.Key))
+                .ToDictionary()
         };
 
         var mapped = await CompatRefusals.Within(
@@ -212,7 +215,8 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     // `highlights: false` asks for what Crawlstone does anyway
     private static bool IsAsUsual(string name, JsonElement value) =>
         value.ValueKind is JsonValueKind.Null
-        || (name == "highlights" && value.ValueKind is JsonValueKind.False);
+        || (name == "highlights" && value.ValueKind is JsonValueKind.False)
+        || (name == "threatProtection" && !UnsupportedOptions.IsUnsupported(name, value));
 
     private static string Unsupported(string field) => $"Crawlstone does not support `{field}` and ignored it.";
 }

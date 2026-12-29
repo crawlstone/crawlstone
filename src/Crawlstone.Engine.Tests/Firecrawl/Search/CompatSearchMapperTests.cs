@@ -169,6 +169,24 @@ public class CompatSearchMapperTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{ "query": "a", "threatProtection": { "mode": "normal" } }""")]
+    [InlineData(
+        """
+        {
+          "query": "a",
+          "scrapeOptions": { "formats": ["links"], "threatProtection": { "mode": "normal" }, "origin": "sdk" }
+        }
+        """)]
+    public async Task Given_Addresses_To_Block_The_Warning_Tells_That_None_Is(string sent)
+    {
+        // Act
+        var search = await MapAsync(sent);
+
+        // Assert
+        search.Warnings.Should().Equal("Crawlstone does not support `threatProtection` and ignored it.");
+    }
+
+    [Theory]
     [InlineData("""{ "query": "a", "enterprise": ["zdr"], "scrapeOptions": { "formats": ["markdown"] } }""")]
     [InlineData("""{ "query": "a", "scrapeOptions": { "formats": ["markdown"], "zeroDataRetention": true } }""")]
     public async Task Given_A_Wish_For_No_Retention_The_Hits_Are_Not_Cached(string sent)
