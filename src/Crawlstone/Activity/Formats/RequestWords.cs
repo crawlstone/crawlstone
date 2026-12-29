@@ -20,6 +20,15 @@ internal static class RequestWords
     public static string TokensOf(ModelUsage tokens) =>
         string.Create(CultureInfo.CurrentCulture, $"{tokens.Input:N0} read, {tokens.Output:N0} written");
 
+    // In the units of a proxy's bill
+    public static string TrafficOf(long bytes) =>
+        bytes switch
+        {
+            < 1_000 => string.Create(CultureInfo.CurrentCulture, $"{bytes} bytes"),
+            < 1_000_000 => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1_000.0:0} KB"),
+            _ => string.Create(CultureInfo.CurrentCulture, $"{bytes / 1_000_000.0:0.0} MB")
+        };
+
     public static string CacheOf(string? cache) =>
         cache switch
         {

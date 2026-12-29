@@ -321,7 +321,25 @@ public class RequestLogPageTests : ActivityPageTestBase
         await cut.Find(".request-open").ClickAsync();
 
         // Assert
-        cut.Find(".request-facts").TextContent.Should().NotContain("tokens");
+        cut.Find(".request-facts").TextContent.Should().NotContainAny("tokens", "traffic");
+    }
+
+    [Theory]
+    [InlineData(640, "640 bytes")]
+    [InlineData(84_300, "84 KB")]
+    [InlineData(2_340_000, "2.3 MB")]
+    public async Task Given_A_Request_Through_A_Proxy_Its_Details_Say_The_Traffic(long bytes, string expected)
+    {
+        // Arrange
+        Log.Records.Add(Record with { ProxyBytes = bytes });
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        cut.Find(".request-traffic").TextContent.Should().Be(expected);
     }
 
     [Fact]

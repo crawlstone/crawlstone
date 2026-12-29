@@ -30,6 +30,7 @@ Select a request to see what happened:
 
 - **Attempts** lists each way Crawlstone tried to get the page, first directly, then in the browser or through a proxy,
   and why it moved on.
+- **Proxy traffic** says how much data went to and from your proxies for the request, about as your provider counts it.
 - **Warnings** tell you about a result that may not be complete.
 - **Options** shows the request as JSON.
 - **Open in playground** takes the address or the search there, so you can try it with other options.

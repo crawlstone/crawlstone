@@ -14,6 +14,11 @@
         <dt>Model tokens</dt>
         <dd class="request-tokens">@RequestWords.TokensOf(tokens)</dd>
     }
+    @if (Record.ProxyBytes is { } bytes)
+    {
+        <dt>Proxy traffic</dt>
+        <dd class="request-traffic">@RequestWords.TrafficOf(bytes)</dd>
+    }
     <dt>Caller</dt>
     <dd>@Record.CallerName</dd>
     @if (Record.Fetch?.StatusCode is { } status)
