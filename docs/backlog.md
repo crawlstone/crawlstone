@@ -64,7 +64,7 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 | Change monitors | jobs, schedules, webhooks; needs a page history and a diff |
 | Agent | the services map onto Typeshift tools |
 | Interactive browser sessions | the browser pool; needs long leases and a session store |
-| Excel, PowerPoint | `DocumentWorker` and the Open XML SDK; each needs a parser |
+| Old Office files (DOC, XLS, PPT), RTF, OpenDocument | `DocumentWorker`; each needs a parser |
 | Text recognition for scanned PDFs | the parser reports pages without text |
 | Proxy lists that follow the provider | the import reads such lists; needs a schedule, and to update and remove proxies per source |
 | A second instance | jobs are durable; limits, cancelling and the live feed would have to leave the process |

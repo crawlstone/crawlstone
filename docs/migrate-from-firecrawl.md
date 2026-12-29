@@ -35,8 +35,8 @@ curl https://crawlstone.example.com/v2/parse \
   -F "file=@report.pdf" -F 'options={"formats": ["markdown", "links"]}'
 ```
 
-- It reads PDF, DOCX, HTML, CSV, text, Markdown, JSON and XML, as `GET /v2/parse/formats` lists. Any other file fails
-  with 422 and `UNSUPPORTED_FILE_TYPE`. Text in images and scans is not read.
+- It reads PDF, DOCX, XLSX, PPTX, HTML, CSV, text, Markdown, JSON and XML, as `GET /v2/parse/formats` lists. Any other
+  file fails with 422 and `UNSUPPORTED_FILE_TYPE`. Text in images and scans is not read.
 - A CSV file comes back as it is, not as a table.
 - Nothing a file links to is fetched, and relative links stay as they are written.
 - Options of a browser (`actions`, `waitFor`, `location`, `mobile`, `screenshot`) are refused with 400.

@@ -87,7 +87,7 @@ callers see errors for a few seconds. [`SERVER_SHUTDOWN_GRACE_PERIOD`](configura
 |---|---|
 | Crawlstone | up to 1 GB under load, 1.5 GB for a moment on a very large page |
 | Chrome | 0.35 GB for the first page, 0.1 to 0.3 GB for each further one, more with many frames |
-| A PDF or Word file | up to 1 GB, usually under 0.3 GB |
+| A PDF or Office file | up to 1 GB, usually under 0.3 GB |
 
 Raise the memory before `BROWSER_MAX_PAGES`: about 0.5 GB per heavy page. When memory runs out, the
 kernel usually ends one page, which fails with "crashed the browser's tab". If it ends Crawlstone itself, jobs go on

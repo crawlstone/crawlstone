@@ -26,7 +26,7 @@ public sealed class ContentReader(
     public static readonly TimeSpan DocumentTimeLimit = TimeSpan.FromSeconds(60);
 
     private const string OldOffice =
-        "The file is protected with a password or of an old Office format, Crawlstone reads PDF and DOCX.";
+        "The file is protected with a password or of an old Office format, Crawlstone reads PDF, DOCX, XLSX and PPTX.";
 
     private readonly ReadingPlaces _places = new(limits, time, logger);
 
@@ -36,7 +36,7 @@ public sealed class ContentReader(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
     {
         var kind = ContentSniffer.KindOf(page);
-        var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx;
+        var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx or DocumentKind.Xlsx or DocumentKind.Pptx;
         var maxBytes = isDocument ? MaxDocumentBytes : MaxBodyBytes;
         if (page.Body.Length > maxBytes)
             throw Failed(ErrorCode.TooLarge, $"The page is larger than {maxBytes / Megabyte} MB.");
@@ -117,7 +117,14 @@ public sealed class ContentReader(
         };
     }
 
-    private static string NameOf(DocumentKind kind) => kind == DocumentKind.Pdf ? "PDF" : "Word document";
+    private static string NameOf(DocumentKind kind) =>
+        kind switch
+        {
+            DocumentKind.Pdf => "PDF",
+            DocumentKind.Xlsx => "Excel workbook",
+            DocumentKind.Pptx => "PowerPoint presentation",
+            _ => "Word document"
+        };
 
     private static CrawlstoneException Unreadable(FetchedPage page) =>
         Failed(ErrorCode.Unprocessable, $"Crawlstone can't read content of type '{page.ContentType ?? "unknown"}'.");

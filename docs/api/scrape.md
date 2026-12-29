@@ -4,7 +4,7 @@ description: Read one page as markdown, HTML, links, a screenshot, a summary or 
 
 # Scrape
 
-`POST /api/v1/scrape` reads one page, PDF or Word file. Only `url` is required:
+`POST /api/v1/scrape` reads one page, PDF, Word, Excel or PowerPoint file. Only `url` is required:
 
 ```bash
 curl https://crawlstone.example.com/api/v1/scrape \
@@ -79,7 +79,7 @@ ones under `scrape`.
 | `cache.maxAgeMs` | two days | The oldest stored page you accept. `0` always fetches |
 | `cache.minAgeMs` | | Answers from the cache alone, with a page at least this old |
 | `cache.store` | `true` | Whether later requests may get this page from the cache |
-| `documents.parse` | `true` | Reads PDFs and Word files |
+| `documents.parse` | `true` | Reads PDFs, Word, Excel and PowerPoint files |
 | `documents.maxPages` | `500` | Reads only so many of their pages |
 
 ## Actions

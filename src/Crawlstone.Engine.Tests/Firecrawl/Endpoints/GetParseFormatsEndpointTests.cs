@@ -18,9 +18,9 @@ public class GetParseFormatsEndpointTests(ScrapingFixture fixture) : CompatTestB
         var formats = body["data"]!["formats"]!.AsArray();
         body["success"]!.GetValue<bool>().Should().BeTrue();
         formats.Select(format => format!["format"]!.GetValue<string>())
-            .Should().Equal("pdf", "docx", "html", "csv", "txt", "md", "json", "xml");
+            .Should().Equal("pdf", "docx", "xlsx", "pptx", "html", "csv", "txt", "md", "json", "xml");
 
-        var html = formats[2]!;
+        var html = formats[4]!;
         html["kind"]!.GetValue<string>().Should().Be("document");
         html["available"]!.GetValue<bool>().Should().BeTrue();
         html["extensions"].Deserialize<string[]>().Should().StartWith(".html");

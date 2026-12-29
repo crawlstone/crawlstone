@@ -11,10 +11,12 @@ namespace Crawlstone.Engine.Scrape.Runs;
 internal static class FilePages
 {
     private const string Unsupported =
-        "Crawlstone can't read this type of file. It reads PDF, DOCX, HTML, CSV, text, Markdown, JSON and XML.";
+        "Crawlstone can't read this type of file. It reads PDF, DOCX, XLSX, PPTX, HTML, CSV, text, Markdown, "
+        + "JSON and XML.";
 
     private const string OldOffice =
-        "The file is protected with a password or of an old Office format, Crawlstone reads PDF and DOCX.";
+        "The file is protected with a password or of an old Office format, Crawlstone reads "
+        + "PDF, DOCX, XLSX and PPTX.";
 
     public static async Task<ObtainedPage> ReadAsync(UploadedFile file, CancellationToken cancellationToken)
     {

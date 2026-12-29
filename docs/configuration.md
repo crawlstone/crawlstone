@@ -134,7 +134,7 @@ You add the proxies themselves [in the dashboard](dashboard/proxies.md).
 |---|---|---|
 | `CONTENT_MAX_DOCUMENT_PAGES` | `500` | Pages read of one document, up to 10,000. |
 | `CONTENT_MAX_MARKDOWN_MEGABYTES` | `10` | Longer markdown is cut, with a warning. 1 to 100. |
-| `CONTENT_PARALLEL_DOCUMENTS` | by memory | Pages, PDFs and Word files read at once: one with `4g`, two with `6g`. Up to 256. |
+| `CONTENT_PARALLEL_DOCUMENTS` | by memory | Pages, PDFs and Office files read at once: one with `4g`, two with `6g`. Up to 256. |
 
 ## Cache
 

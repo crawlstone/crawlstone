@@ -11,6 +11,8 @@ internal static class CompatFileTypes
     [
         new("pdf", [".pdf"], ["application/pdf"]),
         new("docx", [".docx"], ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
+        new("xlsx", [".xlsx", ".xlsm"], ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]),
+        new("pptx", [".pptx", ".pptm"], ["application/vnd.openxmlformats-officedocument.presentationml.presentation"]),
         new("html", [".html", ".htm", ".xhtml"], ["text/html", "application/xhtml+xml"]),
         new("csv", [".csv"], ["text/csv"]),
         new("txt", [".txt"], [PlainText]),

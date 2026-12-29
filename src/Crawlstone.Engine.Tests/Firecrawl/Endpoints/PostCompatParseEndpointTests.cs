@@ -76,7 +76,9 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
         var result = await ParseAsync(file, name, type, """{ "parsers": [{ "type": "pdf", "maxPages": 1 }] }""", 200);
 
         // Assert
-        MarkdownOf(result).Should().Contain("Pump manual").And.NotContain("Second part");
+        var markdown = MarkdownOf(result);
+        markdown.Should().Contain("Pump manual");
+        markdown.Should().NotContain("Second part");
     }
 
     [Theory]
@@ -92,6 +94,32 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
 
         // Assert
         MarkdownOf(result).Should().Contain("# Seals");
+    }
+
+    [Fact]
+    public async Task Given_A_Workbook_Its_Sheets_Are_Tables()
+    {
+        // Arrange
+        var file = ExcelSources.Of(("Prices", [ExcelSources.Row(ExcelSources.Text("Seal"), ExcelSources.Number("7"))]));
+
+        // Act
+        var result = await ParseAsync(file, "prices.xlsx", type: null, options: null, 200);
+
+        // Assert
+        MarkdownOf(result).Should().Be("## Prices\n\n| Seal | 7 |\n| --- | --- |\n");
+    }
+
+    [Fact]
+    public async Task Given_A_Presentation_Its_Slides_Are_Read()
+    {
+        // Arrange
+        var file = PowerPointSources.Of([PowerPointSources.Text(null, "Seals")]);
+
+        // Act
+        var result = await ParseAsync(file, "talk.pptx", type: null, options: null, 200);
+
+        // Assert
+        MarkdownOf(result).Should().Be("## Slide 1\n\nSeals\n");
     }
 
     [Theory]
@@ -113,7 +141,7 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
     }
 
     [Theory]
-    [InlineData("a.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "PK\u0003\u0004 xl/")]
+    [InlineData("a.odt", "application/vnd.oasis.opendocument.text", "PK\u0003\u0004 mimetype")]
     [InlineData("a.rtf", "application/octet-stream", "{\\rtf1 x}")]
     [InlineData("a.png", null, "\u0089PNG\r\n\u001a\n\0")]
     [InlineData("a.exe", "application/x-geheim", "MZ")]
@@ -125,7 +153,8 @@ public class PostCompatParseEndpointTests(ScrapingFixture fixture) : ParseTestBa
 
         // Assert
         var sentence = result.Assert.CompatError("UNSUPPORTED_FILE_TYPE");
-        sentence.Should().Contain("PDF, DOCX").And.NotContain("geheim");
+        sentence.Should().Contain("PDF, DOCX");
+        sentence.Should().NotContain("geheim");
     }
 
     [Theory]
