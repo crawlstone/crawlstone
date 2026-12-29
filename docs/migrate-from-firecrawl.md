@@ -36,6 +36,6 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
   The JavaScript SDK sends its key in the header `Sec-WebSocket-Protocol`, so don't let your proxy log that one.
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.
 - The same job started again within 10 seconds is the first one, even if that has ended.
-- Webhook metadata comes back as text, `3` as `"3"`.
+- Webhook metadata comes back as text, `3` as `"3"` and `true` as `"true"`, without entries that are `null`.
 - `zeroDataRetention` keeps a page out of the cache, but the request log still has its address.
 - Not available: `/v2/parse`, `/v2/extract`, and formats such as `branding` and `changeTracking`.
