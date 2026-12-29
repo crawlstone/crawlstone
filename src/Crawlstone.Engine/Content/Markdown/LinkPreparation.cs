@@ -108,7 +108,8 @@ public sealed class LinkPreparation
 
     private static bool IsBlock(IElement element) => Blocks.Contains(element.LocalName);
 
-    private bool IsLeafWithText(IElement block) => block.LocalName != "pre" && !_blocks.AnyIn(block) && _sizes[block] > 0;
+    private bool IsLeafWithText(IElement block) =>
+        block.LocalName != "pre" && !_blocks.AnyIn(block) && _sizes[block] > 0;
 
     private static void Wrap(IElement block, string href)
     {

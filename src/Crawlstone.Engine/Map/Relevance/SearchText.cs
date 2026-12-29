@@ -42,8 +42,7 @@ internal sealed class SearchText
     // Also within a longer word, as in `Holz` and `Zirbenholz`
     public bool Has(string word) => _text.Contains(word, StringComparison.Ordinal);
 
-    // Half a character, as a title can hold, has no decomposed form and becomes a mark of its own first;
-    // neither has U+FFFE, which is no character at all
+    // Half a character and U+FFFE have no decomposed form, so one becomes a mark of its own and the other a space
     private static string Decomposed(string text) =>
         Ascii.IsValid(text)
             ? text

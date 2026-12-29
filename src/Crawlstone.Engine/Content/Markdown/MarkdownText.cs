@@ -65,7 +65,7 @@ public static class MarkdownText
             if (text.Length == 0 && !fences.IsOpen) block = end;
         }
 
-        // A single block larger than the limit is cut at a line, a single line at a character, such as JSON in its fence
+        // A block larger than the limit is cut at a line, one line, such as JSON in its fence, at a character
         var isOneLine = fences.IsOpen && markdown.IndexOf('\n') == line - 1;
         var length = block > 0 ? block : line > 0 && !isOneLine ? line : CharactersWithin(markdown, maxBytes);
         return markdown[..length].TrimEnd() + "\n";
