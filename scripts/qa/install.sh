@@ -23,7 +23,7 @@ check "refuses an option behind the domain" "Too many arguments" "$(install loca
 check "leaves nothing behind then" "[]" "[$(ls)]"
 
 mkdir bin && printf '#!/bin/sh\nexit 1\n' > bin/openssl && chmod +x bin/openssl
-check "stops without a certificate" "Couldn't create the certificate" "$(PATH=$work/bin:$PATH install localhost)"
+check "stops without a password" "Couldn't create the passwords" "$(PATH=$work/bin:$PATH install localhost)"
 check "writes no settings then" "no" "$([[ -e crawlstone/.env ]] && echo yes || echo no)"
 rm -r bin crawlstone
 

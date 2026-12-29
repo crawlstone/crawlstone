@@ -8,9 +8,7 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
     restart: unless-stopped
-    # Chrome needs these three: a process that cleans up after it, more shared memory, and its sandbox
-    init: true
-    shm_size: 1gb
+    # With this profile Chrome can have its sandbox
     security_opt:
       - seccomp=./chrome/seccomp.json
     mem_limit: ${CRAWLSTONE_MEMORY:-4g}
@@ -19,7 +17,6 @@ services:
     environment:
       DATABASE_CONNECTION_STRING: "Host=postgres;Database=crawlstone;Username=crawlstone;Password=${POSTGRES_PASSWORD:?};Command Timeout=${CRAWLSTONE_COMMAND_TIMEOUT:-30}"
       SERVER_KILLED_AFTER_SECONDS: ${CRAWLSTONE_STOP_SECONDS:-45}
-      SERVER_TRUSTED_NETWORKS_0: 172.30.80.0/24
     ports:
       - "127.0.0.1:${CRAWLSTONE_PORT:-8080}:8080"
     depends_on:
@@ -68,12 +65,6 @@ services:
       - caddy-data:/data
     logging:
       driver: local
-
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 172.30.80.0/24
 
 volumes:
   postgres-data:
