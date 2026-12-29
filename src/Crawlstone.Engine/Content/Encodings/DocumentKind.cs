@@ -18,6 +18,14 @@ public enum DocumentKind
     /// </summary>
     Docx,
     /// <summary>
+    /// An Excel workbook.
+    /// </summary>
+    Xlsx,
+    /// <summary>
+    /// A PowerPoint presentation.
+    /// </summary>
+    Pptx,
+    /// <summary>
     /// JSON.
     /// </summary>
     Json,

@@ -63,6 +63,7 @@ public static class EnumLabels
                 RequestKind.Crawl => "Crawl",
                 RequestKind.Batch => "Batch scrape",
                 RequestKind.JobPage => "Job page",
+                RequestKind.Parse => "Parse",
                 _ => "Unknown"
             };
     }
@@ -110,6 +111,7 @@ public static class EnumLabels
                 ErrorCode.IdempotencyConflict => "Idempotency key reused",
                 ErrorCode.Timeout => "Timed out",
                 ErrorCode.TooLarge => "Too large",
+                ErrorCode.UnsupportedFile => "File type not supported",
                 ErrorCode.Unprocessable => "Couldn't be processed",
                 ErrorCode.RateLimited => "Rate limit reached",
                 ErrorCode.DnsFailed => "Host name not found",

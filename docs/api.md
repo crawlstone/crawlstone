@@ -46,6 +46,7 @@ The native API also takes the key as `X-Api-Key`.
 | [`POST /crawls`](api/crawl.md#crawl-a-site) | `/crawl` | reads a whole site as a job |
 | [`POST /batches`](api/crawl.md#scrape-a-list) | `/batch/scrape` | reads a list of pages as a job |
 | [`GET /jobs/{id}`](api/crawl.md#follow-a-job), `/jobs/{id}/pages` | `GET` on the job | follows a job |
+| | [`/parse`](migrate-from-firecrawl.md#send-a-file), `/parse/formats` | reads a file you send |
 | `GET /jobs` | | lists the jobs of the key |
 | `DELETE /jobs/{id}` | `DELETE` on the job | cancels a job |
 | `GET /me` | | tells about the calling key and its limits |

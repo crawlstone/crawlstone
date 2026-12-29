@@ -10,7 +10,7 @@ namespace Crawlstone.Engine.Tests.Firecrawl.Endpoints;
 public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fixture)
 {
     [Theory]
-    [InlineData("POST", "/v2/parse")]
+    [InlineData("POST", "/v2/parse/upload-url")]
     [InlineData("GET", "/v2/test/status/none")]
     [InlineData("GET", "/V2/nothing")]
     [InlineData("GET", "/v2")]
@@ -30,7 +30,6 @@ public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fi
     [InlineData("POST", "/v2/scrape/0197f0a0-0000-7000-8000-000000000000/interact", "`actions`")]
     [InlineData("POST", "/v2/browser", "`actions`")]
     [InlineData("GET", "/v2/scrape/0197f0a0-0000-7000-8000-000000000000", "does not keep")]
-    [InlineData("POST", "/v2/crawl/params-preview", "`/v2/crawl`")]
     [InlineData("PATCH", "/v2/monitor/1", "schedule")]
     [InlineData("GET", "/v2/search/research/papers/1", "`research`")]
     [InlineData("GET", "/v2/team/web-bot-auth", "cloud")]

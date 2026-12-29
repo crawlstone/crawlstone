@@ -12,6 +12,8 @@ internal static class CompatMetadata
     // Crawlstone has no credits, but clients add these up
     private const int Credits = 1;
 
+    private static readonly string[] OfFetch = ["sourceURL", "url", "proxyUsed", "cacheState"];
+
     public static IReadOnlyDictionary<string, object> Of(ScrapeResult result, string sourceUrl)
     {
         var known = KnownOf(result, sourceUrl);
@@ -24,6 +26,17 @@ internal static class CompatMetadata
             // Also a known name without a value, or as the Python SDK writes it, which fails on text for a number
             if (!known.ContainsKey(name.Replace("_", "", StringComparison.Ordinal))) metadata[name] = value;
         }
+
+        return metadata;
+    }
+
+    // The same without what only a fetch tells
+    public static IReadOnlyDictionary<string, object> OfFile(ScrapeResult result, string name)
+    {
+        var metadata = Of(result, name)
+            .Where(entry => !OfFetch.Contains(entry.Key))
+            .ToDictionary(entry => entry.Key, entry => entry.Value);
+        metadata["sourceFile"] = name;
 
         return metadata;
     }

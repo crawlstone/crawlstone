@@ -28,7 +28,7 @@ public sealed class ContentReader(
     public static readonly TimeSpan DocumentTimeLimit = TimeSpan.FromSeconds(60);
 
     private const string OldOffice =
-        "The file is protected with a password or of an old Office format, Crawlstone reads PDF and DOCX.";
+        "The file is protected with a password or of an old Office format, Crawlstone reads PDF, DOCX, XLSX and PPTX.";
 
     private readonly ReadingPlaces _places = new(limits, time, logger);
 
@@ -38,7 +38,7 @@ public sealed class ContentReader(
         FetchedPage page, ContentOptions options, ContentNeeds needs, CancellationToken cancellationToken)
     {
         var kind = ContentSniffer.KindOf(page);
-        var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx;
+        var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx or DocumentKind.Xlsx or DocumentKind.Pptx;
         if (page.Body.Length > MaxDocumentBytes) throw TooLarge(MaxDocumentBytes);
         if (isDocument && (needs is ContentNeeds.Bytes || options.Documents is { Parse: false, ReturnUnread: true }))
             return Unread(needs, NotToBeRead(kind));
@@ -160,10 +160,19 @@ public sealed class ContentReader(
         error.Code is ErrorCode.Unprocessable or ErrorCode.TooLarge or ErrorCode.Timeout;
 
     private static string NotToBeRead(DocumentKind kind) =>
-        $"The page is a {(kind == DocumentKind.Pdf ? "PDF" : "Word document")}, which was not to be read.";
+        $"The page is a {NameOf(kind)}, which was not to be read.";
 
     private static CrawlstoneException TooLarge(int bytes) =>
         Failed(ErrorCode.TooLarge, $"The page is larger than {bytes / Megabyte} MB.");
+
+    private static string NameOf(DocumentKind kind) =>
+        kind switch
+        {
+            DocumentKind.Pdf => "PDF",
+            DocumentKind.Xlsx => "Excel workbook",
+            DocumentKind.Pptx => "PowerPoint presentation",
+            _ => "Word document"
+        };
 
     private static CrawlstoneException Unreadable(FetchedPage page) =>
         Failed(ErrorCode.Unprocessable, $"Crawlstone can't read content of type '{page.ContentType ?? "unknown"}'.");

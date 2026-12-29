@@ -17,6 +17,9 @@ public sealed record ScrapeRequest : ScrapeOptions
     /// The address of the page.
     /// </summary>
     public required Uri Url { get; init; }
+
+    // Read in place of a page, so nothing is fetched. Internal, or a caller of the API could send one in JSON
+    internal UploadedFile? File { get; init; }
 }
 
 /// <summary>

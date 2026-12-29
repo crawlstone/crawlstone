@@ -17,6 +17,14 @@ internal static class RequestWords
             ? code.Label
             : "Unknown reason";
 
+    public static string TargetLabelOf(RequestKind kind) =>
+        kind switch
+        {
+            RequestKind.Search => "Query",
+            RequestKind.Parse => "File",
+            _ => "Address"
+        };
+
     public static string TokensOf(ModelUsage tokens) =>
         string.Create(CultureInfo.CurrentCulture, $"{tokens.Input:N0} read, {tokens.Output:N0} written");
 

@@ -23,8 +23,8 @@ A red notice at the top means that a part is down:
 
 ## The request log
 
-Every scrape, search, map and job page is here, whether it came from the API or the Playground. You can filter by time,
-type, result, API key and host, or type how the address begins.
+Every scrape, search, map, parsed file and job page is here, whether it came from the API or the Playground. You can
+filter by time, type, result, API key and host, or type how the address begins.
 
 Select a request to see what happened:
 

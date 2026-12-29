@@ -47,8 +47,6 @@ internal static class CompatActions
 
         if (members.Remove("script", out var script)) members["source"] = script;
         if (PixelsOf(members["amount"]) is { } pixels) members["amount"] = pixels;
-        // It has its warning, and the picture comes in a format Crawlstone has
-        if (name is "screenshot" && members["format"]?.ToString() is "webp") members.Remove("format");
 
         var json = JsonSerializer.SerializeToElement(members);
         var action = CompatJson.Read<PageAction>(json, sent.Path);

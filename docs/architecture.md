@@ -31,7 +31,7 @@ applies `AddressGuard` to every connection a page makes.
 ## How a page is read
 
 `HtmlContent` parses the page, removes boilerplate, picks the main content and writes markdown. When in doubt it keeps
-more: a menu too many is visible, a lost paragraph isn't. PDF and Word files are read in a separate process, because a
+more: a menu too many is visible, a lost paragraph isn't. PDF and Office files are read in a separate process, because a
 small hostile file can crash the parser.
 
 ## How a job runs

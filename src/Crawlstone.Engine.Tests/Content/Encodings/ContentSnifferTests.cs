@@ -18,6 +18,7 @@ public class ContentSnifferTests : UnitTestBase
     [InlineData("<?xml version=\"1.0\"?><a/>", "application/octet-stream", DocumentKind.Xml)]
     [InlineData("[1]", null, DocumentKind.Json)]
     [InlineData("plain words", null, DocumentKind.Text)]
+    [InlineData("{\\rtf1 x}", "application/octet-stream", DocumentKind.Unsupported)]
     [InlineData("a\0b", "application/octet-stream", DocumentKind.Unsupported)]
     [InlineData("\n\n%PDF-1.4", "application/pdf", DocumentKind.Pdf)]
     [InlineData("<p>%PDF-1.4 starts a PDF</p>", "text/html", DocumentKind.Html)]
@@ -25,7 +26,11 @@ public class ContentSnifferTests : UnitTestBase
     [InlineData("", "application/pdf", DocumentKind.Unsupported)]
     [InlineData("Error 7", "application/msword", DocumentKind.Unsupported)]
     [InlineData("PK\u0003\u0004 word/document.xml", "text/html", DocumentKind.Docx)]
-    [InlineData("PK\u0003\u0004 xl/workbook.xml", "application/zip", DocumentKind.Unsupported)]
+    [InlineData("PK\u0003\u0004 xl/workbook.xml", "application/zip", DocumentKind.Xlsx)]
+    [InlineData("PK\u0003\u0004 ppt/presentation.xml", null, DocumentKind.Pptx)]
+    [InlineData("PK\u0003\u0004 word/document.xml xl/workbook.xml", null, DocumentKind.Docx)]
+    [InlineData("PK\u0003\u0004 xl/workbook.xml word/document.xml", null, DocumentKind.Xlsx)]
+    [InlineData("PK\u0003\u0004 xl/workbook.bin", "application/zip", DocumentKind.Unsupported)]
     public void Given_A_Body_And_A_Type_The_Kind_Is_Told(string body, string? contentType, DocumentKind kind)
     {
         // Act

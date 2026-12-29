@@ -20,7 +20,7 @@
 - `LiteralText` carries characters past ReverseMarkdown as U+FDD0 to U+FDD7. Text added to the DOM afterwards is
   escaped as usual.
 
-## PDF and Word
+## PDF and Office
 
 - PdfPig runs only in `DocumentWorker`, a separate process: 800 bytes can overflow its stack. Nothing there may expect
   the host, its settings or its secrets.
@@ -28,4 +28,4 @@
   `CrawlstoneException` with `TooLarge`, which `DocumentWorker` notes. A filter new in PdfPig needs its size in
   `PdfUnpackedSize`.
 - Exit code 134 means a stack overflow or a missing ICU. `DocumentExit` reads stderr to tell.
-- The Open XML SDK accepts the main part under any name and content type. `WordParser` checks every part.
+- The Open XML SDK accepts the main part under any name and content type. `OfficePackage` checks every part.

@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using Crawlstone.Engine.Content.Documents.Excel;
 using Crawlstone.Engine.Content.Documents.Pdf;
+using Crawlstone.Engine.Content.Documents.PowerPoint;
 using Crawlstone.Engine.Content.Documents.Word;
 using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -55,9 +57,13 @@ public static class DocumentWorker
             using var body = new MemoryStream();
             input.CopyTo(body);
 
-            var document = kind == DocumentKind.Pdf
-                ? PdfParser.Parse(body.ToArray(), maxPages, parts)
-                : WordParser.Parse(body);
+            var document = kind switch
+            {
+                DocumentKind.Pdf => PdfParser.Parse(body.ToArray(), maxPages, parts),
+                DocumentKind.Xlsx => ExcelParser.Parse(body),
+                DocumentKind.Pptx => PowerPointParser.Parse(body, maxPages),
+                _ => WordParser.Parse(body)
+            };
             return new DocumentAnswer(document, null);
         }
         catch (CrawlstoneException exception)

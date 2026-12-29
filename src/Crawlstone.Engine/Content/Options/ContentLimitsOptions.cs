@@ -14,7 +14,7 @@ public sealed class ContentLimitsOptions
     private const long MemoryPerDocument = 2L * 1024 * 1024 * 1024;
 
     /// <summary>
-    /// How many pages, PDFs and Word documents are read at the same time.
+    /// How many pages, PDFs and office files are read at the same time.
     /// </summary>
     public int ParallelDocuments { get; set; } =
         ParallelIn(Environment.ProcessorCount, GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);

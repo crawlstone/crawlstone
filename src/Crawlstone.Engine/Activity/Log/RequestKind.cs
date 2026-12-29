@@ -17,5 +17,9 @@ public enum RequestKind
     /// <summary>
     /// One page of a crawl or batch job.
     /// </summary>
-    JobPage
+    JobPage,
+    /// <summary>
+    /// A file the caller sent along.
+    /// </summary>
+    Parse
 }

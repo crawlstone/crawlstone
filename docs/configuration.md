@@ -94,7 +94,7 @@ how to connect a provider, which you can also do in the dashboard.
 | `FETCH_HOST_CONCURRENCY` | `4` | Fetches at one host at once, 1 to 64. |
 | `FETCH_HOST_DELAY_MS` | `250` | Milliseconds between two fetches at one host, up to 60,000. |
 | `FETCH_CONNECT_TIMEOUT_SECONDS` | `10` | How long a connection may take to open, 1 to 60. |
-| `FETCH_MAX_BODY_MEGABYTES` | `50` | The largest page or file, 1 to 500. |
+| `FETCH_MAX_BODY_MEGABYTES` | `50` | The largest page or file, sent files included, 1 to 500. |
 | `FETCH_REMEMBER_RUNG_HOURS` | `24` | How long Crawlstone remembers that a host needs a browser, up to 720. 0 forgets at once. |
 | `FETCH_ALLOWED_PRIVATE_HOSTS_0` | | A host in your own network that may be fetched, such as `wiki.internal`. All others are refused. |
 | `FETCH_REFUSED_ADDRESSES_0` | | A public address or network that must not be fetched, such as the server's own behind a NAT. |
@@ -134,7 +134,7 @@ You add the proxies themselves [in the dashboard](dashboard/proxies.md).
 |---|---|---|
 | `CONTENT_MAX_DOCUMENT_PAGES` | `500` | Pages read of one document, up to 10,000. |
 | `CONTENT_MAX_MARKDOWN_MEGABYTES` | `10` | Longer markdown is cut, with a warning. 1 to 100. |
-| `CONTENT_PARALLEL_DOCUMENTS` | by memory | Pages, PDFs and Word files read at once: one with `4g`, two with `6g`. Up to 256. |
+| `CONTENT_PARALLEL_DOCUMENTS` | by memory | Pages, PDFs and Office files read at once: one with `4g`, two with `6g`. Up to 256. |
 
 ## Cache
 

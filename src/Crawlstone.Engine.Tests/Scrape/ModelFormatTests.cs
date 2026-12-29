@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Activity.Log;
@@ -127,6 +128,60 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
         // Assert
         result.Summary.Should().Be(Extraction.Summary);
         result.Markdown.Should().Contain(Scraping.Text);
+    }
+
+    [Fact]
+    public async Task Given_A_File_The_Model_Reads_It_Like_A_Page()
+    {
+        // Arrange
+        var body = Encoding.UTF8.GetBytes(Scraping.Page);
+        var request = new ScrapeRequest
+        {
+            Url = UploadedFile.Address,
+            File = new UploadedFile("a.html", "text/html", () => new MemoryStream(body)),
+            Formats = [Price, new SummaryFormat()]
+        };
+        Model.SaysAmong(2, PriceAnswer).SaysAmong(2, PriceAnswer);
+
+        // Act
+        var result = await Scraper.ScrapeAsync(request, Member, Ct);
+        var record = await Host.WaitForRecordAsync(result.Id, Ct);
+
+        // Assert
+        result.Json!.Value.GetRawText().Should().Be(PriceAnswer);
+        result.Summary.Should().Be(PriceAnswer);
+        record.Kind.Should().Be(RequestKind.Parse);
+        record.Tokens.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Given_Every_Slot_Taken_A_File_Waits_Unopened()
+    {
+        // Arrange
+        var isOpened = false;
+        var file = new UploadedFile("a.txt", "text/plain", Open);
+        var request = new ScrapeRequest
+        {
+            Url = UploadedFile.Address,
+            File = file
+        };
+        var slots = await TakeEverySlotAsync();
+
+        // Act
+        var scrape = Scraper.ScrapeAsync(request, Member, Ct);
+        var wasOpened = isOpened;
+        slots.ForEach(slot => slot.Dispose());
+        await scrape;
+
+        // Assert
+        wasOpened.Should().BeFalse();
+        isOpened.Should().BeTrue();
+
+        Stream Open()
+        {
+            isOpened = true;
+            return new MemoryStream([65]);
+        }
     }
 
     [Fact]

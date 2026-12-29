@@ -83,7 +83,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             yield return "`lockdown` sends nothing to the site, but the request log keeps the URL.";
     }
 
-    private static ContentOptions ContentOf(CompatScrapeOptions sent)
+    public static ContentOptions ContentOf(CompatScrapeOptions sent)
     {
         var defaults = new ContentOptions();
 

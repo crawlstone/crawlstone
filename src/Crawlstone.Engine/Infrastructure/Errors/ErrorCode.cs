@@ -43,6 +43,10 @@ public enum ErrorCode
     Timeout,
     TooLarge,
     Unprocessable,
+    /// <summary>
+    /// The caller sent a file of a type Crawlstone does not read.
+    /// </summary>
+    UnsupportedFile,
     RateLimited,
     DnsFailed,
     ConnectionFailed,

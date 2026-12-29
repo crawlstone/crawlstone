@@ -33,7 +33,7 @@
     }
     @if (Record.Target is { } target)
     {
-        <dt>@(Record.Kind is RequestKind.Search ? "Query" : "Address")</dt>
+        <dt>@RequestWords.TargetLabelOf(Record.Kind)</dt>
         <dd class="request-target">@target</dd>
     }
 </dl>
