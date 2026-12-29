@@ -27,6 +27,8 @@ public class MarkdownWriterTests : UnitTestBase
         + "</figcaption></figure>", "![Pump](https://e.test/i.png)\n\nBy [A](https://e.test/a)\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
     [InlineData("<p><a href=\"https://e.test/a\">one<br><br>two</a></p>", "[one two](https://e.test/a)\n")]
+    [InlineData("<p><a href=\"https://e.test/a\" title=\"one\n\ntwo\">x</a></p>", "[x](https://e.test/a \"one two\")\n")]
+    [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"one\n\ntwo\"></p>", "![one two](https://e.test/i.png)\n")]
     public void Given_Headings_Links_And_Images_They_Are_Written(string html, string expected)
     {
         // Act

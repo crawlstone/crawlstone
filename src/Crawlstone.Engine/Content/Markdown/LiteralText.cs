@@ -30,6 +30,8 @@ public static class LiteralText
 
     private static readonly SearchValues<char> AnyMark = SearchValues.Create(Marks);
 
+    private static readonly SearchValues<char> AnyUnwritable = SearchValues.Create(Marks + "\r\n");
+
     public static void Prepare(IElement body, CancellationToken cancellationToken)
     {
         var elements = body.Elements(cancellationToken);
@@ -85,15 +87,15 @@ public static class LiteralText
 
     private static bool BeginsTag(char next) => char.IsAsciiLetter(next) || next is '/' or '!' or '?';
 
-    // These reach the Markdown past the texts
+    // These reach the Markdown past the texts, and a blank line in one would end the link
     private static void ClearAttributes(PageElements elements)
     {
         foreach (var element in elements)
         {
             foreach (var name in Spoken)
             {
-                if (element.GetAttribute(name) is { } value && value.AsSpan().IndexOfAny(AnyMark) >= 0)
-                    element.SetAttribute(name, WithoutMarks(value));
+                if (element.GetAttribute(name) is { } value && value.AsSpan().IndexOfAny(AnyUnwritable) >= 0)
+                    element.SetAttribute(name, SpacedText.Of(WithoutMarks(value)));
             }
         }
     }
