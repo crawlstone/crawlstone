@@ -74,6 +74,18 @@ public class SitemapParserTests : UnitTestBase
         file.Files.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("<urlset><url><loc></loc></url><url><loc> </loc></url><url><loc>/1</loc></url></urlset>")]
+    [InlineData("<feed><entry><link href=''/><link href='/1'/></entry></feed>")]
+    public void Given_An_Empty_Address_It_Is_Not_That_Of_The_File_Itself(string content)
+    {
+        // Act
+        var file = Parse(content);
+
+        // Assert
+        file.Pages.Select(page => page.Url).Should().Equal(new Uri("https://a.example/1"));
+    }
+
     // The reader gets a file in pieces, and an address can lie across two of them
     [Fact]
     public void Given_A_Long_File_Every_Address_Is_Whole()

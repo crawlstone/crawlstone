@@ -195,7 +195,9 @@ internal sealed class SitemapParser(Uri address)
 
     private Uri? Resolve(string? text)
     {
-        if (!Uri.TryCreate(address, text?.Trim(), out var url)) return null;
+        // Relative to the file, nothing is the file itself
+        var isAddress = !string.IsNullOrWhiteSpace(text);
+        if (!isAddress || !Uri.TryCreate(address, text!.Trim(), out var url)) return null;
 
         _urlCharacters += url.AbsoluteUri.Length;
         return url;
