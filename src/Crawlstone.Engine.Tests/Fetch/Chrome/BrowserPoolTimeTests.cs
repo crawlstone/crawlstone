@@ -62,11 +62,12 @@ public class BrowserPoolTimeTests : BrowserPoolTestBase
     private async Task AdvanceUntilAsync(Task end, TimeSpan most)
     {
         var step = TimeSpan.FromSeconds(5);
+        var pause = TimeSpan.FromMilliseconds(100);
 
         for (var passed = TimeSpan.Zero; passed < most && !end.IsCompleted; passed += step)
         {
             _time.Advance(step);
-            await Task.WhenAny(end, Task.Delay(100, Ct));
+            await Record.ExceptionAsync(() => end.WaitAsync(pause, TimeProvider.System, Ct));
         }
     }
 
