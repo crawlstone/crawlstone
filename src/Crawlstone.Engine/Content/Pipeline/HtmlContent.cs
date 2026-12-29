@@ -81,7 +81,9 @@ public static class HtmlContent
             Links = request.Needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
             Images = request.Needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
             Emails = request.Needs.HasFlag(ContentNeeds.Emails) ? ContactReader.Emails(body, budget) : [],
-            PhoneNumbers = request.Needs.HasFlag(ContentNeeds.PhoneNumbers) ? ContactReader.PhoneNumbers(body, budget) : [],
+            PhoneNumbers = request.Needs.HasFlag(ContentNeeds.PhoneNumbers)
+                ? ContactReader.PhoneNumbers(body, budget)
+                : [],
             Markdown = request.Needs.HasFlag(ContentNeeds.Markdown)
                 ? MarkdownWriter.Write(body, request.Options, budget)
                 : null,
