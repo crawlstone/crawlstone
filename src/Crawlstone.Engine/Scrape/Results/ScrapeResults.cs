@@ -33,6 +33,9 @@ internal static class ScrapeResults
             RawHtml = content.RawHtml,
             Links = LinksOf(formats, content),
             Images = ImagesOf(formats, content),
+            Emails = formats.OfType<EmailsFormat>().Any() ? content.Emails : null,
+            PhoneNumbers = formats.OfType<PhoneNumbersFormat>().Any() ? content.PhoneNumbers : null,
+            Attributes = formats.OfType<AttributesFormat>().Any() ? content.Attributes : null,
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,
@@ -82,6 +85,9 @@ internal static class ScrapeResults
             RawHtmlFormat => ContentNeeds.RawHtml,
             LinksFormat => ContentNeeds.Links,
             ImagesFormat => ContentNeeds.Images,
+            EmailsFormat => ContentNeeds.Emails,
+            PhoneNumbersFormat => ContentNeeds.PhoneNumbers,
+            AttributesFormat => ContentNeeds.Attributes,
             _ => ContentNeeds.Nothing
         };
 }

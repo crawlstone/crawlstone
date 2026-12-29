@@ -1381,6 +1381,28 @@
           }
         }
       },
+      "PageAttribute": {
+        "required": [
+          "selector",
+          "attribute",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string"
+          },
+          "attribute": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "PageImage": {
         "required": [
           "url"
@@ -1630,7 +1652,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary."
             }
           },
           "content": {
@@ -1668,7 +1690,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary."
             }
           },
           "content": {
@@ -1759,6 +1781,33 @@
             ],
             "items": {
               "$ref": "#/components/schemas/PageImage"
+            }
+          },
+          "emails": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "phoneNumbers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PageAttribute"
             }
           },
           "screenshot": {

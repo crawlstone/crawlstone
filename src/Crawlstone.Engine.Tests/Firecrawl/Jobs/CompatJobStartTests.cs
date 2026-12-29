@@ -109,7 +109,7 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         MembersOf(result).Should().BeEquivalentTo("success", "id", "url");
         Body(result)["url"]!.GetValue<string>().Should().Be($"http://localhost/v2/batch/scrape/{IdOf(result)}");
         request.Concurrency.Should().Be(2);
-        request.Scrape.Formats.Should().Equal(new LinksFormat());
+        request.Scrape.Formats.Should().Equal(new LinksFormat { IncludeText = false });
     }
 
     [Fact]

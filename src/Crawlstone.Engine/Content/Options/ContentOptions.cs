@@ -34,4 +34,11 @@ public sealed record ContentOptions
     /// </summary>
     [JsonIgnore]
     public DocumentOptions Documents { get; init; } = new();
+
+    // A request says it in its format `attributes`
+    /// <summary>
+    /// The attributes to read.
+    /// </summary>
+    [JsonIgnore]
+    public IReadOnlyList<AttributeSelector> Attributes { get; init; } = [];
 }

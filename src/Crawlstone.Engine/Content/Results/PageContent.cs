@@ -19,4 +19,20 @@ public sealed record PageContent(
     IReadOnlyList<PageImage> Images,
     PageMetadata Metadata,
     IReadOnlyList<Uri> DiscoveredLinks,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings)
+{
+    /// <summary>
+    /// The email addresses of the page, each once.
+    /// </summary>
+    public IReadOnlyList<string> Emails { get; init; } = [];
+
+    /// <summary>
+    /// The international phone numbers of the page, each once and in E.164.
+    /// </summary>
+    public IReadOnlyList<string> PhoneNumbers { get; init; } = [];
+
+    /// <summary>
+    /// The attributes asked for.
+    /// </summary>
+    public IReadOnlyList<PageAttribute> Attributes { get; init; } = [];
+}

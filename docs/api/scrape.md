@@ -27,6 +27,9 @@ back under its own name.
 | `rawHtml` | the page's HTML as it came | |
 | `links` | every link with its text | `includeText`: `false` without texts, `true` with an empty one where a link has none |
 | `images` | every image with its alt text | `includeAlt`, the same for alt texts |
+| `emails` | the email addresses in the main content | |
+| `phoneNumbers` | its phone numbers that start with a country code, as `+43512123456` | |
+| `attributes` | attributes of any element of the page | `selectors`, a list of `{"selector": "li", "attribute": "data-id"}` |
 | `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, `format` (`png` or `jpeg`), `quality`, `viewport` |
 | `summary` | a short summary | needs a [language model](../dashboard/settings.md#language-model) |
 | `json` | data in the shape you ask for | `schema`, `prompt` or both; needs a language model |

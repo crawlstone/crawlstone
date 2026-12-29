@@ -62,6 +62,21 @@ public sealed record ScrapeResult
     public IReadOnlyList<PageImage>? Images { get; init; }
 
     /// <summary>
+    /// The email addresses in the links and the text of the kept content, each once.
+    /// </summary>
+    public IReadOnlyList<string>? Emails { get; init; }
+
+    /// <summary>
+    /// The international phone numbers in the links and the text of the kept content, each once and in E.164.
+    /// </summary>
+    public IReadOnlyList<string>? PhoneNumbers { get; init; }
+
+    /// <summary>
+    /// The attributes that were asked for, of the whole page.
+    /// </summary>
+    public IReadOnlyList<PageAttribute>? Attributes { get; init; }
+
+    /// <summary>
     /// The picture of the page.
     /// </summary>
     public BlobLink? Screenshot { get; init; }

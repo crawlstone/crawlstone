@@ -12,6 +12,9 @@ public sealed class FormatRequestConverter() : TaggedConverter<FormatRequest>(Ty
             ["rawHtml"] = typeof(RawHtmlFormat),
             ["links"] = typeof(LinksFormat),
             ["images"] = typeof(ImagesFormat),
+            ["emails"] = typeof(EmailsFormat),
+            ["phoneNumbers"] = typeof(PhoneNumbersFormat),
+            ["attributes"] = typeof(AttributesFormat),
             ["screenshot"] = typeof(ScreenshotFormat),
             ["json"] = typeof(JsonFormat),
             ["summary"] = typeof(SummaryFormat)

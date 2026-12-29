@@ -163,6 +163,7 @@ internal static class AskedWords
             "html" => "HTML",
             "rawHtml" => "raw HTML",
             "screenshot" => "screenshots",
+            "phoneNumbers" => "phone numbers",
             "json" => "JSON",
             "summary" => "a summary",
             _ => format

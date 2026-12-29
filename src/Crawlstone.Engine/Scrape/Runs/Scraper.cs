@@ -11,6 +11,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Scrape.Runs;
@@ -147,7 +148,8 @@ internal sealed partial class Scraper(
 
         var options = run.Request.Content with
         {
-            Documents = run.Request.Documents
+            Documents = run.Request.Documents,
+            Attributes = run.Request.Formats.OfType<AttributesFormat>().FirstOrDefault()?.Selectors ?? []
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);

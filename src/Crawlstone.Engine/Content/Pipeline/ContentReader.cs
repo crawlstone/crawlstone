@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Crawlstone.Engine.Content.Documents;
 using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Content.Markdown;
+using Crawlstone.Engine.Content.Metadata;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
@@ -99,7 +100,11 @@ public sealed class ContentReader(
             Images: [],
             Metadata: new PageMetadata(),
             DiscoveredLinks: [],
-            Warnings: []);
+            Warnings: [])
+        {
+            Emails = needs.HasFlag(ContentNeeds.Emails) ? ContactReader.Emails(text, budget) : [],
+            PhoneNumbers = needs.HasFlag(ContentNeeds.PhoneNumbers) ? ContactReader.PhoneNumbers(text, budget) : []
+        };
 
     private static string? HtmlOf(string text, PageBudget budget) =>
         budget.Written("HTML", writer => TextContent.WriteHtml(text, writer));

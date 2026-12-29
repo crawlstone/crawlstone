@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Firecrawl.Scrape;
 
 namespace Crawlstone.Engine.Firecrawl.Search;
@@ -68,6 +69,21 @@ public abstract record CompatPageHit
     /// The images in the kept content with their alt texts, when the format asked for them.
     /// </summary>
     public IReadOnlyList<CompatImage>? ImageDetails { get; init; }
+
+    /// <summary>
+    /// The email addresses in the links and the text of the kept content, each once.
+    /// </summary>
+    public IReadOnlyList<string>? Emails { get; init; }
+
+    /// <summary>
+    /// The international phone numbers in the links and the text of the kept content, each once and in E.164.
+    /// </summary>
+    public IReadOnlyList<string>? PhoneNumbers { get; init; }
+
+    /// <summary>
+    /// The attributes that were asked for, of the whole page.
+    /// </summary>
+    public IReadOnlyList<PageAttribute>? Attributes { get; init; }
 
     /// <summary>
     /// The address of the picture of the page.

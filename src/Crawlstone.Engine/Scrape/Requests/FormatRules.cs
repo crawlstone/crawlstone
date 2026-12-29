@@ -29,6 +29,7 @@ internal static class FormatRules
         format switch
         {
             ScreenshotFormat screenshot => ProblemOf(screenshot),
+            AttributesFormat attributes => SelectorRules.ProblemOf(attributes.Selectors),
             JsonFormat json => JsonQueryRules.ProblemOf(new JsonQuery(json.Schema, json.Prompt)),
             _ => null
         };

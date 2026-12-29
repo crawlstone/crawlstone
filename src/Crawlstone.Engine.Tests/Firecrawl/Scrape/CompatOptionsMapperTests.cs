@@ -193,7 +193,6 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("menu")]
     [InlineData("question")]
     [InlineData("highlights")]
-    [InlineData("attributes")]
     [InlineData("network")]
     [InlineData("parse")]
     [InlineData("pdf")]

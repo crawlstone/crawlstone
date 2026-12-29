@@ -77,6 +77,26 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
             $$"""[{"url":"{{first}}.png","alt":"Bild"},{"url":"{{second}}.png","alt":null}]""");
     }
 
+    [Fact]
+    public async Task Given_Contacts_And_Attributes_Each_Has_Firecrawls_Shape()
+    {
+        // Arrange
+        var page = """<main data-id="7"><p>+43 512 123456, a@example.at</p></main>""";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var attributes = """{ "type": "attributes", "selectors": [{ "selector": "main", "attribute": "data-id" }] }""";
+        var formats = $"""["emails", "phoneNumbers", {attributes}]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["emails"].Deserialize<string[]>().Should().Equal("a@example.at");
+        data["phoneNumbers"].Deserialize<string[]>().Should().Equal("+43512123456");
+        data["attributes"]!.ToJsonString().Should().Be(
+            """[{"selector":"main","attribute":"data-id","values":["7"]}]""");
+    }
+
     [Theory]
     [InlineData(""" "formats": ["branding"] """)]
     [InlineData(""" "actions": [{ "type": "hover" }] """)]
@@ -238,6 +258,11 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     [InlineData(""" "minAge": -1 """, "minAge")]
     [InlineData(""" "parsers": [{ "type": "pdf", "maxPages": 0 }] """, "parsers")]
     [InlineData(""" "formats": ["json"] """, "formats")]
+    [InlineData(""" "formats": ["attributes"] """, "formats")]
+    [InlineData(""" "formats": [{ "type": "attributes", "selectors": [null] }] """, "formats")]
+    [InlineData(
+        """ "formats": [{ "type": "attributes", "selectors": [{ "selector": "a[", "attribute": "id" }] }] """,
+        "formats")]
     public async Task Given_A_Value_Out_Of_Range_The_Refusal_Has_Firecrawls_Name_For_It(string option, string field)
     {
         // Act
