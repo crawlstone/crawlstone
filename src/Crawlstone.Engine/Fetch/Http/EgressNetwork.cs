@@ -133,11 +133,12 @@ internal sealed class EgressNetwork(
     }
 
     // False says nothing: a proxy may only be too busy to ask
-    public async Task<bool> AsksForPasswordAsync(EgressProxy proxy, CancellationToken cancellationToken)
+    public async Task<bool> AsksForPasswordAsync(
+        EgressProxy proxy, ProxyTraffic traffic, CancellationToken cancellationToken)
     {
         try
         {
-            await using var stream = await DialProxyAsync(proxy, cancellationToken);
+            await using var stream = await DialProxyAsync(proxy, cancellationToken, traffic: traffic);
 
             return await WithinLimitAsync(
                 ct => HttpTunnel.AsksForPasswordAsync(stream, proxy.Credentials, ct), limit: null, cancellationToken);
