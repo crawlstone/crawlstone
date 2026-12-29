@@ -179,7 +179,7 @@ headers, and the webhook signing secret. No webhook is sent until you set a new 
 | You see | Do |
 |---|---|
 | The container restarts again and again | `docker compose logs crawlstone \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`. It is mostly a setting |
-| A blank page after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
+| Only the logo after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
 | "Crawlstone can't read a stored secret" | its key was given up as lost; enter the secret again |
 | Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |

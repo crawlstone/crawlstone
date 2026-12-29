@@ -1,0 +1,18 @@
+.start-screen {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    /* A page that comes at once shows no flash of it */
+    animation: start-screen-in var(--duration-normal) calc(var(--duration-fast) * 2) both;
+}
+
+body:has(.shell) .start-screen {
+    display: none;
+}
+
+@keyframes start-screen-in {
+    from {
+        opacity: 0;
+    }
+}
