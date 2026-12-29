@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Fetch.Actions;
@@ -11,6 +12,12 @@ namespace Crawlstone.Engine.Scrape.Requests;
 internal static partial class LoggedOptions
 {
     private const string Redacted = "redacted";
+
+    // A number too large for a double is infinite until the check refuses it, and JSON has no number for that
+    private static readonly JsonSerializerOptions Json = new(CrawlstoneJson.Options)
+    {
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+    };
 
     public static string Of(ScrapeRequest request)
     {
@@ -40,7 +47,7 @@ internal static partial class LoggedOptions
             Formats = [.. request.Formats.Select(WithoutRefusedSchema)]
         };
 
-        return JsonSerializer.Serialize(options, CrawlstoneJson.Options);
+        return JsonSerializer.Serialize(options, Json);
     }
 
     private static string KeptLanguage(string language) => LocaleRules.IsLanguage(language) ? language : Redacted;
