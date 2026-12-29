@@ -40,6 +40,8 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<pre><code>```</code></pre>", "````\n```\n````\n")]
     [InlineData("<p><code>a ` *b*</code></p>", "``a ` *b*``\n")]
     [InlineData("<div class=\"highlight-default\"><pre><code>a</code></pre></div>", "```\na\n```\n")]
+    [InlineData("<b><pre><code>a\nb</code></pre></b>", "```\na\nb\n```\n")]
+    [InlineData("<h3><pre><code>a\nb</code></pre></h3>", "### `a b`\n")]
     public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
     {
         // Act
@@ -123,6 +125,10 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<p>two<span class=\"n\">1</span><span class=\"t\">Choose</span></p>", "two1 Choose\n")]
     [InlineData("<p><strong>a</strong><b>b</b> <em> c </em>d</p>", "**ab** *c* d\n")]
     [InlineData("<p>1. no list</p><p># no heading</p>", "1\\. no list\n\n\\# no heading\n")]
+    [InlineData("<b id=\"docs-internal-guid-1\"><p>One.</p><h2>Two</h2><ul><li>Three</li></ul></b>",
+        "One.\n\n## Two\n\n- Three\n")]
+    [InlineData("<em><p>One.</p><p>Two.</p></em>", "One.\n\nTwo.\n")]
+    [InlineData("<strong><div><p>One.</p></div></strong>", "**One.**\n")]
     public void Given_Quotes_Emphasis_And_Text_They_Read_As_Written(string html, string expected)
     {
         // Act
