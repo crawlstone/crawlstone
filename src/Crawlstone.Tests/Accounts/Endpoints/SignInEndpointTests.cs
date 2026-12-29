@@ -1,6 +1,7 @@
 using Crawlstone.Common.Navigation;
 using Crawlstone.Security.Routes;
 using Crawlstone.Tests.Accounts.Support;
+using Crawlstone.Tests.Security.Support;
 
 namespace Crawlstone.Tests.Accounts.Endpoints;
 
@@ -73,6 +74,25 @@ public class SignInEndpointTests(LocalSignInFixture fixture) : LocalSignInTestBa
         // Assert
         answer.StatusCode.Should().Be(429);
         answer.Body.Should().Contain("<h1>Too many tries</h1>");
+    }
+
+    [Fact]
+    public async Task Given_Ten_Tries_From_Many_Networks_Of_One_Customer_The_Next_Is_Refused()
+    {
+        // Arrange
+        await CreateAdminAsync();
+        for (var network = 0; network < 10; network++)
+        {
+            await SignInAsync(BrowserIn(network), SignIn.Name, SignIn.Password.Updated);
+        }
+
+        // Act
+        var answer = await SignInAsync(BrowserIn(10), SignIn.Name, SignIn.Password);
+
+        // Assert
+        answer.StatusCode.Should().Be(429);
+
+        TestBrowser BrowserIn(int network) => new(Host, $"{SignIn.Customer}:{network}::1");
     }
 
     [Fact]

@@ -53,6 +53,8 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - Over a slow line the first letters typed into a refused field of the settings form can get lost: its fields aren't bound
   with `@bind-Value`, which `FormValueControlBase` needs to tell old parameters from new ones.
 - A tab that is open when its session ends works on until it is reloaded. A restart of Crawlstone ends them all.
+- Sign-in tries are limited per address, for IPv6 per /48, and not over all callers, or a flood of them would lock out
+  the owner.
 - Sign-ins and changes of an account aren't in the audit log.
 - A stored API key of the language model goes only with the whole section, back to the configuration.
 - Enabling, disabling or removing a proxy doesn't notice that somebody else changed it.
