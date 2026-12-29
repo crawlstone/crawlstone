@@ -29,7 +29,6 @@ internal static class UnsupportedOptions
             ["redactPII"] = Off,
             ["robotsUserAgent"] = [""],
             ["threatProtection"] = ["off"],
-            ["timeoutBehavior"] = ["fail"],
             ["webBotAuth"] = Off,
 
             ["markdown.sourcePreference"] = Off,

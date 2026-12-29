@@ -17,6 +17,9 @@ internal sealed record ModelOutputs
 
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
+    // Names of the formats no time was left for
+    public IReadOnlyList<string> TimedOut { get; init; } = [];
+
     public CrawlstoneException? Failure { get; init; }
 
     public ModelOutputs Plus(ModelOutputs other) =>
@@ -26,6 +29,7 @@ internal sealed record ModelOutputs
             Summary = Summary ?? other.Summary,
             Usage = Usage.Plus(other.Usage),
             Warnings = [.. Warnings.Union(other.Warnings)],
+            TimedOut = [.. TimedOut, .. other.TimedOut],
             Failure = Failure ?? other.Failure
         };
 }

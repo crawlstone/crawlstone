@@ -5,7 +5,9 @@ using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Search;
+using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Cache;
+using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Scrape;
@@ -14,19 +16,20 @@ namespace Crawlstone.Engine.Firecrawl.Scrape;
 internal sealed class CompatOptionsMapper(CompatProxies proxies)
 {
     public async Task<MappedOptions> MapAsync(
-        CompatScrapeOptions sent, Uri site, CancellationToken cancellationToken)
+        CompatScrapeOptions asked, Uri site, CancellationToken cancellationToken)
     {
+        var (sent, headerWarnings) = CompatHeaders.WithoutReserved(asked);
         var formats = NamedOption.ListOf("formats", sent.Formats);
         var actions = NamedOption.ListOf("actions", sent.Actions);
         var parsers = NamedOption.ListOf("parsers", sent.Parsers);
-        var asked = CompatProxies.AskedFor(sent);
+        var proxyUse = CompatProxies.AskedFor(sent);
 
         var options = new ScrapeOptions
         {
-            Formats = CompatFormats.Of(formats),
+            Formats = FormatsOf(sent, formats),
             Content = ContentOf(sent),
             Browser = BrowserOf(sent, CompatActions.Of(actions)),
-            Request = RequestOf(sent, asked),
+            Request = RequestOf(sent, proxyUse),
             Cache = CacheOf(sent),
             Documents = CompatParsers.Of(sent.Parsers is null ? null : parsers)
         };
@@ -41,6 +44,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
 
         var warnings = UnsupportedOptions
             .WarningsOf(sent.Others)
+            .Concat(headerWarnings)
             .Concat(RetentionWarningsOf(sent))
             .Concat(CompatProxies.WarningsOf(sent, proxy))
             .Concat(formats.Concat(actions).Concat(parsers).SelectMany(option => option.Warnings))
@@ -51,6 +55,23 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
         {
             IsLockdown = sent.Lockdown is true
         };
+    }
+
+    // A page of which a model writes everything has nothing left to return without it
+    private static IReadOnlyList<FormatRequest> FormatsOf(CompatScrapeOptions sent, IReadOnlyList<NamedOption> named)
+    {
+        var formats = CompatFormats.Of(named);
+        var isPartialEnough = sent.TimeoutBehavior switch
+        {
+            null or "fail" => false,
+            "return-partial" => true,
+            _ => throw CompatRefusals.Of(
+                "timeoutBehavior", "`timeoutBehavior` must be `fail` or `return-partial`.")
+        };
+
+        return isPartialEnough && formats.All(ModelFormats.IsOfModel)
+            ? [new MarkdownFormat(), .. formats]
+            : formats;
     }
 
     private static IEnumerable<string> RetentionWarningsOf(CompatScrapeOptions sent)

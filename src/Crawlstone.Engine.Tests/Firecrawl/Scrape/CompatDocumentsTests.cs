@@ -82,6 +82,19 @@ public class CompatDocumentsTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Format_That_Timed_Out_The_Metadata_Call_The_Page_Partial()
+    {
+        // Act
+        var whole = DocumentOf(Compat.Result);
+        var partial = DocumentOf(Compat.Result with { TimedOutFormats = ["json"] });
+
+        // Assert
+        whole.Metadata.Should().NotContainKeys("partial", "timedOutFormats");
+        partial.Metadata["partial"].Should().Be(true);
+        partial.Metadata["timedOutFormats"].Should().BeEquivalentTo(new[] { "json" });
+    }
+
+    [Fact]
     public void Given_A_Part_Of_A_Pdf_The_Metadata_Tell_How_Much_Was_Read()
     {
         // Arrange

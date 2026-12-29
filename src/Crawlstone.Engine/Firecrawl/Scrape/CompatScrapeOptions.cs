@@ -38,6 +38,8 @@ internal record CompatScrapeOptions
 
     public int? Timeout { get; init; }
 
+    public string? TimeoutBehavior { get; init; }
+
     public bool? SkipTlsVerification { get; init; }
 
     public string? Proxy { get; init; }

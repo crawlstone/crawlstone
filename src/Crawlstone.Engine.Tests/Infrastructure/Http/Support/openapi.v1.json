@@ -1941,6 +1941,12 @@
               "string"
             ]
           },
+          "timedOutFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "actions": {
             "oneOf": [
               {

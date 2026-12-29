@@ -87,6 +87,8 @@ internal static class CompatMetadata
             ["cacheState"] = result.Fetch.Cache is CacheStatus.Hit ? "hit" : "miss",
             ["cachedAt"] = result.Fetch.CachedAt?.UtcDateTime,
             ["creditsUsed"] = Credits,
+            ["partial"] = result.TimedOutFormats is [] ? null : true,
+            ["timedOutFormats"] = ListOf(result.TimedOutFormats),
 
             // Crawlstone has nothing to say here, but no page may say it either
             ["timezone"] = null,

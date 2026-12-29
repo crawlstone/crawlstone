@@ -41,8 +41,10 @@ internal static class HeaderRules
     private static bool IsValue(string? value) =>
         value is not null && value.All(character => char.IsAscii(character) && !char.IsControl(character));
 
-    private static bool IsReserved(string name) =>
-        Reserved.Contains(name) || name.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase);
+    // Never a name no header can have, behind which a value may stand
+    public static bool IsReserved(string name) =>
+        CallerNames.IsOfHeader(name)
+        && (Reserved.Contains(name) || name.StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase));
 
     private static int SizeOf(KeyValuePair<string, string> header) =>
         Encoding.UTF8.GetByteCount(header.Key) + Encoding.UTF8.GetByteCount(header.Value);

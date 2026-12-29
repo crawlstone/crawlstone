@@ -84,6 +84,11 @@ public sealed record ScrapeResult
     public string? Summary { get; init; }
 
     /// <summary>
+    /// The formats that are missing because the language model took too long.
+    /// </summary>
+    public IReadOnlyList<string> TimedOutFormats { get; init; } = [];
+
+    /// <summary>
     /// What the actions produced, <c>null</c> when the request had none.
     /// </summary>
     public ActionOutputs? Actions { get; init; }

@@ -139,6 +139,7 @@ Besides the formats you asked for, every answer has these:
 | `fetch.rung` | How the page was fetched: `http`, `browser`, `proxyHttp` or `proxyBrowser` |
 | `fetch.cache` | `hit` for a stored page, `miss` for a fresh one, `bypass` when the cache wasn't asked |
 | `fetch.attempts` | Every try with its outcome |
+| `timedOutFormats` | `json` or `summary`, when the language model took too long for it |
 | `warnings` | What may be wrong with the page, such as a cut or an unfinished one |
 
 ## What may surprise you

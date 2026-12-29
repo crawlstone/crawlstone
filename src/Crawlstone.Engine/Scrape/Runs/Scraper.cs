@@ -230,6 +230,7 @@ internal sealed partial class Scraper(
         {
             Json = written.Json,
             Summary = written.Summary,
+            TimedOutFormats = written.TimedOut,
             Warnings = [.. result.Warnings, .. written.Warnings]
         };
         run.Entry.Succeed(whole.Warnings);

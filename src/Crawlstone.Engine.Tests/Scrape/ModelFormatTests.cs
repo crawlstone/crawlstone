@@ -158,6 +158,7 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
         // Assert
         result.Markdown.Should().Contain(Scraping.Text);
         result.Warnings.Should().ContainSingle(warning => warning.Contains("did not answer within"));
+        result.TimedOutFormats.Should().Equal("summary");
     }
 
     [Fact]

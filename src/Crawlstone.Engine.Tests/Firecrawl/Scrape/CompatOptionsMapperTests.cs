@@ -101,6 +101,44 @@ public class CompatOptionsMapperTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_The_Headers_Of_A_Browser_Those_Of_The_Connection_Are_Left_Out_With_A_Warning()
+    {
+        // Arrange
+        const string sent =
+            """{ "headers": { "connection": "keep-alive", "Host": "a", "Proxy-Connection": "b", "X-Shop": "1" } }""";
+
+        // Act
+        var options = await _mapping.OptionsOfAsync(sent, Ct);
+        var warnings = await _mapping.WarningsOfAsync(sent, Ct);
+
+        // Assert
+        options.Request.Headers.Should().Equal(new Dictionary<string, string> { ["X-Shop"] = "1" });
+        warnings.Should().Equal(
+            "Crawlstone sets `connection` itself and ignored yours.", "Crawlstone sets `Host` itself and ignored yours.",
+            "Crawlstone sets `Proxy-Connection` itself and ignored yours.");
+    }
+
+    [Theory]
+    [InlineData("return-partial", "json", "markdown,json")]
+    [InlineData("return-partial", "html", "html")]
+    [InlineData("fail", "json", "json")]
+    public async Task Given_A_Partial_Page_Is_Enough_The_Markdown_Is_There_Without_The_Model(
+        string behavior, string format, string expected)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync(
+            $$"""{ "timeoutBehavior": "{{behavior}}", "formats": [{ "type": "{{format}}"PROMPT }] }"""
+                .Replace("PROMPT", format == "json" ? ", \"prompt\": \"x\"" : "", StringComparison.Ordinal),
+            Ct);
+
+        // Assert
+        string.Join(',', options.Formats.Select(NameOf)).Should().Be(expected);
+
+        static string NameOf(FormatRequest asked) =>
+            asked.GetType().Name.Replace("Format", "", StringComparison.Ordinal).ToLowerInvariant();
+    }
+
+    [Fact]
     public async Task Given_Numbers_And_Booleans_As_Strings_They_Are_Read()
     {
         // Arrange
@@ -322,7 +360,6 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "profile": { "name": "shop" } }""", "profile")]
     [InlineData("""{ "redactPII": true }""", "redactPII")]
     [InlineData("""{ "onlyCleanContent": true }""", "onlyCleanContent")]
-    [InlineData("""{ "timeoutBehavior": "return-partial" }""", "timeoutBehavior")]
     [InlineData("""{ "dismissPopups": true }""", "dismissPopups")]
     [InlineData("""{ "formats": [{ "type": "markdown", "sourcePreference": "markdown" }] }""", "markdown.sourcePreference")]
     [InlineData("""{ "formats": [{ "type": "links", "includeText": true }] }""", "links.includeText")]
@@ -386,7 +423,7 @@ public class CompatOptionsMapperTests : UnitTestBase
 
     [Theory]
     [InlineData("""{ "proxy": "enhanced", "timeout": 1 }""")]
-    [InlineData("""{ "proxy": "stealth", "headers": { "Host": "example.com" } }""")]
+    [InlineData("""{ "proxy": "stealth", "headers": { "Proxy-X: 1": "1" } }""")]
     public async Task Given_A_Request_That_Is_Refused_No_Proxy_Is_Picked(string sent)
     {
         // Act

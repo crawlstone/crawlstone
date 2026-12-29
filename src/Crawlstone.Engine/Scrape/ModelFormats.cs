@@ -89,7 +89,8 @@ public sealed class ModelFormats(IPageExtractor extractor)
         {
             Failure = reason,
             Usage = (reason as ExtractionException)?.Usage ?? ModelUsage.None,
-            Warnings = [$"There is no `{name}`: {reason.Error.Message}"]
+            Warnings = [$"There is no `{name}`: {reason.Error.Message}"],
+            TimedOut = reason.Error.Code is ErrorCode.Timeout ? [name] : []
         };
     }
 
@@ -120,5 +121,5 @@ public sealed class ModelFormats(IPageExtractor extractor)
         };
     }
 
-    private static bool IsOfModel(FormatRequest format) => format is JsonFormat or SummaryFormat;
+    internal static bool IsOfModel(FormatRequest format) => format is JsonFormat or SummaryFormat;
 }
