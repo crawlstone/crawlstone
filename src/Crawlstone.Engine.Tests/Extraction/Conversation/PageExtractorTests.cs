@@ -321,6 +321,19 @@ public class PageExtractorTests : UnitTestBase
         _bench.Model.Calls[0].Options.ResponseFormat.Should().Be(ChatResponseFormat.Text);
     }
 
+    [Fact]
+    public async Task Given_A_Summary_The_Filter_Broke_Off_It_Is_Unprocessable()
+    {
+        // Arrange
+        _bench.Model.Says(Extraction.Summary[..10], ChatFinishReason.ContentFilter);
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+    }
+
     [Theory]
     [InlineData(401, "refused the key")]
     [InlineData(403, "refused the key")]

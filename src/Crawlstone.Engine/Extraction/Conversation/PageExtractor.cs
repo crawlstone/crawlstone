@@ -38,7 +38,6 @@ internal sealed class PageExtractor(
     {
         var messages = PageMessages.Of(talk, page, Instructions.ForSummary);
         var response = await talk.AskAsync(messages, ChatResponseFormat.Text);
-        if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
 
         // Postgres takes no null character
         return AnswerText.Of(response).Replace("\0", "");

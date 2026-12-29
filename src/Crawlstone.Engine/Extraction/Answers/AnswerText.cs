@@ -14,6 +14,12 @@ internal static class AnswerText
 
     public static string Of(ChatResponse response)
     {
+        // Half an answer stays half when it is asked for again
+        if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
+
+        // What the provider's filter left of one looks like a whole answer
+        if (response.FinishReason == ChatFinishReason.ContentFilter) throw ModelFailures.Withheld();
+
         var text = WithoutThoughts(response.Text.Trim());
 
         return text.Length > 0
