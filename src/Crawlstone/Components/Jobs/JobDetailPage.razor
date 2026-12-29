@@ -291,6 +291,8 @@ else
 
     public async ValueTask DisposeAsync()
     {
+        // A read that ends from here on is no longer the newest, or it would start `_expiry` for a page that is gone
+        _reads++;
         _live?.Dispose();
         _expiry?.Dispose();
         await _shown.CancelAsync();
