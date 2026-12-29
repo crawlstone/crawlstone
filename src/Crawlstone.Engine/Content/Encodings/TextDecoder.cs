@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Unicode;
 using AngleSharp.Html.Parser;
 using Crawlstone.Engine.Fetch.Results;
@@ -8,7 +9,7 @@ namespace Crawlstone.Engine.Content.Encodings;
 /// <summary>
 /// Decodes a body by its BOM, header charset or meta tag, else as UTF-8 if valid, else windows-1252.
 /// </summary>
-public static class TextDecoder
+public static partial class TextDecoder
 {
     private const int MetaBytes = 1_024;
 
@@ -108,13 +109,17 @@ public static class TextDecoder
             .QuerySelectorAll("meta")
             .Select(meta => meta.GetAttribute("charset") ?? CharsetOfPragma(meta))
             .FirstOrDefault(found => found is not null);
-        var encoding = Named(label);
+        var encoding = Named(label ?? XmlDeclaration().Match(start).Groups[1].Value);
 
         // Bytes that could be read to find the tag are no UTF-16, whatever it says
         return encoding?.CodePage is 1200 or 1201
             ? Encoding.UTF8
             : encoding;
     }
+
+    // `<?xml version="1.0" encoding="windows-1251"?>`, where feeds say it
+    [GeneratedRegex("""^\s*<\?xml\s[^>]*?\bencoding\s*=\s*["']([^"'<>]+)["']""")]
+    private static partial Regex XmlDeclaration();
 
     private static string? CharsetOfPragma(AngleSharp.Dom.IElement meta) =>
         string.Equals(meta.GetAttribute("http-equiv"), "content-type", StringComparison.OrdinalIgnoreCase)

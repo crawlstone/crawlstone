@@ -88,6 +88,21 @@ public class TextDecoderTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_Only_An_Xml_Declaration_Its_Encoding_Is_Read()
+    {
+        // Arrange
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        const string feed = "<?xml version=\"1.0\" encoding='windows-1251'?><rss><title>Привет</title></rss>";
+        var body = Encoding.GetEncoding(1251).GetBytes(feed);
+
+        // Act
+        var decoded = TextDecoder.Decode(ContentSources.Of(body, "application/rss+xml"));
+
+        // Assert
+        decoded.Should().Be(feed);
+    }
+
+    [Fact]
     public void Given_A_Meta_Tag_Past_The_First_Kilobyte_It_Is_Not_Read()
     {
         // Arrange
