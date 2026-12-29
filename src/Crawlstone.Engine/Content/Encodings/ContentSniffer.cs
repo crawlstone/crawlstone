@@ -14,10 +14,14 @@ public static class ContentSniffer
     // Files of the old Office, and the new ones once they have a password
     private static ReadOnlySpan<byte> OldOffice => [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
+    // It is all text and begins like JSON
+    private static ReadOnlySpan<byte> RichText => "{\\rtf"u8;
+
     public static DocumentKind KindOf(FetchedPage source)
     {
         var body = source.Body.AsSpan();
         if (body.StartsWith(OldOffice)) return DocumentKind.OldOffice;
+        if (body.StartsWith(RichText)) return DocumentKind.Unsupported;
         if (IsZip(body) && IsWordDocument(body)) return DocumentKind.Docx;
 
         var type = MediaTypeOf(source.ContentType);

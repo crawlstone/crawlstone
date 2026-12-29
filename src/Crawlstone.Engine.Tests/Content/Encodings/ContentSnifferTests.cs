@@ -18,6 +18,7 @@ public class ContentSnifferTests : UnitTestBase
     [InlineData("<?xml version=\"1.0\"?><a/>", "application/octet-stream", DocumentKind.Xml)]
     [InlineData("[1]", null, DocumentKind.Json)]
     [InlineData("plain words", null, DocumentKind.Text)]
+    [InlineData("{\\rtf1 x}", "application/octet-stream", DocumentKind.Unsupported)]
     [InlineData("a\0b", "application/octet-stream", DocumentKind.Unsupported)]
     [InlineData("\n\n%PDF-1.4", "application/pdf", DocumentKind.Pdf)]
     [InlineData("<p>%PDF-1.4 starts a PDF</p>", "text/html", DocumentKind.Html)]
