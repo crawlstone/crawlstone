@@ -26,7 +26,8 @@ internal static partial class SessionIds
     // `sid` and `session_id` name other things too, as a talk, unless the value is one only a machine writes
     [GeneratedRegex(
         @"^(?:(?:phpsessid|jsessionid|aspsessionid\w*|cfid|cftoken)="
-        + @"|(?:sid|sessionid|session_id)=(?:[0-9a-z]{16}|[0-9a-f]{8}-[0-9a-f]{4}-))",
+        + @"|(?:sid|sessionid|session_id)=(?:[0-9a-z]{16}|[0-9a-f]{8}-[0-9a-f]{4}-"
+        + @"|(?-i:(?=[^&]*[a-z])(?=[^&]*[A-Z])(?=[^&]*[0-9])[\w,%-]{22})))",
         RegexOptions.IgnoreCase)]
     private static partial Regex Parameter();
 }
