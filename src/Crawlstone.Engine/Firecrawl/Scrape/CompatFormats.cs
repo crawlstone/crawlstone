@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Scrape.Formats;
@@ -21,7 +22,7 @@ internal static class CompatFormats
 
         var format = CompatJson.Read<FormatRequest>(sent.Json, sent.Path);
         return format is ScreenshotFormat screenshot
-            ? Readable(screenshot)
+            ? Readable(screenshot, sent.Json)
             : format;
     }
 
@@ -31,14 +32,19 @@ internal static class CompatFormats
             FullPage = true
         };
 
-    // Firecrawl takes a quality for a png, where it means nothing
-    private static ScreenshotFormat Readable(ScreenshotFormat screenshot) =>
-        screenshot.Format is ImageFormat.Jpeg
-            ? screenshot
-            : screenshot with
-            {
-                Quality = null
-            };
+    // Firecrawl takes a quality for a png, where it means nothing. Without a format it asks for a jpeg
+    private static ScreenshotFormat Readable(ScreenshotFormat screenshot, JsonElement sent)
+    {
+        if (screenshot is { Quality: null } or { Format: ImageFormat.Jpeg }) return screenshot;
+
+        var hasFormat = sent.TryGetProperty("format", out _);
+
+        return screenshot with
+        {
+            Format = hasFormat ? screenshot.Format : ImageFormat.Jpeg,
+            Quality = hasFormat ? null : screenshot.Quality
+        };
+    }
 
     private static Exception Unsupported(NamedOption sent)
     {

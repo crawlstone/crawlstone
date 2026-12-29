@@ -6,6 +6,7 @@ using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -108,6 +109,36 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_Actions_Each_Has_Its_Outcome()
+    {
+        // Arrange
+        var request = With(ActionSite(), new WaitAction { Milliseconds = 200 }, new TypeAction { Text = "Anna" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var outcomes = result.Actions!.Outcomes;
+        outcomes.Select(outcome => outcome.Index).Should().Equal(0, 1);
+        outcomes.Select(outcome => outcome.Type).Should().Equal("wait", "type");
+        outcomes.Should().OnlyContain(outcome => outcome.Status == ActionStatus.Applied && outcome.Error == null);
+        outcomes[0].Duration.Should().BeGreaterThan(TimeSpan.FromMilliseconds(150));
+    }
+
+    [Theory]
+    [InlineData(ImageFormat.Jpeg, 0xFF)]
+    [InlineData(ImageFormat.Png, 0x89)]
+    public async Task Given_A_Format_The_Picture_Of_An_Action_Has_It(ImageFormat format, byte start)
+    {
+        // Act
+        var result = await ScrapeAsync(With(ActionSite(), new ScreenshotAction { Format = format }));
+
+        // Assert
+        var picture = await ReadFileAsync(result.Actions!.Screenshots[0]);
+        picture[0].Should().Be(start);
+    }
+
+    [Fact]
     public async Task Given_An_Element_In_A_Shadow_Root_The_Scroll_Moves_It_And_Not_The_Page()
     {
         // Arrange
@@ -181,6 +212,25 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).Should().Equal(120, 70, 170);
     }
 
+    [Theory]
+    [InlineData(3, 4)]
+    [InlineData(50, 6)]
+    public async Task Given_A_Page_That_Grows_On_Sight_The_Scrolls_Go_On_Until_It_Ends(int scrolls, int parts)
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Growing));
+        var request = With(
+            site,
+            new ScrollAction { Amount = new ScrollAmount(ScrollUnit.Max), MaxScrolls = scrolls },
+            new ScriptAction { Source = "document.querySelectorAll('section').length" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(parts);
+    }
+
     [Fact]
     public async Task Given_A_Page_That_Stands_Still_The_Box_In_It_Scrolls()
     {
@@ -239,14 +289,10 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     public async Task Given_A_Hidden_Element_To_Wait_For_The_Wait_Ends_Once_It_Shows()
     {
         // Arrange
-        const string page =
-            """
-            <h1>Cart</h1><p id="total" hidden>42</p>
-            <script>setTimeout(() => document.getElementById('total').hidden = false, 1500)</script>
-            """;
-        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<h1>Cart</h1><p id='total' hidden>42</p>"));
         var request = With(
             site,
+            new ScriptAction { Source = "setTimeout(() => document.getElementById('total').hidden = false, 2000)" },
             new WaitAction { Selector = "#total" },
             new ScriptAction { Source = "document.getElementById('total').hidden" });
 
@@ -254,7 +300,7 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var result = await ScrapeAsync(request);
 
         // Assert
-        result.Actions!.Scripts[0].Value!.Value.GetBoolean().Should().BeFalse();
+        result.Actions!.Scripts[1].Value!.Value.GetBoolean().Should().BeFalse();
     }
 
     [Fact]

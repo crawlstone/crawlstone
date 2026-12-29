@@ -474,6 +474,40 @@
   },
   "components": {
     "schemas": {
+      "ActionOutcome": {
+        "required": [
+          "index",
+          "type",
+          "status",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActionStatus"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ActionOutputs": {
         "type": "object",
         "properties": {
@@ -500,8 +534,21 @@
             "items": {
               "$ref": "#/components/schemas/BlobLink"
             }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionOutcome"
+            }
           }
         }
+      },
+      "ActionStatus": {
+        "enum": [
+          "applied",
+          "failed",
+          "skipped"
+        ]
       },
       "AttemptOutcome": {
         "enum": [

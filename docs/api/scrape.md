@@ -105,12 +105,14 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 | `click` | `selector`, and `all` for every match instead of the first, or for none if nothing matches |
 | `type` | `text`, and `selector` to focus an element first |
 | `press` | `key`, such as `Enter` |
-| `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector` |
-| `wait` | either `milliseconds` or `selector` |
+| `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector`, and `maxScrolls` for a list that grows: up to 50 times, until nothing new comes |
+| `wait` | either `milliseconds` or `selector`, which waits until the element shows |
 | `script` | `source`, JavaScript whose value comes back under `actions.scripts` |
-| `screenshot` | `fullPage`, `quality`, `viewport`. Under `actions.screenshots` |
+| `screenshot` | `fullPage`, `format`, `quality`, `viewport`. Under `actions.screenshots` |
 | `scrape` | keeps the HTML as it is at this step, under `actions.scrapes` |
 | `pdf` | `format` such as `A4`, `landscape`, `scale`. Under `actions.pdfs` |
+
+`actions.outcomes` lists each action with its `status` (`applied`, `failed` or `skipped`) and `durationMs`.
 
 What to know before you use them:
 

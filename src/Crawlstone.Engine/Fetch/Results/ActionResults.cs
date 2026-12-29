@@ -24,4 +24,9 @@ public sealed record ActionResults
     /// The files of the <c>pdf</c> actions.
     /// </summary>
     public IReadOnlyList<byte[]> Pdfs { get; init; } = [];
+
+    /// <summary>
+    /// How each action went.
+    /// </summary>
+    public IReadOnlyList<ActionOutcome> Outcomes { get; init; } = [];
 }

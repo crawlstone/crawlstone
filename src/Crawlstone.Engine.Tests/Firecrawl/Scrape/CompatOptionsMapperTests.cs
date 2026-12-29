@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
@@ -148,11 +149,38 @@ public class CompatOptionsMapperTests : UnitTestBase
     [Fact]
     public async Task Given_A_Quality_For_A_Png_It_Means_Nothing()
     {
+        // Arrange
+        const string sent = """{ "formats": [{ "type": "screenshot", "format": "png", "quality": 80 }] }""";
+
+        // Act
+        var options = await _mapping.OptionsOfAsync(sent, Ct);
+
+        // Assert
+        options.Formats.Should().Equal(new ScreenshotFormat());
+    }
+
+    [Fact]
+    public async Task Given_A_Quality_Alone_The_Screenshot_Is_A_Jpeg()
+    {
         // Act
         var options = await _mapping.OptionsOfAsync("""{ "formats": [{ "type": "screenshot", "quality": 80 }] }""", Ct);
 
         // Assert
-        options.Formats.Should().Equal(new ScreenshotFormat());
+        options.Formats.Should().Equal(new ScreenshotFormat { Format = ImageFormat.Jpeg, Quality = 80 });
+    }
+
+    [Theory]
+    [InlineData(""" "format": "jpeg" """, ImageFormat.Jpeg, null)]
+    [InlineData(""" "format": "png", "quality": 50 """, ImageFormat.Png, null)]
+    [InlineData(""" "format": "webp", "quality": 50 """, null, 50)]
+    public async Task Given_A_Format_For_The_Picture_Of_An_Action_It_Counts(
+        string sent, ImageFormat? format, int? quality)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "actions": [{ "type": "screenshot", {{sent}} }] }""", Ct);
+
+        // Assert
+        options.Browser.Actions.Should().Equal(new ScreenshotAction { Format = format, Quality = quality });
     }
 
     [Theory]
@@ -262,7 +290,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "formats": [{ "type": "markdown", "includeLinks": false }] }""", "markdown.includeLinks")]
     [InlineData("""{ "formats": [{ "type": "links", "includeText": true }] }""", "links.includeText")]
     [InlineData("""{ "parsers": [{ "type": "pdf", "mode": "ocr" }] }""", "pdf.mode")]
-    [InlineData("""{ "actions": [{ "type": "scroll", "maxScrolls": 5 }] }""", "scroll.maxScrolls")]
+    [InlineData("""{ "actions": [{ "type": "screenshot", "format": "webp" }] }""", "screenshot.format")]
     public async Task Given_An_Option_That_Would_Change_The_Result_The_Warning_Names_It(string sent, string option)
     {
         // Act
@@ -344,7 +372,7 @@ public class CompatOptionsMapperTests : UnitTestBase
                 { "type": "click", "selector": "#more", "all": "true" },
                 { "type": "write", "text": "Zirbe" },
                 { "type": "press", "key": "Enter" },
-                { "type": "scroll", "direction": "up", "amount": "300" },
+                { "type": "scroll", "direction": "up", "amount": "300", "maxScrolls": 5 },
                 { "type": "screenshot", "fullPage": true },
                 { "type": "scrape" },
                 { "type": "executeJavascript", "script": "document.title" },
@@ -362,7 +390,12 @@ public class CompatOptionsMapperTests : UnitTestBase
             new ClickAction { Selector = "#more", All = true },
             new TypeAction { Text = "Zirbe" },
             new PressAction { Key = "Enter" },
-            new ScrollAction { Direction = ScrollDirection.Up, Amount = new ScrollAmount(ScrollUnit.Pixels, 300) },
+            new ScrollAction
+            {
+                Direction = ScrollDirection.Up,
+                Amount = new ScrollAmount(ScrollUnit.Pixels, 300),
+                MaxScrolls = 5
+            },
             new ScreenshotAction { FullPage = true },
             new ScrapeAction(),
             new ScriptAction { Source = "document.title" },

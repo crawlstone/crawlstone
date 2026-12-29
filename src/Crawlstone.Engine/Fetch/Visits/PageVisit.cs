@@ -248,10 +248,14 @@ internal sealed class PageVisit
         // None of them comes any more, not even when the page goes home as it is read
         Patience.PendingActions = CallerWaits.None;
         var page = await ReadPageAsync(cancellationToken);
+        var results = new ActionResults
+        {
+            Outcomes = ActionRunner.Skipped(_request.Needs.Actions, 0, LedElsewhere)
+        };
 
         return page with
         {
-            Actions = new ActionResults(),
+            Actions = results,
             Warnings = [.. page.Warnings, LedElsewhere]
         };
     }

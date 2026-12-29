@@ -44,15 +44,15 @@ internal static class UnsupportedOptions
             ["images.enrich"] = Off,
             ["screenshot.clip"] = Off,
             ["screenshot.selector"] = Off,
+            // Of an action alone, since the format of that name refuses any other
+            ["screenshot.format"] = ["png", "jpeg"],
             ["screenshot.settleAnimations"] = ["true"],
             ["json.checkPromptInjection"] = Off,
 
             ["pdf.blocks"] = Off,
             ["pdf.mode"] = ["auto", "fast"],
             ["pdf.pageMarkers"] = Off,
-            ["pdf.pages"] = Off,
-
-            ["scroll.maxScrolls"] = ["1"]
+            ["pdf.pages"] = Off
         };
 
     // Whether `WarningsOf` judges this option at the top of a request

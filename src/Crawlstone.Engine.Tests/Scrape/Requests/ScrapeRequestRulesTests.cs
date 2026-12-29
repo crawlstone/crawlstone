@@ -22,7 +22,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"request\": { \"timeoutMs\": 300000, \"headers\": { \"X-Api-Key\": \"geheim\" } } }")]
     [InlineData("{ \"cache\": { \"maxAgeMs\": 0, \"minAgeMs\": 0 } }")]
     [InlineData(
-        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30000 }, { \"type\": \"click\", \"selector\": \"a\", \"all\": true }] } }")]
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 60000 }, { \"type\": \"click\", \"selector\": \"a\", \"all\": true }] } }")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": \"max\" }, { \"type\": \"screenshot\", \"quality\": 80 }] } }")]
     [InlineData(
@@ -77,13 +77,20 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 1, \"selector\": \"a\" }] } }", "browser.actions")]
     [InlineData(
-        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30001 }] } }", "browser.actions")]
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 60001 }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"click\", \"selector\": \" \" }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"\" }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": -1 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"maxScrolls\": 0 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"maxScrolls\": 51 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"format\": \"png\", \"quality\": 80 }] } }",
+        "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"quality\": 0 }] } }", "browser.actions")]
     [InlineData(

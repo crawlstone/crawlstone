@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Results;
@@ -34,7 +35,8 @@ public class CompatDocumentsTests : UnitTestBase
             Pdfs = [File],
             Screenshots = [File],
             Scripts = [new ScriptResult("string", JsonSerializer.SerializeToElement("Zirbe"))],
-            Scrapes = [new PageScrape(Compat.Result.Url, "<p>Zirbe</p>")]
+            Scrapes = [new PageScrape(Compat.Result.Url, "<p>Zirbe</p>")],
+            Outcomes = [new ActionOutcome(0, "type", ActionStatus.Applied, TimeSpan.Zero, null)]
         };
 
         // Act
@@ -45,6 +47,7 @@ public class CompatDocumentsTests : UnitTestBase
         document.Actions.Screenshots.Should().Equal(FileUrl);
         document.Actions.Scrapes.Should().Equal(outputs.Scrapes);
         document.Actions.JavascriptReturns.Should().Equal(outputs.Scripts);
+        document.Actions.Outcomes.Should().Equal(outputs.Outcomes[0] with { Type = "write" });
     }
 
     [Theory]

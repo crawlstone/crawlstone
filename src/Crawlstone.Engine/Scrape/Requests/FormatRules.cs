@@ -7,6 +7,8 @@ namespace Crawlstone.Engine.Scrape.Requests;
 
 internal static class FormatRules
 {
+    public const string QualityOfPng = "Only a jpeg screenshot has a quality.";
+
     private const int MaxFormats = 10;
 
     public static IRuleBuilderOptionsConditions<T, IReadOnlyList<FormatRequest>> Formats<T>(
@@ -36,7 +38,7 @@ internal static class FormatRules
     private static string? ProblemOf(ScreenshotFormat screenshot) =>
         screenshot switch
         {
-            { Quality: not null, Format: not ImageFormat.Jpeg } => "Only a jpeg screenshot has a quality.",
+            { Quality: not null, Format: not ImageFormat.Jpeg } => QualityOfPng,
             _ => ProblemOf(screenshot.Quality, screenshot.Viewport)
         };
 

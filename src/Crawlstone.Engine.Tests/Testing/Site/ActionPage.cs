@@ -40,6 +40,24 @@ public static class ActionPage
         </body>
         """;
 
+    // Six parts in all, each loaded once the end of the one before it is in sight
+    public const string Growing =
+        """
+        <!doctype html>
+        <body>
+        <h1>Parts</h1>
+        <section style="height:2000px">Part</section>
+        <script>
+            addEventListener('scroll', () => {
+                const page = document.scrollingElement;
+                if (page.scrollTop + innerHeight < page.scrollHeight - 5) return;
+                if (document.querySelectorAll('section').length === 6) return;
+                document.body.insertAdjacentHTML('beforeend', '<section style="height:2000px">Part</section>');
+            });
+        </script>
+        </body>
+        """;
+
     // Notes that go away when they are closed; the last one of the page brings another a moment later
     public const string Closing =
         """

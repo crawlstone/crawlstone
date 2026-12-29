@@ -35,7 +35,7 @@ internal sealed class ActionRunner(
                 return null;
             };
             const box = selector === '' ? null : find(document);
-            if (selector !== '' && !box) return false;
+            if (selector !== '' && !box) return null;
             const across = direction === 'left' || direction === 'right';
             const view = box ?? (across ? document.documentElement : ({{PageScroller.Find}})());
             const sign = direction === 'up' || direction === 'left' ? -1 : 1;
@@ -45,7 +45,7 @@ internal sealed class ActionRunner(
             (across ? box ?? window : view).scrollBy({
                 left: across ? sign * far : 0, top: across ? 0 : sign * far, behavior: 'instant'
             });
-            return true;
+            return [view.scrollLeft, view.scrollTop, view.scrollWidth, view.scrollHeight].join();
         }
         """;
 
@@ -58,6 +58,8 @@ internal sealed class ActionRunner(
     private readonly List<byte[]> _pdfs = [];
 
     private readonly List<string> _warnings = [];
+
+    private readonly List<ActionOutcome> _outcomes = [];
 
     private readonly PagePrinter _printer = new(scripts, session);
 
@@ -79,9 +81,14 @@ internal sealed class ActionRunner(
 
         for (var index = 0; index < actions.Count; index++)
         {
-            if (await TryRunAsync(index, actions, cancellationToken) is { } warning)
+            var start = clock.Now;
+            var warning = await TryRunAsync(index, actions, cancellationToken);
+            _outcomes.Add(OutcomeOf(index, actions[index], warning, clock.Since(start)));
+
+            if (warning is not null)
             {
                 _warnings.Add(warning);
+                _outcomes.AddRange(Skipped(actions, index + 1, warning));
                 break;
             }
 
@@ -102,10 +109,32 @@ internal sealed class ActionRunner(
             Screenshots = _screenshots,
             Scrapes = _scrapes,
             Scripts = _outputs,
-            Pdfs = _pdfs
+            Pdfs = _pdfs,
+            Outcomes = _outcomes
         };
 
         return new PerformedActions(results, _warnings);
+    }
+
+    // Those that never begin, from this one on
+    public static IReadOnlyList<ActionOutcome> Skipped(IReadOnlyList<PageAction> actions, int from, string why) =>
+    [
+        .. actions
+            .Skip(from)
+            .Select((action, place) => new ActionOutcome(
+                from + place, PageActionConverter.NameOf(action), ActionStatus.Skipped, TimeSpan.Zero, why))
+    ];
+
+    private ActionOutcome OutcomeOf(int index, PageAction action, string? warning, TimeSpan duration)
+    {
+        var status = (warning, visit.Bounds.HasActed) switch
+        {
+            (null, _) => ActionStatus.Applied,
+            (_, true) => ActionStatus.Failed,
+            _ => ActionStatus.Skipped
+        };
+
+        return new ActionOutcome(index, PageActionConverter.NameOf(action), status, duration, warning);
     }
 
     // Why it didn't run when the page is on another site by then, for which the action was not meant
@@ -147,7 +176,7 @@ internal sealed class ActionRunner(
 
         using var limit = new Deadline(time, clock, cancellationToken);
         visit.Patience.KeepWithin(limit);
-        var performing = PerformAsync(action, limit.Token);
+        var performing = PerformAsync(index, action, limit.Token);
 
         try
         {
@@ -176,7 +205,7 @@ internal sealed class ActionRunner(
         }
     }
 
-    private Task PerformAsync(PageAction action, CancellationToken cancellationToken) =>
+    private Task PerformAsync(int index, PageAction action, CancellationToken cancellationToken) =>
         action switch
         {
             WaitAction wait => WaitAsync(wait, cancellationToken),
@@ -187,7 +216,7 @@ internal sealed class ActionRunner(
 
             PressAction press => _input.PressAsync(press, cancellationToken),
 
-            ScrollAction scroll => ScrollAsync(scroll, cancellationToken),
+            ScrollAction scroll => ScrollAsync(index, scroll, cancellationToken),
 
             ScreenshotAction shot => ShootAsync(shot, cancellationToken),
 
@@ -217,21 +246,43 @@ internal sealed class ActionRunner(
         await FirstOf(wait.Selector).WaitForAsync(options);
     }
 
-    private async Task ScrollAsync(ScrollAction scroll, CancellationToken cancellationToken)
+    // Again until nothing moves and nothing has come, as in a list that loads on sight
+    private async Task ScrollAsync(int index, ScrollAction scroll, CancellationToken cancellationToken)
     {
         if (scroll.Selector is { } selector) await WaitUntilThereAsync(selector);
 
+        var start = clock.Now;
+        string? place = null;
+
+        for (var scrolls = 0; scrolls < scroll.MaxScrolls; scrolls++)
+        {
+            // Another one may take as long as all before it, and the action must not fail for it
+            if (clock.Since(start) > limits.LongestAction / 2)
+            {
+                _warnings.Add($"{NameOf(index, scroll)} ended after {scrolls} scrolls, for lack of time.");
+                return;
+            }
+
+            var before = place;
+            place = await ScrollOnceAsync(scroll);
+            if (place == before) return;
+
+            await SettleAsync(cancellationToken);
+        }
+    }
+
+    // Where the page or the box stands afterwards, and how large it is
+    private async Task<string> ScrollOnceAsync(ScrollAction scroll)
+    {
         var amount = scroll.Amount ?? new ScrollAmount(ScrollUnit.Viewport);
-        var hasScrolled = await scripts.RunAsync<bool>(
+        var place = await scripts.RunAsync<string>(
             Scroll,
             scroll.Selector ?? "",
             scroll.Direction.ToString().ToLowerInvariant(),
             amount.Unit.ToString().ToLowerInvariant(),
             amount.Pixels);
 
-        if (!hasScrolled) throw new ActionFailedException("names an element Crawlstone cannot scroll");
-
-        await SettleAsync(cancellationToken);
+        return place ?? throw new ActionFailedException("names an element Crawlstone cannot scroll");
     }
 
     private Task WaitUntilThereAsync(string selector)
@@ -247,9 +298,7 @@ internal sealed class ActionRunner(
 
     private async Task ShootAsync(ScreenshotAction shot, CancellationToken cancellationToken)
     {
-        var format = shot.Quality is null
-            ? ImageFormat.Png
-            : ImageFormat.Jpeg;
+        var format = shot.Format ?? (shot.Quality is null ? ImageFormat.Png : ImageFormat.Jpeg);
 
         var spec = new ScreenshotSpec(shot.FullPage, shot.Quality, format, shot.Viewport);
         var before = page.ViewportSize!;

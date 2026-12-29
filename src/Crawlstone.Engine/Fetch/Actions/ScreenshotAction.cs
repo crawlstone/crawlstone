@@ -15,9 +15,14 @@ public sealed record ScreenshotAction : PageAction
     public bool FullPage { get; init; }
 
     /// <summary>
-    /// JPEG quality; <c>null</c> gives a PNG.
+    /// JPEG quality, or <c>null</c> for the default.
     /// </summary>
     public int? Quality { get; init; }
+
+    /// <summary>
+    /// File format of the picture; <c>null</c> gives a JPEG with a quality and a PNG without one.
+    /// </summary>
+    public ImageFormat? Format { get; init; }
 
     /// <summary>
     /// Window size for this picture, or <c>null</c> to keep the current one.

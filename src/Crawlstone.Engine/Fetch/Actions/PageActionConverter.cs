@@ -17,4 +17,8 @@ public sealed class PageActionConverter() : TaggedConverter<PageAction>(Types)
             ["script"] = typeof(ScriptAction),
             ["pdf"] = typeof(PdfAction)
         };
+
+    private static readonly Dictionary<Type, string> Names = Types.ToDictionary(type => type.Value, type => type.Key);
+
+    public static string NameOf(PageAction action) => Names[action.GetType()];
 }

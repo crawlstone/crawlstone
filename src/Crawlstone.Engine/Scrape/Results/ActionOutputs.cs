@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape.Files;
 
 namespace Crawlstone.Engine.Scrape.Results;
@@ -26,4 +27,9 @@ public sealed record ActionOutputs
     /// The PDFs the actions made.
     /// </summary>
     public IReadOnlyList<BlobLink> Pdfs { get; init; } = [];
+
+    /// <summary>
+    /// How each action went, also one that made nothing.
+    /// </summary>
+    public IReadOnlyList<ActionOutcome> Outcomes { get; init; } = [];
 }

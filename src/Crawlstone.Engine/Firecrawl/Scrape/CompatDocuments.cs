@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Results;
 
@@ -44,7 +45,14 @@ internal sealed class CompatDocuments(string origin)
                 Screenshots: [.. outputs.Screenshots.Select(LinkTo)!],
                 Scrapes: outputs.Scrapes,
                 JavascriptReturns: outputs.Scripts,
-                Pdfs: [.. outputs.Pdfs.Select(LinkTo)!]);
+                Pdfs: [.. outputs.Pdfs.Select(LinkTo)!],
+                Outcomes: [.. outputs.Outcomes.Select(Named)]);
+
+    private static ActionOutcome Named(ActionOutcome outcome) =>
+        outcome with
+        {
+            Type = CompatActions.NameOf(outcome.Type)
+        };
 
     private string? LinkTo(BlobLink? blob) =>
         blob is null
