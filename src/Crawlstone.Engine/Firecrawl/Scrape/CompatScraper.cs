@@ -14,7 +14,8 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
     private const string NoOptions = "{}";
 
     private const string LockdownMiss =
-        "The page is not in the cache, and `lockdown` allows no request to the site. Scrape it without `lockdown` first.";
+        "The page is not in the cache, and `lockdown` allows no request to the site. Scrape it without `lockdown` "
+        + "first.";
 
     public async Task<CompatScrapeResponse> ScrapeAsync(
         HttpRequest request, Caller caller, CancellationToken cancellationToken)

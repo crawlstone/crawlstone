@@ -69,7 +69,7 @@ public class ContentReaderTests : UnitTestBase
 
         // Assert
         content.Markdown.Should().Be(expected);
-        content.Html.Should().Contain("<a href").And.Contain("<img");
+        content.Html.Should().ContainAll("<a href", "<img");
         content.Links.Should().HaveCount(3);
         content.Images.Should().ContainSingle();
     }

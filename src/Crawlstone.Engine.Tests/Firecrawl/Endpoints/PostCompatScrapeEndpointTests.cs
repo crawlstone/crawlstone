@@ -165,7 +165,7 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         // Assert
         var data = DataOf(result);
         data["markdown"]!.GetValue<string>().Trim().Should().Be("Zur Zirbe");
-        data["html"]!.GetValue<string>().Should().Contain("<a href").And.Contain("data:image/png");
+        data["html"]!.GetValue<string>().Should().ContainAll("<a href", "data:image/png");
         data["warning"].Should().BeNull();
     }
 

@@ -21,8 +21,7 @@ internal static class CompatMetadata
 
         foreach (var (name, value) in TagsOf(result))
         {
-            // Also a name without a value is taken, or a page could claim an `error` of its own. The Python SDK reads
-            // `num_pages` as `numPages`, and fails on one that is no number
+            // Also a known name without a value, or as the Python SDK writes it, which fails on text for a number
             if (!known.ContainsKey(name.Replace("_", "", StringComparison.Ordinal))) metadata[name] = value;
         }
 
