@@ -57,7 +57,9 @@ internal sealed class PageExtractor(
     private static async Task<string> WriteAsync(ModelTalk talk, PageText page, string instructions)
     {
         var messages = PageMessages.Of(talk, page, instructions);
-        var response = await talk.AskAsync(messages, ChatResponseFormat.Text);
+
+        // Some providers refuse even the format `text`, which is what they answer without one
+        var response = await talk.OpenAsync(() => talk.AskAsync(messages, format: null));
         if (response.FinishReason == ChatFinishReason.Length) throw ModelFailures.CutOff();
 
         // Postgres takes no null character

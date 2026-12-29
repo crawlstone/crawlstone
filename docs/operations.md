@@ -16,7 +16,8 @@ made, or `deploy` in a checkout. With plain `docker run`, the commands for
 | `docker compose up -d` after a change in `.env` | [create the container again](install/docker.md#upgrade-or-change-a-setting), a restart isn't enough |
 
 Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
-it, ask `/health/ready` and look at the status code.
+it, ask `/health/ready` and look at the status code. `Degraded` answers 200 too and means that Chrome runs without its
+[sandbox](#chromes-sandbox). `BROWSER_SANDBOX=on` rules that out: pages that need Chrome then fail instead.
 
 ## Upgrades
 
@@ -115,8 +116,12 @@ When the server refuses it, check in this order:
 ## Network
 
 Crawlstone needs http and https to the whole internet. It refuses pages at private addresses, and
-`FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host. Behind a NAT, also set `FETCH_REFUSED_ADDRESSES_0` to the server's
-public address. The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
+`FETCH_ALLOWED_PRIVATE_HOSTS_0` opens a single host.
+
+In a container or behind a NAT, set `FETCH_REFUSED_ADDRESSES_0` to the server's public address, and `_1` to a second
+one. For sites on the same server that you want to fetch, set `FETCH_ALLOWED_PRIVATE_HOSTS_0`.
+
+The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
 
 ## New certificate
 

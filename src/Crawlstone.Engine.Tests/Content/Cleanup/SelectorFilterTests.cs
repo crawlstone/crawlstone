@@ -19,6 +19,9 @@ public class SelectorFilterTests : UnitTestBase
     [InlineData("div ~ p", "four")]
     [InlineData("#a p:first-child, section p", "one three")]
     [InlineData("div[id=\"a\"] p:not(:first-child)", "two")]
+    [InlineData("div p:not(:nth-child(2), .x)", "one three")]
+    [InlineData("div p:nth-child(2n+1 of p, .x)", "one three")]
+    [InlineData("[title=':has(a b)'], #\\61  p", "one two")]
     public void Given_A_Selector_Its_Matches_Are_Found_In_Document_Order(string selector, string expected)
     {
         // Arrange
@@ -37,6 +40,25 @@ public class SelectorFilterTests : UnitTestBase
     [InlineData("p >")]
     [InlineData("div:has(p)")]
     [InlineData("p:not(div p)")]
+    [InlineData("p:not(:is(div p))")]
+    [InlineData("p:n\\6ft(div p)")]
+    [InlineData("p:not(div\\, p)")]
+    [InlineData("p:not(div\\2c p)")]
+    [InlineData("p:not(div\\00002c p)")]
+    [InlineData("p:not(div\\\\2c p)")]
+    [InlineData("p:nth-child(1 of div\\, p)")]
+    [InlineData(".a\\,b:h\\61s(p)")]
+    [InlineData("div:h\\61s(p)")]
+    [InlineData("div:HAS(p)")]
+    [InlineData("div:not(:h\\61s(p))")]
+    [InlineData("p:nth-child(1 of div p)")]
+    [InlineData("p:nth-last-child(1 of .x, div p)")]
+    [InlineData("p:nth-child(1 of :not(:nth-of-type(2)))")]
+    [InlineData("p:nth-child(1 of :contains(x))")]
+    [InlineData("p:host(div p)")]
+    [InlineData("p:host-context(div)")]
+    [InlineData("div/* ' */ div p")]
+    [InlineData("div/* ' */, p")]
     public void Given_A_Selector_Crawlstone_Does_Not_Support_The_Request_Is_Invalid(string selector)
     {
         // Act
@@ -45,6 +67,24 @@ public class SelectorFilterTests : UnitTestBase
         // Assert
         thrown.Should().BeOfType<CrawlstoneException>();
         ((CrawlstoneException)thrown!).Error.Code.Should().Be(ErrorCode.InvalidRequest);
+    }
+
+    [Theory]
+    [InlineData(".a\\,b")]
+    [InlineData(".w-\\[calc\\(100\\%\\,2px\\)\\]")]
+    [InlineData(".a\\,b:not(.x, .y)")]
+    [InlineData("p:not(.a\\,b)")]
+    public void Given_An_Escaped_Comma_It_Belongs_To_The_Name(string selector)
+    {
+        // Arrange
+        var document = HtmlDom.Parse("<p class='a,b w-[calc(100%,2px)]'>one</p><p class='a b'>two</p>", Ct);
+        var expected = selector.StartsWith('p') ? "two" : "one";
+
+        // Act
+        var found = SelectorMatcher.Select(document.DocumentElement, [selector], Ct);
+
+        // Assert
+        found.Select(element => element.TextContent).Should().Equal(expected);
     }
 
     [Fact]

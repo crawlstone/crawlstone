@@ -19,4 +19,9 @@ public interface ISessionAccounts
     /// The stamp of a person of the provider, whose account is made at their first sign-in.
     /// </summary>
     Task<string> FindOrCreateStampAsync(string id, string name, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives the account a new stamp, which ends its sessions in every browser.
+    /// </summary>
+    Task EndSessionsAsync(string id, CancellationToken cancellationToken);
 }

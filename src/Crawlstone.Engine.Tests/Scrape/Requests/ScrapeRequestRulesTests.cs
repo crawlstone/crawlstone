@@ -33,6 +33,12 @@ public class ScrapeRequestRulesTests : UnitTestBase
         "{ \"browser\": { \"actions\": [{ \"type\": \"type\", \"text\": \"\" }, { \"type\": \"press\", \"key\": \"Control+A\" }] } }")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"pdf\", \"format\": \"a4\", \"scale\": 2 }, { \"type\": \"script\", \"source\": \"1\" }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Shift+V\" }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Insert\" }] } }")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+X\" }] } }")]
     public void Given_What_The_Plan_Allows_Nothing_Is_Refused(string options)
     {
         // Act
@@ -109,6 +115,18 @@ public class ScrapeRequestRulesTests : UnitTestBase
         "{ \"browser\": { \"actions\": [{ \"type\": \"click\", \"selector\": \" \" }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+V\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"ControlOrMeta+Shift+KeyV\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+v+a\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Shift+Insert\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+C\" }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+Numpad0\" }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": -1 }] } }", "browser.actions")]
     [InlineData(

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using AngleSharp.Css.Dom;
 using AngleSharp.Css.Parser;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -9,15 +10,13 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// <summary>
 /// Splits a caller's selector into steps.
 /// </summary>
-public static class SelectorParser
+public static partial class SelectorParser
 {
     private const int MaxLength = 500;
 
     private const int MaxSteps = 16;
 
     private static readonly CssSelectorParser Compounds = new();
-
-    private static readonly string[] TakesSelectors = [":not(", ":is(", ":where(", ":matches("];
 
     public static IReadOnlyList<IReadOnlyList<SelectorStep>> Parse(string selector)
     {
@@ -105,30 +104,15 @@ public static class SelectorParser
     // `:has()` and a combinator inside `:not()` would bring the exponential matching back
     private static ISelector Compile(string compound, string selector)
     {
-        if (compound.Contains(":has", StringComparison.OrdinalIgnoreCase) || HasNestedCombinator(compound))
-            throw Refused(selector);
+        // Read back, a comma that belongs to a name looks like that of a list
+        var checkable = Compounds.ParseSelector(EscapedComma().Replace(compound, "_"));
+        if (checkable is null || !SelectorBounds.Holds(checkable)) throw Refused(selector);
 
         return Compounds.ParseSelector(compound) ?? throw Refused(selector);
     }
 
-    private static bool HasNestedCombinator(string compound) =>
-        TakesSelectors.Any(function => ArgumentsOf(compound, function).Any(IsCombined));
-
-    private static IEnumerable<string> ArgumentsOf(string compound, string function)
-    {
-        var start = compound.IndexOf(function, StringComparison.OrdinalIgnoreCase);
-        if (start < 0) return [];
-
-        var open = start + function.Length;
-        var close = compound.LastIndexOf(')');
-
-        return close < open
-            ? []
-            : compound[open..close].Split(',');
-    }
-
-    private static bool IsCombined(string argument) =>
-        argument.Trim().Any(character => char.IsWhiteSpace(character) || character is '>' or '~' or '+');
+    [GeneratedRegex(@"\\(,|0{0,4}2c)", RegexOptions.IgnoreCase)]
+    private static partial Regex EscapedComma();
 
     private static CrawlstoneException Refused(string selector)
     {

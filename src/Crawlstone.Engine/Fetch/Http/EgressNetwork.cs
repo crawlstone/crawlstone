@@ -34,8 +34,14 @@ internal sealed class EgressNetwork(
         if (_systemProxy is null && egress.Proxy is null)
             await guard.ResolveAsync(url.IdnHost, url.Port, cancellationToken);
         else
-            await guard.EnsureProxiedAsync(url.IdnHost, url.Port, cancellationToken);
+            await EnsureProxiedAsync(url.IdnHost, url.Port, egress.Proxy, cancellationToken);
     }
+
+    // With a system proxy as the only way out, Crawlstone may have no DNS to know a name from
+    private Task EnsureProxiedAsync(
+        string host, int port, EgressProxy? proxy, CancellationToken cancellationToken) =>
+        guard.EnsureProxiedAsync(
+            host, port, cancellationToken, mustBeKnown: _systemProxy is null && proxy is { MayBePrivate: true });
 
     // Each step gets the connect timeout or limit of its own, so it shows whether proxy or site did not answer
     public async Task<Stream> DialAsync(
@@ -44,7 +50,7 @@ internal sealed class EgressNetwork(
     {
         if (egress.Proxy is not { } proxy) return await DialSiteAsync(site, cancellationToken, limit);
 
-        await guard.EnsureProxiedAsync(site.Host, site.Port, cancellationToken);
+        await EnsureProxiedAsync(site.Host, site.Port, proxy, cancellationToken);
         var stream = await DialProxyAsync(proxy, cancellationToken, limit, traffic);
 
         try

@@ -34,14 +34,17 @@ internal sealed class AddressGuard(
             : throw NotPublic(name);
     }
 
-    // A proxy resolves the name itself: a private answer here is refused, an unknown name is the proxy's to judge
-    public async Task EnsureProxiedAsync(string host, int port, CancellationToken cancellationToken)
+    // The proxy resolves the name itself, and one in a private network may know names of it that are unknown here
+    public async Task EnsureProxiedAsync(
+        string host, int port, CancellationToken cancellationToken, bool mustBeKnown = false)
     {
         var name = ParseHost(host);
         if (IsAllowedPrivate(name, port)) return;
 
         EnsurePort(name, port);
-        var addresses = await LookUpOrNoneAsync(name, cancellationToken);
+        var addresses = mustBeKnown
+            ? await LookUpAsync(name, cancellationToken)
+            : await LookUpOrNoneAsync(name, cancellationToken);
         if (addresses.Any(address => !IsOpen(address))) throw NotPublic(name);
     }
 

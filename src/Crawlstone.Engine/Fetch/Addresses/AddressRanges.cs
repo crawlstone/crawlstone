@@ -51,7 +51,7 @@ internal static class AddressRanges
             : GlobalV6.Contains(address) && !RefusedV6.Any(network => network.Contains(address));
     }
 
-    // The IPv4 address an IPv6 form stands for, which is where the connection ends up
+    // The IPv4 address an IPv6 form stands for, or the IPv6 address without its zone: where the connection ends up
     public static IPAddress Unwrap(IPAddress address)
     {
         if (address.AddressFamily is not AddressFamily.InterNetworkV6) return address;
@@ -59,6 +59,6 @@ internal static class AddressRanges
 
         return Nat64.Contains(address)
             ? new IPAddress(address.GetAddressBytes().AsSpan(12))
-            : address;
+            : new IPAddress(address.GetAddressBytes());
     }
 }

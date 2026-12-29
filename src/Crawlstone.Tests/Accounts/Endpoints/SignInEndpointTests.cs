@@ -1,6 +1,7 @@
 using Crawlstone.Common.Navigation;
 using Crawlstone.Security.Routes;
 using Crawlstone.Tests.Accounts.Support;
+using Crawlstone.Tests.Security.Support;
 
 namespace Crawlstone.Tests.Accounts.Endpoints;
 
@@ -76,6 +77,25 @@ public class SignInEndpointTests(LocalSignInFixture fixture) : LocalSignInTestBa
     }
 
     [Fact]
+    public async Task Given_Ten_Tries_From_Many_Networks_Of_One_Customer_The_Next_Is_Refused()
+    {
+        // Arrange
+        await CreateAdminAsync();
+        for (var network = 0; network < 10; network++)
+        {
+            await SignInAsync(BrowserIn(network), SignIn.Name, SignIn.Password.Updated);
+        }
+
+        // Act
+        var answer = await SignInAsync(BrowserIn(10), SignIn.Name, SignIn.Password);
+
+        // Assert
+        answer.StatusCode.Should().Be(429);
+
+        TestBrowser BrowserIn(int network) => new(Host, $"{SignIn.Customer}:{network}::1");
+    }
+
+    [Fact]
     public async Task Given_No_Antiforgery_Token_The_Password_Is_Not_Read()
     {
         // Arrange
@@ -126,5 +146,24 @@ public class SignInEndpointTests(LocalSignInFixture fixture) : LocalSignInTestBa
         // Assert
         answer.Location.Should().Be(NavEntries.Home);
         home.Location.Should().Be(AnonymousRoutes.SignIn);
+    }
+
+    [Fact]
+    public async Task Given_A_Sign_Out_The_Sessions_Of_Every_Browser_Have_Ended()
+    {
+        // Arrange
+        await CreateAdminAsync();
+        var browser = NewBrowser();
+        await SignInAsync(browser, SignIn.Name, SignIn.Password);
+        var other = browser.Copy();
+        var before = await other.GetAsync(NavEntries.Home);
+
+        // Act
+        await browser.SignOutAsync();
+        var after = await other.GetAsync(NavEntries.Home);
+
+        // Assert
+        before.StatusCode.Should().Be(200);
+        after.Location.Should().Be(AnonymousRoutes.SignIn);
     }
 }

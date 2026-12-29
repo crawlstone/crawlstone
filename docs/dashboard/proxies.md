@@ -39,7 +39,8 @@ Crawlstone tests each new proxy by itself. To test one again, choose **Test** fr
 
 Hover over **Failing** or **Resting** to see the last error. A proxy that refuses its password rests for an hour at
 once. A proxy with an address in your own network is only used
-once you allow it with [`PROXIES_ALLOWED_PRIVATE_HOSTS_0`](../configuration.md#proxies).
+once you allow it with [`PROXIES_ALLOWED_PRIVATE_HOSTS_0`](../configuration.md#proxies). Close such a proxy to that
+network.
 
 ## Which type to buy
 

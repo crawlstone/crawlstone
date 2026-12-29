@@ -13,8 +13,10 @@ public class SignInTestData(Faker faker) : ITestData<SignInTestData>
             .SetUpdated(faker.Random.AlphaNumeric(17))
             .SetInvalid(faker.Random.AlphaNumeric(11));
 
-    // A network of its own, since each has a limit of tries
-    public string Network { get; } = $"2001:db8:{faker.Random.Hexadecimal(4, "")}:{faker.Random.Hexadecimal(4, "")}";
+    // The addresses of one customer of a network, who have a limit of tries together
+    public string Customer { get; } = $"2001:{faker.Random.Hexadecimal(4, "")}:{faker.Random.Hexadecimal(4, "")}";
+
+    public string Network => $"{Customer}:1";
 
     public static SignInTestData Create(Faker faker) => new(faker);
 }

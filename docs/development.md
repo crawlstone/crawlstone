@@ -25,6 +25,8 @@ and start it from there instead of the last command.
 - `/dev/ui` shows every component of the design system.
 - `dotnet run` reads environment variables, not `.env`. Only docker compose reads `.env`.
 - `DEVELOPMENT_SIGN_IN=false` switches the made-up administrator off, so you can work on the setup and the real sign-in.
+- Development answers only at `localhost`, `127.0.0.1` and `[::1]`. To open it from another device, set `AllowedHosts` to
+  the name you use there.
 - `scripts/qa/serve.sh <port> <database>` runs a second Crawlstone on its own database.
 - `docker build -f deploy/Dockerfile -t crawlstone .` builds the production image.
 

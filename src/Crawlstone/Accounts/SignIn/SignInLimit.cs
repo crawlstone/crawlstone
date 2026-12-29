@@ -25,10 +25,10 @@ public sealed class SignInLimit : IRateLimiterPolicy<string>
         return RateLimitPartition.GetFixedWindowLimiter(caller, _ => CreateWindow());
     }
 
-    // Whoever has one IPv6 address has the 2^64 that begin like it
+    // By the first 48 bits of an IPv6 address, as much as one customer of a network can get
     private static string CallerOf(IPAddress? address) =>
         address is { AddressFamily: AddressFamily.InterNetworkV6, IsIPv4MappedToIPv6: false }
-            ? Convert.ToHexString(address.GetAddressBytes().AsSpan(0, 8))
+            ? Convert.ToHexString(address.GetAddressBytes().AsSpan(0, 6))
             : address?.ToString() ?? "";
 
     private static FixedWindowRateLimiterOptions CreateWindow() =>

@@ -63,7 +63,7 @@ curl -s https://<authentik>/application/o/crawlstone/.well-known/openid-configur
 ## How long a session lasts
 
 A session lasts 12 hours, and the groups are read when it starts. Someone you remove from the group can therefore stay
-in until their session ends.
+in until their session ends. Signing out also ends the sessions your account has in other browsers.
 
 ## When you are locked out
 

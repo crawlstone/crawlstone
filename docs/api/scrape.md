@@ -117,7 +117,7 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 |---|---|
 | `click` | `selector`, and `all` for every match instead of the first, or for none if nothing matches |
 | `type` | `text`, and `selector` to focus an element first |
-| `press` | `key`, such as `Enter` |
+| `press` | `key`, such as `Enter` or `Control+A`. Shortcuts that copy or paste are refused |
 | `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector`, and `maxScrolls` for a list that grows: up to 50 times, until nothing new comes |
 | `wait` | either `milliseconds` or `selector`, which waits until the element shows |
 | `script` | `source`, JavaScript whose value comes back under `actions.scripts` |

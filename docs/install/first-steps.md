@@ -51,6 +51,7 @@ Everything here is optional, and you do it in the dashboard under **Settings** o
 - **[Back up](../operations.md#backup-and-restore) the database every day**, and try a restore once.
 - **Set `BROWSER_SANDBOX=on`** once `/health/ready` said `Healthy`, so that no server update can quietly take the
   sandbox away.
-- **Behind a NAT**, set `FETCH_REFUSED_ADDRESSES_0` to the server's public address. Otherwise anyone with a key can fetch
-  pages from services that trust that address.
+- **In a container or behind a NAT**, set `FETCH_REFUSED_ADDRESSES_0` to the server's public address, and
+  `FETCH_REFUSED_ADDRESSES_1` to its IPv6 address if it has one. The installer adds those it finds to `.env`. After any
+  other way of installing, add them by hand.
 - **Monitor `/health/ready`** by its status code.
