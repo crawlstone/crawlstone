@@ -179,6 +179,24 @@ public class ProxyAdministrationTests(ProxiesFixture fixture) : ProxiesTestBase(
         events.Should().ContainSingle();
     }
 
+    // Without a test page nothing else finds out that the new password is right
+    [Fact]
+    public async Task Given_No_Test_Page_A_Proxy_With_A_New_Password_Rests_No_Longer()
+    {
+        // Arrange
+        var id = await AddAsync(WithLogin);
+        await ReportAsync(Pool, id, ProxyOutcome.WrongPassword);
+        var resting = await PickAsync();
+
+        // Act
+        await ChangeAsync(id, WithLogin with { Password = Proxy.Password.Updated });
+        var picked = await PickAsync();
+
+        // Assert
+        resting.Should().BeNull();
+        picked.Should().NotBeNull();
+    }
+
     [Fact]
     public async Task Given_A_Disabled_Proxy_It_Serves_Again_Once_Enabled()
     {
