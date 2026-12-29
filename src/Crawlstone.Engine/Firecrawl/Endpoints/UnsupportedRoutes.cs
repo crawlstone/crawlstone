@@ -32,7 +32,6 @@ internal static class UnsupportedRoutes
         ("/v2/interact/{**path}", NoSession),
         ("/v2/scrape/{id}/interact/{**path}", NoSession),
         ("/v2/scrape/{id}", "Crawlstone does not keep the answer of a scrape. Send the address to `/v2/scrape` again."),
-        ("/v2/crawl/params-preview", "Crawlstone does not preview a crawl. Send its options to `/v2/crawl`."),
         ("/v2/monitor/{**path}", "Crawlstone has no monitors. Start a crawl on a schedule of your own instead."),
         ("/v2/search/developer/{**path}", NoOwnIndex),
         ("/v2/search/gov/{**path}", NoOwnIndex),

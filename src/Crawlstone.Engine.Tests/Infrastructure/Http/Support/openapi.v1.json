@@ -474,6 +474,40 @@
   },
   "components": {
     "schemas": {
+      "ActionOutcome": {
+        "required": [
+          "index",
+          "type",
+          "status",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActionStatus"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ActionOutputs": {
         "type": "object",
         "properties": {
@@ -500,6 +534,48 @@
             "items": {
               "$ref": "#/components/schemas/BlobLink"
             }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionOutcome"
+            }
+          }
+        }
+      },
+      "ActionStatus": {
+        "enum": [
+          "applied",
+          "failed",
+          "skipped"
+        ]
+      },
+      "AlternateLink": {
+        "required": [
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -600,6 +676,22 @@
           "blockAds": {
             "type": "boolean"
           },
+          "viewport": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Viewport"
+              }
+            ]
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/PageColors"
+          },
+          "includeFrames": {
+            "type": "boolean"
+          },
           "actions": {
             "type": "array"
           }
@@ -659,6 +751,9 @@
             }
           },
           "removeBase64Images": {
+            "type": "boolean"
+          },
+          "base64ImagesInHtml": {
             "type": "boolean"
           }
         },
@@ -1432,6 +1527,32 @@
           }
         }
       },
+      "PageColors": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "PageHeading": {
+        "required": [
+          "level",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "PageImage": {
         "required": [
           "url"
@@ -1559,7 +1680,34 @@
           "jsonLd": {
             "type": "array"
           },
+          "alternateLocales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateLink"
+            }
+          },
+          "headings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageHeading"
+            }
+          },
           "pageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pagesRead": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -1776,6 +1924,12 @@
               "string"
             ]
           },
+          "etag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "markdown": {
             "type": [
               "null",
@@ -1871,6 +2025,12 @@
               "null",
               "string"
             ]
+          },
+          "timedOutFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "answer": {
             "type": [
@@ -2091,6 +2251,31 @@
         }
       },
       "TimeRange": {},
+      "Viewport": {
+        "required": [
+          "width",
+          "height"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "WebHit": {
         "required": [
           "position",

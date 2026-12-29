@@ -300,7 +300,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [Theory]
     [InlineData(""" "format": "jpeg" """, ImageFormat.Jpeg, null)]
     [InlineData(""" "format": "png", "quality": 50 """, ImageFormat.Png, null)]
-    [InlineData(""" "format": "webp", "quality": 50 """, null, 50)]
+    [InlineData(""" "format": "webp", "quality": 50 """, ImageFormat.Webp, 50)]
     public async Task Given_A_Format_For_The_Picture_Of_An_Action_It_Counts(
         string sent, ImageFormat? format, int? quality)
     {
