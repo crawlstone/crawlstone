@@ -6,13 +6,15 @@ Crawlstone is a self-hosted replacement for Firecrawl: one ASP.NET Core host on 
 | Task | Read | Skills |
 |---|---|---|
 | Any C# | the `CLAUDE.md` of the folder you change, see [Traps](#traps) | `csharp-code-structure` |
+| A new slice, folder or project, or a move | [Where things go](#where-things-go) | `dotnet-app-structure` |
 | Tests | the test project's `CLAUDE.md` | `event-sourced-dotnet-integration-tests`, `csharp-test-formatting`, `test-data-catalog` |
 | A page or component | `docs/ui-rules.md`, `src/Crawlstone/Components/CLAUDE.md` | `blazor-bunit-page-tests` |
 | The look or layout of a page | `docs/ui-rules.md`, which wins over the skill | `interface-design`, in `.claude/skills` |
 | Understand the design | `docs/architecture.md` | |
 | Run or debug it locally | `docs/development.md` | |
 | Native API or `/v2` | `docs/api.md`, `docs/api/`, `docs/migrate-from-firecrawl.md` | |
-| Deployment, settings | `docs/self-hosting.md`, `docs/install/`, `docs/operations.md`, `docs/configuration.md` | |
+| Deployment, settings | `docs/self-hosting.md`, `docs/install/`, `docs/operations.md`, `docs/configuration.md` | `dotnet-env-configuration` for a setting |
+| Docs, a `CLAUDE.md`, a config comment | [Docs](#docs) | `concise-docs` |
 | The build, a release, a workflow | `build/CLAUDE.md`, `docs/development.md` | `csharp-code-structure` |
 | Look for open work or a known limit | `docs/backlog.md` | |
 | Commit | [Commits](#commits) | `git-commit` |
