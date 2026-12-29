@@ -9,6 +9,8 @@ public class ContentSnifferTests : UnitTestBase
     [Theory]
     [InlineData("%PDF-1.7", "text/html", DocumentKind.Pdf)]
     [InlineData("<p>x</p>", "text/html; charset=utf-8", DocumentKind.Html)]
+    [InlineData("<p>x</p>", "text/html, text/html", DocumentKind.Html)]
+    [InlineData("<p>x</p>", "text/html charset=utf-8", DocumentKind.Html)]
     [InlineData("{}", "application/problem+json", DocumentKind.Json)]
     [InlineData("<a/>", "application/rss+xml", DocumentKind.Xml)]
     [InlineData("# x", "text/markdown", DocumentKind.Markdown)]

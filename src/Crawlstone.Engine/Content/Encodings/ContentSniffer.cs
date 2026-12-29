@@ -49,10 +49,11 @@ public static class ContentSniffer
     private static bool IsDocument(string type) =>
         type is "application/pdf" or "application/msword" || type.StartsWith(WordTypes, StringComparison.Ordinal);
 
+    // A header sent twice arrives as `text/html, text/html`, and some leave out the semicolon before the charset
     private static string MediaTypeOf(string? contentType) =>
         contentType is null
             ? ""
-            : contentType.Split(';')[0].Trim().ToLowerInvariant();
+            : contentType.Trim().Split(';', ',', ' ')[0].ToLowerInvariant();
 
     private static DocumentKind? KindOfType(string type) =>
         type switch
