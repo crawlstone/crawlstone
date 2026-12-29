@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Fetch.Http;
+
 namespace Crawlstone.Engine.Fetch.Robots;
 
 /// <summary>
@@ -5,6 +7,8 @@ namespace Crawlstone.Engine.Fetch.Robots;
 /// </summary>
 public sealed record RobotsEntry
 {
+    private const string Unverified = "#unverified";
+
     /// <summary>
     /// The site's origin, kept apart for answers fetched without a certificate check.
     /// </summary>
@@ -25,4 +29,10 @@ public sealed record RobotsEntry
     /// When the file is asked for again.
     /// </summary>
     public DateTimeOffset ExpiresAt { get; init; }
+
+    // Over http too, which may redirect to an https that nobody checked
+    internal static string IdOf(Uri url, bool skipTls) =>
+        skipTls
+            ? Origins.Of(url) + Unverified
+            : Origins.Of(url);
 }

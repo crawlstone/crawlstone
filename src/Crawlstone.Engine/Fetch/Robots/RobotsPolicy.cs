@@ -21,8 +21,6 @@ internal sealed class RobotsPolicy(
     NetworkClock clock,
     IOptionsMonitor<FetchingOptions> options)
 {
-    private const string Unverified = "#unverified";
-
     // As many sites as run at the same time by far, and small next to what the pages take
     private const int KnownFiles = 500;
 
@@ -81,16 +79,11 @@ internal sealed class RobotsPolicy(
 
     private async Task<KnownRobots> FindAsync(Uri url, RobotsAccess access, CancellationToken cancellationToken)
     {
-        // Over http too, which may redirect to an https that nobody checked
-        var origin = Origins.Of(url);
-        var id = access.SkipTls
-            ? origin + Unverified
-            : origin;
-
+        var id = RobotsEntry.IdOf(url, access.SkipTls);
         if (Remembered(id, access) is { } known) return known;
 
         // Shared, so it runs on its own limit and a caller that gives up leaves the others their answer
-        var file = new Uri($"{origin}/robots.txt");
+        var file = new Uri($"{Origins.Of(url)}/robots.txt");
         var pending = _pending.GetOrAdd(
             (id, access.Egress), _ => new Lazy<Task<KnownRobots>>(() => LoadOrFetchAsync(id, file, access)));
 
