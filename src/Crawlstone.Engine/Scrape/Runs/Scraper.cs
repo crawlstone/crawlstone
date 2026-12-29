@@ -11,6 +11,7 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Files;
+using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Scrape.Runs;
@@ -145,10 +146,15 @@ internal sealed partial class Scraper(
         var needs = ScrapeResults.NeedsOf(run.Request.Formats);
         var page = obtained.Outcome.Page;
 
+        // A crawl needs the links of the page all the same, and finds the reason among its warnings
+        if (page.ScreenshotProblem is { } problem && !run.IsOfJob)
+            throw new CrawlstoneException(new CrawlstoneError(ErrorCode.Unprocessable, problem));
+
         var options = run.Request.Content with
         {
             Documents = run.Request.Documents,
-            Markdown = ScrapeResults.MarkdownOptionsOf(run.Request.Formats)
+            Markdown = ScrapeResults.MarkdownOptionsOf(run.Request.Formats),
+            Attributes = run.Request.Formats.OfType<AttributesFormat>().FirstOrDefault()?.Selectors ?? []
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);
@@ -231,6 +237,8 @@ internal sealed partial class Scraper(
             Json = written.Json,
             Summary = written.Summary,
             TimedOutFormats = written.TimedOut,
+            Answer = written.Answer,
+            Highlights = written.Highlights,
             Warnings = [.. result.Warnings, .. written.Warnings]
         };
         run.Entry.Succeed(whole.Warnings);

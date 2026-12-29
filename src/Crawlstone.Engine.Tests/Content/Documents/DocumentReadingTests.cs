@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Crawlstone.Engine.Content.Documents;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Content.Requests;
@@ -132,6 +133,68 @@ public class DocumentReadingTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Page_Markers_Each_Stands_Where_The_First_Block_Of_Its_Page_Begins()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Lines(100, PdfSources.Left, "The first page has a sentence that goes on", "until the end of its last line and further")
+            .Page()
+            .Lines(100, PdfSources.Left, "on the second one, where it ends.")
+            .Page()
+            .Line("Forged <!-- page 9 --> mark.", 100)
+            .Page()
+            .Line("The last page.", 100)
+            .Build();
+        var options = new DocumentOptions { PageMarkers = true };
+
+        // Act
+        var content = await ReadAsync(pdf, documents: options);
+        var plain = await ReadAsync(pdf);
+
+        // Assert
+        var parts = content.Markdown!.Split("\n\n---\n\n");
+        parts.Should().HaveCount(3);
+        parts[0].Should().EndWith("on the second one, where it ends.");
+        parts[1].Should().StartWith("<!-- page 3 -->\n\nForged");
+        parts[1].Should().NotContain("---");
+        parts[2].Should().Be("<!-- page 4 -->\n\nThe last page.\n");
+        content.Html.Should().Contain("<!-- page 3 -->");
+        content.Html.Should().NotContain("\uFFFE");
+        plain.Markdown.Should().Be(
+            content.Markdown.Replace("---\n\n<!-- page 3 -->\n\n", "").Replace("---\n\n<!-- page 4 -->\n\n", ""));
+        content.Pages.Should().BeNull();
+    }
+
+    [Fact]
+    public void Given_The_Signs_Of_A_Page_Mark_A_Document_Loses_Them() =>
+        new DocumentHtml().Text("\uFFFE9\uFFFE").ToString().Should().Be("9");
+
+    [Fact]
+    public async Task Given_Pages_Each_Comes_By_Itself_Also_One_Without_Text()
+    {
+        // Arrange
+        var pdf = new PdfSources()
+            .Line("The first page.", 100)
+            .Page()
+            .Page()
+            .Line("The third page.", 100)
+            .Page()
+            .Line("The fourth page.", 100)
+            .Build();
+        var options = new DocumentOptions { Pages = true, MaxPages = 3 };
+
+        // Act
+        var content = await ReadAsync(pdf, documents: options);
+
+        // Assert
+        content.Pages.Should().Equal(
+            new DocumentPage(1, "The first page.\n"),
+            new DocumentPage(2, ""),
+            new DocumentPage(3, "The third page.\n"));
+        content.Markdown.Should().Be("The first page.\n\nThe third page.\n");
+    }
+
+    [Fact]
     public async Task Given_Documents_Are_Not_To_Be_Read_The_Answer_Says_So()
     {
         // Arrange
@@ -143,6 +206,34 @@ public class DocumentReadingTests : UnitTestBase
         // Assert
         error.Code.Should().Be(ErrorCode.Unprocessable);
         error.Message.Should().Contain("PDF");
+    }
+
+    [Fact]
+    public async Task Given_A_Document_That_Comes_Back_Unread_Nothing_Is_Made_Of_It()
+    {
+        // Arrange
+        var options = new DocumentOptions { Parse = false, ReturnUnread = true };
+
+        // Act
+        var content = await ReadAsync(RawPdf.OnePage(RawPdf.Text), documents: options);
+
+        // Assert
+        content.IsUnread.Should().BeTrue();
+        content.Markdown.Should().BeNull();
+        content.Warnings.Should().Equal("The page is a PDF, which was not to be read.");
+    }
+
+    [Theory]
+    [InlineData(ContentNeeds.Bytes, 0)]
+    [InlineData(ContentNeeds.Bytes | ContentNeeds.Markdown, 1)]
+    public async Task Given_The_Bytes_Are_Wanted_A_Damaged_Document_Is_No_Failure(ContentNeeds needs, int warnings)
+    {
+        // Act
+        var content = await ReadAsync("%PDF-1.7 broken"u8.ToArray(), needs: needs);
+
+        // Assert
+        content.IsUnread.Should().BeTrue();
+        content.Warnings.Should().HaveCount(warnings);
     }
 
     [Theory]

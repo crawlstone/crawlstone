@@ -88,7 +88,7 @@ internal sealed class HttpExchange(
         await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);
         CloseGateWhenAsked(answer);
         if (answer.Location is not null) return answer;
-        if (visit.Purpose is FetchPurpose.Page) MediaTypes.EnsureReadable(answer.ContentType);
+        if (visit is { Purpose: FetchPurpose.Page, TakesFiles: false }) MediaTypes.EnsureReadable(answer.ContentType);
 
         var body = await ReadBodyAsync(response, visit.Limit, cancellationToken);
 

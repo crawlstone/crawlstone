@@ -8,4 +8,10 @@ namespace Crawlstone.Engine.Content.Documents;
 /// <param name="Html">The content as HTML.</param>
 /// <param name="Metadata">What the document says about itself.</param>
 /// <param name="Warnings">Sentences for the caller about what was left out.</param>
-public sealed record ParsedDocument(string Html, PageMetadata Metadata, IReadOnlyList<string> Warnings);
+public sealed record ParsedDocument(string Html, PageMetadata Metadata, IReadOnlyList<string> Warnings)
+{
+    /// <summary>
+    /// The HTML of each page by itself, in their order, <c>null</c> when nobody asked.
+    /// </summary>
+    public IReadOnlyList<string>? Pages { get; init; }
+}

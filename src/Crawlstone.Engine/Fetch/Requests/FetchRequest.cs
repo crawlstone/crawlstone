@@ -35,4 +35,9 @@ public sealed record FetchRequest(
     /// Counts what the fetch moves through proxies; every copy of the request shares it.
     /// </summary>
     public ProxyTraffic Traffic { get; init; } = new();
+
+    /// <summary>
+    /// Whether a file that is neither a page nor a document is fetched too, such as an image.
+    /// </summary>
+    public bool TakesFiles { get; init; }
 }

@@ -33,21 +33,13 @@ internal static class UnsupportedOptions
             ["webBotAuth"] = Off,
 
             ["markdown.sourcePreference"] = Off,
-            ["links.includeText"] = Off,
             ["images.dedupe"] = ["none"],
-            ["images.detailed"] = Off,
-            ["images.enrich"] = Off,
-            ["screenshot.clip"] = Off,
-            ["screenshot.selector"] = Off,
-            // Of an action alone, since the format of that name refuses any other
-            ["screenshot.format"] = ["png", "jpeg"],
+            ["images.enrich"] = ["false", "[]"],
             ["screenshot.settleAnimations"] = ["true"],
             ["json.checkPromptInjection"] = Off,
 
             ["pdf.blocks"] = Off,
             ["pdf.mode"] = ["auto", "fast"],
-            ["pdf.pageMarkers"] = Off,
-            ["pdf.pages"] = Off
         };
 
     // Whether `WarningsOf` judges this option at the top of a request

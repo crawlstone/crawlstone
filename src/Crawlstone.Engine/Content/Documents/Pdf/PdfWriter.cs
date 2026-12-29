@@ -26,8 +26,18 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     // Turned text of the pages so far, which waits until the sentence or the list there has ended
     private List<PdfRegion> _asides = [];
 
+    // The page whose first block is still to come
+    private int? _begun;
+
+    /// <summary>
+    /// Whether a mark stands before the first block of each page; a page that only goes on with a block has none.
+    /// </summary>
+    public bool HasMarks { get; init; }
+
     public void Write(PdfPage page)
     {
+        if (HasMarks) _begun = page.Number;
+
         foreach (var region in page.Regions.Where(region => !region.IsAside))
         {
             if (region.Table is { } table)
@@ -82,6 +92,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
         if (Leaders().IsMatch(line.Text))
         {
             EndText();
+            Mark();
             html.Element("p", Leaders().Replace(line.Text, " … "));
             return;
         }
@@ -100,6 +111,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     private void StartItem(PdfLine line, PdfMarker marker)
     {
         EndParagraph();
+        if (!_lists.IsOpen) Mark();
         _lists.Item(line, marker);
         _paragraph.Add(line.Words.Skip(marker.IsBullet || marker.Number is not null ? 1 : 0));
     }
@@ -107,7 +119,14 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     private void StartParagraph(PdfLine line)
     {
         EndText();
+        Mark();
         _paragraph.Add(line.Words);
+    }
+
+    private void Mark()
+    {
+        if (_begun is { } page && html.Length > 0) html.Raw(PageMark.Of(page));
+        _begun = null;
     }
 
     private void EndText()
@@ -115,13 +134,16 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
         EndParagraph();
         _lists.Close();
 
-        var asides = _asides;
-        _asides = [];
+        // They are of the pages before the one that has begun
+        var (asides, begun) = (_asides, _begun);
+        (_asides, _begun) = ([], null);
 
         foreach (var aside in asides)
         {
             WriteAside(aside);
         }
+
+        _begun = begun;
     }
 
     private void WriteAside(PdfRegion aside)
@@ -205,6 +227,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     private int WriteHeading(IReadOnlyList<PdfLine> lines, Range heading)
     {
         EndText();
+        Mark();
         var level = style.HeadingLevelOf(lines[heading.Start.Value]);
 
         foreach (var line in lines.Take(heading))
@@ -223,6 +246,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     private int WriteCode(IReadOnlyList<PdfLine> lines, int start)
     {
         EndText();
+        Mark();
         var code = lines
             .Skip(start)
             .TakeWhile(IsCode)
@@ -235,6 +259,7 @@ public sealed partial class PdfWriter(PdfStyle style, DocumentHtml html)
     private void WriteTable(PdfTable table)
     {
         EndText();
+        Mark();
         html.Raw("<table>");
 
         for (var index = 0; index < table.Rows.Count; index++)

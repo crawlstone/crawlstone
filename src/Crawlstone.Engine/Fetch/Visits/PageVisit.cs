@@ -14,9 +14,6 @@ namespace Crawlstone.Engine.Fetch.Visits;
 // Loads one page in a context of its own and reads what it became
 internal sealed class PageVisit
 {
-    // Chrome paints no higher picture reliably, and it takes 90 MB uncompressed
-    private const int HighestShot = 16_384;
-
     private const int ScrollPauseMs = 100;
 
     private const int MostFrames = 5;
@@ -297,6 +294,7 @@ internal sealed class PageVisit
         return page with
         {
             Screenshot = screenshot,
+            ScreenshotProblem = _request.Needs.Screenshot is not null && screenshot is null ? warnings[0] : null,
             Warnings = warnings
         };
     }
@@ -576,7 +574,7 @@ internal sealed class PageVisit
     private async Task<FetchedPage> ReadFileAsync(IResponse response)
     {
         response.Headers.TryGetValue("content-type", out var type);
-        MediaTypes.EnsureReadable(type);
+        if (!_request.TakesFiles) MediaTypes.EnsureReadable(type);
         if (MediaTypes.Of(type) is Pdf) throw await FileAsync();
 
         var body = await ReadBodyAsync(response);
@@ -609,24 +607,61 @@ internal sealed class PageVisit
         throw await FileAsync();
     }
 
+    // Without a picture the one warning says why
     public async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootAsync(
         ScreenshotSpec spec, CancellationToken cancellationToken)
     {
+        if (spec.Selector is { } selector) return await ShootElementAsync(spec, selector, cancellationToken);
+        if (spec.Clip is { } clip)
+        {
+            await ScrollThroughAsync(spec, cancellationToken);
+            return await TakePartAsync(spec, clip);
+        }
+
         if (!spec.FullPage) return (await TakeAsync(spec), []);
 
-        await ScrollThroughAsync(cancellationToken);
+        await ScrollThroughAsync(spec, cancellationToken);
         var window = _page.ViewportSize!;
         var hidden = await _scripts.RunAsync<long>(PageScroller.HiddenHeight);
         if (hidden == 0) return await TakeWholeAsync(spec, 0);
 
         // The page stands still and a box in it scrolls, which shows all it has in a window high enough
         var height = window.Height + hidden;
-        await _page.SetViewportSizeAsync(window.Width, (int)Math.Min(height, HighestShot));
+        await _page.SetViewportSizeAsync(window.Width, (int)Math.Min(height, HighestOf(spec)));
         await SettleAsync(cancellationToken);
         var shot = await TakeWholeAsync(spec, height);
         await _page.SetViewportSizeAsync(window.Width, window.Height);
 
         return shot;
+    }
+
+    private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> ShootElementAsync(
+        ScreenshotSpec spec, string selector, CancellationToken cancellationToken)
+    {
+        if (await _scripts.RunAsync<double[]>(ShotArea.Element, selector, true) is not null)
+            await SettleAsync(cancellationToken);
+
+        await PageFonts.WaitAsync(_scripts);
+        var box = await _scripts.RunAsync<double[]>(ShotArea.Element, selector, false);
+
+        return box is [var x, var y, var wide, var high]
+            ? await TakePartAsync(spec, new ImageClip(x, y, wide, high))
+            : (null, [$"There is no screenshot: no visible element matches `{selector}`."]);
+    }
+
+    private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> TakePartAsync(
+        ScreenshotSpec spec, ImageClip part)
+    {
+        var page = await _scripts.RunAsync<double[]>(ShotArea.PageSize) ?? [0, 0, 0, 0];
+        if (ShotArea.Within(part, page) is not { } there)
+            return (null, [$"There is no screenshot: the page ends at {page[2]} x {page[3]} pixels."]);
+
+        var fitting = ShotArea.Fitting(there, spec.Format);
+        var image = await TakeAsync(spec with { Clip = fitting });
+
+        return fitting == there
+            ? (image, [])
+            : (image, [$"The screenshot shows the first {fitting.Width:0} x {fitting.Height:0} pixels of that part."]);
     }
 
     private async Task<(CapturedImage? Screenshot, IReadOnlyList<string> Warnings)> TakeWholeAsync(
@@ -637,8 +672,10 @@ internal sealed class PageVisit
         // Read behind the picture, since a page can grow until then
         var height = Math.Max(leastHeight, await _scripts.RunAsync<long>(PageSnapshot.Height));
 
-        return height > HighestShot
-            ? (image, [$"The screenshot shows the first {HighestShot} of the page's {height} pixels."])
+        var highest = HighestOf(spec);
+
+        return height > highest
+            ? (image, [$"The screenshot shows the first {highest} of the page's {height} pixels."])
             : (image, []);
     }
 
@@ -650,36 +687,48 @@ internal sealed class PageVisit
         return new CapturedImage(EnsureFits(content), spec.Format);
     }
 
-    private async Task ScrollThroughAsync(CancellationToken cancellationToken)
+    private async Task ScrollThroughAsync(ScreenshotSpec spec, CancellationToken cancellationToken)
     {
-        await _scripts.RunAsync<object>(PageScroller.ScrollThrough, HighestShot, ScrollPauseMs);
+        var end = spec.Clip is { } clip ? clip.Y + clip.Height : HighestOf(spec);
+        await _scripts.RunAsync<object>(PageScroller.ScrollThrough, end, ScrollPauseMs);
         await SettleAsync(cancellationToken);
     }
 
     private PageScreenshotOptions OptionsFor(ScreenshotSpec spec)
     {
-        var isJpeg = spec.Format is ImageFormat.Jpeg;
+        // Only of a full page does Playwright measure a part from the page's corner
+        var isOfPage = spec.FullPage || spec.Clip is not null;
 
         return new PageScreenshotOptions
         {
             Timeout = 0,
-            FullPage = spec.FullPage,
+            FullPage = isOfPage,
             Scale = ScreenshotScale.Css,
-            Quality = isJpeg ? spec.Quality : null,
-            Clip = spec.FullPage ? TopOfPage() : null,
+            Quality = spec.Format is ImageFormat.Png ? null : spec.Quality,
+            Clip = isOfPage ? ClipOf(spec.Clip ?? TopOfPage(spec)) : null,
             Animations = ScreenshotAnimations.Disabled,
-            Type = isJpeg ? ScreenshotType.Jpeg : ScreenshotType.Png
+            Type = spec.Format switch
+            {
+                ImageFormat.Jpeg => ScreenshotType.Jpeg,
+                ImageFormat.Webp => ScreenshotType.Webp,
+                _ => ScreenshotType.Png
+            }
         };
     }
 
     // The most a picture may show, whatever the page has become since; Playwright cuts it down to a smaller page
-    private Clip TopOfPage() =>
+    private ImageClip TopOfPage(ScreenshotSpec spec) =>
+        new(X: 0, Y: 0, Width: _page.ViewportSize!.Width, Height: HighestOf(spec));
+
+    private int HighestOf(ScreenshotSpec spec) => ShotArea.HighestOf(spec.Format, _page.ViewportSize!.Width);
+
+    private static Clip ClipOf(ImageClip clip) =>
         new()
         {
-            X = 0,
-            Y = 0,
-            Height = HighestShot,
-            Width = _page.ViewportSize!.Width
+            X = (float)clip.X,
+            Y = (float)clip.Y,
+            Width = (float)clip.Width,
+            Height = (float)clip.Height
         };
 
     private async Task<FetchedPage> CreatePageAsync(

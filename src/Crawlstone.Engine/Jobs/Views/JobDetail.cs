@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Events;
 using Crawlstone.Engine.Jobs.Options;
@@ -403,6 +404,8 @@ public sealed class JobDetail(
         var texts = new List<PageText>();
         Add("Markdown", "markdown", result.Markdown);
         Add("Summary", "text", result.Summary);
+        Add("Answer", "text", result.Answer);
+        Add("Highlights", "text", result.Highlights);
         Add("JSON", "json", result.Json?.GetRawText());
         Add("HTML", "html", result.Html);
         Add("Raw HTML", "html", result.RawHtml);
@@ -410,7 +413,15 @@ public sealed class JobDetail(
             "Images", "text",
             result.Images is { Count: > 0 } images ? string.Join('\n', images.Select(image => image.Url)) : null);
 
+        Add("Emails", "text", Lines(result.Emails));
+        Add("Phone numbers", "text", Lines(result.PhoneNumbers));
+        Add(
+            "Attributes", "json",
+            result.Attributes is { } attributes ? JsonSerializer.Serialize(attributes, CrawlstoneJson.Options) : null);
+
         return texts;
+
+        static string? Lines(IReadOnlyList<string>? values) => values is null ? null : string.Join('\n', values);
 
         void Add(string title, string language, string? text)
         {

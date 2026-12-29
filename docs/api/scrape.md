@@ -25,11 +25,17 @@ back under its own name.
 | `markdown` (default) | the main content as markdown | `includeLinks`, `includeImages`, both `true` |
 | `html` | the main content as clean HTML | |
 | `rawHtml` | the page's HTML as it came | |
-| `links` | every link with its text | |
-| `images` | every image with its alt text | |
-| `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, `format` (`png` or `jpeg`), `quality`, `viewport` |
+| `rawBase64` | the page's bytes in base64, also of a file Crawlstone can't read, up to 50 MB | alone, the page is fetched without a browser |
+| `links` | every link with its text | `includeText`: `false` without texts, `true` with an empty one where a link has none |
+| `images` | every image with its alt text | `includeAlt`, the same for alt texts |
+| `emails` | the email addresses in the main content | |
+| `phoneNumbers` | its phone numbers that start with a country code, as `+43512123456` | |
+| `attributes` | attributes of any element of the page | `selectors`, a list of `{"selector": "li", "attribute": "data-id"}` |
+| `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, or `selector` for one element, or `clip` with `x`, `y`, `width`, `height`; `format` (`png`, `jpeg` or `webp`), `quality`, `viewport` up to 7680 x 4320 |
 | `summary` | a short summary | needs a [language model](../dashboard/settings.md#language-model) |
 | `json` | data in the shape you ask for | `schema`, `prompt` or both; needs a language model |
+| `question` | in `answer`, the answer to a question about the page | `question`; needs a language model |
+| `highlights` | the passages that fit a query, empty when none does | `query`, `maxCharacters` (100 to 20000); needs a language model |
 
 To get data in a shape of your own, send a JSON Schema:
 
@@ -84,7 +90,10 @@ ones under `scrape`.
 | `cache.minAgeMs` | | Answers from the cache alone, with a page at least this old |
 | `cache.store` | `true` | Whether later requests may get this page from the cache |
 | `documents.parse` | `true` | Reads PDFs and Word files |
+| `documents.returnUnread` | `false` | Without `parse`, gives a file back in `rawBase64` instead of failing with 422 |
 | `documents.maxPages` | `500` | Reads only so many of their pages |
+| `documents.pages` | `false` | Gives each page of a PDF by itself too, as `pages` with `pageNumber` and `markdown` |
+| `documents.pageMarkers` | `false` | Writes a rule and `<!-- page 2 -->` where the next page of a PDF begins |
 
 ## Actions
 
@@ -112,7 +121,7 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 | `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector`, and `maxScrolls` for a list that grows: up to 50 times, until nothing new comes |
 | `wait` | either `milliseconds` or `selector`, which waits until the element shows |
 | `script` | `source`, JavaScript whose value comes back under `actions.scripts` |
-| `screenshot` | `fullPage`, `format`, `quality`, `viewport`. Under `actions.screenshots` |
+| `screenshot` | `fullPage`, `selector` or `clip`, `format`, `quality`, `viewport`. Under `actions.screenshots` |
 | `scrape` | keeps the HTML as it is at this step, under `actions.scrapes` |
 | `pdf` | `format` such as `A4`, `landscape`, `scale`. Under `actions.pdfs` |
 

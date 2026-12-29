@@ -29,6 +29,9 @@ internal sealed record PageQuery
 
     public ScreenshotSpec? Screenshot { get; init; }
 
+    // Such a request may get what another's fetch would refuse
+    public bool TakesFiles { get; init; }
+
     public required ProxyUse Proxy { get; init; }
 
     // Zero reads nothing from the cache
@@ -53,11 +56,12 @@ internal sealed record PageQuery
         {
             CacheId = CacheIdOf(request, url),
             Url = new Uri(url),
-            Mode = browser.Mode,
+            Mode = request.FetchMode,
             Wait = TimeSpan.FromMilliseconds(browser.WaitForMs),
             WaitSelector = browser.WaitForSelector,
             BlockAds = browser.BlockAds,
             Screenshot = screenshot,
+            TakesFiles = request.TakesFiles,
             Proxy = transport.Proxy,
             MaxAge = options.Enabled && screenshot is null ? MaxAgeOf(request.Cache, options) : TimeSpan.Zero,
             MinAge = AgeOf(request.Cache.MinAgeMs)

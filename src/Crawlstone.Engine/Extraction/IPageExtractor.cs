@@ -34,4 +34,26 @@ public interface IPageExtractor
     /// <param name="within">The most time the model has, if less than the settings allow.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     Task<PageSummary> SummarizeAsync(PageText page, TimeSpan within, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Answers a question from the page alone, in the language of the question.
+    /// Fails as <see cref="ExtractAsync"/> does.
+    /// </summary>
+    /// <param name="page">The page to read.</param>
+    /// <param name="question">The caller's question.</param>
+    /// <param name="within">The most time the model has, if less than the settings allow.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    Task<PageAnswer> AnswerAsync(
+        PageText page, string question, TimeSpan within, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Copies the passages of the page that fit a query.
+    /// Fails as <see cref="ExtractAsync"/> does.
+    /// </summary>
+    /// <param name="page">The page to read.</param>
+    /// <param name="query">Which passages to copy.</param>
+    /// <param name="within">The most time the model has, if less than the settings allow.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    Task<PageAnswer> HighlightAsync(
+        PageText page, HighlightQuery query, TimeSpan within, CancellationToken cancellationToken);
 }

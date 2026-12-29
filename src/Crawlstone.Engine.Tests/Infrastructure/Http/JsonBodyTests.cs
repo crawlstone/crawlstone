@@ -18,6 +18,10 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
 
     private const string Search = "/api/v1/search";
 
+    private const string Formats =
+        "`markdown`, `html`, `rawHtml`, `rawBase64`, `links`, `images`, `emails`, `phoneNumbers`, `attributes`, "
+        + "`screenshot`, `json`, `summary`, `question` and `highlights`";
+
     [Theory]
     [InlineData(Scrape, """{"url":"https://a.test","urll":1}""", "urll",
         "`urll` is no field here. Known are `url`, `formats`, `content`, `browser`, `request`, `cache` and `documents`.")]
@@ -84,10 +88,9 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(Search, """{"query":"a","sources":["web","s3cret"]}""", "sources[1]",
         "`sources[1]` must be one of `web`, `news` and `images`.")]
     [InlineData(Scrape, """{"url":"https://a.test","formats":["s3cret"]}""", "formats[0]",
-        "`formats[0]` must be one of `markdown`, `html`, `rawHtml`, `links`, `images`, `screenshot`, `json` and `summary`.")]
+        $"`formats[0]` must be one of {Formats}.")]
     [InlineData(Scrape, """{"url":"https://a.test","formats":[{"type":"s3cret"}]}""", "formats[0].type",
-        "`formats[0].type` must be one of `markdown`, `html`, `rawHtml`, `links`, `images`, `screenshot`, `json` and "
-        + "`summary`.")]
+        $"`formats[0].type` must be one of {Formats}.")]
     [InlineData(Scrape, """{"url":"https://a.test","browser":{"actions":[{"type":"s3cret"}]}}""",
         "browser.actions[0].type",
         "`browser.actions[0].type` must be one of `wait`, `click`, `type`, `press`, `scroll`, `screenshot`, `scrape`, "

@@ -146,6 +146,8 @@ internal static class AskedWords
         if (Flag(documents, "parse") is false) sentences.Add("Doesn't read PDFs and other documents.");
         if (Number(documents, "maxPages") is { } pages)
             sentences.Add($"Reads at most {Count(pages, "page", "pages")} of a document.");
+        if (Flag(documents, "pages") is true) sentences.Add("Gives the pages of a PDF one by one.");
+        if (Flag(documents, "pageMarkers") is true) sentences.Add("Marks where the pages of a PDF begin.");
     }
 
     // Each a name or an object with its `type`
@@ -166,9 +168,12 @@ internal static class AskedWords
         {
             "html" => "HTML",
             "rawHtml" => "raw HTML",
+            "rawBase64" => "the raw bytes",
             "screenshot" => "screenshots",
+            "phoneNumbers" => "phone numbers",
             "json" => "JSON",
             "summary" => "a summary",
+            "question" => "an answer",
             _ => format
         };
 

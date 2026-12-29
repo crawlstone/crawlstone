@@ -127,6 +127,57 @@ public class ContentReaderTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_Contacts_Wanted_They_Come_From_The_Main_Content()
+    {
+        // Arrange
+        var source = ContentSources.Html(
+            "<main><h1>Pumps</h1><p>Call +43 512 123456 or write to a@example.at</p></main><footer>b@example.at</footer>");
+
+        // Act
+        var content = await ReadAsync(source, new(), ContentNeeds.Emails | ContentNeeds.PhoneNumbers);
+
+        // Assert
+        content.Emails.Should().Equal("a@example.at");
+        content.PhoneNumbers.Should().Equal("+43512123456");
+    }
+
+    [Fact]
+    public async Task Given_Contacts_Wanted_Of_A_Text_File_They_Are_There()
+    {
+        // Arrange
+        var source = ContentSources.Of("a@example.at, +43 512 123456"u8.ToArray(), "text/plain");
+
+        // Act
+        var content = await ReadAsync(source, new(), ContentNeeds.Emails | ContentNeeds.PhoneNumbers);
+
+        // Assert
+        content.Emails.Should().Equal("a@example.at");
+        content.PhoneNumbers.Should().Equal("+43512123456");
+    }
+
+    [Fact]
+    public async Task Given_Attributes_Wanted_They_Come_From_The_Whole_Page_As_It_Has_Them()
+    {
+        // Arrange
+        var options = new ContentOptions
+        {
+            Attributes =
+            [
+                new AttributeSelector { Selector = "nav a, main a", Attribute = "href" },
+                new AttributeSelector { Selector = "main > p", Attribute = "id" }
+            ]
+        };
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), options, ContentNeeds.Attributes);
+
+        // Assert
+        content.Attributes.Should().HaveCount(2);
+        content.Attributes[0].Values.Should().Equal("/", "more");
+        content.Attributes[1].Values.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_Nothing_Wanted_Only_Metadata_And_Discovered_Links_Are_Made()
     {
         // Act

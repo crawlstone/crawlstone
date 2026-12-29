@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Content.Cleanup;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Infrastructure.Errors;
 using FluentValidation;
 
@@ -9,6 +10,8 @@ internal static class SelectorRules
     private const int MaxSelectors = 50;
 
     private const int MaxLength = 2_048;
+
+    private const int MaxAttributeLength = 200;
 
     // Before the fetch: a selector the content reader refuses would cost the caller the page
     public static IRuleBuilderOptionsConditions<T, IReadOnlyList<string>> Selectors<T>(
@@ -25,6 +28,26 @@ internal static class SelectorRules
         selector is not null && (string.IsNullOrWhiteSpace(selector) || selector.Length > MaxLength)
             ? $"The selector must have between 1 and {MaxLength} characters."
             : null;
+
+    public static string? ProblemOf(IReadOnlyList<AttributeSelector> selectors)
+    {
+        if (selectors.Count is 0 or > MaxSelectors)
+            return $"`attributes` needs between 1 and {MaxSelectors} selectors.";
+
+        return selectors
+            .Select(ProblemOf)
+            .FirstOrDefault(problem => problem is not null);
+    }
+
+    private static string? ProblemOf(AttributeSelector asked)
+    {
+        if (asked?.Selector is null || string.IsNullOrWhiteSpace(asked.Attribute))
+            return "Each selector of `attributes` needs a `selector` and an `attribute`.";
+        if (asked.Attribute.Length > MaxAttributeLength)
+            return $"The name of an attribute can have up to {MaxAttributeLength} characters.";
+
+        return ParseProblemOf(asked.Selector);
+    }
 
     private static string? FirstProblemOf(IReadOnlyList<string> selectors) =>
         selectors

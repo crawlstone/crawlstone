@@ -17,12 +17,19 @@ namespace Crawlstone.Engine.Content.Pipeline;
 public static class HtmlContent
 {
     private const ContentNeeds OfCleanedPage =
-        ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images;
+        ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images
+        | ContentNeeds.Emails | ContentNeeds.PhoneNumbers;
 
     public static PageContent Read(FetchedPage page, string html, ContentRequest request, PageBudget budget)
     {
         var cancellationToken = budget.Token;
         var document = HtmlDom.Parse(html, budget);
+
+        // As the page has them, before any address becomes absolute
+        var attributes = request.Needs.HasFlag(ContentNeeds.Attributes)
+            ? AttributeReader.Read(document, request.Options.Attributes, budget)
+            : [];
+
         var baseUrl = UrlResolver.BaseOf(document, page.FinalUrl);
         UrlResolver.Absolutize(document, baseUrl, budget);
 
@@ -34,7 +41,11 @@ public static class HtmlContent
             Images: [],
             Metadata: MetadataReader.Read(document, page.Headers, cancellationToken),
             DiscoveredLinks: LinkReader.Discovered(document, cancellationToken),
-            Warnings: []);
+            Warnings: [])
+        {
+            Attributes = attributes
+        };
+
         if ((request.Needs & OfCleanedPage) == 0 || document.Body is null) return content;
 
         var rules = new CleaningRules(
@@ -69,6 +80,8 @@ public static class HtmlContent
         {
             Links = request.Needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
             Images = request.Needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
+            Emails = request.Needs.HasFlag(ContentNeeds.Emails) ? ContactReader.Emails(body, budget) : [],
+            PhoneNumbers = request.Needs.HasFlag(ContentNeeds.PhoneNumbers) ? ContactReader.PhoneNumbers(body, budget) : [],
             Markdown = request.Needs.HasFlag(ContentNeeds.Markdown)
                 ? MarkdownWriter.Write(body, request.Options, budget)
                 : null,

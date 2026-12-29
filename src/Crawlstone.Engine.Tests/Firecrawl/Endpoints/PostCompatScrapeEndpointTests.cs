@@ -1,8 +1,10 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
+using Crawlstone.Engine.Tests.Content.Documents.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;
@@ -52,6 +54,89 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         data["html"]!.GetValue<string>().Should().Contain(Scraping.Text);
         data["links"].Deserialize<string[]>().Should().Equal(site.Url("/next").AbsoluteUri);
         data["images"].Deserialize<string[]>().Should().Equal(site.Url("/a.png").AbsoluteUri);
+        data.Should().NotContainKey("linksWithText");
+        data.Should().NotContainKey("imageDetails");
+    }
+
+    [Theory]
+    [InlineData("""["rawBase64"]""", "application/pdf", false)]
+    [InlineData("""["rawBase64"]""", "image/png", false)]
+    [InlineData("""["rawBase64", "markdown"]""", "image/png", true)]
+    [InlineData("""["markdown"], "parsers": []""", "application/pdf", true)]
+    public async Task Given_A_File_Nobody_Reads_Its_Bytes_Come_Back(string formats, string type, bool warns)
+    {
+        // Arrange
+        var file = type is "image/png"
+            ? [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFB]
+            : new PdfSources().Line(Scraping.Text, top: 700).Build();
+        var site = Fixture.Site.NewHost().Answer("/file", SiteAnswers.Bytes(file, type));
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/file")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["rawBase64"].Deserialize<byte[]>().Should().Equal(file);
+        data["metadata"]!["contentType"]!.GetValue<string>().Should().Be(type);
+        data.Should().NotContainKey("markdown");
+        data.ContainsKey("warning").Should().Be(warns);
+    }
+
+    [Fact]
+    public async Task Given_Raw_Base64_Beside_Markdown_A_Page_Has_Both()
+    {
+        // Arrange
+        var site = Site();
+        var formats = """["markdown", "rawBase64"]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        Encoding.UTF8.GetString(data["rawBase64"].Deserialize<byte[]>()!).Should().Be(Scraping.Page);
+        data["markdown"]!.GetValue<string>().Should().Contain(Scraping.Text);
+    }
+
+    [Fact]
+    public async Task Given_Links_And_Images_With_Details_Each_Address_Has_Its_Text()
+    {
+        // Arrange
+        var page = """<main><a href="/a">Zirbe</a><a href="/b"></a><img src="/a.png" alt="Bild"><img src="/b.png"></main>""";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var formats = """[{ "type": "links", "includeText": true }, { "type": "images", "detailed": true }]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        var (first, second) = (site.Url("/a"), site.Url("/b"));
+        data["links"].Deserialize<string[]>().Should().Equal(first.AbsoluteUri, second.AbsoluteUri);
+        data["linksWithText"]!.ToJsonString().Should().Be(
+            $$"""[{"url":"{{first}}","text":"Zirbe"},{"url":"{{second}}","text":""}]""");
+        data["imageDetails"]!.ToJsonString().Should().Be(
+            $$"""[{"url":"{{first}}.png","alt":"Bild"},{"url":"{{second}}.png","alt":null}]""");
+    }
+
+    [Fact]
+    public async Task Given_Contacts_And_Attributes_Each_Has_Firecrawls_Shape()
+    {
+        // Arrange
+        var page = """<main data-id="7"><p>+43 512 123456, a@example.at</p></main>""";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var attributes = """{ "type": "attributes", "selectors": [{ "selector": "main", "attribute": "data-id" }] }""";
+        var formats = $"""["emails", "phoneNumbers", {attributes}]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["emails"].Deserialize<string[]>().Should().Equal("a@example.at");
+        data["phoneNumbers"].Deserialize<string[]>().Should().Equal("+43512123456");
+        data["attributes"]!.ToJsonString().Should().Be(
+            """[{"selector":"main","attribute":"data-id","values":["7"]}]""");
     }
 
     [Theory]
@@ -263,6 +348,11 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     [InlineData(""" "minAge": -1 """, "minAge")]
     [InlineData(""" "parsers": [{ "type": "pdf", "maxPages": 0 }] """, "parsers")]
     [InlineData(""" "formats": ["json"] """, "formats")]
+    [InlineData(""" "formats": ["attributes"] """, "formats")]
+    [InlineData(""" "formats": [{ "type": "attributes", "selectors": [null] }] """, "formats")]
+    [InlineData(
+        """ "formats": [{ "type": "attributes", "selectors": [{ "selector": "a[", "attribute": "id" }] }] """,
+        "formats")]
     public async Task Given_A_Value_Out_Of_Range_The_Refusal_Has_Firecrawls_Name_For_It(string option, string field)
     {
         // Act

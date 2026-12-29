@@ -47,7 +47,8 @@ internal static class ActionRules
             ScrollAction scroll => ProblemOf(scroll),
 
             ScreenshotAction { Quality: not null, Format: ImageFormat.Png } => FormatRules.QualityOfPng,
-            ScreenshotAction shot => FormatRules.ProblemOf(shot.Quality, shot.Viewport),
+            ScreenshotAction shot => FormatRules.ProblemOf(shot.Quality, shot.Viewport)
+                ?? FormatRules.ProblemOf(shot.FullPage, shot.Selector, shot.Clip),
 
             ScriptAction { Source: null or { Length: 0 or > MaxSourceLength } } =>
                 $"A script must have between 1 and {MaxSourceLength} characters.",

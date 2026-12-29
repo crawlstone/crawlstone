@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
@@ -196,8 +197,8 @@ public class CompatOptionsMapperTests : UnitTestBase
             new MarkdownFormat(),
             new HtmlFormat(),
             new RawHtmlFormat(),
-            new LinksFormat(),
-            new ImagesFormat(),
+            new LinksFormat { IncludeText = false },
+            new ImagesFormat { IncludeAlt = false },
             new SummaryFormat(),
             new ScreenshotFormat { FullPage = true },
             new JsonFormat { Prompt = "Prices" }
@@ -211,7 +212,36 @@ public class CompatOptionsMapperTests : UnitTestBase
         var options = await _mapping.OptionsOfAsync("""{ "formats": ["links", { "type": "links" }] }""", Ct);
 
         // Assert
-        options.Formats.Should().Equal(new LinksFormat());
+        options.Formats.Should().Equal(new LinksFormat { IncludeText = false });
+    }
+
+    [Theory]
+    [InlineData("\"links\"", false)]
+    [InlineData("""{ "type": "links", "includeText": false }""", false)]
+    [InlineData("""{ "type": "links", "includeText": "true" }""", true)]
+    public async Task Given_Links_They_Have_Their_Texts_Only_When_Asked(string format, bool includesText)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(new LinksFormat { IncludeText = includesText });
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "images", "detailed": false }""", false)]
+    [InlineData("""{ "type": "images", "detailed": true }""", true)]
+    [InlineData("""{ "type": "images", "enrich": [] }""", false)]
+    [InlineData("""{ "type": "images", "enrich": ["file"] }""", true)]
+    [InlineData("""{ "type": "images", "dedupe": "visual" }""", true)]
+    [InlineData("""{ "type": "images", "dedupe": "visual", "detailed": false }""", false)]
+    public async Task Given_Images_They_Have_Details_When_An_Option_Asks_For_Them(string format, bool includesAlt)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(new ImagesFormat { IncludeAlt = includesAlt });
     }
 
     [Fact]
@@ -222,6 +252,26 @@ public class CompatOptionsMapperTests : UnitTestBase
 
         // Assert
         options.Formats.Should().Equal(new ScreenshotFormat { FullPage = true });
+    }
+
+    [Fact]
+    public async Task Given_One_Element_Or_A_Part_The_Screenshot_Shows_It_Without_A_Warning()
+    {
+        // Arrange
+        const string element = """{ "formats": [{ "type": "screenshot", "selector": "h1", "format": "webp", "quality": 80 }] }""";
+        const string part =
+            """{ "formats": [{ "type": "screenshot", "clip": { "x": 1, "y": 2.5, "width": 30, "height": 40 } }] }""";
+
+        // Act
+        var ofElement = await _mapping.OptionsOfAsync(element, Ct);
+        var ofPart = await _mapping.OptionsOfAsync(part, Ct);
+        var warnings = await _mapping.WarningsOfAsync(part, Ct);
+
+        // Assert
+        ofElement.Formats.Should().Equal(
+            new ScreenshotFormat { Selector = "h1", Format = ImageFormat.Webp, Quality = 80 });
+        ofPart.Formats.Should().Equal(new ScreenshotFormat { Clip = new ImageClip(1, 2.5, 30, 40) });
+        warnings.Should().BeEmpty();
     }
 
     [Fact]
@@ -262,15 +312,30 @@ public class CompatOptionsMapperTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{ "type": "query", "prompt": "Price?" }""", false)]
+    [InlineData("""{ "type": "query", "prompt": "Price?", "mode": "freeform" }""", false)]
+    [InlineData("""{ "type": "query", "prompt": "Price?", "mode": "directQuote" }""", true)]
+    [InlineData("""{ "type": "question", "question": "Price?" }""", false)]
+    [InlineData("""{ "type": "highlights", "query": "Price?" }""", true)]
+    public async Task Given_The_Old_Query_It_Is_A_Question_Or_Highlights(string format, bool isQuote)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(
+            isQuote
+                ? new HighlightsFormat { Query = "Price?" }
+                : new QuestionFormat { Question = "Price?" });
+    }
+
+    [Theory]
     [InlineData("changeTracking")]
     [InlineData("branding")]
     [InlineData("audio")]
     [InlineData("video")]
     [InlineData("product")]
     [InlineData("menu")]
-    [InlineData("question")]
-    [InlineData("highlights")]
-    [InlineData("attributes")]
     [InlineData("network")]
     [InlineData("parse")]
     [InlineData("pdf")]
@@ -296,7 +361,8 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "formats": [1] }""", "formats[0]")]
     [InlineData("""{ "formats": [null] }""", "formats[0]")]
     [InlineData("""{ "formats": [{ "fullPage": true }] }""", "formats[0]")]
-    [InlineData("""{ "formats": [{ "type": "screenshot", "format": "webp" }] }""", "formats[0].format")]
+    [InlineData("""{ "formats": [{ "type": "screenshot", "format": "gif" }] }""", "formats[0].format")]
+    [InlineData("""{ "formats": [{ "type": "query", "prompt": "a", "mode": "quoted" }] }""", "formats[0]")]
     [InlineData("""{ "location": { "country": 1 } }""", "location.country")]
     [InlineData("""{ "includeTags": "article" }""", "includeTags")]
     [InlineData("""{ "headers": ["a"] }""", "headers")]
@@ -362,9 +428,8 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "onlyCleanContent": true }""", "onlyCleanContent")]
     [InlineData("""{ "dismissPopups": true }""", "dismissPopups")]
     [InlineData("""{ "formats": [{ "type": "markdown", "sourcePreference": "markdown" }] }""", "markdown.sourcePreference")]
-    [InlineData("""{ "formats": [{ "type": "links", "includeText": true }] }""", "links.includeText")]
+    [InlineData("""{ "formats": [{ "type": "images", "enrich": ["file"] }] }""", "images.enrich")]
     [InlineData("""{ "parsers": [{ "type": "pdf", "mode": "ocr" }] }""", "pdf.mode")]
-    [InlineData("""{ "actions": [{ "type": "screenshot", "format": "webp" }] }""", "screenshot.format")]
     public async Task Given_An_Option_That_Would_Change_The_Result_The_Warning_Names_It(string sent, string option)
     {
         // Act
@@ -387,7 +452,24 @@ public class CompatOptionsMapperTests : UnitTestBase
 
         // Assert
         options.Documents.Parse.Should().Be(parses);
+        options.Documents.ReturnUnread.Should().Be(!parses);
         options.Documents.MaxPages.Should().Be(pages);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "pdf", "pages": true }""", true, false)]
+    [InlineData("""{ "type": "pdf", "pageMarkdown": true }""", true, false)]
+    [InlineData("""{ "type": "pdf", "pageMarkers": true, "pages": false }""", false, true)]
+    public async Task Given_Options_For_Pages_The_Pdf_Has_Them_Without_A_Warning(
+        string parser, bool hasPages, bool hasMarkers)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "parsers": [{{parser}}] }""", Ct);
+        var warnings = await _mapping.WarningsOfAsync($$"""{ "parsers": [{{parser}}] }""", Ct);
+
+        // Assert
+        options.Documents.Should().Be(new DocumentOptions { Pages = hasPages, PageMarkers = hasMarkers });
+        warnings.Should().BeEmpty();
     }
 
     [Theory]

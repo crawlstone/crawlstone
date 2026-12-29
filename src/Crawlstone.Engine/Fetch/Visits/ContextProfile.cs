@@ -20,6 +20,9 @@ internal sealed partial class ContextProfile(RequestHeaders headers)
         Height = 915
     };
 
+    // Twice as sharp, a wider window would take more memory than any other picture
+    private const int WidestOfPhones = 3_840;
+
     public BrowserNewContextOptions Create(FetchRequest request)
     {
         var needs = request.Needs;
@@ -42,7 +45,7 @@ internal sealed partial class ContextProfile(RequestHeaders headers)
             ColorScheme = needs.ColorScheme is PageColors.Dark ? ColorScheme.Dark : ColorScheme.Light,
             IsMobile = needs.Mobile,
             HasTouch = needs.Mobile,
-            DeviceScaleFactor = needs.Mobile ? 2 : 1,
+            DeviceScaleFactor = needs.Mobile && ViewportOf(needs).Width <= WidestOfPhones ? 2 : 1,
             IgnoreHTTPSErrors = request.SkipTls,
             ServiceWorkers = ServiceWorkerPolicy.Block,
             AcceptDownloads = false
