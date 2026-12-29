@@ -175,6 +175,7 @@ public class CompatSearchMapperTests : UnitTestBase
     [InlineData("""["github"]""", """["gist.github.com", "a.test"]""", "gist.github.com")]
     [InlineData("""["research"]""", """["gov", "arxiv.org"]""", "arxiv.org,ncbi.nlm.nih.gov")]
     [InlineData("""["pdf"]""", """["a.test"]""", "a.test")]
+    [InlineData("""["github"]""", """["GitHub.com."]""", "github.com")]
     public async Task Given_A_Category_And_Domains_The_Search_Is_Narrowed_To_What_Both_Hold(
         string categories, string domains, string expected)
     {
@@ -227,6 +228,32 @@ public class CompatSearchMapperTests : UnitTestBase
         // Assert
         search.Request.TimeRange.Should().Be(new TimeRange(TimeRangePreset.Day));
         search.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Images_Alone_Their_Own_Time_And_Place_Count()
+    {
+        // Act
+        var search = await MapAsync(
+            """{ "query": "a", "sources": [{ "type": "images", "tbs": "qdr:d", "location": "Austria" }] }""");
+
+        // Assert
+        search.Request.Location.Should().Be("Austria");
+        search.Request.TimeRange.Should().Be(new TimeRange(TimeRangePreset.Day));
+        search.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Time_For_Images_Beside_The_Web_The_Answer_Says_It_Was_Ignored()
+    {
+        // Act
+        var search = await MapAsync(
+            """{ "query": "a", "sources": ["web", { "type": "images", "tbs": "qdr:d" }] }""");
+
+        // Assert
+        search.Request.TimeRange.Should().BeNull();
+        search.Warnings.Should().ContainSingle();
+        search.Warnings[0].Should().Contain("`tbs`");
     }
 
     [Fact]

@@ -22,10 +22,10 @@ public class CompatActivityTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         var key = await IssueKeyAsync(Job.KeyName);
         var crawl = await EndedAsync(Crawls, new { url = NewSite().Url("/docs"), sitemap = "skip" }, key);
         var scrape = RecordOf(key, RequestKind.Scrape, hoursAgo: 1);
-        var search = RecordOf(key, RequestKind.Search, hoursAgo: 2);
+        var parse = RecordOf(key, RequestKind.Parse, hoursAgo: 2);
         await StoreAsync(
             scrape,
-            search,
+            parse,
             RecordOf(key, RequestKind.Crawl, hoursAgo: 1),
             RecordOf(key, RequestKind.JobPage, hoursAgo: 1),
             RecordOf(key, RequestKind.Map, hoursAgo: 25));
@@ -41,13 +41,14 @@ public class CompatActivityTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         first["data"]![0]!["api_version"]!.GetValue<string>().Should().Be("v2");
         first["data"]![1]!["created_at"]!.GetValue<DateTimeOffset>().Should().Be(scrape.At);
 
-        IdsOf(second).Should().Equal(search.Id);
+        IdsOf(second).Should().Equal(parse.Id);
         second["cursor"].Should().BeNull();
         second["has_more"]!.GetValue<bool>().Should().BeFalse();
     }
 
     [Theory]
     [InlineData("search", 1)]
+    [InlineData("parse", 1)]
     [InlineData("batch_scrape", 1)]
     [InlineData("crawl", 0)]
     [InlineData("agent", 0)]
@@ -59,6 +60,7 @@ public class CompatActivityTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         await EndedAsync(Batches, new { urls = NewSite().Urls(1) }, key);
         await StoreAsync(
             RecordOf(key, RequestKind.Search, hoursAgo: 1),
+            RecordOf(key, RequestKind.Parse, hoursAgo: 1),
             RecordOf(other, RequestKind.Search, hoursAgo: 1));
 
         // Act
@@ -100,6 +102,20 @@ public class CompatActivityTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
 
         // Assert
         Body(result)["mostRecentSuccess"]!.GetValue<DateTimeOffset>().Should().Be(newest.At);
+    }
+
+    [Fact]
+    public async Task Given_No_Success_For_A_Day_The_Queue_Does_Not_Look_Further_Back()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        await StoreAsync(RecordOf(key, RequestKind.Scrape, hoursAgo: 25));
+
+        // Act
+        var result = await GetAsync(GetQueueStatusEndpoint.Route, key);
+
+        // Assert
+        Body(result)["mostRecentSuccess"].Should().BeNull();
     }
 
     private static IEnumerable<Guid> IdsOf(JsonNode part) =>

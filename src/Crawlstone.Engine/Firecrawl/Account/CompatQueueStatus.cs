@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Firecrawl.Account;
 /// <param name="WaitingJobsInQueue">The pages that wait.</param>
 /// <param name="MaxConcurrency">How many scrapes may run at once.</param>
 /// <param name="MostRecentSuccess">
-/// When the key's newest request that succeeded began, <c>null</c> when the request log has none.
+/// When the key's newest request that succeeded began, <c>null</c> when none did in the last 24 hours.
 /// </param>
 public sealed record CompatQueueStatus(
     int JobsInQueue,

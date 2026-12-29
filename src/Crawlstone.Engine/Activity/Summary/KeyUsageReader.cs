@@ -1,31 +1,37 @@
+using System.Collections.Concurrent;
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Infrastructure.Errors;
 using Marten;
 using Npgsql;
 
 namespace Crawlstone.Engine.Activity.Summary;
 
 // Anyone with a key can ask, and a busy key has millions of rows, so one count runs at a time and lasts a while
-internal sealed class KeyUsageReader(IDocumentStore store, TimeProvider time) : IKeyUsageReader
+internal sealed class KeyUsageReader(IDocumentStore store, TimeProvider time, NetworkClock clock) : IKeyUsageReader
 {
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(1);
 
     private readonly SemaphoreSlim _counting = new(1, 1);
 
-    private readonly Dictionary<Guid, CachedMonths> _cached = [];
+    private readonly ConcurrentDictionary<Guid, CachedMonths> _cached = [];
+
+    // How long a caller waits for the counts of others
+    public TimeSpan WaitLimit { get; init; } = TimeSpan.FromSeconds(10);
+
+    public TimeSpan CountLimit { get; init; } = TimeSpan.FromSeconds(10);
 
     public async Task<IReadOnlyList<MonthlyUsage>> ListMonthsAsync(Guid keyId, CancellationToken cancellationToken)
     {
-        await _counting.WaitAsync(cancellationToken);
+        if (FindCached(keyId) is { } known) return known.Months ?? throw Busy();
+        if (!await _counting.WaitAsync(WaitLimit, cancellationToken)) throw Busy();
 
         try
         {
-            ForgetOld();
-            if (_cached.TryGetValue(keyId, out var known)) return known.Months;
+            // Another request of the key may have counted meanwhile
+            var cached = FindCached(keyId) ?? await CountOnceAsync(keyId, cancellationToken);
 
-            var months = await CountAsync(keyId, cancellationToken);
-            _cached[keyId] = new CachedMonths(months, time.GetUtcNow());
-
-            return months;
+            return cached.Months ?? throw Busy();
         }
         finally
         {
@@ -33,15 +39,45 @@ internal sealed class KeyUsageReader(IDocumentStore store, TimeProvider time) : 
         }
     }
 
+    private CachedMonths? FindCached(Guid keyId) =>
+        _cached.TryGetValue(keyId, out var cached) && !IsOld(cached)
+            ? cached
+            : null;
+
+    private bool IsOld(CachedMonths cached) => time.GetUtcNow() - cached.At >= CacheFor;
+
+    // A count that took too long is kept as well, or the next request would hold everybody up again
+    private async Task<CachedMonths> CountOnceAsync(Guid keyId, CancellationToken cancellationToken)
+    {
+        ForgetOld();
+        var months = await TryCountAsync(keyId, cancellationToken);
+        var counted = new CachedMonths(months, time.GetUtcNow());
+        _cached[keyId] = counted;
+
+        return counted;
+    }
+
     private void ForgetOld()
     {
-        var now = time.GetUtcNow();
-        var old = _cached
-            .Where(entry => now - entry.Value.At >= CacheFor)
-            .Select(entry => entry.Key)
-            .ToList();
+        foreach (var (key, cached) in _cached)
+        {
+            if (IsOld(cached)) _cached.TryRemove(key, out _);
+        }
+    }
 
-        foreach (var key in old) _cached.Remove(key);
+    private async Task<IReadOnlyList<MonthlyUsage>?> TryCountAsync(Guid keyId, CancellationToken cancellationToken)
+    {
+        using var timer = new CancellationTokenSource(CountLimit, clock.Provider);
+        using var count = CancellationTokenSource.CreateLinkedTokenSource(timer.Token, cancellationToken);
+
+        try
+        {
+            return await CountAsync(keyId, count.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     private async Task<IReadOnlyList<MonthlyUsage>> CountAsync(Guid keyId, CancellationToken cancellationToken)
@@ -73,5 +109,17 @@ internal sealed class KeyUsageReader(IDocumentStore store, TimeProvider time) : 
         return months;
     }
 
-    private sealed record CachedMonths(IReadOnlyList<MonthlyUsage> Months, DateTimeOffset At);
+    private static CrawlstoneException Busy()
+    {
+        var error = new CrawlstoneError(
+            ErrorCode.Unavailable, "The usage can't be counted right now. Try again in a minute.")
+        {
+            RetryAfter = CacheFor
+        };
+
+        return new CrawlstoneException(error);
+    }
+
+    // Without months the count took too long
+    private sealed record CachedMonths(IReadOnlyList<MonthlyUsage>? Months, DateTimeOffset At);
 }

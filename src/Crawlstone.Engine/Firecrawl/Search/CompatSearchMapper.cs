@@ -2,6 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Search;
@@ -55,7 +56,9 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             .Select(entry => entry.Category)
             .Distinct()
             .ToList();
-        RefuseContradiction(sent.IncludeDomains, sent.ExcludeDomains);
+        var included = HostsOf(IncludeDomains, sent.IncludeDomains);
+        var excluded = HostsOf("excludeDomains", sent.ExcludeDomains);
+        RefuseContradiction(included, excluded);
         var isPrivate = AsksForNoRetention(sent);
         var scrape = await ScrapeOf(sent, isPrivate, warnings, cancellationToken);
 
@@ -79,8 +82,8 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             Country = country,
             Language = language,
             Location = location,
-            IncludeDomains = DomainsOf(sent.IncludeDomains, chosen),
-            ExcludeDomains = sent.ExcludeDomains ?? defaults.ExcludeDomains,
+            IncludeDomains = DomainsOf(included, chosen),
+            ExcludeDomains = excluded,
             SafeSearch = sent.Safe ?? defaults.SafeSearch,
             TimeoutMs = CompatTimeouts.Of(sent.Timeout, warnings) ?? defaults.TimeoutMs,
             Scrape = scrape
@@ -123,17 +126,22 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     private static string? AgreedOn(
         IReadOnlyList<NamedOption> sources, string name, string? shared, List<string> warnings)
     {
-        // Images have neither
-        var asked = sources
+        // At Firecrawl images have neither, so they decide only when nothing else is searched
+        var others = sources
             .Where(source => source.Name != "images")
+            .ToList();
+        var asked = (others.Count > 0 ? others : sources)
             .Select(source => TextOf(source, name) ?? shared)
             .Distinct()
             .ToList();
-        if (asked is [var only]) return only;
-        if (asked.Count > 1)
+        var agreed = asked is [var only]
+            ? only
+            : shared;
+
+        if (sources.Any(source => TextOf(source, name) is { } own && own != agreed))
             warnings.Add($"Crawlstone takes one `{name}` for all sources, so those of single sources were ignored.");
 
-        return shared;
+        return agreed;
     }
 
     private static string? TextOf(NamedOption source, string name)
@@ -181,14 +189,13 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     }
 
     private static IReadOnlyList<string> DomainsOf(
-        IReadOnlyList<string>? included, IReadOnlyList<CompatCategory> categories)
+        IReadOnlyList<string> included, IReadOnlyList<CompatCategory> categories)
     {
         var sites = categories
             .SelectMany(category => category.Sites)
             .ToList();
-        if (sites.Count == 0) return included ?? [];
-
-        if (included is null or []) return sites;
+        if (sites.Count == 0) return included;
+        if (included.Count == 0) return sites;
 
         // A page has to lie on both, so of a site and its subdomain the subdomain counts
         var shared = included
@@ -202,9 +209,17 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             : throw CompatRefusals.Of(IncludeDomains, "No category sent has a site in `includeDomains`.");
     }
 
-    private static void RefuseContradiction(IReadOnlyList<string>? included, IReadOnlyList<string>? excluded)
+    // As URLs hold them, or `github.com.` would be none of the sites of a category
+    private static IReadOnlyList<string> HostsOf(string field, IReadOnlyList<string>? domains) =>
+    [
+        .. (domains ?? []).Select(domain => Domains.HostOf(domain)
+            ?? throw CompatRefusals.Of(
+                field, "A domain is a host name such as `example.org`, without a scheme or a path."))
+    ];
+
+    private static void RefuseContradiction(IReadOnlyList<string> included, IReadOnlyList<string> excluded)
     {
-        if ((included ?? []).Intersect(excluded ?? [], StringComparer.OrdinalIgnoreCase).Any())
+        if (included.Intersect(excluded).Any())
             throw CompatRefusals.Of(IncludeDomains, "A domain can't be in `includeDomains` and `excludeDomains`.");
     }
 
