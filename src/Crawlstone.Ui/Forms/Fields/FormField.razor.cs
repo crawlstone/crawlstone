@@ -50,6 +50,12 @@ public partial class FormField : IDisposable
     public string? Unit { get; set; }
 
     /// <summary>
+    /// A word on the state of the value, such as whether there is one, beside the label and read with the control.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? Mark { get; set; }
+
+    /// <summary>
     /// The control's id; a field makes its own by default.
     /// </summary>
     [Parameter]
@@ -78,11 +84,13 @@ public partial class FormField : IDisposable
 
     private string UnitId => $"{ControlId}-unit";
 
+    private string MarkId => $"{ControlId}-mark";
+
     private string ErrorId => $"{ControlId}-error";
 
     private bool IsInvalid => _errors.Length > 0;
 
-    // The unit first, then the description and the error, the order a screen reader reads them in
+    // The unit first, then the mark, the description and the error, the order a screen reader reads them in
     private string? DescribedBy
     {
         get
@@ -90,6 +98,7 @@ public partial class FormField : IDisposable
             string?[] ids =
             [
                 Unit is null ? null : UnitId,
+                Mark is null ? null : MarkId,
                 Description is null ? null : DescriptionId,
                 IsInvalid ? ErrorId : null
             ];

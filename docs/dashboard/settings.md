@@ -7,9 +7,9 @@ description: What you can change while Crawlstone runs, from fetching and proxie
 Most of what you would tune while Crawlstone runs is on this page. A few things stay in the
 [configuration](../configuration.md) alone, see [what is not here](#what-is-not-here).
 
-What you save applies at once and wins over the environment. The page marks each value that differs from the
-configuration and says what is configured there. **Use the configuration** deletes the stored values of a section,
-secrets included, and goes back to the variables.
+What you save applies at once and wins over the environment. A text or secret says whether it is **Configured** or **Not
+configured**, wherever its value comes from. **Reset** deletes the stored values of a section, secrets
+included, and goes back to the variables.
 
 A key or client secret stays with the address it was entered for. If you change the address of the language model or the
 issuer of the sign-in, enter the secret again, also when a variable sets it. If the new model needs no key, enter any

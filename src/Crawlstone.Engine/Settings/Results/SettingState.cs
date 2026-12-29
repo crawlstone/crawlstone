@@ -14,14 +14,4 @@ public sealed record SettingState(EditableSetting Setting, string? Value, bool I
     /// How the setting is entered.
     /// </summary>
     public SettingKind Kind { get; init; }
-
-    /// <summary>
-    /// The value that would apply without a stored one, <c>null</c> for a secret.
-    /// </summary>
-    public string? Configured { get; init; }
-
-    /// <summary>
-    /// Whether the database holds another value than the configuration.
-    /// </summary>
-    public bool IsChanged { get; init; }
 }
