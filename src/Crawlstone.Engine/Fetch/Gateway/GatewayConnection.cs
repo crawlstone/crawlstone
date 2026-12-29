@@ -176,12 +176,15 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
     private async Task ReturnAnswerAsync(
         GatewayRequest request, Stream site, GatewaySession session, IdleWatch watch)
     {
-        var fromSite = new HeadReader(site);
+        var fromSite = new HeadReader(site)
+        {
+            TakesBareLines = true
+        };
 
         while (true)
         {
             var head = await ReadHeadAsync(request, fromSite, watch);
-            var lines = head?.Split("\r\n") ?? [];
+            var lines = head?.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n') ?? [];
             if (lines.Length == 0 || HeaderLines.Parse(lines.Skip(1)) is not { } headers)
             {
                 await AnswerAsync(HttpStatusCode.BadGateway, watch.Token);

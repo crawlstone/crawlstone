@@ -47,6 +47,25 @@ public class EgressGatewayTests : GatewayTestBase
         request.Headers.Should().NotContain(header => header.Key.StartsWith("Proxy-"));
     }
 
+    [Theory]
+    [InlineData("HTTP/1.1 200 OK\nX-A: 1\nContent-Length: 2\n\nhi")]
+    [InlineData("HTTP/1.1 200 OK\r\nX-A: 1\nContent-Length: 2\n\r\nhi")]
+    public async Task Given_A_Site_That_Ends_Its_Lines_Without_A_Carriage_Return_Its_Answer_Arrives(string sent)
+    {
+        // Arrange
+        using var session = Gateway.Open(Egress.Direct);
+        using var site = new RawSite(sent);
+        var url = new Uri($"http://{Site.NewHost().Name}:{site.Port}/");
+
+        // Act
+        var answer = await ClientOf(session).GetAsync(url, Ct);
+        var body = await answer.Content.ReadAsStringAsync(Ct);
+
+        // Assert
+        body.Should().Be("hi");
+        answer.Headers.GetValues("X-A").Should().Equal("1");
+    }
+
     [Fact]
     public async Task Given_A_Request_With_A_Body_The_Site_Gets_All_Of_It()
     {
