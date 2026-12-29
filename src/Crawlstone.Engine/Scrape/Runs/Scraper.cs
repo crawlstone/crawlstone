@@ -147,7 +147,8 @@ internal sealed partial class Scraper(
 
         var options = run.Request.Content with
         {
-            Documents = run.Request.Documents
+            Documents = run.Request.Documents,
+            Markdown = ScrapeResults.MarkdownOptionsOf(run.Request.Formats)
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);

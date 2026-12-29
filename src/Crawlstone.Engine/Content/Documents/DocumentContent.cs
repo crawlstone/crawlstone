@@ -36,7 +36,7 @@ public static class DocumentContent
             Warnings: []);
 
         HtmlContent.TrySelect(document.Body!, request.Options, budget);
-        return HtmlContent.Write(document.Body!, content, request.Needs, budget);
+        return HtmlContent.Write(document.Body!, content, request, budget);
     }
 
     private static PageMetadata Cleaned(PageMetadata metadata) =>

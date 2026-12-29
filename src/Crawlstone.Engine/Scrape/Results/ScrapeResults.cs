@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Content.Metadata;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Results;
@@ -52,6 +53,17 @@ internal static class ScrapeResults
         MetadataText.Clean(page.Headers
             .FirstOrDefault(header => header.Key.Equals("ETag", StringComparison.OrdinalIgnoreCase))
             .Value);
+
+    public static MarkdownOptions MarkdownOptionsOf(IReadOnlyList<FormatRequest> formats)
+    {
+        if (formats.OfType<MarkdownFormat>().FirstOrDefault() is not { } markdown) return new MarkdownOptions();
+
+        return new MarkdownOptions
+        {
+            IncludeLinks = markdown.IncludeLinks,
+            IncludeImages = markdown.IncludeImages
+        };
+    }
 
     public static ContentNeeds NeedsOf(IReadOnlyList<FormatRequest> formats) =>
         formats.Aggregate(ContentNeeds.Nothing, (needs, format) => needs | NeedOf(format));

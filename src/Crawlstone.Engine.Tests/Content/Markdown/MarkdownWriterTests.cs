@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Markdown;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
 
 namespace Crawlstone.Engine.Tests.Content.Markdown;
@@ -193,7 +194,7 @@ public class MarkdownWriterTests : UnitTestBase
         var budget = new PageBudget(Ct);
 
         // Act
-        var markdown = MarkdownWriter.Write(document.Body!, budget);
+        var markdown = MarkdownWriter.Write(document.Body!, new ContentOptions(), budget);
 
         // Assert
         markdown.Should().StartWith("w0\n\nw1\n\n");
@@ -236,7 +237,8 @@ public class MarkdownWriterTests : UnitTestBase
         cancelled.Cancel();
 
         // Act
-        var write = () => MarkdownWriter.Write(document.Body!, new PageBudget(cancelled.Token));
+        var write = () => MarkdownWriter.Write(
+            document.Body!, new ContentOptions(), new PageBudget(cancelled.Token));
 
         // Assert
         write.Should().Throw<OperationCanceledException>();
@@ -246,6 +248,6 @@ public class MarkdownWriterTests : UnitTestBase
     {
         var document = HtmlDom.Parse(html, Ct);
 
-        return MarkdownWriter.Write(document.Body!, new PageBudget(Ct))!;
+        return MarkdownWriter.Write(document.Body!, new ContentOptions(), new PageBudget(Ct))!;
     }
 }

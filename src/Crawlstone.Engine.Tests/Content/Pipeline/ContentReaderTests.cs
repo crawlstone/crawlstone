@@ -45,6 +45,60 @@ public class ContentReaderTests : UnitTestBase
         content.DiscoveredLinks.Should().HaveCount(2);
     }
 
+    [Theory]
+    [InlineData(false, true, "A pump, ![big](https://docs.example.test/i.png), and more.\n\nSee docs.\n")]
+    [InlineData(true, false, "A [pump](https://docs.example.test/p), , and more.\n\nSee [docs](https://docs.example.test/d).\n")]
+    [InlineData(false, false, "A pump, , and more.\n\nSee docs.\n")]
+    public async Task Given_No_Links_Or_Images_In_The_Markdown_The_Other_Parts_Keep_Them(
+        bool links, bool images, string expected)
+    {
+        // Arrange
+        var source = ContentSources.Html(
+            """<p>A <a href="/p">pump</a>, <a href="/i"><img src="/i.png" alt="big"></a>, and more.</p><p>See <a href="/d">docs</a>.</p>""");
+        var options = new ContentOptions
+        {
+            Markdown = new MarkdownOptions
+            {
+                IncludeLinks = links,
+                IncludeImages = images
+            }
+        };
+
+        // Act
+        var content = await ReadAsync(source, options, Everything);
+
+        // Assert
+        content.Markdown.Should().Be(expected);
+        content.Html.Should().Contain("<a href").And.Contain("<img");
+        content.Links.Should().HaveCount(3);
+        content.Images.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public async Task Given_An_Image_In_The_Page_Itself_The_Html_Keeps_It_When_Asked(
+        bool removes, bool keepsInHtml, bool isInHtml)
+    {
+        // Arrange
+        const string data = "data:image/png;base64,AA==";
+        var source = ContentSources.Html($"<p>A pump <img src=\"{data}\" alt=\"big\"> is here.</p>");
+        var options = new ContentOptions
+        {
+            RemoveBase64Images = removes,
+            Base64ImagesInHtml = keepsInHtml
+        };
+
+        // Act
+        var content = await ReadAsync(source, options, Everything);
+
+        // Assert
+        content.Html!.Contains(data, StringComparison.Ordinal).Should().Be(isInHtml);
+        content.Markdown!.Contains(data, StringComparison.Ordinal).Should().Be(!removes);
+        content.Markdown.Should().Contain("big");
+    }
+
     [Fact]
     public async Task Given_A_Decorative_Image_It_Is_Left_Out_Of_The_Markdown_Alone()
     {

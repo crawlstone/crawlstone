@@ -22,7 +22,7 @@ back under its own name.
 
 | Format | Returns | Options |
 |---|---|---|
-| `markdown` (default) | the main content as markdown | |
+| `markdown` (default) | the main content as markdown | `includeLinks`, `includeImages`, both `true` |
 | `html` | the main content as clean HTML | |
 | `rawHtml` | the page's HTML as it came | |
 | `links` | every link with its text | |
@@ -64,6 +64,7 @@ ones under `scrape`.
 | `content.include` | | CSS selectors of the parts to keep. Turns `mainOnly` off |
 | `content.exclude` | | CSS selectors of the parts to leave out |
 | `content.removeBase64Images` | `true` | Replaces images inside the page's text by their alt text |
+| `content.base64ImagesInHtml` | `false` | Keeps those images in `html`, and replaces them in the markdown alone |
 | `browser.mode` | `auto` | `auto` uses Chrome when the page needs it, `always` every time, `never` not at all |
 | `browser.waitForSelector` | | Waits for an element |
 | `browser.waitForMs` | `0` | Waits longer after the page is ready |

@@ -736,6 +736,9 @@
           },
           "removeBase64Images": {
             "type": "boolean"
+          },
+          "base64ImagesInHtml": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

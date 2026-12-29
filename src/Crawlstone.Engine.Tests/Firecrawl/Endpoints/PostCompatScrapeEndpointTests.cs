@@ -152,6 +152,24 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     }
 
     [Fact]
+    public async Task Given_Markdown_Without_Links_And_Images_The_Rest_Of_The_Page_Has_Them()
+    {
+        // Arrange
+        const string html = """<main><p>Zur <a href="/zirbe">Zirbe</a> <img src="data:image/png;base64,AA=="></p></main>""";
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(html));
+        const string formats = """[{ "type": "markdown", "includeLinks": false, "includeImages": false }, "html"]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["markdown"]!.GetValue<string>().Trim().Should().Be("Zur Zirbe");
+        data["html"]!.GetValue<string>().Should().Contain("<a href").And.Contain("data:image/png");
+        data["warning"].Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_The_Page_In_The_Cache_The_Metadata_Say_Since_When()
     {
         // Arrange

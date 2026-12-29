@@ -35,8 +35,6 @@ internal static class UnsupportedOptions
             ["viewport"] = Off,
             ["webBotAuth"] = Off,
 
-            ["markdown.includeImages"] = ["true"],
-            ["markdown.includeLinks"] = ["true"],
             ["markdown.sourcePreference"] = Off,
             ["links.includeText"] = Off,
             ["images.dedupe"] = ["none"],

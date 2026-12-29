@@ -21,7 +21,14 @@ public class CompatOptionsMapperTests : UnitTestBase
         var options = await _mapping.OptionsOfAsync(sent, Ct);
 
         // Assert
-        options.Should().BeEquivalentTo(new ScrapeOptions());
+        var defaults = new ScrapeOptions();
+        options.Should().BeEquivalentTo(defaults with
+        {
+            Content = defaults.Content with
+            {
+                Base64ImagesInHtml = true
+            }
+        });
     }
 
     [Fact]
@@ -302,7 +309,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "includeFrames": true }""", "includeFrames")]
     [InlineData("""{ "timeoutBehavior": "return-partial" }""", "timeoutBehavior")]
     [InlineData("""{ "dismissPopups": true }""", "dismissPopups")]
-    [InlineData("""{ "formats": [{ "type": "markdown", "includeLinks": false }] }""", "markdown.includeLinks")]
+    [InlineData("""{ "formats": [{ "type": "markdown", "sourcePreference": "markdown" }] }""", "markdown.sourcePreference")]
     [InlineData("""{ "formats": [{ "type": "links", "includeText": true }] }""", "links.includeText")]
     [InlineData("""{ "parsers": [{ "type": "pdf", "mode": "ocr" }] }""", "pdf.mode")]
     [InlineData("""{ "actions": [{ "type": "screenshot", "format": "webp" }] }""", "screenshot.format")]

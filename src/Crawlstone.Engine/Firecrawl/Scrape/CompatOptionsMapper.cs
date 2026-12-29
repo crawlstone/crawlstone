@@ -70,7 +70,8 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             MainOnly = sent.OnlyMainContent ?? defaults.MainOnly,
             Include = sent.IncludeTags ?? defaults.Include,
             Exclude = sent.ExcludeTags ?? defaults.Exclude,
-            RemoveBase64Images = sent.RemoveBase64Images ?? defaults.RemoveBase64Images
+            RemoveBase64Images = sent.RemoveBase64Images ?? defaults.RemoveBase64Images,
+            Base64ImagesInHtml = true
         };
     }
 

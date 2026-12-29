@@ -37,13 +37,15 @@ public static class HtmlContent
             Warnings: []);
         if ((request.Needs & OfCleanedPage) == 0 || document.Body is null) return content;
 
-        var rules = new CleaningRules(page.IsRendered, request.Options.RemoveBase64Images);
+        var rules = new CleaningRules(
+            IsRendered: page.IsRendered,
+            RemoveBase64Images: request.Options is { RemoveBase64Images: true, Base64ImagesInHtml: false });
         var cleaned = PageCleaner.Clean(document, rules, cancellationToken);
         var isSelected = TrySelect(cleaned.Body!, request.Options, budget);
         if (!isSelected && request.Options.MainOnly)
             MainContentExtractor.Extract(cleaned, content.Metadata.Title, cancellationToken);
 
-        return Write(cleaned.Body!, content, request.Needs, budget);
+        return Write(cleaned.Body!, content, request, budget);
     }
 
     /// <summary>
@@ -62,13 +64,15 @@ public static class HtmlContent
     /// <summary>
     /// The parts that were asked for, of what is left of the page.
     /// </summary>
-    public static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
+    public static PageContent Write(IElement body, PageContent content, ContentRequest request, PageBudget budget) =>
         content with
         {
-            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
-            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
-            Markdown = needs.HasFlag(ContentNeeds.Markdown) ? MarkdownWriter.Write(body, budget) : null,
-            Html = needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
+            Links = request.Needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
+            Images = request.Needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
+            Markdown = request.Needs.HasFlag(ContentNeeds.Markdown)
+                ? MarkdownWriter.Write(body, request.Options, budget)
+                : null,
+            Html = request.Needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
         };
 
     // Comes last, since it takes attributes from the body that the other parts read
