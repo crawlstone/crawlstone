@@ -63,14 +63,13 @@ configs:
       search:
         formats: [html, json]
       engines:
-        - name: bing
-          disabled: false
-        - name: bing news
-          disabled: false
         - name: bing images
+          disabled: true
+        - name: bing news
           disabled: false
         - name: mwmbl
           disabled: false
+          weight: 0.1
       outgoing:
         request_timeout: 6.0
 

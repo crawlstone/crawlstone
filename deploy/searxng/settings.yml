@@ -1,5 +1,5 @@
 # SearXNG as Crawlstone's default search provider: its defaults, the JSON format its API answers in, and engines that
-# answered from a cloud address (checked 2026-12-22)
+# answered from a cloud address (checked 2026-12-29)
 use_default_settings: true
 
 general:
@@ -17,14 +17,15 @@ server:
   image_proxy: false
 
 engines:
-  - name: bing
-    disabled: false
+  # Bing reads only the first word of many searches, "apple pie recipe" finds apple.com. Its web search is off by default
+  - name: bing images
+    disabled: true
   - name: bing news
     disabled: false
-  - name: bing images
-    disabled: false
+  # Finds something for every search, but seldom the best: its hits stand behind those of the others
   - name: mwmbl
     disabled: false
+    weight: 0.1
 
 outgoing:
   # Seconds an engine has to answer

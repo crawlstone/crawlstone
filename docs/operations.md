@@ -183,6 +183,7 @@ headers, and the webhook signing secret. No webhook is sent until you set a new 
 | "Crawlstone can't read a stored secret" | its key was given up as lost; enter the secret again |
 | Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
+| Hits have nothing to do with the search | SearXNG asks Bing. Take the `engines` of the current [settings.yml](https://github.com/crawlstone/crawlstone/blob/main/deploy/searxng/settings.yml) and restart it |
 | A change of `searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `BROWSER_SANDBOX=on` see [Chrome's sandbox](#chromes-sandbox) |
 | Callers get 429 | the key's own limit, or `LIMITS_REQUESTS_PER_MINUTE` |
