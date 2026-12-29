@@ -21,6 +21,7 @@ public class MarkdownTextTests : UnitTestBase
     [InlineData("a  \r\n\r\n\r\n\r\nb", "a\n\nb\n")]
     [InlineData("\n\n```\nx  \n\n\n```\n", "```\nx  \n\n\n```\n")]
     [InlineData("", "")]
+    [InlineData("```a``b``` c  \n\n\nd  \n", "```a``b``` c\n\nd\n")]
     public void Given_Markdown_It_Is_Tidied_Outside_Code(string markdown, string expected)
     {
         // Act

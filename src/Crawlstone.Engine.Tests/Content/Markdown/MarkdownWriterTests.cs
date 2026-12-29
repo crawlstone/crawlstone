@@ -47,6 +47,7 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<b><pre><code>a\nb</code></pre></b>", "```\na\nb\n```\n")]
     [InlineData("<h3><pre><code>a\nb</code></pre></h3>", "### `a b`\n")]
     [InlineData("<p><code>a<br>b</code></p>", "`a b`\n")]
+    [InlineData("<p><code>a``b</code></p><p>c</p><hr><hr>", "```a``b```\n\nc\n\n***\n\n***\n")]
     public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
     {
         // Act
