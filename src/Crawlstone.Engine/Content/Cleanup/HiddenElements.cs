@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.MainContent;
@@ -7,7 +8,7 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// <summary>
 /// Removes what is hidden by attribute or inline style, unless that is most of the page.
 /// </summary>
-public static class HiddenElements
+public static partial class HiddenElements
 {
     private const int ComparedStart = 500;
 
@@ -142,7 +143,23 @@ public static class HiddenElements
 
     private static bool IsHidden(IElement element) =>
         element.HasAttribute("hidden")
-        || HasNoDisplay(element.GetAttribute("style"));
+        || HasNoDisplay(element.GetAttribute("style"))
+        || IsClosedByAlpine(element);
+
+    // A box of Alpine.js that opens itself, as a notice or a dialog. One whose state stands on an element around it may
+    // be an answer below its question, which is content
+    private static bool IsClosedByAlpine(IElement element)
+    {
+        if (!element.HasAttribute("x-cloak") || element.GetAttribute("x-data") is not { } state) return false;
+
+        var shown = ShownName().Match((element.GetAttribute("x-show") ?? "").Trim()).Value;
+        var named = StateNames()
+            .Matches(state)
+            .Where(name => name.Groups["name"].Value == shown)
+            .ToList();
+
+        return named.Count > 0 && !named.Any(name => name.Groups["open"].Success);
+    }
 
     // The other panes of tabbed code and the closed answers of an accordion are content
     private static bool IsShownByAClick(IElement element, Dictionary<IElement, bool> panels) =>
@@ -195,4 +212,11 @@ public static class HiddenElements
             .Any(pair => pair.Length == 2
                 && pair[0].Trim().Equals("display", StringComparison.OrdinalIgnoreCase)
                 && pair[1].Trim().StartsWith("none", StringComparison.OrdinalIgnoreCase));
+
+    [GeneratedRegex(@"^[A-Za-z_$][\w$]*")]
+    private static partial Regex ShownName();
+
+    // Each name of the state once, and whether it starts as true
+    [GeneratedRegex(@"(?<![\w$])(?<name>[A-Za-z_$][\w$]*)(?<open>['""]?\s*:\s*true\b)?")]
+    private static partial Regex StateNames();
 }
