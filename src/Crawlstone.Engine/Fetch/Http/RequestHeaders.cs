@@ -29,6 +29,10 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
     private static readonly HashSet<string> OfBrowser =
         new([Cookie, AcceptLanguage, UserAgent], StringComparer.OrdinalIgnoreCase);
 
+    // With one of them Chrome sends the request not at all, and the page never comes
+    private static readonly HashSet<string> RefusedByBrowser =
+        new(["Cookie2", "Set-Cookie"], StringComparer.OrdinalIgnoreCase);
+
     // They describe the connection and its body, which are Crawlstone's
     private static readonly HashSet<string> Reserved =
         new(
@@ -44,11 +48,11 @@ internal sealed class RequestHeaders(IOptionsMonitor<FetchingOptions> options)
             .Where(header => Harmless.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
 
-    // Without what Chrome sends itself: cookies from its jar, user agent and languages with every request
+    // Without what Chrome refuses, and what it sends itself: cookies from its jar, user agent and languages everywhere
     public static IReadOnlyDictionary<string, string> ForBrowser(IReadOnlyDictionary<string, string> headers) =>
         headers
             .Where(IsSendable)
-            .Where(header => !OfBrowser.Contains(header.Key))
+            .Where(header => !OfBrowser.Contains(header.Key) && !RefusedByBrowser.Contains(header.Key))
             .ToDictionary(StringComparer.OrdinalIgnoreCase);
 
     // The caller's headers for a file a page led to, with the cookies the page had for it
