@@ -32,6 +32,9 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 - Pages closed by robots.txt fail with 403.
 - Credits count lower: 1 for a search of 10 hits or a whole PDF. A credit budget in your app lets more through.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.
+- A search has the sources `web`, `news` and `images` and the categories `github`, `pdf` and `research`. Others beside
+  them are left out with a warning.
+- A search has no country unless you send one, and a hit comes with the engine's short text, not passages of the page.
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.
 - The same job started again within 10 seconds is the first one, even if that has ended.
 - Webhook metadata comes back as text, `3` as `"3"`.

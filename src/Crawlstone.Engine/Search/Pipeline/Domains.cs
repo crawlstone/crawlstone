@@ -5,6 +5,9 @@ namespace Crawlstone.Engine.Search.Pipeline;
 // The domains a search is narrowed to or keeps out; one stands for its subdomains too
 internal static class Domains
 {
+    // An engine cuts or refuses a query of many more
+    private const int MaxOperators = 20;
+
     private static readonly IdnMapping Idn = new();
 
     // The host name as URLs hold it, or null when the text is none
@@ -34,7 +37,7 @@ internal static class Domains
             _ => $" ({string.Join(" OR ", sites)})"
         };
 
-        var left = string.Concat(exclude.Select(domain => $" -site:{domain}"));
+        var left = string.Concat(exclude.Take(MaxOperators).Select(domain => $" -site:{domain}"));
 
         return query + kept + left;
     }

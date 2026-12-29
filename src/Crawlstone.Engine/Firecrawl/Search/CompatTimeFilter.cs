@@ -10,6 +10,9 @@ internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IRea
 {
     private const string Tbs = "tbs";
     private const string Date = "date";
+    // The providers want two days, and no page is older
+    private static readonly DateOnly Earliest = new(1970, 1, 1);
+
     private static readonly string[] TbsDays = ["M/d/yyyy"];
     private static readonly string[] IsoDays = ["yyyy-MM-dd"];
 
@@ -71,10 +74,13 @@ internal sealed record CompatTimeFilter(TimeRange? Range, bool SortsByDate, IRea
     private static TimeRange RangeOf(string field, string? from, string? to, DateOnly today)
     {
         var formats = field == Date ? IsoDays : TbsDays;
-        var first = DayOf(field, from, formats) ?? throw CompatRefusals.Of(field, $"`{field}` needs a first day.");
-        var last = DayOf(field, to, formats) ?? today;
+        var (first, last) = (DayOf(field, from, formats), DayOf(field, to, formats));
+        if (first is null && last is null) throw CompatRefusals.Of(field, $"`{field}` needs a day.");
 
-        return new TimeRange(null, first, last);
+        var range = new TimeRange(null, first ?? Earliest, last ?? today);
+        return range.From <= range.To
+            ? range
+            : throw CompatRefusals.Of(field, $"The first day of `{field}` is after its last.");
     }
 
     private static DateOnly? DayOf(string field, string? text, string[] formats)
