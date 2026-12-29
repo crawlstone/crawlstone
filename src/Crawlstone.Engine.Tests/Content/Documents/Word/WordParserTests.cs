@@ -308,6 +308,30 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Hello pump world\n");
     }
 
+    [Theory]
+    [InlineData(
+        "<w:r><w:t xml:space=\"preserve\">In </w:t></w:r><w:smartTag w:element=\"place\"><w:smartTagPr/>"
+        + "<w:smartTag w:element=\"City\"><w:r><w:rPr><w:b/></w:rPr><w:t>Vienna</w:t></w:r></w:smartTag></w:smartTag>",
+        "In **Vienna**\n")]
+    [InlineData(
+        "<w:r><w:ruby><w:rt><w:r><w:t>とうきょう</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>東京</w:t></w:r></w:rubyBase></w:ruby>"
+        + "</w:r><w:r><w:t>へ</w:t></w:r>",
+        "東京へ\n")]
+    public void Given_Words_Within_A_Smart_Tag_Or_Below_Their_Reading_They_Are_Kept(string inline, string expected)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word($"<w:p>{inline}</w:p>")
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be(expected);
+    }
+
     [Fact]
     public void Given_A_Paragraph_Of_200000_Pieces_It_Is_Read()
     {

@@ -66,8 +66,19 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
                 or DocumentFormat.OpenXml.Math.Paragraph or BidirectionalEmbedding or BidirectionalOverride:
                 ReadChildren(child, link);
                 break;
+
+            case OpenXmlUnknownElement { LocalName: "smartTag" }:
+                ReadChildren(WithoutSmartTag(child), link);
+                break;
         }
     }
+
+    // Word 2003 marked places and dates this way. The SDK knows neither the mark nor, within it, the runs
+    private static SdtContentRun WithoutSmartTag(OpenXmlElement mark) =>
+        new()
+        {
+            InnerXml = mark.InnerXml
+        };
 
     private void ReadRun(Run run, string? link)
     {
@@ -97,6 +108,7 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
             Break mark => mark.Type?.Value == BreakValues.Page ? null : "\n",
             CarriageReturn => "\n",
             NoBreakHyphen => "\u2011",
+            Ruby ruby => ruby.GetFirstChild<RubyBase>()?.InnerText,
             FootnoteReference note => notes.Footnote(note.Id?.Value),
             EndnoteReference note => notes.Endnote(note.Id?.Value),
             DocumentFormat.OpenXml.Wordprocessing.Drawing or Picture or AlternateContent => ReadPicture(child),
