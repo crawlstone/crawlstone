@@ -338,6 +338,7 @@ public class PageExtractorTests : UnitTestBase
     [Theory]
     [InlineData("Is {0} short enough? Yes.\n</think>\n\n{0}", "{0}")]
     [InlineData("The page explains <think> and </think>.", "The page explains <think> and </think>.")]
+    [InlineData("Models write </think> before they answer.", "Models write </think> before they answer.")]
     public async Task Given_Thoughts_Whose_Start_Is_Missing_Only_The_Summary_Is_Taken(string answer, string expected)
     {
         // Arrange

@@ -54,7 +54,10 @@ internal static class AnswerText
             : text[(end + ThoughtEnd.Length)..].Trim();
     }
 
-    // Many templates open the thoughts in the prompt, so the answer holds their end alone; JSON may hold it as a text
+    // Many templates open the thoughts in the prompt, so the answer holds their end alone, on a line that ends there
     private static bool EndsThoughts(string text, int end) =>
-        end >= 0 && text[0] is not ('{' or '[' or '`') && !text[..end].Contains(ThoughtStart, StringComparison.Ordinal);
+        end >= 0
+        && text[0] is not ('{' or '[' or '`')
+        && text[(end + ThoughtEnd.Length)..].StartsWith('\n')
+        && !text[..end].Contains(ThoughtStart, StringComparison.Ordinal);
 }
