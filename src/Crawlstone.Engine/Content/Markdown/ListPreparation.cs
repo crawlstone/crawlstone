@@ -15,6 +15,7 @@ public static class ListPreparation
     {
         DropEmptyItems(body, cancellationToken);
         MoveIntoItems(body, cancellationToken);
+        WrapLooseContent(body, cancellationToken);
         DropWrittenNumbers(body, cancellationToken);
         JoinDeepLevels(body, cancellationToken);
     }
@@ -56,6 +57,32 @@ public static class ListPreparation
                 item.AppendChild(element);
             else
                 element.Unwrap();
+        }
+    }
+
+    // `<td><ul>Words`, which old pages indent with: in a cell the converter reads the items alone
+    private static void WrapLooseContent(IElement body, CancellationToken cancellationToken)
+    {
+        var elements = body.Elements(cancellationToken);
+        var inCells = elements.Within("td", "th");
+
+        foreach (var list in elements.Where(element => element.LocalName is "ul" or "ol" && inCells.Contains(element)))
+        {
+            IElement? item = null;
+
+            foreach (var child in list.ChildNodes.ToList())
+            {
+                if (child is IElement { LocalName: "li" })
+                {
+                    item = null;
+                    continue;
+                }
+
+                if (item is null && string.IsNullOrWhiteSpace(child.TextContent)) continue;
+
+                item ??= (IElement)list.InsertBefore(list.Owner!.CreateElement("li"), child);
+                item.AppendChild(child);
+            }
         }
     }
 
