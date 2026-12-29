@@ -78,6 +78,8 @@ public class MarkdownWriterTests : UnitTestBase
         "| A |\n| --- |\n| 1 |\n\nside\n")]
     [InlineData("<table><tr><td><a href=\"https://e.test/\">menu</a></td><td><h1>T</h1><p>words</p></td></tr></table>",
         "[menu](https://e.test/)\n\n# T\n\nwords\n")]
+    [InlineData("<table><tr></tr><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>",
+        "| A | B |\n| --- | --- |\n| 1 | 2 |\n")]
     public void Given_A_Table_It_Is_Written_With_Full_Rows(string html, string expected)
     {
         // Act
