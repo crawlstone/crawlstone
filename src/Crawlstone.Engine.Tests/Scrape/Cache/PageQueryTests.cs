@@ -254,6 +254,24 @@ public class PageQueryTests : UnitTestBase
         _options.Stores(ScrapeRequests.Plain).Should().BeFalse();
     }
 
+    [Fact]
+    public void Given_A_Picture_In_A_Window_Of_Its_Own_The_Page_Is_Kept_For_Nobody_Else()
+    {
+        // Arrange
+        var usual = ScrapeRequests.Plain with
+        {
+            Formats = [new ScreenshotFormat()]
+        };
+        var narrow = ScrapeRequests.Plain with
+        {
+            Formats = [new ScreenshotFormat { Viewport = new Viewport(400, 800) }]
+        };
+
+        // Act & Assert
+        _options.Stores(usual).Should().BeTrue();
+        _options.Stores(narrow).Should().BeFalse();
+    }
+
     private PageQuery QueryOf(ScrapeRequest request) => PageQuery.Of(request, _options)!;
 
     private static ScrapeRequest WithBrowser(BrowserOptions options) =>
