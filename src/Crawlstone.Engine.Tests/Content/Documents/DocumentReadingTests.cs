@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Crawlstone.Engine.Content.Documents;
+using Crawlstone.Engine.Content.Documents.Excel;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Content.Requests;
@@ -76,6 +77,23 @@ public class DocumentReadingTests : UnitTestBase
 
         // Assert
         content.Markdown.Should().Be("# Die Pumpe\n\nText\n");
+    }
+
+    [Fact]
+    public async Task Given_A_Workbook_Of_One_Long_Column_It_Is_Cut_Instead_Of_Refused()
+    {
+        // Arrange
+        var rows = Enumerable
+            .Range(0, ExcelParser.MaxCells + 1)
+            .Select(_ => ExcelSources.Row(ExcelSources.Text("x")))
+            .ToArray();
+
+        // Act
+        var content = await ReadAsync(ExcelSources.Of(("Long", rows)), contentType: null);
+
+        // Assert
+        content.Markdown!.Count(character => character == 'x').Should().Be(ExcelParser.MaxCells);
+        content.Warnings.Should().Equal($"Only the first {ExcelParser.MaxCells} cells of the workbook were read.");
     }
 
     [Fact]
