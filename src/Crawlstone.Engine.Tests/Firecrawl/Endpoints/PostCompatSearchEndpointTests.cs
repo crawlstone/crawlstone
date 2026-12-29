@@ -138,6 +138,10 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     [InlineData("""{ "query": "a", "categories": ["developer"] }""", "categories[0]")]
     [InlineData("""{ "query": "a", "categories": ["github"], "includeDomains": ["a.test"] }""", "includeDomains")]
     [InlineData("""{ "query": "a", "includeDomains": ["a.test"], "excludeDomains": ["A.test"] }""", "includeDomains")]
+    [InlineData("""{ "query": "a", "includeDomains": ["a.test."], "excludeDomains": ["a.test"] }""", "includeDomains")]
+    [InlineData(
+        """{ "query": "a", "categories": ["github"], "includeDomains": ["github.com", "https://a.test"] }""",
+        "includeDomains")]
     [InlineData("""{ "query": "a", "date": { } }""", "date")]
     [InlineData("""{ "query": "a", "date": { "from": "2026-02-02", "to": "2026-02-01" } }""", "date")]
     [InlineData("""{ "query": "a", "tbs": "qdr:n" }""", "tbs")]

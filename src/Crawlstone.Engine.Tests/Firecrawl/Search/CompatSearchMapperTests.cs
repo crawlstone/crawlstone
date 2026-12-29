@@ -175,6 +175,7 @@ public class CompatSearchMapperTests : UnitTestBase
     [InlineData("""["github"]""", """["gist.github.com", "a.test"]""", "gist.github.com")]
     [InlineData("""["research"]""", """["gov", "arxiv.org"]""", "arxiv.org,ncbi.nlm.nih.gov")]
     [InlineData("""["pdf"]""", """["a.test"]""", "a.test")]
+    [InlineData("""["github"]""", """["GitHub.com."]""", "github.com")]
     public async Task Given_A_Category_And_Domains_The_Search_Is_Narrowed_To_What_Both_Hold(
         string categories, string domains, string expected)
     {
@@ -230,7 +231,6 @@ public class CompatSearchMapperTests : UnitTestBase
     }
 
     [Fact]
-    [Fact]
     public async Task Given_Images_Alone_Their_Own_Time_And_Place_Count()
     {
         // Act
@@ -256,6 +256,7 @@ public class CompatSearchMapperTests : UnitTestBase
         search.Warnings[0].Should().Contain("`tbs`");
     }
 
+    [Fact]
     public async Task Given_Sources_That_Differ_In_Their_Time_The_Shared_One_Counts()
     {
         // Arrange
