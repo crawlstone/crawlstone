@@ -308,6 +308,25 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Hello pump world\n");
     }
 
+    [Fact]
+    public void Given_Items_That_Leave_Out_A_Level_Those_Of_One_Level_Stand_Beside_Each_Other()
+    {
+        // Arrange
+        var document = WordSources.Of(
+            WordSources.Item(WordSources.Bullets, 2, "first"),
+            WordSources.Item(WordSources.Bullets, 2, "second"),
+            WordSources.Item(WordSources.Bullets, 0, "outer"),
+            WordSources.Item(WordSources.Bullets, 2, "third"),
+            WordSources.Item(WordSources.Bullets, 2, "fourth"));
+
+        // Act
+        var html = Parse(document).Html.ReplaceLineEndings("");
+
+        // Assert
+        html.Should().Be(
+            "<ul><li>first</li><li>second</li></ul><ul><li>outer<ul><li>third</li><li>fourth</li></ul></li></ul>");
+    }
+
     [Theory]
     [InlineData(
         "<w:r><w:t xml:space=\"preserve\">In </w:t></w:r><w:smartTag w:element=\"place\"><w:smartTagPr/>"
