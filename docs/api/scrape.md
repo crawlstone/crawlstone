@@ -104,7 +104,7 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 |---|---|
 | `click` | `selector`, and `all` for every match instead of the first |
 | `type` | `text`, and `selector` to focus an element first |
-| `press` | `key`, such as `Enter` |
+| `press` | `key`, such as `Enter` or `Control+A`. Shortcuts that copy or paste are refused |
 | `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector` |
 | `wait` | either `milliseconds` or `selector` |
 | `script` | `source`, JavaScript whose value comes back under `actions.scripts` |
