@@ -12,12 +12,17 @@ namespace Crawlstone.Engine.Fetch.Chrome;
 // One Chrome for all requests, replaced after many pages, a while, a crash or a page it could not close
 internal sealed partial class BrowserPool : IHostedService, IDisposable
 {
+    private const string Hung = "hung";
+
     private static readonly TimeSpan OpenLimit = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan CloseLimit = TimeSpan.FromSeconds(5);
 
-    // How long a retired Chrome waits for its last pages
-    private static readonly TimeSpan DrainLimit = TimeSpan.FromSeconds(60);
+    // How long a retired Chrome waits for its last pages: more than the 5 minutes a request can take
+    private static readonly TimeSpan DrainLimit = TimeSpan.FromMinutes(6);
+
+    // The same for one that hangs, whose pages may still load in the next one
+    private static readonly TimeSpan HangLimit = TimeSpan.FromSeconds(60);
 
     private readonly Lock _lock = new();
 
@@ -193,7 +198,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         catch (TimeoutException exception)
         {
             Track(CloseLateAsync(creating));
-            Retire(chrome, "hung");
+            Retire(chrome, Hung);
             throw new BrowserLostException(exception);
         }
         catch (OperationCanceledException)
@@ -227,7 +232,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         }
         catch (TimeoutException)
         {
-            Retire(lease.Chrome, "hung");
+            Retire(lease.Chrome, Hung);
         }
         catch (PlaywrightException)
         {
@@ -247,16 +252,20 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
             if (_current is { IsCompletedSuccessfully: true } && _current.Result == chrome) _current = null;
         }
 
+        var limit = reason is Hung
+            ? HangLimit
+            : DrainLimit;
+
         LogRetired(chrome.Identity.Id, reason);
         FetchTelemetry.CountRestart(reason);
-        Track(Task.Run(() => EndAsync(chrome)));
+        Track(Task.Run(() => EndAsync(chrome, limit)));
     }
 
-    private async Task EndAsync(ChromeProcess chrome)
+    private async Task EndAsync(ChromeProcess chrome, TimeSpan limit)
     {
         try
         {
-            if (chrome.Browser.IsConnected) await chrome.Left.WaitAsync(DrainLimit, _clock.Provider, _stopping.Token);
+            if (chrome.Browser.IsConnected) await chrome.Left.WaitAsync(limit, _clock.Provider, _stopping.Token);
         }
         catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
         {
