@@ -57,6 +57,8 @@ public class HostProfilesTests(FetchingFixture fixture) : FetchingTestBase(fixtu
     [Theory]
     [InlineData(StepResult.Blocked, false)]
     [InlineData(StepResult.Ok, true)]
+    [InlineData(StepResult.TimedOut, true)]
+    [InlineData(StepResult.NoBrowser, true)]
     public async Task Given_A_Remembered_Browser_That_No_Longer_Helps_The_Host_Is_Forgotten(
         StepResult result, bool isKept)
     {
