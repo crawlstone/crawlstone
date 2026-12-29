@@ -137,6 +137,7 @@ public class EngineHostTests(AppFixture fixture) : TestBase(fixture), IClassFixt
 
     [Theory]
     [InlineData("/test/problem/NotCached", 404, "not_cached")]
+    [InlineData("/test/problem/LockdownMiss", 404, "lockdown_miss")]
     [InlineData("/test/failure", 500, "internal")]
     public async Task Given_A_Path_Outside_The_Api_That_Throws_The_Answer_Is_Problem_Json(
         string url, int statusCode, string code)

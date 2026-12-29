@@ -4,6 +4,7 @@ using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Firecrawl.Scrape;
 
@@ -11,6 +12,9 @@ namespace Crawlstone.Engine.Firecrawl.Scrape;
 internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper options, RequestLog log) : ICompatScraper
 {
     private const string NoOptions = "{}";
+
+    private const string LockdownMiss =
+        "The page is not in the cache, and `lockdown` allows no request to the site. Scrape it without `lockdown` first.";
 
     public async Task<CompatScrapeResponse> ScrapeAsync(
         HttpRequest request, Caller caller, CancellationToken cancellationToken)
@@ -32,10 +36,22 @@ internal sealed class CompatScraper(IScraper scraper, CompatOptionsMapper option
         CancellationToken cancellationToken)
     {
         var mapped = await CompatRefusals.Translated(() => options.MapAsync(sent, url, cancellationToken));
-        var result = await CompatRefusals.Translated(
-            () => scraper.ScrapeAsync(mapped.Options.For(url), caller, cancellationToken));
+        var result = await CompatRefusals.Translated(() => ScrapeAsync(mapped, url, caller, cancellationToken));
         var document = documents.Of(result, sent.Url!, mapped.Warnings);
 
         return new CompatScrapeResponse(Success: true, document);
+    }
+
+    private async Task<ScrapeResult> ScrapeAsync(
+        MappedOptions mapped, Uri url, Caller caller, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await scraper.ScrapeAsync(mapped.Options.For(url), caller, cancellationToken);
+        }
+        catch (CrawlstoneException miss) when (mapped.IsLockdown && miss.Error.Code is ErrorCode.NotCached)
+        {
+            throw new CrawlstoneException(new CrawlstoneError(ErrorCode.LockdownMiss, LockdownMiss), miss);
+        }
     }
 }

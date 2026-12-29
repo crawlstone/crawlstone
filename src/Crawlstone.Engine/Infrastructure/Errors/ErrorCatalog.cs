@@ -25,6 +25,10 @@ public static class ErrorCatalog
             {
                 CompatCode = "SCRAPE_NO_CACHED_DATA"
             },
+            ErrorCode.LockdownMiss => Row("lockdown_miss", 404, "Not cached") with
+            {
+                CompatCode = "SCRAPE_LOCKDOWN_CACHE_MISS"
+            },
 
             // 400 for the SDK, which retries a 409
             ErrorCode.IdempotencyConflict => Row("idempotency_conflict", 409, "Idempotency conflict") with

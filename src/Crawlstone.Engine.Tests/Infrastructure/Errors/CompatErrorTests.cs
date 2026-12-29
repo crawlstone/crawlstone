@@ -25,6 +25,7 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(ErrorCode.RobotsDenied, 403, "ROBOTS_DENIED")]
     [InlineData(ErrorCode.NotFound, 404, "NOT_FOUND")]
     [InlineData(ErrorCode.NotCached, 404, "SCRAPE_NO_CACHED_DATA")]
+    [InlineData(ErrorCode.LockdownMiss, 404, "SCRAPE_LOCKDOWN_CACHE_MISS")]
     [InlineData(ErrorCode.IdempotencyConflict, 400, "IDEMPOTENCY_CONFLICT")]
     [InlineData(ErrorCode.Timeout, 408, "SCRAPE_TIMEOUT")]
     [InlineData(ErrorCode.TooLarge, 413, "TOO_LARGE")]

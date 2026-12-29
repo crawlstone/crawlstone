@@ -23,6 +23,11 @@ public enum ErrorCode
     /// Only a cached result was asked for, and there is none.
     /// </summary>
     NotCached,
+
+    /// <summary>
+    /// The caller forbade every request to the site, and the page is not in the cache.
+    /// </summary>
+    LockdownMiss,
     /// <summary>
     /// The idempotency key was used for another request.
     /// </summary>

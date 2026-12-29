@@ -147,6 +147,8 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
     [InlineData(
         Crawls, """{ "url": "https://a.test", "scrapeOptions": { "formats": ["menu"] } }""",
         "scrapeOptions.formats[0]")]
+    [InlineData(
+        Crawls, """{ "url": "https://a.test", "scrapeOptions": { "lockdown": true } }""", "scrapeOptions.lockdown")]
     [InlineData(Crawls, """{ "url": "https://a.test", "webhook": 1 }""", "webhook")]
     [InlineData(Crawls, """{ "url": "https://a.test", "webhook": "nonsense" }""", "webhook")]
     [InlineData(Crawls, """{ "url": "https://a.test", "webhook": "ftp://a.test" }""", "webhook")]

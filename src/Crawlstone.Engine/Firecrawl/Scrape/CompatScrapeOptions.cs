@@ -42,6 +42,9 @@ internal record CompatScrapeOptions
 
     public bool? StoreInCache { get; init; }
 
+    // The cache alone may answer, and the site never hears of the request
+    public bool? Lockdown { get; init; }
+
     public bool? ZeroDataRetention { get; init; }
 
     // Names and objects, mixed

@@ -35,5 +35,6 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.
 - The same job started again within 10 seconds is the first one, even if that has ended.
 - Webhook metadata comes back as text, `3` as `"3"`.
-- `zeroDataRetention` keeps a page out of the cache, but the request log still has its address.
+- `zeroDataRetention` keeps a page out of the cache, but the request log still has its address. So it is with
+  `lockdown`, which a crawl refuses.
 - Not available: `/v2/parse`, `/v2/extract`, and formats such as `branding` and `changeTracking`.

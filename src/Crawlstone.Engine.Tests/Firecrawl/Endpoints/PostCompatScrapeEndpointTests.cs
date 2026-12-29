@@ -281,6 +281,42 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         site.Requests.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(""", "headers": { "X-A": "1" }""")]
+    [InlineData(""", "formats": ["screenshot"]""")]
+    [InlineData(""", "maxAge": 0""")]
+    public async Task Given_A_Lockdown_And_No_Entry_The_Site_Never_Hears_Of_The_Request(string options)
+    {
+        // Arrange
+        var site = Site();
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "lockdown": true{{options}} }""", 404);
+
+        // Assert
+        result.Assert.CompatError("SCRAPE_LOCKDOWN_CACHE_MISS");
+        site.Requests.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(""" "lockdown": true """)]
+    [InlineData(""" "minAge": 1 """)]
+    public async Task Given_Only_The_Cache_A_Page_Past_The_Default_Age_Will_Do(string option)
+    {
+        // Arrange
+        var site = Site();
+        await PostAsync($$"""{ "url": "{{site.Url("/")}}" }""", 200);
+        Fixture.Clock.Advance(TimeSpan.FromDays(3));
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", {{option}} }""", 200);
+
+        // Assert
+        MetadataOf(result)["cacheState"]!.GetValue<string>().Should().Be("hit");
+        site.Paths.Count(path => path == "/").Should().Be(1);
+    }
+
     [Fact]
     public async Task Given_A_File_Crawlstone_Cannot_Read_The_Answer_Names_Its_Type()
     {

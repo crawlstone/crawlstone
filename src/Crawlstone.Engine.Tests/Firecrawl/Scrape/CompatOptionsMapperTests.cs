@@ -232,7 +232,6 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "integration": "crm" }""")]
     [InlineData("""{ "auditMetadata": { "user": "1" } }""")]
     [InlineData("""{ "enterprise": ["zdr"] }""")]
-    [InlineData("""{ "lockdown": true }""")]
     [InlineData("""{ "threatProtection": { "mode": "on" } }""")]
     [InlineData("""{ "deduplicateSimilarURLs": true }""")]
     [InlineData("""{ "somethingNew": 1 }""")]

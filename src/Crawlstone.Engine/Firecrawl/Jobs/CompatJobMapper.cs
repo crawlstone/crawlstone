@@ -28,6 +28,12 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
         };
 
         var asked = ScrapeOptionsOf(sent);
+
+        // It reads the sitemap of the site in any case
+        if (asked.Lockdown is true)
+            throw CompatRefusals.Of(
+                $"{ScrapeOptionsField}.lockdown", "A crawl visits the site, so it can't have `lockdown`.");
+
         var scrape = await CompatRefusals.Within(
             ScrapeOptionsField, () => scraping.MapAsync(asked, AnyPage, cancellationToken));
 

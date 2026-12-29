@@ -45,13 +45,20 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             .Distinct()
             .ToList();
 
-        return new MappedOptions(chosen, warnings);
+        return new MappedOptions(chosen, warnings)
+        {
+            IsLockdown = sent.Lockdown is true
+        };
     }
 
-    private static IEnumerable<string> RetentionWarningsOf(CompatScrapeOptions sent) =>
-        sent.ZeroDataRetention is true
-            ? ["`zeroDataRetention` keeps the page out of the cache, but the request log keeps the URL."]
-            : [];
+    private static IEnumerable<string> RetentionWarningsOf(CompatScrapeOptions sent)
+    {
+        if (sent.ZeroDataRetention is true)
+            yield return "`zeroDataRetention` keeps the page out of the cache, but the request log keeps the URL.";
+
+        if (sent.Lockdown is true)
+            yield return "`lockdown` sends nothing to the site, but the request log keeps the URL.";
+    }
 
     private static ContentOptions ContentOf(CompatScrapeOptions sent)
     {
@@ -97,11 +104,15 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
     private static CacheOptions CacheOf(CompatScrapeOptions sent)
     {
         var defaults = new CacheOptions();
+        var minAge = sent.Lockdown is true
+            ? sent.MinAge ?? 0
+            : sent.MinAge;
 
         return new CacheOptions
         {
-            MaxAgeMs = sent.MaxAge,
-            MinAgeMs = sent.MinAge,
+            // From the cache alone a page of any age will do, unless the caller says otherwise
+            MaxAgeMs = sent.MaxAge ?? (minAge is null ? null : long.MaxValue),
+            MinAgeMs = minAge,
             // A wish for privacy is never dropped in silence: nothing is cached
             Store = sent.ZeroDataRetention is not true && (sent.StoreInCache ?? defaults.Store)
         };

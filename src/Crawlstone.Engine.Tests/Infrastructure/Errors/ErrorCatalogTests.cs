@@ -15,6 +15,7 @@ public class ErrorCatalogTests : UnitTestBase
     [InlineData(ErrorCode.RobotsDenied, "robots_denied", 403, 403)]
     [InlineData(ErrorCode.NotFound, "not_found", 404, 404)]
     [InlineData(ErrorCode.NotCached, "not_cached", 404, 404)]
+    [InlineData(ErrorCode.LockdownMiss, "lockdown_miss", 404, 404)]
     [InlineData(ErrorCode.IdempotencyConflict, "idempotency_conflict", 409, 400)]
     [InlineData(ErrorCode.Timeout, "timeout", 408, 408)]
     [InlineData(ErrorCode.TooLarge, "too_large", 413, 413)]
@@ -40,6 +41,7 @@ public class ErrorCatalogTests : UnitTestBase
 
     [Theory]
     [InlineData(ErrorCode.NotCached, "SCRAPE_NO_CACHED_DATA")]
+    [InlineData(ErrorCode.LockdownMiss, "SCRAPE_LOCKDOWN_CACHE_MISS")]
     [InlineData(ErrorCode.Timeout, "SCRAPE_TIMEOUT")]
     public void Given_A_Code_The_Sdk_Knows_Compat_Sends_It(ErrorCode code, string compat)
     {
