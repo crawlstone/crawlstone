@@ -1,5 +1,4 @@
 using Crawlstone.Tests.Common.Shutdown.Support;
-using Crawlstone.Tests.Security.DataProtection.Support;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 
@@ -32,9 +31,14 @@ public class WrongSettingTests : UnitTestBase
     [InlineData("Oidc:Scope", "profile email", "openid")]
     [InlineData("Development:SignIn", "true", "outside Development")]
     [InlineData("Development:SignIn", "yes", "true or false")]
-    [InlineData("Encryption:Certificate", "", "is not set")]
-    [InlineData("Encryption:CertificatePassword", "wrong", "password is wrong")]
+    [InlineData("Encryption:Key", "", "is not set")]
+    [InlineData("Encryption:Key", "too-short", "at least 32")]
+    [InlineData("Encryption:PreviousKeys:0", "too-short", "at least 32")]
+    [InlineData("Encryption:LostKeys:0", "the old one", "16")]
+    [InlineData("Encryption:Certificate", "no-certificate", "PKCS#12")]
     [InlineData("Encryption:LostCertificates:0", "the old one", "40")]
+    [InlineData("Admin:Password", "too-short", "12")]
+    [InlineData("Admin:Username", " ", "1 to 100")]
     [InlineData("Server:TrustedProxies:0", "traefik", "TrustedProxies")]
     [InlineData("Server:TrustedNetworks:0", "10.0.1.0", "10.0.1.0/24")]
     [InlineData("Server:TrustedNetworks:0", "0.0.0.0/0", "anyone")]
@@ -76,8 +80,8 @@ public class WrongSettingTests : UnitTestBase
         return Record.Exception(() => factory.Server)?.ToString() ?? "";
     }
 
-    // A list and a certificate are named as a whole
-    private static string NameOf(string setting) => setting.Replace(":0", "").Replace("CertificatePassword", "Certificate");
+    // Some lists are named as a whole
+    private static string NameOf(string setting) => setting.Replace(":0", "");
 
     // All that production needs, but for the one that is wrong
     private static void Configure(IWebHostBuilder builder, string setting, string value)
@@ -87,8 +91,7 @@ public class WrongSettingTests : UnitTestBase
         builder.UseSetting("Oidc:Authority", "https://identity.example/crawlstone");
         builder.UseSetting("Oidc:ClientId", "crawlstone");
         builder.UseSetting("Oidc:ClientSecret", "test-client-secret");
-        builder.UseSetting("Encryption:Certificate", TestCertificates.CreatePkcs12());
-        builder.UseSetting("Encryption:CertificatePassword", TestCertificates.Password);
+        builder.UseSetting("Encryption:Key", "a-random-text-of-at-least-32-characters");
         builder.UseSetting("Server:KilledAfterSeconds", "45");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector.invalid:4317");
         builder.UseSetting(setting, value);
