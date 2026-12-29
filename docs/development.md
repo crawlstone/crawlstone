@@ -82,7 +82,7 @@ release. The newest version is also `1.2` and `latest`. Then it starts the docs 
 puts the README on Docker Hub with full links. A tag such as `v1.2.0-rc.1` publishes only that image and a prerelease,
 and its docs and README only while there is no stable version.
 
-- Before you tag, set the new version in every guide and the README: `git grep -n 1.0.0-beta.4 README.md docs deploy` finds
+- Before you tag, set the new version in every guide and the README: `git grep -n 1.0.0-beta.5 README.md docs deploy` finds
   the places. If the tag of SearXNG in `compose.yml` has changed, set that one in `docs/install/` too.
 - The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. The token needs the scope "Read, Write,
   Delete", or the README is refused. Renew it when it expires.

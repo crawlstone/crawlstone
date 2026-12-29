@@ -15,7 +15,7 @@ set the six variables below as the stack's environment variables.
 ```yaml title="compose.yml"
 services:
   crawlstone:
-    image: ghcr.io/crawlstone/crawlstone:1.0.0-beta.4
+    image: ghcr.io/crawlstone/crawlstone:1.0.0-beta.5
     restart: unless-stopped
     stop_grace_period: 45s
     mem_limit: 4g

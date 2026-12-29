@@ -12,7 +12,7 @@ Coolify on a linux/amd64 server with 8 GB of memory for Crawlstone alone. These 
    ```yaml
    services:
      crawlstone:
-       image: ghcr.io/crawlstone/crawlstone:1.0.0-beta.4
+       image: ghcr.io/crawlstone/crawlstone:1.0.0-beta.5
        stop_grace_period: 45s
        mem_limit: 4g
        environment:

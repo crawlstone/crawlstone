@@ -11,7 +11,7 @@ These steps do by hand what the [installer](../self-hosting.md#quick-install) do
 
 ```bash
 mkdir -p crawlstone/chrome crawlstone/searxng && cd crawlstone
-version=1.0.0-beta.4
+version=1.0.0-beta.5
 source=https://raw.githubusercontent.com/crawlstone/crawlstone/v$version/deploy
 
 curl -fsSL "$source/compose.yml" -o compose.yml

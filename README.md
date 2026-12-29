@@ -33,7 +33,7 @@ Activity shows the requests, running jobs and failures of the last 24 hours:
 On a linux/amd64 server with Docker and 8 GB of memory, with a domain that points to it:
 
 ```bash
-curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.4/install.sh | sh -s -- crawlstone.example.com
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.5/install.sh | sh -s -- crawlstone.example.com
 ```
 
 It gets the https certificate and prints the admin's login. [Self-hosting](docs/self-hosting.md) has the details.

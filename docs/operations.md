@@ -19,7 +19,7 @@ it, ask `/health/ready` and look at the status code. `Degraded` answers 200 too 
 2. Get the new version. In a checkout that is `git pull && docker compose build` instead.
 
    ```bash
-   version=1.0.0-beta.4    # the one you want
+   version=1.0.0-beta.5    # the one you want
    source=https://raw.githubusercontent.com/crawlstone/crawlstone/v$version/deploy
    curl -fsSL "$source/compose.yml" -o compose.yml &&
      curl -fsSL "$source/chrome/seccomp.json" -o chrome/seccomp.json &&
@@ -122,7 +122,7 @@ Where a service can't set a seccomp profile, Docker can give one to all containe
 1. Save the profile on the server:
 
    ```bash
-   sudo curl -fsSL https://raw.githubusercontent.com/crawlstone/crawlstone/v1.0.0-beta.4/deploy/chrome/seccomp.json \
+   sudo curl -fsSL https://raw.githubusercontent.com/crawlstone/crawlstone/v1.0.0-beta.5/deploy/chrome/seccomp.json \
      -o /etc/docker/crawlstone-seccomp.json
    ```
 
