@@ -228,7 +228,7 @@ public sealed class JobReader(
             FinishedAt: job.FinishedAt,
             ExpiresAt: job.ExpiresAt,
             Error: job.Error,
-            Warnings: JobWarnings.Of(withoutActions));
+            Warnings: JobWarnings.Of(job.Warnings ?? [], withoutActions));
     }
 
     private static CrawlstoneException Expired() => NotFound("The pages of this job have expired.");

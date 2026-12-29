@@ -55,6 +55,11 @@ public sealed record Job
     public JobFacade Facade { get; init; }
 
     /// <summary>
+    /// What the caller was told about the start, such as an option Crawlstone doesn't have, <c>null</c> when nothing.
+    /// </summary>
+    public IReadOnlyList<string>? Warnings { get; init; }
+
+    /// <summary>
     /// The name of the key as it was at the start, or of the dashboard member who started the job.
     /// </summary>
     public string? StartedBy { get; init; }

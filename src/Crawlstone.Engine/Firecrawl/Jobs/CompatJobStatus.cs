@@ -66,7 +66,7 @@ public sealed record CompatJobStatus
 
     // As Firecrawl's other answers have it; its docs know none of a job
     /// <summary>
-    /// What the caller should know about the pages, <c>null</c> when nothing.
+    /// What the caller should know about the start and the pages, <c>null</c> when nothing.
     /// </summary>
     public string? Warning { get; init; }
 

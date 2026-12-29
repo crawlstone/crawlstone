@@ -16,6 +16,7 @@ namespace Crawlstone.Engine.Jobs.Events;
 /// <param name="ProtectedRequest">The request with its secrets, encrypted.</param>
 /// <param name="KeyId">The API key that started the job, <c>null</c> when none did.</param>
 /// <param name="Facade">The API the job was started through.</param>
+/// <param name="Warnings">What the caller was told about the start, <c>null</c> when nothing.</param>
 public sealed record JobStarted(
     JobKind Kind,
     Uri? Url,
@@ -23,5 +24,6 @@ public sealed record JobStarted(
     JsonElement Request,
     string ProtectedRequest,
     Guid? KeyId,
-    JobFacade Facade = JobFacade.Native
+    JobFacade Facade = JobFacade.Native,
+    IReadOnlyList<string>? Warnings = null
 );

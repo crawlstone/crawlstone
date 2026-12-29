@@ -68,6 +68,7 @@ public sealed class JobProjection : SingleStreamProjection<Job, Guid>
             ProtectedRequest = started.ProtectedRequest,
             KeyId = started.KeyId,
             Facade = started.Facade,
+            Warnings = started.Warnings,
             StartedBy = e.UserName,
             StartedAt = e.Timestamp
         };

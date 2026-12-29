@@ -34,7 +34,8 @@ internal sealed class CompatJobStarter(
             var key = KeyOf(request, sent with { Others = WithoutOrigin(sent.Others) });
             var job = await CompatJobRefusals.Translated(
                 CompatJobMapper.ScrapeOptionsField,
-                () => jobs.StartCrawlAsync(crawl.Request, caller, key, cancellationToken, JobFacade.Compat));
+                () => jobs.StartCrawlAsync(
+                    crawl.Request, caller, key, crawl.Warnings, cancellationToken, JobFacade.Compat));
             entry.Succeed(crawl.Warnings);
 
             return StartedOf(job, request, invalidUrls: null, crawl.Warnings);
@@ -54,7 +55,8 @@ internal sealed class CompatJobStarter(
                 ? await AppendAsync(running, batch.Request, caller, cancellationToken)
                 : await CompatJobRefusals.Translated(
                     scrapeOptions: null,
-                    () => jobs.StartBatchAsync(batch.Request, caller, key, cancellationToken, JobFacade.Compat));
+                    () => jobs.StartBatchAsync(
+                        batch.Request, caller, key, batch.Warnings, cancellationToken, JobFacade.Compat));
             entry.Succeed(batch.Warnings);
 
             var invalidUrls = batch.Request.IgnoreInvalidUrls
