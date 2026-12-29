@@ -38,3 +38,7 @@ internal sealed class PageFlight(Deadline deadline)
 
     public void Abandon() => _abandoned.Cancel();
 }
+
+// What a caller asks of a flight; Obtain is cancelled once nobody waits
+internal sealed record PageFlightRequest(
+    PageQuery Query, bool IsStored, Deadline Deadline, Func<CancellationToken, Task<ObtainedPage>> Obtain);
