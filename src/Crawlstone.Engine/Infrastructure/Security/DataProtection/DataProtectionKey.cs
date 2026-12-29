@@ -20,10 +20,36 @@ public sealed class DataProtectionKey
     /// <summary>
     /// The stored form of a key.
     /// </summary>
-    public static DataProtectionKey Of(XElement element, string friendlyName) =>
-        new()
+    public static DataProtectionKey Of(XElement element, string friendlyName)
+    {
+        var stored = new XElement(element);
+        NameDecryptorAlone(stored);
+
+        return new DataProtectionKey
         {
             Id = friendlyName,
-            Xml = element.ToString(SaveOptions.DisableFormatting)
+            Xml = stored.ToString(SaveOptions.DisableFormatting)
         };
+    }
+
+    // With its assembly's version, an older Crawlstone couldn't load the class after a step back
+    private static void NameDecryptorAlone(XElement key)
+    {
+        var decryptor = typeof(EncryptionKeyXmlDecryptor);
+        var names = key
+            .Descendants()
+            .Attributes("decryptorType")
+            .Where(name => name.Value == decryptor.AssemblyQualifiedName);
+
+        foreach (var name in names)
+        {
+            name.Value = DecryptorName;
+        }
+    }
+
+    /// <summary>
+    /// How a stored key names <see cref="EncryptionKeyXmlDecryptor"/>.
+    /// </summary>
+    public static string DecryptorName { get; } =
+        $"{typeof(EncryptionKeyXmlDecryptor).FullName}, {typeof(EncryptionKeyXmlDecryptor).Assembly.GetName().Name}";
 }
