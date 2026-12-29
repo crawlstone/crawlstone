@@ -218,6 +218,21 @@ public class SitemapParserTests : UnitTestBase
         file.Pages.Sum(page => page.Url.AbsoluteUri.Length).Should().BeLessThan(26_000_000);
     }
 
+    [Fact]
+    public void Given_A_Text_Past_The_Limit_The_Address_It_Cuts_Off_Is_Left_Out()
+    {
+        // Arrange
+        const string whole = "https://a.example/1\n";
+        var lines = $"{whole}{new string(' ', 5_000_000 - whole.Length - 20)}\nhttps://a.example/{new string('x', 50)}\n";
+
+        // Act
+        var file = Parse(lines);
+
+        // Assert
+        file.IsWhole.Should().BeFalse();
+        file.Pages.Select(page => page.Url).Should().Equal(new Uri("https://a.example/1"));
+    }
+
     private static byte[] Pack(string content) => Pack(content, "", 0);
 
     // The part again and again, with a number of its own in place of a `#`
