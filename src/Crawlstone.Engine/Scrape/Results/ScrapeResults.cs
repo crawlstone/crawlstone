@@ -1,6 +1,8 @@
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Content.Metadata;
 using Crawlstone.Engine.Content.Requests;
 using Crawlstone.Engine.Content.Results;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Runs;
@@ -28,6 +30,7 @@ internal static class ScrapeResults
             FinalUrl = page.FinalUrl,
             StatusCode = page.StatusCode,
             ContentType = page.ContentType,
+            Etag = EtagOf(page),
             Markdown = formats.OfType<MarkdownFormat>().Any() ? content.Markdown : null,
             Html = content.Html,
             RawHtml = content.RawHtml,
@@ -44,6 +47,11 @@ internal static class ScrapeResults
             ]
         };
     }
+
+    private static string? EtagOf(FetchedPage page) =>
+        MetadataText.Clean(page.Headers
+            .FirstOrDefault(header => header.Key.Equals("ETag", StringComparison.OrdinalIgnoreCase))
+            .Value);
 
     public static ContentNeeds NeedsOf(IReadOnlyList<FormatRequest> formats) =>
         formats.Aggregate(ContentNeeds.Nothing, (needs, format) => needs | NeedOf(format));

@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Results;
@@ -20,8 +21,9 @@ internal static class CompatMetadata
 
         foreach (var (name, value) in TagsOf(result))
         {
-            // Also a name without a value is taken, or a page could claim an `error` of its own
-            if (!known.ContainsKey(name)) metadata[name] = value;
+            // Also a name without a value is taken, or a page could claim an `error` of its own. The Python SDK reads
+            // `num_pages` as `numPages`, and fails on one that is no number
+            if (!known.ContainsKey(name.Replace("_", "", StringComparison.Ordinal))) metadata[name] = value;
         }
 
         return metadata;
@@ -30,7 +32,6 @@ internal static class CompatMetadata
     private static Dictionary<string, object?> KnownOf(ScrapeResult result, string sourceUrl)
     {
         var (page, openGraph) = (result.Metadata, result.Metadata.OpenGraph);
-        var alternate = openGraph.GetValueOrDefault("og:locale:alternate");
 
         return new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
         {
@@ -45,22 +46,71 @@ internal static class CompatMetadata
             ["ogUrl"] = openGraph.GetValueOrDefault("og:url"),
             ["ogImage"] = openGraph.GetValueOrDefault("og:image"),
             ["ogSiteName"] = openGraph.GetValueOrDefault("og:site_name"),
-            ["ogLocaleAlternate"] = alternate is null ? null : new[] { alternate },
+            ["ogAudio"] = openGraph.GetValueOrDefault("og:audio"),
+            ["ogVideo"] = openGraph.GetValueOrDefault("og:video"),
+            ["ogDeterminer"] = openGraph.GetValueOrDefault("og:determiner"),
+            ["ogLocale"] = openGraph.GetValueOrDefault("og:locale"),
+            ["ogLocaleAlternate"] = ListOf(page.AlternateLocales),
+
+            ["favicon"] = page.Favicon,
+            ["publishedTime"] = page.PublishedAt,
+            ["modifiedTime"] = page.ModifiedAt,
+            ["articleTag"] = TagOf(page, "article:tag"),
+            ["articleSection"] = TagOf(page, "article:section"),
+            ["dcTermsCreated"] = TagOf(page, "dcterms.created"),
+            ["dcDateCreated"] = TagOf(page, "dc.date.created"),
+            ["dcDate"] = TagOf(page, "dc.date"),
+            ["dcTermsType"] = TagOf(page, "dcterms.type"),
+            ["dcType"] = TagOf(page, "dc.type"),
+            ["dcTermsAudience"] = TagOf(page, "dcterms.audience"),
+            ["dcTermsSubject"] = TagOf(page, "dcterms.subject"),
+            ["dcSubject"] = TagOf(page, "dc.subject"),
+            ["dcDescription"] = TagOf(page, "dc.description"),
+            ["dcTermsKeywords"] = TagOf(page, "dcterms.keywords"),
+
             ["canonicalUrl"] = page.CanonicalUrl,
+            ["alternates"] = ListOf(page.Alternates),
+            ["headings"] = ListOf(page.Headings),
+            ["jsonLd"] = ListOf(page.JsonLd),
             ["sourceURL"] = sourceUrl,
             ["url"] = result.FinalUrl.AbsoluteUri,
             ["statusCode"] = result.StatusCode,
             ["contentType"] = result.ContentType,
+            ["etag"] = result.Etag,
+            ["markdownSource"] = MarkdownSourceOf(result),
             ["error"] = ErrorOf(result.StatusCode),
-            ["numPages"] = page.PageCount,
+            ["numPages"] = page.PagesRead ?? page.PageCount,
+            ["totalPages"] = page.PageCount,
             ["scrapeId"] = result.Id,
             // The one of its two names the SDKs know
             ["proxyUsed"] = IsProxied(result.Fetch.Rung) ? "stealth" : "basic",
             ["cacheState"] = result.Fetch.Cache is CacheStatus.Hit ? "hit" : "miss",
             ["cachedAt"] = result.Fetch.CachedAt?.UtcDateTime,
-            ["creditsUsed"] = Credits
+            ["creditsUsed"] = Credits,
+
+            // Crawlstone has nothing to say here, but no page may say it either
+            ["timezone"] = null,
+            ["concurrencyLimited"] = null,
+            ["concurrencyQueueDurationMs"] = null
         };
     }
+
+    // The SDKs have one text for them all
+    private static string? TagOf(PageMetadata page, string name) =>
+        page.Meta.TryGetValue(name, out var values)
+            ? string.Join(", ", values)
+            : null;
+
+    private static object? ListOf<T>(IReadOnlyList<T> found) => found is [] ? null : found;
+
+    private static string? MarkdownSourceOf(ScrapeResult result) =>
+        (result.Markdown, result.ContentType?.Split(';')[0].Trim().ToLowerInvariant()) switch
+        {
+            (null, _) => null,
+            (_, "text/markdown") => "markdown-direct",
+            (_, "text/html" or "application/xhtml+xml") => "html-conversion",
+            _ => null
+        };
 
     private static IEnumerable<KeyValuePair<string, object>> TagsOf(ScrapeResult result)
     {

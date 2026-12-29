@@ -460,6 +460,7 @@ public class PdfParserTests : UnitTestBase
         // Assert
         parsed.Markdown.Should().Be("First page\n\nSecond page\n");
         parsed.Metadata.PageCount.Should().Be(3);
+        parsed.Metadata.PagesRead.Should().Be(2);
         parsed.Warnings.Should().Equal("Only the first 2 of 3 pages were read.");
     }
 

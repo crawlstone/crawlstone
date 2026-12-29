@@ -550,6 +550,35 @@
           "skipped"
         ]
       },
+      "AlternateLink": {
+        "required": [
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AttemptOutcome": {
         "enum": [
           "ok",
@@ -1428,6 +1457,26 @@
           }
         }
       },
+      "PageHeading": {
+        "required": [
+          "level",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "PageImage": {
         "required": [
           "url"
@@ -1555,7 +1604,34 @@
           "jsonLd": {
             "type": "array"
           },
+          "alternateLocales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateLink"
+            }
+          },
+          "headings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageHeading"
+            }
+          },
           "pageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pagesRead": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -1767,6 +1843,12 @@
             "format": "int32"
           },
           "contentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "etag": {
             "type": [
               "null",
               "string"

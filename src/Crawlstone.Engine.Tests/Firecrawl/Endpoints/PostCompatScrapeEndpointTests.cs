@@ -126,6 +126,32 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     }
 
     [Fact]
+    public async Task Given_A_Page_That_Says_More_Of_Itself_Each_Has_The_Name_The_Sdks_Read()
+    {
+        // Arrange
+        var page = SiteAnswers.Html(Compat.PageWithMetadata).With("ETag", "\"z1\"");
+        var site = Fixture.Site.NewHost().Answer("/", page);
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}" }""", 200);
+
+        // Assert
+        var metadata = MetadataOf(result);
+        metadata["ogLocale"]!.GetValue<string>().Should().Be("de_AT");
+        metadata["ogLocaleAlternate"].Deserialize<string[]>().Should().Equal("de_DE", "fr_FR");
+        metadata["publishedTime"]!.GetValue<string>().Should().Be("2026-01-02");
+        metadata["modifiedTime"]!.GetValue<string>().Should().Be("2026-01-03");
+        metadata["articleTag"]!.GetValue<string>().Should().Be("holz, alpen");
+        metadata["dcDate"]!.GetValue<string>().Should().Be("2026");
+        metadata["favicon"]!.GetValue<string>().Should().Be(site.Url("/zirbe.ico").AbsoluteUri);
+        metadata["alternates"]![0]!["href"]!.GetValue<string>().Should().Be(site.Url("/fr").AbsoluteUri);
+        metadata["headings"]![0]!.ToJsonString().Should().Be("""{"level":1,"text":"Preisliste"}""");
+        metadata["jsonLd"]![0]!["@type"]!.GetValue<string>().Should().Be("Product");
+        metadata["etag"]!.GetValue<string>().Should().Be("\"z1\"");
+        metadata["markdownSource"]!.GetValue<string>().Should().Be("html-conversion");
+    }
+
+    [Fact]
     public async Task Given_The_Page_In_The_Cache_The_Metadata_Say_Since_When()
     {
         // Arrange

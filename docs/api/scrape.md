@@ -131,7 +131,7 @@ Besides the formats you asked for, every answer has these:
 | Field | What it says |
 |---|---|
 | `finalUrl`, `statusCode` | Where the page was after redirects, and what the site answered |
-| `metadata` | Title, description, language, author, dates, Open Graph and JSON-LD |
+| `metadata` | Title, description, language, author, dates, headings, other versions, Open Graph and JSON-LD |
 | `fetch.rung` | How the page was fetched: `http`, `browser`, `proxyHttp` or `proxyBrowser` |
 | `fetch.cache` | `hit` for a stored page, `miss` for a fresh one, `bypass` when the cache wasn't asked |
 | `fetch.attempts` | Every try with its outcome |

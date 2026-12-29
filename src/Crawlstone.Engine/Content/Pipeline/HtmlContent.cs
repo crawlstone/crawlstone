@@ -32,7 +32,7 @@ public static class HtmlContent
             RawHtml: request.Needs.HasFlag(ContentNeeds.RawHtml) ? html : null,
             Links: [],
             Images: [],
-            Metadata: MetadataReader.Read(document, page.Headers),
+            Metadata: MetadataReader.Read(document, page.Headers, cancellationToken),
             DiscoveredLinks: LinkReader.Discovered(document, cancellationToken),
             Warnings: []);
         if ((request.Needs & OfCleanedPage) == 0 || document.Body is null) return content;

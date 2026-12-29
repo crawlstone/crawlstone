@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Metadata;
+using Crawlstone.Engine.Content.Results;
 
 namespace Crawlstone.Engine.Tests.Content.Metadata;
 
@@ -21,7 +22,7 @@ public class MetadataReaderTests : UnitTestBase
     public void Given_A_Page_Its_Head_Is_Read()
     {
         // Act
-        var metadata = MetadataReader.Read(HtmlDom.Parse(Page, Ct), new Dictionary<string, string>());
+        var metadata = MetadataReader.Read(HtmlDom.Parse(Page, Ct), new Dictionary<string, string>(), Ct);
 
         // Assert
         metadata.Title.Should().Be("Pumps for wells");
@@ -38,7 +39,7 @@ public class MetadataReaderTests : UnitTestBase
     public void Given_Json_Ld_Its_Objects_Fill_The_Author_And_The_Date()
     {
         // Act
-        var metadata = MetadataReader.Read(HtmlDom.Parse(Page, Ct), new Dictionary<string, string>());
+        var metadata = MetadataReader.Read(HtmlDom.Parse(Page, Ct), new Dictionary<string, string>(), Ct);
 
         // Assert
         metadata.JsonLd.Should().ContainSingle();
@@ -53,7 +54,7 @@ public class MetadataReaderTests : UnitTestBase
         const string script = """<script type="application/ld+json">{"name":"We\u0000ll"}</script>""";
 
         // Act
-        var metadata = MetadataReader.Read(HtmlDom.Parse(script, Ct), new Dictionary<string, string>());
+        var metadata = MetadataReader.Read(HtmlDom.Parse(script, Ct), new Dictionary<string, string>(), Ct);
         var written = metadata.JsonLd[0].GetRawText();
 
         // Assert
@@ -64,7 +65,8 @@ public class MetadataReaderTests : UnitTestBase
     public void Given_No_Title_The_First_Heading_Is_The_Title()
     {
         // Act
-        var metadata = MetadataReader.Read(HtmlDom.Parse("<h1>Wells</h1>", Ct), new Dictionary<string, string>());
+        var metadata = MetadataReader.Read(
+            HtmlDom.Parse("<h1>Wells</h1>", Ct), new Dictionary<string, string>(), Ct);
 
         // Assert
         metadata.Title.Should().Be("Wells");
@@ -77,9 +79,50 @@ public class MetadataReaderTests : UnitTestBase
         var document = HtmlDom.Parse($"<meta name={new string('n', 1_000)} content=a>", Ct);
 
         // Act
-        var metadata = MetadataReader.Read(document, new Dictionary<string, string>());
+        var metadata = MetadataReader.Read(document, new Dictionary<string, string>(), Ct);
 
         // Assert
         metadata.Meta.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Given_Headings_Each_Is_Read_With_Its_Level_And_Bounds()
+    {
+        // Arrange
+        var html = "<h1>Our <b>wells</b>\n and pumps</h1><nav><h3>Menu</h3></nav><h2> </h2>"
+            + $"<h2>{new string('a', 2_000)}</h2>"
+            + string.Concat(Enumerable.Repeat("<h6>x</h6>", 600));
+
+        // Act
+        var metadata = MetadataReader.Read(HtmlDom.Parse(html, Ct), new Dictionary<string, string>(), Ct);
+
+        // Assert
+        metadata.Headings.Should().HaveCount(500);
+        metadata.Headings[0].Should().Be(new PageHeading(1, "Our wells and pumps"));
+        metadata.Headings[1].Should().Be(new PageHeading(3, "Menu"));
+        metadata.Headings[2].Text.Should().HaveLength(1_000);
+    }
+
+    [Fact]
+    public void Given_Other_Versions_Of_The_Page_Each_Is_Named()
+    {
+        // Arrange
+        const string head =
+            """
+            <link rel="alternate" hreflang="en" href="https://example.test/en">
+            <link rel="alternate" type="application/rss+xml" title="News" href="https://example.test/feed">
+            <link rel="alternate stylesheet" href="https://example.test/dark.css">
+            <meta property="og:locale:alternate" content="de_AT"><meta property="og:locale:alternate" content="fr_FR">
+            """;
+
+        // Act
+        var metadata = MetadataReader.Read(HtmlDom.Parse(head, Ct), new Dictionary<string, string>(), Ct);
+
+        // Assert
+        metadata.AlternateLocales.Should().Equal("de_AT", "fr_FR");
+        metadata.Alternates.Should().Equal(
+            new AlternateLink("https://example.test/en", "en", null, null),
+            new AlternateLink("https://example.test/feed", null, "application/rss+xml", "News")
+        );
     }
 }

@@ -37,6 +37,11 @@ public sealed record ScrapeResult
     public string? ContentType { get; init; }
 
     /// <summary>
+    /// The <c>ETag</c> header the site sent, <c>null</c> when it sent none.
+    /// </summary>
+    public string? Etag { get; init; }
+
+    /// <summary>
     /// The kept content as markdown.
     /// </summary>
     public string? Markdown { get; init; }

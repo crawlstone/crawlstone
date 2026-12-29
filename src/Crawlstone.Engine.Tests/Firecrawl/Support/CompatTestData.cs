@@ -27,7 +27,17 @@ public class CompatTestData(Faker faker) : ITestData<CompatTestData>
           <meta property="og:image" content="/zirbe.png">
           <meta property="og:site_name" content="Tischlerei">
           <meta name="twitter:card" content="summary">
-        </head><body><main><p>Preise auf Anfrage</p></main></body></html>
+          <meta property="og:locale" content="de_AT">
+          <meta property="og:locale:alternate" content="de_DE">
+          <meta property="og:locale:alternate" content="fr_FR">
+          <meta property="article:published_time" content="2026-01-02">
+          <meta property="article:modified_time" content="2026-01-03">
+          <meta property="article:tag" content="holz"><meta property="article:tag" content="alpen">
+          <meta name="DC.date" content="2026">
+          <link rel="icon" href="/zirbe.ico">
+          <link rel="alternate" hreflang="fr" href="/fr">
+          <script type="application/ld+json">{ "@type": "Product" }</script>
+        </head><body><main><h1>Preisliste</h1><p>Preise auf Anfrage</p></main></body></html>
         """;
 
     public ScrapeResult Result { get; } =

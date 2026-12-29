@@ -24,7 +24,7 @@ public static class PdfParser
         var html = HtmlOf(PagesOf(document, count, warnings));
         if (html.Length == 0) warnings.Add("The PDF holds no text.");
 
-        return new ParsedDocument(html, MetadataOf(document), warnings);
+        return new ParsedDocument(html, MetadataOf(document, count), warnings);
     }
 
     private static PdfDocument Open(byte[] body)
@@ -90,7 +90,7 @@ public static class PdfParser
         return html.ToString();
     }
 
-    private static PageMetadata MetadataOf(PdfDocument document)
+    private static PageMetadata MetadataOf(PdfDocument document, int pagesRead)
     {
         var information = document.Information;
 
@@ -103,7 +103,8 @@ public static class PdfParser
             Language = LanguageOf(document),
             CreatedAt = Iso(information.GetCreatedDateTimeOffset()),
             ModifiedAt = Iso(information.GetModifiedDateTimeOffset()),
-            PageCount = document.NumberOfPages
+            PageCount = document.NumberOfPages,
+            PagesRead = pagesRead
         };
     }
 
