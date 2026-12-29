@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
@@ -17,6 +18,11 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
 
     private readonly List<WordText> _texts = [];
 
+    // The text that goes on, whose look is the last one's; joined once, since a paragraph may have 100,000 pieces
+    private readonly StringBuilder _open = new();
+
+    private WordText? _look;
+
     // Of the fields that are open, each within the one before it
     private readonly Stack<Field> _fields = [];
 
@@ -30,6 +36,8 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
     public WordInline Read(OpenXmlElement parent)
     {
         ReadChildren(parent, null);
+        EndText();
+
         return this;
     }
 
@@ -113,10 +121,18 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
 
     private void Add(WordText text)
     {
-        if (_texts.Count > 0 && _texts[^1].LooksLike(text))
-            _texts[^1] = text with { Text = _texts[^1].Text + text.Text };
-        else
-            _texts.Add(text);
+        if (_look?.LooksLike(text) != true) EndText();
+
+        _look = text;
+        _open.Append(text.Text);
+    }
+
+    private void EndText()
+    {
+        if (_look is { } look) _texts.Add(look with { Text = _open.ToString() });
+
+        _look = null;
+        _open.Clear();
     }
 
     // A place within the document has no address of its own, and one that was no address has lost it

@@ -308,6 +308,24 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Hello pump world\n");
     }
 
+    [Fact]
+    public void Given_A_Paragraph_Of_200000_Pieces_It_Is_Read()
+    {
+        // Arrange
+        var pieces = string.Concat(Enumerable.Repeat("<w:r><w:t>ten signs.</w:t></w:r>", 200_000));
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word($"<w:p>{pieces}</w:p>")
+        };
+        var body = package.Build();
+
+        // Act
+        var document = ThreadWork.Within(Timeouts.Tracked, () => Parse(body));
+
+        // Assert
+        document.Html.Should().HaveLength("<p></p>\n".Length + 2_000_000);
+    }
+
     private static void AddPictureAndPage(MainDocumentPart main)
     {
         using var picture = new MemoryStream([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
