@@ -404,6 +404,8 @@ public sealed class JobDetail(
         var texts = new List<PageText>();
         Add("Markdown", "markdown", result.Markdown);
         Add("Summary", "text", result.Summary);
+        Add("Answer", "text", result.Answer);
+        Add("Highlights", "text", result.Highlights);
         Add("JSON", "json", result.Json?.GetRawText());
         Add("HTML", "html", result.Html);
         Add("Raw HTML", "html", result.RawHtml);

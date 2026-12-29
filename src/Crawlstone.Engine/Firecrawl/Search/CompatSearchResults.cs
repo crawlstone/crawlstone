@@ -92,6 +92,8 @@ internal sealed class CompatSearchResults(CompatDocuments documents)
             Html = document.Html,
             RawHtml = document.RawHtml,
             Summary = document.Summary,
+            Answer = document.Answer,
+            Highlights = document.Highlights,
             Links = document.Links,
             LinksWithText = document.LinksWithText,
             Images = document.Images,

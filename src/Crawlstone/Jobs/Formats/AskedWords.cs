@@ -166,6 +166,7 @@ internal static class AskedWords
             "phoneNumbers" => "phone numbers",
             "json" => "JSON",
             "summary" => "a summary",
+            "question" => "an answer",
             _ => format
         };
 

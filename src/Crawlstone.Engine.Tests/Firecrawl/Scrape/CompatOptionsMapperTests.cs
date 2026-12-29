@@ -185,14 +185,30 @@ public class CompatOptionsMapperTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{ "type": "query", "prompt": "Price?" }""", false)]
+    [InlineData("""{ "type": "query", "prompt": "Price?", "mode": "freeform" }""", false)]
+    [InlineData("""{ "type": "query", "prompt": "Price?", "mode": "directQuote" }""", true)]
+    [InlineData("""{ "type": "question", "question": "Price?" }""", false)]
+    [InlineData("""{ "type": "highlights", "query": "Price?" }""", true)]
+    public async Task Given_The_Old_Query_It_Is_A_Question_Or_Highlights(string format, bool isQuote)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "formats": [{{format}}] }""", Ct);
+
+        // Assert
+        options.Formats.Should().Equal(
+            isQuote
+                ? new HighlightsFormat { Query = "Price?" }
+                : new QuestionFormat { Question = "Price?" });
+    }
+
+    [Theory]
     [InlineData("changeTracking")]
     [InlineData("branding")]
     [InlineData("audio")]
     [InlineData("video")]
     [InlineData("product")]
     [InlineData("menu")]
-    [InlineData("question")]
-    [InlineData("highlights")]
     [InlineData("network")]
     [InlineData("parse")]
     [InlineData("pdf")]
@@ -219,6 +235,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "formats": [null] }""", "formats[0]")]
     [InlineData("""{ "formats": [{ "fullPage": true }] }""", "formats[0]")]
     [InlineData("""{ "formats": [{ "type": "screenshot", "format": "webp" }] }""", "formats[0].format")]
+    [InlineData("""{ "formats": [{ "type": "query", "prompt": "a", "mode": "quoted" }] }""", "formats[0]")]
     [InlineData("""{ "location": { "country": 1 } }""", "location.country")]
     [InlineData("""{ "includeTags": "article" }""", "includeTags")]
     [InlineData("""{ "headers": ["a"] }""", "headers")]

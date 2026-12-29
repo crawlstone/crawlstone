@@ -231,6 +231,8 @@ internal sealed partial class Scraper(
         {
             Json = written.Json,
             Summary = written.Summary,
+            Answer = written.Answer,
+            Highlights = written.Highlights,
             Warnings = [.. result.Warnings, .. written.Warnings]
         };
         run.Entry.Succeed(whole.Warnings);

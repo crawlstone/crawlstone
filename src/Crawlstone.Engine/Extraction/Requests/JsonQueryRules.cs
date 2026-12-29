@@ -9,6 +9,14 @@ internal static class JsonQueryRules
     private const int MaxPromptLength = 10_000;
 
     // What is wrong as a sentence for the caller, or null
+    public static string? ProblemOf(string format, string field, string? words) =>
+        words switch
+        {
+            _ when string.IsNullOrWhiteSpace(words) => $"`{format}` needs a `{field}`.",
+            { Length: > MaxPromptLength } => $"The `{field}` of `{format}` can have up to {MaxPromptLength} characters.",
+            _ => null
+        };
+
     public static string? ProblemOf(JsonQuery query)
     {
         if (query.Schema is null && string.IsNullOrWhiteSpace(query.Prompt))

@@ -15,4 +15,12 @@ internal sealed class StubExtractor : IPageExtractor
 
     public Task<PageSummary> SummarizeAsync(PageText page, TimeSpan within, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
+
+    public Task<PageAnswer> AnswerAsync(
+        PageText page, string question, TimeSpan within, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<PageAnswer> HighlightAsync(
+        PageText page, HighlightQuery query, TimeSpan within, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }

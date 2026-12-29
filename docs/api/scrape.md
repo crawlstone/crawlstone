@@ -33,6 +33,8 @@ back under its own name.
 | `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, `format` (`png` or `jpeg`), `quality`, `viewport` |
 | `summary` | a short summary | needs a [language model](../dashboard/settings.md#language-model) |
 | `json` | data in the shape you ask for | `schema`, `prompt` or both; needs a language model |
+| `question` | in `answer`, the answer to a question about the page | `question`; needs a language model |
+| `highlights` | the passages that fit a query, empty when none does | `query`, `maxCharacters` (100 to 20000); needs a language model |
 
 To get data in a shape of your own, send a JSON Schema:
 

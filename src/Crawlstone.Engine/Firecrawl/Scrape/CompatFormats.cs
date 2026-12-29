@@ -18,6 +18,7 @@ internal static class CompatFormats
     private static FormatRequest Of(NamedOption sent)
     {
         if (sent.Name is FullPageScreenshot) return FullPage();
+        if (sent.Name is CompatQueryFormat.Name) return QueryOf(sent);
         if (!FormatRequestConverter.Names.Contains(sent.Name)) throw Unsupported(sent);
 
         return CompatJson.Read<FormatRequest>(sent.Json, sent.Path) switch
@@ -27,6 +28,17 @@ internal static class CompatFormats
             ImagesFormat => ImagesOf(sent),
             var format => format
         };
+    }
+
+    // The bare name is refused for its missing prompt, as one of `question`
+    private static FormatRequest QueryOf(NamedOption sent)
+    {
+        var query = sent.Json.ValueKind is JsonValueKind.Object
+            ? CompatJson.Read<CompatQueryFormat>(sent.Json, sent.Path)
+            : new CompatQueryFormat();
+
+        return query.Format
+            ?? throw CompatRefusals.Of(sent.Path, $"The `mode` of `{sent.Path}` is `freeform` or `directQuote`.");
     }
 
     // The bare name has no options

@@ -51,6 +51,16 @@ public abstract record CompatPageHit
     public string? Summary { get; init; }
 
     /// <summary>
+    /// The answer of a language model to the question about the page.
+    /// </summary>
+    public string? Answer { get; init; }
+
+    /// <summary>
+    /// The passages of the page a language model found for the query, empty when none fits.
+    /// </summary>
+    public string? Highlights { get; init; }
+
+    /// <summary>
     /// The addresses of the links in the kept content.
     /// </summary>
     public IReadOnlyList<string>? Links { get; init; }

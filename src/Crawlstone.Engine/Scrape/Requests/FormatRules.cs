@@ -7,7 +7,7 @@ namespace Crawlstone.Engine.Scrape.Requests;
 
 internal static class FormatRules
 {
-    private const int MaxFormats = 10;
+    private const int MaxFormats = 20;
 
     public static IRuleBuilderOptionsConditions<T, IReadOnlyList<FormatRequest>> Formats<T>(
         this IRuleBuilder<T, IReadOnlyList<FormatRequest>> rule) =>
@@ -31,8 +31,15 @@ internal static class FormatRules
             ScreenshotFormat screenshot => ProblemOf(screenshot),
             AttributesFormat attributes => SelectorRules.ProblemOf(attributes.Selectors),
             JsonFormat json => JsonQueryRules.ProblemOf(new JsonQuery(json.Schema, json.Prompt)),
+            QuestionFormat question => JsonQueryRules.ProblemOf("question", "question", question.Question),
+            HighlightsFormat highlights => ProblemOf(highlights),
             _ => null
         };
+
+    private static string? ProblemOf(HighlightsFormat highlights) =>
+        highlights.MaxCharacters is < 100 or > 20_000
+            ? "The `maxCharacters` of `highlights` must be between 100 and 20000."
+            : JsonQueryRules.ProblemOf("highlights", "query", highlights.Query);
 
     private static string? ProblemOf(ScreenshotFormat screenshot) =>
         screenshot switch

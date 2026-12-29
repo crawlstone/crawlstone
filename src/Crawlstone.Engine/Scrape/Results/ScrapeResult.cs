@@ -94,6 +94,18 @@ public sealed record ScrapeResult
     public string? Summary { get; init; }
 
     /// <summary>
+    /// The answer of a language model to the question about the page.
+    /// Also <c>null</c> when it could not, which a warning tells.
+    /// </summary>
+    public string? Answer { get; init; }
+
+    /// <summary>
+    /// The passages of the page a language model found for the query, empty when none fits.
+    /// Also <c>null</c> when it could not, which a warning tells.
+    /// </summary>
+    public string? Highlights { get; init; }
+
+    /// <summary>
     /// What the actions produced, <c>null</c> when the request had none.
     /// </summary>
     public ActionOutputs? Actions { get; init; }

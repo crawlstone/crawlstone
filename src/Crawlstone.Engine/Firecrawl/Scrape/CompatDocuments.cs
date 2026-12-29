@@ -15,6 +15,8 @@ internal sealed class CompatDocuments(string origin)
             Html = result.Html,
             RawHtml = result.RawHtml,
             Summary = result.Summary,
+            Answer = result.Answer,
+            Highlights = result.Highlights,
             Links = result.Links?.Select(link => link.Url).Distinct().ToList(),
             LinksWithText = LinksWithTextOf(result.Links),
             Images = result.Images?.Select(image => image.Url).Distinct().ToList(),

@@ -43,6 +43,10 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"formats\": [null] }", "formats")]
     [InlineData("{ \"formats\": [\"html\", { \"type\": \"html\" }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\" }] }", "formats")]
+    [InlineData("{ \"formats\": [\"question\"] }", "formats")]
+    [InlineData("{ \"formats\": [{ \"type\": \"highlights\", \"query\": \" \" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"highlights\", \"query\": \"a\", \"maxCharacters\": 99 }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"schema\": [] }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"screenshot\", \"quality\": 80 }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"jpeg\", \"quality\": 101 }] }", "formats")]
@@ -143,7 +147,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
         error.Message.Should().Be("The URL is not a web address.");
         error.Details!.Select(field => $"{field.Key}: {string.Join('|', field.Value)}").Should().Equal(
             "url: The URL is not a web address.",
-            "formats: A request needs between 1 and 10 formats.",
+            "formats: A request needs between 1 and 20 formats.",
             "content.include: A selector can't be null.",
             "content.exclude: 'p[' is not a CSS selector Crawlstone supports.",
             "browser.mode: Waits, actions and screenshots need the browser, which `never` turns off.",

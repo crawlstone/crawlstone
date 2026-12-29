@@ -160,8 +160,8 @@ Crawlstone asks the providers in order. SearXNG needs no key. Brave and Serper a
 
 ## Language model
 
-The formats `json` and `summary` need a model. [In the dashboard](dashboard/settings.md#language-model) you can also
-test it.
+The formats `json`, `summary`, `question` and `highlights` need a model. [In the
+dashboard](dashboard/settings.md#language-model) you can also test it.
 
 | Variable | Default | What it does |
 |---|---|---|

@@ -321,6 +321,45 @@ public class PageExtractorTests : UnitTestBase
         _bench.Model.Calls[0].Options.ResponseFormat.Should().Be(ChatResponseFormat.Text);
     }
 
+    [Fact]
+    public async Task A_Question_Is_Answered_In_The_Models_Words()
+    {
+        // Arrange
+        _bench.Model.Says(Extraction.Summary);
+
+        // Act
+        var answer = await _bench.Extractor.AnswerAsync(_bench.Page(), Extraction.Prompt, Timeouts.Fetch, Ct);
+
+        // Assert
+        answer.Text.Should().Be(Extraction.Summary);
+        answer.Usage.Should().Be(new ModelUsage(100, 10));
+        _bench.Model.Calls[0].Instructions.Should().Contain(Extraction.Prompt);
+        _bench.Model.Calls[0].Page.Should().NotContain(Extraction.Prompt);
+    }
+
+    [Theory]
+    [InlineData("NONE", null, "")]
+    [InlineData("One. Two.", null, "One. Two.")]
+    [InlineData("First passage.\n\nSecond passage.", 20, "First passage.")]
+    [InlineData("First line\nsecond line", 15, "First line")]
+    [InlineData("It costs ten. It is made of wood.", 20, "It costs ten.")]
+    [InlineData("alpha beta gamma delta", 14, "alpha beta")]
+    [InlineData("abcdefghijkl", 5, "abcde")]
+    [InlineData("abcd\U0001F600", 5, "abcd")]
+    public async Task Highlights_Are_Shortened_Where_A_Reader_Would_Stop(string said, int? most, string expected)
+    {
+        // Arrange
+        _bench.Model.Says(said);
+        var query = new HighlightQuery(Extraction.Prompt, most);
+
+        // Act
+        var highlights = await _bench.Extractor.HighlightAsync(_bench.Page(), query, Timeouts.Fetch, Ct);
+
+        // Assert
+        highlights.Text.Should().Be(expected);
+        _bench.Model.Calls[0].Instructions.Should().Contain(Extraction.Prompt);
+    }
+
     [Theory]
     [InlineData(401, "refused the key")]
     [InlineData(403, "refused the key")]

@@ -17,7 +17,9 @@ public sealed class FormatRequestConverter() : TaggedConverter<FormatRequest>(Ty
             ["attributes"] = typeof(AttributesFormat),
             ["screenshot"] = typeof(ScreenshotFormat),
             ["json"] = typeof(JsonFormat),
-            ["summary"] = typeof(SummaryFormat)
+            ["summary"] = typeof(SummaryFormat),
+            ["question"] = typeof(QuestionFormat),
+            ["highlights"] = typeof(HighlightsFormat)
         };
 
     internal static IEnumerable<string> Names => Types.Keys;

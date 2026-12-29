@@ -13,6 +13,10 @@ internal sealed record ModelOutputs
 
     public string? Summary { get; init; }
 
+    public string? Answer { get; init; }
+
+    public string? Highlights { get; init; }
+
     public ModelUsage Usage { get; init; } = ModelUsage.None;
 
     public IReadOnlyList<string> Warnings { get; init; } = [];
@@ -24,6 +28,8 @@ internal sealed record ModelOutputs
         {
             Json = Json ?? other.Json,
             Summary = Summary ?? other.Summary,
+            Answer = Answer ?? other.Answer,
+            Highlights = Highlights ?? other.Highlights,
             Usage = Usage.Plus(other.Usage),
             Warnings = [.. Warnings.Union(other.Warnings)],
             Failure = Failure ?? other.Failure

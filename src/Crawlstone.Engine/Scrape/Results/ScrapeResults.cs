@@ -80,7 +80,8 @@ internal static class ScrapeResults
         format switch
         {
             // A model reads the page as markdown
-            MarkdownFormat or JsonFormat or SummaryFormat => ContentNeeds.Markdown,
+            MarkdownFormat => ContentNeeds.Markdown,
+            _ when ModelFormats.IsOfModel(format) => ContentNeeds.Markdown,
             HtmlFormat => ContentNeeds.Html,
             RawHtmlFormat => ContentNeeds.RawHtml,
             LinksFormat => ContentNeeds.Links,

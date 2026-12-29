@@ -97,6 +97,25 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
     }
 
     [Fact]
+    public async Task Given_A_Question_And_Highlights_Each_Has_Its_Own_Field()
+    {
+        // Arrange
+        Model.Says(Extraction.Summary);
+        var question = new QuestionFormat { Question = Extraction.Prompt };
+
+        // Act
+        var answered = await ScrapeAsync(NewSite(), question);
+        Model.Says(Extraction.Markdown);
+        var highlighted = await ScrapeAsync(NewSite(), new HighlightsFormat { Query = Extraction.Prompt });
+
+        // Assert
+        answered.Answer.Should().Be(Extraction.Summary);
+        answered.Markdown.Should().BeNull();
+        highlighted.Highlights.Should().Be(Extraction.Markdown);
+        highlighted.Answer.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Given_A_Summary_Beside_Markdown_Both_Are_There()
     {
         // Arrange

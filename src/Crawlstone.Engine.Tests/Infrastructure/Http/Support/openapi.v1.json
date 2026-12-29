@@ -1652,7 +1652,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1690,7 +1690,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1831,6 +1831,18 @@
             ]
           },
           "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "highlights": {
             "type": [
               "null",
               "string"
