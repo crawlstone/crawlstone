@@ -216,8 +216,7 @@ public class PageExtractorTests : UnitTestBase
     {
         // Arrange
         _bench.Model
-            .Fails(ProviderFailure.Of(400))
-            .Fails(ProviderFailure.Of(400))
+            .Refuses(times: 6)
             .Says(PriceAnswer);
 
         // Act
@@ -226,7 +225,94 @@ public class PageExtractorTests : UnitTestBase
         // Assert
         await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
         await act();
-        _bench.Model.Calls[2].HasSchema.Should().BeTrue();
+        _bench.Model.Calls[6].HasSchema.Should().BeTrue();
+        _bench.Model.Calls[6].Options.Temperature.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_A_Provider_That_Refuses_Every_Format_It_Is_Asked_For_Text_From_Then_On()
+    {
+        // Arrange
+        _bench.Model
+            .Refuses(times: 2)
+            .Says(PriceAnswer)
+            .Says(PriceAnswer);
+
+        // Act
+        await _bench.AskAsync(PriceQuery, Ct);
+        await _bench.AskAsync(PriceQuery, Ct);
+
+        // Assert
+        _bench.Model.Calls.Should().HaveCount(4);
+        _bench.Model.Calls[3].Options.ResponseFormat.Should().BeNull();
+        _bench.Model.Calls[3].Instructions.Should().Contain(PriceSchema);
+    }
+
+    [Fact]
+    public async Task Given_A_Model_That_Refuses_The_Temperature_It_Is_Left_Out_From_Then_On()
+    {
+        // Arrange
+        _bench.Model
+            .Refuses(times: 1)
+            .Says(Extraction.Summary)
+            .Says(Extraction.Summary);
+
+        // Act
+        await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+        await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        _bench.Model.Calls.Select(call => call.Options.Temperature).Should().Equal(0, null, null);
+    }
+
+    [Fact]
+    public async Task Given_A_Model_That_Refuses_The_Temperature_The_Correction_Has_None_Either()
+    {
+        // Arrange
+        _bench.Settings.StructuredOutput = StructuredOutput.Schema;
+        _bench.Model
+            .Refuses(times: 1)
+            .Says("{}")
+            .Says(PriceAnswer);
+
+        // Act
+        await _bench.AskAsync(PriceQuery, Ct);
+
+        // Assert
+        _bench.Model.Calls.Select(call => call.Options.Temperature).Should().Equal(0, null, null);
+    }
+
+    [Fact]
+    public async Task Given_A_Changed_Temperature_The_Refusal_Of_The_Old_One_Does_Not_Count()
+    {
+        // Arrange
+        _bench.Model
+            .Refuses(times: 1)
+            .Says(Extraction.Summary)
+            .Says(Extraction.Summary);
+
+        // Act
+        await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+        _bench.Settings.Temperature = 1;
+        await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        _bench.Model.Calls[2].Options.Temperature.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Given_A_Model_That_Took_The_Temperature_A_Refusal_Is_Told_At_Once()
+    {
+        // Arrange
+        _bench.Model.Says(Extraction.Summary).Refuses(times: 1);
+        await _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+
+        // Assert
+        await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
+        _bench.Model.Calls.Should().HaveCount(2);
     }
 
     [Theory]
@@ -318,14 +404,13 @@ public class PageExtractorTests : UnitTestBase
         // Assert
         summary.Text.Should().Be(Extraction.Summary);
         summary.Usage.Should().Be(new ModelUsage(100, 10));
-        _bench.Model.Calls[0].Options.ResponseFormat.Should().Be(ChatResponseFormat.Text);
+        _bench.Model.Calls[0].Options.ResponseFormat.Should().BeNull();
     }
 
     [Theory]
     [InlineData(401, "refused the key")]
     [InlineData(403, "refused the key")]
     [InlineData(404, "no such address or model")]
-    [InlineData(400, "refused the request")]
     public async Task Given_A_Refusal_It_Is_Told_Once_And_Without_The_Providers_Words(int status, string told)
     {
         // Arrange
@@ -341,6 +426,24 @@ public class PageExtractorTests : UnitTestBase
         exception.ToString().Should().Contain(told);
         exception.ToString().Should().NotContain("fake-key");
         _bench.Model.Calls.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Given_A_Request_Refused_Without_A_Temperature_Too_It_Is_Told_Without_The_Providers_Words()
+    {
+        // Arrange
+        _bench.Model.Refuses(times: 2);
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(_bench.Page(), Timeouts.Fetch, Ct);
+        var exception = await Record.ExceptionAsync(act);
+
+        // Assert
+        exception.Should().BeAssignableTo<CrawlstoneException>();
+        exception!.InnerException.Should().BeNull();
+        exception.ToString().Should().Contain("refused the request");
+        exception.ToString().Should().NotContain("fake-key");
+        _bench.Model.Calls.Should().HaveCount(2);
     }
 
     [Theory]

@@ -46,7 +46,7 @@ public sealed class LlmOptions
     public int ConcurrentPages { get; set; } = 16;
 
     /// <summary>
-    /// Sampling temperature, 0 for the steadiest answers; some models take only 1.
+    /// Sampling temperature, 0 for the steadiest answers; left out for a model that refuses it.
     /// </summary>
     public double Temperature { get; set; }
 

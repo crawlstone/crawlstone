@@ -165,15 +165,15 @@ test it.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `LLM_BASE_URL` | | An OpenAI-compatible API, such as `https://api.openai.com/v1`. |
+| `LLM_BASE_URL` | | An OpenAI-compatible API, such as `https://api.openai.com/v1` or `https://api.anthropic.com/v1`. |
 | `LLM_API_KEY` | | Its key, if it needs one. |
 | `LLM_MODEL` | | The model's name as the provider writes it. |
 | `LLM_MAX_INPUT_TOKENS` | `60000` | How much of a page the model reads, 1,000 to 2,000,000. |
 | `LLM_MAX_OUTPUT_TOKENS` | `8000` | How long its answer can be, 100 to 200,000. |
 | `LLM_TIMEOUT_SECONDS` | `90` | How long it has for one page, 5 to 300. |
 | `LLM_CONCURRENT_PAGES` | `16` | Pages it reads at once, 1 to 256. Jobs get half of them. |
-| `LLM_TEMPERATURE` | `0` | 0 to 2. |
-| `LLM_STRUCTURED_OUTPUT` | `Auto` | How the provider gets your JSON Schema: `Schema` sends it as a schema, `Json` writes it into the prompt, `Auto` chooses. |
+| `LLM_TEMPERATURE` | `0` | 0 to 2. A model that refuses it is asked without one. |
+| `LLM_STRUCTURED_OUTPUT` | `Auto` | How the provider gets your JSON Schema: `Schema` sends it as a schema, `Json` writes it into the prompt, `Auto` chooses. Claude refuses `Schema`. |
 
 ## Jobs and webhooks
 

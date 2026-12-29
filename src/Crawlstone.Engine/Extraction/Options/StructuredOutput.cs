@@ -6,7 +6,7 @@ namespace Crawlstone.Engine.Extraction.Options;
 public enum StructuredOutput
 {
     /// <summary>
-    /// The provider gets the schema, and is only asked for JSON once it has refused one.
+    /// The provider gets the schema, and is asked for JSON, then for text, only once it has refused one.
     /// </summary>
     Auto,
 
@@ -16,7 +16,7 @@ public enum StructuredOutput
     Schema,
 
     /// <summary>
-    /// The provider is asked for any JSON, with the schema in the prompt.
+    /// The provider is asked for any JSON, or for text once it has refused that, with the schema in the prompt.
     /// </summary>
     Json
 }

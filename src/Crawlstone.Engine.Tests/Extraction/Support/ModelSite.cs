@@ -71,6 +71,26 @@ internal sealed class ModelSite : IAsyncDisposable
             usage = new { prompt_tokens = 12, completion_tokens = 3, total_tokens = 15 }
         });
 
+    // Refuses what Claude's compatible API does: a temperature below 1 and every format but a strict schema
+    public static RequestDelegate StrictAnswer(string text) =>
+        async context =>
+        {
+            var request = await JsonSerializer.DeserializeAsync<JsonElement>(
+                context.Request.Body, cancellationToken: context.RequestAborted);
+            var isCold = request.TryGetProperty("temperature", out var temperature) && temperature.GetDouble() < 1;
+            var hasLooseFormat = request.TryGetProperty("response_format", out var format) && !IsStrictSchema(format);
+            var answer = isCold || hasLooseFormat
+                ? Json(new { error = new { message = "invalid" } }, StatusCodes.Status400BadRequest)
+                : Answer(text);
+
+            await answer(context);
+        };
+
+    private static bool IsStrictSchema(JsonElement format) =>
+        format.TryGetProperty("json_schema", out var schema)
+        && schema.TryGetProperty("strict", out var strict)
+        && strict.ValueKind is JsonValueKind.True;
+
     public static RequestDelegate Json(object answer, int status = 200) =>
         SiteAnswers.Text(JsonSerializer.Serialize(answer), "application/json", status);
 
