@@ -131,6 +131,7 @@ public class CompatJobStartTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
     [Theory]
     [InlineData(Crawls, """{ }""", "url")]
     [InlineData(Crawls, """{ "url": " " }""", "url")]
+    [InlineData(Crawls, """{ "url": "https://\u0378.test" }""", "url")]
     [InlineData(Crawls, """{ "url": "https://a.test", "limit": 0 }""", "limit")]
     [InlineData(Crawls, """{ "url": "https://a.test", "limit": "many" }""", "limit")]
     [InlineData(Crawls, """{ "url": "https://a.test", "maxDiscoveryDepth": -1 }""", "maxDiscoveryDepth")]

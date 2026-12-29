@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
 using FluentValidation;
@@ -40,7 +41,7 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(request => request.Url)
-            .Must(url => url.IsAbsoluteUri)
+            .Must(url => url is { IsAbsoluteUri: true, HasReadableHost: true })
             .WithMessage("The URL is not a web address.")
             .Must(url => url.AbsoluteUri.Length <= MaxUrlLength)
             .WithMessage($"The URL can have up to {MaxUrlLength} characters.")

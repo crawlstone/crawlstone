@@ -69,6 +69,7 @@ internal sealed class HitCollector(SearchRequest request, SearchSource source)
     {
         var isAddress = Uri.TryCreate(text, UriKind.Absolute, out var url)
             && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps)
+            && url.HasReadableHost
             && url.UserInfo.Length == 0
             && url.AbsoluteUri.Length <= MaxUrlLength;
 

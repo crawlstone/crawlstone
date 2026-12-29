@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Urls;
 using Crawlstone.Engine.Scrape.Results;
 
 namespace Crawlstone.Engine.Scrape.Runs;
@@ -22,7 +23,7 @@ internal static class ScrapeTelemetry
     public static System.Diagnostics.Activity? Start(Uri url)
     {
         var span = Source.StartActivity("scrape");
-        if (url.IsAbsoluteUri) span?.SetTag("server.address", url.IdnHost);
+        if (url is { IsAbsoluteUri: true, HasReadableHost: true }) span?.SetTag("server.address", url.IdnHost);
 
         return span;
     }

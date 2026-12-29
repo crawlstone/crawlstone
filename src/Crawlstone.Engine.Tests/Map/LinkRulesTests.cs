@@ -16,6 +16,7 @@ public class LinkRulesTests : UnitTestBase
     [InlineData("https://a.example/a/b/a/b/a/b/a/b", true)]
     [InlineData("https://a.example/a/b/a/b/a/b/a/b/a", false)]
     [InlineData("https://a.example//////", false)]
+    [InlineData("https://\u0378.example/", false)]
     public void Tells_A_Page_From_Files_And_Loops(string url, bool expected)
     {
         // Act

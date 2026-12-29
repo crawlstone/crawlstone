@@ -77,6 +77,16 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Redirect_To_A_Host_That_No_Name_Can_Be_The_Fetch_Fails()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Redirect("https://\u0378.example/"));
+
+        // Act & Assert
+        await Fetching(PageAt(host.Url("/"))).Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+    }
+
+    [Fact]
     public async Task Given_A_Loop_It_Is_Given_Up_At_Its_First_Turn()
     {
         // Arrange

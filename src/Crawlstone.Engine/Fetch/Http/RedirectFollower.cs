@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch.Verdicts;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Urls;
 
 namespace Crawlstone.Engine.Fetch.Http;
 
@@ -69,7 +70,7 @@ internal sealed class RedirectFollower(EgressNetwork network, HttpExchange excha
 
     private static bool TryResolve(Uri current, string? location, out Uri target)
     {
-        var isResolved = Uri.TryCreate(current, location, out var resolved);
+        var isResolved = Uri.TryCreate(current, location, out var resolved) && resolved.HasReadableHost;
         target = isResolved ? WithoutUserInfo(resolved!) : current;
 
         return isResolved;
