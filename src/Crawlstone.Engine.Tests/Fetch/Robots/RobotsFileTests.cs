@@ -94,6 +94,8 @@ public class RobotsFileTests : UnitTestBase
     [InlineData("User-agent: *\nCrawl-delay: 86400", 30)]
     [InlineData("User-agent: *\nCrawl-delay: -1", 0)]
     [InlineData("User-agent: *\nCrawl-delay: soon", 0)]
+    [InlineData("User-agent: *\nCrawl-delay: NaN", 0)]
+    [InlineData("User-agent: *\nCrawl-delay: -Infinity", 0)]
     [InlineData("User-agent: *\nCrawl-delay: 9\n\nUser-agent: CrawlstoneBot\nCrawl-delay: 1", 1)]
     public void Given_A_Crawl_Delay_It_Is_Read_Up_To_Half_A_Minute(string content, double seconds)
     {
