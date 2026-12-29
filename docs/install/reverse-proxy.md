@@ -4,8 +4,8 @@ description: Put Crawlstone behind Caddy, nginx or Traefik with https, WebSocket
 
 # Reverse proxy
 
-You can only sign in to Crawlstone over https, which a reverse proxy in front of it provides. Any proxy will do, as long
-as it does four things:
+Crawlstone listens on port **8080** with plain http, and you can only sign in over https. So it needs a reverse proxy in
+front. Dokploy and Coolify bring one and set it up themselves. Any other will do, as long as it does four things:
 
 - It sends **`X-Forwarded-Proto`** and **`X-Forwarded-For`**. Without the first, Crawlstone takes a request for plain
   http and the sign-in fails.
@@ -13,26 +13,24 @@ as it does four things:
 - It lets **WebSockets** through. The dashboard runs over one.
 - It waits long enough. A request may take up to 5 minutes, and many proxies give up after one.
 
-## Tell Crawlstone which proxy to trust
+## Connect it
 
-Crawlstone believes these headers only from a network it knows, because anybody could send them. All guides here trust
-the network of the containers, `172.30.80.0/24`. So the question is where your proxy connects from:
+| Your proxy runs | It connects to |
+|---|---|
+| on the server itself | `127.0.0.1:8080` |
+| in a container | `crawlstone:8080`, once it is in Crawlstone's network |
+| on another machine | the server's private address, where you publish the port instead of at `127.0.0.1`. Never publish it to the internet |
 
-| Your proxy runs | It connects to | Trust |
-|---|---|---|
-| on the server itself | `127.0.0.1:8080` | nothing more to do |
-| in a container | `crawlstone:8080`, once it is in Crawlstone's network | nothing more to do |
-| on another machine | the server's private address | its address, as `SERVER_TRUSTED_PROXIES_0` |
-
-To put a container into Crawlstone's network, run this. The network is `crawlstone-server_default` if you installed with
-Docker Compose, and `crawlstone` if you went [container by container](docker.md).
+This puts a container into Crawlstone's network, which has the name `crawlstone-server_default` with our `compose.yml`, and
+`<stack>_default` in Portainer:
 
 ```bash
 docker network connect crawlstone-server_default <container of your proxy>
 ```
 
-For a proxy on another machine, also publish the port at the server's private address instead of `127.0.0.1`. Never
-publish it to the internet.
+Crawlstone believes the headers of any proxy with a private address, which covers all three. If your proxy has a public
+one, enter it as `SERVER_TRUSTED_PROXIES_0`. Crawlstone then believes that one alone. That is also the setting for a
+server whose other containers you don't trust, since they could pose as a proxy.
 
 ## Caddy
 
@@ -95,18 +93,7 @@ services:
       traefik.http.services.crawlstone.loadbalancer.server.port: "8080"
 ```
 
-With plain Docker, give the same labels to the `docker run` of [step 5](docker.md#5-start-crawlstone):
-
-```bash
-  --label traefik.enable=true \
-  --label traefik.docker.network=crawlstone \
-  --label 'traefik.http.routers.crawlstone.rule=Host(`crawlstone.example.com`)' \
-  --label traefik.http.routers.crawlstone.entrypoints=websecure \
-  --label traefik.http.routers.crawlstone.tls.certresolver=letsencrypt \
-  --label traefik.http.services.crawlstone.loadbalancer.server.port=8080 \
-```
-
-Connect Traefik's container to Crawlstone's network [as above](#tell-crawlstone-which-proxy-to-trust).
+Connect Traefik's container to Crawlstone's network [as above](#connect-it).
 
 ## Check it
 
@@ -118,10 +105,7 @@ It prints `200`, or `302` if there is no admin yet. Then sign in once, which als
 
 | You see | Do |
 |---|---|
-| `500` | Crawlstone doesn't trust the address your proxy connects from, or the proxy doesn't send `X-Forwarded-Proto` |
+| `500` | The proxy doesn't send `X-Forwarded-Proto`, or it has a public address that Crawlstone [doesn't trust](#connect-it) |
 | `502` | The proxy can't reach Crawlstone. In a container, `127.0.0.1` is the container itself, so use `crawlstone:8080` |
 | The page loads, but no button works | The proxy doesn't let WebSockets through |
 | `504` on slow pages | Raise the proxy's timeout above 5 minutes |
-
-To add a network to trust, use the first free number. With `compose.yml` that is `SERVER_TRUSTED_NETWORKS_1`, since it
-sets number 0 itself.
