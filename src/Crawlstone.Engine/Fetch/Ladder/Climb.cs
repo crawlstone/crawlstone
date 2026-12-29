@@ -35,7 +35,7 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private readonly List<(EgressProxy Proxy, Uri Url)> _refusedProxies = [];
 
-    private (FetchedPage Page, LadderStep Step)? _best;
+    private (FetchedPage Page, LadderStep Step, EgressProxy? Proxy)? _best;
 
     private CrawlstoneException? _failure;
 
@@ -83,12 +83,13 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         _steps.Add(report.Step);
         _attempts.Add(report.Attempt);
 
-        if (EgressOf(report.Step.Rung).Proxy is { } proxy) NoteRefusal(proxy, report);
+        var proxy = EgressOf(report.Step.Rung).Proxy;
+        if (proxy is not null) NoteRefusal(proxy, report);
 
         // A browser that isn't there says nothing about the site
         if (_failure is null || report.Step.Result is not StepResult.NoBrowser) _failure = report.Failure ?? _failure;
         if (IsProxySpent(report.Step)) SkipProxy();
-        if (report.Page is { } page && Rank(report.Step) >= Rank(_best?.Step)) _best = (page, report.Step);
+        if (report.Page is { } page && Rank(report.Step) >= Rank(_best?.Step)) _best = (page, report.Step, proxy);
     }
 
     private void NoteRefusal(EgressProxy proxy, AttemptReport report)
@@ -120,9 +121,9 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     // The best page there is, or the last failure as a `FetchException`
     public FetchOutcome Finish()
     {
-        if (_best is not var (page, step)) throw new FetchException(_failure ?? UnreadFile(), _attempts);
+        if (_best is not var (page, step, proxy)) throw new FetchException(_failure ?? UnreadFile(), _attempts);
 
-        string[] ofContent = [.. WarningsAboutContent(page, step)];
+        string[] ofContent = [.. WarningsAboutContent(page, step), .. WarningsAboutCountry(proxy)];
 
         return new FetchOutcome(page with { RequestedUrl = original.Url }, step.Rung, _attempts)
         {
@@ -163,6 +164,18 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
         if (step.Result is StepResult.NeedsScript) yield return NoScript;
         if (step.Result is StepResult.MayNeedScript) yield return MayLackParts;
         if (step.Result is StepResult.Empty) yield return Empty;
+    }
+
+    // The cache keeps a page per country asked for, so its next reader needs the warning as well
+    private IEnumerable<string> WarningsAboutCountry(EgressProxy? proxy)
+    {
+        if (proxy is null || original.Country is not { } wished) yield break;
+        if (wished.Equals(proxy.Country, StringComparison.OrdinalIgnoreCase)) yield break;
+
+        var used = proxy.Country is { } country
+            ? $"a proxy in {country.ToUpperInvariant()}"
+            : "a proxy whose country isn't known";
+        yield return $"The page came through {used}, since none in {wished.ToUpperInvariant()} was available.";
     }
 
     private IEnumerable<string> WarningsAboutExtras(FetchedPage page)

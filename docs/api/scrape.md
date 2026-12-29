@@ -61,7 +61,7 @@ ones under `scrape`.
 | Field | Default | What it does |
 |---|---|---|
 | `content.mainOnly` | `true` | Leaves out menus, headers, footers and sidebars |
-| `content.include` | | CSS selectors of the parts to keep. Turns `mainOnly` off |
+| `content.include` | | CSS selectors of the parts to keep, each on lines of its own. Turns `mainOnly` off |
 | `content.exclude` | | CSS selectors of the parts to leave out |
 | `content.removeBase64Images` | `true` | Replaces images inside the page's text by their alt text |
 | `browser.mode` | `auto` | `auto` uses Chrome when the page needs it, `always` every time, `never` not at all |
@@ -74,7 +74,7 @@ ones under `scrape`.
 | `request.headers` | | Extra headers for the site |
 | `request.languages` | | Languages to ask the page for, such as `["de-AT", "de"]` |
 | `request.proxy` | `auto` | `auto`, `always` or `never` use one of your [proxies](../dashboard/proxies.md) |
-| `request.country` | | The country that proxy should be in, such as `at` |
+| `request.country` | | The country that proxy should be in, such as `at`. Without one there another serves, and `warnings` says so |
 | `request.skipTlsVerification` | `false` | Accepts a broken certificate |
 | `cache.maxAgeMs` | two days | The oldest stored page you accept. `0` always fetches |
 | `cache.minAgeMs` | | Answers from the cache alone, with a page at least this old |

@@ -17,6 +17,7 @@ internal sealed class ProxyConnections(ProxySecrets secrets, IOptionsMonitor<Pro
         return new EgressProxy(address, proxy.User, secrets.Unprotect(proxy.PasswordProtected))
         {
             Id = proxy.Id,
+            Country = proxy.Country,
             MayBePrivate = IsAllowed(proxy)
         };
     }

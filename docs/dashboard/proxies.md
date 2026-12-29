@@ -13,7 +13,7 @@ changes that for all requests, and a single request can ask for a proxy or refus
 ## Add proxies
 
 **Add proxy** takes one proxy, of the type HTTP, HTTPS or SOCKS5. Enter its country if you know it, because requests for
-that country prefer it.
+that country prefer it. Without one there, another proxy serves and the result has a warning.
 
 **Import** takes a list with one proxy per line, up to 10,000 at a time:
 

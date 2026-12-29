@@ -8,6 +8,9 @@ internal sealed record EgressProxy(Uri Address, string? User, string? Password)
     // Whom to tell how it did
     public Guid Id { get; init; }
 
+    // The two-letter code its owner gave it, null when unknown
+    public string? Country { get; init; }
+
     // Whether the owner allowed it to stand in a private network
     public bool MayBePrivate { get; init; }
 

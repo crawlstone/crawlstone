@@ -81,6 +81,45 @@ public class ClimbTests : UnitTestBase
         climb.Finish().Rung.Should().Be(FetchRung.Browser);
     }
 
+    [Theory]
+    [InlineData("de", "DE", null)]
+    [InlineData(null, "FR", null)]
+    [InlineData("de", "FR", "The page came through a proxy in FR, since none in DE was available.")]
+    [InlineData("de", null,
+        "The page came through a proxy whose country isn't known, since none in DE was available.")]
+    public void Given_A_Country_The_Outcome_Warns_Of_A_Proxy_Elsewhere(string? asked, string? used, string? expected)
+    {
+        // Arrange
+        using var deadline = new Deadline(Timeouts.Fetch, new NetworkClock(TimeProvider.System), Ct);
+        var request = FetchRequests.Page(new Uri($"https://{SiteHosts.Shop}/")) with { Country = asked };
+        var proxy = EgressProxies.At(new Uri("http://proxy.example:3128")) with { Country = used };
+        var climb = new Climb(request, HostMemory.None, deadline) { Proxy = proxy };
+        string[] warnings = expected is null ? [] : [expected];
+
+        // Act
+        climb.Add(Found(FetchRung.ProxyHttp, StepResult.Ok));
+        var outcome = climb.Finish();
+
+        // Assert
+        outcome.Warnings.Should().Equal(warnings);
+        outcome.ContentWarnings.Should().Equal(warnings);
+    }
+
+    [Fact]
+    public void Given_A_Country_A_Page_Fetched_Without_A_Proxy_Has_No_Warning()
+    {
+        // Arrange
+        using var deadline = new Deadline(Timeouts.Fetch, new NetworkClock(TimeProvider.System), Ct);
+        var request = FetchRequests.Page(new Uri($"https://{SiteHosts.Shop}/")) with { Country = "de" };
+        var climb = new Climb(request, HostMemory.None, deadline);
+
+        // Act
+        climb.Add(Found(FetchRung.Http, StepResult.Ok));
+
+        // Assert
+        climb.Finish().Warnings.Should().BeEmpty();
+    }
+
     private static AttemptReport Found(FetchRung rung, StepResult result)
     {
         var attempt = new FetchAttempt(rung, AttemptOutcome.Empty, null, 200, TimeSpan.Zero);
