@@ -40,6 +40,37 @@ public class BrowserPoolTimeTests : BrowserPoolTestBase
     }
 
     [Fact]
+    public async Task Given_A_Replaced_Chrome_That_Hangs_It_Ends_Before_Its_Pages_Would()
+    {
+        // Arrange
+        Browser.CurrentValue.RecycleAfterPages = 2;
+        var closed = await LeaseAsync();
+        using var open = await LeaseAsync();
+        (await LeaseAsync()).Dispose();
+        await FreezeAsync(closed);
+        var end = EndOf(closed);
+
+        // Act
+        closed.Dispose();
+        await AdvanceUntilAsync(end, TimeSpan.FromMinutes(3));
+
+        // Assert
+        end.IsCompleted.Should().BeTrue();
+    }
+
+    // In steps, since each limit starts only once the one before it has passed
+    private async Task AdvanceUntilAsync(Task end, TimeSpan most)
+    {
+        var step = TimeSpan.FromSeconds(5);
+
+        for (var passed = TimeSpan.Zero; passed < most && !end.IsCompleted; passed += step)
+        {
+            _time.Advance(step);
+            await Task.WhenAny(end, Task.Delay(100, Ct));
+        }
+    }
+
+    [Fact]
     public async Task Given_A_Chrome_That_Falls_Silent_As_It_Starts_The_Next_Page_Gets_Another()
     {
         // Arrange

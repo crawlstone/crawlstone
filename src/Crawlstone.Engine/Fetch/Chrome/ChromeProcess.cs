@@ -26,6 +26,8 @@ internal sealed class ChromeProcess
 
     private readonly TaskCompletionSource _left = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    private readonly TaskCompletionSource _hung = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private readonly IPlaywright _playwright;
@@ -61,6 +63,9 @@ internal sealed class ChromeProcess
 
     // Completes when it is retired and its last page is gone
     public Task Left => _left.Task;
+
+    // Completes when one of its pages found that it hangs
+    public Task Hung => _hung.Task;
 
     public static async Task<ChromeProcess> StartAsync(string path, bool isSandboxed, NetworkClock clock)
     {
@@ -159,6 +164,8 @@ internal sealed class ChromeProcess
             if (_isRetired && _pages == 0) _left.TrySetResult();
         }
     }
+
+    public void ReportHung() => _hung.TrySetResult();
 
     // Takes no further page; false when it was retired before
     public bool Retire()

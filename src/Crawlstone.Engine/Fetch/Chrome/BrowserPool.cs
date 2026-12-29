@@ -246,26 +246,25 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     private void Retire(ChromeProcess chrome, string reason)
     {
+        // Also one that was replaced before, whose pages would wait for it as long as a page may take
+        if (reason is Hung) chrome.ReportHung();
+
         lock (_lock)
         {
             if (!chrome.Retire()) return;
             if (_current is { IsCompletedSuccessfully: true } && _current.Result == chrome) _current = null;
         }
 
-        var limit = reason is Hung
-            ? HangLimit
-            : DrainLimit;
-
         LogRetired(chrome.Identity.Id, reason);
         FetchTelemetry.CountRestart(reason);
-        Track(Task.Run(() => EndAsync(chrome, limit)));
+        Track(Task.Run(() => EndAsync(chrome)));
     }
 
-    private async Task EndAsync(ChromeProcess chrome, TimeSpan limit)
+    private async Task EndAsync(ChromeProcess chrome)
     {
         try
         {
-            if (chrome.Browser.IsConnected) await chrome.Left.WaitAsync(limit, _clock.Provider, _stopping.Token);
+            if (chrome.Browser.IsConnected) await DrainAsync(chrome);
         }
         catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
         {
@@ -274,6 +273,12 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
         await chrome.CloseAsync();
         _records.Remove(chrome.Identity, chrome.Profile);
+    }
+
+    private async Task DrainAsync(ChromeProcess chrome)
+    {
+        await Task.WhenAny(chrome.Left, chrome.Hung).WaitAsync(DrainLimit, _clock.Provider, _stopping.Token);
+        await chrome.Left.WaitAsync(HangLimit, _clock.Provider, _stopping.Token);
     }
 
     private void Track(Task ending)
