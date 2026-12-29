@@ -58,6 +58,28 @@ public class CompatJobErrorsTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         errors.Should().OnlyContain(error => error!["code"]!.GetValue<string>() == "EXTERNAL_LINK");
     }
 
+    // They are told up to 1,000, and those told already take no place of a new one
+    [Fact]
+    public async Task Given_Room_For_One_More_Homepage_A_Page_That_Repeats_The_Others_First_Adds_It()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        string[] known = [.. Enumerable.Range(1, 999).Select(number => $"https://{number}.{site.Host}.example/")];
+        var added = $"https://new.{site.Host}.example/";
+        site.Links(("/", [.. known, "/c"]), ("/c", [.. known, added]));
+        var body = new { url = site.Url("/"), sitemap = "skip", allowExternalLinks = true, limit = 4 };
+        var id = await EndedAsync(Crawls, body, key);
+
+        // Act
+        var result = await GetAsync($"{Crawls}/{id}/errors", key);
+        var errors = Body(result)["errors"]!.AsArray();
+
+        // Assert
+        errors.Should().HaveCount(1_000);
+        errors.Should().Contain(error => error!["url"]!.GetValue<string>() == added);
+    }
+
     [Fact]
     public async Task Given_A_Page_Of_A_Batch_Robots_Txt_Closes_It_Is_No_Error_But_Blocked()
     {
