@@ -15,7 +15,7 @@ internal sealed class PageInput(
     private const string Enter = "Enter";
 
     // How Playwright says that the element went away before it clicked; behind the click it asks the page nothing
-    private static readonly string[] Gone = ["not attached", "context was destroyed"];
+    private static readonly string[] Gone = ["not attached", "context was destroyed", "Cannot find context"];
 
     // Their effect can be the way to another page, as a form's or a link's. Any other key only edits or moves about
     private static readonly HashSet<string> LeadingKeys = [Enter, "NumpadEnter", "Space", " "];
