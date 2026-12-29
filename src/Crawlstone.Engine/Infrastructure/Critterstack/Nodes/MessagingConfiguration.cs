@@ -8,7 +8,8 @@ namespace Crawlstone.Engine.Infrastructure.Critterstack.Nodes;
 
 public static class MessagingConfiguration
 {
-    private static readonly TimeSpan LongestUntaken = TimeSpan.FromMinutes(5);
+    // Longer than an outage lasts, as a node can't say meanwhile which messages it still has
+    private static readonly TimeSpan LongestUntaken = TimeSpan.FromMinutes(30);
 
     /// <summary>
     /// Adds Wolverine on Marten's database: transactions, durable local queues and the outbox.
