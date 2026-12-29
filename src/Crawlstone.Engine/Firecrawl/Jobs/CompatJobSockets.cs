@@ -110,7 +110,8 @@ internal sealed partial class CompatJobSockets(
 
     private Task<CompatJobStatus> LookAsync(Watch watch, int skip, CancellationToken cancellationToken) =>
         jobs.GetAsync(
-            watch.Job.Kind, watch.JobId, skip, watch.Context.Request, watch.Context.User.Caller, cancellationToken);
+            new CompatJobPart(watch.Job.Kind, watch.JobId, skip), watch.Context.Request, watch.Context.User.Caller,
+            cancellationToken);
 
     private async Task SendAsync(
         WebSocket socket, CompatJobStatus status, CancellationToken cancellationToken)

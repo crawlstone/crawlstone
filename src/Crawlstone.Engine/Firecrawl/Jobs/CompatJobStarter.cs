@@ -37,7 +37,7 @@ internal sealed class CompatJobStarter(
             var job = await CompatJobRefusals.Translated(
                 CompatJobMapper.ScrapeOptionsField,
                 () => jobs.StartCrawlAsync(
-                    crawl.Request, caller, key, crawl.Warnings, cancellationToken, JobFacade.Compat));
+                    crawl.Request, caller, key, OriginOf(crawl.Warnings), cancellationToken));
             entry.Succeed(crawl.Warnings);
 
             return StartedOf(job, request, invalidUrls: null, crawl.Warnings) with
@@ -82,7 +82,7 @@ internal sealed class CompatJobStarter(
                 : await CompatJobRefusals.Translated(
                     scrapeOptions: null,
                     () => jobs.StartBatchAsync(
-                        batch.Request, caller, key, batch.Warnings, cancellationToken, JobFacade.Compat));
+                        batch.Request, caller, key, OriginOf(batch.Warnings), cancellationToken));
             entry.Succeed(batch.Warnings);
 
             var invalidUrls = batch.Request.IgnoreInvalidUrls
@@ -98,6 +98,8 @@ internal sealed class CompatJobStarter(
         CompatJobRefusals.Translated(
             scrapeOptions: null,
             () => batches.AppendAsync(id, batch.Urls, batch.IgnoreInvalidUrls, caller, cancellationToken));
+
+    private static JobOrigin OriginOf(IReadOnlyList<string> warnings) => new(JobFacade.Compat, warnings);
 
     // Of what was sent: the mapped request depends on which proxies work at the moment
     private static JobStartKey KeyOf<TSent>(HttpRequest request, TSent sent)

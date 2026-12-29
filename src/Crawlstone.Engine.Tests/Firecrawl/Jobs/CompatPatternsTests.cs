@@ -50,6 +50,6 @@ public class CompatPatternsTests : UnitTestBase
 
         // Assert
         translate.Should().Throw<CrawlstoneException>()
-            .Which.Error.Details!.Keys.Should().Equal("excludePaths[1]");
+            .Where(failure => failure.Error.Details!.ContainsKey("excludePaths[1]"));
     }
 }

@@ -19,7 +19,7 @@ public interface ICompatJobs
     /// The same from this many documents on; the request tells only at which address the caller finds files.
     /// </summary>
     Task<CompatJobStatus> GetAsync(
-        JobKind kind, Guid id, int skip, HttpRequest request, Caller caller, CancellationToken cancellationToken);
+        CompatJobPart part, HttpRequest request, Caller caller, CancellationToken cancellationToken);
 
     /// <summary>
     /// Lists the pages of a job that could not be fetched.

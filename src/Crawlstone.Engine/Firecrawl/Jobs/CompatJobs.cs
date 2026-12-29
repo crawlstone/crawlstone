@@ -33,11 +33,13 @@ internal sealed class CompatJobs(
 
     public Task<CompatJobStatus> GetAsync(
         JobKind kind, Guid id, HttpRequest request, Caller caller, CancellationToken cancellationToken) =>
-        GetAsync(kind, id, SkipOf(request), request, caller, cancellationToken);
+        GetAsync(new CompatJobPart(kind, id, SkipOf(request)), request, caller, cancellationToken);
 
     public async Task<CompatJobStatus> GetAsync(
-        JobKind kind, Guid id, int skip, HttpRequest request, Caller caller, CancellationToken cancellationToken)
+        CompatJobPart part, HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
+        var (kind, id, skip) = part;
+
         // The state first: once it says that the job has ended, no page comes after those read then
         var job = await FindAsync(kind, id, caller, cancellationToken);
 
