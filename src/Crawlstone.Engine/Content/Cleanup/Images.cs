@@ -11,6 +11,9 @@ public static class Images
     private static readonly string[] Placeholders =
         ["placeholder", "blank.", "spacer.", "1x1", "transparent.", "lazyload"];
 
+    // The name of the file alone, since a real picture can be "logo-transparent.png"
+    private static readonly string[] StandIns = ["placeholder", "spacer", "lazyload"];
+
     private static readonly string[] LazySources = ["data-src", "data-lazy-src", "data-original"];
 
     public static void Resolve(IElement body, bool removeBase64, CancellationToken cancellationToken)
@@ -90,8 +93,15 @@ public static class Images
 
     // Some sites put the placeholder of an image beside it, as an element of its own
     private static bool IsStandIn(IElement image) =>
-        IsNamedPlaceholder(image.GetAttribute("src"))
+        string.IsNullOrWhiteSpace(image.GetAttribute("alt"))
+        && StandIns.Any(name => FileNameOf(image).Contains(name, StringComparison.OrdinalIgnoreCase))
         && (IsPicture(image.NextElementSibling) || IsPicture(image.PreviousElementSibling));
+
+    private static string FileNameOf(IElement image)
+    {
+        var path = (image.GetAttribute("src") ?? "").Split('?', '#')[0];
+        return IsData(path) ? "" : path[(path.LastIndexOf('/') + 1)..];
+    }
 
     private static bool IsPicture(IElement? element) =>
         element is { LocalName: "img" }

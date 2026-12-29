@@ -109,7 +109,7 @@ public class PageCleanerTests : UnitTestBase
 
     [Theory]
     [InlineData("{ isOpen: location.search === '?404' }", "isOpen")]
-    [InlineData("{get isEnabled() {return !!this.mediaId;}}", " isEnabled && isReady")]
+    [InlineData("{get isEnabled() {return !!this.mediaId;}}", " isEnabled ")]
     [InlineData("{ wasOpen: true, open: false }", "open")]
     public void Given_A_Box_Of_Alpine_That_Opens_Itself_It_Is_Removed(string state, string shown)
     {
@@ -129,6 +129,12 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<div x-data=\"{ busy: false }\" x-show=\"tab === 1\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ open: false }\" x-show=\"open\">Prices</div>")]
     [InlineData("<div x-data=\"prices()\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: false }\" x-init=\"on = true\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: false }\" x-intersect.once=\"on = true\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: false, init() { this.on = true } }\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: !0 }\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ tab: 'all' }\" x-show=\"tab\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ tab: 'all' }\" x-show=\"tab === 'all'\" x-cloak>Prices</div>")]
     public void Given_A_Part_Of_Alpine_That_May_Be_Content_It_Stays(string part)
     {
         // Act
@@ -210,6 +216,12 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<div><img src=\"/real.png\"><img src=\"/grey-placeholder.png\"></div>", "<div><img src=\"/real.png\"></div>")]
     [InlineData("<div><img src=\"/placeholder-text-in-forms.png\"></div>",
         "<div><img src=\"/placeholder-text-in-forms.png\"></div>")]
+    [InlineData("<div><img src=\"/logo-transparent.png\"><img src=\"/real.png\"></div>",
+        "<div><img src=\"/logo-transparent.png\"><img src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/lazyload/pump.png\"><img src=\"/real.png\"></div>",
+        "<div><img src=\"/lazyload/pump.png\"><img src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/placeholder.png\" alt=\"Pump\"><img src=\"/real.png\"></div>",
+        "<div><img src=\"/placeholder.png\" alt=\"Pump\"><img src=\"/real.png\"></div>")]
     [InlineData("<img alt=\"Pump\">", "Pump")]
     [InlineData("<img src=\"/t.gif\" width=\"1\">", "")]
     [InlineData("<img src=\"data:image/png;base64,AA\" alt=\"Logo\">", "Logo")]

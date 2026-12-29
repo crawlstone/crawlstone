@@ -19,6 +19,9 @@ public static partial class HiddenElements
 
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
+    // What Alpine.js runs by itself
+    private static readonly string[] Openers = ["x-init", "x-intersect", "x-effect"];
+
     // Read out in the place of what stands beside it
     private static readonly string[] Spoken =
         ["sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screen-reader-only"];
@@ -146,13 +149,13 @@ public static partial class HiddenElements
         || HasNoDisplay(element.GetAttribute("style"))
         || IsClosedByAlpine(element);
 
-    // A box of Alpine.js that opens itself, as a notice or a dialog. One whose state stands on an element around it may
-    // be an answer below its question, which is content
+    // Only a box with a state of its own, as a notice: a state on an element around it may open an answer, content
     private static bool IsClosedByAlpine(IElement element)
     {
         if (!element.HasAttribute("x-cloak") || element.GetAttribute("x-data") is not { } state) return false;
+        if (element.Attributes.Any(IsOpener)) return false;
 
-        var shown = ShownName().Match((element.GetAttribute("x-show") ?? "").Trim()).Value;
+        var shown = (element.GetAttribute("x-show") ?? "").Trim();
         var named = StateNames()
             .Matches(state)
             .Where(name => name.Groups["name"].Value == shown)
@@ -160,6 +163,9 @@ public static partial class HiddenElements
 
         return named.Count > 0 && !named.Any(name => name.Groups["open"].Success);
     }
+
+    private static bool IsOpener(IAttr attribute) =>
+        Openers.Any(name => attribute.Name.StartsWith(name, StringComparison.Ordinal));
 
     // The other panes of tabbed code and the closed answers of an accordion are content
     private static bool IsShownByAClick(IElement element, Dictionary<IElement, bool> panels) =>
@@ -213,10 +219,8 @@ public static partial class HiddenElements
                 && pair[0].Trim().Equals("display", StringComparison.OrdinalIgnoreCase)
                 && pair[1].Trim().StartsWith("none", StringComparison.OrdinalIgnoreCase));
 
-    [GeneratedRegex(@"^[A-Za-z_$][\w$]*")]
-    private static partial Regex ShownName();
-
-    // Each name of the state once, and whether it starts as true
-    [GeneratedRegex(@"(?<![\w$])(?<name>[A-Za-z_$][\w$]*)(?<open>['""]?\s*:\s*true\b)?")]
+    // Each name of the state, and whether it starts as something other than false or is set by the state's own code
+    [GeneratedRegex(
+        @"(?<![\w$])(?<name>[A-Za-z_$][\w$]*)(?<open>['""]?\s*(:\s*(true\b|!0|[1-9]|\$persist|['""`\[{])|=(?!=)))?")]
     private static partial Regex StateNames();
 }
