@@ -34,6 +34,7 @@ public class BatchUrlsTests : UnitTestBase
     [InlineData("ftp://shop.example/a")]
     [InlineData("file:///etc/passwd")]
     [InlineData("https://name:password@shop.example/")]
+    [InlineData("https://shop.example/#/a\0b")]
     public void Given_What_No_Page_Can_Have_The_Rest_Is_Still_Read(string? text)
     {
         // Act
