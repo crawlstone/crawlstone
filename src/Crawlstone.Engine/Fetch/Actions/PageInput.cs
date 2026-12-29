@@ -12,6 +12,9 @@ internal sealed class PageInput(
 {
     private const int MostClicks = 100;
 
+    // Milliseconds in which a script may still add the elements that are to be clicked, if there will be any
+    private const float LongestWaitForAny = 2_000;
+
     private const string Enter = "Enter";
 
     // How Playwright says that the element went away before it clicked; behind the click it asks the page nothing
@@ -102,7 +105,8 @@ internal sealed class PageInput(
     private async Task ClickAllAsync(string selector, CancellationToken cancellationToken)
     {
         var all = page.Locator($"css={selector}");
-        await WaitUntilThereAsync(selector);
+        if (!await AppearsAsync(selector)) return;
+
         var moves = way.Moves;
         var next = 0;
 
@@ -239,15 +243,23 @@ internal sealed class PageInput(
         visit.Bounds.Check(cancellationToken);
     }
 
-    private Task WaitUntilThereAsync(string selector)
+    private async Task<bool> AppearsAsync(string selector)
     {
         var options = new LocatorWaitForOptions
         {
             State = WaitForSelectorState.Attached,
-            Timeout = 0
+            Timeout = LongestWaitForAny
         };
 
-        return FirstOf(selector).WaitForAsync(options);
+        try
+        {
+            await FirstOf(selector).WaitForAsync(options);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
     }
 
     private async Task RestAsync(CancellationToken cancellationToken)

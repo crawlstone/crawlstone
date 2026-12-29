@@ -140,6 +140,22 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_A_Click_On_All_And_None_The_Next_Action_Runs()
+    {
+        // Arrange
+        var request = With(
+            ActionSite(),
+            new ClickAction { Selector = "#missing", All = true },
+            new ScriptAction { Source = "document.title" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("Actions");
+    }
+
+    [Fact]
     public async Task Given_Directions_And_Amounts_The_Element_Moves_By_Them()
     {
         // Arrange
@@ -217,6 +233,28 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var widths = result.Actions.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
         widths[1].Should().Be(widths[0]);
         widths[0].Should().BeGreaterThan(500);
+    }
+
+    [Fact]
+    public async Task Given_A_Hidden_Element_To_Wait_For_The_Wait_Ends_Once_It_Shows()
+    {
+        // Arrange
+        const string page =
+            """
+            <h1>Cart</h1><p id="total" hidden>42</p>
+            <script>setTimeout(() => document.getElementById('total').hidden = false, 1500)</script>
+            """;
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(page));
+        var request = With(
+            site,
+            new WaitAction { Selector = "#total" },
+            new ScriptAction { Source = "document.getElementById('total').hidden" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetBoolean().Should().BeFalse();
     }
 
     [Fact]

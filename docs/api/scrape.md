@@ -102,7 +102,7 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 
 | `type` | Fields |
 |---|---|
-| `click` | `selector`, and `all` for every match instead of the first |
+| `click` | `selector`, and `all` for every match instead of the first, or for none if nothing matches |
 | `type` | `text`, and `selector` to focus an element first |
 | `press` | `key`, such as `Enter` |
 | `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector` |
