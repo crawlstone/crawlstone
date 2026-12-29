@@ -22,13 +22,14 @@ public static class AttributeReader
         IDocument document, IReadOnlyList<AttributeSelector> selectors, PageBudget budget)
     {
         var (count, length) = (0, 0L);
+        var tally = new SelectorTally();
 
         return [.. selectors.Select(Read)];
 
         PageAttribute Read(AttributeSelector asked)
         {
             var values = SelectorMatcher
-                .Select(document.DocumentElement, [asked.Selector], budget.Token)
+                .Select(document.DocumentElement, [asked.Selector], tally, budget.Token)
                 .Select(element => element.GetAttribute(asked.Attribute))
                 .OfType<string>()
                 .TakeWhile(IsWithin)

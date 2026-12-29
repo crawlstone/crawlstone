@@ -3,6 +3,7 @@ using Crawlstone.Engine.Content.Dom;
 using Crawlstone.Engine.Content.Metadata;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
+using Crawlstone.Engine.Infrastructure.Errors;
 
 namespace Crawlstone.Engine.Tests.Content.Metadata;
 
@@ -38,6 +39,23 @@ public class AttributeReaderTests : UnitTestBase
         attributes[0].Values.Should().ContainSingle();
         attributes[1].Values.Should().BeEmpty();
         _budget.Warnings.Should().ContainSingle();
+    }
+
+    // One alone costs two thirds of the limit
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Given_Costly_Selectors_They_Share_One_Limit(int count, bool isTooMuch)
+    {
+        // Arrange
+        var page = Parse(string.Concat(Enumerable.Repeat("<p id=a>w</p>", 11_500)));
+        var selectors = Enumerable.Repeat(Ids("p:nth-of-type(2)"), count).ToList();
+
+        // Act
+        var thrown = Record.Exception(() => AttributeReader.Read(page, selectors, _budget));
+
+        // Assert
+        (thrown is CrawlstoneException { Error.Code: ErrorCode.TooLarge }).Should().Be(isTooMuch);
     }
 
     private static IDocument Parse(string html) => HtmlDom.Parse(html, Ct);

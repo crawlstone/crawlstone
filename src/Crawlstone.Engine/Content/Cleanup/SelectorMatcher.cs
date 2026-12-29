@@ -7,14 +7,18 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// </summary>
 public static class SelectorMatcher
 {
+    public static IReadOnlyList<IElement> Select(
+        IElement root, IEnumerable<string> selectors, CancellationToken cancellationToken) =>
+        Select(root, selectors, new SelectorTally(), cancellationToken);
+
     // Each element carries which steps it and its ancestors have met
     public static IReadOnlyList<IElement> Select(
-        IElement root, IEnumerable<string> selectors, CancellationToken cancellationToken)
+        IElement root, IEnumerable<string> selectors, SelectorTally tally, CancellationToken cancellationToken)
     {
         var chains = selectors.SelectMany(SelectorParser.Parse).ToList();
         if (chains.Count == 0) return [];
 
-        var work = new SelectorWork(chains, root, cancellationToken);
+        var work = new SelectorWork(chains, root, tally, cancellationToken);
         var found = new List<IElement>();
         var pending = new Stack<(IElement Element, int[] Met, SelectorContext Context)>();
         var none = new int[chains.Count];

@@ -11,7 +11,8 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// The cost is counted, so the answer does not depend on how busy the machine is.
 /// </summary>
 public sealed partial class SelectorWork(
-    IReadOnlyList<IReadOnlyList<SelectorStep>> chains, IElement root, CancellationToken cancellationToken)
+    IReadOnlyList<IReadOnlyList<SelectorStep>> chains, IElement root, SelectorTally tally,
+    CancellationToken cancellationToken)
 {
     /// <summary>
     /// Most elements looked at before the selectors are refused.
@@ -43,27 +44,25 @@ public sealed partial class SelectorWork(
 
     private TextSizes? _sizes;
 
-    private long _taken;
-
     /// <summary>
     /// Counts what an element beside this many others costs; throws once the page costs too much.
     /// </summary>
     public void Take(IElement element, int neighbours)
     {
-        _taken += _perElement;
+        tally.Taken += _perElement;
 
         foreach (var (tag, searches) in _searching)
         {
-            if (tag is null || tag == element.LocalName) _taken += searches * (long)neighbours;
+            if (tag is null || tag == element.LocalName) tally.Taken += searches * (long)neighbours;
         }
 
         if (_readings > 0)
         {
             _sizes ??= TextSizes.Of(root, cancellationToken);
-            _taken += (long)_readings * _sizes[element];
+            tally.Taken += (long)_readings * _sizes[element];
         }
 
-        if (_taken > Max)
+        if (tally.Taken > Max)
             throw new CrawlstoneException(
                 new CrawlstoneError(ErrorCode.TooLarge, "The page is too large for these selectors."));
     }
