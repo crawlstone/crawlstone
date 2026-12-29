@@ -1,3 +1,5 @@
+using Crawlstone.Engine.Fetch;
+
 namespace Crawlstone.Engine.Scrape.Cache;
 
 // Lets equal queries that run at the same time share one fetch, so ten callers visit a site once
@@ -9,12 +11,13 @@ internal sealed class PageFlights(PageCache cache)
 
     // obtain is cancelled once nobody waits; the caller must call Leave in any case
     public PageFlight Join(
-        PageQuery query, bool isStored, Func<CancellationToken, Task<ObtainedPage>> obtain, out bool isStarted)
+        PageQuery query, bool isStored, Deadline deadline, Func<CancellationToken, Task<ObtainedPage>> obtain,
+        out bool isStarted)
     {
         lock (_changing)
         {
             isStarted = !_flights.TryGetValue(query, out var flight) || !flight.CanBeJoined;
-            if (isStarted) flight = _flights[query] = new PageFlight();
+            if (isStarted) flight = _flights[query] = new PageFlight(deadline);
 
             flight!.Join(isStored);
             if (isStarted) Start(query, flight, obtain);

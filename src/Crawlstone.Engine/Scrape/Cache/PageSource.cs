@@ -66,7 +66,8 @@ internal sealed class PageSource(
         while (true)
         {
             var flight = flights.Join(
-                query, isStored, token => ObtainAsync(shared, query, traffic, deadline, token), out var isOwn);
+                query, isStored, deadline, token => ObtainAsync(shared, query, traffic, deadline, token),
+                out var isOwn);
 
             try
             {
@@ -83,7 +84,7 @@ internal sealed class PageSource(
                 };
             }
             catch (CrawlstoneException exception)
-                when (!isOwn && exception.Error.Code is ErrorCode.Timeout && !deadline.HasPassed)
+                when (!isOwn && IsForLackOfTime(exception, flight) && !deadline.HasPassed)
             {
                 // Whoever started the flight had less time left, so this request goes on by itself
                 cancellationToken.ThrowIfCancellationRequested();
@@ -183,6 +184,11 @@ internal sealed class PageSource(
             IsCutShort = IsShortOfTime(deadline) && outcome.Attempts is [.., { Outcome: not AttemptOutcome.Ok }]
         };
     }
+
+    // The next rung may have brought the page, had there been time for it
+    private static bool IsForLackOfTime(CrawlstoneException exception, PageFlight flight) =>
+        exception.Error.Code is ErrorCode.Timeout
+        || (exception is FetchException { Attempts.Count: > 0 } && IsShortOfTime(flight.Deadline));
 
     // Less is no time for another rung
     private static bool IsShortOfTime(Deadline deadline) => deadline.Remaining < LadderPlanner.LeastTime;
