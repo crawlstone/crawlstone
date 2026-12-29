@@ -104,6 +104,20 @@ public class CompatActivityTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
         Body(result)["mostRecentSuccess"]!.GetValue<DateTimeOffset>().Should().Be(newest.At);
     }
 
+    [Fact]
+    public async Task Given_No_Success_For_A_Day_The_Queue_Does_Not_Look_Further_Back()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        await StoreAsync(RecordOf(key, RequestKind.Scrape, hoursAgo: 25));
+
+        // Act
+        var result = await GetAsync(GetQueueStatusEndpoint.Route, key);
+
+        // Assert
+        Body(result)["mostRecentSuccess"].Should().BeNull();
+    }
+
     private static IEnumerable<Guid> IdsOf(JsonNode part) =>
         part["data"]!.AsArray().Select(entry => entry!["id"]!.GetValue<Guid>());
 

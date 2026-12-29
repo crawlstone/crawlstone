@@ -21,6 +21,9 @@ public static class GetQueueStatusEndpoint
 {
     public const string Route = "/v2/team/queue-status";
 
+    // A key that only fails would have its whole log read at each poll
+    private static readonly TimeSpan Window = TimeSpan.FromHours(24);
+
     // The start of a job has succeeded before any of its pages has
     private static readonly RequestKind[] Kinds =
         [.. Enum.GetValues<RequestKind>().Except([RequestKind.Crawl, RequestKind.Batch])];
@@ -50,6 +53,7 @@ public static class GetQueueStatusEndpoint
         {
             KeyId = caller.KeyId,
             Kinds = Kinds,
-            Outcome = RequestOutcome.Succeeded
+            Outcome = RequestOutcome.Succeeded,
+            Window = Window
         };
 }
