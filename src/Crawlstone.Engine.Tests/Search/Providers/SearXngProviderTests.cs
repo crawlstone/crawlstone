@@ -125,6 +125,24 @@ public class SearXngProviderTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData("""{"title":"Holz \ud83e\udeb5 und \ud83e"}""", "Holz 🪵 und \ufffd")]
+    [InlineData("""{"title":"\udeb5 Holz \\ud83e"}""", "\ufffd Holz \\ud83e")]
+    [InlineData("""{"title":"Holz","pubdate":"gestern \ud83e"}""", "Holz")]
+    public async Task Given_A_Text_Cut_Through_An_Emoji_The_Hits_Are_Read(string hit, string title)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", SiteAnswers.Text($$"""{"results":[{{hit}}]}""", "application/json"));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        result.Hits.Should().ContainSingle();
+        result.Hits[0].Title.Should().Be(title);
+    }
+
+    [Theory]
     [InlineData("at", null, "SearXNG searches a country only together with a language")]
     [InlineData("at", "en-GB", "SearXNG took the country of `language`")]
     public async Task Given_A_Country_It_Can_Not_Ask_For_It_Says_So(string country, string? language, string problem)

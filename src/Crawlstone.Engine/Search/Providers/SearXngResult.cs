@@ -54,7 +54,7 @@ internal sealed record SearXngResult
             : null;
 
     private static string? TextOf(JsonElement? value) =>
-        value is { ValueKind: JsonValueKind.String } text && text.GetString() is { Length: > 0 } words
+        value is { ValueKind: JsonValueKind.String } text && ProviderText.Of(text) is { Length: > 0 } words
             ? words
             : null;
 }
