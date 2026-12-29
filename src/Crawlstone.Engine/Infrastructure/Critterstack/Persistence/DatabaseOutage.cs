@@ -5,7 +5,7 @@ namespace Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 /// <summary>
 /// Tells when the database answers again, for work whose retries an outage would use up.
 /// </summary>
-public sealed class DatabaseOutage(NpgsqlDataSource database)
+public sealed partial class DatabaseOutage(NpgsqlDataSource database, ILogger<DatabaseOutage> logger)
 {
     private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1);
 
@@ -14,8 +14,9 @@ public sealed class DatabaseOutage(NpgsqlDataSource database)
     /// </summary>
     public async Task WaitForEndAsync(CancellationToken cancellationToken)
     {
-        while (!await AnswersAsync(cancellationToken))
+        for (var isFirst = true; !await AnswersAsync(cancellationToken); isFirst = false)
         {
+            if (isFirst) LogWaiting();
             await Task.Delay(Pause, TimeProvider.System, cancellationToken);
         }
     }
@@ -35,4 +36,7 @@ public sealed class DatabaseOutage(NpgsqlDataSource database)
             return false;
         }
     }
+
+    [LoggerMessage(LogLevel.Warning, "A page of a job waits until the database answers again")]
+    private partial void LogWaiting();
 }

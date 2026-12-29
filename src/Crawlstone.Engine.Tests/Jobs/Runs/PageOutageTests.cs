@@ -2,6 +2,7 @@ using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Shutdown;
 using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Tests.Jobs.Support;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
 namespace Crawlstone.Engine.Tests.Jobs.Runs;
@@ -17,7 +18,7 @@ public class PageOutageTests(JobsFixture fixture, PostgresServer server) : JobsT
         await AllowConnectionsAsync(connectionString, isAllowed: false);
 
         // Act
-        var handling = HandleAsync(new DatabaseOutage(database));
+        var handling = HandleAsync(new DatabaseOutage(database, NullLogger<DatabaseOutage>.Instance));
         var during = () => handling.WaitAsync(Timeouts.ShortFetch, TimeProvider.System, Ct);
         var after = () => handling.WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 
