@@ -13,6 +13,7 @@ internal static class UnsupportedOptions
         {
             ["checkPromptInjection"] = Off,
             ["colorScheme"] = ["light"],
+            ["deduplicateSimilarURLs"] = ["true"],
             ["dismissCookies"] = Off,
             ["dismissPopups"] = Off,
             ["ignoreRobotsTxt"] = Off,
