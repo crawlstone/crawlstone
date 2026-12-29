@@ -87,6 +87,35 @@ public class SelectorFilterTests : UnitTestBase
         found.Select(element => element.TextContent).Should().Equal(expected);
     }
 
+    [Theory]
+    [InlineData("kbd")]
+    [InlineData("x-price")]
+    [InlineData("a")]
+    public void Given_Included_Matches_Within_A_Line_Each_Gets_Its_Own(string name)
+    {
+        // Arrange
+        var document = HtmlDom.Parse($"<p><{name}>one</{name}> of <{name}>two</{name}></p>", Ct);
+
+        // Act
+        SelectorFilter.Include(document.Body!, [name], Ct);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be($"<div><{name}>one</{name}></div><div><{name}>two</{name}></div>");
+    }
+
+    [Fact]
+    public void Given_Included_Rows_They_Stay_As_They_Are()
+    {
+        // Arrange
+        var document = HtmlDom.Parse("<table><tbody><tr><td>one</td></tr><tr><td>two</td></tr></tbody></table>", Ct);
+
+        // Act
+        SelectorFilter.Include(document.Body!, ["tr"], Ct);
+
+        // Assert
+        document.Body!.InnerHtml.Should().Be("<tr><td>one</td></tr><tr><td>two</td></tr>");
+    }
+
     [Fact]
     public void Given_Deep_Nesting_A_Long_Selector_Matches_In_Linear_Time()
     {

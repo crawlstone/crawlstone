@@ -8,8 +8,14 @@ namespace Crawlstone.Engine.Content.Cleanup;
 /// </summary>
 public static class SelectorFilter
 {
-    private static readonly string[] Inline =
-        ["a", "span", "b", "strong", "i", "em", "small", "code", "abbr", "cite", "label", "mark", "q", "sub", "sup", "time", "u"];
+    // They stand on lines of their own already, or mean nothing in a div, as a row of a table
+    private static readonly HashSet<string> Blocks =
+    [
+        "address", "article", "aside", "blockquote", "caption", "colgroup", "dd", "details", "dialog", "div", "dl",
+        "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
+        "li", "main", "nav", "ol", "p", "pre", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead",
+        "tr", "ul"
+    ];
 
     public static void Exclude(IElement body, IReadOnlyList<string> selectors, CancellationToken cancellationToken)
     {
@@ -35,7 +41,7 @@ public static class SelectorFilter
 
         foreach (var element in kept)
         {
-            body.AppendChild(Inline.Contains(element.LocalName) ? LineOf(element) : element);
+            body.AppendChild(Blocks.Contains(element.LocalName) ? element : LineOf(element));
         }
 
         return kept.Count > 0;
