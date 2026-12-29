@@ -119,10 +119,11 @@ internal static class HttpTunnel
         return StatusOf(answer.ToString());
     }
 
-    // The number of `HTTP/1.1 200 Connection established`, 0 when there is none
+    // The number of `HTTP/1.1 200 Connection established`, 0 when there is none; some proxies leave out the words
     private static int StatusOf(string answer)
     {
-        var number = answer.Split(' ', 3).ElementAtOrDefault(1);
+        var line = answer.Split("\r\n", 2)[0];
+        var number = line.Split(' ', 3).ElementAtOrDefault(1);
 
         return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var status)
             ? status

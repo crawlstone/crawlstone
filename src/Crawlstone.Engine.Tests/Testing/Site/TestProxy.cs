@@ -95,6 +95,9 @@ public sealed class TestProxy : IAsyncDisposable
     // Set to ask for the password without a word on how to give it
     public bool NamesNoScheme { get; set; }
 
+    // Set to open tunnels with the number of the status alone, which clients have to take
+    public bool NamesNoReason { get; set; }
+
     // Set to let further connections wait until one of them ends
     public int MostConnections
     {
@@ -235,7 +238,7 @@ public sealed class TestProxy : IAsyncDisposable
         var server = site.GetStream();
 
         if (isTunnel)
-            await WriteAsync(client, "HTTP/1.1 200 Connection established\r\n\r\n");
+            await WriteAsync(client, $"HTTP/1.1 200{(NamesNoReason ? "" : " Connection established")}\r\n\r\n");
         else
             await WriteAsync(server, RequestFor(target, line, head));
 

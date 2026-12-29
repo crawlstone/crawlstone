@@ -159,6 +159,28 @@ public class PoolProxyTests : NetworkTestBase
     }
 
     [Fact]
+    public async Task Given_A_Proxy_That_Opens_A_Tunnel_Without_A_Reason_It_Is_Open()
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            NamesNoReason = true
+        };
+
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var visit = VisitTo(host.SecureUrl("/"), Egress.Through(EgressProxies.At(proxy.Address))) with
+        {
+            SkipTls = true
+        };
+
+        // Act
+        var answer = await FollowerBehind(systemProxy: null).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        answer.StatusCode.Should().Be(200);
+    }
+
+    [Fact]
     public async Task Given_A_Private_Proxy_Behind_A_System_Proxy_It_Is_Dialed_Directly()
     {
         // Arrange
