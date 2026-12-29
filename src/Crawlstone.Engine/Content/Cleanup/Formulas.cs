@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AngleSharp.Dom;
 using Crawlstone.Engine.Content.Dom;
+using Crawlstone.Engine.Content.Metadata;
 
 namespace Crawlstone.Engine.Content.Cleanup;
 
@@ -73,7 +74,7 @@ public sealed class Formulas(PageElements elements)
 
         try
         {
-            using var data = JsonDocument.Parse(json);
+            using var data = JsonDocument.Parse(JsonEscapes.WithoutUnstorable(json));
 
             return data.RootElement.ValueKind == JsonValueKind.Object
                 && data.RootElement.TryGetProperty("body", out var body)

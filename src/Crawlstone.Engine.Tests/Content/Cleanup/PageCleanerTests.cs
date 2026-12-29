@@ -23,6 +23,8 @@ public class PageCleanerTests : UnitTestBase
         "<p><span class=\"crawlstone-formula\">$x^2$</span></p>")]
     [InlineData("<p><math data-mw='{\"body\":{\"extsrc\":\"x^3\"}}'><mi>x</mi></math></p>",
         "<p><span class=\"crawlstone-formula\">$x^3$</span></p>")]
+    [InlineData("<p><math data-mw='{\"body\":{\"extsrc\":\"a\\u0000b\\ud800\"}}'><mi>x</mi></math></p>",
+        "<p><span class=\"crawlstone-formula\">$ab$</span></p>")]
     [InlineData("<p><math data-mw='[1' alttext=\"x^4\"><mi>x</mi></math></p>",
         "<p><span class=\"crawlstone-formula\">$x^4$</span></p>")]
     [InlineData("<h2>Pumps <button>Copy link</button></h2>", "<h2>Pumps </h2>")]
