@@ -26,6 +26,7 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<figure><img src=\"https://e.test/i.png\" alt=\"Pump\"><figcaption>By <a href=\"https://e.test/a\">A</a>"
         + "</figcaption></figure>", "![Pump](https://e.test/i.png)\n\nBy [A](https://e.test/a)\n")]
     [InlineData("<p><img src=\"https://e.test/i.png\" alt=\"An image\"></p>", "![An image](https://e.test/i.png)\n")]
+    [InlineData("<p><a href=\"https://e.test/a\">one<br><br>two</a></p>", "[one two](https://e.test/a)\n")]
     public void Given_Headings_Links_And_Images_They_Are_Written(string html, string expected)
     {
         // Act
@@ -40,8 +41,10 @@ public class MarkdownWriterTests : UnitTestBase
     [InlineData("<pre><code>```</code></pre>", "````\n```\n````\n")]
     [InlineData("<p><code>a ` *b*</code></p>", "``a ` *b*``\n")]
     [InlineData("<div class=\"highlight-default\"><pre><code>a</code></pre></div>", "```\na\n```\n")]
+    [InlineData("<a href=\"https://e.test/a\"><pre><code>a\nb</code></pre></a>", "```\na\nb\n```\n")]
     [InlineData("<b><pre><code>a\nb</code></pre></b>", "```\na\nb\n```\n")]
     [InlineData("<h3><pre><code>a\nb</code></pre></h3>", "### `a b`\n")]
+    [InlineData("<p><code>a<br>b</code></p>", "`a b`\n")]
     public void Given_Code_It_Keeps_Its_Whitespace_And_Signs(string html, string expected)
     {
         // Act

@@ -66,10 +66,10 @@ public static class InlinePreparation
         }
     }
 
-    // A heading is one line
+    // A heading, a link and code are one line
     private static void JoinBrokenLines(PageElements elements)
     {
-        var inLines = elements.Within("h1", "h2", "h3", "h4", "h5", "h6");
+        var inLines = elements.Within("h1", "h2", "h3", "h4", "h5", "h6", "a", "code");
 
         foreach (var line in elements.Where(element => element.LocalName == "br" && inLines.Contains(element)))
         {

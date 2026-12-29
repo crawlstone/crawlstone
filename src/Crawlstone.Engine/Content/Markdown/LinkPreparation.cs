@@ -24,7 +24,9 @@ public sealed class LinkPreparation
 
     private readonly Descendants _headings;
 
-    // The innermost blocks that hold text
+    private readonly Descendants _codes;
+
+    // The innermost blocks that hold text, code aside
     private readonly Descendants _leaves;
 
     private LinkPreparation(IElement body, PageElements elements, CancellationToken cancellationToken)
@@ -33,6 +35,7 @@ public sealed class LinkPreparation
         _images = Descendants.Of(elements.Where(element => element.LocalName == "img"));
         _blocks = Descendants.Of(elements.Where(IsBlock));
         _headings = Descendants.Of(elements.Where(element => Headings.Contains(element.LocalName)));
+        _codes = Descendants.Of(elements.Where(element => element.LocalName == "pre"));
         _leaves = Descendants.Of(elements.Where(element => IsBlock(element) && IsLeafWithText(element)));
     }
 
@@ -68,6 +71,13 @@ public sealed class LinkPreparation
             return;
         }
 
+        // No link can stand around a code block, nor inside one
+        if (_codes.AnyIn(link))
+        {
+            link.Unwrap();
+            return;
+        }
+
         if (_images.AnyIn(link))
         {
             KeepImages(link, cancellationToken);
@@ -98,7 +108,7 @@ public sealed class LinkPreparation
 
     private static bool IsBlock(IElement element) => Blocks.Contains(element.LocalName);
 
-    private bool IsLeafWithText(IElement block) => !_blocks.AnyIn(block) && _sizes[block] > 0;
+    private bool IsLeafWithText(IElement block) => block.LocalName != "pre" && !_blocks.AnyIn(block) && _sizes[block] > 0;
 
     private static void Wrap(IElement block, string href)
     {
