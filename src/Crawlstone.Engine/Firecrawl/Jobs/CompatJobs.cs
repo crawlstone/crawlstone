@@ -87,11 +87,11 @@ internal sealed class CompatJobs(
         JobKind kind, Guid id, Caller caller, CancellationToken cancellationToken)
     {
         var job = await FindAsync(kind, id, caller, cancellationToken);
-        if (job.Status is not JobStatus.Running) throw Ended();
+        if (job.Status is not JobStatus.Running) throw Ended(kind);
 
         // It may have come to its own end meanwhile
         var ended = await canceller.CancelAsync(id, caller, cancellationToken);
-        if (ended.Status is not JobStatus.Cancelled) throw Ended();
+        if (ended.Status is not JobStatus.Cancelled) throw Ended(kind);
 
         return new CompatCancelled();
     }
@@ -177,7 +177,15 @@ internal sealed class CompatJobs(
             _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
         };
 
-    private static CrawlstoneException Ended() => NotFound("This job has ended already.");
+    // The SDKs read a 409 of a crawl as "nothing left to cancel"; of a batch the .NET SDK would only repeat it
+    private static CrawlstoneException Ended(JobKind kind)
+    {
+        var code = kind is JobKind.Crawl
+            ? ErrorCode.Conflict
+            : ErrorCode.NotFound;
+
+        return new CrawlstoneException(new CrawlstoneError(code, "This job has ended already."));
+    }
 
     private static CrawlstoneException NotFound(string message) =>
         new(new CrawlstoneError(ErrorCode.NotFound, message));

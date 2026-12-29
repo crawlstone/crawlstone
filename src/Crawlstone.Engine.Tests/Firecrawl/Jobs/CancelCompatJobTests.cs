@@ -30,18 +30,22 @@ public class CancelCompatJobTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         Body(status)["next"].Should().BeNull();
     }
 
-    [Fact]
-    public async Task Given_A_Job_That_Has_Ended_The_Answer_Is_404()
+    // The JavaScript and Python SDKs turn the 409 of a crawl into `false`, and throw at anything for a batch
+    [Theory]
+    [InlineData(Crawls, 409, "CONFLICT")]
+    [InlineData(Batches, 404, "NOT_FOUND")]
+    public async Task Given_A_Job_That_Has_Ended_The_Answer_Says_So(string route, int status, string code)
     {
         // Arrange
         var key = await IssueKeyAsync(Job.KeyName);
-        var id = await EndedAsync(Batches, new { urls = NewSite().Urls(1) }, key);
+        var site = NewSite();
+        var id = await EndedAsync(route, new { url = site.Url("/1"), urls = site.Urls(1), sitemap = "skip" }, key);
 
         // Act
-        var result = await DeleteAsync($"{Batches}/{id}", key, 404);
+        var result = await DeleteAsync($"{route}/{id}", key, status);
 
         // Assert
-        result.Assert.CompatError("NOT_FOUND");
+        result.Assert.CompatError(code);
     }
 
     [Fact]
