@@ -70,6 +70,23 @@ public class HeaderRulesTests(ScrapingFixture fixture) : ScrapingTestBase(fixtur
         problem.Should().NotContain("geheim");
     }
 
+    [Fact]
+    public void Given_A_Header_In_Two_Spellings_It_Is_Told_That_It_Is_There_Twice()
+    {
+        // Arrange
+        var headers = new Dictionary<string, string>
+        {
+            ["Cookie"] = "a=1",
+            ["cookie"] = "b=2"
+        };
+
+        // Act
+        var problem = HeaderRules.ProblemOf(headers);
+
+        // Assert
+        problem.Should().Be("The header `Cookie` is there twice.");
+    }
+
     [Theory]
     [MemberData(nameof(Endpoints))]
     public async Task Given_A_Header_That_Is_Not_Ascii_Each_Endpoint_Answers_400_And_Names_It(string route, string body)
