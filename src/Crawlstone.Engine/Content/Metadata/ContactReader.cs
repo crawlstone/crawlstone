@@ -101,7 +101,8 @@ public static partial class ContactReader
 
     // The look behind lets a long word be tried once, not from each of its characters
     [GeneratedRegex(
-        """(?<![\w.%+\-])[\w%+\-](?:[\w.%+\-]{0,62}[\w%+\-])?@(?:[\p{L}\p{N}][\p{L}\p{N}\-]{0,62}\.){1,8}\p{L}{2,24}(?![\w\-])""",
+        """(?<![\w.%+\-])[\w%+\-](?:[\w.%+\-]{0,62}[\w%+\-])?"""
+        + """@(?:[\p{L}\p{N}][\p{L}\p{N}\-]{0,62}\.){1,8}\p{L}{2,24}(?![\w\-])""",
         RegexOptions.CultureInvariant)]
     private static partial Regex Email();
 

@@ -5,5 +5,5 @@ namespace Crawlstone.Engine.Content.Results;
 /// </summary>
 /// <param name="Selector">The CSS selector of the elements.</param>
 /// <param name="Attribute">The name of the attribute.</param>
-/// <param name="Values">The values as the page has them, in its order; elements without the attribute have none.</param>
+/// <param name="Values">The values as the page has them, in its order; one without it has none.</param>
 public sealed record PageAttribute(string Selector, string Attribute, IReadOnlyList<string> Values);

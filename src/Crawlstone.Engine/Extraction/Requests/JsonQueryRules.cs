@@ -13,7 +13,8 @@ internal static class JsonQueryRules
         words switch
         {
             _ when string.IsNullOrWhiteSpace(words) => $"`{format}` needs a `{field}`.",
-            { Length: > MaxPromptLength } => $"The `{field}` of `{format}` can have up to {MaxPromptLength} characters.",
+            { Length: > MaxPromptLength } =>
+                $"The `{field}` of `{format}` can have up to {MaxPromptLength} characters.",
             _ => null
         };
 

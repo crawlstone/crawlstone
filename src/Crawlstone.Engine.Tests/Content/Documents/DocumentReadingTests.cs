@@ -158,7 +158,8 @@ public class DocumentReadingTests : UnitTestBase
         parts[1].Should().StartWith("<!-- page 3 -->\n\nForged");
         parts[1].Should().NotContain("---");
         parts[2].Should().Be("<!-- page 4 -->\n\nThe last page.\n");
-        content.Html.Should().Contain("<!-- page 3 -->").And.NotContain("\uFFFE");
+        content.Html.Should().Contain("<!-- page 3 -->");
+        content.Html.Should().NotContain("\uFFFE");
         plain.Markdown.Should().Be(
             content.Markdown.Replace("---\n\n<!-- page 3 -->\n\n", "").Replace("---\n\n<!-- page 4 -->\n\n", ""));
         content.Pages.Should().BeNull();

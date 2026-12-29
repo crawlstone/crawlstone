@@ -122,7 +122,10 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         page.Screenshot.Format.Should().Be(ImageFormat.Webp);
         content.AsSpan(0, 4).SequenceEqual("RIFF"u8).Should().BeTrue();
         content.AsSpan(8, 4).SequenceEqual("WEBP"u8).Should().BeTrue();
-        if (isFullPage) page.Warnings.Should().ContainSingle().Which.Should().Contain($"first {Highest - 1} of");
+        string[] warnings = isFullPage
+            ? [$"The screenshot shows the first {Highest - 1} of the page's {Tall} pixels."]
+            : [];
+        page.Warnings.Should().Equal(warnings);
     }
 
     [Fact]

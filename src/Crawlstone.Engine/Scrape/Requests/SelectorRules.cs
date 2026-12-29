@@ -31,7 +31,8 @@ internal static class SelectorRules
 
     public static string? ProblemOf(IReadOnlyList<AttributeSelector> selectors)
     {
-        if (selectors.Count is 0 or > MaxSelectors) return $"`attributes` needs between 1 and {MaxSelectors} selectors.";
+        if (selectors.Count is 0 or > MaxSelectors)
+            return $"`attributes` needs between 1 and {MaxSelectors} selectors.";
 
         return selectors
             .Select(ProblemOf)

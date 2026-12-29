@@ -637,7 +637,9 @@ internal sealed class PageVisit
             await SettleAsync(cancellationToken);
 
         await PageFonts.WaitAsync(_scripts);
-        return await _scripts.RunAsync<double[]>(ShotArea.Element, selector, false) is [var x, var y, var wide, var high]
+        var box = await _scripts.RunAsync<double[]>(ShotArea.Element, selector, false);
+
+        return box is [var x, var y, var wide, var high]
             ? await TakePartAsync(spec, new ImageClip(x, y, wide, high))
             : (null, [$"There is no screenshot: no visible element matches `{selector}`."]);
     }
