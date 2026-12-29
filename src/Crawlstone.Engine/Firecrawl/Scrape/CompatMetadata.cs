@@ -54,7 +54,8 @@ internal static class CompatMetadata
             ["error"] = ErrorOf(result.StatusCode),
             ["numPages"] = page.PageCount,
             ["scrapeId"] = result.Id,
-            ["proxyUsed"] = IsProxied(result.Fetch.Rung) ? "enhanced" : "basic",
+            // The one of its two names the SDKs know
+            ["proxyUsed"] = IsProxied(result.Fetch.Rung) ? "stealth" : "basic",
             ["cacheState"] = result.Fetch.Cache is CacheStatus.Hit ? "hit" : "miss",
             ["cachedAt"] = result.Fetch.CachedAt?.UtcDateTime,
             ["creditsUsed"] = Credits

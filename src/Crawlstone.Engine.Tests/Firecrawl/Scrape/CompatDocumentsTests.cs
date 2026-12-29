@@ -50,8 +50,8 @@ public class CompatDocumentsTests : UnitTestBase
     [Theory]
     [InlineData(FetchRung.Http, "basic")]
     [InlineData(FetchRung.Browser, "basic")]
-    [InlineData(FetchRung.ProxyHttp, "enhanced")]
-    [InlineData(FetchRung.ProxyBrowser, "enhanced")]
+    [InlineData(FetchRung.ProxyHttp, "stealth")]
+    [InlineData(FetchRung.ProxyBrowser, "stealth")]
     public void Given_A_Rung_The_Proxy_Has_Firecrawls_Name(FetchRung rung, string proxy)
     {
         // Arrange
