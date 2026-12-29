@@ -85,7 +85,7 @@ internal static partial class CompatPatterns
             "This expression combines sets, as `[a-z&&[^x]]` does, which Crawlstone doesn't support. Write it as one "
             + @"set, and `\[` for the character.");
 
-    // Escapes, starts of named groups, named classes, what combines sets, and a set's ends, whose first `]` is a character
+    // Escapes, starts of named groups, named classes, what combines sets, and a set's ends: a first `]` is a character
     [GeneratedRegex(
         @"\\.|\(\?P<|\[:(?<name>\^?[a-z]+):\]|&&|--|~~|\[\^?\]?|\]",
         RegexOptions.Singleline | RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant)]
