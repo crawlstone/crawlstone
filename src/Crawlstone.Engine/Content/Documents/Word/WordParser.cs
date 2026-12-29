@@ -84,7 +84,20 @@ public static class WordParser
         }
     }
 
+    // Other programs write a date or a language Word would not; the text is worth more than what is said about it
     private static PageMetadata MetadataOf(WordprocessingDocument document, MainDocumentPart main)
+    {
+        try
+        {
+            return ReadMetadata(document, main);
+        }
+        catch (Exception exception) when (exception is XmlException or InvalidDataException or ArgumentException)
+        {
+            return new PageMetadata();
+        }
+    }
+
+    private static PageMetadata ReadMetadata(WordprocessingDocument document, MainDocumentPart main)
     {
         var properties = document.PackageProperties;
         var language = main.StyleDefinitionsPart?.Styles?.DocDefaults

@@ -287,6 +287,27 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Hello pump world\n");
     }
 
+    [Theory]
+    [InlineData("<dcterms:created xsi:type=\"dcterms:W3CDTF\"></dcterms:created>")]
+    [InlineData("<dc:title xml:lang=\"de\">Pumpe</dc:title>")]
+    [InlineData("<dc:title>Pumpe</dc:title><dc:title>Motor</dc:title>")]
+    [InlineData("<dc:unknown>Pumpe</dc:unknown>")]
+    public void Given_Properties_That_Word_Would_Not_Write_The_Text_Is_Read(string properties)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word("<w:p><w:r><w:t>Hello pump world</w:t></w:r></w:p>"),
+            Properties = properties
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n");
+    }
+
     private static void AddPictureAndPage(MainDocumentPart main)
     {
         using var picture = new MemoryStream([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

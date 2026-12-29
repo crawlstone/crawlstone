@@ -13,6 +13,14 @@ public sealed class WordPackage
 
     private const string Package = "http://schemas.openxmlformats.org/package/2006";
 
+    private const string PropertiesDeclaration =
+        "<Override PartName=\"/docProps/core.xml\" "
+        + "ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>";
+
+    private const string PropertiesRelationship =
+        $"<Relationship Id=\"r2\" Type=\"{Package}/relationships/metadata/core-properties\" "
+        + "Target=\"docProps/core.xml\"/>";
+
     public required string Document { get; init; }
 
     // Megabytes of spaces at the end of the first paragraph, written as they are packed: as a string they cost gigabytes
@@ -21,6 +29,9 @@ public sealed class WordPackage
     // Of the main part, to pictures and other parts
     public string Relationships { get; init; } = "";
 
+    // What the document says about itself, none when null
+    public string? Properties { get; init; }
+
     public string Name { get; init; } = "word/document.xml";
 
     // How the content types name the main part
@@ -28,6 +39,11 @@ public sealed class WordPackage
 
     // A part may lie in the zip in several files, one after the other
     public int Pieces { get; init; } = 1;
+
+    private string CoreProperties =>
+        $"<cp:coreProperties xmlns:cp=\"{Package}/metadata/core-properties\" "
+        + "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" "
+        + $"xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">{Properties}</cp:coreProperties>";
 
     public byte[] Build()
     {
@@ -40,16 +56,18 @@ public sealed class WordPackage
                 "[Content_Types].xml",
                 $"<Types xmlns=\"{Package}/content-types\">"
                 + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
-                + $"{Declaration}</Types>");
+                + $"{Declaration}{(Properties is null ? "" : PropertiesDeclaration)}</Types>");
             Add(
                 zip,
                 "_rels/.rels",
                 $"<Relationships xmlns=\"{Package}/relationships\"><Relationship Id=\"r1\" "
-                + $"Type=\"{RelationshipTypes}/officeDocument\" Target=\"{Name}\"/></Relationships>");
+                + $"Type=\"{RelationshipTypes}/officeDocument\" Target=\"{Name}\"/>"
+                + $"{(Properties is null ? "" : PropertiesRelationship)}</Relationships>");
             Add(
                 zip,
                 "word/_rels/document.xml.rels",
                 $"<Relationships xmlns=\"{Package}/relationships\">{Relationships}</Relationships>");
+            if (Properties is not null) Add(zip, "docProps/core.xml", CoreProperties);
             AddDocument(zip);
         }
 
