@@ -24,8 +24,8 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
 
         // Assert
         MembersOf(result).Should().BeEquivalentTo(
-            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "expiresAt",
-            "data");
+            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "duration",
+            "expiresAt", "data");
         Body(result)["status"]!.GetValue<string>().Should().Be("completed");
         Body(result)["total"]!.ToJsonString().Should().Be("2");
         Body(result)["completed"]!.ToJsonString().Should().Be("2");
@@ -56,6 +56,29 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         Body(result)["expiresAt"].Should().NotBeNull();
         Body(result)["completedAt"].Should().BeNull();
         Body(result)["next"].Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_A_Crawl_Its_Duration_Grows_Until_It_Ends()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var held = new HeldPages(expected: 1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartedAsync(Crawls, new { url = site.Url("/"), sitemap = "skip" }, key);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var running = await GetAsync($"{Crawls}/{id}", key);
+        held.Open();
+        await WaitForEndAsync(id);
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var ended = await GetAsync($"{Crawls}/{id}", key);
+
+        // Assert
+        Body(running)["duration"]!.GetValue<double>().Should().Be(2.5);
+        Body(ended)["duration"]!.GetValue<double>().Should().Be(2.5);
     }
 
     [Fact]

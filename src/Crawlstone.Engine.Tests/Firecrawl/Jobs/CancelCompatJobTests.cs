@@ -27,6 +27,7 @@ public class CancelCompatJobTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         // Assert
         JsonNode.DeepEquals(Body(result), JsonNode.Parse(Cancelled)).Should().BeTrue(result.ReadAsText());
         Body(status)["status"]!.GetValue<string>().Should().Be("cancelled");
+        Body(status)["total"]!.GetValue<int>().Should().Be(Body(status)["completed"]!.GetValue<int>());
         Body(status)["next"].Should().BeNull();
     }
 

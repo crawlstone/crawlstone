@@ -25,7 +25,7 @@ public sealed record CompatJobStatus
 
     /// <summary>
     /// The pages of the job without those that failed or were skipped.
-    /// It equals <see cref="Completed"/> once the job has completed.
+    /// It equals <see cref="Completed"/> once the job has ended.
     /// </summary>
     public required int Total { get; init; }
 
@@ -48,6 +48,11 @@ public sealed record CompatJobStatus
     /// When the job ended, <c>null</c> while it runs.
     /// </summary>
     public DateTime? CompletedAt { get; init; }
+
+    /// <summary>
+    /// How many seconds the job took, or has run by now.
+    /// </summary>
+    public required double Duration { get; init; }
 
     /// <summary>
     /// When the job is deleted; while it runs, the earliest that can be.

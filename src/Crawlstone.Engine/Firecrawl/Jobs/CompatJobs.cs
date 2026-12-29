@@ -53,11 +53,12 @@ internal sealed class CompatJobs(
         {
             Id = job.Id,
             Status = StatusOf(job.Status),
-            Total = job.Total - job.Failed,
+            Total = TotalOf(job),
             Completed = job.Completed,
             CreditsUsed = job.Completed,
             CreatedAt = job.StartedAt.UtcDateTime,
             CompletedAt = job.FinishedAt?.UtcDateTime,
+            Duration = DurationOf(job).TotalSeconds,
             ExpiresAt = ExpiryOf(job).UtcDateTime,
             Error = job.Error,
             Warning = job.Warnings is [] ? null : string.Join(" ", job.Warnings),
@@ -127,6 +128,14 @@ internal sealed class CompatJobs(
 
         return found;
     }
+
+    // What a cancelled job left open never comes, and a client may wait for both counts to meet
+    private static int TotalOf(JobSummary job) =>
+        job.Status is JobStatus.Running
+            ? job.Total - job.Failed
+            : job.Completed;
+
+    private TimeSpan DurationOf(JobSummary job) => (job.FinishedAt ?? time.GetUtcNow()) - job.StartedAt;
 
     private DateTimeOffset ExpiryOf(JobSummary job) =>
         job.ExpiresAt ?? time.GetUtcNow().AddHours(options.CurrentValue.RetentionHours);
