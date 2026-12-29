@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Proxies;
+using Crawlstone.Engine.Proxies.Events;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Selection;
 using Crawlstone.Engine.Proxies.ValueObjects;
@@ -98,6 +99,41 @@ public class ProxyAdministrationTests(ProxiesFixture fixture) : ProxiesTestBase(
         // Assert
         var after = (await StateOfAsync(id)).Proxy;
         after.Should().Be(before with { Label = "Renamed" });
+    }
+
+    [Fact]
+    public async Task Given_A_Proxy_Stored_In_A_Longer_Spelling_A_Change_Keeps_Its_Password()
+    {
+        // Arrange
+        var details = WithLogin with
+        {
+            Host = "2001:db8::7"
+        };
+
+        var id = await AddAsync(details);
+        await GivenTheSpellingAsync(id, "2001:db8:0:0:0:0:0:7");
+        var before = (await StateOfAsync(id)).Proxy;
+
+        // Act
+        await ChangeAsync(id, details with { Password = null, Label = "Renamed" });
+
+        // Assert
+        var after = (await StateOfAsync(id)).Proxy;
+        after.Label.Should().Be("Renamed");
+        after.PasswordProtected.Should().Be(before.PasswordProtected);
+    }
+
+    // As one entered before addresses had one spelling
+    private async Task GivenTheSpellingAsync(Guid id, string host)
+    {
+        var known = (await StateOfAsync(id)).Proxy;
+        await using var session = NewSession();
+
+        session.Events.Append(id, new ProxyChanged(
+            known.Label, known.Scheme, host, known.Port, known.User, known.PasswordProtected, known.Country,
+            known.Note));
+
+        await session.SaveChangesAsync(Ct);
     }
 
     [Fact]

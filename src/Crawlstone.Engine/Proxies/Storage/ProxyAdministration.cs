@@ -128,8 +128,8 @@ public sealed class ProxyAdministration(
         if (details.Password is not null) return ProtectedPassword(details.Password, known);
         if (known.PasswordProtected is null || details.User is null) return null;
 
-        // Only for the same address and user: nobody learns a password by sending it to a proxy of their own
-        return details.Key == known.Key && details.Scheme == known.Scheme
+        // Only for the same address, however it was written, and user: nobody sends a password to a proxy of their own
+        return details.Key == ProxyRules.Normalize(DetailsOf(known)).Key && details.Scheme == known.Scheme
             ? known.PasswordProtected
             : throw ProxyRules.PasswordMissing();
     }
