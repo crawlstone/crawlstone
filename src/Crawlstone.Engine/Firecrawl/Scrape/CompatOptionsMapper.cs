@@ -3,6 +3,7 @@ using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Firecrawl.Requests;
+using Crawlstone.Engine.Firecrawl.Search;
 using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Requests;
 
@@ -97,8 +98,20 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             SkipTlsVerification = sent.SkipTlsVerification ?? defaults.SkipTlsVerification,
             Proxy = proxy,
             Country = sent.Location?.Country,
-            Languages = sent.Location?.Languages ?? defaults.Languages
+            Languages = LanguagesOf(sent.Location) ?? defaults.Languages
         };
+    }
+
+    // Without languages Firecrawl takes those of the country
+    private static IReadOnlyList<string>? LanguagesOf(CompatLocation? location)
+    {
+        if (location?.Languages is { Count: > 0 } languages) return languages;
+        if (location?.Country is not { } country) return null;
+        if (CountryLanguages.Of(country) is not var (language, _)) return null;
+
+        return language.Contains('-', StringComparison.Ordinal)
+            ? [language]
+            : [$"{language}-{country.ToUpperInvariant()}", language];
     }
 
     private static CacheOptions CacheOf(CompatScrapeOptions sent)

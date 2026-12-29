@@ -35,6 +35,7 @@ internal sealed partial class ContextProfile(RequestHeaders headers)
         {
             UserAgent = headers.UserAgentOf(request.Headers) ?? ChromeIdentity.UserAgentOf(needs.Mobile),
             Locale = LocaleOf(languages),
+            TimezoneId = CountryTimezones.Of(request.Country),
             ExtraHTTPHeaders = forEveryone,
             ViewportSize = ViewportOf(needs),
             ScreenSize = ScreenOf(needs),

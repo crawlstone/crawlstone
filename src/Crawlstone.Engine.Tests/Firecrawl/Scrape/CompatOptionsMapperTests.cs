@@ -60,6 +60,21 @@ public class CompatOptionsMapperTests : UnitTestBase
         options.Cache.Store.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(""" "country": "de" """, "de-DE", "de")]
+    [InlineData(""" "country": "BR", "languages": [] """, "pt-BR")]
+    [InlineData(""" "country": "BR", "languages": ["en"] """, "en")]
+    [InlineData(""" "country": "AQ" """)]
+    [InlineData(""" "languages": null """)]
+    public async Task Given_A_Country_Alone_Its_Language_Is_Asked_For(string location, params string[] languages)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "location": { {{location}} } }""", Ct);
+
+        // Assert
+        options.Request.Languages.Should().Equal(languages);
+    }
+
     [Fact]
     public async Task Given_Numbers_And_Booleans_As_Strings_They_Are_Read()
     {
