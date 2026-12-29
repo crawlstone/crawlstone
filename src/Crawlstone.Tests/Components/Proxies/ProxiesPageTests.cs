@@ -470,6 +470,8 @@ public class ProxiesPageTests : ProxyPageTestBase
         Proxies.States.Add(Proxy(1));
         var cut = Render<ProxiesPage>();
         var testing = ChooseAsync(cut, "Test");
+        // Its two clicks may take a while, and the second finds nothing once the page is gone
+        cut.WaitForAssertion(() => Proxies.Asked.Should().Equal("test"), Timeouts.Render);
         await DisposeComponentsAsync();
 
         // Act
