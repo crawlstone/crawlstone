@@ -37,6 +37,10 @@ public static class ErrorCatalog
             },
             ErrorCode.TooLarge => Row("too_large", 413, "Too large"),
             ErrorCode.Unprocessable => Row("unprocessable", 422, "Unprocessable"),
+            ErrorCode.UnsupportedFile => Row("unsupported_file", 422, "File type not supported") with
+            {
+                CompatCode = "UNSUPPORTED_FILE_TYPE"
+            },
             ErrorCode.RateLimited => Row("rate_limited", 429, "Too many requests"),
 
             // 422 for the SDK, since its retry of a 502 repeats the whole ladder

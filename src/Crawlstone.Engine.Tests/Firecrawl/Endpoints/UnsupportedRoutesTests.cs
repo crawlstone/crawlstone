@@ -12,7 +12,7 @@ public class UnsupportedRoutesTests(ScrapingFixture fixture) : CompatTestBase(fi
     [Theory]
     [InlineData("POST", "/v2/crawl/params-preview")]
     [InlineData("POST", "/v2/extract")]
-    [InlineData("POST", "/v2/parse")]
+    [InlineData("POST", "/v2/parse/upload-url")]
     [InlineData("GET", "/v2/scrape/0197f0a0-0000-7000-8000-000000000000")]
     [InlineData("PATCH", "/v2/monitor/1")]
     [InlineData("GET", "/v2/test/status/none")]

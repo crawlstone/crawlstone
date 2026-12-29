@@ -2,6 +2,7 @@ using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Firecrawl.Jobs;
 using Crawlstone.Engine.Firecrawl.Map;
 using Crawlstone.Engine.Firecrawl.Options;
+using Crawlstone.Engine.Firecrawl.Parse;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Firecrawl.Search;
 using Crawlstone.Engine.Infrastructure.Options;
@@ -16,6 +17,8 @@ public static class FirecrawlConfiguration
         services.AddSingleton<CompatProxies>();
         services.AddSingleton<CompatOptionsMapper>();
         services.AddSingleton<ICompatScraper, CompatScraper>();
+        services.AddSingleton<CompatUploadReader>();
+        services.AddSingleton<ICompatParser, CompatParser>();
         services.AddSingleton<CompatSearchMapper>();
         services.AddSingleton<ICompatSearcher, CompatSearcher>();
         services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();

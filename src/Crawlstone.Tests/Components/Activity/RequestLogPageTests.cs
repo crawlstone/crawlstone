@@ -55,6 +55,23 @@ public class RequestLogPageTests : ActivityPageTestBase
     }
 
     [Fact]
+    public async Task Given_A_Parsed_File_Its_Name_Is_No_Address()
+    {
+        // Arrange
+        Log.Records.Add(Record with { Kind = RequestKind.Parse, Target = "pump.pdf", Host = null });
+        var cut = Render<RequestLogPage>();
+        cut.WaitForElement(".request-open");
+
+        // Act
+        await cut.Find(".request-open").ClickAsync();
+
+        // Assert
+        var target = cut.Find("dd.request-target");
+        target.TextContent.Should().Be("pump.pdf");
+        target.PreviousElementSibling!.TextContent.Should().Be("File");
+    }
+
+    [Fact]
     public void Given_A_Page_From_The_Cache_Its_Row_Says_So()
     {
         // Arrange

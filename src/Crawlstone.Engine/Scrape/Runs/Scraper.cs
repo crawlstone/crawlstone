@@ -29,17 +29,22 @@ internal sealed partial class Scraper(
         ScrapeRequest request, Caller caller, ActionProgress progress, IScrapeSteps? steps,
         CancellationToken cancellationToken)
     {
-        var kind = caller.Kind is CallerKind.Job
-            ? RequestKind.JobPage
-            : RequestKind.Scrape;
-
         var target = request with
         {
             Url = TargetUrl.Complete(request.Url)
         };
 
-        return log.RecordAsync(kind, caller, entry =>
+        return log.RecordAsync(KindOf(request, caller), caller, entry =>
             ScrapeAsync(new ScrapeRun(target, caller, entry, progress, steps), cancellationToken));
+    }
+
+    private static RequestKind KindOf(ScrapeRequest request, Caller caller)
+    {
+        if (request.File is not null) return RequestKind.Parse;
+
+        return caller.Kind is CallerKind.Job
+            ? RequestKind.JobPage
+            : RequestKind.Scrape;
     }
 
     private async Task<ScrapeResult> ScrapeAsync(ScrapeRun run, CancellationToken cancellationToken)
@@ -79,7 +84,7 @@ internal sealed partial class Scraper(
     private async Task<ScrapeResult> PerformAsync(ScrapeRun run, CancellationToken cancellationToken)
     {
         var formats = run.Request.Formats;
-        run.Entry.Describe(run.Request.Url, LoggedOptions.Of(run.Request));
+        Describe(run);
         ScrapeRequestRules.Check(run.Request);
         models.EnsureServable(formats);
         EnsureRoom(run);
@@ -95,6 +100,14 @@ internal sealed partial class Scraper(
             : await InTimeAsync(run, deadline, () => WriteAsync(run, reading.Text, deadline));
 
         return Complete(run, reading.Result, written);
+    }
+
+    private static void Describe(ScrapeRun run)
+    {
+        var options = LoggedOptions.Of(run.Request);
+
+        if (run.Request.File is { } file) file.Describe(run.Entry, options);
+        else run.Entry.Describe(run.Request.Url, options);
     }
 
     private static async Task<T> InTimeAsync<T>(ScrapeRun run, Deadline deadline, Func<Task<T>> work)
@@ -140,7 +153,7 @@ internal sealed partial class Scraper(
         var start = clock.Now;
         var obtained = await GetPageAsync(run, deadline, cancellationToken);
         var duration = clock.Since(start);
-        run.Entry.Fetched(ScrapeResults.LoggedFetchOf(obtained));
+        if (run.Request.File is null) run.Entry.Fetched(ScrapeResults.LoggedFetchOf(obtained));
 
         var needs = ScrapeResults.NeedsOf(run.Request.Formats);
         var page = obtained.Outcome.Page;
@@ -151,7 +164,8 @@ internal sealed partial class Scraper(
         };
 
         var content = await reader.ReadAsync(page, options, needs, deadline.Token);
-        if (MissingText.IsIn(run.Request, obtained, content)) await pages.ForgetAsync(run.Request, obtained, deadline);
+        var isCachedInVain = run.Request.File is null && MissingText.IsIn(run.Request, obtained, content);
+        if (isCachedInVain) await pages.ForgetAsync(run.Request, obtained, deadline);
 
         var saved = await files.SaveAsync(page, deadline.Token);
         var text = new PageText(page.FinalUrl, content.Metadata.Title, content.Markdown ?? "");
@@ -240,6 +254,8 @@ internal sealed partial class Scraper(
     private async Task<ObtainedPage> GetPageAsync(
         ScrapeRun run, Deadline deadline, CancellationToken cancellationToken)
     {
+        if (run.Request.File is { } file) return await FilePages.ReadAsync(file, deadline.Token);
+
         try
         {
             return await pages.GetAsync(run.Request, run.Progress, deadline, cancellationToken, run.Entry.Traffic);

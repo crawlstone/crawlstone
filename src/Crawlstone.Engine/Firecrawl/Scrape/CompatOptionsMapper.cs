@@ -53,7 +53,7 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
             ? ["`zeroDataRetention` keeps the page out of the cache, but the request log keeps the URL."]
             : [];
 
-    private static ContentOptions ContentOf(CompatScrapeOptions sent)
+    public static ContentOptions ContentOf(CompatScrapeOptions sent)
     {
         var defaults = new ContentOptions();
 

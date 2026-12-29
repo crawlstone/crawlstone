@@ -64,7 +64,7 @@ public static class UrlResolver
         // An empty link is the page itself, an empty image is none
         var isNone = name != "href" && string.IsNullOrWhiteSpace(value);
 
-        if (!isNone && budget.Address(value, reference => Resolve(baseUrl, reference)) is { } address)
+        if (!isNone && AddressOf(value, baseUrl, budget) is { } address)
             element.SetAttribute(name, address);
         else
             element.RemoveAttribute(name);
@@ -76,11 +76,20 @@ public static class UrlResolver
 
         var candidates = SourceSet
             .Parse(value)
-            .Select(candidate => (Url: AddressOf(candidate.Url), candidate.Descriptor))
+            .Select(candidate => (Url: AddressOf(candidate.Url, baseUrl, budget) ?? "", candidate.Descriptor))
             .Where(candidate => candidate.Url.Length > 0)
             .Select(candidate => $"{candidate.Url} {candidate.Descriptor}".TrimEnd());
         element.SetAttribute(name, string.Join(", ", candidates));
-
-        string AddressOf(string reference) => budget.Address(reference, url => Resolve(baseUrl, url)) ?? "";
     }
+
+    private static string? AddressOf(string reference, Uri baseUrl, PageBudget budget) =>
+        baseUrl.IsFile && IsRelativeToFile(reference, baseUrl)
+            ? reference
+            : budget.Address(reference, url => Resolve(baseUrl, url));
+
+    // A file a caller sent has no address, so what is relative in it stays as it was written
+    private static bool IsRelativeToFile(string reference, Uri baseUrl) =>
+        reference.Length <= PageBudget.MaxAddress
+        && Resolve(baseUrl, reference) is { IsFile: true }
+        && !reference.TrimStart().StartsWith("file:", StringComparison.OrdinalIgnoreCase);
 }

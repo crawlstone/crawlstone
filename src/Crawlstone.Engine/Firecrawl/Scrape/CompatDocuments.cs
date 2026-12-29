@@ -23,6 +23,13 @@ internal sealed class CompatDocuments(string origin)
             Warning = Join([.. warnings, .. result.Warnings])
         };
 
+    // A file the caller sent, which has a name and no address
+    public CompatDocument OfFile(ScrapeResult result, string name, IReadOnlyList<string> warnings) =>
+        Of(result, name, warnings) with
+        {
+            Metadata = CompatMetadata.OfFile(result, name)
+        };
+
     // A page that could not be fetched: Firecrawl tells its address and nothing else
     public static CompatDocument WithoutResult(string sourceUrl)
     {

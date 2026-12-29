@@ -15,7 +15,7 @@ public static class KindLooks
         public Hue Hue =>
             kind switch
             {
-                RequestKind.Scrape or RequestKind.Batch or RequestKind.JobPage => Hue.Lava,
+                RequestKind.Scrape or RequestKind.Batch or RequestKind.JobPage or RequestKind.Parse => Hue.Lava,
                 RequestKind.Search => Hue.Teal,
                 RequestKind.Crawl => Hue.Violet,
                 RequestKind.Map => Hue.Rose,
