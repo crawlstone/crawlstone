@@ -123,17 +123,22 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     private static string? AgreedOn(
         IReadOnlyList<NamedOption> sources, string name, string? shared, List<string> warnings)
     {
-        // Images have neither
-        var asked = sources
+        // At Firecrawl images have neither, so they decide only when nothing else is searched
+        var others = sources
             .Where(source => source.Name != "images")
             .Select(source => TextOf(source, name) ?? shared)
             .Distinct()
             .ToList();
-        if (asked is [var only]) return only;
-        if (asked.Count > 1)
+            .ToList();
+        var asked = (others.Count > 0 ? others : sources)
+        var agreed = asked is [var only]
+            ? only
+            : shared;
+
+        if (sources.Any(source => TextOf(source, name) is { } own && own != agreed))
             warnings.Add($"Crawlstone takes one `{name}` for all sources, so those of single sources were ignored.");
 
-        return shared;
+        return agreed;
     }
 
     private static string? TextOf(NamedOption source, string name)
