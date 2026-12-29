@@ -34,6 +34,7 @@ chmod +x bin/ip
 # What the caller has exported must not reach compose
 output=$(umask 077; COMPOSE_PROFILES=other COMPOSE_FILE=/none.yml POSTGRES_PASSWORD=leaked PATH=$work/bin:$PATH install localhost)
 check "prints the login" "Password: " "$output"
+check "points to the sandbox's check" "sandbox" "$output"
 check "refuses the server's public address" "=45.33.32.1" "$(grep FETCH_REFUSED_ADDRESSES_ crawlstone/.env)"
 check "names no private address there" "0" "$(grep -c =172.18.0.1 crawlstone/.env)"
 check "answers over https" "302 https://localhost/sign-in" "$(status https://localhost/)"

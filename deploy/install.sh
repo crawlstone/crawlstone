@@ -102,6 +102,11 @@ create_admin() {
     login=$(say "$output" | grep -E '^(Username|Password): ')
 }
 
+say_next_steps() {
+    say "Then check that Chrome runs in its sandbox and go through the other first steps:" \
+        "https://docs.crawlstone.com/install/first-steps"
+}
+
 main() {
     proxy=yes
     [ "${1:-}" != --no-proxy ] || { proxy=no; shift; }
@@ -140,6 +145,7 @@ main() {
 
     if [ "$proxy" = no ]; then
         say "Now forward https://$domain to http://127.0.0.1:${CRAWLSTONE_PORT:-8080}."
+        say_next_steps
         return
     fi
 
@@ -148,6 +154,7 @@ main() {
         fail "Caddy didn't start. Free the ports 80 and 443 and run: cd '$folder' && docker compose up -d --wait" \
             "To use a proxy of your own instead, remove COMPOSE_PROFILES from .env."
     say "Open https://$domain. The first visit can take a minute, until the certificate is there."
+    say_next_steps
 }
 
 # On the last line, so that a download that breaks off runs nothing
