@@ -1,7 +1,9 @@
+using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Fetch.Options;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Requests;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
@@ -10,7 +12,8 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Firecrawl.Parse;
 
 // Reads the form by hand, so a mistake in it is told in Firecrawl's shape. A large file waits on the disk
-internal sealed class CompatUploadReader(IOptionsMonitor<FetchingOptions> fetching, TimeProvider time)
+internal sealed class CompatUploadReader(
+    IOptionsMonitor<FetchingOptions> fetching, UploadRoom room, TimeProvider time)
 {
     private const string FileField = "file";
 
@@ -27,13 +30,19 @@ internal sealed class CompatUploadReader(IOptionsMonitor<FetchingOptions> fetchi
     // The request's own timeout is in the form, and a slow sender may hold a file open only so long
     private static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(5);
 
-    private int MaxMegabytes => fetching.CurrentValue.MaxBodyMegabytes;
+    // A larger one would arrive whole, only to be refused by the reader
+    private int MaxMegabytes =>
+        Math.Min(fetching.CurrentValue.MaxBodyMegabytes, ContentReader.MaxDocumentBytes / Megabyte);
 
-    public async Task<CompatUpload> ReadAsync(HttpRequest request, CancellationToken cancellationToken)
+    private long MaxBodyBytes => ((long)MaxMegabytes + 1) * Megabyte;
+
+    public async Task<CompatUpload> ReadAsync(
+        HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
         if (!request.HasFormContentType) throw CompatRefusals.Of("The request must be multipart/form-data.");
 
         LimitBody(request);
+        TakeRoom(request, caller);
         var form = await ReadFormAsync(request, cancellationToken);
         var file = FileOf(form);
         var options = await OptionsOf(form, cancellationToken);
@@ -52,7 +61,15 @@ internal sealed class CompatUploadReader(IOptionsMonitor<FetchingOptions> fetchi
     {
         var limit = request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>();
 
-        if (limit is { IsReadOnly: false }) limit.MaxRequestBodySize = ((long)MaxMegabytes + 1) * Megabyte;
+        if (limit is { IsReadOnly: false }) limit.MaxRequestBodySize = MaxBodyBytes;
+    }
+
+    // Until the answer is out, as long as the form keeps its files
+    private void TakeRoom(HttpRequest request, Caller caller)
+    {
+        var bytes = Math.Min(request.ContentLength ?? MaxBodyBytes, MaxBodyBytes);
+
+        request.HttpContext.Response.RegisterForDispose(room.Take(caller, bytes));
     }
 
     private async Task<IFormCollection> ReadFormAsync(HttpRequest request, CancellationToken cancellationToken)

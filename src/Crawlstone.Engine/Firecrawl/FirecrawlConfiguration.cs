@@ -24,6 +24,7 @@ public static class FirecrawlConfiguration
         services.AddSingleton<ICompatScraper, CompatScraper>();
         services.AddSingleton<CompatUploadReader>();
         services.AddSingleton<ICompatParser, CompatParser>();
+        services.AddSingleton<UploadRoom>();
         services.AddSingleton<CompatSearchMapper>();
         services.AddSingleton<ICompatSearcher, CompatSearcher>();
         services.AddSingleton<ICompatSiteMapper, CompatSiteMapper>();
