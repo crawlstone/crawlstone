@@ -25,6 +25,7 @@ back under its own name.
 | `markdown` (default) | the main content as markdown | |
 | `html` | the main content as clean HTML | |
 | `rawHtml` | the page's HTML as it came | |
+| `rawBase64` | the page's bytes in base64, also of a file Crawlstone can't read, up to 50 MB | alone, the page is fetched without a browser |
 | `links` | every link with its text | `includeText`: `false` without texts, `true` with an empty one where a link has none |
 | `images` | every image with its alt text | `includeAlt`, the same for alt texts |
 | `emails` | the email addresses in the main content | |
@@ -85,6 +86,7 @@ ones under `scrape`.
 | `cache.minAgeMs` | | Answers from the cache alone, with a page at least this old |
 | `cache.store` | `true` | Whether later requests may get this page from the cache |
 | `documents.parse` | `true` | Reads PDFs and Word files |
+| `documents.returnUnread` | `false` | Without `parse`, gives a file back in `rawBase64` instead of failing with 422 |
 | `documents.maxPages` | `500` | Reads only so many of their pages |
 
 ## Actions

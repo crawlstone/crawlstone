@@ -10,6 +10,7 @@ public sealed class FormatRequestConverter() : TaggedConverter<FormatRequest>(Ty
             ["markdown"] = typeof(MarkdownFormat),
             ["html"] = typeof(HtmlFormat),
             ["rawHtml"] = typeof(RawHtmlFormat),
+            ["rawBase64"] = typeof(RawBase64Format),
             ["links"] = typeof(LinksFormat),
             ["images"] = typeof(ImagesFormat),
             ["emails"] = typeof(EmailsFormat),

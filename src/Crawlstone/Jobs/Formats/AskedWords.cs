@@ -162,6 +162,7 @@ internal static class AskedWords
         {
             "html" => "HTML",
             "rawHtml" => "raw HTML",
+            "rawBase64" => "the raw bytes",
             "screenshot" => "screenshots",
             "phoneNumbers" => "phone numbers",
             "json" => "JSON",

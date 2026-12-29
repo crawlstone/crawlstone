@@ -14,6 +14,7 @@ internal sealed class CompatDocuments(string origin)
             Markdown = result.Markdown,
             Html = result.Html,
             RawHtml = result.RawHtml,
+            RawBase64 = result.RawBase64,
             Summary = result.Summary,
             Answer = result.Answer,
             Highlights = result.Highlights,

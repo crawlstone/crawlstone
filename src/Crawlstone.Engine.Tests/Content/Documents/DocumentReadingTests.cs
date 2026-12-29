@@ -145,6 +145,34 @@ public class DocumentReadingTests : UnitTestBase
         error.Message.Should().Contain("PDF");
     }
 
+    [Fact]
+    public async Task Given_A_Document_That_Comes_Back_Unread_Nothing_Is_Made_Of_It()
+    {
+        // Arrange
+        var options = new DocumentOptions { Parse = false, ReturnUnread = true };
+
+        // Act
+        var content = await ReadAsync(RawPdf.OnePage(RawPdf.Text), documents: options);
+
+        // Assert
+        content.IsUnread.Should().BeTrue();
+        content.Markdown.Should().BeNull();
+        content.Warnings.Should().Equal("The page is a PDF, which was not to be read.");
+    }
+
+    [Theory]
+    [InlineData(ContentNeeds.Bytes, 0)]
+    [InlineData(ContentNeeds.Bytes | ContentNeeds.Markdown, 1)]
+    public async Task Given_The_Bytes_Are_Wanted_A_Damaged_Document_Is_No_Failure(ContentNeeds needs, int warnings)
+    {
+        // Act
+        var content = await ReadAsync("%PDF-1.7 broken"u8.ToArray(), needs: needs);
+
+        // Assert
+        content.IsUnread.Should().BeTrue();
+        content.Warnings.Should().HaveCount(warnings);
+    }
+
     [Theory]
     [MemberData(nameof(Hostile))]
     public async Task Given_A_Hostile_Document_The_Read_Fails_And_The_Next_One_Works(

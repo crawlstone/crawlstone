@@ -38,18 +38,24 @@ public sealed class ContentReader(
     {
         var kind = ContentSniffer.KindOf(page);
         var isDocument = kind is DocumentKind.Pdf or DocumentKind.Docx;
-        var maxBytes = isDocument ? MaxDocumentBytes : MaxBodyBytes;
-        if (page.Body.Length > maxBytes)
-            throw Failed(ErrorCode.TooLarge, $"The page is larger than {maxBytes / Megabyte} MB.");
+        if (page.Body.Length > MaxDocumentBytes) throw TooLarge(MaxDocumentBytes);
+        if (isDocument && (needs is ContentNeeds.Bytes || options.Documents is { Parse: false, ReturnUnread: true }))
+            return Unread(needs, NotToBeRead(kind));
 
         var request = new ContentRequest(options, needs);
         using var span = ContentTelemetry.Start(isDocument);
 
         try
         {
+            if (!isDocument && page.Body.Length > MaxBodyBytes) throw TooLarge(MaxBodyBytes);
+
             return isDocument
                 ? await _places.RunAsync(ReadDocumentAsync, DocumentTimeLimit, cancellationToken)
                 : await _places.RunAsync(ReadPageAsync, PageTimeLimit, cancellationToken);
+        }
+        catch (CrawlstoneException exception) when (needs.HasFlag(ContentNeeds.Bytes) && IsOfPage(exception.Error))
+        {
+            return Unread(needs, exception.Error.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -68,8 +74,7 @@ public sealed class ContentReader(
         FetchedPage page, DocumentKind kind, ContentRequest request, PageBudget budget)
     {
         var options = request.Options.Documents;
-        if (!options.Parse)
-            throw Failed(ErrorCode.Unprocessable, $"The page is a {NameOf(kind)}, which was not to be read.");
+        if (!options.Parse) throw Failed(ErrorCode.Unprocessable, NotToBeRead(kind));
 
         var maxPages = Math.Clamp(options.MaxPages ?? int.MaxValue, 1, limits.CurrentValue.MaxDocumentPages);
         var document = await _documents.ReadAsync(page.Body, kind, maxPages, budget.Token);
@@ -122,7 +127,30 @@ public sealed class ContentReader(
         };
     }
 
-    private static string NameOf(DocumentKind kind) => kind == DocumentKind.Pdf ? "PDF" : "Word document";
+    // Whoever wants the bytes alone misses nothing
+    private static PageContent Unread(ContentNeeds needs, string reason) =>
+        new(
+            Markdown: null,
+            Html: null,
+            RawHtml: null,
+            Links: [],
+            Images: [],
+            Metadata: new PageMetadata(),
+            DiscoveredLinks: [],
+            Warnings: needs is ContentNeeds.Bytes ? [] : [reason])
+        {
+            IsUnread = true
+        };
+
+    // The others are about the request or the host
+    private static bool IsOfPage(CrawlstoneError error) =>
+        error.Code is ErrorCode.Unprocessable or ErrorCode.TooLarge or ErrorCode.Timeout;
+
+    private static string NotToBeRead(DocumentKind kind) =>
+        $"The page is a {(kind == DocumentKind.Pdf ? "PDF" : "Word document")}, which was not to be read.";
+
+    private static CrawlstoneException TooLarge(int bytes) =>
+        Failed(ErrorCode.TooLarge, $"The page is larger than {bytes / Megabyte} MB.");
 
     private static CrawlstoneException Unreadable(FetchedPage page) =>
         Failed(ErrorCode.Unprocessable, $"Crawlstone can't read content of type '{page.ContentType ?? "unknown"}'.");

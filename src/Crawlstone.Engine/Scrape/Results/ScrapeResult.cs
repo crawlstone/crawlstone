@@ -52,6 +52,12 @@ public sealed record ScrapeResult
     public string? RawHtml { get; init; }
 
     /// <summary>
+    /// The bytes of the page as they came, in base64.
+    /// Also there when a document was not to be read.
+    /// </summary>
+    public byte[]? RawBase64 { get; init; }
+
+    /// <summary>
     /// The links in the kept content.
     /// </summary>
     public IReadOnlyList<PageLink>? Links { get; init; }

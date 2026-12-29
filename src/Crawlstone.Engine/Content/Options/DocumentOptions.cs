@@ -14,6 +14,11 @@ public sealed record DocumentOptions
     public bool Parse { get; init; } = true;
 
     /// <summary>
+    /// Whether a document that is not read comes back in <c>rawBase64</c> instead of failing the page.
+    /// </summary>
+    public bool ReturnUnread { get; init; }
+
+    /// <summary>
     /// The most pages to read, up to <see cref="ContentLimitsOptions.MaxDocumentPages"/>, which <c>null</c> takes.
     /// </summary>
     public int? MaxPages { get; init; }

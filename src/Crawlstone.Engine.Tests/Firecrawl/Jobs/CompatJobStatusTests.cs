@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
@@ -32,6 +34,38 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         Body(result)["creditsUsed"]!.ToJsonString().Should().Be("2");
         SourcesOf(result).Should().Equal(site.Url("/1"), site.Url("/3"));
         Body(result)["data"]![0]!["markdown"]!.GetValue<string>().Should().Be("# /1");
+    }
+
+    [Fact]
+    public async Task Given_Other_Formats_The_Stored_Page_Of_A_Batch_Has_Each()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        site.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url) with
+        {
+            RawBase64 = [1, 2, 251],
+            Links = [new PageLink(site.Url("/a"), "Zirbe")],
+            Emails = ["holz@shop.example"],
+            PhoneNumbers = ["+43512123456"],
+            Attributes = [new PageAttribute("li", "data-id", ["7"])],
+            Answer = "Zehn Euro",
+            Highlights = "Ein Brett kostet zehn Euro."
+        });
+        var id = await EndedAsync(Batches, new { urls = site.Urls(1) }, key);
+
+        // Act
+        var result = await GetAsync($"{Batches}/{id}", key);
+
+        // Assert
+        var page = Body(result)["data"]![0]!;
+        page["rawBase64"].Deserialize<byte[]>().Should().Equal(1, 2, 251);
+        page["linksWithText"]![0]!["text"]!.GetValue<string>().Should().Be("Zirbe");
+        page["emails"]![0]!.GetValue<string>().Should().Be("holz@shop.example");
+        page["phoneNumbers"]![0]!.GetValue<string>().Should().Be("+43512123456");
+        page["attributes"]![0]!["values"]![0]!.GetValue<string>().Should().Be("7");
+        page["answer"]!.GetValue<string>().Should().Be("Zehn Euro");
+        page["highlights"]!.GetValue<string>().Should().Be("Ein Brett kostet zehn Euro.");
     }
 
     [Fact]

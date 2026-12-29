@@ -20,6 +20,7 @@ internal static class CompatParsers
         return new DocumentOptions
         {
             Parse = pdf is not null,
+            ReturnUnread = pdf is null,
             MaxPages = pdf is null ? null : MaxPagesOf(pdf)
         };
     }

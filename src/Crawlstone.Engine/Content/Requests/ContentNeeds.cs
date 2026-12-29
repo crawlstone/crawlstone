@@ -41,5 +41,9 @@ public enum ContentNeeds
     /// <summary>
     /// The attributes <c>ContentOptions.Attributes</c> names.
     /// </summary>
-    Attributes = 128
+    Attributes = 128,
+    /// <summary>
+    /// The bytes themselves, so that a page nobody can read is no failure.
+    /// </summary>
+    Bytes = 256
 }

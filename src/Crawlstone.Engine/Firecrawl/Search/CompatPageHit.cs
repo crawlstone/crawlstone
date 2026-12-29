@@ -46,6 +46,11 @@ public abstract record CompatPageHit
     public string? RawHtml { get; init; }
 
     /// <summary>
+    /// The bytes of the page as they came, in base64.
+    /// </summary>
+    public byte[]? RawBase64 { get; init; }
+
+    /// <summary>
     /// The summary a language model wrote.
     /// </summary>
     public string? Summary { get; init; }

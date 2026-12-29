@@ -761,6 +761,9 @@
           "parse": {
             "type": "boolean"
           },
+          "returnUnread": {
+            "type": "boolean"
+          },
           "maxPages": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -1652,7 +1655,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, rawBase64, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1690,7 +1693,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, rawBase64, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1764,6 +1767,13 @@
               "null",
               "string"
             ]
+          },
+          "rawBase64": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
           },
           "links": {
             "type": [

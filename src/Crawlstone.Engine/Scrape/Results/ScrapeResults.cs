@@ -10,6 +10,9 @@ namespace Crawlstone.Engine.Scrape.Results;
 // From a page and its content to what the caller and the request log get
 internal static class ScrapeResults
 {
+    private const string RenderedBytes =
+        "`rawBase64` is the page as the browser rendered it, not as the site sent it.";
+
     public static ScrapeResult Of(ScrapeRun run, ObtainedPage obtained, PageContent content, TimeSpan duration)
     {
         var (page, formats) = (obtained.Outcome.Page, run.Request.Formats);
@@ -21,6 +24,8 @@ internal static class ScrapeResults
             Attempts: obtained.Outcome.Attempts
         );
 
+        var isRaw = formats.OfType<RawBase64Format>().Any();
+
         return new ScrapeResult
         {
             Id = run.Entry.Id,
@@ -31,6 +36,7 @@ internal static class ScrapeResults
             Markdown = formats.OfType<MarkdownFormat>().Any() ? content.Markdown : null,
             Html = content.Html,
             RawHtml = content.RawHtml,
+            RawBase64 = isRaw || content.IsUnread ? page.Body : null,
             Links = LinksOf(formats, content),
             Images = ImagesOf(formats, content),
             Emails = formats.OfType<EmailsFormat>().Any() ? content.Emails : null,
@@ -43,6 +49,7 @@ internal static class ScrapeResults
             [
                 .. obtained.Outcome.Warnings,
                 .. content.Warnings,
+                .. isRaw && page.IsRendered ? (string[])[RenderedBytes] : [],
                 .. MissingText.WarningsOf(run.Request, obtained, content)
             ]
         };
@@ -84,6 +91,7 @@ internal static class ScrapeResults
             _ when ModelFormats.IsOfModel(format) => ContentNeeds.Markdown,
             HtmlFormat => ContentNeeds.Html,
             RawHtmlFormat => ContentNeeds.RawHtml,
+            RawBase64Format => ContentNeeds.Bytes,
             LinksFormat => ContentNeeds.Links,
             ImagesFormat => ContentNeeds.Images,
             EmailsFormat => ContentNeeds.Emails,

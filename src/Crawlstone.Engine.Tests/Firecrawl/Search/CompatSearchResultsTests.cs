@@ -27,6 +27,7 @@ public class CompatSearchResultsTests : UnitTestBase
         Markdown = "# Zirbe",
         Html = "<h1>Zirbe</h1>",
         RawHtml = "<html></html>",
+        RawBase64 = [1, 2, 3],
         Links = [new PageLink(Url, "Zirbe")],
         Images = [new PageImage(Url, "Zirbe")],
         Emails = ["holz@shop.example"],

@@ -35,4 +35,9 @@ public sealed record PageContent(
     /// The attributes asked for.
     /// </summary>
     public IReadOnlyList<PageAttribute> Attributes { get; init; } = [];
+
+    /// <summary>
+    /// Whether nothing was read, so that the bytes of the page are all there is.
+    /// </summary>
+    public bool IsUnread { get; init; }
 }

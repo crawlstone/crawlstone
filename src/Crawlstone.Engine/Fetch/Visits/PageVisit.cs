@@ -571,7 +571,7 @@ internal sealed class PageVisit
     private async Task<FetchedPage> ReadFileAsync(IResponse response)
     {
         response.Headers.TryGetValue("content-type", out var type);
-        MediaTypes.EnsureReadable(type);
+        if (!_request.TakesFiles) MediaTypes.EnsureReadable(type);
         if (MediaTypes.Of(type) is Pdf) throw await FileAsync();
 
         var body = await ReadBodyAsync(response);

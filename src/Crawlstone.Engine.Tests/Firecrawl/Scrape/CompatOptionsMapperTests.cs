@@ -328,6 +328,7 @@ public class CompatOptionsMapperTests : UnitTestBase
 
         // Assert
         options.Documents.Parse.Should().Be(parses);
+        options.Documents.ReturnUnread.Should().Be(!parses);
         options.Documents.MaxPages.Should().Be(pages);
     }
 

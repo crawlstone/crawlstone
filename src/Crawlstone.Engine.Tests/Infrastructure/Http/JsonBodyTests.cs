@@ -19,8 +19,8 @@ public class JsonBodyTests(AppFixture fixture) : TestBase(fixture)
     private const string Search = "/api/v1/search";
 
     private const string Formats =
-        "`markdown`, `html`, `rawHtml`, `links`, `images`, `emails`, `phoneNumbers`, `attributes`, `screenshot`, "
-        + "`json`, `summary`, `question` and `highlights`";
+        "`markdown`, `html`, `rawHtml`, `rawBase64`, `links`, `images`, `emails`, `phoneNumbers`, `attributes`, "
+        + "`screenshot`, `json`, `summary`, `question` and `highlights`";
 
     [Theory]
     [InlineData(Scrape, """{"url":"https://a.test","urll":1}""", "urll",

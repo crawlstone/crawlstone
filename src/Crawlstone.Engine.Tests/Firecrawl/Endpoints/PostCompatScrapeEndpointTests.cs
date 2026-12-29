@@ -1,8 +1,10 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Tests.Activity.Support;
+using Crawlstone.Engine.Tests.Content.Documents.Support;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Scrape.Support;
@@ -54,6 +56,46 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
         data["images"].Deserialize<string[]>().Should().Equal(site.Url("/a.png").AbsoluteUri);
         data.Should().NotContainKey("linksWithText");
         data.Should().NotContainKey("imageDetails");
+    }
+
+    [Theory]
+    [InlineData("""["rawBase64"]""", "application/pdf", false)]
+    [InlineData("""["rawBase64"]""", "image/png", false)]
+    [InlineData("""["rawBase64", "markdown"]""", "image/png", true)]
+    [InlineData("""["markdown"], "parsers": []""", "application/pdf", true)]
+    public async Task Given_A_File_Nobody_Reads_Its_Bytes_Come_Back(string formats, string type, bool warns)
+    {
+        // Arrange
+        var file = type is "image/png"
+            ? [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFB]
+            : new PdfSources().Line(Scraping.Text, top: 700).Build();
+        var site = Fixture.Site.NewHost().Answer("/file", SiteAnswers.Bytes(file, type));
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/file")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        data["rawBase64"].Deserialize<byte[]>().Should().Equal(file);
+        data["metadata"]!["contentType"]!.GetValue<string>().Should().Be(type);
+        data.Should().NotContainKey("markdown");
+        data.ContainsKey("warning").Should().Be(warns);
+    }
+
+    [Fact]
+    public async Task Given_Raw_Base64_Beside_Markdown_A_Page_Has_Both()
+    {
+        // Arrange
+        var site = Site();
+        var formats = """["markdown", "rawBase64"]""";
+
+        // Act
+        var result = await PostAsync($$"""{ "url": "{{site.Url("/")}}", "formats": {{formats}} }""", 200);
+
+        // Assert
+        var data = DataOf(result);
+        Encoding.UTF8.GetString(data["rawBase64"].Deserialize<byte[]>()!).Should().Be(Scraping.Page);
+        data["markdown"]!.GetValue<string>().Should().Contain(Scraping.Text);
     }
 
     [Fact]
