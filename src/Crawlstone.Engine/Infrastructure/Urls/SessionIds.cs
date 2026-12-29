@@ -23,9 +23,10 @@ internal static partial class SessionIds
     [GeneratedRegex(";jsessionid=[^/;]*", RegexOptions.IgnoreCase)]
     private static partial Regex InPath();
 
-    // `sid` names other things too, unless its value is one only a machine writes
+    // `sid` and `session_id` name other things too, as a talk, unless the value is one only a machine writes
     [GeneratedRegex(
-        @"^(?:(?:phpsessid|jsessionid|aspsessionid\w*|sessionid|session_id|cfid|cftoken)=|sid=[0-9a-z]{16})",
+        @"^(?:(?:phpsessid|jsessionid|aspsessionid\w*|cfid|cftoken)="
+        + @"|(?:sid|sessionid|session_id)=(?:[0-9a-z]{16}|[0-9a-f]{8}-[0-9a-f]{4}-))",
         RegexOptions.IgnoreCase)]
     private static partial Regex Parameter();
 }
