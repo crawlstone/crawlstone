@@ -28,6 +28,12 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
         };
 
         var asked = ScrapeOptionsOf(sent);
+
+        // It reads the sitemap of the site in any case
+        if (asked.Lockdown is true)
+            throw CompatRefusals.Of(
+                $"{ScrapeOptionsField}.lockdown", "A crawl visits the site, so it can't have `lockdown`.");
+
         var scrape = await CompatRefusals.Within(
             ScrapeOptionsField, () => scraping.MapAsync(asked, AnyPage, cancellationToken));
 
@@ -35,8 +41,8 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
         {
             Limit = sent.Limit ?? DefaultLimit,
             MaxDepth = sent.MaxDiscoveryDepth,
-            IncludePaths = sent.IncludePaths ?? defaults.IncludePaths,
-            ExcludePaths = sent.ExcludePaths ?? defaults.ExcludePaths,
+            IncludePaths = CompatPatterns.Of("includePaths", sent.IncludePaths ?? []),
+            ExcludePaths = CompatPatterns.Of("excludePaths", sent.ExcludePaths ?? []),
             MatchFullUrl = sent.RegexOnFullURL ?? defaults.MatchFullUrl,
             Sitemap = sent.Sitemap ?? defaults.Sitemap,
             EntireDomain = sent.CrawlEntireDomain ?? defaults.EntireDomain,
@@ -61,6 +67,10 @@ internal sealed class CompatJobMapper(CompatOptionsMapper scraping)
     {
         if (sent.Urls is null) throw CompatRefusals.Of("urls", "`urls` is required.");
         var appendTo = AppendToOf(sent.AppendToId);
+
+        // Its pages are fetched as the running batch was told, which may visit the site
+        if (appendTo is not null && sent.Lockdown is true)
+            throw CompatRefusals.Of("lockdown", "`lockdown` can't be set for a batch that runs already.");
 
         var scrape = await CompatRefusals.Translated(() => scraping.MapAsync(sent, AnyPage, cancellationToken));
         var request = new BatchRequest

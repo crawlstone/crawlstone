@@ -10,7 +10,7 @@ namespace Crawlstone.Tests.Security;
 [Collection(nameof(AppTestCollection))]
 public class EndpointPolicyTests(AppFixture fixture) : TestBase(fixture)
 {
-    private static readonly PathString[] ApiPaths = ["/api", "/v2", "/files", "/openapi"];
+    private static readonly PathString[] ApiPaths = ["/api", "/v0", "/v1", "/v2", "/files", "/openapi"];
 
     // In Development the fake admin passes a route without a policy, so a forgotten one would show in production only
     [Fact]

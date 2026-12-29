@@ -123,7 +123,11 @@ internal sealed class HttpEgressPool : IDisposable
 
         if (egress.Proxy is not { } proxy)
         {
-            handler.ConnectCallback = async (context, ct) => await _network.DialSiteAsync(context.DnsEndPoint, ct);
+            handler.ConnectCallback = async (context, ct) =>
+            {
+                DialMark.Dialed(context.InitialRequestMessage);
+                return await _network.DialSiteAsync(context.DnsEndPoint, ct);
+            };
             return;
         }
 

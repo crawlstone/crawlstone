@@ -31,7 +31,7 @@ applies `AddressGuard` to every connection a page makes.
 ## How a page is read
 
 `HtmlContent` parses the page, removes boilerplate, picks the main content and writes markdown. When in doubt it keeps
-more: a menu too many is visible, a lost paragraph isn't. PDF and Word files are read in a separate process, because a
+more: a menu too many is visible, a lost paragraph isn't. PDF and Office files are read in a separate process, because a
 small hostile file can crash the parser.
 
 ## How a job runs
@@ -60,7 +60,7 @@ a key from the environment protects. Stored values load as the host starts, sinc
 | One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. During a deployment two may overlap: jobs are locked in Postgres, and only the limits count twice for that moment. |
 | Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
 | `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
-| Only `/v2`, not `/v1` | No release of the .NET SDK calls `/v1`. |
+| Only `/v2`, and 410 for `/v1` | Firecrawl has shut `/v1` down as well. |
 | A site's error page is a success with its status | Firecrawl's clients expect that. |
 | Files and results live in a Postgres table | No second store to run and back up. |
 | A caller's actions run once, never again | A form may have been sent. |

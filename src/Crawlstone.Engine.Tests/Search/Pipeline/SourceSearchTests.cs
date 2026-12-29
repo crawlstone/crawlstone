@@ -465,6 +465,25 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_More_Domains_To_Leave_Out_Than_An_Engine_Takes_The_Hits_Are_Filtered_By_All()
+    {
+        // Arrange
+        var request = Request with
+        {
+            ExcludeDomains = [.. Enumerable.Range(1, 30).Select(number => $"n{number}.test")]
+        };
+
+        _searches.SearXng.Finds("https://n1.test/", "https://n30.test/", "https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(request, Ct);
+
+        // Assert
+        outcome.Hits.Select(hit => hit.Url).Should().Equal("https://a.test/");
+        _searches.SearXng.Queries[0].Text.Should().EndWith(" -site:n20.test");
+    }
+
+    [Fact]
     public async Task Given_Domains_They_Go_Into_The_Query_And_Filter_The_Hits()
     {
         // Arrange

@@ -17,12 +17,19 @@ namespace Crawlstone.Engine.Content.Pipeline;
 public static class HtmlContent
 {
     private const ContentNeeds OfCleanedPage =
-        ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images;
+        ContentNeeds.Markdown | ContentNeeds.Html | ContentNeeds.Links | ContentNeeds.Images
+        | ContentNeeds.Emails | ContentNeeds.PhoneNumbers;
 
     public static PageContent Read(FetchedPage page, string html, ContentRequest request, PageBudget budget)
     {
         var cancellationToken = budget.Token;
         var document = HtmlDom.Parse(html, budget);
+
+        // As the page has them, before any address becomes absolute
+        var attributes = request.Needs.HasFlag(ContentNeeds.Attributes)
+            ? AttributeReader.Read(document, request.Options.Attributes, budget)
+            : [];
+
         var baseUrl = UrlResolver.BaseOf(document, page.FinalUrl);
         UrlResolver.Absolutize(document, baseUrl, budget);
 
@@ -32,18 +39,24 @@ public static class HtmlContent
             RawHtml: request.Needs.HasFlag(ContentNeeds.RawHtml) ? html : null,
             Links: [],
             Images: [],
-            Metadata: MetadataReader.Read(document, page.Headers),
+            Metadata: MetadataReader.Read(document, page.Headers, cancellationToken),
             DiscoveredLinks: LinkReader.Discovered(document, cancellationToken),
-            Warnings: []);
+            Warnings: [])
+        {
+            Attributes = attributes
+        };
+
         if ((request.Needs & OfCleanedPage) == 0 || document.Body is null) return content;
 
-        var rules = new CleaningRules(page.IsRendered, request.Options.RemoveBase64Images);
+        var rules = new CleaningRules(
+            IsRendered: page.IsRendered,
+            RemoveBase64Images: request.Options is { RemoveBase64Images: true, Base64ImagesInHtml: false });
         var cleaned = PageCleaner.Clean(document, rules, cancellationToken);
         var isSelected = TrySelect(cleaned.Body!, request.Options, budget);
         if (!isSelected && request.Options.MainOnly)
             MainContentExtractor.Extract(cleaned, content.Metadata.Title, cancellationToken);
 
-        return Write(cleaned.Body!, content, request.Needs, budget);
+        return Write(cleaned.Body!, content, request, budget);
     }
 
     /// <summary>
@@ -62,13 +75,19 @@ public static class HtmlContent
     /// <summary>
     /// The parts that were asked for, of what is left of the page.
     /// </summary>
-    public static PageContent Write(IElement body, PageContent content, ContentNeeds needs, PageBudget budget) =>
+    public static PageContent Write(IElement body, PageContent content, ContentRequest request, PageBudget budget) =>
         content with
         {
-            Links = needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
-            Images = needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
-            Markdown = needs.HasFlag(ContentNeeds.Markdown) ? MarkdownWriter.Write(body, budget) : null,
-            Html = needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
+            Links = request.Needs.HasFlag(ContentNeeds.Links) ? LinkReader.Links(body, budget) : [],
+            Images = request.Needs.HasFlag(ContentNeeds.Images) ? LinkReader.Images(body, budget) : [],
+            Emails = request.Needs.HasFlag(ContentNeeds.Emails) ? ContactReader.Emails(body, budget) : [],
+            PhoneNumbers = request.Needs.HasFlag(ContentNeeds.PhoneNumbers)
+                ? ContactReader.PhoneNumbers(body, budget)
+                : [],
+            Markdown = request.Needs.HasFlag(ContentNeeds.Markdown)
+                ? MarkdownWriter.Write(body, request.Options, budget)
+                : null,
+            Html = request.Needs.HasFlag(ContentNeeds.Html) ? HtmlOf(body, budget) : null
         };
 
     // Comes last, since it takes attributes from the body that the other parts read

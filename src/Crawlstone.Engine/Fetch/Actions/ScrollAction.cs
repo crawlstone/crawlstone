@@ -22,4 +22,9 @@ public sealed record ScrollAction : PageAction
     /// CSS selector of the element to scroll, or <c>null</c> for the page.
     /// </summary>
     public string? Selector { get; init; }
+
+    /// <summary>
+    /// How often to scroll at most; it ends sooner once nothing moves and nothing new has loaded.
+    /// </summary>
+    public int MaxScrolls { get; init; } = 1;
 }

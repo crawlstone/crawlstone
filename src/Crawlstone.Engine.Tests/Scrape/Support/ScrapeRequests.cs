@@ -21,6 +21,10 @@ public static class ScrapeRequests
         Plain with { Url = new Uri("https://shop.example/a?b=d") },
         Plain with { Url = new Uri("http://shop.example/a?b=c") },
         Plain with { Browser = new BrowserOptions { Mobile = true } },
+        Plain with { Browser = new BrowserOptions { Viewport = new Viewport(800, 600) } },
+        Plain with { Browser = new BrowserOptions { ColorScheme = PageColors.Dark } },
+        Plain with { Browser = new BrowserOptions { IncludeFrames = false } },
+        Plain with { Formats = [new ScreenshotFormat { Viewport = new Viewport(800, 600) }] },
         Plain with { Request = new RequestOptions { Country = "at" } },
         Plain with { Request = new RequestOptions { Languages = ["de"] } }
     ];

@@ -14,8 +14,11 @@ public class ErrorCatalogTests : UnitTestBase
     [InlineData(ErrorCode.BlockedAddress, "blocked_address", 400, 400)]
     [InlineData(ErrorCode.RobotsDenied, "robots_denied", 403, 403)]
     [InlineData(ErrorCode.NotFound, "not_found", 404, 404)]
+    [InlineData(ErrorCode.Gone, "gone", 410, 410)]
     [InlineData(ErrorCode.NotCached, "not_cached", 404, 404)]
+    [InlineData(ErrorCode.LockdownMiss, "lockdown_miss", 404, 404)]
     [InlineData(ErrorCode.IdempotencyConflict, "idempotency_conflict", 409, 400)]
+    [InlineData(ErrorCode.Conflict, "conflict", 409, 409)]
     [InlineData(ErrorCode.Timeout, "timeout", 408, 408)]
     [InlineData(ErrorCode.TooLarge, "too_large", 413, 413)]
     [InlineData(ErrorCode.Unprocessable, "unprocessable", 422, 422)]
@@ -40,7 +43,10 @@ public class ErrorCatalogTests : UnitTestBase
 
     [Theory]
     [InlineData(ErrorCode.NotCached, "SCRAPE_NO_CACHED_DATA")]
+    [InlineData(ErrorCode.LockdownMiss, "SCRAPE_LOCKDOWN_CACHE_MISS")]
     [InlineData(ErrorCode.Timeout, "SCRAPE_TIMEOUT")]
+    [InlineData(ErrorCode.DnsFailed, "SCRAPE_DNS_RESOLUTION_ERROR")]
+    [InlineData(ErrorCode.TlsFailed, "SCRAPE_SSL_ERROR")]
     public void Given_A_Code_The_Sdk_Knows_Compat_Sends_It(ErrorCode code, string compat)
     {
         // Act

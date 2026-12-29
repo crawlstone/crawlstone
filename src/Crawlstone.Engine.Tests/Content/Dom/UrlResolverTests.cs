@@ -54,6 +54,25 @@ public class UrlResolverTests : UnitTestBase
         document.QuerySelector("a")!.GetAttribute("href").Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("/x?a=1", "/x?a=1")]
+    [InlineData("z", "z")]
+    [InlineData("//cdn.example.test/y", "//cdn.example.test/y")]
+    [InlineData("https://docs.example.test", "https://docs.example.test/")]
+    [InlineData("javascript:alert(1)", null)]
+    public void Given_A_File_Without_An_Address_Relative_Links_Stay_As_Written(string reference, string? expected)
+    {
+        // Arrange
+        var file = new Uri("file:///upload");
+        var document = HtmlDom.Parse($"<a href=\"{reference}\">x</a>", Ct);
+
+        // Act
+        UrlResolver.Absolutize(document, UrlResolver.BaseOf(document, file), new PageBudget(Ct));
+
+        // Assert
+        document.QuerySelector("a")!.GetAttribute("href").Should().Be(expected);
+    }
+
     [Fact]
     public void Given_A_Base_Past_The_Limit_The_Page_Itself_Is_The_Base()
     {

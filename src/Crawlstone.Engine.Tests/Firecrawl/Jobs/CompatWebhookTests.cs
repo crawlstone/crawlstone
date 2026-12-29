@@ -31,8 +31,12 @@ public class CompatWebhookTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
         var webhook = new
         {
             url = receiver.Url,
-            headers = new { Authorization = Job.Secret },
-            metadata = new { order = "a-1", count = 3 }
+            headers = new Dictionary<string, string>
+            {
+                ["Authorization"] = Job.Secret,
+                ["content-type"] = "text/plain"
+            },
+            metadata = new { order = "a-1", count = 3, isTest = true, page = new { size = 2 } }
         };
 
         // Act
@@ -49,6 +53,9 @@ public class CompatWebhookTests(JobsFixture fixture) : CompatJobsTestBase(fixtur
         received.Should().OnlyContain(sent => sent.Headers.ContainsKey("X-Firecrawl-Signature"));
         received.Should().OnlyContain(sent => sent.Json["metadata"]!["order"]!.GetValue<string>() == "a-1");
         received.Should().OnlyContain(sent => sent.Json["metadata"]!["count"]!.GetValue<string>() == "3");
+        received.Should().OnlyContain(sent => sent.Json["metadata"]!["isTest"]!.GetValue<string>() == "true");
+        received.Should().OnlyContain(sent => sent.Json["metadata"]!["page"]!.GetValue<string>() == "{\"size\":2}");
+        received.Should().OnlyContain(sent => sent.Headers["Content-Type"].StartsWith("application/json"));
 
         first["success"]!.GetValue<bool>().Should().BeTrue();
         first["error"].Should().BeNull();

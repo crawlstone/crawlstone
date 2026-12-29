@@ -137,6 +137,13 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     [InlineData("""{ "query": "a", "sources": ["papers"] }""", "sources[0]")]
     [InlineData("""{ "query": "a", "categories": ["developer"] }""", "categories[0]")]
     [InlineData("""{ "query": "a", "categories": ["github"], "includeDomains": ["a.test"] }""", "includeDomains")]
+    [InlineData("""{ "query": "a", "includeDomains": ["a.test"], "excludeDomains": ["A.test"] }""", "includeDomains")]
+    [InlineData("""{ "query": "a", "includeDomains": ["a.test."], "excludeDomains": ["a.test"] }""", "includeDomains")]
+    [InlineData(
+        """{ "query": "a", "categories": ["github"], "includeDomains": ["github.com", "https://a.test"] }""",
+        "includeDomains")]
+    [InlineData("""{ "query": "a", "date": { } }""", "date")]
+    [InlineData("""{ "query": "a", "date": { "from": "2026-02-02", "to": "2026-02-01" } }""", "date")]
     [InlineData("""{ "query": "a", "tbs": "qdr:n" }""", "tbs")]
     [InlineData("""{ "query": "a", "tbs": "qdr:d", "date": { "from": "2026-01-01" } }""", "date")]
     [InlineData("""{ "query": "a", "timeout": 1 }""", "timeout")]
@@ -161,8 +168,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(JsonNode.Parse(request)!, 400);
 
         // Assert
-        result.Assert.CompatError("INVALID_REQUEST");
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be(field);
+        result.Assert.CompatRefusal(field);
     }
 
     [Fact]
@@ -225,7 +231,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(new { query = Searching.Query, location = new string('a', 201) }, 400);
 
         // Assert
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be("location");
+        result.Assert.CompatRefusal("location");
     }
 
     [Fact]
@@ -284,6 +290,27 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         body["creditsUsed"]!.GetValue<int>().Should().Be(2);
         body["data"]!["web"]![0]!["metadata"]!["cacheState"]!.GetValue<string>().Should().Be("miss");
         body["warning"]!.GetValue<string>().Should().Contain("request log");
+    }
+
+    [Fact]
+    public async Task Given_Hits_To_Scrape_In_Lockdown_Their_Sites_Never_Hear_Of_The_Search()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html($"<main><p>{Searching.Text}</p></main>"));
+        Fixture.SearXngAnswers(
+            Searching.Query, ProviderAnswers.SearXng(ProviderAnswers.SearXngHit(site.Url("/").AbsoluteUri)));
+        var request = new
+        {
+            query = Searching.Query,
+            scrapeOptions = new { formats = new[] { "markdown" }, lockdown = true }
+        };
+
+        // Act
+        var result = await SearchAsync(request, 200);
+
+        // Assert
+        Body(result)["warning"]!.GetValue<string>().Should().Contain("Could not scrape");
+        site.Requests.Should().BeEmpty();
     }
 
     [Fact]

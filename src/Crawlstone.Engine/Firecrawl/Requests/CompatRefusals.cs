@@ -13,6 +13,7 @@ internal static class CompatRefusals
             ["content.exclude"] = "excludeTags",
             ["browser.waitForMs"] = "waitFor",
             ["browser.waitForSelector"] = "waitFor",
+            ["browser.viewport"] = "viewport",
             ["browser.actions"] = "actions",
             ["request.headers"] = "headers",
             ["request.timeoutMs"] = "timeout",

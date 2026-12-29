@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using Crawlstone.Engine.Content.Documents.Excel;
 using Crawlstone.Engine.Content.Documents.Pdf;
+using Crawlstone.Engine.Content.Documents.PowerPoint;
 using Crawlstone.Engine.Content.Documents.Word;
 using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -29,7 +31,7 @@ public static class DocumentWorker
     /// </summary>
     public static void Run()
     {
-        if (Environment.GetCommandLineArgs() is not [_, Command, var kind, var maxPages]) return;
+        if (Environment.GetCommandLineArgs() is not [_, Command, var kind, var maxPages, var parts]) return;
 
         using var life = new CancellationTokenSource(MaxLife, TimeProvider.System);
         life.Token.Register(Process.GetCurrentProcess().Kill);
@@ -38,7 +40,9 @@ public static class DocumentWorker
 
         using var input = Console.OpenStandardInput();
         using var output = Console.OpenStandardOutput();
-        var answer = Read(input, Enum.Parse<DocumentKind>(kind), int.Parse(maxPages, CultureInfo.InvariantCulture));
+        var answer = Read(
+            input, Enum.Parse<DocumentKind>(kind), int.Parse(maxPages, CultureInfo.InvariantCulture),
+            Enum.Parse<DocumentParts>(parts));
         if (_limit is { } limit) answer = new DocumentAnswer(null, limit);
 
         JsonSerializer.Serialize(output, answer, DocumentJson.Options);
@@ -46,16 +50,20 @@ public static class DocumentWorker
         Environment.Exit(0);
     }
 
-    private static DocumentAnswer Read(Stream input, DocumentKind kind, int maxPages)
+    private static DocumentAnswer Read(Stream input, DocumentKind kind, int maxPages, DocumentParts parts)
     {
         try
         {
             using var body = new MemoryStream();
             input.CopyTo(body);
 
-            var document = kind == DocumentKind.Pdf
-                ? PdfParser.Parse(body.ToArray(), maxPages)
-                : WordParser.Parse(body);
+            var document = kind switch
+            {
+                DocumentKind.Pdf => PdfParser.Parse(body.ToArray(), maxPages, parts),
+                DocumentKind.Xlsx => ExcelParser.Parse(body),
+                DocumentKind.Pptx => PowerPointParser.Parse(body, maxPages),
+                _ => WordParser.Parse(body)
+            };
             return new DocumentAnswer(document, null);
         }
         catch (CrawlstoneException exception)

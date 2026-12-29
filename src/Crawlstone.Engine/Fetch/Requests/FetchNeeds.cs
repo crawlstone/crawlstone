@@ -41,6 +41,21 @@ public sealed record FetchNeeds(
         );
 
     /// <summary>
+    /// The size of the window, or <c>null</c> for the usual one.
+    /// </summary>
+    public Viewport? Viewport { get; init; }
+
+    /// <summary>
+    /// The colors the page is asked for.
+    /// </summary>
+    public PageColors ColorScheme { get; init; }
+
+    /// <summary>
+    /// Whether what frames of the page's own site show is part of the page.
+    /// </summary>
+    public bool IncludeFrames { get; init; } = true;
+
+    /// <summary>
     /// Whether only a browser can do this.
     /// </summary>
     public bool RequiresBrowser =>
@@ -48,6 +63,8 @@ public sealed record FetchNeeds(
         || Wait > TimeSpan.Zero
         || WaitSelector is not null
         || Mobile
+        || Viewport is not null
+        || ColorScheme is PageColors.Dark
         || Actions.Count > 0
         || Screenshot is not null;
 }

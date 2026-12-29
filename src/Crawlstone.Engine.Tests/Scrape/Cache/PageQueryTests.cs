@@ -59,6 +59,35 @@ public class PageQueryTests : UnitTestBase
     }
 
     [Fact]
+    public void Given_A_Window_Of_The_Screenshot_And_One_Of_The_Browser_The_Key_Has_The_One_That_Is_Used()
+    {
+        // Arrange
+        var (small, large) = (new Viewport(800, 600), new Viewport(1_920, 1_080));
+        var browser = ScrapeRequests.Plain with
+        {
+            Browser = new BrowserOptions
+            {
+                Viewport = small
+            }
+        };
+        var both = browser with
+        {
+            Formats = [new ScreenshotFormat { Viewport = large }]
+        };
+        var screenshot = ScrapeRequests.Plain with
+        {
+            Formats = both.Formats
+        };
+
+        // Act
+        var id = QueryOf(both).CacheId;
+
+        // Assert
+        id.Should().Be(QueryOf(screenshot).CacheId);
+        id.Should().NotBe(QueryOf(browser).CacheId);
+    }
+
+    [Fact]
     public void Given_Two_Languages_Joined_Differently_The_Keys_Differ()
     {
         // Arrange

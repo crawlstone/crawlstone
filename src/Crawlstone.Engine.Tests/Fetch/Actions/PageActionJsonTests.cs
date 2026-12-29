@@ -11,7 +11,7 @@ public class PageActionJsonTests : UnitTestBase
     [InlineData("{\"type\":\"click\",\"selector\":\"a\",\"all\":false}")]
     [InlineData("{\"type\":\"type\",\"text\":\"hi\"}")]
     [InlineData("{\"type\":\"press\",\"key\":\"Enter\"}")]
-    [InlineData("{\"type\":\"scroll\",\"direction\":\"down\",\"amount\":\"viewport\"}")]
+    [InlineData("{\"type\":\"scroll\",\"direction\":\"down\",\"amount\":\"viewport\",\"maxScrolls\":1}")]
     [InlineData("{\"type\":\"screenshot\",\"fullPage\":true}")]
     [InlineData("{\"type\":\"scrape\"}")]
     [InlineData("{\"type\":\"script\",\"source\":\"go()\"}")]

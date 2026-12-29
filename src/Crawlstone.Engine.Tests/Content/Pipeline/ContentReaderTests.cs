@@ -45,6 +45,60 @@ public class ContentReaderTests : UnitTestBase
         content.DiscoveredLinks.Should().HaveCount(2);
     }
 
+    [Theory]
+    [InlineData(false, true, "A pump, ![big](https://docs.example.test/i.png), and more.\n\nSee docs.\n")]
+    [InlineData(true, false, "A [pump](https://docs.example.test/p), , and more.\n\nSee [docs](https://docs.example.test/d).\n")]
+    [InlineData(false, false, "A pump, , and more.\n\nSee docs.\n")]
+    public async Task Given_No_Links_Or_Images_In_The_Markdown_The_Other_Parts_Keep_Them(
+        bool links, bool images, string expected)
+    {
+        // Arrange
+        var source = ContentSources.Html(
+            """<p>A <a href="/p">pump</a>, <a href="/i"><img src="/i.png" alt="big"></a>, and more.</p><p>See <a href="/d">docs</a>.</p>""");
+        var options = new ContentOptions
+        {
+            Markdown = new MarkdownOptions
+            {
+                IncludeLinks = links,
+                IncludeImages = images
+            }
+        };
+
+        // Act
+        var content = await ReadAsync(source, options, Everything);
+
+        // Assert
+        content.Markdown.Should().Be(expected);
+        content.Html.Should().ContainAll("<a href", "<img");
+        content.Links.Should().HaveCount(3);
+        content.Images.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    public async Task Given_An_Image_In_The_Page_Itself_The_Html_Keeps_It_When_Asked(
+        bool removes, bool keepsInHtml, bool isInHtml)
+    {
+        // Arrange
+        const string data = "data:image/png;base64,AA==";
+        var source = ContentSources.Html($"<p>A pump <img src=\"{data}\" alt=\"big\"> is here.</p>");
+        var options = new ContentOptions
+        {
+            RemoveBase64Images = removes,
+            Base64ImagesInHtml = keepsInHtml
+        };
+
+        // Act
+        var content = await ReadAsync(source, options, Everything);
+
+        // Assert
+        content.Html!.Contains(data, StringComparison.Ordinal).Should().Be(isInHtml);
+        content.Markdown!.Contains(data, StringComparison.Ordinal).Should().Be(!removes);
+        content.Markdown.Should().Contain("big");
+    }
+
     [Fact]
     public async Task Given_A_Decorative_Image_It_Is_Left_Out_Of_The_Markdown_Alone()
     {
@@ -70,6 +124,57 @@ public class ContentReaderTests : UnitTestBase
 
         // Assert
         content.Html.Should().Be("<div><p>A short page.</p></div>");
+    }
+
+    [Fact]
+    public async Task Given_Contacts_Wanted_They_Come_From_The_Main_Content()
+    {
+        // Arrange
+        var source = ContentSources.Html(
+            "<main><h1>Pumps</h1><p>Call +43 512 123456 or write to a@example.at</p></main><footer>b@example.at</footer>");
+
+        // Act
+        var content = await ReadAsync(source, new(), ContentNeeds.Emails | ContentNeeds.PhoneNumbers);
+
+        // Assert
+        content.Emails.Should().Equal("a@example.at");
+        content.PhoneNumbers.Should().Equal("+43512123456");
+    }
+
+    [Fact]
+    public async Task Given_Contacts_Wanted_Of_A_Text_File_They_Are_There()
+    {
+        // Arrange
+        var source = ContentSources.Of("a@example.at, +43 512 123456"u8.ToArray(), "text/plain");
+
+        // Act
+        var content = await ReadAsync(source, new(), ContentNeeds.Emails | ContentNeeds.PhoneNumbers);
+
+        // Assert
+        content.Emails.Should().Equal("a@example.at");
+        content.PhoneNumbers.Should().Equal("+43512123456");
+    }
+
+    [Fact]
+    public async Task Given_Attributes_Wanted_They_Come_From_The_Whole_Page_As_It_Has_Them()
+    {
+        // Arrange
+        var options = new ContentOptions
+        {
+            Attributes =
+            [
+                new AttributeSelector { Selector = "nav a, main a", Attribute = "href" },
+                new AttributeSelector { Selector = "main > p", Attribute = "id" }
+            ]
+        };
+
+        // Act
+        var content = await ReadAsync(ContentSources.Html(Page), options, ContentNeeds.Attributes);
+
+        // Assert
+        content.Attributes.Should().HaveCount(2);
+        content.Attributes[0].Values.Should().Equal("/", "more");
+        content.Attributes[1].Values.Should().BeEmpty();
     }
 
     [Fact]

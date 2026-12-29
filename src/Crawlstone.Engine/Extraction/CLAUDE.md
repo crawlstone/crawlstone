@@ -1,4 +1,4 @@
-# Traps: the formats `json` and `summary`
+# Traps: the formats a language model writes
 
 - The model client's library rewrites a JSON Schema on its way out. Every client of `IChatClientFactory` goes through
   `VerbatimSchemaClient`, which sends it as written.
@@ -8,5 +8,5 @@
 - Names in a schema can hold a secret. Tell a place through `SchemaPointer.Told`.
 - Whoever waits for a `ModelPlaces` holds nothing another page needs: give back the scraper's slot and the job's visit
   first (`IScrapeSteps.LeaveSiteAsync`).
-- A test scripts the model per page with `ModelFixture.ModelFor(text)`. Without `Llm` settings both formats answer
+- A test scripts the model per page with `ModelFixture.ModelFor(text)`. Without `Llm` settings they answer
   `llm_unavailable`.

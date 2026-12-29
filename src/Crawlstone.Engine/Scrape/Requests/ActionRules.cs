@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
 
 namespace Crawlstone.Engine.Scrape.Requests;
 
@@ -7,7 +8,7 @@ internal static class ActionRules
 {
     private const int MaxActions = 50;
 
-    private const int MaxWaitMs = 30_000;
+    private const int MaxWaitMs = 60_000;
 
     private const int MaxTextLength = 10_000;
 
@@ -16,6 +17,8 @@ internal static class ActionRules
     private const int MaxKeyLength = 50;
 
     private const int MaxPixels = 100_000;
+
+    private const int MostScrolls = 50;
 
     public static string? ProblemOf(IReadOnlyList<PageAction> actions)
     {
@@ -46,7 +49,9 @@ internal static class ActionRules
 
             ScrollAction scroll => ProblemOf(scroll),
 
-            ScreenshotAction shot => FormatRules.ProblemOf(shot.Quality, shot.Viewport),
+            ScreenshotAction { Quality: not null, Format: ImageFormat.Png } => FormatRules.QualityOfPng,
+            ScreenshotAction shot => FormatRules.ProblemOf(shot.Quality, shot.Viewport)
+                ?? FormatRules.ProblemOf(shot.FullPage, shot.Selector, shot.Clip),
 
             ScriptAction { Source: null or { Length: 0 or > MaxSourceLength } } =>
                 $"A script must have between 1 and {MaxSourceLength} characters.",
@@ -67,9 +72,12 @@ internal static class ActionRules
         };
 
     private static string? ProblemOf(ScrollAction scroll) =>
-        scroll.Amount is { Pixels: < 0 or > MaxPixels }
-            ? $"The amount must be between 0 and {MaxPixels} pixels."
-            : SelectorRules.ProblemOf(scroll.Selector);
+        scroll switch
+        {
+            { Amount.Pixels: < 0 or > MaxPixels } => $"The amount must be between 0 and {MaxPixels} pixels.",
+            { MaxScrolls: < 1 or > MostScrolls } => $"One action can scroll between 1 and {MostScrolls} times.",
+            _ => SelectorRules.ProblemOf(scroll.Selector)
+        };
 
     private static string? ProblemOf(PdfAction pdf) =>
         pdf switch

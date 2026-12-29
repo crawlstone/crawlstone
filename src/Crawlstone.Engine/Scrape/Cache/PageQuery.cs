@@ -29,6 +29,9 @@ internal sealed record PageQuery
 
     public ScreenshotSpec? Screenshot { get; init; }
 
+    // Such a request may get what another's fetch would refuse
+    public bool TakesFiles { get; init; }
+
     public required ProxyUse Proxy { get; init; }
 
     // Zero reads nothing from the cache
@@ -53,11 +56,12 @@ internal sealed record PageQuery
         {
             CacheId = CacheIdOf(request, url),
             Url = new Uri(url),
-            Mode = browser.Mode,
+            Mode = request.FetchMode,
             Wait = TimeSpan.FromMilliseconds(browser.WaitForMs),
             WaitSelector = browser.WaitForSelector,
             BlockAds = browser.BlockAds,
             Screenshot = screenshot,
+            TakesFiles = request.TakesFiles,
             Proxy = transport.Proxy,
             MaxAge = options.Enabled && screenshot is null ? MaxAgeOf(request.Cache, options) : TimeSpan.Zero,
             MinAge = AgeOf(request.Cache.MinAgeMs)
@@ -117,7 +121,19 @@ internal sealed record PageQuery
         var country = request.Request.Country?.ToLowerInvariant();
         var languages = request.Request.Languages.Select(language => language.ToLowerInvariant());
         var parts = JsonSerializer.SerializeToUtf8Bytes(new { url, request.Browser.Mobile, country, languages });
+        var window = WindowOf(request);
 
-        return Convert.ToHexStringLower(SHA256.HashData(parts));
+        return Convert.ToHexStringLower(SHA256.HashData([.. parts, .. window]));
+    }
+
+    // Nothing for the usual one, so pages from before these options are still found
+    private static byte[] WindowOf(ScrapeRequest request)
+    {
+        // A screenshot's own goes before, as in `ContextProfile`
+        var viewport = request.ScreenshotSpec?.Viewport ?? request.Browser.Viewport;
+        var (colors, frames) = (request.Browser.ColorScheme, request.Browser.IncludeFrames);
+        var isUsual = viewport is null && colors is PageColors.Light && frames;
+
+        return isUsual ? [] : JsonSerializer.SerializeToUtf8Bytes(new { viewport, colors, frames });
     }
 }

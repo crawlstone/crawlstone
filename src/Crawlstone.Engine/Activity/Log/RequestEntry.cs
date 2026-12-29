@@ -64,6 +64,12 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
         Keep(options);
     }
 
+    /// <summary>
+    /// Notes the name and the options of a file the caller sent, <c>null</c> for a name that is not to be kept.
+    /// The caller must have taken every secret out of <c>options</c>.
+    /// </summary>
+    public void DescribeFile(string? name, string options) => DescribeSearch(name, options);
+
     public void Fetched(RequestFetch fetch) => _fetch = fetch;
 
     public void Used(ModelUsage tokens) => _tokens = tokens;

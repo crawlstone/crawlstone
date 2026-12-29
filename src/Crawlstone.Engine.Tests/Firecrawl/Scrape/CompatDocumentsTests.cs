@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Results;
@@ -34,7 +36,8 @@ public class CompatDocumentsTests : UnitTestBase
             Pdfs = [File],
             Screenshots = [File],
             Scripts = [new ScriptResult("string", JsonSerializer.SerializeToElement("Zirbe"))],
-            Scrapes = [new PageScrape(Compat.Result.Url, "<p>Zirbe</p>")]
+            Scrapes = [new PageScrape(Compat.Result.Url, "<p>Zirbe</p>")],
+            Outcomes = [new ActionOutcome(0, "type", ActionStatus.Applied, TimeSpan.Zero, null)]
         };
 
         // Act
@@ -45,13 +48,14 @@ public class CompatDocumentsTests : UnitTestBase
         document.Actions.Screenshots.Should().Equal(FileUrl);
         document.Actions.Scrapes.Should().Equal(outputs.Scrapes);
         document.Actions.JavascriptReturns.Should().Equal(outputs.Scripts);
+        document.Actions.Outcomes.Should().Equal(outputs.Outcomes[0] with { Type = "write" });
     }
 
     [Theory]
     [InlineData(FetchRung.Http, "basic")]
     [InlineData(FetchRung.Browser, "basic")]
-    [InlineData(FetchRung.ProxyHttp, "enhanced")]
-    [InlineData(FetchRung.ProxyBrowser, "enhanced")]
+    [InlineData(FetchRung.ProxyHttp, "stealth")]
+    [InlineData(FetchRung.ProxyBrowser, "stealth")]
     public void Given_A_Rung_The_Proxy_Has_Firecrawls_Name(FetchRung rung, string proxy)
     {
         // Arrange
@@ -75,6 +79,64 @@ public class CompatDocumentsTests : UnitTestBase
         // Assert
         document.Metadata["error"].Should().Be(error);
         document.Metadata["statusCode"].Should().Be(status);
+    }
+
+    [Fact]
+    public void Given_A_Format_That_Timed_Out_The_Metadata_Call_The_Page_Partial()
+    {
+        // Act
+        var whole = DocumentOf(Compat.Result);
+        var partial = DocumentOf(Compat.Result with { TimedOutFormats = ["json"] });
+
+        // Assert
+        whole.Metadata.Should().NotContainKeys("partial", "timedOutFormats");
+        partial.Metadata["partial"].Should().Be(true);
+        partial.Metadata["timedOutFormats"].Should().BeEquivalentTo(new[] { "json" });
+    }
+
+    [Fact]
+    public void Given_A_Part_Of_A_Pdf_The_Metadata_Tell_How_Much_Was_Read()
+    {
+        // Arrange
+        var pdf = new PageMetadata { PageCount = 3, PagesRead = 2 };
+
+        // Act
+        var document = DocumentOf(Compat.Result with { Metadata = pdf });
+
+        // Assert
+        document.Metadata["numPages"].Should().Be(2);
+        document.Metadata["totalPages"].Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData("proxy_used")]
+    [InlineData("cache_state")]
+    [InlineData("num_pages")]
+    [InlineData("concurrency_limited")]
+    [InlineData("ProxyUsed")]
+    public void Given_A_Tag_Named_As_The_Python_Sdk_Names_A_Field_It_Is_Left_Out(string name)
+    {
+        // Arrange
+        var tags = new Dictionary<string, IReadOnlyList<string>> { [name] = ["evil"] };
+
+        // Act
+        var document = DocumentOf(Compat.Result with { Metadata = new PageMetadata { Meta = tags } });
+
+        // Assert
+        document.Metadata.Values.Should().NotContain("evil");
+    }
+
+    [Theory]
+    [InlineData("text/html; charset=utf-8", "html-conversion")]
+    [InlineData("text/markdown", "markdown-direct")]
+    [InlineData("application/pdf", null)]
+    public void Given_Markdown_The_Metadata_Tell_Where_It_Is_From(string contentType, string? source)
+    {
+        // Act
+        var document = DocumentOf(Compat.Result with { Markdown = "Zirbe", ContentType = contentType });
+
+        // Assert
+        document.Metadata.GetValueOrDefault("markdownSource").Should().Be(source);
     }
 
     [Fact]

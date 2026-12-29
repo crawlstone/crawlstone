@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crawlstone.Engine.Fetch.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Scrape;
 
@@ -24,11 +25,20 @@ internal record CompatScrapeOptions
 
     public bool? BlockAds { get; init; }
 
+    public Viewport? Viewport { get; init; }
+
+    public PageColors? ColorScheme { get; init; }
+
+    // `auto` or whether they are read
+    public JsonElement? IncludeFrames { get; init; }
+
     public IReadOnlyList<JsonElement>? Actions { get; init; }
 
     public IReadOnlyDictionary<string, string>? Headers { get; init; }
 
     public int? Timeout { get; init; }
+
+    public string? TimeoutBehavior { get; init; }
 
     public bool? SkipTlsVerification { get; init; }
 
@@ -41,6 +51,9 @@ internal record CompatScrapeOptions
     public long? MinAge { get; init; }
 
     public bool? StoreInCache { get; init; }
+
+    // The cache alone may answer, and the site never hears of the request
+    public bool? Lockdown { get; init; }
 
     public bool? ZeroDataRetention { get; init; }
 

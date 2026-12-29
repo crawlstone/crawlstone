@@ -29,6 +29,57 @@ public class CompatJobErrorsTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         Body(result)["robotsBlocked"]!.AsArray().Should().BeEmpty();
     }
 
+    // As Firecrawl does: a link to a homepage says nothing about the site it leads to
+    [Fact]
+    public async Task Given_External_Links_The_Homepages_Of_Other_Sites_Are_Left_Out_And_Told()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        var other = NewSite();
+        var moved = NewSite();
+        moved.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url) with
+        {
+            FinalUrl = new Uri(other.Url("/?from=moved"))
+        });
+        site.Links(("/", [other.Url("/"), other.Url("/a"), moved.Url("/b"), "/c"]), ("/c", [other.Url("/")]));
+        var body = new { url = site.Url("/"), sitemap = "skip", allowExternalLinks = true, limit = 4 };
+        var id = await EndedAsync(Crawls, body, key);
+
+        // Act
+        var status = await GetAsync($"{Crawls}/{id}", key);
+        var result = await GetAsync($"{Crawls}/{id}/errors", key);
+        var errors = Body(result)["errors"]!.AsArray();
+
+        // Assert
+        SourcesOf(status).Should().BeEquivalentTo(site.Url("/"), site.Url("/c"), other.Url("/a"));
+        other.Paths.Should().Equal("/a");
+        errors.Select(error => error!["url"]!.GetValue<string>()).Should().Equal(other.Url("/"), moved.Url("/b"));
+        errors.Should().OnlyContain(error => error!["code"]!.GetValue<string>() == "EXTERNAL_LINK");
+    }
+
+    // They are told up to 1,000, and those told already take no place of a new one
+    [Fact]
+    public async Task Given_Room_For_One_More_Homepage_A_Page_That_Repeats_The_Others_First_Adds_It()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        string[] known = [.. Enumerable.Range(1, 999).Select(number => $"https://{number}.{site.Host}.example/")];
+        var added = $"https://new.{site.Host}.example/";
+        site.Links(("/", [.. known, "/c"]), ("/c", [.. known, added]));
+        var body = new { url = site.Url("/"), sitemap = "skip", allowExternalLinks = true, limit = 4 };
+        var id = await EndedAsync(Crawls, body, key);
+
+        // Act
+        var result = await GetAsync($"{Crawls}/{id}/errors", key);
+        var errors = Body(result)["errors"]!.AsArray();
+
+        // Assert
+        errors.Should().HaveCount(1_000);
+        errors.Should().Contain(error => error!["url"]!.GetValue<string>() == added);
+    }
+
     [Fact]
     public async Task Given_A_Page_Of_A_Batch_Robots_Txt_Closes_It_Is_No_Error_But_Blocked()
     {

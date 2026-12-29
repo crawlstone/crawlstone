@@ -1,5 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys.Requests;
+using Crawlstone.Engine.Content.Results;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Tests.Firecrawl.Support;
@@ -24,14 +26,46 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
 
         // Assert
         MembersOf(result).Should().BeEquivalentTo(
-            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "expiresAt",
-            "data");
+            "success", "id", "status", "total", "completed", "creditsUsed", "createdAt", "completedAt", "duration",
+            "expiresAt", "data");
         Body(result)["status"]!.GetValue<string>().Should().Be("completed");
         Body(result)["total"]!.ToJsonString().Should().Be("2");
         Body(result)["completed"]!.ToJsonString().Should().Be("2");
         Body(result)["creditsUsed"]!.ToJsonString().Should().Be("2");
         SourcesOf(result).Should().Equal(site.Url("/1"), site.Url("/3"));
         Body(result)["data"]![0]!["markdown"]!.GetValue<string>().Should().Be("# /1");
+    }
+
+    [Fact]
+    public async Task Given_Other_Formats_The_Stored_Page_Of_A_Batch_Has_Each()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var site = NewSite();
+        site.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url) with
+        {
+            RawBase64 = [1, 2, 251],
+            Links = [new PageLink(site.Url("/a"), "Zirbe")],
+            Emails = ["holz@shop.example"],
+            PhoneNumbers = ["+43512123456"],
+            Attributes = [new PageAttribute("li", "data-id", ["7"])],
+            Answer = "Zehn Euro",
+            Highlights = "Ein Brett kostet zehn Euro."
+        });
+        var id = await EndedAsync(Batches, new { urls = site.Urls(1) }, key);
+
+        // Act
+        var result = await GetAsync($"{Batches}/{id}", key);
+
+        // Assert
+        var page = Body(result)["data"]![0]!;
+        page["rawBase64"].Deserialize<byte[]>().Should().Equal(1, 2, 251);
+        page["linksWithText"]![0]!["text"]!.GetValue<string>().Should().Be("Zirbe");
+        page["emails"]![0]!.GetValue<string>().Should().Be("holz@shop.example");
+        page["phoneNumbers"]![0]!.GetValue<string>().Should().Be("+43512123456");
+        page["attributes"]![0]!["values"]![0]!.GetValue<string>().Should().Be("7");
+        page["answer"]!.GetValue<string>().Should().Be("Zehn Euro");
+        page["highlights"]!.GetValue<string>().Should().Be("Ein Brett kostet zehn Euro.");
     }
 
     [Fact]
@@ -59,13 +93,36 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
     }
 
     [Fact]
+    public async Task Given_A_Crawl_Its_Duration_Grows_Until_It_Ends()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var held = new HeldPages(expected: 1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartedAsync(Crawls, new { url = site.Url("/"), sitemap = "skip" }, key);
+
+        // Act
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var running = await GetAsync($"{Crawls}/{id}", key);
+        held.Open();
+        await WaitForEndAsync(id);
+        Fixture.Clock.Advance(TimeSpan.FromSeconds(2.5));
+        var ended = await GetAsync($"{Crawls}/{id}", key);
+
+        // Assert
+        Body(running)["duration"]!.GetValue<double>().Should().Be(2.5);
+        Body(ended)["duration"]!.GetValue<double>().Should().Be(2.5);
+    }
+
+    [Fact]
     public async Task Given_Pages_Read_Without_Their_Actions_The_Status_Warns_Of_Them()
     {
         // Arrange
         var key = await IssueKeyAsync(Job.KeyName);
         var site = NewSite();
         site.Act = Begin;
-        site.Links(("/", [NewSite().Url("/")]));
+        site.Links(("/", [NewSite().Url("/a")]));
         var actions = new[] { new { type = "click", selector = "#send" } };
         var body = new
         {

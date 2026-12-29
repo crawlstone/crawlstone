@@ -20,16 +20,33 @@ public enum ErrorCode
     RobotsDenied,
     NotFound,
     /// <summary>
+    /// The endpoint existed at Firecrawl once and has a successor.
+    /// </summary>
+    Gone,
+    /// <summary>
     /// Only a cached result was asked for, and there is none.
     /// </summary>
     NotCached,
+
+    /// <summary>
+    /// The caller forbade every request to the site, and the page is not in the cache.
+    /// </summary>
+    LockdownMiss,
     /// <summary>
     /// The idempotency key was used for another request.
     /// </summary>
     IdempotencyConflict,
+    /// <summary>
+    /// The state of a thing doesn't allow this anymore.
+    /// </summary>
+    Conflict,
     Timeout,
     TooLarge,
     Unprocessable,
+    /// <summary>
+    /// The caller sent a file of a type Crawlstone does not read.
+    /// </summary>
+    UnsupportedFile,
     RateLimited,
     DnsFailed,
     ConnectionFailed,

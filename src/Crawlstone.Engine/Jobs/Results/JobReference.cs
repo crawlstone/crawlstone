@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Crawlstone.Engine.Jobs.ValueObjects;
 
 namespace Crawlstone.Engine.Jobs.Results;
@@ -15,4 +16,8 @@ public sealed record JobReference(
     JobKind Kind,
     JobStatus Status,
     Uri? Url,
-    IReadOnlyList<string> InvalidUrls);
+    IReadOnlyList<string> InvalidUrls)
+{
+    // What an earlier start asked for, without its secrets, or null when this one made the job
+    internal JsonElement? EarlierRequest { get; init; }
+}

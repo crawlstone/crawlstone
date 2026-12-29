@@ -12,7 +12,9 @@ internal static class ScrapeRequestRules
     public static void Check(ScrapeRequest request)
     {
         // An address Crawlstone never visits is no typo in a field
-        if (request.Url is { IsAbsoluteUri: true, HasReadableHost: true } && !TargetUrl.IsWeb(request.Url))
+        if (request.File is null
+            && request.Url is { IsAbsoluteUri: true, HasReadableHost: true }
+            && !TargetUrl.IsWeb(request.Url))
             throw new CrawlstoneException(new CrawlstoneError(
                 ErrorCode.BlockedAddress, "Only http and https addresses can be scraped."));
 

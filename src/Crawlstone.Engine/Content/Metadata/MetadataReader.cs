@@ -15,7 +15,14 @@ public static class MetadataReader
     // A longer one names nothing, and it would be kept with the page
     private const int MaxName = 200;
 
-    public static PageMetadata Read(IDocument document, IReadOnlyDictionary<string, string> headers)
+    private const int MaxHeadings = 500;
+
+    private const int MaxHeadingLength = 1_000;
+
+    private const string AlternateLocale = "og:locale:alternate";
+
+    public static PageMetadata Read(
+        IDocument document, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
     {
         var tags = TagsOf(document);
         var jsonLd = JsonLdReader.Read(document);
@@ -43,7 +50,10 @@ public static class MetadataReader
                 .Where(tag => !IsPrefixed(tag.Key))
                 .Take(MaxTags)
                 .ToDictionary(tag => tag.Key, tag => (IReadOnlyList<string>)tag.Value),
-            JsonLd = jsonLd
+            JsonLd = jsonLd,
+            AlternateLocales = tags.GetValueOrDefault(AlternateLocale) ?? [],
+            Alternates = AlternatesOf(document),
+            Headings = HeadingsOf(document, cancellationToken)
         };
     }
 
@@ -108,6 +118,40 @@ public static class MetadataReader
 
     private static string? LinkOf(IDocument document, string relation) =>
         MetadataText.Clean(document.QuerySelector($"link[rel~='{relation}' i][href]")?.GetAttribute("href"));
+
+    // A stylesheet can be an alternate too, but not one of the page
+    private static IReadOnlyList<AlternateLink> AlternatesOf(IDocument document) =>
+    [
+        .. document
+            .QuerySelectorAll("link[rel~='alternate' i][href]:not([rel~='stylesheet' i])")
+            .Take(MaxTags)
+            .Select(link => new AlternateLink(
+                link.GetAttribute("href")!,
+                MetadataText.Clean(link.GetAttribute("hreflang")),
+                MetadataText.Clean(link.GetAttribute("type")),
+                MetadataText.Clean(link.GetAttribute("title"))))
+    ];
+
+    private static IReadOnlyList<PageHeading> HeadingsOf(IDocument document, CancellationToken cancellationToken)
+    {
+        return
+        [
+            .. document
+                .Elements(cancellationToken)
+                .Where(IsHeading)
+                .Select(heading => (Level: heading.LocalName[1] - '0', Text: TextOf(heading)))
+                .Where(heading => heading.Text is not null)
+                .Take(MaxHeadings)
+                .Select(heading => new PageHeading(heading.Level, heading.Text!))
+        ];
+
+        // No further than that, since headings can lie in each other
+        string? TextOf(IElement heading) =>
+            MetadataText.Clean(SpacedText.StartOf(heading, MaxHeadingLength, cancellationToken));
+    }
+
+    private static bool IsHeading(IElement element) =>
+        element.LocalName is "h1" or "h2" or "h3" or "h4" or "h5" or "h6";
 
     private static string? ValueOf(IReadOnlyList<JsonElement> jsonLd, string name) =>
         jsonLd

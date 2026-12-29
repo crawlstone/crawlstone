@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Crawlstone.Engine.Firecrawl.Jobs;
 
 /// <summary>
@@ -16,6 +18,16 @@ public sealed record CompatJobStarted(
     string? Warning
 )
 {
+    /// <summary>
+    /// The options a language model made of the <c>prompt</c>, <c>null</c> without one and for a repeated start.
+    /// </summary>
+    public IReadOnlyDictionary<string, JsonElement>? PromptGeneratedOptions { get; init; }
+
+    /// <summary>
+    /// The options the crawl runs with, <c>null</c> without a <c>prompt</c>.
+    /// </summary>
+    public CompatCrawlOptions? FinalCrawlerOptions { get; init; }
+
     /// <summary>
     /// Whether the request succeeded; always <c>true</c>, since a failure has another shape.
     /// </summary>

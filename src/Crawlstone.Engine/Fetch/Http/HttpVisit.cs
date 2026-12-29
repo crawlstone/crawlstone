@@ -15,6 +15,9 @@ internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 
     public FetchPurpose Purpose { get; init; }
 
+    // Whether an image or an archive is taken too, which else is refused before its body
+    public bool TakesFiles { get; init; }
+
     public ProxyTraffic Traffic { get; init; } = new();
 
     // The proxy that takes the request itself, whose answers look like those of the site

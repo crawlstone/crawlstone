@@ -11,11 +11,14 @@ public class ApiRoutesTests : UnitTestBase
     [InlineData("/api/v1/me", true)]
     [InlineData("/API/v1/me", true)]
     [InlineData("/v2/scrape", true)]
+    [InlineData("/v1/scrape", true)]
+    [InlineData("/v0", true)]
     [InlineData("/files/token", true)]
     [InlineData("/openapi/v1.json", true)]
     [InlineData("/", false)]
     [InlineData("/keys", false)]
     [InlineData("/apikeys", false)]
+    [InlineData("/v1x", false)]
     [InlineData("/v2x", false)]
     public void Given_A_Get_It_Is_For_The_Api_Or_For_A_Page(string path, bool isApi)
     {

@@ -15,7 +15,7 @@ public sealed record ScreenshotFormat : FormatRequest
     public bool FullPage { get; init; }
 
     /// <summary>
-    /// The quality of a JPEG from 1 to 100, <c>null</c> for the default.
+    /// The quality of a JPEG or WebP from 1 to 100, <c>null</c> for the default.
     /// A PNG takes none.
     /// </summary>
     public int? Quality { get; init; }
@@ -29,4 +29,14 @@ public sealed record ScreenshotFormat : FormatRequest
     /// The size of the browser window in pixels, <c>null</c> for the default.
     /// </summary>
     public Viewport? Viewport { get; init; }
+
+    /// <summary>
+    /// CSS selector of an element to picture alone, the first visible one, <c>null</c> for none.
+    /// </summary>
+    public string? Selector { get; init; }
+
+    /// <summary>
+    /// The part of the page to picture, <c>null</c> for none.
+    /// </summary>
+    public ImageClip? Clip { get; init; }
 }

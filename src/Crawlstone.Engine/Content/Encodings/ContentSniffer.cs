@@ -14,11 +14,15 @@ public static class ContentSniffer
     // Files of the old Office, and the new ones once they have a password
     private static ReadOnlySpan<byte> OldOffice => [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
+    // It is all text and begins like JSON
+    private static ReadOnlySpan<byte> RichText => "{\\rtf"u8;
+
     public static DocumentKind KindOf(FetchedPage source)
     {
         var body = source.Body.AsSpan();
         if (body.StartsWith(OldOffice)) return DocumentKind.OldOffice;
-        if (IsZip(body) && IsWordDocument(body)) return DocumentKind.Docx;
+        if (body.StartsWith(RichText)) return DocumentKind.Unsupported;
+        if (IsZip(body) && OfficeKindOf(body) is { } office) return office;
 
         var type = MediaTypeOf(source.ContentType);
         if (IsPdf(body, type)) return DocumentKind.Pdf;
@@ -43,8 +47,26 @@ public static class ContentSniffer
     private static int PdfStartOf(ReadOnlySpan<byte> body) =>
         body[..Math.Min(body.Length, LookedAt)].IndexOf("%PDF-"u8);
 
-    // Names stand uncompressed in a zip, which may hold a million of them
-    private static bool IsWordDocument(ReadOnlySpan<byte> body) => body.IndexOf("word/document"u8) >= 0;
+    // Names stand uncompressed in a zip, which may hold a million of them. The first counts: a file may hold another
+    private static DocumentKind? OfficeKindOf(ReadOnlySpan<byte> body)
+    {
+        var word = PlaceOf(body, "word/document"u8);
+        var excel = PlaceOf(body, "xl/workbook.xml"u8);
+        var powerPoint = PlaceOf(body, "ppt/presentation.xml"u8);
+        var first = Math.Min(word, Math.Min(excel, powerPoint));
+
+        if (first == int.MaxValue) return null;
+        if (first == word) return DocumentKind.Docx;
+
+        return first == excel
+            ? DocumentKind.Xlsx
+            : DocumentKind.Pptx;
+    }
+
+    private static int PlaceOf(ReadOnlySpan<byte> body, ReadOnlySpan<byte> name) =>
+        body.IndexOf(name) is >= 0 and var place
+            ? place
+            : int.MaxValue;
 
     private static bool IsDocument(string type) =>
         type is "application/pdf" or "application/msword" || type.StartsWith(WordTypes, StringComparison.Ordinal);

@@ -42,13 +42,15 @@ public class CompatSearchMapperTests : UnitTestBase
     [InlineData("""{ "query": "a", "tbs": "cdr:1,cd_min:1/2/2026,cd_max:3/4/2026" }""", "2026-03-04")]
     [InlineData("""{ "query": "a", "tbs": "cdr:1,cd_min:1/2/2026" }""", "2026-11-20")]
     [InlineData("""{ "query": "a", "date": { "from": "2026-01-02", "to": "2026-03-04" } }""", "2026-03-04")]
-    public async Task Given_Days_They_Are_The_Range(string sent, string last)
+    [InlineData("""{ "query": "a", "date": { "to": "2026-03-04" } }""", "2026-03-04", "1970-01-01")]
+    [InlineData("""{ "query": "a", "tbs": "cdr:1,cd_max:3/4/2026" }""", "2026-03-04", "1970-01-01")]
+    public async Task Given_Days_They_Are_The_Range(string sent, string last, string first = "2026-01-02")
     {
         // Act
         var search = await MapAsync(sent);
 
         // Assert
-        search.Request.TimeRange.Should().Be(new TimeRange(null, new(2026, 1, 2), DateOnly.Parse(last)));
+        search.Request.TimeRange.Should().Be(new TimeRange(null, DateOnly.Parse(first), DateOnly.Parse(last)));
     }
 
     [Theory]
@@ -153,6 +155,107 @@ public class CompatSearchMapperTests : UnitTestBase
         search.Request.IncludeDomains.Should().Equal(domains);
     }
 
+    [Theory]
+    [InlineData("sources", """["web", "alexandria"]""", "alexandria")]
+    [InlineData("sources", """[{ "type": "skills" }, { "type": "web" }]""", "skills")]
+    [InlineData("categories", """["developer", "pdf"]""", "developer")]
+    [InlineData("categories", """["pdf", { "type": "gov" }]""", "gov")]
+    public async Task Given_One_Crawlstone_Lacks_Beside_Another_It_Is_Left_Out(
+        string field, string sent, string missing)
+    {
+        // Act
+        var search = await MapAsync($$"""{ "query": "a", "{{field}}": {{sent}} }""");
+
+        // Assert
+        search.Request.Sources.Should().Equal(SearchSource.Web);
+        search.Warnings.Should().Equal($"Crawlstone does not support `{missing}` in `{field}` and left it out.");
+    }
+
+    [Theory]
+    [InlineData("""["github"]""", """["gist.github.com", "a.test"]""", "gist.github.com")]
+    [InlineData("""["research"]""", """["gov", "arxiv.org"]""", "arxiv.org,ncbi.nlm.nih.gov")]
+    [InlineData("""["pdf"]""", """["a.test"]""", "a.test")]
+    [InlineData("""["github"]""", """["GitHub.com."]""", "github.com")]
+    public async Task Given_A_Category_And_Domains_The_Search_Is_Narrowed_To_What_Both_Hold(
+        string categories, string domains, string expected)
+    {
+        // Act
+        var search = await MapAsync(
+            $$"""{ "query": "a", "categories": {{categories}}, "includeDomains": {{domains}} }""");
+
+        // Assert
+        search.Request.IncludeDomains.Should().Equal(expected.Split(','));
+    }
+
+    [Fact]
+    public async Task Given_A_Longer_Timeout_Than_Crawlstone_Takes_It_Is_Cut_With_A_Warning()
+    {
+        // Act
+        var search = await MapAsync("""{ "query": "a", "timeout": 600000 }""");
+
+        // Assert
+        search.Request.TimeoutMs.Should().Be(300_000);
+        search.Warnings.Should().ContainSingle();
+        search.Warnings[0].Should().Contain("`timeout`");
+    }
+
+    [Fact]
+    public async Task Given_Options_That_Ask_For_What_Is_Done_Anyway_There_Is_No_Warning()
+    {
+        // Arrange
+        const string sent =
+            """
+            {
+              "query": "a", "lane": "instant", "toolDetail": "compact", "domainTools": false, "enrichment": false,
+              "highlights": false
+            }
+            """;
+
+        // Act
+        var search = await MapAsync(sent);
+
+        // Assert
+        search.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Time_For_The_Web_Alone_Images_Do_Not_Contradict_It()
+    {
+        // Act
+        var search = await MapAsync(
+            """{ "query": "a", "sources": [{ "type": "web", "tbs": "qdr:d" }, "images"] }""");
+
+        // Assert
+        search.Request.TimeRange.Should().Be(new TimeRange(TimeRangePreset.Day));
+        search.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_Images_Alone_Their_Own_Time_And_Place_Count()
+    {
+        // Act
+        var search = await MapAsync(
+            """{ "query": "a", "sources": [{ "type": "images", "tbs": "qdr:d", "location": "Austria" }] }""");
+
+        // Assert
+        search.Request.Location.Should().Be("Austria");
+        search.Request.TimeRange.Should().Be(new TimeRange(TimeRangePreset.Day));
+        search.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Time_For_Images_Beside_The_Web_The_Answer_Says_It_Was_Ignored()
+    {
+        // Act
+        var search = await MapAsync(
+            """{ "query": "a", "sources": ["web", { "type": "images", "tbs": "qdr:d" }] }""");
+
+        // Assert
+        search.Request.TimeRange.Should().BeNull();
+        search.Warnings.Should().ContainSingle();
+        search.Warnings[0].Should().Contain("`tbs`");
+    }
+
     [Fact]
     public async Task Given_Sources_That_Differ_In_Their_Time_The_Shared_One_Counts()
     {
@@ -166,6 +269,24 @@ public class CompatSearchMapperTests : UnitTestBase
         // Assert
         search.Request.TimeRange.Should().Be(new TimeRange(TimeRangePreset.Year));
         search.Warnings.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData("""{ "query": "a", "threatProtection": { "mode": "normal" } }""")]
+    [InlineData(
+        """
+        {
+          "query": "a",
+          "scrapeOptions": { "formats": ["links"], "threatProtection": { "mode": "normal" }, "origin": "sdk" }
+        }
+        """)]
+    public async Task Given_Addresses_To_Block_The_Warning_Tells_That_None_Is(string sent)
+    {
+        // Act
+        var search = await MapAsync(sent);
+
+        // Assert
+        search.Warnings.Should().Equal("Crawlstone does not support `threatProtection` and ignored it.");
     }
 
     [Theory]

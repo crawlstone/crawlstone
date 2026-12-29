@@ -98,6 +98,10 @@ internal static class AskedWords
         if (Text(browser, "waitForSelector") is { } selector) sentences.Add($"Waits for {selector}.");
         if (Flag(browser, "mobile") is true) sentences.Add("Looks like a phone.");
         if (Flag(browser, "blockAds") is false) sentences.Add("Loads ads.");
+        if (Member(browser, "viewport") is { ValueKind: JsonValueKind.Object } window)
+            sentences.Add($"Uses a window of {Number(window, "width")} × {Number(window, "height")}.");
+        if (Text(browser, "colorScheme") is "dark") sentences.Add("Asks for dark colors.");
+        if (Flag(browser, "includeFrames") is false) sentences.Add("Leaves out frames.");
         if (Member(browser, "actions") is { ValueKind: JsonValueKind.Array } actions && actions.GetArrayLength() > 0)
             sentences.Add($"Runs {Count(actions.GetArrayLength(), "action", "actions")} on each page.");
     }
@@ -142,6 +146,8 @@ internal static class AskedWords
         if (Flag(documents, "parse") is false) sentences.Add("Doesn't read PDFs and other documents.");
         if (Number(documents, "maxPages") is { } pages)
             sentences.Add($"Reads at most {Count(pages, "page", "pages")} of a document.");
+        if (Flag(documents, "pages") is true) sentences.Add("Gives the pages of a PDF one by one.");
+        if (Flag(documents, "pageMarkers") is true) sentences.Add("Marks where the pages of a PDF begin.");
     }
 
     // Each a name or an object with its `type`
@@ -162,9 +168,12 @@ internal static class AskedWords
         {
             "html" => "HTML",
             "rawHtml" => "raw HTML",
+            "rawBase64" => "the raw bytes",
             "screenshot" => "screenshots",
+            "phoneNumbers" => "phone numbers",
             "json" => "JSON",
             "summary" => "a summary",
+            "question" => "an answer",
             _ => format
         };
 

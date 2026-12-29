@@ -54,7 +54,8 @@ internal sealed class ResultFiles(
             Screenshots = screenshots,
             Scrapes = [.. results.Scrapes.Select(scrape => new PageScrape(scrape.Url, scrape.Html))],
             Scripts = [.. results.Scripts.Select(script => new ScriptResult(script.Type, script.Value))],
-            Pdfs = pdfs
+            Pdfs = pdfs,
+            Outcomes = results.Outcomes
         };
     }
 
@@ -62,9 +63,12 @@ internal sealed class ResultFiles(
         IDocumentSession session, CapturedImage image, DateTimeOffset expiresAt,
         CancellationToken cancellationToken)
     {
-        var type = image.Format is ImageFormat.Jpeg
-            ? "image/jpeg"
-            : "image/png";
+        var type = image.Format switch
+        {
+            ImageFormat.Jpeg => "image/jpeg",
+            ImageFormat.Webp => "image/webp",
+            _ => "image/png"
+        };
 
         return SaveAsync(session, image.Content, type, expiresAt, cancellationToken);
     }

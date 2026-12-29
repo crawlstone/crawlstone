@@ -52,6 +52,7 @@ internal sealed class HttpRung(
             Headers = request.Headers,
             SkipTls = request.SkipTls,
             Purpose = request.Purpose,
+            TakesFiles = request.TakesFiles,
             Traffic = request.Traffic,
             Languages = request.Languages
         };

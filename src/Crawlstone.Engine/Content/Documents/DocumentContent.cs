@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Content.Dom;
+using Crawlstone.Engine.Content.Markdown;
 using Crawlstone.Engine.Content.Metadata;
 using Crawlstone.Engine.Content.Pipeline;
 using Crawlstone.Engine.Content.Requests;
@@ -36,7 +37,34 @@ public static class DocumentContent
             Warnings: []);
 
         HtmlContent.TrySelect(document.Body!, request.Options, budget);
-        return HtmlContent.Write(document.Body!, content, request.Needs, budget);
+        var written = HtmlContent.Write(document.Body!, content, request, budget);
+
+        return written with
+        {
+            Markdown = PageMark.InMarkdown(written.Markdown),
+            Html = PageMark.InHtml(written.Html),
+            Pages = parsed.Pages is { } pages ? PagesOf(pages, page.FinalUrl, request, budget.Token) : null
+        };
+    }
+
+    // What one leaves out, the whole document has told already
+    private static List<DocumentPage> PagesOf(
+        IReadOnlyList<string> pages, Uri url, ContentRequest request, CancellationToken cancellationToken) =>
+    [
+        .. pages.Select((html, index) => new DocumentPage(index + 1, MarkdownOf(html, url, request, cancellationToken)))
+    ];
+
+    private static string MarkdownOf(
+        string html, Uri url, ContentRequest request, CancellationToken cancellationToken)
+    {
+        if (html.Length == 0) return "";
+
+        var budget = new PageBudget(cancellationToken);
+        var document = HtmlDom.Parse(html, budget);
+        UrlResolver.Absolutize(document, url, budget);
+        HtmlContent.TrySelect(document.Body!, request.Options, budget);
+
+        return MarkdownWriter.Write(document.Body!, request.Options, budget) ?? "";
     }
 
     private static PageMetadata Cleaned(PageMetadata metadata) =>

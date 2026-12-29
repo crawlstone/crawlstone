@@ -18,6 +18,9 @@ public sealed record ScrapeRequest : ScrapeOptions
     /// The address of the page.
     /// </summary>
     public required Uri Url { get; init; }
+
+    // Read in place of a page, so nothing is fetched. Internal, or a caller of the API could send one in JSON
+    internal UploadedFile? File { get; init; }
 }
 
 /// <summary>
@@ -55,17 +58,22 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
         RuleFor(request => request.Browser.Mode)
             .NotEqual(BrowserMode.Never)
             .When(NeedsBrowser)
-            .WithMessage("Waits, actions and screenshots need the browser, which `never` turns off.");
+            .WithMessage("Waits, actions, screenshots, viewport and dark mode need a browser, not `never`.");
 
         RuleFor(request => request.Browser.WaitForMs)
             .GreaterThanOrEqualTo(0)
-            .WithMessage("The wait can't be negative.");
+            .WithMessage("The wait can't be negative.")
+            .LessThanOrEqualTo(MaxWaitMs)
+            .WithMessage($"The wait can take up to {MaxWaitMs / 1_000} seconds.");
 
         RuleFor(request => request.Browser.WaitForSelector).HasNoProblem(SelectorRules.ProblemOf);
 
+        RuleFor(request => request.Browser.Viewport)
+            .HasNoProblem(viewport => FormatRules.ProblemOf(quality: null, viewport));
+
         RuleFor(request => request.Browser.Actions)
             .HasNoProblem(ActionRules.ProblemOf)
-            .Must((request, _) => WaitOf(request.Browser) <= MaxWaitMs)
+            .Must((request, _) => request.Browser.WaitForMs > MaxWaitMs || WaitOf(request.Browser) <= MaxWaitMs)
             .WithMessage($"All waits together, `waitForMs` included, can take up to {MaxWaitMs / 1_000} seconds.");
 
         RuleFor(request => request.Request.Headers).HasNoProblem(HeaderRules.ProblemOf);
@@ -100,6 +108,8 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
     private static bool NeedsBrowser(ScrapeRequest request) =>
         request.Browser.WaitForMs > 0
         || request.Browser.WaitForSelector is not null
+        || request.Browser.Viewport is not null
+        || request.Browser.ColorScheme is PageColors.Dark
         || request.Browser.Actions.Count > 0
         || request.Formats.OfType<ScreenshotFormat>().Any();
 

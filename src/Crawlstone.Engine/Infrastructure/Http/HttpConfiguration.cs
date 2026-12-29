@@ -16,6 +16,7 @@ public static class HttpConfiguration
         services.ConfigureHttpJsonOptions(options => CrawlstoneJson.Configure(options.SerializerOptions));
         services.AddCrawlstoneForwardedHeaders();
         services.AddCrawlstoneOpenApi();
+        services.AddCors();
 
         return services;
     }
@@ -28,6 +29,9 @@ public static class HttpConfiguration
         app.UseRequestIds();
 
         app.UseErrors(pages);
+
+        // Ahead of the authorization, since a browser asks first and without the key
+        app.UseCompatClients();
 
         // After the error handling, so the document it re-executes for is routed again
         app.UseRouting();

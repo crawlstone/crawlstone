@@ -30,7 +30,7 @@ public sealed record RequestOptions
     public ProxyUse Proxy { get; init; }
 
     /// <summary>
-    /// Country the proxy should be in, or <c>null</c> for any.
+    /// Country the proxy should be in and whose timezone Chrome has, or <c>null</c> for any.
     /// </summary>
     public string? Country { get; init; }
 

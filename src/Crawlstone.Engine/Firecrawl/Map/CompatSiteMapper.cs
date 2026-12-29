@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Firecrawl.Requests;
+using Crawlstone.Engine.Infrastructure.Http;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Map;
 using Crawlstone.Engine.Map.Results;
@@ -25,7 +26,9 @@ internal sealed class CompatSiteMapper(ISiteMapper mapper, RequestLog log) : ICo
 
             return new CompatMapResponse(
                 Links: [.. result.Links.Select(LinkOf)],
-                Warning: warnings is [] ? null : string.Join(" ", warnings));
+                Warning: warnings is [] ? null : string.Join(" ", warnings),
+                Id: request.HttpContext.RequestId,
+                SitemapFound: result.SitemapFound);
         });
     }
 

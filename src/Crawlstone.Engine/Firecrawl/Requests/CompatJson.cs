@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -9,13 +10,15 @@ internal static class CompatJson
 {
     private static readonly JsonSerializerOptions Options = Create();
 
-    public static async Task<T> ReadBodyAsync<T>(HttpRequest request, CancellationToken cancellationToken)
-    {
-        var body = await ParseAsync(request, cancellationToken);
-        if (body.ValueKind is not JsonValueKind.Object)
-            throw CompatRefusals.Of("The request body must be a JSON object.");
+    public static Task<T> ReadBodyAsync<T>(HttpRequest request, CancellationToken cancellationToken) =>
+        ReadAsync<T>(request.Body, "The request body", cancellationToken);
 
-        return Read<T>(body, path: "");
+    // A field of a form that holds JSON
+    public static async Task<T> ReadFieldAsync<T>(string field, string json, CancellationToken cancellationToken)
+    {
+        using var body = new MemoryStream(Encoding.UTF8.GetBytes(json));
+
+        return await ReadAsync<T>(body, $"`{field}`", cancellationToken);
     }
 
     // Reads a part of a body; the path is where it stands there
@@ -33,23 +36,33 @@ internal static class CompatJson
         }
     }
 
+    private static async Task<T> ReadAsync<T>(Stream json, string subject, CancellationToken cancellationToken)
+    {
+        var body = await ParseAsync(json, subject, cancellationToken);
+        if (body.ValueKind is not JsonValueKind.Object)
+            throw CompatRefusals.Of($"{subject} must be a JSON object.");
+
+        return Read<T>(body, path: "");
+    }
+
     // Whatever content type it names, since a client that forgets the header still sends JSON
-    private static async Task<JsonElement> ParseAsync(HttpRequest request, CancellationToken cancellationToken)
+    private static async Task<JsonElement> ParseAsync(
+        Stream json, string subject, CancellationToken cancellationToken)
     {
         try
         {
-            var body = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body, Options, cancellationToken);
+            var body = await JsonSerializer.DeserializeAsync<JsonElement>(json, Options, cancellationToken);
             ReadStrings(body);
 
             return body;
         }
         catch (JsonException exception)
         {
-            throw CompatRefusals.Of("The request body is not valid JSON.", exception);
+            throw CompatRefusals.Of($"{subject} is not valid JSON.", exception);
         }
         catch (InvalidOperationException exception)
         {
-            throw CompatRefusals.Of("The request body holds a string that is not valid Unicode.", exception);
+            throw CompatRefusals.Of($"{subject} holds a string that is not valid Unicode.", exception);
         }
     }
 

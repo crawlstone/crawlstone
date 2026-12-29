@@ -84,9 +84,29 @@ public sealed record PageMetadata
     public IReadOnlyList<JsonElement> JsonLd { get; init; } = [];
 
     /// <summary>
+    /// The other locales the page names, <c>og:locale:alternate</c>.
+    /// </summary>
+    public IReadOnlyList<string> AlternateLocales { get; init; } = [];
+
+    /// <summary>
+    /// The other versions of the page that it links to in its head.
+    /// </summary>
+    public IReadOnlyList<AlternateLink> Alternates { get; init; } = [];
+
+    /// <summary>
+    /// The headings of the whole page in their order, at most 500.
+    /// </summary>
+    public IReadOnlyList<PageHeading> Headings { get; init; } = [];
+
+    /// <summary>
     /// Number of pages, only of documents.
     /// </summary>
     public int? PageCount { get; init; }
+
+    /// <summary>
+    /// How many of the pages were read, only of PDFs.
+    /// </summary>
+    public int? PagesRead { get; init; }
 
     /// <summary>
     /// Creation date, only of documents.

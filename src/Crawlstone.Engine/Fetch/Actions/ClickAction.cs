@@ -15,6 +15,7 @@ public sealed record ClickAction : PageAction
 
     /// <summary>
     /// Whether matching elements are clicked one after another, up to 100, not only the first.
+    /// None that match is no failure then.
     /// </summary>
     public bool All { get; init; }
 }

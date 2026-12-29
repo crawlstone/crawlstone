@@ -29,5 +29,21 @@ public enum ContentNeeds
     /// <summary>
     /// The images of the page.
     /// </summary>
-    Images = 16
+    Images = 16,
+    /// <summary>
+    /// The email addresses of the page.
+    /// </summary>
+    Emails = 32,
+    /// <summary>
+    /// The phone numbers of the page.
+    /// </summary>
+    PhoneNumbers = 64,
+    /// <summary>
+    /// The attributes <c>ContentOptions.Attributes</c> names.
+    /// </summary>
+    Attributes = 128,
+    /// <summary>
+    /// The bytes themselves, so that a page nobody can read is no failure.
+    /// </summary>
+    Bytes = 256
 }

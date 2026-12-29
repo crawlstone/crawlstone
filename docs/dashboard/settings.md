@@ -37,8 +37,8 @@ The [configuration page](../configuration.md) has the default and the range of e
 
 ## Language model
 
-The formats `json` and `summary` send the page to a language model. Any API that speaks OpenAI's format will do, hosted
-or on your own machines.
+The formats `json`, `summary`, `question` and `highlights` send the page to a language model. Any API that speaks
+OpenAI's format will do, hosted or on your own machines.
 
 | Field | What to enter |
 |---|---|

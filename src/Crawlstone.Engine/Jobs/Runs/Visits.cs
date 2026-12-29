@@ -8,7 +8,7 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
 {
     // Never enter during another visit, which this may wait for; isAlone: for a page that may have ended Crawlstone
     public async Task<Visit> EnterAsync(
-        PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
+        PageWork work, Uri? url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
         var visit = new Visit(work.Page.Id, starts);
 
@@ -28,7 +28,7 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
 
     // The same for a page a language model is to read, once there is room for one more of them
     public async Task<Visit> EnterForModelAsync(
-        PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
+        PageWork work, Uri? url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
         while (true)
         {
@@ -41,7 +41,7 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
 
     // Null when the turn at a slow host came while there was no room: other pages of that host need no model
     private async Task<Visit?> TryEnterForModelAsync(
-        PageWork work, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
+        PageWork work, Uri? url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
         var visit = new Visit(work.Page.Id, starts);
 
@@ -74,10 +74,12 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
 
     // Everyone waits in this order, so nobody holds what the one ahead waits for
     private async Task WaitForHostAsync(
-        Visit visit, Uri url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
+        Visit visit, Uri? url, RequestOptions request, bool isAlone, CancellationToken cancellationToken)
     {
         if (isAlone) visit.Alone = await slots.ReserveAloneAsync(cancellationToken);
-        visit.Turn = await pace.EnterAsync(url, request, cancellationToken);
+
+        // Without one the cache alone answers, and even the robots.txt would tell the site
+        if (url is not null) visit.Turn = await pace.EnterAsync(url, request, cancellationToken);
     }
 
     private async Task WaitForWorkerAsync(Visit visit, bool isAlone, CancellationToken cancellationToken)

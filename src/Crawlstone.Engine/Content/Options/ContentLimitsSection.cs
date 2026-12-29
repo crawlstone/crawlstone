@@ -14,12 +14,12 @@ public static class ContentLimitsSection
             new(
                 Name: nameof(ContentLimitsOptions.ParallelDocuments),
                 Label: "Documents at once",
-                Help: "How many pages, PDFs and Word documents are read at the same time, each with up to 2 GB of "
+                Help: "How many pages, PDFs and office files are read at the same time, each with up to 2 GB of "
                     + "memory."),
             new(
                 Name: nameof(ContentLimitsOptions.MaxDocumentPages),
                 Label: "Pages per document",
-                Help: "How many pages of a PDF or Word document are read at most.")
+                Help: "How many pages of a document, or slides, are read at most.")
             {
                 Unit = "pages"
             },

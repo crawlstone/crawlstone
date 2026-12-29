@@ -13,6 +13,12 @@ public sealed record RequestFilter
     public RequestKind? Kind { get; init; }
 
     /// <summary>
+    /// Only requests of one of these kinds.
+    /// Two filters compare it by reference.
+    /// </summary>
+    public IReadOnlyCollection<RequestKind>? Kinds { get; init; }
+
+    /// <summary>
     /// Only requests that ended this way.
     /// </summary>
     public RequestOutcome? Outcome { get; init; }

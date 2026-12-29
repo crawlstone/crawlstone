@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Bounds;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
@@ -40,6 +41,8 @@ public class ActionsStayOnSiteTests(ActionFixture fixture) : TestBase(fixture), 
         result.Markdown.Should().Contain("Sign in");
         result.FinalUrl.Should().Be(other.Url("/"));
         result.Warnings.Should().Equal(NoneRan);
+        result.Actions!.Outcomes.Select(outcome => outcome.Status)
+            .Should().Equal(ActionStatus.Skipped, ActionStatus.Skipped);
     }
 
     [Fact]
@@ -106,11 +109,14 @@ public class ActionsStayOnSiteTests(ActionFixture fixture) : TestBase(fixture), 
         var typed = new TypeAction { Selector = "#user", Text = new string('a', length) };
 
         // Act
-        var result = await ScrapeAsync(With(site.Url("/"), typed, Password));
+        var result = await ScrapeAsync(With(site.Url("/"), typed, Password, new ScrapeAction()));
 
         // Assert
         other.Got.Should().BeEmpty();
         result.Warnings.Should().ContainSingle(warning => warning.Contains("actions[1] (type `#password`)"));
+        result.Actions!.Outcomes.Select(outcome => outcome.Status)
+            .Should().Equal(ActionStatus.Applied, ActionStatus.Skipped, ActionStatus.Skipped);
+        result.Actions.Outcomes[2].Error.Should().Be(result.Warnings.Single());
     }
 
     [Fact]

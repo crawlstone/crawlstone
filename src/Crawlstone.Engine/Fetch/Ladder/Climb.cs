@@ -180,7 +180,8 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
 
     private IEnumerable<string> WarningsAboutExtras(FetchedPage page)
     {
-        if (original.Needs.Screenshot is not null && page.Screenshot is null) yield return NoPicture;
+        if (original.Needs.Screenshot is not null && page is { Screenshot: null, ScreenshotProblem: null })
+            yield return NoPicture;
         if (original.Needs.Actions.Count > 0 && page.Actions is null) yield return NoActions;
     }
 }

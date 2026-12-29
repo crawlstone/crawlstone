@@ -25,4 +25,7 @@ public sealed record CacheOptions
     /// Whether the fetched page is kept in the cache for a later request.
     /// </summary>
     public bool Store { get; init; } = true;
+
+    // Whether the cache alone may answer, and the site hears nothing of the request
+    internal bool IsAlone => MinAgeMs is not null;
 }

@@ -43,6 +43,18 @@ public static class Images
                 : null;
     }
 
+    public static void RemoveBase64(IElement body, CancellationToken cancellationToken)
+    {
+        var images = body
+            .Elements(cancellationToken)
+            .Where(element => element.LocalName == "img" && IsData(element.GetAttribute("src")));
+
+        foreach (var image in images)
+        {
+            ReplaceWithAlt(image);
+        }
+    }
+
     private static bool IsSource(IElement element) => element.LocalName == "source" && SetOf(element) is not null;
 
     private static string? SetOf(IElement? source) =>

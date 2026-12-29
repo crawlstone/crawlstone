@@ -29,14 +29,34 @@ internal sealed class PageExtractor(
     public Task<PageSummary> SummarizeAsync(PageText page, TimeSpan within, CancellationToken cancellationToken) =>
         TalkAsync("summary", within, async (talk, _) =>
         {
-            var text = await SummarizeAsync(talk, page);
+            var text = await WriteAsync(talk, page, Instructions.ForSummary);
 
             return new PageSummary(text, talk.Usage, talk.Warnings);
         }, cancellationToken);
 
-    private static async Task<string> SummarizeAsync(ModelTalk talk, PageText page)
+    public Task<PageAnswer> AnswerAsync(
+        PageText page, string question, TimeSpan within, CancellationToken cancellationToken) =>
+        TalkAsync("question", within, async (talk, _) =>
+        {
+            var text = await WriteAsync(talk, page, Instructions.ForQuestion(question));
+
+            return new PageAnswer(text, talk.Usage, talk.Warnings);
+        }, cancellationToken);
+
+    public Task<PageAnswer> HighlightAsync(
+        PageText page, HighlightQuery query, TimeSpan within, CancellationToken cancellationToken) =>
+        TalkAsync("highlights", within, async (talk, _) =>
+        {
+            var text = await WriteAsync(talk, page, Instructions.ForHighlights(query));
+            if (text is Instructions.NoPassage) text = "";
+            if (query.MaxCharacters is { } most) text = Passages.Shorten(text, most);
+
+            return new PageAnswer(text, talk.Usage, talk.Warnings);
+        }, cancellationToken);
+
+    private static async Task<string> WriteAsync(ModelTalk talk, PageText page, string instructions)
     {
-        var messages = PageMessages.Of(talk, page, Instructions.ForSummary);
+        var messages = PageMessages.Of(talk, page, instructions);
 
         // Some providers refuse even the format `text`, which is what they answer without one
         var response = await talk.OpenAsync(() => talk.AskAsync(messages, format: null));

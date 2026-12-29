@@ -16,18 +16,19 @@ internal static class CompatParsers
         if (sent is null) return new DocumentOptions();
         if (sent.FirstOrDefault(parser => parser.Name is not (Pdf or Image)) is { } unknown) throw Unsupported(unknown);
 
-        var pdf = sent.LastOrDefault(parser => parser.Name is Pdf);
-        return new DocumentOptions
-        {
-            Parse = pdf is not null,
-            MaxPages = pdf is null ? null : MaxPagesOf(pdf)
-        };
+        return sent.LastOrDefault(parser => parser.Name is Pdf) is { } pdf
+            ? OptionsOf(pdf)
+            : new DocumentOptions
+            {
+                Parse = false,
+                ReturnUnread = true
+            };
     }
 
-    private static int? MaxPagesOf(NamedOption pdf) =>
+    private static DocumentOptions OptionsOf(NamedOption pdf) =>
         pdf.Json.ValueKind is JsonValueKind.Object
-            ? CompatJson.Read<DocumentOptions>(pdf.Json, pdf.Path).MaxPages
-            : null;
+            ? CompatJson.Read<CompatPdfParser>(pdf.Json, pdf.Path).Options
+            : new DocumentOptions();
 
     private static Exception Unsupported(NamedOption parser)
     {

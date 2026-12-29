@@ -89,7 +89,7 @@ internal sealed class PageRunner(
         PageWork work, ScrapeRequest request, CancellationToken cancellationToken) =>
         RestOf(work) > TimeSpan.Zero
         || models.AskModel(request.Formats)
-        || await pace.IsSlowAsync(request.Url, request.Request, cancellationToken);
+        || (!request.Cache.IsAlone && await pace.IsSlowAsync(request.Url, request.Request, cancellationToken));
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
@@ -117,7 +117,10 @@ internal sealed class PageRunner(
 
     private Task<Visit> EnterAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
     {
-        var (url, transport) = (request.Url, request.Request);
+        var transport = request.Request;
+        var url = request.Cache.IsAlone
+            ? null
+            : request.Url;
 
         return models.AskModel(request.Formats)
             ? visits.EnterForModelAsync(work, url, transport, work.IsSuspect, cancellationToken)

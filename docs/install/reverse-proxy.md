@@ -57,8 +57,8 @@ server {
     ssl_certificate     /etc/letsencrypt/live/crawlstone.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/crawlstone.example.com/privkey.pem;
 
-    # A batch of 10,000 addresses is larger than nginx's 1 MB
-    client_max_body_size 10m;
+    # A file sent to /v2/parse is larger than nginx's 1 MB, as is a batch of 10,000 addresses
+    client_max_body_size 51m;
 
     location / {
         proxy_pass http://127.0.0.1:8080;

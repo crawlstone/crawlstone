@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Crawlstone.Engine.Content.Dom;
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Content.Pipeline;
 using ReverseMarkdown;
 
@@ -12,9 +13,10 @@ public static class MarkdownWriter
 {
     private const string Part = "Markdown";
 
-    public static string? Write(IElement body, PageBudget budget)
+    public static string? Write(IElement body, ContentOptions options, PageBudget budget)
     {
         var copy = (IElement)body.Clone();
+        MarkdownParts.Remove(copy, options, budget.Token);
         MarkdownPreparation.Prepare(copy, budget);
         if (budget.Written(Part, copy.WriteInnerHtml) is not { } html) return null;
         if (!budget.Fits(Part, html.Length + LineStarts.LengthOf(copy, budget.Token))) return null;

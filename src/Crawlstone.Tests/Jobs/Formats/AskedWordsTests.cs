@@ -49,7 +49,9 @@ public class AskedWordsTests : UnitTestBase
             { "ignoreInvalidUrls": true, "delayMs": 2000, "concurrency": 1,
               "scrape": {
                 "content": { "mainOnly": false, "exclude": ["nav"] },
-                "browser": { "mode": "always", "waitForMs": 1500, "actions": [{ "type": "click" }] },
+                "browser": { "mode": "always", "waitForMs": 1500, "actions": [{ "type": "click" }],
+                             "viewport": { "width": 800, "height": 600 },
+                             "colorScheme": "dark", "includeFrames": false },
                 "request": { "headers": { "Authorization": "redacted" }, "timeoutMs": 90000, "proxy": "never" },
                 "cache": { "maxAgeMs": 0, "store": false },
                 "documents": { "maxPages": 5 } } }
@@ -59,6 +61,7 @@ public class AskedWordsTests : UnitTestBase
         said.Should().ContainAll(
             "Skips addresses", "Waits 2 s between pages.", "Fetches 1 page at a time.", "Keeps the whole page",
             "Leaves out the parts matching nav.", "Always renders", "Runs 1 action on each page.",
+            "Uses a window of 800 × 600.", "Asks for dark colors.", "Leaves out frames.",
             "Sends its own header: Authorization.", "Gives each page 1 min 30 s.", "Never uses a proxy.",
             "Fetches every page anew.", "Doesn't keep pages in the cache.", "Reads at most 5 pages of a document.");
         said.Should().NotContain("redacted");

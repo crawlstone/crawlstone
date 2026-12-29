@@ -39,13 +39,24 @@ public sealed class JobStarter(
     public Task<JobReference> StartBatchAsync(
         BatchRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>
+        StartBatchAsync(request, caller, key, new JobOrigin(facade, Warnings: []), cancellationToken);
+
+    /// <summary>
+    /// The same with what the job's status tells the caller about the start.
+    /// </summary>
+    public Task<JobReference> StartBatchAsync(
+        BatchRequest request, Caller caller, JobStartKey? key, JobOrigin origin,
+        CancellationToken cancellationToken) =>
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
             batchRules.ValidateOrRefuse(request);
             models.EnsureServable(request.Scrape.Formats);
 
             var urls = BatchUrls.Of(request.Urls);
-            var started = requests.Seal(request, urls, caller.KeyId, facade);
+            var started = requests.Seal(request, urls, caller.KeyId, origin.Facade) with
+            {
+                Warnings = origin.Warnings is [] ? null : origin.Warnings
+            };
             if (urls.Pages is [var first, ..]) entry.Describe(first.Url, started.Request.GetRawText());
             if (!request.IgnoreInvalidUrls) urls.EnsureValid();
             await EnsureAllowedAsync(request.Webhook, cancellationToken);
@@ -67,17 +78,24 @@ public sealed class JobStarter(
     public Task<JobReference> StartCrawlAsync(
         CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken,
         JobFacade facade = JobFacade.Native) =>
+        StartCrawlAsync(request, caller, key, new JobOrigin(facade, Warnings: []), cancellationToken);
+
+    /// <summary>
+    /// The same with what the job's status tells the caller about the start.
+    /// </summary>
+    public Task<JobReference> StartCrawlAsync(
+        CrawlRequest request, Caller caller, JobStartKey? key, JobOrigin origin,
+        CancellationToken cancellationToken) =>
         log.RecordAsync(RequestKind.Crawl, caller, async entry =>
         {
-            var crawl = request with
-            {
-                Url = TargetUrl.Complete(request.Url)
-            };
-
+            var crawl = Completed(request);
             Check(crawl);
             models.EnsureServable(crawl.Scrape.Formats);
 
-            var started = requests.Seal(crawl, caller.KeyId, facade);
+            var started = requests.Seal(crawl, caller.KeyId, origin.Facade) with
+            {
+                Warnings = origin.Warnings is [] ? null : origin.Warnings
+            };
             entry.Describe(crawl.Url, started.Request.GetRawText());
             await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
 
@@ -89,6 +107,49 @@ public sealed class JobStarter(
 
             return reference;
         });
+
+    /// <summary>
+    /// Refuses what <c>StartCrawlAsync</c> would refuse, or finds the crawl of an earlier start under this key.
+    /// For a caller to whom the rest of the request costs something; <c>null</c> when a new crawl may start.
+    /// </summary>
+    public async Task<JobReference?> CheckCrawlAsync(
+        CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken)
+    {
+        await EnsureStartableAsync(Completed(request), cancellationToken);
+
+        if (key is not null)
+        {
+            await using var session = changes.Open(caller.Name);
+            var (id, bodyHash) = (key.IdFor(caller, JobKind.Crawl), BodyHashOf(request, key));
+            var earlier = await FindKnownAsync(session, id, bodyHash, key.IsGuess, cancellationToken);
+            if (earlier is not null) return ReferenceOf(earlier);
+        }
+
+        await AskGatesAsync(caller, cancellationToken);
+
+        return null;
+    }
+
+    /// <summary>
+    /// Refuses a caller who may not start new work at the moment.
+    /// </summary>
+    public async Task AskGatesAsync(Caller caller, CancellationToken cancellationToken)
+    {
+        foreach (var gate in gates) await gate.EnsureAllowedAsync(caller, cancellationToken);
+    }
+
+    private static CrawlRequest Completed(CrawlRequest request) =>
+        request with
+        {
+            Url = TargetUrl.Complete(request.Url)
+        };
+
+    private async Task EnsureStartableAsync(CrawlRequest crawl, CancellationToken cancellationToken)
+    {
+        Check(crawl);
+        models.EnsureServable(crawl.Scrape.Formats);
+        await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
+    }
 
     private void Check(CrawlRequest crawl)
     {
@@ -112,7 +173,7 @@ public sealed class JobStarter(
         if (earlier is not null) return ReferenceOf(earlier);
 
         // Only for a new job, and before anything of it is stored
-        foreach (var gate in gates) await gate.EnsureAllowedAsync(job.StartedBy, cancellationToken);
+        await AskGatesAsync(job.StartedBy, cancellationToken);
 
         var change = changes.Start(session, job.Id);
         session.Events.StartStream<Job>(job.Id, job.Event);
@@ -140,21 +201,25 @@ public sealed class JobStarter(
         if (fingerprint is null) return null;
 
         await changes.LockAsync(session, $"crawlstone_job_start:{fingerprint.Id}", cancellationToken);
-        var known = await session.LoadAsync<JobStartFingerprint>(fingerprint.Id, cancellationToken);
+        var earlier = await FindKnownAsync(
+            session, fingerprint.Id, fingerprint.BodyHash, isGuess, cancellationToken);
+        if (earlier is null) session.Store(fingerprint);
 
-        if (known is null || known.ExpiresAt <= time.GetUtcNow())
-        {
-            session.Store(fingerprint);
-            return null;
-        }
+        return earlier;
+    }
 
-        if (known.BodyHash != fingerprint.BodyHash) throw Conflict();
+    private async Task<Job?> FindKnownAsync(
+        IDocumentSession session, string id, string bodyHash, bool isGuess, CancellationToken cancellationToken)
+    {
+        var known = await session.LoadAsync<JobStartFingerprint>(id, cancellationToken);
+        if (known is null || known.ExpiresAt <= time.GetUtcNow()) return null;
+        if (known.BodyHash != bodyHash) throw Conflict();
 
         var earlier = await session.LoadAsync<Job>(known.JobId, cancellationToken);
-        if (!isGuess || earlier is not { Status: JobStatus.Cancelled }) return earlier;
 
-        session.Store(fingerprint);
-        return null;
+        return isGuess && earlier is { Status: JobStatus.Cancelled }
+            ? null
+            : earlier;
     }
 
     private JobStartFingerprint? FingerprintOf<TRequest>(
@@ -164,10 +229,13 @@ public sealed class JobStarter(
             : new JobStartFingerprint
             {
                 Id = key.IdFor(caller, job.Event.Kind),
-                BodyHash = key.BodyHash ?? JobStartKey.BodyHashOf(request),
+                BodyHash = BodyHashOf(request, key),
                 JobId = job.Id,
                 ExpiresAt = time.GetUtcNow() + key.Lifetime
             };
+
+    private static string BodyHashOf<TRequest>(TRequest request, JobStartKey key) =>
+        key.BodyHash ?? JobStartKey.BodyHashOf(request);
 
     private JobPage PageOf(Guid jobId, int ordinal, JobAddress page) =>
         new()
@@ -179,7 +247,11 @@ public sealed class JobStarter(
             UrlKey = page.Key
         };
 
-    private static JobReference ReferenceOf(Job job) => new(job.Id, job.Kind, job.Status, job.Url, InvalidUrls: []);
+    private static JobReference ReferenceOf(Job job) =>
+        new(job.Id, job.Kind, job.Status, job.Url, InvalidUrls: [])
+        {
+            EarlierRequest = job.Request
+        };
 
     private static CrawlstoneException Conflict() =>
         new(new CrawlstoneError(

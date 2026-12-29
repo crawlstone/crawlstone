@@ -63,6 +63,7 @@ public static class EnumLabels
                 RequestKind.Crawl => "Crawl",
                 RequestKind.Batch => "Batch scrape",
                 RequestKind.JobPage => "Job page",
+                RequestKind.Parse => "Parse",
                 _ => "Unknown"
             };
     }
@@ -104,10 +105,14 @@ public static class EnumLabels
                 ErrorCode.BlockedAddress => "Address is blocked",
                 ErrorCode.RobotsDenied => "Disallowed by robots.txt",
                 ErrorCode.NotFound => "Not found",
+                ErrorCode.Gone => "No longer available",
                 ErrorCode.NotCached => "Not in the cache",
+                ErrorCode.LockdownMiss => "Not in the cache, in lockdown",
                 ErrorCode.IdempotencyConflict => "Idempotency key reused",
+                ErrorCode.Conflict => "Already ended",
                 ErrorCode.Timeout => "Timed out",
                 ErrorCode.TooLarge => "Too large",
+                ErrorCode.UnsupportedFile => "File type not supported",
                 ErrorCode.Unprocessable => "Couldn't be processed",
                 ErrorCode.RateLimited => "Rate limit reached",
                 ErrorCode.DnsFailed => "Host name not found",

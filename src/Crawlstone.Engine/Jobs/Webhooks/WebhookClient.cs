@@ -58,14 +58,13 @@ internal sealed class WebhookClient(
         if (secret is null) return WebhookResult.Unsigned(NoSecret);
 
         var start = clock.Now;
-        using var message = MessageOf(webhook, facade, body, secret);
         using var span = JobsTelemetry.StartWebhook(webhook.Url);
         using var deadline = new Deadline(Timeout, clock, cancellationToken);
 
         try
         {
             await network.EnsureAllowedAsync(webhook.Url, Egress.Direct, deadline.Token);
-            var statusCode = await PostAsync(message, deadline.Token);
+            var statusCode = await PostAsync(() => MessageOf(webhook, facade, body, secret), deadline.Token);
 
             return WebhookResult.Answered(statusCode, clock.Since(start));
         }
@@ -95,10 +94,33 @@ internal sealed class WebhookClient(
 
     private bool IsRefusedScheme(Uri url) => url.Scheme != Uri.UriSchemeHttps && !options.CurrentValue.AllowHttp;
 
-    private async Task<int> PostAsync(HttpRequestMessage message, CancellationToken cancellationToken)
+    // A receiver may close a connection without saying so, which shows only once the next event was sent on it
+    private async Task<int> PostAsync(Func<HttpRequestMessage> write, CancellationToken cancellationToken)
     {
-        using var egress = pool.Rent(Egress.Direct, skipTls: false);
+        using var message = write();
+        var mark = DialMark.On(message);
 
+        try
+        {
+            using var shared = pool.Rent(Egress.Direct, skipTls: false);
+            return await PostAsync(shared, message, cancellationToken);
+        }
+        catch (HttpRequestException exception) when (!mark.HasDialed && HasBrokenOff(exception))
+        {
+            using var again = write();
+            using var alone = pool.RentAlone(Egress.Direct, skipTls: false);
+            return await PostAsync(alone, again, cancellationToken);
+        }
+    }
+
+    // While the event was sent, or before the answer came
+    private static bool HasBrokenOff(HttpRequestException exception) =>
+        exception.HttpRequestError is HttpRequestError.ResponseEnded
+        || exception is { HttpRequestError: HttpRequestError.Unknown, InnerException: IOException };
+
+    private static async Task<int> PostAsync(
+        HttpEgress egress, HttpRequestMessage message, CancellationToken cancellationToken)
+    {
         // At the headers: whatever follows them is not for Crawlstone
         using var response = await egress.SendAsync(message, cancellationToken);
 

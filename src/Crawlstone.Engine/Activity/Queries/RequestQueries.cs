@@ -17,6 +17,12 @@ internal static class RequestQueries
         public IQueryable<RequestRecord> Matching(RequestFilter filter, DateTimeOffset now)
         {
             if (filter.Kind is { } kind) records = records.Where(record => record.Kind == kind);
+            if (filter.Kinds is { } several)
+            {
+                var kinds = several.ToArray();
+                records = records.Where(record => record.Kind.IsOneOf(kinds));
+            }
+
             if (filter.Outcome is { } outcome) records = records.Where(record => record.Outcome == outcome);
             if (filter.KeyId is { } key) records = records.Where(record => record.KeyId == key);
             if (filter.KeyIds is { } keyIds)

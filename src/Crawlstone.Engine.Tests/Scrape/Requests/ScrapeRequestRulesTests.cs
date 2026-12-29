@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Crawlstone.Engine.Fetch.Actions;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Scrape.Requests;
@@ -14,6 +15,9 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{}")]
     [InlineData("{ \"formats\": [\"markdown\", { \"type\": \"screenshot\", \"format\": \"jpeg\", \"quality\": 80 }] }")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"schema\": {} }] }")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"webp\", \"quality\": 80, "
+        + "\"viewport\": { \"width\": 7680, \"height\": 4320 } }] }")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"prompt\": \"The price\" }] }")]
     [InlineData("{ \"content\": { \"include\": [\"main > p\", \".price\"], \"exclude\": [\"nav\"] } }")]
     [InlineData("{ \"browser\": { \"mode\": \"never\" } }")]
@@ -22,7 +26,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"request\": { \"timeoutMs\": 300000, \"headers\": { \"X-Api-Key\": \"geheim\" } } }")]
     [InlineData("{ \"cache\": { \"maxAgeMs\": 0, \"minAgeMs\": 0 } }")]
     [InlineData(
-        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30000 }, { \"type\": \"click\", \"selector\": \"a\", \"all\": true }] } }")]
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 60000 }, { \"type\": \"click\", \"selector\": \"a\", \"all\": true }] } }")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": \"max\" }, { \"type\": \"screenshot\", \"quality\": 80 }] } }")]
     [InlineData(
@@ -49,6 +53,29 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"formats\": [null] }", "formats")]
     [InlineData("{ \"formats\": [\"html\", { \"type\": \"html\" }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\" }] }", "formats")]
+    [InlineData("{ \"formats\": [\"question\"] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"fullPage\": true, \"selector\": \"h1\" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"selector\": \"h1\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 9, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"selector\": \" \" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": -1, \"y\": 0, \"width\": 9, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 0, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 9000, \"height\": 9000 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"webp\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 16384, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"viewport\": { \"width\": 7681, \"height\": 800 } }] }", "formats")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"fullPage\": true, \"selector\": \"h1\" }] } }",
+        "browser.actions")]
+    [InlineData("{ \"formats\": [{ \"type\": \"highlights\", \"query\": \" \" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"highlights\", \"query\": \"a\", \"maxCharacters\": 99 }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"schema\": [] }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"screenshot\", \"quality\": 80 }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"jpeg\", \"quality\": 101 }] }", "formats")]
@@ -83,7 +110,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 1, \"selector\": \"a\" }] } }", "browser.actions")]
     [InlineData(
-        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 30001 }] } }", "browser.actions")]
+        "{ \"browser\": { \"actions\": [{ \"type\": \"wait\", \"milliseconds\": 60001 }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"click\", \"selector\": \" \" }] } }", "browser.actions")]
     [InlineData(
@@ -102,6 +129,13 @@ public class ScrapeRequestRulesTests : UnitTestBase
         "{ \"browser\": { \"actions\": [{ \"type\": \"press\", \"key\": \"Control+Numpad0\" }] } }", "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"amount\": -1 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"maxScrolls\": 0 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"scroll\", \"maxScrolls\": 51 }] } }", "browser.actions")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"format\": \"png\", \"quality\": 80 }] } }",
+        "browser.actions")]
     [InlineData(
         "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"quality\": 0 }] } }", "browser.actions")]
     [InlineData(
@@ -133,6 +167,30 @@ public class ScrapeRequestRulesTests : UnitTestBase
         error.Details!.Keys.Should().Equal("formats", "request.timeoutMs");
     }
 
+    [Theory]
+    [InlineData(2_048, false)]
+    [InlineData(2_049, true)]
+    public void Given_A_Long_Selector_To_Wait_For_It_Is_Taken_Up_To_What_Firecrawl_Takes(int length, bool isRefused)
+    {
+        // Arrange
+        var request = RequestWith("{}") with
+        {
+            Browser = new BrowserOptions
+            {
+                WaitForSelector = $"#{new string('a', length - 1)}"
+            }
+        };
+
+        // Act
+        var check = () => ScrapeRequestRules.Check(request);
+
+        // Assert
+        if (isRefused)
+            check.Should().Throw<CrawlstoneException>();
+        else
+            check.Should().NotThrow();
+    }
+
     [Fact]
     public void Given_Every_Field_Broken_The_Refusal_Names_Them_In_Order_With_One_Message_Each()
     {
@@ -161,12 +219,12 @@ public class ScrapeRequestRulesTests : UnitTestBase
         error.Message.Should().Be("The URL is not a web address.");
         error.Details!.Select(field => $"{field.Key}: {string.Join('|', field.Value)}").Should().Equal(
             "url: The URL is not a web address.",
-            "formats: A request needs between 1 and 10 formats.",
+            "formats: A request needs between 1 and 20 formats.",
             "content.include: A selector can't be null.",
             "content.exclude: 'p[' is not a CSS selector Crawlstone supports.",
-            "browser.mode: Waits, actions and screenshots need the browser, which `never` turns off.",
+            "browser.mode: Waits, actions, screenshots, viewport and dark mode need a browser, not `never`.",
             "browser.waitForMs: The wait can't be negative.",
-            "browser.waitForSelector: The selector must have between 1 and 500 characters.",
+            "browser.waitForSelector: The selector must have between 1 and 2048 characters.",
             "browser.actions: An action can't be null.",
             "request.headers: Crawlstone sets `Host` itself.",
             "request.timeoutMs: The timeout must be between 1000 and 300000 milliseconds.",

@@ -52,6 +52,11 @@ public sealed record JobProgress
     public int Skipped { get; init; }
 
     /// <summary>
+    /// The skipped pages nobody ever asked for, which take no room from the others.
+    /// </summary>
+    public int Unasked { get; init; }
+
+    /// <summary>
     /// The completed pages that were read without the job's actions.
     /// </summary>
     public int WithoutActions { get; init; }
@@ -91,6 +96,12 @@ public sealed record JobProgress
     /// </summary>
     [JsonIgnore]
     public int Total => Discovered - Skipped;
+
+    /// <summary>
+    /// The pages that count against the limit of a crawl.
+    /// </summary>
+    [JsonIgnore]
+    public int Taken => Discovered - Unasked;
 
     /// <summary>
     /// Whether no page is pending or dispatched.

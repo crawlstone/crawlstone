@@ -8,7 +8,7 @@ namespace Crawlstone.Engine.Infrastructure.Http;
 public static class PageRequests
 {
     // The native API, the compat facade and the files answer a program, not a browser
-    private static readonly PathString[] ApiPrefixes = ["/api", "/v2", "/files", "/openapi"];
+    private static readonly PathString[] ApiPrefixes = ["/api", "/v0", "/v1", "/v2", "/files", "/openapi"];
 
     public static bool IsPage(HttpRequest request) =>
         !ApiPrefixes.Any(prefix => request.Path.StartsWithSegments(prefix))

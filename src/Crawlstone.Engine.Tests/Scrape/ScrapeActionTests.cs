@@ -6,6 +6,7 @@ using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
+using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Infrastructure.Blobs;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -51,6 +52,61 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         result.Screenshot!.Url.Should().StartWith("/files/");
         result.Screenshot.ExpiresAt.Should().Be(Fixture.Clock.GetUtcNow().AddHours(new RetentionOptions().FileHours));
         result.Markdown.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_No_Element_For_The_Screenshot_Only_A_Page_Of_A_Job_Is_Kept()
+    {
+        // Arrange
+        var request = PageOf(ActionSite()) with
+        {
+            Formats = [new MarkdownFormat(), new ScreenshotFormat { Selector = "#none" }]
+        };
+        var scraper = Host.Services.GetRequiredService<IScraper>();
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+        var page = await scraper.ScrapeAsync(request, new Caller(CallerKind.Job, null, "Crawl"), Ct);
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        page.Markdown.Should().NotBeEmpty();
+        page.Screenshot.Should().BeNull();
+        page.Warnings.Should().Equal(error.Message);
+    }
+
+    [Fact]
+    public async Task Given_A_Webp_The_File_Says_So()
+    {
+        // Arrange
+        var request = PageOf(ActionSite()) with
+        {
+            Formats = [new ScreenshotFormat { Format = ImageFormat.Webp }]
+        };
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var token = result.Screenshot!.Url[(result.Screenshot.Url.LastIndexOf('/') + 1)..];
+        await using var blob = await Host.Services.GetRequiredService<IBlobStore>().OpenAsync(token, Ct);
+        blob!.ContentType.Should().Be("image/webp");
+    }
+
+    [Fact]
+    public async Task Given_An_Element_The_Picture_Of_An_Action_Shows_It_Alone()
+    {
+        // Arrange
+        var size = new ScriptAction { Source = "document.getElementById('box').offsetHeight" };
+        var shot = new ScreenshotAction { Selector = "#box" };
+
+        // Act
+        var result = await ScrapeAsync(With(ActionSite(), size, shot));
+
+        // Assert
+        var picture = await ReadFileAsync(result.Actions!.Screenshots[0]);
+        var height = result.Actions.Scripts[0].Value!.Value.GetInt32();
+        BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(20)).Should().BeCloseTo(height, 1);
     }
 
     [Fact]
@@ -108,6 +164,36 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_Actions_Each_Has_Its_Outcome()
+    {
+        // Arrange
+        var request = With(ActionSite(), new WaitAction { Milliseconds = 200 }, new TypeAction { Text = "Anna" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var outcomes = result.Actions!.Outcomes;
+        outcomes.Select(outcome => outcome.Index).Should().Equal(0, 1);
+        outcomes.Select(outcome => outcome.Type).Should().Equal("wait", "type");
+        outcomes.Should().OnlyContain(outcome => outcome.Status == ActionStatus.Applied && outcome.Error == null);
+        outcomes[0].Duration.Should().BeGreaterThan(TimeSpan.FromMilliseconds(150));
+    }
+
+    [Theory]
+    [InlineData(ImageFormat.Jpeg, 0xFF)]
+    [InlineData(ImageFormat.Png, 0x89)]
+    public async Task Given_A_Format_The_Picture_Of_An_Action_Has_It(ImageFormat format, byte start)
+    {
+        // Act
+        var result = await ScrapeAsync(With(ActionSite(), new ScreenshotAction { Format = format }));
+
+        // Assert
+        var picture = await ReadFileAsync(result.Actions!.Screenshots[0]);
+        picture[0].Should().Be(start);
+    }
+
+    [Fact]
     public async Task Given_An_Element_In_A_Shadow_Root_The_Scroll_Moves_It_And_Not_The_Page()
     {
         // Arrange
@@ -140,6 +226,22 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_A_Click_On_All_And_None_The_Next_Action_Runs()
+    {
+        // Arrange
+        var request = With(
+            ActionSite(),
+            new ClickAction { Selector = "#missing", All = true },
+            new ScriptAction { Source = "document.title" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetString().Should().Be("Actions");
+    }
+
+    [Fact]
     public async Task Given_Directions_And_Amounts_The_Element_Moves_By_Them()
     {
         // Arrange
@@ -163,6 +265,25 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
 
         // Assert
         result.Actions!.Scripts.Select(script => script.Value!.Value.GetInt32()).Should().Equal(120, 70, 170);
+    }
+
+    [Theory]
+    [InlineData(3, 4)]
+    [InlineData(50, 6)]
+    public async Task Given_A_Page_That_Grows_On_Sight_The_Scrolls_Go_On_Until_It_Ends(int scrolls, int parts)
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(ActionPage.Growing));
+        var request = With(
+            site,
+            new ScrollAction { Amount = new ScrollAmount(ScrollUnit.Max), MaxScrolls = scrolls },
+            new ScriptAction { Source = "document.querySelectorAll('section').length" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[0].Value!.Value.GetInt32().Should().Be(parts);
     }
 
     [Fact]
@@ -217,6 +338,24 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
         var widths = result.Actions.Scripts.Select(script => script.Value!.Value.GetInt32()).ToList();
         widths[1].Should().Be(widths[0]);
         widths[0].Should().BeGreaterThan(500);
+    }
+
+    [Fact]
+    public async Task Given_A_Hidden_Element_To_Wait_For_The_Wait_Ends_Once_It_Shows()
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<h1>Cart</h1><p id='total' hidden>42</p>"));
+        var request = With(
+            site,
+            new ScriptAction { Source = "setTimeout(() => document.getElementById('total').hidden = false, 2000)" },
+            new WaitAction { Selector = "#total" },
+            new ScriptAction { Source = "document.getElementById('total').hidden" });
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        result.Actions!.Scripts[1].Value!.Value.GetBoolean().Should().BeFalse();
     }
 
     [Fact]

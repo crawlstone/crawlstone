@@ -17,6 +17,7 @@ public static class GetCompatCrawlEndpoint
     public const string Route = $"{CompatJobRoutes.Crawls}/{{id:guid}}";
 
     [StatusRequest]
+    [WatchedJob(JobKind.Crawl)]
     [Authorize(Policies.Api)]
     [WolverineGet(Route)]
     public static Task<CompatJobStatus> Get(

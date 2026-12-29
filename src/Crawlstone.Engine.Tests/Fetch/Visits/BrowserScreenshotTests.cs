@@ -23,6 +23,19 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
     private static readonly string Font = Path.Combine(
         Repository.Directory, "src/Crawlstone.Ui/wwwroot/fonts/jetbrains-mono-latin.woff2");
 
+    private static readonly ScreenshotSpec Viewport = new(false, null, ImageFormat.Png, null);
+
+    // One far down, one shown at the second try only, one in a box that scrolls, one nobody sees
+    private const string Parts =
+        """
+        <!doctype html><body style="margin:0;height:9000px">
+        <div class=twice style="display:none">a</div><div class=twice style="width:50px;height:40px">b</div>
+        <div style="height:100px;width:200px;overflow:auto"><div style="height:900px"></div>
+          <div id=deep style="width:60px;height:30px;background:red">c</div></div>
+        <div id=far style="position:absolute;left:100px;top:5000px;width:300px;height:200px;background:teal">d</div>
+        <div id=hidden style="visibility:hidden;width:9px;height:9px">e</div></body>
+        """;
+
     private static readonly ScreenshotSpec FullPage = new(true, null, ImageFormat.Png, null);
 
     [Fact]
@@ -37,6 +50,93 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
         // Assert
         page.Warnings.Should().BeEmpty();
         SizeOf(page.Screenshot!).Should().Be((800, 600));
+    }
+
+    [Theory]
+    [InlineData("#far", 300, 200)]
+    [InlineData(".twice", 50, 40)]
+    [InlineData("#deep", 60, 30)]
+    public async Task Given_An_Element_The_Picture_Shows_It_Alone(string selector, int width, int height)
+    {
+        // Act
+        var page = await ShootPartsAsync(Viewport with { Selector = selector });
+
+        // Assert
+        page.Warnings.Should().BeEmpty();
+        page.ScreenshotProblem.Should().BeNull();
+        SizeOf(page.Screenshot!).Should().Be((width, height));
+    }
+
+    [Theory]
+    [InlineData("#none")]
+    [InlineData("#hidden")]
+    [InlineData("##")]
+    public async Task Given_No_Visible_Element_There_Is_The_Page_But_No_Picture(string selector)
+    {
+        // Act
+        var page = await ShootPartsAsync(Viewport with { Selector = selector });
+
+        // Assert
+        page.Screenshot.Should().BeNull();
+        page.ScreenshotProblem.Should().Contain($"`{selector}`");
+        page.Warnings.Should().Equal(page.ScreenshotProblem);
+        page.Body.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(100, 5_000, 300, 200, 300, 200)]
+    [InlineData(1_300, 5_000, 300, 200, 66, 200)]
+    public async Task Given_A_Part_It_Is_Measured_From_The_Corner_Of_The_Page(
+        int x, int y, int width, int height, int shownWidth, int shownHeight)
+    {
+        // Act
+        var page = await ShootPartsAsync(Viewport with { Clip = new ImageClip(x, y, width, height) });
+        var element = await ShootPartsAsync(Viewport with { Selector = "#far" });
+
+        // Assert
+        SizeOf(page.Screenshot!).Should().Be((shownWidth, shownHeight));
+        if (x is 100) page.Screenshot!.Content.Should().Equal(element.Screenshot!.Content);
+    }
+
+    [Fact]
+    public async Task Given_A_Part_Beyond_The_Page_There_Is_No_Picture()
+    {
+        // Act
+        var page = await ShootPartsAsync(Viewport with { Clip = new ImageClip(0, 60_000, 10, 10) });
+
+        // Assert
+        page.Screenshot.Should().BeNull();
+        page.ScreenshotProblem.Should().StartWith("There is no screenshot: the page ends at 1366 x ");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_Webp_The_Picture_Is_One_And_Ends_A_Pixel_Earlier(bool isFullPage)
+    {
+        // Act
+        var page = await ShootAsync(new ScreenshotSpec(isFullPage, 80, ImageFormat.Webp, null), Tall);
+
+        // Assert
+        var content = page.Screenshot!.Content;
+        page.Screenshot.Format.Should().Be(ImageFormat.Webp);
+        content.AsSpan(0, 4).SequenceEqual("RIFF"u8).Should().BeTrue();
+        content.AsSpan(8, 4).SequenceEqual("WEBP"u8).Should().BeTrue();
+        string[] warnings = isFullPage
+            ? [$"The screenshot shows the first {Highest - 1} of the page's {Tall} pixels."]
+            : [];
+        page.Warnings.Should().Equal(warnings);
+    }
+
+    [Fact]
+    public async Task Given_The_Widest_Viewport_A_Full_Page_Takes_No_More_Memory_Than_Any_Other()
+    {
+        // Act
+        var spec = new ScreenshotSpec(true, 30, ImageFormat.Jpeg, new Viewport(7_680, 4_320));
+        var page = await ShootAsync(spec, Tall);
+
+        // Assert
+        page.Warnings.Should().Equal($"The screenshot shows the first {Highest / 2} of the page's {Tall} pixels.");
     }
 
     [Fact]
@@ -290,6 +390,13 @@ public class BrowserScreenshotTests(BrowserFixture fixture) : BrowserTestBase(fi
                 <style>@font-face { font-family: own; src: url({{FontPath}}) } body { font-family: own, serif }</style>
                 {{Pages.Article}}<script>setTimeout(() => fetch('/release'), {{LateFont.TotalMilliseconds}})</script>
                 """));
+
+    private Task<FetchedPage> ShootPartsAsync(ScreenshotSpec spec)
+    {
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Parts));
+
+        return LoadAsync(PageAt(host.Url("/"), needs => needs with { Screenshot = spec }));
+    }
 
     private async Task<FetchedPage> ShootAsync(ScreenshotSpec spec, int height)
     {

@@ -23,7 +23,8 @@ internal static class ScrapeTelemetry
     public static System.Diagnostics.Activity? Start(Uri url)
     {
         var span = Source.StartActivity("scrape");
-        if (url is { IsAbsoluteUri: true, HasReadableHost: true }) span?.SetTag("server.address", url.IdnHost);
+        if (url is { IsAbsoluteUri: true, Host.Length: > 0, HasReadableHost: true })
+            span?.SetTag("server.address", url.IdnHost);
 
         return span;
     }

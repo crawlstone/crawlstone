@@ -2,6 +2,7 @@ using System.Text.Json;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Firecrawl.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Search;
@@ -11,23 +12,35 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
 {
     private const int MaxQueryLength = 500;
     private const string Query = "query";
+    private const string IncludeDomains = "includeDomains";
     private const string ScrapeOptionsField = "scrapeOptions";
+    private static readonly string[] SourceNames = ["web", "news", "images"];
     private static readonly Uri AnyPage = new("https://example.org/");
 
     // What changes nothing a caller could see
     private static readonly HashSet<string> Silent = new(StringComparer.Ordinal)
     {
-        "integration", "origin", "auditMetadata", "lockdown", "threatProtection", "deduplicateSimilarURLs",
-        "ignoreInvalidURLs"
+        "integration", "origin", "auditMetadata", "deduplicateSimilarURLs", "ignoreInvalidURLs"
     };
+
+    // The values of options Crawlstone lacks that turn them off
+    private static readonly Dictionary<string, string> AsUsual =
+        new(StringComparer.Ordinal)
+        {
+            ["domainTools"] = bool.FalseString,
+            ["enrichment"] = bool.FalseString,
+            ["highlights"] = bool.FalseString,
+            ["lane"] = "instant",
+            ["toolDetail"] = "compact"
+        };
 
     public async Task<MappedSearch> MapAsync(CompatSearchRequest sent, CancellationToken cancellationToken)
     {
         var warnings = new List<string>();
-        var categories = NamedOption.ListOf("categories", sent.Categories)
+        var categories = SupportedOf("categories", sent.Categories, CompatCategory.Names, warnings)
             .Select(option => (Option: option, Category: CompatCategory.Of(option)))
             .ToList();
-        var sources = NamedOption.ListOf("sources", sent.Sources);
+        var sources = SupportedOf("sources", sent.Sources, SourceNames, warnings);
         var kinds = sources
             .Select(SourceOf)
             .Distinct()
@@ -43,6 +56,9 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             .Select(entry => entry.Category)
             .Distinct()
             .ToList();
+        var included = HostsOf(IncludeDomains, sent.IncludeDomains);
+        var excluded = HostsOf("excludeDomains", sent.ExcludeDomains);
+        RefuseContradiction(included, excluded);
         var isPrivate = AsksForNoRetention(sent);
         var scrape = await ScrapeOf(sent, isPrivate, warnings, cancellationToken);
 
@@ -66,14 +82,32 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             Country = country,
             Language = language,
             Location = location,
-            IncludeDomains = DomainsOf(sent.IncludeDomains, chosen),
-            ExcludeDomains = sent.ExcludeDomains ?? defaults.ExcludeDomains,
+            IncludeDomains = DomainsOf(included, chosen),
+            ExcludeDomains = excluded,
             SafeSearch = sent.Safe ?? defaults.SafeSearch,
-            TimeoutMs = sent.Timeout ?? defaults.TimeoutMs,
+            TimeoutMs = CompatTimeouts.Of(sent.Timeout, warnings) ?? defaults.TimeoutMs,
             Scrape = scrape
         };
 
         return new MappedSearch(request, chosen, filter.SortsByDate, [.. warnings.Distinct()]);
+    }
+
+    // Clients ask for more than their caller did, so what Crawlstone lacks is refused only when nothing else is left
+    private static IReadOnlyList<NamedOption> SupportedOf(
+        string field, IReadOnlyList<JsonElement>? sent, IReadOnlyList<string> known, List<string> warnings)
+    {
+        var options = NamedOption.ListOf(field, sent);
+        var supported = options
+            .Where(option => known.Contains(option.Name))
+            .ToList();
+        if (supported.Count == 0) return options;
+
+        warnings.AddRange(options
+            .Where(option => !known.Contains(option.Name))
+            .Select(option =>
+                $"Crawlstone does not support {CompatRefusals.Quote(option.Name)} in `{field}` and left it out."));
+
+        return supported;
     }
 
     private static SearchSource SourceOf(NamedOption sent) =>
@@ -92,15 +126,22 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     private static string? AgreedOn(
         IReadOnlyList<NamedOption> sources, string name, string? shared, List<string> warnings)
     {
-        var asked = sources
+        // At Firecrawl images have neither, so they decide only when nothing else is searched
+        var others = sources
+            .Where(source => source.Name != "images")
+            .ToList();
+        var asked = (others.Count > 0 ? others : sources)
             .Select(source => TextOf(source, name) ?? shared)
             .Distinct()
             .ToList();
-        if (asked is [var only]) return only;
-        if (asked.Count > 1)
+        var agreed = asked is [var only]
+            ? only
+            : shared;
+
+        if (sources.Any(source => TextOf(source, name) is { } own && own != agreed))
             warnings.Add($"Crawlstone takes one `{name}` for all sources, so those of single sources were ignored.");
 
-        return shared;
+        return agreed;
     }
 
     private static string? TextOf(NamedOption source, string name)
@@ -148,17 +189,38 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
     }
 
     private static IReadOnlyList<string> DomainsOf(
-        IReadOnlyList<string>? included, IReadOnlyList<CompatCategory> categories)
+        IReadOnlyList<string> included, IReadOnlyList<CompatCategory> categories)
     {
         var sites = categories
             .SelectMany(category => category.Sites)
             .ToList();
-        if (sites.Count == 0) return included ?? [];
+        if (sites.Count == 0) return included;
+        if (included.Count == 0) return sites;
 
-        return included is null or []
-            ? sites
-            : throw CompatRefusals.Of(
-                "includeDomains", "`includeDomains` can't be sent with a category that names its own sites.");
+        // A page has to lie on both, so of a site and its subdomain the subdomain counts
+        var shared = included
+            .Where(domain => sites.Exists(site => CompatCategory.IsOf(domain, site)))
+            .Concat(sites.Where(site => included.Any(domain => CompatCategory.IsOf(site, domain))))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return shared.Count > 0
+            ? shared
+            : throw CompatRefusals.Of(IncludeDomains, "No category sent has a site in `includeDomains`.");
+    }
+
+    // As URLs hold them, or `github.com.` would be none of the sites of a category
+    private static IReadOnlyList<string> HostsOf(string field, IReadOnlyList<string>? domains) =>
+    [
+        .. (domains ?? []).Select(domain => Domains.HostOf(domain)
+            ?? throw CompatRefusals.Of(
+                field, "A domain is a host name such as `example.org`, without a scheme or a path."))
+    ];
+
+    private static void RefuseContradiction(IReadOnlyList<string> included, IReadOnlyList<string> excluded)
+    {
+        if (included.Intersect(excluded).Any())
+            throw CompatRefusals.Of(IncludeDomains, "A domain can't be in `includeDomains` and `excludeDomains`.");
     }
 
     private static bool AsksForNoRetention(CompatSearchRequest sent) =>
@@ -186,7 +248,11 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             .Select(name => Unsupported($"{ScrapeOptionsField}.{SentNames.Of(name)}")));
         var asked = options with
         {
-            ZeroDataRetention = isPrivate || options.ZeroDataRetention is true
+            ZeroDataRetention = isPrivate || options.ZeroDataRetention is true,
+            // The others were named above, with their place in this request
+            Others = options.Others
+                .Where(option => UnsupportedOptions.IsKnown(option.Key))
+                .ToDictionary()
         };
 
         var mapped = await CompatRefusals.Within(
@@ -209,10 +275,11 @@ internal sealed class CompatSearchMapper(CompatOptionsMapper scraping, TimeProvi
             .Where(option => !Silent.Contains(option.Key) && !IsAsUsual(option.Key, option.Value))
             .Select(option => Unsupported(SentNames.Of(option.Key)));
 
-    // `highlights: false` asks for what Crawlstone does anyway
+    // What asks for no more than Crawlstone does anyway
     private static bool IsAsUsual(string name, JsonElement value) =>
         value.ValueKind is JsonValueKind.Null
-        || (name == "highlights" && value.ValueKind is JsonValueKind.False);
+        || (name == "threatProtection" && !UnsupportedOptions.IsUnsupported(name, value))
+        || (AsUsual.TryGetValue(name, out var usual) && value.ToString() == usual);
 
     private static string Unsupported(string field) => $"Crawlstone does not support `{field}` and ignored it.";
 }

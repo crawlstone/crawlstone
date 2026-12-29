@@ -9,6 +9,9 @@ internal sealed record CompatCrawlRequest
 {
     public string? Url { get; init; }
 
+    // What the crawl is for, from which a language model makes the options that are not sent
+    public string? Prompt { get; init; }
+
     public int? Limit { get; init; }
 
     public int? MaxDiscoveryDepth { get; init; }

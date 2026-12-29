@@ -12,10 +12,12 @@ internal sealed record CompatCategory(string Name, IReadOnlyList<string> Sites, 
     public static readonly CompatCategory Research = new("research",
     [
         "arxiv.org", "ncbi.nlm.nih.gov", "semanticscholar.org", "sciencedirect.com", "springer.com",
-        "nature.com", "ieee.org", "acm.org", "biorxiv.org", "researchgate.net"
+        "nature.com", "science.org", "ieee.org", "acm.org", "biorxiv.org", "medrxiv.org", "researchgate.net"
     ]);
 
     private static readonly CompatCategory[] All = [GitHub, Pdf, Research];
+
+    public static IReadOnlyList<string> Names { get; } = [.. All.Select(category => category.Name)];
 
     public static CompatCategory Of(NamedOption sent) =>
         All.FirstOrDefault(category => category.Name == sent.Name)
@@ -29,7 +31,7 @@ internal sealed record CompatCategory(string Name, IReadOnlyList<string> Sites, 
             ? Sites.Any(site => IsOf(url.IdnHost, site))
             : url.AbsolutePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsOf(string host, string site) =>
+    public static bool IsOf(string host, string site) =>
         host.Equals(site, StringComparison.OrdinalIgnoreCase)
         || host.EndsWith($".{site}", StringComparison.OrdinalIgnoreCase);
 }

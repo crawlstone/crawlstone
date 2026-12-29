@@ -8,7 +8,7 @@ using Crawlstone.Engine.Scrape.Runs;
 namespace Crawlstone.Engine.Scrape;
 
 /// <summary>
-/// The formats a language model writes: <c>json</c> and <c>summary</c>.
+/// The formats a language model writes: <c>json</c>, <c>summary</c>, <c>question</c> and <c>highlights</c>.
 /// </summary>
 public sealed class ModelFormats(IPageExtractor extractor)
 {
@@ -71,9 +71,13 @@ public sealed class ModelFormats(IPageExtractor extractor)
     {
         try
         {
-            return format is JsonFormat json
-                ? await ExtractAsync(json, page, within, cancellationToken)
-                : await SummarizeAsync(page, within, cancellationToken);
+            return format switch
+            {
+                JsonFormat json => await ExtractAsync(json, page, within, cancellationToken),
+                QuestionFormat question => await AnswerAsync(question, page, within, cancellationToken),
+                HighlightsFormat highlights => await HighlightAsync(highlights, page, within, cancellationToken),
+                _ => await SummarizeAsync(page, within, cancellationToken)
+            };
         }
         catch (CrawlstoneException exception)
         {
@@ -83,13 +87,21 @@ public sealed class ModelFormats(IPageExtractor extractor)
 
     private static ModelOutputs Missing(FormatRequest format, CrawlstoneException reason)
     {
-        var name = format is JsonFormat ? "json" : "summary";
+        // As the result calls it
+        var name = format switch
+        {
+            JsonFormat => "json",
+            QuestionFormat => "answer",
+            HighlightsFormat => "highlights",
+            _ => "summary"
+        };
 
         return new ModelOutputs
         {
             Failure = reason,
             Usage = (reason as ExtractionException)?.Usage ?? ModelUsage.None,
-            Warnings = [$"There is no `{name}`: {reason.Error.Message}"]
+            Warnings = [$"There is no `{name}`: {reason.Error.Message}"],
+            TimedOut = reason.Error.Code is ErrorCode.Timeout ? [name] : []
         };
     }
 
@@ -120,5 +132,33 @@ public sealed class ModelFormats(IPageExtractor extractor)
         };
     }
 
-    private static bool IsOfModel(FormatRequest format) => format is JsonFormat or SummaryFormat;
+    private async Task<ModelOutputs> AnswerAsync(
+        QuestionFormat format, PageText page, TimeSpan within, CancellationToken cancellationToken)
+    {
+        var answer = await extractor.AnswerAsync(page, format.Question, within, cancellationToken);
+
+        return new ModelOutputs
+        {
+            Answer = answer.Text,
+            Usage = answer.Usage,
+            Warnings = answer.Warnings
+        };
+    }
+
+    private async Task<ModelOutputs> HighlightAsync(
+        HighlightsFormat format, PageText page, TimeSpan within, CancellationToken cancellationToken)
+    {
+        var query = new HighlightQuery(format.Query, format.MaxCharacters);
+        var highlights = await extractor.HighlightAsync(page, query, within, cancellationToken);
+
+        return new ModelOutputs
+        {
+            Highlights = highlights.Text,
+            Usage = highlights.Usage,
+            Warnings = highlights.Warnings
+        };
+    }
+
+    internal static bool IsOfModel(FormatRequest format) =>
+        format is JsonFormat or SummaryFormat or QuestionFormat or HighlightsFormat;
 }

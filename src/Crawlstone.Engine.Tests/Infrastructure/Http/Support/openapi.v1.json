@@ -474,6 +474,40 @@
   },
   "components": {
     "schemas": {
+      "ActionOutcome": {
+        "required": [
+          "index",
+          "type",
+          "status",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ActionStatus"
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ActionOutputs": {
         "type": "object",
         "properties": {
@@ -500,6 +534,48 @@
             "items": {
               "$ref": "#/components/schemas/BlobLink"
             }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionOutcome"
+            }
+          }
+        }
+      },
+      "ActionStatus": {
+        "enum": [
+          "applied",
+          "failed",
+          "skipped"
+        ]
+      },
+      "AlternateLink": {
+        "required": [
+          "href"
+        ],
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "hreflang": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -600,6 +676,22 @@
           "blockAds": {
             "type": "boolean"
           },
+          "viewport": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Viewport"
+              }
+            ]
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/PageColors"
+          },
+          "includeFrames": {
+            "type": "boolean"
+          },
           "actions": {
             "type": "array"
           }
@@ -659,6 +751,9 @@
             }
           },
           "removeBase64Images": {
+            "type": "boolean"
+          },
+          "base64ImagesInHtml": {
             "type": "boolean"
           }
         },
@@ -761,6 +856,9 @@
           "parse": {
             "type": "boolean"
           },
+          "returnUnread": {
+            "type": "boolean"
+          },
           "maxPages": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -769,9 +867,35 @@
               "string"
             ],
             "format": "int32"
+          },
+          "pages": {
+            "type": "boolean"
+          },
+          "pageMarkers": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
+      },
+      "DocumentPage": {
+        "required": [
+          "pageNumber",
+          "markdown"
+        ],
+        "type": "object",
+        "properties": {
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        }
       },
       "FetchAttempt": {
         "required": [
@@ -1381,6 +1505,54 @@
           }
         }
       },
+      "PageAttribute": {
+        "required": [
+          "selector",
+          "attribute",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string"
+          },
+          "attribute": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PageColors": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
+      "PageHeading": {
+        "required": [
+          "level",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "PageImage": {
         "required": [
           "url"
@@ -1508,7 +1680,34 @@
           "jsonLd": {
             "type": "array"
           },
+          "alternateLocales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alternates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlternateLink"
+            }
+          },
+          "headings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageHeading"
+            }
+          },
           "pageCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pagesRead": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -1630,7 +1829,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, rawBase64, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1668,7 +1867,7 @@
                 "string",
                 "object"
               ],
-              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, links, images, screenshot, json, summary."
+              "description": "A name, or an object with it as `type` and the format's options. One of: markdown, html, rawHtml, rawBase64, links, images, emails, phoneNumbers, attributes, screenshot, json, summary, question, highlights."
             }
           },
           "content": {
@@ -1725,6 +1924,12 @@
               "string"
             ]
           },
+          "etag": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "markdown": {
             "type": [
               "null",
@@ -1743,6 +1948,13 @@
               "string"
             ]
           },
+          "rawBase64": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "byte"
+          },
           "links": {
             "type": [
               "null",
@@ -1759,6 +1971,33 @@
             ],
             "items": {
               "$ref": "#/components/schemas/PageImage"
+            }
+          },
+          "emails": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "phoneNumbers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "attributes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PageAttribute"
             }
           },
           "screenshot": {
@@ -1786,6 +2025,33 @@
               "null",
               "string"
             ]
+          },
+          "timedOutFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "answer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "highlights": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocumentPage"
+            }
           },
           "actions": {
             "oneOf": [
@@ -1985,6 +2251,31 @@
         }
       },
       "TimeRange": {},
+      "Viewport": {
+        "required": [
+          "width",
+          "height"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "WebHit": {
         "required": [
           "position",

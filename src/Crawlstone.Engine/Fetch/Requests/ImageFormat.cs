@@ -6,5 +6,6 @@ namespace Crawlstone.Engine.Fetch.Requests;
 public enum ImageFormat
 {
     Png,
-    Jpeg
+    Jpeg,
+    Webp
 }

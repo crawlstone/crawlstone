@@ -70,7 +70,8 @@ internal sealed class CrawlExplorer(
         var landedAt = work.IsStart
             ? finalUrl
             : work.Progress.LandedAt;
-        var scope = new CrawlScope(request, landedAt, patterns.Of(work.Job.Id, request), new MatchTime(clock));
+        var scope = new CrawlScope(
+            request, work.Job.Facade, landedAt, patterns.Of(work.Job.Id, request), new MatchTime(clock));
         var finalKey = finalUrl is null
             ? null
             : CrawlAddress.KeyOf(finalUrl, request);
@@ -81,16 +82,19 @@ internal sealed class CrawlExplorer(
             return outcome with
             {
                 Result = null,
-                Omission = new PageOmission("out_of_scope", $"It led to {finalUrl}, which is not part of this crawl."),
+                Omission = OmissionOf(finalUrl!, scope),
                 Findings = findings
             };
 
         var pages = new List<FoundPage>();
+        var homepages = new List<FoundPage>();
 
         // The count only grows, so nothing is lost by not looking
-        if (work.Progress.Discovered < findings.Limit)
+        if (work.Progress.Taken < findings.Limit)
         {
-            pages.AddRange(LinksOf(work, request, outcome.Result, scope));
+            var links = LinksOf(work, request, outcome.Result, scope);
+            pages.AddRange(Admitted(links, request, scope.Takes, work.Page.Depth + 1));
+            homepages.AddRange(Admitted(links, request, scope.LeavesOutHomepage, work.Page.Depth + 1));
             pages.AddRange(await ReadSitemapsAsync(work, request, scope, findings.Limit, cancellationToken));
         }
 
@@ -99,14 +103,20 @@ internal sealed class CrawlExplorer(
             Findings = findings with
             {
                 Pages = OnceEach(pages),
+                ExternalHomepages = OnceEach(homepages),
                 LandedAt = work.IsStart ? finalUrl : null,
                 FinalKey = isElsewhere ? finalKey : null
             }
         };
     }
 
+    private static PageOmission OmissionOf(Uri finalUrl, CrawlScope scope) =>
+        scope.LeavesOutHomepage(PageAddress.Of(finalUrl))
+            ? PageOmission.ExternalHomepage
+            : new PageOmission("out_of_scope", $"It led to {finalUrl}, which is not part of this crawl.");
+
     // An error page may link anywhere, and what is outside the site is a visit of one hop
-    private static IEnumerable<FoundPage> LinksOf(
+    private static IReadOnlyList<Uri> LinksOf(
         PageWork work, CrawlRequest request, ScrapeResult? result, CrawlScope scope)
     {
         var isFollowed = request.Sitemap is not SitemapMode.Only
@@ -116,7 +126,7 @@ internal sealed class CrawlExplorer(
             && scope.Covers(result.FinalUrl);
 
         return isFollowed
-            ? Admitted(result!.DiscoveredLinks, request, scope, work.Page.Depth + 1)
+            ? result!.DiscoveredLinks
             : [];
     }
 
@@ -147,7 +157,7 @@ internal sealed class CrawlExplorer(
         return reading.Pages.Select(page => new FoundPage(page.Url, page.Key, Depth: 0));
 
         IEnumerable<SitemapPage> Listed(IEnumerable<ListedPage> pages) =>
-            Admitted(pages.Select(page => page.Url), request, scope, depth: 0)
+            Admitted(pages.Select(page => page.Url), request, scope.Takes, depth: 0)
                 .Select(page => new SitemapPage(page.Url, page.Key, LastModified: null));
 
         async Task<IAsyncDisposable> EnterAsync(Uri file, CancellationToken ct)
@@ -163,11 +173,11 @@ internal sealed class CrawlExplorer(
     private static bool HasActed(CrawlRequest request) => request.Scrape.Browser.Actions.Count > 0;
 
     private static IEnumerable<FoundPage> Admitted(
-        IEnumerable<Uri> urls, CrawlRequest request, CrawlScope scope, int depth) =>
+        IEnumerable<Uri> urls, CrawlRequest request, Func<Uri, bool> isWanted, int depth) =>
         urls
             .Where(LinkRules.IsPage)
             .Select(PageAddress.Of)
-            .Where(scope.Takes)
+            .Where(isWanted)
             .Select(url => new FoundPage(url, PageKey.Of(url, request.IgnoreQueryParameters), depth));
 
     // A page that is in the sitemap too has no depth
