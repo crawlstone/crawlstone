@@ -12,6 +12,9 @@ namespace Crawlstone.Engine.Content.Documents.Word;
 /// </summary>
 public sealed partial class WordInline(MainDocumentPart main, WordStyles styles, WordNotes notes)
 {
+    // What the SDK puts in the place of an address it can't read
+    private const string Rewritten = "rewritten://";
+
     private readonly List<WordText> _texts = [];
 
     // Of the fields that are open, each within the one before it
@@ -116,11 +119,19 @@ public sealed partial class WordInline(MainDocumentPart main, WordStyles styles,
             _texts.Add(text);
     }
 
-    // A place within the document has no address of its own
-    private string? AddressOf(Hyperlink link) =>
-        link.Id?.Value is { } id
-            ? main.HyperlinkRelationships.FirstOrDefault(found => found.Id == id)?.Uri.OriginalString
-            : null;
+    // A place within the document has no address of its own, and one that was no address has lost it
+    private string? AddressOf(Hyperlink link)
+    {
+        if (link.Id?.Value is not { } id) return null;
+
+        var address = main.HyperlinkRelationships
+            .FirstOrDefault(found => found.Id == id)
+            ?.Uri.OriginalString;
+
+        return address?.StartsWith(Rewritten, StringComparison.Ordinal) == true
+            ? null
+            : address;
+    }
 
     private void MoveField(FieldChar mark)
     {

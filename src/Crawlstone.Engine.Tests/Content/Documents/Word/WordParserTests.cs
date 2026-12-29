@@ -264,6 +264,29 @@ public class WordParserTests : UnitTestBase
         markdown.Should().Be("Text\n");
     }
 
+    [Theory]
+    [InlineData("mailto:jo@example.test, ann@@example")]
+    [InlineData("http://")]
+    [InlineData("http://docs example.test:port/")]
+    public void Given_A_Link_That_Is_No_Address_Its_Words_Are_Text(string address)
+    {
+        // Arrange
+        var package = new WordPackage
+        {
+            Document = HostileDocuments.Word(
+                $"<w:p><w:hyperlink xmlns:r=\"{WordPackage.RelationshipTypes}\" r:id=\"r1\"><w:r>"
+                + "<w:t>Hello pump world</w:t></w:r></w:hyperlink></w:p>"),
+            Relationships = $"<Relationship Id=\"r1\" Type=\"{WordPackage.RelationshipTypes}/hyperlink\" "
+                + $"Target=\"{address}\" TargetMode=\"External\"/>"
+        };
+
+        // Act
+        var markdown = Parse(package.Build()).Markdown;
+
+        // Assert
+        markdown.Should().Be("Hello pump world\n");
+    }
+
     private static void AddPictureAndPage(MainDocumentPart main)
     {
         using var picture = new MemoryStream([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

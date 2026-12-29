@@ -32,13 +32,10 @@ public static class WordParser
             MaxCharactersInPart = MaxPartCharacters
         };
 
-        using var package = Package.Open(body, FileMode.Open, FileAccess.Read);
-        foreach (var part in package.GetParts())
-        {
-            CheckPart(part);
-        }
+        CheckParts(body);
 
-        using var document = WordprocessingDocument.Open(package, settings);
+        // From the stream, or the SDK refuses a document with a link that is no address
+        using var document = WordprocessingDocument.Open(body, isEditable: false, settings);
         var main = document.MainDocumentPart;
         if (main?.Document?.Body is not { } content) throw Failed(ErrorCode.Unprocessable, "The document has no text.");
 
@@ -54,6 +51,16 @@ public static class WordParser
         if (zip.Entries.Sum(entry => entry.Length) > MaxUnpackedBytes) throw TooLarge();
 
         body.Position = 0;
+    }
+
+    private static void CheckParts(Stream body)
+    {
+        using var package = Package.Open(body, FileMode.Open, FileAccess.Read);
+
+        foreach (var part in package.GetParts())
+        {
+            CheckPart(part);
+        }
     }
 
     // Neither the name nor the type of a part tells: the SDK reads the document itself whatever type it is given
