@@ -7,6 +7,7 @@ using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Options;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Results;
+using Crawlstone.Engine.Jobs.Runs;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Microsoft.Extensions.Options;
 
@@ -79,8 +80,10 @@ internal sealed class CompatJobs(
             .Concat(skipped)
             .Where(page => page.ErrorCode == RobotsDenied)
             .Select(page => page.Url.OriginalString);
+        var homepages = skipped.Where(page => page.ErrorCode == PageOmission.ExternalHomepage.Code);
         var errors = failed
             .Where(page => page.ErrorCode != RobotsDenied)
+            .Concat(homepages)
             .Select(ErrorOf);
 
         return new CompatJobErrors([.. errors], [.. blocked]);
@@ -164,7 +167,7 @@ internal sealed class CompatJobs(
             Id: page.Id,
             Timestamp: page.FetchedAt?.UtcDateTime,
             Url: page.Url.OriginalString,
-            Code: page.ErrorCode is { } code ? CompatCodes.GetValueOrDefault(code, code) : null,
+            Code: page.ErrorCode is { } code ? CompatCodes.GetValueOrDefault(code, code.ToUpperInvariant()) : null,
             Error: page.Error ?? "The page could not be fetched."
         );
 

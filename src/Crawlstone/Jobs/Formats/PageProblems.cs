@@ -15,6 +15,7 @@ internal static class PageProblems
         {
             null => null,
             "duplicate" => "Same page as another",
+            "external_link" => "Outside the crawl",
             "out_of_scope" => "Outside the crawl",
             _ => Codes.TryGetValue(errorCode, out var code) ? code.Label : "Couldn't be scraped"
         };

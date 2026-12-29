@@ -70,6 +70,24 @@ public sealed class JobChange(
     }
 
     /// <summary>
+    /// Adds a page the job knows of and never asks for.
+    /// </summary>
+    public void AddUnasked(JobPage page, PageOmission omission)
+    {
+        Add(page with
+        {
+            State = JobPageState.Skipped,
+            Error = omission.Message,
+            ErrorCode = omission.Code
+        });
+
+        Progress = Progress with
+        {
+            Unasked = Progress.Unasked + 1
+        };
+    }
+
+    /// <summary>
     /// Moves a page from the state it has to another one.
     /// A completed page gets the next place among the completed ones.
     /// </summary>

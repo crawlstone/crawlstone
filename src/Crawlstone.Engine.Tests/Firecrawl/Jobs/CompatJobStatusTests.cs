@@ -88,7 +88,7 @@ public class CompatJobStatusTests(JobsFixture fixture) : CompatJobsTestBase(fixt
         var key = await IssueKeyAsync(Job.KeyName);
         var site = NewSite();
         site.Act = Begin;
-        site.Links(("/", [NewSite().Url("/")]));
+        site.Links(("/", [NewSite().Url("/a")]));
         var actions = new[] { new { type = "click", selector = "#send" } };
         var body = new
         {

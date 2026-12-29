@@ -9,6 +9,9 @@ internal sealed class CrawlFrontier(IDocumentSession session, JobChange change)
 {
     private const int PagesAtOnce = 1_000;
 
+    // A page may link to any number of them
+    private const int MostUnasked = 1_000;
+
     // Whether another page stands for the address this one led to, or is about to
     public async Task<bool> HasAnotherAsync(
         JobPage page, CrawlFindings? findings, CancellationToken cancellationToken)
@@ -31,9 +34,28 @@ internal sealed class CrawlFrontier(IDocumentSession session, JobChange change)
     {
         if (findings.LandedAt is { } landedAt) change.Land(landedAt);
 
+        await AddHomepagesAsync(page, findings, cancellationToken);
+        await AddPagesAsync(page, findings, cancellationToken);
+    }
+
+    private async Task AddHomepagesAsync(JobPage page, CrawlFindings findings, CancellationToken cancellationToken)
+    {
+        FoundPage[] found = [.. findings.ExternalHomepages.Take(MostUnasked - change.Progress.Unasked)];
+        if (found.Length == 0) return;
+
+        var known = await FindKnownAsync(found, cancellationToken);
+
+        foreach (var homepage in found.Where(homepage => !known.Contains(homepage.Key)))
+        {
+            change.AddUnasked(NewPage(homepage, page), PageOmission.ExternalHomepage);
+        }
+    }
+
+    private async Task AddPagesAsync(JobPage page, CrawlFindings findings, CancellationToken cancellationToken)
+    {
         foreach (var found in findings.Pages.Chunk(PagesAtOnce))
         {
-            var room = findings.Limit - change.Progress.Discovered;
+            var room = findings.Limit - change.Progress.Taken;
             if (room <= 0) return;
 
             var known = await FindKnownAsync(found, cancellationToken);
