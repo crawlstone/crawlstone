@@ -11,6 +11,8 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
     {
         var owner = new SitemapOwner(run.Request.Url, new RequestOptions());
 
+        var isFound = false;
+
         var reading = new SitemapReading(owner, Admitted, run.MostPages)
         {
             Limit = TimeSpan.FromMilliseconds(run.Request.TimeoutMs),
@@ -36,14 +38,21 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
         var isRead = reading.WaitingFiles == 0 && !reading.HasGaps;
         var isComplete = isRead || pages.Count >= run.MostPages;
 
-        return new SitemapPages(pages, isComplete);
+        return new SitemapPages(pages, isComplete, isFound);
 
         IEnumerable<SitemapPage> Admitted(IEnumerable<ListedPage> listed) =>
             listed
-                .SelectMany(page => scope
-                    .Admit([page.Url])
-                    .Select(url => new SitemapPage(url, MapAddress.KeyOf(url), page.LastModified)))
+                .SelectMany(PagesOf)
                 .Where(page => run.Share.TryTake(page.Key, page.Url));
+
+        IEnumerable<SitemapPage> PagesOf(ListedPage listed)
+        {
+            isFound = true;
+
+            return scope
+                .Admit([listed.Url])
+                .Select(url => new SitemapPage(url, MapAddress.KeyOf(url), listed.LastModified));
+        }
     }
 
     private sealed class FreeEntry : IAsyncDisposable

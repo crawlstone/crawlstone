@@ -35,6 +35,7 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 - A search has the sources `web`, `news` and `images` and the categories `github`, `pdf` and `research`. Others beside
   them are left out with a warning.
 - A search has no country unless you send one, and a hit comes with the engine's short text, not passages of the page.
+- `search` in a map puts the pages that fit first and leaves none out.
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.
 - The same job started again within 10 seconds is the first one, even if that has ended.
 - Webhook metadata comes back as text, `3` as `"3"`.
