@@ -48,6 +48,7 @@ Answer with a 2xx status within 10 seconds. Otherwise Crawlstone tries again aft
 the same, so you can tell a repeated event from a new one.
 
 - A job that you cancel sends nothing.
+- After a failed try, `job.completed` can arrive before an earlier page's event.
 - A job started through `/v2` sends Firecrawl's events instead, signed in `X-Firecrawl-Signature`. There, every end is
   `completed`, a cancelled job's too, as Firecrawl has no other event.
 
