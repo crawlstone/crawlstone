@@ -11,7 +11,7 @@ namespace Crawlstone.Security.Endpoints;
 public static class SignOutEndpoint
 {
     /// <summary>
-    /// Ends the session here and at the provider.
+    /// Ends the session here and at the provider; the cookie's events end the account's others.
     /// </summary>
     // A POST with the antiforgery token, so no other site signs anyone out
     public static async Task<IResult> PostAsync(

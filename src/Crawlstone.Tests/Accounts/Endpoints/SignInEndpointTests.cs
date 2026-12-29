@@ -127,4 +127,23 @@ public class SignInEndpointTests(LocalSignInFixture fixture) : LocalSignInTestBa
         answer.Location.Should().Be(NavEntries.Home);
         home.Location.Should().Be(AnonymousRoutes.SignIn);
     }
+
+    [Fact]
+    public async Task Given_A_Sign_Out_The_Sessions_Of_Every_Browser_Have_Ended()
+    {
+        // Arrange
+        await CreateAdminAsync();
+        var browser = NewBrowser();
+        await SignInAsync(browser, SignIn.Name, SignIn.Password);
+        var other = browser.Copy();
+        var before = await other.GetAsync(NavEntries.Home);
+
+        // Act
+        await browser.SignOutAsync();
+        var after = await other.GetAsync(NavEntries.Home);
+
+        // Assert
+        before.StatusCode.Should().Be(200);
+        after.Location.Should().Be(AnonymousRoutes.SignIn);
+    }
 }

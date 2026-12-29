@@ -81,4 +81,4 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | The first visitor creates the admin, but never once an account or a provider exists | A deployment that lost its settings must not be up for grabs. |
 | Two-factor sign-in is for the local admin alone | A provider asks for its own. |
 | Accounts are plain documents in the dashboard, not ASP.NET Identity | One admin and one code need no user store. The Engine knows no users. |
-| A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. A new password or second factor ends it at once. |
+| A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. A sign-out, a new password or a new second factor ends all sessions of the account at once. |

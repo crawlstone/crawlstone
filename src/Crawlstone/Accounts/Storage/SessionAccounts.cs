@@ -15,4 +15,7 @@ public sealed class SessionAccounts(DashboardAccounts accounts) : ISessionAccoun
         var account = await accounts.FindOrCreateAsync(id, name, cancellationToken);
         return account.Stamp;
     }
+
+    public Task EndSessionsAsync(string id, CancellationToken cancellationToken) =>
+        accounts.EndSessionsAsync(id, cancellationToken);
 }
