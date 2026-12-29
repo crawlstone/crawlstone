@@ -3,13 +3,17 @@
      data-invalid="@(IsInvalid ? "true" : null)"
      data-disabled="@(Disabled ? "true" : null)"
      data-split="@(Split ? "true" : null)">
-    <label class="form-field-label" id="@LabelId" for="@ControlId">
-        @Label
-        @if (Required)
-        {
-            <span class="form-field-required" aria-hidden="true">*</span>
-        }
-    </label>
+    @if (Mark is null)
+    {
+        @LabelPart
+    }
+    else
+    {
+        <div class="form-field-head">
+            @LabelPart
+            <span class="form-field-mark" id="@MarkId">@Mark</span>
+        </div>
+    }
     <div class="form-field-control">
         <CascadingValue Value="Context">
             @ChildContent
@@ -42,3 +46,14 @@
         </div>
     }
 </div>
+
+@code {
+    private RenderFragment LabelPart =>
+        @<label class="form-field-label" id="@LabelId" for="@ControlId">
+            @Label
+            @if (Required)
+            {
+                <span class="form-field-required" aria-hidden="true">*</span>
+            }
+        </label>;
+}

@@ -14,7 +14,7 @@ Crawlstone runs on your server in three containers:
 
 You need a linux/amd64 server with 8 GB of memory, Docker, and a domain that points to the server.
 
-The quick install below sets up all three. You can also [set them up one by one](install/docker.md).
+Crawlstone answers on port **8080** with plain http, and a reverse proxy in front of it adds https.
 
 To look around on your own machine first, start with [Development](development.md). It takes two commands and no
 domain.
@@ -24,7 +24,7 @@ domain.
 Run this on the server, in the folder that shall hold the folder `crawlstone`, with your own domain at the end:
 
 ```bash
-curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.1/install.sh |
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.4/install.sh |
   sh -s -- crawlstone.example.com
 ```
 
@@ -34,18 +34,17 @@ domain and [connect yours](install/reverse-proxy.md). The installer asks `api.ip
 server's public addresses, which Crawlstone then doesn't fetch.
 
 > [!WARNING]
-> Keep a copy of `crawlstone/.env` somewhere safe, apart from your database backups. The certificate in it encrypts
-> sessions and every secret you enter in the dashboard, and nobody can read those without it.
+> Keep a copy of `crawlstone/.env` somewhere safe, apart from your database backups. The `ENCRYPTION_KEY` in it encrypts
+> every secret you enter in the dashboard, and nobody can read those without it.
 
 Then open `https://<domain>`, sign in, and go on with the [first steps](install/first-steps.md).
 
-## Set it up your own way
+## Set it up with your own tools
 
 | Guide | Take it when |
 |---|---|
-| [Docker Compose](install/compose.md) | You want the installer's setup, but do each step yourself or build the image from the source |
-| [Container by container](install/docker.md) | You want to start and understand every container on its own, with plain `docker run` |
-| [Dokploy](install/dokploy.md) | Dokploy manages your server, and Postgres, SearXNG and Crawlstone become services there |
+| [Dokploy](install/dokploy.mdx) | Dokploy runs your server. Take the template, or add each service on its own |
+| [Coolify](install/coolify.md) | Coolify runs your server |
+| [Docker Compose](install/compose.md) | You want what the installer does, step by step, or build the image from the source |
+| [Any other tool](install/services.md) | You use Portainer, Komodo, Dockge or something else. It has one file for all, and what each service needs |
 | [Reverse proxy](install/reverse-proxy.md) | nginx, Traefik or Caddy already answers on your server |
-
-All of them use the same image, `ghcr.io/crawlstone/crawlstone`. Docker Hub has it too, as `crawlstone/crawlstone`.

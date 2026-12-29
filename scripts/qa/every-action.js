@@ -271,9 +271,9 @@ const actions = [
             const form = setting(page, "Llm");
             await form.getByLabel("Model").fill(`model-${++values}`);
             await button(form, "Save").click();
-            await button(form, "Use the configuration").click();
+            await button(form, "Reset").click();
         },
-        press: page => within(page, "Use the configuration"), count: () => audited("reset Language model › Model")
+        press: page => within(page, "Reset"), count: () => audited("reset Language model › Model")
     },
     {
         page: "Settings", shared: true, action: "Rotate the signing secret", path: () => "/settings/webhooks", dismiss: "Cancel", holds: true,

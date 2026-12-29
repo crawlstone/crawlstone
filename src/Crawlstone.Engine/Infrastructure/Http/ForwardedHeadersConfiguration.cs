@@ -21,23 +21,20 @@ public static class ForwardedHeadersConfiguration
         return services;
     }
 
-    // ASP.NET believes every sender while both lists are empty, so without a trusted proxy it reads no header at all
     private static void Trust(ForwardedHeadersOptions options, IOptions<TrustedProxyOptions> trusted)
     {
         var proxies = trusted.Value;
 
         options.KnownProxies.Clear();
         options.KnownIPNetworks.Clear();
-        options.ForwardedHeaders = proxies.TrustsAnyProxy
-            ? ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
-            : ForwardedHeaders.None;
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
         foreach (var proxy in proxies.TrustedProxies)
         {
             options.KnownProxies.Add(IPAddress.Parse(proxy));
         }
 
-        foreach (var network in proxies.TrustedNetworks)
+        foreach (var network in proxies.NetworksInForce())
         {
             options.KnownIPNetworks.Add(IPNetwork.Parse(network));
         }

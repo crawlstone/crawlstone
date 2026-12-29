@@ -5,15 +5,9 @@ description: Upgrade, back up and restore a running Crawlstone, size its memory,
 # Operations
 
 The commands here are for Docker Compose. Run them in the folder with your `.env`: `crawlstone`, which the installer
-made, or `deploy` in a checkout. With plain `docker run`, the commands for
-[backups and upgrades](install/docker.md#run-it-from-day-to-day) differ. For anything else:
-
-| Docker Compose | Plain Docker |
-|---|---|
-| `docker compose exec crawlstone` | `docker exec crawlstone` |
-| `docker compose exec -T postgres` | `docker exec -i crawlstone-postgres` |
-| `docker compose logs crawlstone` | `docker logs crawlstone` |
-| `docker compose up -d` after a change in `.env` | [create the container again](install/docker.md#upgrade-or-change-a-setting), a restart isn't enough |
+made, or `deploy` in a checkout. In [Dokploy](install/dokploy.mdx#upgrade-or-change-a-setting) and other tools you
+deploy, restart and read logs in the tool itself. For a command inside a container, open its terminal there and leave
+out `docker compose exec`.
 
 Run only one `crawlstone` container. Its limits count within one process, so a second one would double them. To monitor
 it, ask `/health/ready` and look at the status code. `Degraded` answers 200 too and means that Chrome runs without its
@@ -25,7 +19,7 @@ it, ask `/health/ready` and look at the status code. `Degraded` answers 200 too 
 2. Get the new version. In a checkout that is `git pull && docker compose build` instead.
 
    ```bash
-   version=1.0.0-beta.1    # the one you want
+   version=1.0.0-beta.4    # the one you want
    source=https://raw.githubusercontent.com/crawlstone/crawlstone/v$version/deploy
    curl -fsSL "$source/compose.yml" -o compose.yml &&
      curl -fsSL "$source/chrome/seccomp.json" -o chrome/seccomp.json &&
@@ -59,7 +53,7 @@ again. An index on a new table or column can't be built ahead.
 
 ## Backup and restore
 
-Back up the database every day. Keep the certificate and its password too, but somewhere else.
+Back up the database every day. Keep a copy of `ENCRYPTION_KEY` too, but somewhere else.
 
 ```bash
 docker compose exec -T postgres pg_dump -U crawlstone -Fc crawlstone > crawlstone.dump
@@ -96,8 +90,16 @@ after the restart. `docker inspect $(docker compose ps -q crawlstone) -f '{{.Sta
 
 ## Chrome's sandbox
 
-The sandbox contains a page that breaks out of Chrome. It needs `chrome/seccomp.json` under the
-container's `security_opt`. `BROWSER_SANDBOX` decides what happens without it:
+Crawlstone opens pages of strangers in Chrome. If one of them takes Chrome over through a security hole, the sandbox
+keeps it away from the rest of the container, and so from your settings and database. Docker forbids Chrome to build that
+sandbox, unless the container gets a seccomp profile that allows it: a list of what a program may ask the kernel for.
+
+The installer, `compose.yml` and the Dokploy template bring that profile. A Dokploy application, a Swarm stack, Coolify
+and the [file for other tools](install/services.md) don't. There Crawlstone works the same, and Docker's own walls
+around the container remain. If you fetch pages you don't trust,
+[turn the sandbox on for the whole server](#turn-it-on-for-the-whole-server).
+
+`BROWSER_SANDBOX` decides what happens without it:
 
 | Value | Chrome |
 |---|---|
@@ -113,6 +115,30 @@ When the server refuses it, check in this order:
    namespaces to every program on the server. An AppArmor profile for this container with the rule `userns,` is
    narrower.
 
+### Turn it on for the whole server
+
+Where a service can't set a seccomp profile, Docker can give one to all containers:
+
+1. Save the profile on the server:
+
+   ```bash
+   sudo curl -fsSL https://raw.githubusercontent.com/crawlstone/crawlstone/v1.0.0-beta.4/deploy/chrome/seccomp.json \
+     -o /etc/docker/crawlstone-seccomp.json
+   ```
+
+2. Add this line to `/etc/docker/daemon.json`. Keep what is there already, and create the file if it is missing:
+
+   ```json
+   { "seccomp-profile": "/etc/docker/crawlstone-seccomp.json" }
+   ```
+
+3. Restart Docker with `sudo systemctl restart docker`. This interrupts every container on the server.
+4. Take a screenshot in the Playground, and ask `/health/ready`. It says `Healthy` in place of `Degraded`.
+
+> [!WARNING]
+> This applies to every container on the server that sets no profile of its own. All of them may then create user
+> namespaces, which Docker otherwise forbids because they make holes in the kernel easier to reach.
+
 ## Network
 
 Crawlstone needs http and https to the whole internet. It refuses pages at private addresses, and
@@ -123,35 +149,26 @@ one. For sites on the same server that you want to fetch, set `FETCH_ALLOWED_PRI
 
 The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
 
-## New certificate
+## New encryption key
 
-You only need one if somebody else got hold of the old. Its end date doesn't matter.
+You only need one if somebody else got hold of the old.
 
-1. Back up the database, and make a certificate in an empty folder. The last command prints its base64 text.
+1. Back up the database.
+2. Move the old value to `ENCRYPTION_PREVIOUS_KEYS_0`, and put a new one from `openssl rand -hex 32` into
+   `ENCRYPTION_KEY`. Start Crawlstone with both. The log says `The current encryption key has taken over the secrets of
+   the one it replaced`. Nobody is signed out and no secret is lost.
+3. Remove `ENCRYPTION_PREVIOUS_KEYS_0` and start again. Keep the old key as long as you keep backups from before.
+   If your tool starts the new container before it stops the old one, restart once more before this step.
 
-   ```bash
-   openssl req -x509 -newkey rsa:3072 -noenc -days 3650 -subj "/CN=crawlstone-data-protection" -keyout key.pem -out cert.pem
-   openssl pkcs12 -export -inkey key.pem -in cert.pem -out crawlstone.p12 -passout pass:<password>
-   shred -u key.pem cert.pem
-   base64 -w0 crawlstone.p12
-   ```
+If you skip step 2, Crawlstone doesn't start, and the log names the key it misses by its id, which has 16 characters.
 
-2. In `.env`, move today's values to `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12` and
-   `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PASSWORD`. Enter the new ones as `ENCRYPTION_CERTIFICATE` and
-   `ENCRYPTION_CERTIFICATE_PASSWORD`, and run `docker compose up -d`. The log says `The current certificate has
-   taken over the keys of the one it replaced`. Nobody is signed out and no secret is lost.
-3. Remove the two variables for the previous certificate and run `docker compose up -d` again. Keep the old
-   certificate as long as you keep backups from before.
+**If you installed with a certificate,** add `ENCRYPTION_KEY` beside `ENCRYPTION_CERTIFICATE` and
+`ENCRYPTION_CERTIFICATE_PASSWORD`, and start once with all three. Then remove the two lines of the certificate, as in step 3. Versions before 1.0.0-beta.4
+can't read the secrets afterwards, so back up the database first. Remove `SERVER_TRUSTED_NETWORKS_0` and
+`_1` too, unless your proxy has a public address.
 
-If you skip step 2, Crawlstone doesn't start and names the certificate it misses by its SHA-1 number. This prints the
-number of a file:
-
-```bash
-openssl pkcs12 -in crawlstone.p12 -nokeys -passin pass:<password> | openssl x509 -noout -fingerprint -sha1
-```
-
-**If the old certificate is gone for good,** set `ENCRYPTION_LOST_CERTIFICATES_0` to that number without colons, and
-leave it set. Everybody signs in again, the local admin with a recovery code if two-factor sign-in is on. Lost are the
+**If the old key is gone for good,** set `ENCRYPTION_LOST_KEYS_0` to the id from the log, and leave it set. Everybody
+signs in again, the local admin with a recovery code if two-factor sign-in is on. Lost are the
 credentials of the model, the proxies and a provider saved in the dashboard, running jobs with a webhook or their own
 headers, and the webhook signing secret. No webhook is sent until you set a new one.
 
@@ -163,7 +180,7 @@ headers, and the webhook signing secret. No webhook is sent until you set a new 
 |---|---|
 | The container restarts again and again | `docker compose logs crawlstone \| grep -e 'Hosting failed to start' -e 'Unhandled exception' \| tail -1`. It is mostly a setting |
 | A blank page after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
-| "Crawlstone can't read a stored secret" | its certificate was given up as lost; enter the secret again |
+| "Crawlstone can't read a stored secret" | its key was given up as lost; enter the secret again |
 | Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
 | Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
 | A change of `searxng/settings.yml` does nothing | restart the `searxng` container |

@@ -6,6 +6,7 @@ using Crawlstone.Tests.Components.Layout.Support;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Tests.Components.Layout;
 
@@ -136,6 +137,23 @@ public class ShellLayoutTests : ShellTestBase
 
         // Assert
         cut.Find(".shell-breadcrumbs li").TextContent.Trim().Should().Be("Page not found");
+    }
+
+    [Theory]
+    [InlineData("/settings/sign-in", "/account", "Account")]
+    [InlineData("/account", "/settings/sign-in", "Settings", "Account")]
+    public void Given_A_Way_Between_Pages_With_And_Without_An_Entry_The_Trail_Follows(
+        string from, string to, params string[] trail)
+    {
+        // Arrange
+        var cut = RenderShellAt(from, builder => AddHeader(builder, "Account"));
+
+        // Act
+        Services.GetRequiredService<NavigationManager>().NavigateTo(to);
+        cut.Render();
+
+        // Assert
+        TrailOf(cut).Should().Equal(trail);
     }
 
     [Fact]

@@ -46,8 +46,8 @@ Everything here is optional, and you do it in the dashboard under **Settings** o
 
 - **Change the admin's password** under **Account**, and turn on
   [two-factor sign-in](../dashboard/sign-in.md#two-factor-sign-in).
-- **Keep a copy of your settings file**, `.env` or `crawlstone.env`, apart from the server. The certificate in it is the
-  only way to read the stored secrets.
+- **Keep a copy of `ENCRYPTION_KEY`** apart from the server. Without it nobody can read the stored secrets, not even with
+  a backup of the database.
 - **[Back up](../operations.md#backup-and-restore) the database every day**, and try a restore once.
 - **Set `BROWSER_SANDBOX=on`** once `/health/ready` said `Healthy`, so that no server update can quietly take the
   sandbox away.

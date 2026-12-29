@@ -1,0 +1,43 @@
+# The three services as one compose service of Dokploy, see docs/install/dokploy.mdx
+services:
+  crawlstone:
+    image: ghcr.io/crawlstone/crawlstone:1.0.0-beta.4
+    restart: unless-stopped
+    stop_grace_period: 45s
+    # Gives Chrome its sandbox. A Swarm stack ignores it
+    security_opt:
+      - seccomp=../files/seccomp.json
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+    # Every variable of the tab Environment
+    env_file: .env
+    environment:
+      FETCH_REFUSED_ADDRESSES_0: ${FETCH_REFUSED_ADDRESSES_0:?enter the public IP address of the server}
+      SERVER_KILLED_AFTER_SECONDS: 45
+      DATABASE_CONNECTION_STRING: Host=crawlstone-postgres;Database=crawlstone;Username=crawlstone;Password=${POSTGRES_PASSWORD}
+      SEARXNG_BASE_URL: http://crawlstone-searxng:8080
+
+  # Names of their own, since a "postgres" of another project may share a network with Crawlstone
+  crawlstone-postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crawlstone
+      POSTGRES_USER: crawlstone
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
+  crawlstone-searxng:
+    image: searxng/searxng:2026.12.20-7338ddb46
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+      GRANIAN_HOST: 0.0.0.0
+    volumes:
+      - ../files/settings.yml:/etc/searxng/settings.yml:ro
+
+volumes:
+  postgres-data:

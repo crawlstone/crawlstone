@@ -1,0 +1,128 @@
+---
+description: Set up Crawlstone in Dokploy, all at once from a template or one service after the other.
+---
+
+import { CopyTemplate } from "../components/CopyTemplate";
+
+# Dokploy
+
+There are two ways. Both end with the same three services: Crawlstone, Postgres and SearXNG. The steps were tried with
+Dokploy 0.32.
+
+| Way | Take it when |
+|---|---|
+| [From the template](#from-the-template) | You want it running in a few minutes. One compose service holds everything, and Dokploy makes the passwords |
+| [One by one](#one-by-one) | You want each service on its own in Dokploy, with its own logs, deployments and database backups |
+
+You need Dokploy on a linux/amd64 server with 8 GB of memory for Crawlstone alone, and a domain that points to it.
+**Crawlstone listens on port 8080.**
+
+## From the template
+
+1. Copy the template:
+
+   <CopyTemplate />
+
+2. In your project, select **Create**, **Import**. Paste it, select **Load**, and import what Dokploy shows you.
+3. In the tab **Environment**, put your domain into `SERVER_PUBLIC_URL`, and the server's public IP address into
+   `FETCH_REFUSED_ADDRESSES_0`. Crawlstone then never scrapes it, so nobody gets at what else runs on the server. Note `ADMIN_PASSWORD`, which you sign in with, and
+   keep a copy of `ENCRYPTION_KEY` outside this server.
+4. Under **General**, **Networking**, change `crawlstone.example.com` to your domain, and turn **HTTPS** on with a
+   Let's Encrypt certificate. The port 8080 is already set.
+5. Select **Deploy**.
+
+Open `https://<domain>`, sign in as `admin`, and go on with the [first steps](first-steps.md).
+
+The template is [this compose file](https://github.com/crawlstone/crawlstone/blob/main/deploy/dokploy/compose.yml) with
+two files beside it: the settings of SearXNG, and `seccomp.json`, which lets Chrome use its
+[sandbox](../operations.md#chromes-sandbox).
+
+> [!TIP]
+> For a Swarm stack, create a compose service of the type **Stack (Swarm)** yourself, and import the template there
+> under **General**, **Deploy**. Swarm ignores `seccomp.json`, so Chrome runs without its sandbox there.
+
+## One by one
+
+### 1. Postgres
+
+1. Select **Create**, **Database**, **PostgreSQL**, with the service name `crawlstone-postgres`.
+2. Under **Advanced**, set the image `postgres:18`, and `crawlstone` as database and as user. Take a password of
+   letters and digits alone.
+3. Create it, select **Deploy**, and copy **Host** from the tab **Connection**. Dokploy adds a random ending to the
+   name, such as `crawlstone-postgres-q3nzxl`.
+
+For backups, add a schedule in the tab **Backups**.
+
+### 2. SearXNG
+
+1. Select **Create**, **Application**, with the service name `crawlstone-searxng`.
+2. Under **General**, **Source**, choose **Docker image** and enter `searxng/searxng:2026.12.20-7338ddb46`.
+3. In the tab **Environment**, enter:
+
+   ```bash
+   SEARXNG_SECRET=<any long random text>
+   GRANIAN_HOST=0.0.0.0
+   ```
+
+4. Under **General**, **Volumes**, add a **File** with the name `settings.yml`, the mount path
+   `/etc/searxng/settings.yml`, and the content of
+   [settings.yml](https://github.com/crawlstone/crawlstone/blob/main/deploy/searxng/settings.yml). Without it, every
+   search fails.
+5. Select **Deploy**, and copy the service name under the title.
+
+You can skip SearXNG if you have a key for Brave or Serper.
+
+### 3. Crawlstone
+
+1. Select **Create**, **Application**, with the service name `crawlstone`.
+2. Under **General**, **Source**, choose **Docker image** and enter `ghcr.io/crawlstone/crawlstone:1.0.0-beta.4`.
+3. In the tab **Environment**, enter:
+
+   ```bash
+   SERVER_PUBLIC_URL=https://crawlstone.example.com
+   DATABASE_CONNECTION_STRING=Host=<host of Postgres>;Database=crawlstone;Username=crawlstone;Password=<its password>
+   SEARXNG_BASE_URL=http://<service name of SearXNG>:8080
+   FETCH_REFUSED_ADDRESSES_0=<public IP address of the server, which Crawlstone then never scrapes>
+   ENCRYPTION_KEY=<openssl rand -hex 32>
+   ADMIN_PASSWORD=<your own, 12 characters or more>
+   ```
+
+   `ENCRYPTION_KEY` encrypts every secret you enter in the dashboard. Keep a copy outside this server, since nobody can
+   read them without it.
+
+4. Under **General**, **Networking**, select **Add domain**: your host, the container port **8080**, and **HTTPS** on with
+   a Let's Encrypt certificate.
+5. Under **General**, **Deploy**, set a memory limit of 4096 MB or more. In the Swarm settings there, set **Stop grace
+   period** to 45 seconds, or a deployment cuts running pages off. They start again in the new container.
+6. Select **Deploy**.
+
+Open `https://<domain>`, sign in as `admin`, and go on with the [first steps](first-steps.md).
+
+> [!NOTE]
+> A Dokploy application can't give Chrome its [sandbox](../operations.md#chromes-sandbox), so `/health/ready` says
+> `Degraded` once Chrome has started. Crawlstone works the same. You can
+> [turn the sandbox on](../operations.md#turn-it-on-for-the-whole-server) for the whole server, or take the template,
+> which sets it up by itself.
+
+## Upgrade, or change a setting
+
+- **A setting:** change it in the tab **Environment**, save, and select **Deploy**.
+- **A new version:** back up the database, change the version of the image, and select **Deploy**.
+- **Without a break:** as an application, Crawlstone keeps answering while you deploy a changed setting, since Dokploy
+  starts the new container first. The template stops the old one first, so callers see errors for a few seconds.
+
+## If you run apps you don't trust
+
+Crawlstone believes every proxy with a private address, and all apps with a domain share one network with it. Such an app
+could pose as the proxy and get around the limit for wrong passwords. To rule that out, set `SERVER_TRUSTED_PROXIES_0`
+to the address of the container `dokploy-traefik` in `dokploy-network`. It can change when that container is created
+again.
+
+## If something doesn't work
+
+| You see | Do |
+|---|---|
+| The container restarts again and again | The last lines under **Logs** name the setting that is wrong or missing |
+| The log says that the database can't be reached | Check the host in `DATABASE_CONNECTION_STRING`, with its random ending |
+| `502` or `404` at your domain | The domain has to point to the container port 8080. A changed domain needs a new deployment |
+| Every search fails | Check `SEARXNG_BASE_URL`, and that SearXNG got its `settings.yml` |

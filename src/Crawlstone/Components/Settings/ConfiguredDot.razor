@@ -1,0 +1,9 @@
+@* Whether a setting has a value, wherever it comes from *@
+<StatusDot Tone="@(IsConfigured ? Tone.Success : Tone.Neutral)">
+    @(IsConfigured ? "Configured" : "Not configured")
+</StatusDot>
+
+@code {
+    [Parameter, EditorRequired]
+    public bool IsConfigured { get; set; }
+}

@@ -9,8 +9,8 @@ namespace Crawlstone.Engine.Infrastructure.Security.DataProtection;
 
 // Every secret of the dashboard hangs on these keys, also on those that expired
 /// <summary>
-/// Encrypts at start the keys of a replaced certificate with the current one, so the old one is needed once.
-/// Crawlstone doesn't start without the certificate of a key, unless it was given up.
+/// Encrypts at start what a replaced key or certificate encrypted with the current one, so the old one is needed once.
+/// Crawlstone doesn't start without the one it needs, unless that was given up.
 /// </summary>
 public sealed partial class KeyRingRotation(
     IDocumentStore store, IOptions<KeyProtectionOptions> options, IServiceProvider services,
@@ -18,16 +18,22 @@ public sealed partial class KeyRingRotation(
 {
     private static readonly XNamespace Protection = "http://schemas.asp.net/2015/03/dataProtection";
 
-    private static readonly XNamespace Signature = "http://www.w3.org/2000/09/xmldsig#";
-
     // Before any service starts: the settings read their secrets that early, and an unreadable ring gets a new key
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
+        if (options.Value.FindCurrentKey() is { } key)
+        {
+            var encryptor = new EncryptionKeyXmlEncryptor(key);
+            await RotateAsync(new KeyOwner(key.Id, IsCertificate: false), encryptor, cancellationToken);
+            return;
+        }
+
         if (options.Value.FindCurrent() is not { } certificate || !certificate.TryOpen(out var current, out _)) return;
 
         using (current)
         {
-            await RotateAsync(current, cancellationToken);
+            var encryptor = new CertificateXmlEncryptor(current, loggers);
+            await RotateAsync(new KeyOwner(current.Thumbprint, IsCertificate: true), encryptor, cancellationToken);
         }
     }
 
@@ -41,27 +47,26 @@ public sealed partial class KeyRingRotation(
 
     public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private async Task RotateAsync(X509Certificate2 current, CancellationToken cancellationToken)
+    private async Task RotateAsync(KeyOwner current, IXmlEncryptor encryptor, CancellationToken cancellationToken)
     {
         await using var session = store.LightweightSession();
         var keys = await session.Query<DataProtectionKey>().ToListAsync(cancellationToken);
-        var lost = new List<string>();
+        var lost = new List<KeyOwner>();
         var rotated = 0;
 
         foreach (var key in keys)
         {
             var xml = XElement.Parse(key.Xml);
-            var replaced = SecretsOf(xml).Where(secret => !IsOf(secret, current)).ToList();
+            var replaced = ListReplaced(xml, current);
             if (replaced.Count == 0) continue;
 
-            if (!TryEncryptAnew(replaced, current))
+            if (!TryEncryptAnew(replaced, encryptor))
             {
-                lost.AddRange(replaced.Select(ThumbprintOf));
+                lost.AddRange(replaced.Select(secret => KeyOwner.Of(secret)!));
                 continue;
             }
 
-            key.Xml = xml.ToString(SaveOptions.DisableFormatting);
-            session.Store(key);
+            session.Store(DataProtectionKey.Of(xml, key.Id));
             rotated++;
         }
 
@@ -70,40 +75,25 @@ public sealed partial class KeyRingRotation(
         if (rotated > 0) LogRotated(rotated);
     }
 
-    // What a certificate encrypted; a key Crawlstone wrote without one is left as it is
-    private static IEnumerable<XElement> SecretsOf(XElement key) =>
-        key
+    // A key Crawlstone wrote without encryption is left as it is
+    private static List<XElement> ListReplaced(XElement key, KeyOwner current) =>
+    [
+        .. key
             .Descendants(Protection + "encryptedSecret")
-            .Where(secret => CertificateOf(secret) is not null);
+            .Where(secret => KeyOwner.Of(secret) is { } owner && owner != current)
+    ];
 
-    private static string? CertificateOf(XElement secret) =>
-        secret
-            .Descendants(Signature + "X509Certificate")
-            .FirstOrDefault()?
-            .Value;
-
-    private static bool IsOf(XElement secret, X509Certificate2 certificate) =>
-        Convert.FromBase64String(CertificateOf(secret)!).AsSpan().SequenceEqual(certificate.RawData);
-
-    private static string ThumbprintOf(XElement secret)
+    private bool TryEncryptAnew(IReadOnlyList<XElement> secrets, IXmlEncryptor encryptor)
     {
-        using var certificate = X509CertificateLoader.LoadCertificate(
-            Convert.FromBase64String(CertificateOf(secret)!));
-
-        return certificate.Thumbprint;
-    }
-
-    private bool TryEncryptAnew(IReadOnlyList<XElement> secrets, X509Certificate2 current)
-    {
-        var decryptor = new EncryptedXmlDecryptor(services);
-        var encryptor = new CertificateXmlEncryptor(current, loggers);
-
         try
         {
             foreach (var secret in secrets)
             {
-                var plain = decryptor.Decrypt(secret.Elements().Single());
-                secret.ReplaceNodes(encryptor.Encrypt(plain).EncryptedElement);
+                var plain = DecryptorOf(secret).Decrypt(secret.Elements().Single());
+                var encrypted = encryptor.Encrypt(plain);
+
+                secret.ReplaceNodes(encrypted.EncryptedElement);
+                secret.SetAttributeValue("decryptorType", encrypted.DecryptorType.AssemblyQualifiedName);
             }
 
             return true;
@@ -114,24 +104,58 @@ public sealed partial class KeyRingRotation(
         }
     }
 
-    private void RefuseLost(IReadOnlyList<string> thumbprints)
+    private IXmlDecryptor DecryptorOf(XElement secret) =>
+        KeyOwner.Of(secret) is { IsCertificate: true }
+            ? new EncryptedXmlDecryptor(services)
+            : new EncryptionKeyXmlDecryptor(services);
+
+    private void RefuseLost(IReadOnlyList<KeyOwner> owners)
     {
-        var missing = thumbprints
-            .Except(options.Value.LostCertificates, StringComparer.OrdinalIgnoreCase)
+        var missing = owners
+            .Distinct()
+            .Where(owner => !IsGivenUp(owner))
             .ToList();
 
-        if (missing.Count > 0) throw new InvalidOperationException(MissingMessage(missing, options.Value));
+        if (missing.Count > 0) throw new InvalidOperationException(MissingMessage(missing));
     }
 
-    private static string MissingMessage(IReadOnlyList<string> thumbprints, KeyProtectionOptions options) =>
+    private bool IsGivenUp(KeyOwner owner)
+    {
+        var givenUp = owner.IsCertificate
+            ? options.Value.LostCertificates
+            : options.Value.LostKeys;
+
+        return givenUp.Contains(owner.Id, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private string MissingMessage(IReadOnlyList<KeyOwner> missing)
+    {
+        var certificates = missing
+            .Where(owner => owner.IsCertificate)
+            .Select(owner => owner.Id)
+            .ToList();
+
+        return certificates.Count > 0
+            ? MissingCertificates(certificates)
+            : MissingKeys([.. missing.Select(owner => owner.Id)]);
+    }
+
+    private string MissingCertificates(IReadOnlyList<string> thumbprints) =>
         $"The database holds keys that another certificate encrypted (SHA-1 {string.Join(", ", thumbprints)}). "
         + $"Put that certificate and its password into {KeyProtectionOptions.Section}:PreviousCertificates:"
-        + $"{options.PreviousCertificates.Count} for this start, beside those that are there. Only if it is gone for "
-        + $"good, set {KeyProtectionOptions.Section}:LostCertificates:{options.LostCertificates.Count} to that number "
-        + "and leave it set: then the secrets it protected have to be entered again";
+        + $"{options.Value.PreviousCertificates.Count} for this start, beside those that are there. Only if it is gone "
+        + $"for good, set {KeyProtectionOptions.Section}:LostCertificates:{options.Value.LostCertificates.Count} to "
+        + "that number and leave it set: then the secrets it protected have to be entered again";
+
+    private string MissingKeys(IReadOnlyList<string> ids) =>
+        $"{KeyProtectionOptions.Section}:Key is not the one that encrypted the secrets in this database (id "
+        + $"{string.Join(", ", ids)}). Put the old one back, or to replace it, into {KeyProtectionOptions.Section}:"
+        + $"PreviousKeys:{options.Value.PreviousKeys.Count} for this start. Only if it is gone for good, set "
+        + $"{KeyProtectionOptions.Section}:LostKeys:{options.Value.LostKeys.Count} to that id and leave it set: then "
+        + "the secrets it protected have to be entered again";
 
     [LoggerMessage(
         Level = LogLevel.Information,
-        Message = "The current certificate has taken over the keys of the one it replaced ({Count})")]
+        Message = "The current encryption key has taken over the secrets of the one it replaced ({Count})")]
     private partial void LogRotated(int count);
 }
