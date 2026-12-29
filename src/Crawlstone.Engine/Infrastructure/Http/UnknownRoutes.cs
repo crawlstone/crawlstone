@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing.Patterns;
@@ -19,11 +20,16 @@ public static class UnknownRoutes
     /// </summary>
     /// <param name="endpoints">Where to map it.</param>
     /// <param name="prefix">The first path segment of the API, such as <c>api</c>.</param>
+    /// <param name="noSuchId">
+    /// The sentence for a route that is there when what stands in the place of an id is none; <c>null</c> for the same
+    /// answer as on any other route.
+    /// </param>
     /// <returns>The builder of the mapped endpoint.</returns>
-    public static IEndpointConventionBuilder MapUnknownRoutes(this IEndpointRouteBuilder endpoints, string prefix)
+    public static IEndpointConventionBuilder MapUnknownRoutes(
+        this IEndpointRouteBuilder endpoints, string prefix, string? noSuchId = null)
     {
         Func<HttpContext, EndpointDataSource, StatusCodeHttpResult> answer =
-            (context, sources) => Answer(prefix, context, sources);
+            (context, sources) => Answer(prefix, noSuchId, context, sources);
 
         return endpoints
             .Map($"/{prefix}{CatchAll}", answer)
@@ -58,8 +64,15 @@ public static class UnknownRoutes
         return taking.Count > 0 && !taking.Any(endpoint => Reads(endpoint, request.ContentType));
     }
 
+    private static bool IsWithoutId(IEnumerable<RouteEndpoint> routes, string prefix, HttpRequest request) =>
+        routes
+            .Where(endpoint => IsUnder(endpoint, prefix) && !IsCatchAll(endpoint, prefix))
+            .Where(endpoint => Takes(endpoint, request.Method))
+            .Any(endpoint => ValuesOf(endpoint, request.Path) is not null && !Matches(endpoint, request.Path));
+
     // The error handling writes the body
-    private static StatusCodeHttpResult Answer(string prefix, HttpContext context, EndpointDataSource sources)
+    private static StatusCodeHttpResult Answer(
+        string prefix, string? noSuchId, HttpContext context, EndpointDataSource sources)
     {
         var routes = sources.Endpoints.OfType<RouteEndpoint>();
         var request = context.Request;
@@ -69,6 +82,9 @@ public static class UnknownRoutes
             context.Response.Headers.Allow = string.Join(", ", MethodsOf(routes, prefix, request.Path));
             return TypedResults.StatusCode(StatusCodes.Status405MethodNotAllowed);
         }
+
+        if (noSuchId is not null && IsWithoutId(routes, prefix, request))
+            throw new CrawlstoneException(new CrawlstoneError(ErrorCode.NotFound, noSuchId));
 
         return TypedResults.StatusCode(IsOtherContentType(routes, prefix, request)
             ? StatusCodes.Status415UnsupportedMediaType
@@ -99,13 +115,19 @@ public static class UnknownRoutes
         endpoint.RoutePattern.PathSegments is [{ Parts: [RoutePatternLiteralPart first] }, ..]
         && first.Content == prefix;
 
-    private static bool Matches(RouteEndpoint endpoint, PathString path)
+    private static bool Matches(RouteEndpoint endpoint, PathString path) =>
+        ValuesOf(endpoint, path) is { } values
+        && endpoint.RoutePattern.Parameters.Where(IsGuid).All(id => Guid.TryParse($"{values[id.Name]}", out _));
+
+    // The parameters in the path whatever they hold, or null when the route is another
+    private static RouteValueDictionary? ValuesOf(RouteEndpoint endpoint, PathString path)
     {
         var values = new RouteValueDictionary();
         var template = new RouteTemplate(endpoint.RoutePattern);
 
         return new TemplateMatcher(template, []).TryMatch(path, values)
-            && endpoint.RoutePattern.Parameters.Where(IsGuid).All(id => Guid.TryParse($"{values[id.Name]}", out _));
+            ? values
+            : null;
     }
 
     // The one constraint a route of Crawlstone has: a word in the place of an id is another route

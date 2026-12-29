@@ -60,7 +60,7 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. |
 | Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
 | `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
-| Only `/v2`, not `/v1` | No release of the .NET SDK calls `/v1`. |
+| Only `/v2`, and 410 for `/v1` | Firecrawl has shut `/v1` down as well. |
 | A site's error page is a success with its status | Firecrawl's clients expect that. |
 | Files and results live in a Postgres table | No second store to run and back up. |
 | A caller's actions run once, never again | A form may have been sent. |
