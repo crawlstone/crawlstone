@@ -67,4 +67,4 @@ the fields.
 
 - **What guards your network:** the private hosts and proxies that may be reached, and the addresses that are refused.
 - **The order of the search providers.**
-- **What Crawlstone needs to start:** the database, the certificate, Chrome and its sandbox, and trusted proxies.
+- **What Crawlstone needs to start:** the database, the encryption key, Chrome and its sandbox, and trusted proxies.

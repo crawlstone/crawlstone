@@ -50,14 +50,14 @@ Dashboard ─► validate the whole section ─► Postgres ─► notify ─►
 ```
 
 Changes are events, hold at once and appear in the audit log. Secrets are encrypted with a key ring in Postgres, which
-a certificate protects. Stored values load as the host starts, since decrypting them takes its services.
+a key from the environment protects. Stored values load as the host starts, since decrypting them takes its services.
 
 ## Decisions
 
 | Decision | Because |
 |---|---|
 | Apache-2.0 | Everybody may use it, and there is nothing to protect that a stricter license would. |
-| One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. |
+| One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. During a deployment two may overlap: jobs are locked in Postgres, and only the limits count twice for that moment. |
 | Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
 | `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
 | Only `/v2`, not `/v1` | No release of the .NET SDK calls `/v1`. |
@@ -79,6 +79,8 @@ a certificate protects. Stored values load as the host starts, since decrypting 
 | One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |
 | No plain OAuth2 | It has no standard for who signed in or their groups. |
 | The first visitor creates the admin, but never once an account or a provider exists | A deployment that lost its settings must not be up for grabs. |
+| The key ring is encrypted with a random text, not a certificate | It protects as well, and one command makes it. |
+| Proxies with a private address are believed unless one is named | A proxy in Docker or on the same server just works. A container beside Crawlstone could fake a visitor's address, which only gets it around the limit on sign-in tries. |
 | Two-factor sign-in is for the local admin alone | A provider asks for its own. |
 | Accounts are plain documents in the dashboard, not ASP.NET Identity | One admin and one code need no user store. The Engine knows no users. |
 | A session lasts 12 hours and groups are read at sign-in | Someone removed from the group keeps access until then. A sign-out, a new password or a new second factor ends all sessions of the account at once. |
